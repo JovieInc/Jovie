@@ -27,6 +27,7 @@
       "sources": [
         "apps/web/app/app/(shell)/admin/activity/page.tsx",
         "apps/web/app/app/(shell)/admin/agent-runs/[id]/page.tsx",
+        "apps/web/app/app/(shell)/admin/agents/page.tsx",
         "apps/web/app/app/(shell)/admin/algorithm-health/page.tsx",
         "apps/web/app/app/(shell)/admin/campaigns/page.tsx",
         "apps/web/app/app/(shell)/admin/capacity/page.tsx",
@@ -901,6 +902,13 @@
       "to": "migrating",
       "at": "2026-11-28T21:00:00Z",
       "evidence": "Founder-only book smart link preview (book smart link slice, ad-hoc, no Linear issue) joins the admin surfaces; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/app/(shell)/admin/agents/page.tsx",
+      "from": null,
+      "to": "migrating",
+      "at": "2026-11-24T02:50:00Z",
+      "evidence": "AO-12 Ovie Agents first slice: roster table + contact-style rail shell; source registration only, not rendered certification."
     }
   ]
 }
