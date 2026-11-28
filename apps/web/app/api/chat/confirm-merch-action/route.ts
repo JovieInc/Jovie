@@ -8,9 +8,9 @@ import { db } from '@/lib/db';
 import { chatAuditLog } from '@/lib/db/schema/chat';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
-import { confirmMerchCardRights } from '@/lib/merch/publish-gate';
 import {
   assertCanManageMerchProfile,
+  confirmMerchCardRights,
   getMerchProductOptions,
   publicMerchUrl,
   publishMerchCard,

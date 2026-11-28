@@ -138,7 +138,7 @@ export async function confirmMerchRightsForCard(params: {
   const state = await readMerchRightsCheckStateForCard(card);
   if (!state.source || !state.attestation) {
     throw new Error(
-      'This design has no recorded release, so its rights cannot be confirmed. Make it again from a release in your catalog.'
+      'This design has no recorded release, so its rights cannot be confirmed. Create a new design from a release in your catalog.'
     );
   }
   if (state.cleared) return state;

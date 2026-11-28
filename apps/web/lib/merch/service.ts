@@ -1936,4 +1936,5 @@ export function resolveVariantId(
   return variantMap[variantKey] ?? null;
 }
 
+export { confirmMerchCardRights } from './publish-gate';
 export { optionToView };

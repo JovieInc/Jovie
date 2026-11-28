@@ -40,12 +40,9 @@ vi.mock('@/lib/db/schema/chat', () => ({
 
 vi.mock('drizzle-orm', () => ({ eq: vi.fn() }));
 
-vi.mock('@/lib/merch/publish-gate', () => ({
-  confirmMerchCardRights: hoisted.confirmMerchCardRightsMock,
-}));
-
 vi.mock('@/lib/merch/service', () => ({
   assertCanManageMerchProfile: hoisted.assertCanManageMerchProfileMock,
+  confirmMerchCardRights: hoisted.confirmMerchCardRightsMock,
   getMerchProductOptions: hoisted.getMerchProductOptionsMock,
   publicMerchUrl: (username: string, cardId: string) =>
     `https://jov.ie/${username}/merch/${cardId}`,
