@@ -51,7 +51,6 @@ import {
   isPrintfulMockupUrl,
   selectPreferredMockupUrl,
 } from './mockup-urls';
-import { assessMerchPhrase, recommendMerchSource } from './phrase-wearability';
 import {
   buildMerchPresetPriceQuotes,
   buildMerchPricingSnapshot,
@@ -59,15 +58,13 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   type MerchSellabilityResult,
 } from './pricing';
+import { artistName, resolveMerchPrintPhrase } from './print-phrase';
 import {
   getMerchCardPublishBlockers,
   getMerchCardSellability,
   getMerchMockupPublishBlocker,
 } from './safety';
-import {
-  getMerchSourceCandidates,
-  hasHumanSafeMerchContract,
-} from './source-candidates';
+import { hasHumanSafeMerchContract } from './source-candidates';
 import type {
   LibraryMerchCard,
   MerchDesignLane,
@@ -103,42 +100,6 @@ interface MerchOptionSpec {
   readonly typographyStyle: string;
   readonly density: 'minimal' | 'medium' | 'maximal';
   readonly motifs: string[];
-}
-
-function artistName(profile: CreatorProfileForMerch): string {
-  return profile.displayName?.trim() || profile.username;
-}
-
-/**
- * The phrase the instant shirts print. A requested phrase (a release title
- * from autopilot) is used when it can stand alone on a shirt; otherwise the
- * strongest wearable phrase in the artist's catalog. Null prints the name
- * alone, which beats printing a phrase nobody would wear.
- */
-async function resolveMerchPrintPhrase(params: {
-  readonly profileId: string;
-  readonly artistName: string;
-  readonly requested?: string | null;
-}): Promise<string | null> {
-  const requested = params.requested?.trim();
-  if (
-    requested &&
-    assessMerchPhrase(requested, { artistName: params.artistName }).tier !==
-      'skip'
-  ) {
-    return requested;
-  }
-  try {
-    return (
-      recommendMerchSource(await getMerchSourceCandidates(params.profileId))
-        ?.sourceText ?? null
-    );
-  } catch (error) {
-    logger.warn('[merch] phrase lookup failed; printing the name alone', {
-      err: error instanceof Error ? error.message : String(error),
-    });
-    return null;
-  }
 }
 
 async function getCreatorProfileForMerch(
@@ -656,7 +617,6 @@ export async function createMerchGeneration(params: {
   readonly command?: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
-  /** Phrase to print, such as a release title; weak phrases are replaced. */
   readonly phrase?: string | null;
 }): Promise<MerchGenerationResult> {
   await assertCanManageMerchProfile(params.profileId, params.clerkUserId);
@@ -682,11 +642,7 @@ export async function createMerchGeneration(params: {
     const catalog = await resolveMerchCatalogSelection(params.prompt);
     const { pricing, providerWarnings } = catalog;
     const specs = buildOptionSpecs(profile, catalog.productType);
-    const phrase = await resolveMerchPrintPhrase({
-      profileId: params.profileId,
-      artistName: artistName(profile),
-      requested: params.phrase,
-    });
+    const phrase = await resolveMerchPrintPhrase(params, profile);
     const insertedOptions: MerchDesignOption[] = [];
 
     for (const [index, spec] of specs.entries()) {

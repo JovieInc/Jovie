@@ -123,3 +123,13 @@ export function getMerchFashionReference(
     MERCH_FASHION_REFERENCES.find(reference => reference.key === key) ?? null
   );
 }
+
+/** Prompt lines that brief the image model on a strategy's retail look. */
+export function merchReferencePromptLines(key: string): readonly string[] {
+  const reference = getMerchFashionReference(key);
+  if (!reference) return [];
+  return [
+    `Retail look: ${reference.look}. Buyer moment: ${reference.moment}`,
+    `Illustration brief: ${reference.illustration}.`,
+  ];
+}

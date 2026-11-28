@@ -135,12 +135,7 @@ vi.mock('./graphic-engine', () => ({
   ),
 }));
 
-vi.mock('./fashion-print', () => ({
-  renderFashionPrint: vi.fn(async (input: { layout: string }) => ({
-    png: Buffer.from('composed-print'),
-    plan: { layout: input.layout },
-  })),
-}));
+vi.mock('./fashion-print', () => import('./fashion-print.test-support'));
 
 vi.mock('./mockup-engine', () => ({
   createGeneratedMerchArtwork: vi.fn(async () => ({

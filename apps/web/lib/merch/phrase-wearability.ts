@@ -306,3 +306,16 @@ export function recommendMerchSource<
 >(candidates: readonly T[]): T | null {
   return candidates.find(candidate => candidate.wearability !== 'skip') ?? null;
 }
+
+/**
+ * The tier a verified phrase is set at. A phrase the check would skip reached
+ * the generator as the artist's own pick, so it is set, but only in the
+ * quieter support looks.
+ */
+export function printablePhraseTier(
+  phrase: string,
+  options: { readonly artistName?: string | null } = {}
+): Exclude<MerchPhraseTier, 'skip'> {
+  const { tier } = assessMerchPhrase(phrase, options);
+  return tier === 'skip' ? 'support' : tier;
+}

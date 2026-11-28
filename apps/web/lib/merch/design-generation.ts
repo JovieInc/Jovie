@@ -78,7 +78,10 @@ import {
 } from './generation-receipts';
 import { generatePrintGraphic } from './graphic-engine';
 import { createGeneratedMerchArtwork } from './mockup-engine';
-import { assessMerchPhrase, type MerchPhraseTier } from './phrase-wearability';
+import {
+  type MerchPhraseTier,
+  printablePhraseTier,
+} from './phrase-wearability';
 import {
   buildMerchPricingSnapshot,
   calculateRecommendedSalePriceCents,
@@ -86,7 +89,7 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   MERCH_DEFAULT_PRINTFUL_PRODUCT_COST_CENTS,
 } from './pricing';
-import { getMerchFashionReference } from './reference-library';
+import { merchReferencePromptLines } from './reference-library';
 import {
   type MerchSource,
   requiresAssetPreservingRender,
@@ -126,12 +129,7 @@ function normalizedStrategyLabel(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
 
-/**
- * Picks the fashion strategies for one batch. Only looks the phrase can carry
- * are eligible (a support-tier phrase never gets a hero-only look like the
- * souvenir script), and the artist's recent picks go last so each batch shows
- * them something new.
- */
+/** Strategies the phrase can carry, with the artist's recent picks last. */
 export function selectMerchDesignStrategies(
   count: number,
   recentSelectedLabels: readonly string[] = [],
@@ -202,15 +200,10 @@ export function buildMerchImagePrompt(
     ? `Do not reuse the recently selected strategy families: ${recentSelectedLabels.join(', ')}. This option must remain visibly distinct from them.`
     : '';
 
-  const reference = getMerchFashionReference(strategy.referenceKey);
-
   return [
     'Goal: a fashion graphic tee a stranger would buy without knowing the artist, good enough for a mall fashion shelf or a premium streetwear rack.',
     `Strategy family: ${strategy.label}.`,
-    reference
-      ? `Retail look: ${reference.look}. Buyer moment: ${reference.moment}`
-      : '',
-    reference ? `Illustration brief: ${reference.illustration}.` : '',
+    ...merchReferencePromptLines(strategy.referenceKey),
     `Concept: ${userPrompt}.`,
     `Use this verified ${source.sourceType.replaceAll('_', ' ')} exactly as the textual source: "${source.sourceText}". Provenance: ${source.provenanceTitle}.`,
     `Composition: ${strategy.composition}.`,
@@ -459,13 +452,9 @@ export async function generateMerchDesigns(params: {
     generationId,
   });
 
-  // The phrase reached here verified, so a phrase the wearability check would
-  // skip was the artist's own pick: set it, but only in the quieter looks.
-  const assessedTier = assessMerchPhrase(params.source.sourceText, {
+  const phraseTier = printablePhraseTier(params.source.sourceText, {
     artistName: name,
-  }).tier;
-  const phraseTier: Exclude<MerchPhraseTier, 'skip'> =
-    assessedTier === 'skip' ? 'support' : assessedTier;
+  });
   const directions = selectMerchDesignStrategies(
     count,
     recentSelectedLabels,
@@ -658,9 +647,7 @@ export async function generateMerchDesigns(params: {
             content: { prompt: params.prompt, concept },
           });
           stage = 'artwork';
-          // The image model draws the illustration only; the verified phrase
-          // is set in real type here and the print is checked against the
-          // fashion quality bar before it can reach a card.
+          // The model draws the illustration; the phrase is set in real type.
           const print = await renderFashionPrint({
             layout: direction.layout,
             phrase: params.source.sourceText,
