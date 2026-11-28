@@ -745,7 +745,7 @@ jobs:
         # Shared with the pre-promotion gate (production-release.yml,
         # staging-golden-path-walk). No WALK_EXPECTED_SHA here: this post-deploy
         # canary walks whatever staging serves, exactly as before.
-        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/run-staging-golden-path-walk.sh"
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh"
         env:
           WALK_STEPS: surface,claim-checkout
           WALK_SKIP_IF_SPEC_MISSING: 'true'
