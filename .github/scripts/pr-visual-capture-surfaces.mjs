@@ -160,6 +160,21 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Release emails to fans: cron scheduling and sending, the monthly cap and
+  // its counter table, the test sink, and server-event and privacy registries.
+  // Only the crons and the email template consume them; no page renders them.
+  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
+  'apps/web/app/api/cron/send-release-notifications/route.ts',
+  'apps/web/lib/db/schema/sender.ts',
+  'apps/web/lib/notifications/providers/recording-sink.ts',
+  'apps/web/lib/notifications/quota.ts',
+  'apps/web/lib/notifications/release-eligibility.ts',
+  'apps/web/lib/notifications/release-email-cap.ts',
+  'apps/web/lib/notifications/release-events.ts',
+  'apps/web/lib/notifications/service.ts',
+  'apps/web/lib/privacy/data-classes.ts',
+  'apps/web/lib/server-analytics-allowlist.ts',
+  'apps/web/lib/server-analytics.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
