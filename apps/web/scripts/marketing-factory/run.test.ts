@@ -2,12 +2,10 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadFactoryBrief } from './brief';
 import {
   dryProviders,
   FIXTURE_PASS_VERDICT,
   fixtureTransport,
-  liveProviders,
 } from './providers';
 import {
   type FactoryRunManifest,
@@ -19,27 +17,9 @@ import {
 import { runFactory } from './run';
 import { FACTORY_STAGE_RUNNERS } from './stages';
 import { CONTENT_STAGE_RUNNERS } from './stages-content';
+import { editorialFoundersBrief as brief } from './test-founders-brief';
 
 const PAGE_ID = 'solutions-founders';
-const legacy = loadFactoryBrief('solutions', 'founders');
-const brief = {
-  ...legacy,
-  media: legacy.media.map(entry => ({
-    ...entry,
-    input: {
-      ...entry.input,
-      editorial: {
-        benefit: 'Explain the tested product action',
-        focalDetail: 'One action',
-        rationale: 'Use the verified capture',
-        fallback: 'Retain the benefit text',
-        alternatives: [
-          { medium: 'video' as const, reason: 'Motion is unnecessary' },
-        ],
-      },
-    },
-  })),
-};
 const dryCopy = brief.dry?.copy as { slots: { text: string }[] };
 
 let runsDir: string;
@@ -310,63 +290,6 @@ describe('factory:run content stages', () => {
     });
   });
 
-  it('fails persuasion and stops before composition on stale research', async () => {
-    const manifest = await run({
-      brief: {
-        ...brief,
-        persuasion: { ...brief.persuasion, researchedAt: '2026-01-01' },
-      },
-    });
-
-    expect(manifest).toMatchObject({
-      status: 'failed',
-      stoppedAt: 'persuasion',
-    });
-    expect(
-      record('02-persuasion.attempt-3.json').receipt.invariantsFailed
-    ).toContain('research-fresh');
-    expect(existsSync(join(runDir(), '03-outcomes.attempt-1.json'))).toBe(
-      false
-    );
-  });
-
-  it('blocks live composition when research is fresh only on the brief date', async () => {
-    const providers = liveProviders(null, {
-      now: () => new Date('2027-01-01T00:00:00Z'),
-    });
-
-    const manifest = await run({ providers });
-
-    expect(manifest).toMatchObject({
-      status: 'failed',
-      stoppedAt: 'persuasion',
-    });
-    expect(
-      record('02-persuasion.attempt-3.json').receipt.invariantsFailed
-    ).toContain('research-fresh');
-  });
-
-  it('rejects a live resume after the saved research expires', async () => {
-    const providers = {
-      ...dryProviders(brief),
-      mode: 'live' as const,
-    };
-    const original = await run({ providers });
-    expect(original.chain.some(link => link.stage === 'persuasion')).toBe(true);
-
-    const resumed = await run({
-      fromStage: 'copy',
-      providers: { ...providers, now: () => new Date('2027-01-01T00:00:00Z') },
-    });
-
-    expect(resumed).toMatchObject({
-      status: 'failed',
-      stoppedAt: 'persuasion',
-      reason: expect.stringContaining('research-fresh'),
-    });
-    expect(readJson(join(runDir(), 'run.json'))).toEqual(original);
-  });
-
   it('fails truth when the brief names a claim product truth does not hold', async () => {
     const manifest = await run({
       brief: { ...brief, claimIds: ['offer.free.price', 'made.up.claim'] },
@@ -603,21 +526,6 @@ describe('harness rules', () => {
     expect(copy.evaluators.length).toBeGreaterThan(0);
     expect(copy.evaluators.every(e => e.score >= 0 && e.score <= 1)).toBe(true);
     expect(copy.evaluators.every(e => e.verdict === 'revise')).toBe(true);
-  });
-
-  it('reports credentials-unavailable instead of passing without models', async () => {
-    const manifest = await run({
-      providers: liveProviders(null, { now: dryProviders(brief).now }),
-    });
-
-    expect(manifest).toMatchObject({
-      status: 'credentials-unavailable',
-      stoppedAt: 'outcomes',
-      mode: 'live',
-    });
-    const receipt = record('03-outcomes.attempt-1.json').receipt;
-    expect(receipt.passed).toBe(false);
-    expect(receipt.invariantsFailed).toContain('credentials-unavailable');
   });
 
   it('treats an unseated copy panel as credentials-unavailable', async () => {

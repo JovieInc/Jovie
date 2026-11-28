@@ -38,13 +38,13 @@ import { sidecarPathFor } from '../marketing-media/provenance';
 import { captureBytesDigest, verifyRenderBytes } from './capture-integrity';
 import { materializeGeneratedFactoryMedia } from './generated-media';
 import { buildFactoryPageRecord } from './page-record';
+import { reviewPersuasion } from './persuasion-review';
 import { digestOf, writeImmutableJson } from './receipts';
 import { evaluateRenderCaptures } from './render-measurer';
 import {
   artifactOf,
   Checks,
   type Evaluator,
-  judge,
   result,
   type StageContext,
   type StageResult,
@@ -651,25 +651,7 @@ async function trustStage(ctx: StageContext): Promise<StageResult> {
     /^fixture:/,
     ''
   );
-  const persuasion = artifactOf(ctx, 'persuasion');
-  const verdict = await judge(ctx, {
-    rubric: 'red-team',
-    tier: 'flagship',
-    producerModel: copyProducer,
-    instruction:
-      'Find any sentence the CLAIMS do not support. List each in unsupportedClaims. Fail if the rendered page sections and copy do not fulfill any section-routed persuasion job, if the Jovie differentiator is missing, or if the page copy and proof violate the stated market scope.',
-    subject: {
-      market: persuasion.classification,
-      differentiator: persuasion.differentiator,
-      requiredJobs: persuasion.requiredJobs.filter(
-        job => job.routed === 'section'
-      ),
-      page: buildFactoryPageRecord(ctx, null).record,
-      claims: artifactOf(ctx, 'truth').claims,
-      copy: artifactOf(ctx, 'copy').slots,
-      proof: artifactOf(ctx, 'proof'),
-    },
-  });
+  const verdict = await reviewPersuasion(ctx, copyProducer);
   const families = new Set(verdict.evaluators.map(e => e.family));
   if (!verdict.unavailable) {
     checks.check(

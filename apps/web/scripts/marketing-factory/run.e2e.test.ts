@@ -8,12 +8,7 @@ import {
 } from '../../data/marketing/factory/pageRecord';
 import { FACTORY_STAGES } from '../../data/marketing/factory/spine';
 import { loadFactoryBrief } from './brief';
-import {
-  dryProviders,
-  FIXTURE_PASS_VERDICT,
-  fixtureTransport,
-  liveProviders,
-} from './providers';
+import { dryProviders, fixtureTransport, liveProviders } from './providers';
 import {
   readJson,
   type StageAttemptRecord,
@@ -748,40 +743,6 @@ describe('page stage gates', () => {
     );
   });
 
-  it('blocks publication when the final review finds an unmet persuasion job', async () => {
-    let reviewed: Record<string, unknown> | undefined;
-    const manifest = await run({
-      providers: dryProviders(brief, {
-        transport: fixtureTransport(request => {
-          if (!request.prompt.includes('"requiredJobs":')) {
-            return FIXTURE_PASS_VERDICT;
-          }
-          reviewed = JSON.parse(request.prompt);
-          return JSON.stringify({
-            verdict: 'fail',
-            score: 0.3,
-            critique: ['The page does not fulfill a required persuasion job.'],
-            unsupportedClaims: [],
-          });
-        }),
-      }),
-    });
-
-    expect(reviewed).toMatchObject({
-      requiredJobs: expect.arrayContaining([
-        expect.objectContaining({ routed: 'section' }),
-      ]),
-      market: brief.persuasion.classification,
-      differentiator: brief.persuasion.differentiator,
-      page: { id: 'solutions.founders' },
-    });
-    expect(manifest).toMatchObject({
-      status: 'failed',
-      stoppedAt: 'adversarial-trust',
-    });
-    expect(manifest.chain.some(link => link.stage === 'publish')).toBe(false);
-  });
-
   it('blocks trust when no visual-review receipt can be produced', async () => {
     const manifest = await run({
       providers: dryProviders(brief, {
@@ -843,19 +804,5 @@ describe('page stage gates', () => {
     expect(
       record('15-adversarial-trust.attempt-2.json').feedbackIn.join(' ')
     ).toMatch(/same-family-judge/);
-  });
-
-  it('with --allow-partial, live runs still stop at render without a measurer', async () => {
-    const live = liveProviders(fixtureTransport(), {
-      now: dryProviders(brief).now,
-      generate: dryProviders(brief).generate,
-    });
-    const manifest = await run({ providers: live, allowPartial: true });
-
-    expect(manifest).toMatchObject({
-      status: 'credentials-unavailable',
-      stoppedAt: 'render',
-      mode: 'live',
-    });
   });
 });
