@@ -6,15 +6,17 @@
  *
  *   node scripts/invariants/pen-golden-path.mjs --out DIR [--base-url https://jov.ie]
  *
- * 1. Fetch the Pen workspace from PEN_GOLDEN_PATH_FILE_URL (a .pen file, or a
- *    .tar.gz of the workspace folder so fonts and images resolve).
+ * 1. Copy the committed Pen workspace (PEN_REPO_WORKSPACE; Pen is canonical,
+ *    2026-11-28). Until it holds a .pen, fetch PEN_GOLDEN_PATH_FILE_URL (a
+ *    .pen file or a .tar.gz of the workspace) and log the fallback.
  * 2. Export every designed frame in docs/pen-stills/golden-path/manifest.json
  *    with `pen interactive` (auth: PEN_CLI_KEY) into its stillPath.
  * 3. Run pen-still-diff in strict mode against production, writing
  *    DIR/receipt.json, which prod-cert reads as PROD_CERT_PEN_DIFF_RECEIPT.
  *
- * Without PEN_CLI_KEY or the file URL it exports nothing and says so, so
- * certification reports the frames as not exported rather than passing.
+ * Without PEN_CLI_KEY, or with neither a repo workspace nor the file URL, it
+ * exports nothing and says so, so certification reports the frames as not
+ * exported rather than passing.
  * It never writes a .pen file: the headless session's --out is a throwaway.
  *
  * Export cache (JOV-12639): the export is keyed by the sha256 of the bytes it
@@ -38,10 +40,15 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyAccepted, loadAccepted } from '../design/pen-accepted.mjs';
 import { validateManifest } from './pen-still-diff.mjs';
+import {
+  hasRepoPen,
+  loadPenWorkspace,
+  locatePen,
+} from './pen-workspace-source.mjs';
 
 // 0.3.10 rejects .pen format 2.21; 0.3.14 exports it (lead session, 2026-11-08).
 export const PEN_CLI_VERSION = '0.3.14';
@@ -211,19 +218,6 @@ export function findExport(dir, nodeId) {
   return hit ? join(dir, hit) : null;
 }
 
-function locatePen(dir, wanted) {
-  const all = [];
-  const walk = d => {
-    for (const entry of readdirSync(d, { withFileTypes: true })) {
-      const path = join(d, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith('.pen')) all.push(path);
-    }
-  };
-  walk(dir);
-  return all.find(path => basename(path) === wanted) ?? all[0] ?? null;
-}
-
 const defaultRun = (cmd, args, opts = {}) =>
   execFileSync(cmd, args, { stdio: ['pipe', 'pipe', 'inherit'], ...opts });
 
@@ -234,6 +228,7 @@ const defaultRun = (cmd, args, opts = {}) =>
  */
 async function fetchPenSource({
   out,
+  root,
   env,
   run,
   fetchImpl,
@@ -244,16 +239,17 @@ async function fetchPenSource({
   const work = join(out, 'workspace');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
-  const response = await fetchImpl(env.PEN_GOLDEN_PATH_FILE_URL);
-  if (!response.ok)
-    throw new Error(`Pen file download: HTTP ${response.status}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  const isArchive = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const download = join(work, isArchive ? 'workspace.tar.gz' : 'src.pen');
-  writeFileSync(download, bytes);
-  if (isArchive) run('tar', ['-xzf', download, '-C', work]);
+  const { download, isArchive, baseSha256 } = await loadPenWorkspace({
+    root,
+    work,
+    env,
+    run,
+    fetchImpl,
+    penName,
+    log,
+  });
   if (!accepted.length)
-    return { work, download, isArchive, contentSha256: sha256(bytes) };
+    return { work, download, isArchive, contentSha256: baseSha256 };
   // Approved drafts the canonical lacks are spliced in (pen-accepted.mjs);
   // the key covers them, so a new or changed overlay never hits old PNGs.
   const pen = isArchive ? locatePen(work, penName) : download;
@@ -270,7 +266,7 @@ async function fetchPenSource({
     work,
     download,
     isArchive,
-    contentSha256: sha256(`${sha256(bytes)}:${overlay}`),
+    contentSha256: sha256(`${baseSha256}:${overlay}`),
   };
 }
 
@@ -330,9 +326,10 @@ export async function runGoldenPathPen({
   );
   for (const f of undesigned)
     log(`no Pen design: ${f.sectionId} ${f.route ?? ''}`);
-  const missing = ['PEN_CLI_KEY', 'PEN_GOLDEN_PATH_FILE_URL'].filter(
-    name => !env[name]
-  );
+  const needed = hasRepoPen(root)
+    ? ['PEN_CLI_KEY']
+    : ['PEN_CLI_KEY', 'PEN_GOLDEN_PATH_FILE_URL'];
+  const missing = needed.filter(name => !env[name]);
   if (missing.length) {
     log(`Pen export skipped: ${missing.join(' and ')} not set`);
     return { exported: [], skipped: missing, undesigned: undesigned.length };
@@ -340,6 +337,7 @@ export async function runGoldenPathPen({
 
   const { work, download, isArchive, contentSha256 } = await fetchPenSource({
     out,
+    root,
     env,
     run,
     fetchImpl,
