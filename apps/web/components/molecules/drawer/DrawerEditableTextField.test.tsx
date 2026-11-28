@@ -134,6 +134,26 @@ describe('DrawerEditableTextField', () => {
     expect(screen.queryByLabelText('Open Spotify URL')).not.toBeInTheDocument();
   });
 
+  it('draws an icon-only link action as a circle', () => {
+    render(
+      <DrawerEditableTextField
+        label='Spotify URL'
+        value='https://open.spotify.com/artist/4u'
+        actions={[
+          {
+            id: 'open-link',
+            ariaLabel: 'Open Spotify URL',
+            href: 'https://open.spotify.com/artist/4u',
+          },
+        ]}
+      />
+    );
+
+    const link = screen.getByRole('link', { name: 'Open Spotify URL' });
+    expect(link).toHaveClass('rounded-full');
+    expect(link).not.toHaveClass('rounded-md');
+  });
+
   it('renders the edit trigger through the design-system plain button', () => {
     render(<DrawerEditableTextField label='Title' value='Nova' editable />);
     expect(screen.getByRole('button', { name: /Nova/ })).toHaveAttribute(

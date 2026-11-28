@@ -50,7 +50,7 @@ describe('UnifiedTable states', () => {
     );
     expect(
       screen.getByRole('table').style.getPropertyValue('--table-row-height')
-    ).toBe('32px');
+    ).toBe('40px');
   });
 
   it('opens a row with missing values on click', async () => {

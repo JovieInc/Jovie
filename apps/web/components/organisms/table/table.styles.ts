@@ -20,7 +20,7 @@ export const alignment = {
   workspaceSeamX: 'px-3',
   checkboxCell: 'flex items-center justify-center', // Center checkbox
   numberCell: 'flex items-center justify-end tabular-nums', // Right-align numbers
-  rowHeight: 'system-b-table-row-height', // Dense 32px — sole table row height
+  rowHeight: 'system-b-table-row-height', // 40px — sole table row height
   cellPadding: 'px-3', // Shared page seam; vertical space comes from the row mode content height
   headerPadding: 'px-3', // Shared page seam; header row height is fixed (h-8)
   checkboxSize: 'h-3.5 w-3.5', // 14px checkbox
@@ -87,14 +87,15 @@ export const columnWidths = {
 } as const;
 
 // Layout Stability - Fixed Heights to Prevent Layout Shift
-// Row + header share the dense 32px band (DRI-21 / taste #7).
+// Rows are 40px (Tim, 2026-11-21: "one shared data grid, 40px min");
+// the header keeps its 32px band (DRI-21).
 export const layoutStability = {
-  rowHeight: '32px',
+  rowHeight: '40px',
   headerHeight: '32px',
   toolbarHeight: '56px',
   footerHeight: '52px',
   emptyStateMinHeight: '400px',
-  skeletonRowHeight: '32px', // Must match rowHeight
+  skeletonRowHeight: '40px', // Must match rowHeight
 } as const;
 
 export const tableAlignment = {
@@ -189,8 +190,8 @@ export const TABLE_CANONICAL_ROW_MODE = 'dense' as const;
 
 /** Fixed content budgets shared by real rows, loading rows, and virtualization. */
 export const TABLE_ROW_MODES = {
-  /** Sole mode: 32px row / 24px stable cell content; matches header `h-8`. */
-  dense: { rowHeight: 32, contentHeight: 24 },
+  /** Sole mode: 40px row / 24px stable cell content (40px minimum, Tim 2026-11-21). */
+  dense: { rowHeight: 40, contentHeight: 24 },
 } as const;
 
 export type TableRowMode = keyof typeof TABLE_ROW_MODES;

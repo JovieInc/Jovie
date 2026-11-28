@@ -26,7 +26,7 @@ import type { LibraryReleaseAsset } from './library-data';
  */
 
 /**
- * Library list + catalog share dense 32px rows (DRI-21). Truncate secondary
+ * Library list + catalog share the 40px dense row. Truncate secondary
  * lines in cells; do not fork row height for two-line content.
  */
 export const LIBRARY_LIST_ROW_MODE = 'dense' satisfies TableRowMode;

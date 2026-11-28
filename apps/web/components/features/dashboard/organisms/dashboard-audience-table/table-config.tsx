@@ -152,7 +152,10 @@ export function buildAudienceMemberColumns(mode: 'members' | 'subscribers') {
     }),
     memberColumnHelper.display({
       id: 'action',
-      header: () => <div className='text-right'>Action</div>,
+      // The action is contextual (it shows on row hover or focus), so the
+      // header names the column for assistive tech only; a visible label
+      // over an at-rest empty column reads as a dead end.
+      header: () => <span className='sr-only'>Action</span>,
       cell: ({ row }) => <AudienceActionCell member={row.original} />,
       size: 56,
       enableSorting: false,

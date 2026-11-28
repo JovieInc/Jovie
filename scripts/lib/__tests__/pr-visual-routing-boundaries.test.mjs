@@ -44,6 +44,21 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
+test('shared data-grid geometry files capture the populated Contacts table', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/constants/layout.ts',
+      'apps/web/components/features/dashboard/organisms/dashboard-audience-table/table-config.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
   assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
     shouldReview: false,

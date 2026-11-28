@@ -5,11 +5,11 @@ import type { ColumnVisibility, Density } from '@/components/organisms/table';
 
 const STORAGE_KEY = 'jovie:releases-table-preferences';
 
-/** Row heights for each density level — frozen to dense 32px (DRI-21). */
+/** Row heights for each density level — frozen to the 40px dense row. */
 export const DENSITY_ROW_HEIGHTS: Record<Density, number> = {
-  compact: 32,
-  normal: 32,
-  comfortable: 32,
+  compact: 40,
+  normal: 40,
+  comfortable: 40,
 } as const;
 
 /** Column IDs that can be toggled */

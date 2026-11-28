@@ -13,7 +13,7 @@ import type { ColumnDef } from '@/lib/tanstack-table';
 
 /**
  * Table density contract (DRI-21 / taste #7).
- * Every UnifiedTable row is dense 32px — no compact/list forks.
+ * Every UnifiedTable row is 40px (one shared data grid, 40px min) — no compact/list forks.
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -51,7 +51,7 @@ function retiredModeSites(): string[] {
 }
 
 describe('table density contract', () => {
-  it('dense rows render at 32px', () => {
+  it('dense rows render at 40px', () => {
     interface Row {
       readonly id: string;
       readonly name: string;
@@ -74,8 +74,8 @@ describe('table density contract', () => {
       table.style.getPropertyValue('--table-row-height'),
       10
     );
-    expect(px).toBe(32);
-    expect(TABLE_ROW_MODES.dense.rowHeight).toBe(32);
+    expect(px).toBe(40);
+    expect(TABLE_ROW_MODES.dense.rowHeight).toBe(40);
     expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense']);
   });
 

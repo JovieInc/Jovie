@@ -181,12 +181,12 @@ describe('UnifiedTable row mode geometry', () => {
       />
     );
     const table = screen.getByRole('table');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table.style.getPropertyValue('--table-cell-content-height')).toBe(
       '24px'
     );
     expect(table.querySelector('tbody tr')).toHaveStyle({
-      height: '32px',
+      height: '40px',
     });
     rerender(
       <UnifiedTable

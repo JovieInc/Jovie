@@ -307,7 +307,7 @@ export const DrawerEditableTextField = React.memo(
                       target='_blank'
                       rel='noreferrer'
                       aria-label={action.ariaLabel}
-                      className='inline-flex h-6 w-6 items-center justify-center rounded-md text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-surface-0 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)'
+                      className='inline-flex h-6 w-6 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-surface-0 hover:text-primary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)'
                       onClick={event => {
                         event.stopPropagation();
                         action.onClick?.();

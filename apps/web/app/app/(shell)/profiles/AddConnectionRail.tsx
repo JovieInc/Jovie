@@ -232,7 +232,7 @@ function ChoiceRow({
       onClick={onClick}
       className='group flex w-full items-start gap-3 rounded-lg px-2 py-3 text-left transition-colors duration-fast hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus/50'
     >
-      <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-secondary-token group-hover:text-accent'>
+      <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-secondary-token transition-colors duration-fast group-hover:text-primary-token'>
         {icon}
       </span>
       <span className='min-w-0 space-y-0.5'>
@@ -351,7 +351,7 @@ export function AddConnectionRail({
         <EntityHeader
           className='px-3 pt-3'
           thumbnail={
-            <div className='flex h-8 w-8 items-center justify-center rounded-md bg-surface-2 text-accent'>
+            <div className='flex h-8 w-8 items-center justify-center rounded-full text-secondary-token'>
               <Plus className='h-4 w-4' aria-hidden />
             </div>
           }
@@ -437,7 +437,7 @@ export function AddConnectionRail({
             <div className='min-h-28'>
               {intake.candidate ? (
                 <div className='flex items-center gap-2 rounded-lg bg-surface-1 px-2.5 py-2'>
-                  <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-2 text-secondary-token'>
+                  <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-secondary-token'>
                     <SocialIcon
                       platform={intake.candidate.platformId}
                       className='h-4 w-4'

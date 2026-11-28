@@ -857,7 +857,7 @@ function SuggestedConnectionsLoading() {
             key={id}
             className='flex min-h-16 items-center gap-3 border-b border-subtle px-3 py-2.5 last:border-b-0'
           >
-            <div className='h-8 w-8 shrink-0 rounded-md bg-surface-2' />
+            <div className='h-8 w-8 shrink-0 rounded-full bg-surface-2' />
             <div className='min-w-0 flex-1 space-y-2'>
               <div className='h-3 w-28 rounded-full bg-surface-2' />
               <div className='h-3 w-44 max-w-full rounded-full bg-surface-2' />
@@ -935,7 +935,7 @@ function SuggestedConnectionRow({
       className='flex min-h-16 min-w-0 items-center justify-between gap-2 px-3 py-2.5'
     >
       <div className='flex min-w-0 items-center gap-2.5'>
-        <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-0 text-secondary-token'>
+        <span className='flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-secondary-token'>
           <SocialIcon
             platform={suggestion.platform}
             className='h-4 w-4'
