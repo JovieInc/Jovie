@@ -448,13 +448,9 @@ jobs:
           # The in-job prebuilt artifact is the thing canary verifies. A source
           # fallback would silently discard it and repeat the slow server build.
           VERCEL_ENABLE_SOURCE_FALLBACK: 'false'
-
-      - name: Persist Vercel blocked breaker
-        if: ${{ always() && hashFiles('.vercel-blocked-breaker.json') != '' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .vercel-blocked-breaker.json
-          key: vercel-blocked-breaker-${{ github.run_id }}-${{ github.run_attempt }}
+          # Inspect once for an immediate BLOCKED response. The next step
+          # owns the readiness wait and its separate time budget.
+          VERCEL_DEPLOY_SETTLE_SECONDS: '0'
 
       - name: Wait for staging deployment readiness
         id: inspect-deployment
@@ -493,6 +489,12 @@ jobs:
           case "$deployment_state" in
             READY)
               ;;
+            BLOCKED)
+              node .github/scripts/vercel-blocked-breaker.mjs trip \
+                'Vercel reported BLOCKED during staging readiness' "$DEPLOYMENT_URL" "$deployment_id"
+              echo "::error::Vercel deployment entered terminal state BLOCKED."
+              exit 1
+              ;;
             BUILDING|QUEUED|INITIALIZING)
               echo "::warning::Vercel is still $deployment_state after readiness wait (status $inspect_wait_status); handing off to retrying canary."
               ;;
@@ -501,6 +503,13 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Persist Vercel blocked breaker
+        if: ${{ always() && hashFiles('.vercel-blocked-breaker.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vercel-blocked-breaker.json
+          key: vercel-blocked-breaker-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Observability only: records how long staging waited in the shared
       # Vercel team build queue and what it waited behind. Never fails.
