@@ -2,6 +2,7 @@ import { sql as drizzleSql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -87,9 +88,7 @@ export const creatorEmailQuotas = pgTable(
 export const releaseEmailMonthlyUsage = pgTable(
   'release_email_monthly_usage',
   {
-    creatorProfileId: uuid('creator_profile_id')
-      .notNull()
-      .references(() => creatorProfiles.id, { onDelete: 'cascade' }),
+    creatorProfileId: uuid('creator_profile_id').notNull(),
     periodMonth: text('period_month').notNull(),
     includedSent: integer('included_sent').default(0).notNull(),
     overageCount: integer('overage_count').default(0).notNull(),
@@ -98,6 +97,11 @@ export const releaseEmailMonthlyUsage = pgTable(
   },
   table => ({
     pk: primaryKey({ columns: [table.creatorProfileId, table.periodMonth] }),
+    creatorFk: foreignKey({
+      name: 'release_email_monthly_usage_creator_fk',
+      columns: [table.creatorProfileId],
+      foreignColumns: [creatorProfiles.id],
+    }).onDelete('cascade'),
     countsNonNegative: check(
       'release_email_monthly_usage_counts_check',
       drizzleSql`${table.includedSent} >= 0 AND ${table.overageCount} >= 0`

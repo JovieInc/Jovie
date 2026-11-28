@@ -24,15 +24,17 @@ vi.mock('@/lib/db', () => ({
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import {
-  getReleaseEmailAccess,
   getReleaseEmailMonthlyUsage,
   PRO_RELEASE_EMAILS_PER_MONTH,
+  releaseEmailPeriod,
+  reserveIncludedReleaseEmail,
+} from './quota';
+import {
+  getReleaseEmailAccess,
   paidFanSendGate,
   RELEASE_EMAIL_CAP_REACHED,
   RELEASE_EMAIL_UPGRADE_REASON,
-  releaseEmailPeriod,
   releaseEmailSendOutcome,
-  reserveIncludedReleaseEmail,
 } from './release-email-cap';
 
 let client: PGlite;

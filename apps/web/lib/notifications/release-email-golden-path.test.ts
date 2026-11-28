@@ -42,7 +42,6 @@ vi.mock('@/lib/db', async () => {
     content: await import('@/lib/db/schema/content'),
     dsp: await import('@/lib/db/schema/dsp-enrichment'),
     profiles: await import('@/lib/db/schema/profiles'),
-    sender: await import('@/lib/db/schema/sender'),
   };
   const release = () => ({
     id: RELEASE_ID,
@@ -130,10 +129,6 @@ vi.mock('@/lib/db', async () => {
             state.outbox.push(...rows);
             return rows.map(row => ({ id: row.id }));
           }
-          if (table === schema.sender.releaseEmailMonthlyUsage) {
-            state.usage.includedSent += 1;
-            return [{ includedSent: state.usage.includedSent }];
-          }
           return [];
         }),
       update: (table: unknown) =>
@@ -185,8 +180,6 @@ vi.mock('@/lib/entitlements/creator-plan', () => ({
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: mocks.trackServerEvent,
 }));
-vi.mock('@/lib/env-server', () => ({ env: { CRON_SECRET: 'test-secret' } }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/notifications/preferences', () => ({
   getNotificationPreferences: vi.fn().mockResolvedValue({
     channels: { email: true, sms: true, push: false },
@@ -203,16 +196,15 @@ vi.mock('@/lib/notifications/quota', () => ({
   checkQuota: vi.fn().mockResolvedValue({ allowed: true }),
   incrementQuota: vi.fn(),
   reserveTrialFanEmail: vi.fn().mockResolvedValue(false),
+  // The cap's SQL is proven on real Postgres in release-email-cap.test.ts.
+  reserveIncludedReleaseEmail: vi.fn(async () => {
+    state.usage.includedSent += 1;
+    return { reserved: true, includedSent: state.usage.includedSent };
+  }),
 }));
 vi.mock('@/lib/notifications/suppression', () => ({
   isEmailSuppressed: vi.fn().mockResolvedValue({ suppressed: false }),
   logDelivery: vi.fn(),
-}));
-vi.mock('@/lib/notifications/providers/sms/outbound-sms', () => ({
-  sendOutboundSms: vi.fn(),
-}));
-vi.mock('@/lib/notifications/push', () => ({
-  sendPushNotification: vi.fn(),
 }));
 
 import { scheduleReleaseNotifications } from '@/app/api/cron/schedule-release-notifications/route';

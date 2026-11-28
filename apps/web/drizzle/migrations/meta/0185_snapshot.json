@@ -1,5 +1,5 @@
 {
-  "id": "7a5bf6ef-468d-4118-951f-ab80e41a109d",
+  "id": "96edc302-b470-423d-82fe-11de1d12c077",
   "prevId": "6a221cf8-8091-41da-bfa8-31da14e06fe8",
   "version": "7",
   "dialect": "postgresql",
@@ -35232,8 +35232,8 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "release_email_monthly_usage_creator_profile_id_creator_profiles_id_fk": {
-          "name": "release_email_monthly_usage_creator_profile_id_creator_profiles_id_fk",
+        "release_email_monthly_usage_creator_fk": {
+          "name": "release_email_monthly_usage_creator_fk",
           "tableFrom": "release_email_monthly_usage",
           "tableTo": "creator_profiles",
           "columnsFrom": [

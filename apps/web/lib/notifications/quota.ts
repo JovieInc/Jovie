@@ -17,6 +17,7 @@ import { users } from '@/lib/db/schema/auth';
 import {
   type CreatorEmailQuota,
   creatorEmailQuotas,
+  releaseEmailMonthlyUsage,
 } from '@/lib/db/schema/sender';
 import { getCreatorOwnerUserId } from '@/lib/entitlements/creator-plan';
 import { TRIAL_NOTIFICATION_RECIPIENT_LIMIT } from '@/lib/entitlements/registry';
@@ -344,4 +345,112 @@ export async function reserveTrialFanEmail(
     )
     .returning({ id: users.id });
   return Boolean(reserved);
+}
+
+/**
+ * Fan release emails Pro includes per artist per calendar month (UTC).
+ *
+ * Correctness ceiling, set 2026-11-28 by the release-email build; not
+ * advertised (the public offer's fanSends.recurringAllowance stays null until
+ * real sends open). A send past it is never delivered: it is cancelled and
+ * counted in release_email_monthly_usage.overage_count for later billing.
+ * Ship now: 5,000. Re-evaluate when the overage price is decided.
+ * Then: move the number into the public offer (lib/config/plan-prices.ts).
+ */
+export const PRO_RELEASE_EMAILS_PER_MONTH = 5_000;
+
+/** UTC calendar month key, e.g. `2026-11`. */
+export function releaseEmailPeriod(now: Date): string {
+  return now.toISOString().slice(0, 7);
+}
+
+export type ReleaseEmailReservation =
+  | { readonly reserved: true; readonly includedSent: number }
+  | { readonly reserved: false; readonly overageCount: number };
+
+/**
+ * Reserve one included release email before the provider is contacted.
+ *
+ * One conditional upsert: the counter only moves while it is below the cap,
+ * so concurrent senders cannot pass it. A refused send adds one to the
+ * month's overage count. Like the trial allowance, a reservation is kept when
+ * the provider outcome is a failure or unknown: releasing it could let more
+ * than the cap through.
+ */
+export async function reserveIncludedReleaseEmail(
+  creatorProfileId: string,
+  now: Date = new Date(),
+  cap: number = PRO_RELEASE_EMAILS_PER_MONTH
+): Promise<ReleaseEmailReservation> {
+  const periodMonth = releaseEmailPeriod(now);
+  const usage = releaseEmailMonthlyUsage;
+  if (cap > 0) {
+    const [reserved] = await db
+      .insert(usage)
+      .values({
+        creatorProfileId,
+        periodMonth,
+        includedSent: 1,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [usage.creatorProfileId, usage.periodMonth],
+        set: {
+          includedSent: drizzleSql`${usage.includedSent} + 1`,
+          updatedAt: now,
+        },
+        setWhere: drizzleSql`${usage.includedSent} < ${cap}`,
+      })
+      .returning({ includedSent: usage.includedSent });
+    if (reserved)
+      return { reserved: true, includedSent: reserved.includedSent };
+  }
+
+  const [overage] = await db
+    .insert(usage)
+    .values({ creatorProfileId, periodMonth, overageCount: 1, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [usage.creatorProfileId, usage.periodMonth],
+      set: {
+        overageCount: drizzleSql`${usage.overageCount} + 1`,
+        updatedAt: now,
+      },
+    })
+    .returning({ overageCount: usage.overageCount });
+  return { reserved: false, overageCount: overage?.overageCount ?? 0 };
+}
+
+/** This month's included sends, remaining allowance and overage for one artist. */
+export async function getReleaseEmailMonthlyUsage(
+  creatorProfileId: string,
+  now: Date = new Date()
+): Promise<{
+  readonly periodMonth: string;
+  readonly cap: number;
+  readonly includedSent: number;
+  readonly remaining: number;
+  readonly overageCount: number;
+}> {
+  const periodMonth = releaseEmailPeriod(now);
+  const [row] = await db
+    .select({
+      includedSent: releaseEmailMonthlyUsage.includedSent,
+      overageCount: releaseEmailMonthlyUsage.overageCount,
+    })
+    .from(releaseEmailMonthlyUsage)
+    .where(
+      and(
+        eq(releaseEmailMonthlyUsage.creatorProfileId, creatorProfileId),
+        eq(releaseEmailMonthlyUsage.periodMonth, periodMonth)
+      )
+    )
+    .limit(1);
+  const includedSent = row?.includedSent ?? 0;
+  return {
+    periodMonth,
+    cap: PRO_RELEASE_EMAILS_PER_MONTH,
+    includedSent,
+    remaining: Math.max(0, PRO_RELEASE_EMAILS_PER_MONTH - includedSent),
+    overageCount: row?.overageCount ?? 0,
+  };
 }

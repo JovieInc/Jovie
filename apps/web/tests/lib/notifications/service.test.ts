@@ -5,19 +5,6 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The release-email cap reserves through the db; each test sets the outcome.
-const releaseEmailCap = vi.hoisted(() => ({
-  reserve: vi.fn<() => Promise<unknown[]>>(),
-}));
-vi.mock('@/lib/db', () => {
-  const chain = {
-    values: () => chain,
-    onConflictDoUpdate: () => chain,
-    returning: () => releaseEmailCap.reserve(),
-  };
-  return { db: { insert: () => chain } };
-});
-
 vi.mock('@/lib/entitlements/creator-plan', () => ({
   getCreatorEntitlements: vi.fn(),
 }));
@@ -74,6 +61,7 @@ vi.mock('@/lib/notifications/quota', () => ({
   checkQuota: vi.fn(),
   incrementQuota: vi.fn(),
   reserveTrialFanEmail: vi.fn(),
+  reserveIncludedReleaseEmail: vi.fn(),
 }));
 
 vi.mock('@/lib/notifications/reputation', () => ({
@@ -89,7 +77,11 @@ import {
 } from '@/lib/notifications/preferences';
 import { sendOutboundSms } from '@/lib/notifications/providers/sms/outbound-sms';
 import { sendPushNotification } from '@/lib/notifications/push';
-import { checkQuota, reserveTrialFanEmail } from '@/lib/notifications/quota';
+import {
+  checkQuota,
+  reserveIncludedReleaseEmail,
+  reserveTrialFanEmail,
+} from '@/lib/notifications/quota';
 import { checkReputation } from '@/lib/notifications/reputation';
 import { systemSenderName } from '@/lib/notifications/sender-policy';
 import {
@@ -126,9 +118,10 @@ describe('Notification Service', () => {
       provider: 'apns',
     });
     vi.mocked(reserveTrialFanEmail).mockResolvedValue(true);
-    releaseEmailCap.reserve
-      .mockReset()
-      .mockResolvedValue([{ includedSent: 1 }]);
+    vi.mocked(reserveIncludedReleaseEmail).mockResolvedValue({
+      reserved: true,
+      includedSent: 1,
+    });
     vi.mocked(getCreatorEntitlements).mockResolvedValue({
       plan: 'trial',
       entitlements: getEntitlements('trial'),
@@ -836,7 +829,7 @@ describe('Notification Service', () => {
       );
       expect(result.errors).toHaveLength(1);
       expect(sendEmail).not.toHaveBeenCalled();
-      expect(releaseEmailCap.reserve).not.toHaveBeenCalled();
+      expect(reserveIncludedReleaseEmail).not.toHaveBeenCalled();
     });
 
     it.each(['pro', 'max'] as const)(
@@ -869,16 +862,17 @@ describe('Notification Service', () => {
         );
         expect(result.delivered).toEqual(['email']);
         expect(
-          releaseEmailCap.reserve.mock.invocationCallOrder[0]
+          vi.mocked(reserveIncludedReleaseEmail).mock.invocationCallOrder[0]
         ).toBeLessThan(sendEmail.mock.invocationCallOrder[0]);
       }
     );
 
     it('skips a Pro release email at the monthly cap without invoking the provider', async () => {
       vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('pro'));
-      releaseEmailCap.reserve
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ overageCount: 1 }]);
+      vi.mocked(reserveIncludedReleaseEmail).mockResolvedValueOnce({
+        reserved: false,
+        overageCount: 1,
+      });
       const result = await sendNotification(
         { ...fanMessage, channels: ['email'] },
         target
@@ -894,7 +888,9 @@ describe('Notification Service', () => {
 
     it('blocks a Pro release email when the cap cannot be reserved', async () => {
       vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('pro'));
-      releaseEmailCap.reserve.mockRejectedValueOnce(new Error('db offline'));
+      vi.mocked(reserveIncludedReleaseEmail).mockRejectedValueOnce(
+        new Error('db offline')
+      );
       const result = await sendNotification(
         { ...fanMessage, channels: ['email'] },
         target
