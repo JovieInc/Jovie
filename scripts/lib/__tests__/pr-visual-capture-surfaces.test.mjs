@@ -97,6 +97,29 @@ describe('Contacts surface route', () => {
   });
 });
 
+describe('Book smart link surface route', () => {
+  it.each([
+    'apps/web/components/features/book/BookLandingPage.tsx',
+    'apps/web/components/features/book/book-store-config.ts',
+    'apps/web/lib/book-discovery/landing.ts',
+    'apps/web/app/demo/book-landing/page.tsx',
+  ])('captures the demo book page for %s', file => {
+    expect(routeChangedFiles([file])).toEqual({
+      shouldReview: true,
+      routes: ['/demo/book-landing'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
+  it('keeps book discovery internals non-rendering', () => {
+    expect(
+      routeChangedFiles(['apps/web/lib/book-discovery/discover.ts'])
+        .shouldReview
+    ).toBe(false);
+  });
+});
+
 describe('Contacts capture state contract', () => {
   function pageFixture({
     loaded = true,

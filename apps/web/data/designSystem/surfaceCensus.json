@@ -728,6 +728,7 @@
       "apps/web/app/(profile-admission)/renders/profile-admission/page.tsx",
       "apps/web/app/[username]/profile-mode-render/[profileMode]/[marker]/page.tsx",
       "apps/web/app/demo/audience/page.tsx",
+      "apps/web/app/demo/book-landing/page.tsx",
       "apps/web/app/demo/dropdowns/page.tsx",
       "apps/web/app/demo/founder-video/page.tsx",
       "apps/web/app/demo/onboarding/page.tsx",
