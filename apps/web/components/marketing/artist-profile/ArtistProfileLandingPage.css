@@ -1,5 +1,9 @@
 .artist-profiles-home-system {
-  --homepage-page-gutter: clamp(var(--space-5), 2.2vw, var(--space-8));
+  /* Sections sit on the shared marketing column (MarketingChrome.css). */
+  --homepage-page-gutter: var(
+    --marketing-chrome-gutter,
+    clamp(var(--space-5), 2.2vw, var(--space-8))
+  );
   --homepage-section-title-size: clamp(
     var(--text-3xl),
     3.6vw,

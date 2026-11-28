@@ -84,8 +84,8 @@ describe('homepage frames', { timeout: 60_000 }, () => {
     expect(form).toMatch(
       /@media \(min-width: 48rem\)\s*\{\s*\.hv3-form > div\s*\{\s*width: fit-content;\s*max-width: 100%;\s*\}\s*\.hv3-form \[data-slot="inline-subscribe"\]\s*\{\s*width: 100%;/
     );
-    expect(form).toMatch(
-      /\.home-viewport \.header-nav--docked\s*\{\s*--marketing-dock-glass: var\(--noir-ion-shell\);/
+    expect(strip('components/site/MarketingChrome.css')).toMatch(
+      /\.marketing-chrome \.header-nav--docked\s*\{[^}]*--marketing-dock-glass: var\(--noir-ion-shell\);/
     );
   });
 });
