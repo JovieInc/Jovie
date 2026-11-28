@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test';
 
 for (const { route, cta } of [
   { route: '/launch', cta: 'Request access' },
-  { route: '/brand', cta: 'Start Free Trial' },
+  { route: '/brand', cta: 'Claim your profile' },
 ]) {
   test(`${route} sends its primary CTA to /start`, async ({
     page,

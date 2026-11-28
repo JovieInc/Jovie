@@ -141,6 +141,34 @@ describe('current evidence cannot be replaced by an older green receipt', () => 
   });
 });
 
+describe('promotion journey gate: evidence is keyed by the exact candidate, not a clock', () => {
+  // Tim, 2026-11-28: a certification expires only when the code changes. The
+  // candidate SHA is the dependency key (the whole tree the journeys ran on).
+  it('keeps exact-candidate evidence valid however old it is', () => {
+    const old = { completedAt: '2026-10-14T11:00:00.000Z' };
+    const r = run(set({ auth: old, billing: old }));
+    expect(r.decision).toBe('pass');
+    expect(r.reasons).toEqual([]);
+  });
+  it('invalidates the same evidence once the candidate code changes', () => {
+    const r = run(set(), { ...range({ billing: true }), candidateSha: OTHER });
+    expect(r.decision).toBe('blocked');
+    expect(r.perJourney.auth).toContain(
+      'evidence is not for the exact candidate SHA'
+    );
+    expect(r.perJourney.billing).toContain(
+      'evidence is not for the exact candidate SHA'
+    );
+  });
+  it('still blocks evidence dated in the future', () => {
+    const r = run(
+      set({ billing: { completedAt: '2026-10-22T12:00:00.000Z' } })
+    );
+    expect(r.decision).toBe('blocked');
+    expect(r.perJourney.billing).toContain('evidence completed in the future');
+  });
+});
+
 describe('promotion journey gate: deliberate-red failures', () => {
   const cases = {
     'dispatch-only success': { auth: { source: 'dispatch' } },
@@ -161,7 +189,6 @@ describe('promotion journey gate: deliberate-red failures', () => {
         tests: { total: 0, passed: 0, failed: 0, skipped: 0 },
       },
     },
-    'stale evidence': { billing: { completedAt: '2026-10-20T11:00:00.000Z' } },
     'evidence for a different SHA': {
       auth: { candidateSha: OTHER, deploymentSha: OTHER },
     },

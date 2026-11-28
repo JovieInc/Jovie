@@ -23,11 +23,14 @@ describe('SmartLinksLanding generic hero', () => {
       })
     ).toBeInTheDocument();
     expect(
+      screen.getByText('One link for your release, wherever listeners stream.')
+    ).toBeVisible();
+    expect(
       screen.getByRole('heading', { level: 2, name: 'Make Every Link Sing.' })
     ).toBeInTheDocument();
   });
 
-  it('uses the generic headline and a release example by default', () => {
+  it('uses the generic headline and approved release copy by default', () => {
     render(<SmartLinksLanding />);
     expect(
       screen.getByRole('heading', {
@@ -35,7 +38,9 @@ describe('SmartLinksLanding generic hero', () => {
         name: 'Share your work with one link.',
       })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Share a release/u)).toBeInTheDocument();
+    expect(
+      screen.getByText('One link for your release, wherever listeners stream.')
+    ).toBeVisible();
     expect(
       screen.queryByRole('heading', {
         level: 1,

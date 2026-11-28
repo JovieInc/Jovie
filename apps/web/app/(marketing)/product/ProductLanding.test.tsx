@@ -176,9 +176,9 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
   it('closes with the Pen editorial-search action, not a truncated link button', () => {
     render(<ProductLanding />);
 
-    // JOV-7230: Pen dClrT/DbI9f closes /product on the two-line "See what
-    // shows up / when people search for you." headline plus the canonical
-    // handle-search action — not a "Claim your Jovie" link button.
+    // JOV-7230: Pen dClrT/DbI9f closes /product on a two-line headline plus
+    // the canonical handle action, not a "Claim your Jovie" link button.
+    // TRU-08 (prod audit 2026-11-28): the headline names what the form does.
     const close = screen.getByTestId('marketing-section-cta');
     expect(close.tagName).toBe('SECTION');
     expect(close).toHaveAttribute('data-marketing-variant', 'editorial-search');
@@ -186,7 +186,7 @@ describe('ProductLanding locked hero (DESIGN_READY 2026-09-17)', () => {
     const scope = within(close);
     expect(
       scope.getByRole('heading', {
-        name: 'See what shows up when people search for you.',
+        name: 'Claim your name on Jovie.',
       })
     ).toBeVisible();
     expect(

@@ -1,5 +1,5 @@
 {
-  "id": "96edc302-b470-423d-82fe-11de1d12c077",
+  "id": "8eaca22e-bb76-4158-94f6-10b76a291529",
   "prevId": "6a221cf8-8091-41da-bfa8-31da14e06fe8",
   "version": "7",
   "dialect": "postgresql",
@@ -35185,90 +35185,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.release_email_monthly_usage": {
-      "name": "release_email_monthly_usage",
-      "schema": "",
-      "columns": {
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "period_month": {
-          "name": "period_month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "included_sent": {
-          "name": "included_sent",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "overage_count": {
-          "name": "overage_count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "release_email_monthly_usage_creator_fk": {
-          "name": "release_email_monthly_usage_creator_fk",
-          "tableFrom": "release_email_monthly_usage",
-          "tableTo": "creator_profiles",
-          "columnsFrom": [
-            "creator_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "release_email_monthly_usage_creator_profile_id_period_month_pk": {
-          "name": "release_email_monthly_usage_creator_profile_id_period_month_pk",
-          "columns": [
-            "creator_profile_id",
-            "period_month"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "release_email_monthly_usage_counts_check": {
-          "name": "release_email_monthly_usage_counts_check",
-          "value": "\"release_email_monthly_usage\".\"included_sent\" >= 0 AND \"release_email_monthly_usage\".\"overage_count\" >= 0"
-        },
-        "release_email_monthly_usage_period_check": {
-          "name": "release_email_monthly_usage_period_check",
-          "value": "\"release_email_monthly_usage\".\"period_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.release_merge_events": {
       "name": "release_merge_events",
       "schema": "",
@@ -39810,6 +39726,124 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.test_account_leases": {
+      "name": "test_account_leases",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "release_token_hash": {
+          "name": "release_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "released_at": {
+          "name": "released_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_reason": {
+          "name": "closed_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "test_account_leases_email_unique": {
+          "name": "test_account_leases_email_unique",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "test_account_leases_open_expiry_idx": {
+          "name": "test_account_leases_open_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "closed_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "test_account_leases_expiry_check": {
+          "name": "test_account_leases_expiry_check",
+          "value": "\"test_account_leases\".\"expires_at\" >= \"test_account_leases\".\"created_at\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.tip_audience": {
