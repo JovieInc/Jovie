@@ -306,7 +306,8 @@ export function assertOriginalJobsRetained(current, baseline) {
         !kept.length &&
         added.length === 1;
       assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
-      if (!kept.length) continue;
+      // The LFS pull's include may widen; its exact value is asserted below.
+      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -414,7 +415,6 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
   }
 
-  // LFS files are pulled before the exact-head build, under its condition.
   const coverageSteps = current.jobs.coverage.steps;
   const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);
   if (pull !== -1) {
