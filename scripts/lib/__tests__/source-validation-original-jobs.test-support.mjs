@@ -414,12 +414,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
   }
 
-  // The LFS screenshot catalog is pulled before the exact-head build, under
-  // the build's own condition, restoring the object cache only.
+  // LFS files are pulled before the exact-head build, under its condition.
   const coverageSteps = current.jobs.coverage.steps;
-  const pull = coverageSteps.findIndex(
-    step => step.name === PRODUCT_SCREENSHOTS
-  );
+  const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);
   if (pull !== -1) {
     const build = coverageSteps[pull + 1];
     assert.equal(build?.name, 'Build exact PR head');
