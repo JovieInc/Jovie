@@ -114,6 +114,9 @@ export const INFRASTRUCTURE_IMAGE_DOMAINS: readonly string[] = [
   '*.googleusercontent.com',
   '*.gravatar.com',
   'images.unsplash.com',
+  // Book cover art found by book discovery
+  'books.google.com',
+  'covers.openlibrary.org',
   // Google Tag Manager (conversion tracking pixels fired as img tags)
   'www.googletagmanager.com',
   // Utilities
