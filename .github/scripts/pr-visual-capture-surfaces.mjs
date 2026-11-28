@@ -165,6 +165,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
