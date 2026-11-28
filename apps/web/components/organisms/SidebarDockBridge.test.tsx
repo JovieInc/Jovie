@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
     activeTrackId: null as string | null,
     trackTitle: null as string | null,
     artistName: 'Tim White',
-    artworkUrl: null,
+    artworkUrl: null as string | null,
+    userStartSeq: 0,
     isPlaying: true,
   },
 }));
@@ -288,4 +289,23 @@ it('keeps existing release eligibility when painting the Pen action', async () =
   ).toHaveAttribute('href', '/changelog');
   rerender(<SidebarDockBridge {...props} penRail collapsed />);
   expect(screen.queryByRole('link', { name: /Read update/ })).toBeNull();
+});
+
+it('never flips the O on auto-advance: a new track with the same user start stays at rest', async () => {
+  mocks.track.activeTrackId = 'one';
+  mocks.track.trackTitle = 'Never Say A Word';
+  mocks.track.artworkUrl = 'https://cdn.example.com/one.jpg';
+  mocks.track.userStartSeq = 1;
+  const { rerender } = render(<SidebarDockBridge {...props} />);
+  const flip = () => document.querySelector('[data-sidebar-o-flip]');
+  await screen.findByRole('button', { name: 'Pause Never Say A Word' });
+  mocks.track.activeTrackId = 'two';
+  mocks.track.trackTitle = 'Next Song';
+  mocks.track.artworkUrl = 'https://cdn.example.com/two.jpg';
+  rerender(<SidebarDockBridge {...props} />);
+  await screen.findByRole('button', { name: 'Pause Next Song' });
+  expect(flip()?.getAttribute('data-sidebar-o-flip') ?? 'rest').toBe('rest');
+  expect(document.querySelector('.sidebar-o-flip-art')).toBeNull();
+  mocks.track.artworkUrl = null;
+  mocks.track.userStartSeq = 0;
 });

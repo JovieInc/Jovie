@@ -9,8 +9,8 @@ import {
   discoverCensusWithRetry,
 } from './backlog-census-retry.mjs';
 import { fetchBacklogSweepCandidates } from './backlog-current-linear.mjs';
-import { admitBacklogEvent } from './backlog-event-admission.mjs';
 import { worldObservationSummary } from './backlog-observation-summary.mjs';
+import { cappedBacklogAdmission as admitBacklogEvent } from './backlog-sub-lane-cap.mjs';
 import { classifyDeterministic } from './classifier.mjs';
 import { classifyIntakeReadiness } from './intake-readiness.mjs';
 import * as linear from './linear-client.mjs';

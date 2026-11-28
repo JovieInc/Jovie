@@ -75,24 +75,26 @@ function PlaceholderMetricCard({
   description,
 }: Readonly<PlaceholderMetricCardProps>) {
   return (
-    <ContentSurfaceCard className='space-y-2 p-4'>
-      <p className='text-2xs font-medium tracking-[0.04em] text-tertiary-token'>
-        {title}
-      </p>
-      <div className='flex items-center justify-between gap-3'>
-        <p className='text-2xl font-semibold tabular-nums tracking-tight text-primary-token'>
-          —
+    <ContentSurfaceCard>
+      <div className='space-y-2 p-4'>
+        <p className='text-2xs font-medium tracking-[0.04em] text-tertiary-token'>
+          {title}
         </p>
-        <Link
-          href={APP_ROUTES.SETTINGS_BILLING}
-          className='text-xs font-medium text-primary-token transition-colors hover:text-secondary-token'
-        >
-          Configure
-        </Link>
+        <div className='flex items-center justify-between gap-3'>
+          <p className='text-2xl font-semibold tabular-nums tracking-tight text-primary-token'>
+            —
+          </p>
+          <Link
+            href={APP_ROUTES.SETTINGS_BILLING}
+            className='text-xs font-medium text-primary-token transition-colors hover:text-secondary-token'
+          >
+            Configure
+          </Link>
+        </div>
+        <p className='text-xs leading-[17px] text-secondary-token'>
+          {description}
+        </p>
       </div>
-      <p className='text-xs leading-[17px] text-secondary-token'>
-        {description}
-      </p>
     </ContentSurfaceCard>
   );
 }
@@ -108,7 +110,7 @@ export function FunnelMetricsStrip({
 
   return (
     <div className='space-y-4' data-testid='funnel-metrics-strip'>
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='Core KPIs'
           subtitle='Revenue, runway, and monetization health'
@@ -120,7 +122,7 @@ export function FunnelMetricsStrip({
             value={mrrDisplay}
             subtitle='Monthly recurring revenue'
             icon={CircleDollarSign}
-            iconClassName='text-success'
+            iconClassName='text-tertiary-token'
           />
 
           <MetricCard
@@ -128,7 +130,7 @@ export function FunnelMetricsStrip({
             value={metrics.stripeAvailable ? formatUsd(metrics.arrUsd) : '—'}
             subtitle='Annual recurring revenue'
             icon={ChartNoAxesCombined}
-            iconClassName='text-info'
+            iconClassName='text-tertiary-token'
           />
 
           <MetricCard
@@ -140,7 +142,7 @@ export function FunnelMetricsStrip({
               mrrDisplay
             )}
             icon={Gauge}
-            iconClassName='text-warning'
+            iconClassName='text-tertiary-token'
           />
 
           <MetricCard
@@ -160,7 +162,7 @@ export function FunnelMetricsStrip({
             }
             subtitle='Active Stripe subscriptions'
             icon={Users}
-            iconClassName='text-accent'
+            iconClassName='text-tertiary-token'
           />
 
           <MetricCard
@@ -168,12 +170,12 @@ export function FunnelMetricsStrip({
             value={`WoW ${formatPercent(metrics.wowGrowthRate)} · MoM ${formatPercent(metrics.momGrowthRate)}`}
             subtitle='Weekly and monthly revenue momentum'
             icon={TrendingUp}
-            iconClassName='text-success'
+            iconClassName='text-tertiary-token'
           />
         </div>
       </ContentSurfaceCard>
 
-      <ContentSurfaceCard className='overflow-hidden p-0'>
+      <ContentSurfaceCard className='overflow-hidden'>
         <ContentSectionHeader
           title='Instagram Activation'
           subtitle='First-week bio-link adoption and activation'
@@ -185,7 +187,7 @@ export function FunnelMetricsStrip({
             value={metrics.instagramShareStepViews7d.toLocaleString('en-US')}
             subtitle='Artists who reached the Instagram share step'
             icon={Users}
-            iconClassName='text-info'
+            iconClassName='text-tertiary-token'
           />
           <MetricCard
             title='Bio Copies'
@@ -199,27 +201,27 @@ export function FunnelMetricsStrip({
             value={formatPercent(metrics.instagramBioOpenRate7d)}
             subtitle='Share step views that opened Instagram'
             icon={ExternalLink}
-            iconClassName='text-accent'
+            iconClassName='text-tertiary-token'
           />
           <MetricCard
             title='Activations'
             value={metrics.instagramBioActivations7d.toLocaleString('en-US')}
             subtitle='First Instagram-sourced visits within seven days'
             icon={TrendingUp}
-            iconClassName='text-success'
+            iconClassName='text-tertiary-token'
           />
           <MetricCard
             title='Activation Rate'
             value={formatPercent(metrics.instagramBioActivationRate7d)}
             subtitle='Share step views that activated'
             icon={ChartNoAxesCombined}
-            iconClassName='text-success'
+            iconClassName='text-tertiary-token'
           />
         </div>
       </ContentSurfaceCard>
 
       <ContentSurfaceCard
-        className='overflow-hidden p-0'
+        className='overflow-hidden'
         data-testid='yc-metrics-section'
       >
         <ContentSectionHeader
@@ -245,7 +247,7 @@ export function FunnelMetricsStrip({
             }
             subtitle='Profiles with at least one visitor in the last 30 days'
             icon={CreditCard}
-            iconClassName='text-info'
+            iconClassName='text-tertiary-token'
           />
           <PlaceholderMetricCard
             title='CAC · LTV · Payback'

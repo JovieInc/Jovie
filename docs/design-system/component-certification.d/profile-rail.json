@@ -1,0 +1,11 @@
+{
+  "waivers": {
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebarSections.tsx": {
+      "offline": "The summary draws the preview data already held in context and makes no request of its own; its one fetch is the cached analytics query, whose paused offline face is ProfileRailActivity's OfflineNoCache story."
+    },
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileRailSkeleton.tsx": {
+      "empty": "The skeleton draws a fixed avatar, two identity bars, the share row and the Activity section's loading tiles from constants; it holds no data that could be empty. An empty profile is ProfileBentoView's own state once the preview loads.",
+      "offline": "The skeleton paints while the preview data is still absent and never fetches or submits, so connectivity cannot reach it."
+    }
+  }
+}
