@@ -119,7 +119,7 @@ export default function OFloatingComposer({
       data-o-floating-composer=''
       data-state={open ? 'open' : 'closing'}
       inert={open ? undefined : true}
-      className='o-floating-plate absolute inset-x-(--app-shell-sidebar-inset) bottom-full z-50 mb-1 min-w-72'
+      className='o-floating-plate absolute inset-x-(--app-shell-sidebar-inset) bottom-full z-popover mb-1 min-w-72'
     >
       <div className='o-floating-plate-content'>
         <ChatInput
