@@ -5,6 +5,19 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The release-email cap reserves through the db; each test sets the outcome.
+const releaseEmailCap = vi.hoisted(() => ({
+  reserve: vi.fn<() => Promise<unknown[]>>(),
+}));
+vi.mock('@/lib/db', () => {
+  const chain = {
+    values: () => chain,
+    onConflictDoUpdate: () => chain,
+    returning: () => releaseEmailCap.reserve(),
+  };
+  return { db: { insert: () => chain } };
+});
+
 vi.mock('@/lib/entitlements/creator-plan', () => ({
   getCreatorEntitlements: vi.fn(),
 }));
@@ -113,6 +126,9 @@ describe('Notification Service', () => {
       provider: 'apns',
     });
     vi.mocked(reserveTrialFanEmail).mockResolvedValue(true);
+    releaseEmailCap.reserve
+      .mockReset()
+      .mockResolvedValue([{ includedSent: 1 }]);
     vi.mocked(getCreatorEntitlements).mockResolvedValue({
       plan: 'trial',
       entitlements: getEntitlements('trial'),
@@ -800,27 +816,102 @@ describe('Notification Service', () => {
       setEmailProvider({ provider: 'gateway', sendEmail });
     });
 
-    it.each(['free', 'pro', 'max'] as const)(
-      'blocks %s fan email before provider invocation',
+    // The current offer resolves canSendNotifications false (no legacy price).
+    const currentOffer = (plan: 'free' | 'pro' | 'max') => ({
+      plan,
+      entitlements: {
+        ...getEntitlements(plan),
+        booleans: {
+          ...getEntitlements(plan).booleans,
+          canSendNotifications: false,
+        },
+      },
+    });
+
+    it('blocks free fan release email before provider invocation', async () => {
+      vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('free'));
+      const result = await sendNotification(
+        { ...fanMessage, channels: ['email'] },
+        target
+      );
+      expect(result.errors).toHaveLength(1);
+      expect(sendEmail).not.toHaveBeenCalled();
+      expect(releaseEmailCap.reserve).not.toHaveBeenCalled();
+    });
+
+    it.each(['pro', 'max'] as const)(
+      'blocks %s marketing fan email without a legacy price',
       async plan => {
-        vi.mocked(getCreatorEntitlements).mockResolvedValue({
-          plan,
-          entitlements: {
-            ...getEntitlements(plan),
-            booleans: {
-              ...getEntitlements(plan).booleans,
-              canSendNotifications: false,
+        vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer(plan));
+        const result = await sendNotification(
+          {
+            ...fanMessage,
+            channels: ['email'],
+            senderContext: {
+              ...fanMessage.senderContext!,
+              emailType: 'marketing',
             },
           },
-        });
-        const result = await sendNotification(
-          { ...fanMessage, channels: ['email'] },
           target
         );
         expect(result.errors).toHaveLength(1);
         expect(sendEmail).not.toHaveBeenCalled();
       }
     );
+
+    it.each(['pro', 'max'] as const)(
+      'sends a %s release email after reserving the monthly cap',
+      async plan => {
+        vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer(plan));
+        const result = await sendNotification(
+          { ...fanMessage, channels: ['email'] },
+          target
+        );
+        expect(result.delivered).toEqual(['email']);
+        expect(
+          releaseEmailCap.reserve.mock.invocationCallOrder[0]
+        ).toBeLessThan(sendEmail.mock.invocationCallOrder[0]);
+      }
+    );
+
+    it('skips a Pro release email at the monthly cap without invoking the provider', async () => {
+      vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('pro'));
+      releaseEmailCap.reserve
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ overageCount: 1 }]);
+      const result = await sendNotification(
+        { ...fanMessage, channels: ['email'] },
+        target
+      );
+      expect(result.delivered).toEqual([]);
+      expect(result.skipped).toEqual([
+        expect.objectContaining({
+          detail: 'release_email_monthly_cap_reached',
+        }),
+      ]);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('blocks a Pro release email when the cap cannot be reserved', async () => {
+      vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('pro'));
+      releaseEmailCap.reserve.mockRejectedValueOnce(new Error('db offline'));
+      const result = await sendNotification(
+        { ...fanMessage, channels: ['email'] },
+        target
+      );
+      expect(result.errors).toHaveLength(1);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('does not open Pro SMS fan sends without a legacy price', async () => {
+      vi.mocked(getCreatorEntitlements).mockResolvedValue(currentOffer('pro'));
+      const result = await sendNotification(
+        { ...fanMessage, channels: ['sms'] },
+        target
+      );
+      expect(result.errors).toHaveLength(1);
+      expect(sendOutboundSms).not.toHaveBeenCalled();
+    });
 
     it.each(['email', 'sms'] as const)(
       'preserves existing legacy paid %s sending',
