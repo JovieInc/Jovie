@@ -24,7 +24,7 @@ export default function RendersIndexPage() {
         Real profile components rendered with curated demo data. Use these for
         landing page screenshots.
       </p>
-      <p className='mt-1 text-xs text-tertiary-token'>
+      <p className='mt-1 text-xs text-quaternary-token'>
         Add <code>?chrome=true</code> to show Jovie branding and menu. Add{' '}
         <code>?width=375</code> to change render width.
       </p>

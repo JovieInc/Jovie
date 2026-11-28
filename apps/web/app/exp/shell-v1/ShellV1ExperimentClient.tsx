@@ -2726,7 +2726,7 @@ function ShellV1ExperimentContent() {
                 type='button'
                 onClick={() => setBarCollapsed(false)}
                 aria-label='Show audio bar (`)'
-                className='absolute bottom-3 right-3 z-30 hidden lg:grid h-7 w-7 place-items-center rounded-md text-tertiary-token hover:text-primary-token hover:bg-surface-1/70 transition-[opacity,color,background-color] duration-subtle ease-out'
+                className='absolute bottom-3 right-3 z-30 hidden lg:grid h-7 w-7 place-items-center rounded-md text-quaternary-token hover:text-primary-token hover:bg-surface-1/70 transition-[opacity,color,background-color] duration-subtle ease-out'
                 style={{
                   opacity:
                     barCollapsed && !cinematic && !onboardingActive ? 1 : 0,
@@ -2840,7 +2840,7 @@ function ShellV1ExperimentContent() {
           onClick={() => setView('demo')}
           aria-label='Exit Screening Room (Esc)'
           title='Exit screening room (Esc)'
-          className='fixed top-4 right-4 z-50 h-7 w-7 grid place-items-center rounded-md text-tertiary-token hover:text-primary-token hover:bg-surface-1/70 transition-colors duration-subtle ease-out'
+          className='fixed top-4 right-4 z-50 h-7 w-7 grid place-items-center rounded-md text-quaternary-token hover:text-primary-token hover:bg-surface-1/70 transition-colors duration-subtle ease-out'
           style={{
             opacity: cinematic ? 1 : 0,
             pointerEvents: cinematic ? 'auto' : 'none',
@@ -3131,7 +3131,7 @@ function Sidebar({
                   Jovie
                 </span>
                 <ChevronDown
-                  className='h-3 w-3 text-tertiary-token shrink-0'
+                  className='h-3 w-3 text-quaternary-token shrink-0'
                   strokeWidth={2.25}
                 />
               </span>
@@ -3143,7 +3143,7 @@ function Sidebar({
               if (showPin) onPin();
               else onSelectView?.('demo');
             }}
-            className='absolute right-2 h-5 w-5 rounded-full grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1 transition-[opacity,color,background-color] duration-subtle ease-out'
+            className='absolute right-2 h-5 w-5 rounded-full grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1 transition-[opacity,color,background-color] duration-subtle ease-out'
             style={{
               opacity: trailingVisible ? 1 : 0,
               pointerEvents: trailingVisible ? 'auto' : 'none',
@@ -3228,7 +3228,7 @@ function Sidebar({
                 >
                   {s.label}
                 </span>
-                <span className='text-3xs text-tertiary-token leading-tight'>
+                <span className='text-3xs text-quaternary-token leading-tight'>
                   {s.description}
                 </span>
               </button>
@@ -3295,7 +3295,7 @@ function Sidebar({
           <div className='space-y-3'>
             {!collapsed && (
               <div className='px-3 pb-1'>
-                <span className='text-3xs font-medium uppercase tracking-[0.12em] text-tertiary-token/85'>
+                <span className='text-3xs font-medium uppercase tracking-[0.12em] text-quaternary-token/85'>
                   Artists
                 </span>
               </div>
@@ -3476,7 +3476,10 @@ function CanvasSubheader({
               <span>{t.label}</span>
               {typeof t.count === 'number' && (
                 <span
-                  className={cn('text-3xs tabular-nums', 'text-tertiary-token')}
+                  className={cn(
+                    'text-3xs tabular-nums',
+                    active ? 'text-tertiary-token' : 'text-quaternary-token'
+                  )}
                 >
                   {t.count}
                 </span>
@@ -3490,7 +3493,7 @@ function CanvasSubheader({
               type='button'
               onClick={onAddView}
               aria-label='Add View'
-              className='h-7 w-7 rounded-md grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1/50 transition-colors duration-subtle ease-out'
+              className='h-7 w-7 rounded-md grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1/50 transition-colors duration-subtle ease-out'
             >
               <Plus className='h-3.5 w-3.5' strokeWidth={2.25} />
             </button>
@@ -3527,7 +3530,7 @@ function CanvasFilterDropdown({ view }: { view: CanvasView }) {
           <button
             type='button'
             aria-label='Filter'
-            className='h-7 w-7 rounded-md grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1/60 data-[state=open]:text-primary-token data-[state=open]:bg-surface-1/60'
+            className='h-7 w-7 rounded-md grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 data-[state=open]:text-primary-token data-[state=open]:bg-surface-1/60'
           >
             <Flag className='h-3.5 w-3.5' strokeWidth={2.25} />
           </button>
@@ -3627,7 +3630,7 @@ function CanvasSortDropdown({ view }: { view: CanvasView }) {
           <button
             type='button'
             aria-label='Sort'
-            className='h-7 w-7 rounded-md grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1/60 data-[state=open]:text-primary-token data-[state=open]:bg-surface-1/60'
+            className='h-7 w-7 rounded-md grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 data-[state=open]:text-primary-token data-[state=open]:bg-surface-1/60'
           >
             <ArrowUpDown className='h-3.5 w-3.5' strokeWidth={2.25} />
           </button>
@@ -3789,7 +3792,7 @@ function Header({
         <button
           type='button'
           onClick={onToggleSidebar}
-          className='h-7 w-7 rounded-full grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1 transition-colors duration-subtle ease-out shrink-0'
+          className='h-7 w-7 rounded-full grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1 transition-colors duration-subtle ease-out shrink-0'
           aria-label={
             sidebarHidden
               ? 'Dock sidebar ([)'
@@ -3816,7 +3819,7 @@ function Header({
               {i > 0 && (
                 <span
                   aria-hidden='true'
-                  className='text-tertiary-token/70 text-xs font-light select-none'
+                  className='text-quaternary-token/70 text-xs font-light select-none'
                 >
                   /
                 </span>
@@ -3871,7 +3874,7 @@ function Header({
               'h-7 w-7 rounded-full grid place-items-center transition-colors duration-subtle ease-out shrink-0',
               rightRailOpen
                 ? 'text-primary-token bg-surface-1'
-                : 'text-tertiary-token hover:text-primary-token hover:bg-surface-1'
+                : 'text-quaternary-token hover:text-primary-token hover:bg-surface-1'
             )}
             aria-label='Toggle Right Rail'
             aria-pressed={rightRailOpen}
@@ -4446,7 +4449,7 @@ function ThreadView({ thread }: { thread: Thread }) {
           <ThreadTurn speaker='jovie' subtle>
             <span className='inline-flex items-center gap-1.5'>
               <Loader2
-                className='h-3 w-3 animate-spin text-tertiary-token'
+                className='h-3 w-3 animate-spin text-quaternary-token'
                 strokeWidth={2.25}
               />
               Generating…
@@ -4979,7 +4982,7 @@ function ReleaseRow({
       <div className='relative grid place-items-center w-6'>
         <span
           className={cn(
-            'text-xs tabular-nums text-tertiary-token transition-opacity duration-subtle ease-out',
+            'text-xs tabular-nums text-quaternary-token transition-opacity duration-subtle ease-out',
             (isCurrentTrack || isPlaying) && 'opacity-0',
             !isCurrentTrack && 'group-hover/row:opacity-0'
           )}
@@ -5047,7 +5050,7 @@ function ReleaseRow({
           </button>
           {release.agent !== 'idle' && (
             <>
-              <span className='mx-1.5 text-tertiary-token'>·</span>
+              <span className='mx-1.5 text-quaternary-token'>·</span>
               <span className='text-secondary-token'>
                 {agentLabel(release.agent)}
               </span>
@@ -5113,7 +5116,7 @@ function ReleaseRowMoreMenu({ release }: { release: Release }) {
             type='button'
             aria-label='Release Actions'
             className={cn(
-              'h-5 w-5 rounded grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-2/70 transition-opacity duration-subtle ease-out',
+              'h-5 w-5 rounded grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-2/70 transition-opacity duration-subtle ease-out',
               'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-[state=open]:text-primary-token'
             )}
           >
@@ -5368,7 +5371,7 @@ function DrawerHero({
           >
             {release.artist}
           </EntityHoverLink>
-          <span className='mx-1 text-tertiary-token'>·</span>
+          <span className='mx-1 text-quaternary-token'>·</span>
           <EntityHoverLink
             entity={lookupReleaseEntityByAlbum(release.album, release.id)}
             onActivate={onEntityActivate}
@@ -5675,7 +5678,7 @@ function DrawerDistribution({ release }: { release: Release }) {
   return (
     <div className='px-4 py-4'>
       <div className='flex items-center justify-between pb-2'>
-        <p className='text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold'>
+        <p className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold'>
           Providers
         </p>
         <span className='text-3xs tabular-nums text-tertiary-token'>
@@ -5685,18 +5688,18 @@ function DrawerDistribution({ release }: { release: Release }) {
 
       {/* Search — matches the smart-link pill language. */}
       <div className='flex items-center gap-1.5 h-7 pl-3 pr-2 rounded-full border border-(--app-shell-border) bg-(--surface-0)/60 text-2xs mb-2 focus-within:border-cyan-300/40'>
-        <Search className='h-3 w-3 text-tertiary-token shrink-0' />
+        <Search className='h-3 w-3 text-quaternary-token shrink-0' />
         <input
           value={filter}
           onChange={e => setFilter(e.target.value)}
           placeholder='Filter providers'
-          className='flex-1 bg-transparent outline-none placeholder:text-tertiary-token text-secondary-token'
+          className='flex-1 bg-transparent outline-none placeholder:text-quaternary-token text-secondary-token'
         />
         {filter && (
           <button
             type='button'
             onClick={() => setFilter('')}
-            className='inline-flex items-center justify-center h-4 w-4 rounded text-tertiary-token hover:text-primary-token'
+            className='inline-flex items-center justify-center h-4 w-4 rounded text-quaternary-token hover:text-primary-token'
             aria-label='Clear Filter'
           >
             <X className='h-3 w-3' strokeWidth={2.25} />
@@ -5707,7 +5710,7 @@ function DrawerDistribution({ release }: { release: Release }) {
       {(Object.keys(grouped) as ProviderGroup[]).map(group =>
         grouped[group].length > 0 ? (
           <div key={group} className='mb-3 last:mb-0'>
-            <p className='text-3xs uppercase tracking-[0.10em] text-tertiary-token/85 font-medium px-2 pt-1.5 pb-0.5'>
+            <p className='text-3xs uppercase tracking-[0.10em] text-quaternary-token/85 font-medium px-2 pt-1.5 pb-0.5'>
               {PROVIDER_GROUP_LABEL[group]}
             </p>
             <ul className='flex flex-col -mx-2'>
@@ -5737,7 +5740,7 @@ function DrawerDistribution({ release }: { release: Release }) {
                           DSP_STATUS_DOT[p.status]
                         )}
                       />
-                      <span className='text-3xs uppercase tracking-[0.06em] text-tertiary-token w-11 text-right'>
+                      <span className='text-3xs uppercase tracking-[0.06em] text-quaternary-token w-11 text-right'>
                         {p.status}
                       </span>
                     </span>
@@ -5750,7 +5753,7 @@ function DrawerDistribution({ release }: { release: Release }) {
       )}
 
       {rows.length === 0 && (
-        <p className='text-xs text-tertiary-token text-center py-6'>
+        <p className='text-xs text-quaternary-token text-center py-6'>
           No providers match &ldquo;{filter}&rdquo;.
         </p>
       )}
@@ -5845,7 +5848,7 @@ function DrawerDetailsTab({ release }: { release: Release }) {
   ];
   return (
     <div className='px-4 py-4'>
-      <p className='text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold mb-2'>
+      <p className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold mb-2'>
         Metadata
       </p>
       <dl className='flex flex-col -mx-2'>
@@ -6050,18 +6053,18 @@ function TracksView({
           <button
             type='button'
             onClick={onKeyModeToggle}
-            className='w-15 shrink-0 inline-flex items-center justify-end gap-1 text-3xs uppercase tracking-[0.12em] font-medium text-tertiary-token/85 hover:text-secondary-token transition-colors duration-subtle ease-out'
+            className='w-15 shrink-0 inline-flex items-center justify-end gap-1 text-3xs uppercase tracking-[0.12em] font-medium text-quaternary-token/85 hover:text-secondary-token transition-colors duration-subtle ease-out'
             title={`Switch to ${keyMode === 'normal' ? 'Camelot' : 'standard'} key notation`}
           >
             {keyMode === 'normal' ? 'Key' : 'Cam'}
           </button>
-          <span className='w-44 shrink-0 text-left text-3xs uppercase tracking-[0.12em] font-medium text-tertiary-token/85'>
+          <span className='w-44 shrink-0 text-left text-3xs uppercase tracking-[0.12em] font-medium text-quaternary-token/85'>
             Waveform
           </span>
-          <span className='w-16 shrink-0 text-right text-3xs uppercase tracking-[0.12em] font-medium text-tertiary-token/85'>
+          <span className='w-16 shrink-0 text-right text-3xs uppercase tracking-[0.12em] font-medium text-quaternary-token/85'>
             Status
           </span>
-          <span className='w-10 shrink-0 text-right text-3xs tabular-nums text-tertiary-token/70'>
+          <span className='w-10 shrink-0 text-right text-3xs tabular-nums text-quaternary-token/70'>
             {sorted.length}
           </span>
         </div>
@@ -6168,7 +6171,7 @@ function TrackRow({
       <div className='relative w-5 shrink-0 grid place-items-center'>
         <span
           className={cn(
-            'text-2xs tabular-nums text-tertiary-token transition-opacity duration-subtle ease-out',
+            'text-2xs tabular-nums text-quaternary-token transition-opacity duration-subtle ease-out',
             showPlayingBars && 'opacity-0',
             !isCurrentTrack && 'group-hover/row:opacity-0'
           )}
@@ -6422,7 +6425,7 @@ function TasksView({
           <span className='text-xs font-caption text-primary-token tracking-[-0.012em]'>
             All
           </span>
-          <span className='text-2xs tabular-nums text-tertiary-token'>
+          <span className='text-2xs tabular-nums text-quaternary-token'>
             {tasks.length}
           </span>
           <button
@@ -6467,7 +6470,7 @@ function TasksView({
               <p className='text-app text-tertiary-token leading-relaxed'>
                 Pick a task from the list to see what it needs.
               </p>
-              <p className='text-2xs text-tertiary-token mt-2'>
+              <p className='text-2xs text-quaternary-token mt-2'>
                 <kbd className='inline-flex items-center h-4 px-1 rounded text-3xs bg-(--surface-1)/60 border border-(--app-shell-border) tabular-nums mr-1'>
                   ↵
                 </kbd>
@@ -6605,7 +6608,7 @@ function TaskRowMoreMenu({ task: _task }: { task: Task }) {
             type='button'
             aria-label='Task Actions'
             className={cn(
-              'h-5 w-5 rounded grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-2/70 transition-opacity duration-subtle ease-out',
+              'h-5 w-5 rounded grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-2/70 transition-opacity duration-subtle ease-out',
               'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 data-[state=open]:text-primary-token'
             )}
           >
@@ -6732,7 +6735,7 @@ function TaskDetail({
         </p>
       )}
 
-      <div className='mt-8 border-t border-(--app-shell-border)/50 pt-4 text-2xs text-tertiary-token'>
+      <div className='mt-8 border-t border-(--app-shell-border)/50 pt-4 text-2xs text-quaternary-token'>
         Updated {relativeDate(task.updatedIso)}
       </div>
     </article>
