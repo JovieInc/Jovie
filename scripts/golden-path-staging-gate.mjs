@@ -6,11 +6,14 @@
 // failed walk, resolve on a passing walk, audit comment on a bypass), writes
 // the decision record, and exits 1 only when the decision is `blocked`.
 //
+// api-budget: github-app-core 350/hr - one commit read per staging run, only when the walk failed
+//
 // Env: EXPECTED_SHA, WALK_STATE, WALK_FAILING_STEP, WALK_OBSERVED_SHA,
 //      WALK_RUN_URL, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_ACTOR,
 //      LINEAR_API_KEY, GATE_OUT_DIR, GITHUB_OUTPUT
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { runGh } from '../packages/api-client/gh.ts';
 import {
   auditComment,
   buildBypassAudit,
@@ -54,18 +57,13 @@ function output(values) {
 }
 
 async function commitFacts() {
-  const response = await fetch(
-    `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/commits/${sha}`,
-    {
-      headers: {
-        authorization: `Bearer ${env.GH_TOKEN}`,
-        accept: 'application/vnd.github+json',
-      },
-      signal: AbortSignal.timeout(30_000),
-    }
-  );
-  if (!response.ok) throw new Error(`commit lookup HTTP ${response.status}`);
-  const body = await response.json();
+  const result = await runGh([
+    'api',
+    `repos/${env.GITHUB_REPOSITORY}/commits/${sha}`,
+  ]);
+  if (result.code !== 0)
+    throw new Error(`commit lookup failed (gh exit ${result.code})`);
+  const body = JSON.parse(result.stdout);
   return {
     message: String(body.commit?.message ?? ''),
     author: body.author?.login ?? body.commit?.author?.name ?? 'unknown',
