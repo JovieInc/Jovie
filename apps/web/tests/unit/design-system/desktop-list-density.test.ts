@@ -16,10 +16,10 @@ function source(relativePath: string): string {
 }
 
 describe('desktop list density', () => {
-  it('keeps the shared dense row at the 32px desktop scale as the sole mode', () => {
+  it('keeps the shared dense row at the 40px desktop scale (40px min) as the sole mode', () => {
     expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense']);
     expect(TABLE_ROW_MODES.dense).toEqual({
-      rowHeight: 32,
+      rowHeight: 40,
       contentHeight: 24,
     });
   });

@@ -209,7 +209,7 @@ describe('UnifiedTable keyboard interaction', () => {
   });
 
   it('reserves at least the empty state min-height in skeleton rows while loading', () => {
-    const rowHeight = 32;
+    const rowHeight = 40;
 
     render(
       <UnifiedTable

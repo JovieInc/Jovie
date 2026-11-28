@@ -17,6 +17,15 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+// Shared data-grid row geometry and table configs render in every populated
+// app table; the populated Contacts table is the producer that proves it.
+const DATA_GRID_GEOMETRY_FILES = new Set([
+  'apps/web/lib/constants/layout.ts',
+  'apps/web/app/app/(shell)/library/LibraryLoadingState.tsx',
+  'apps/web/components/features/dashboard/organisms/dashboard-audience-table/table-config.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useReleaseTablePreferences.ts',
+  'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesTable.tsx',
+]);
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
@@ -291,6 +300,10 @@ export function routeChangedFiles(files) {
     }
     if (RECORDING_TAKES_CAPTURE_FILES.has(file)) {
       routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
+      continue;
+    }
+    if (DATA_GRID_GEOMETRY_FILES.has(file)) {
+      routes.add(CONTACTS_CAPTURE_ROUTE);
       continue;
     }
     if (

@@ -143,6 +143,10 @@ describe('DashboardAudienceTableUnified', () => {
     expect(
       screen.queryByRole('columnheader', { name: /\bfans?\b/i })
     ).toBeNull();
+    // The contextual action column shows no visible label at rest.
+    expect(screen.getByText('Action', { selector: 'span' })).toHaveClass(
+      'sr-only'
+    );
   });
 
   it('has no accessibility violations in the empty and populated views', async () => {

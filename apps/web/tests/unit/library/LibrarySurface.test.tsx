@@ -553,7 +553,7 @@ describe('LibrarySurface', () => {
     const row = screen.getByTestId('library-catalog-row-release-1');
     expect(
       row.closest('table')?.style.getPropertyValue('--table-row-height')
-    ).toBe('32px');
+    ).toBe('40px');
     expect(screen.queryByTestId('library-grid-density-toggle')).toBeNull();
     expect(
       screen.getByTestId('library-status-glyph-release-1')
@@ -2117,14 +2117,14 @@ describe('LibrarySurface', () => {
     expect(next).toHaveFocus();
   });
 
-  it('keeps list rows on the canonical dense 32px budget', () => {
+  it('keeps list rows on the canonical dense 40px budget', () => {
     renderLibrary([buildAsset()]);
     fireEvent.click(screen.getByRole('radio', { name: 'List View' }));
 
     const table = screen
       .getByTestId('library-release-row-release-1')
       .closest('table');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
   });
 
   it('gives each tile one meta line: type then year, or type then price', () => {

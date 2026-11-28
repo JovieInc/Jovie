@@ -20,7 +20,7 @@ describe('SemanticTable row geometry', () => {
     );
     const table = screen.getByRole('table');
     expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table.style.getPropertyValue('--table-cell-content-height')).toBe(
       '24px'
     );
@@ -42,7 +42,7 @@ describe('SemanticTable row geometry', () => {
     );
     const table = screen.getByRole('table');
     expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table.style.getPropertyValue('--table-row-height')).toBe('40px');
   });
 
   it('composes an axe-clean table with a header row', async () => {

@@ -111,7 +111,7 @@ export interface UnifiedTableProps<TData extends RowData> {
 
   /** Legacy px when `rowMode` omitted; prefer dense mode. */
   readonly rowHeight?: number;
-  /** Fixed geometry; defaults to dense 32px (DRI-21). */
+  /** Fixed geometry; defaults to the 40px dense row. */
   readonly rowMode?: TableRowMode;
 
   /**

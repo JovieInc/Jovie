@@ -279,7 +279,7 @@ describe('UnifiedTable keyboard selection', () => {
     expectSchemaColumn();
   });
 
-  it('applies the 32px dense row geometry', () => {
+  it('applies the 40px dense row geometry', () => {
     const { container } = render(
       <UnifiedTable
         data={data}
@@ -291,7 +291,7 @@ describe('UnifiedTable keyboard selection', () => {
 
     const table = container.querySelector('table');
     expect(table).toHaveAttribute('data-table-row-mode', 'dense');
-    expect(table?.style.getPropertyValue('--table-row-height')).toBe('32px');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('40px');
     expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
       '24px'
     );

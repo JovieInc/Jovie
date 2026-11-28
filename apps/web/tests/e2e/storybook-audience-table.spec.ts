@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
  *
  * Populated Audience table at 1440 wide in light and dark: dense 32px rows,
  * quiet dot status, no row numbers, no empty columns, flat crawler status.
- * Contract: DRI-21 canonical table row density.
+ * Contract: canonical table row density (40px, one shared data grid).
  *
  * Story: `DashboardAudienceTableUnified.stories.tsx`
  * (`dashboard-audience-dashboardaudiencetableunified--populated`).
@@ -35,7 +35,7 @@ test.describe('audience table', () => {
       const height = await row.evaluate(
         element => element.getBoundingClientRect().height
       );
-      expect(height).toBe(32);
+      expect(height).toBe(40);
 
       await expect(page).toHaveScreenshot(`audience-table-${theme}.png`);
     });

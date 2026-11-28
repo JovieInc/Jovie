@@ -23,8 +23,8 @@ test.describe('sticky table header occlusion (JOV-9079)', () => {
         const header = table.getByRole('columnheader').first();
         await expect(header).toBeVisible();
         const initialBounds = await header.boundingBox();
-        // Dense 32px rows (DRI-21) shrink total scroll vs the old 40px fixture
-        // budget (~2000). Scroll mid-range under the sticky header — exact
+        // 40px rows (one shared data grid, 40px min) keep total scroll near the
+        // fixture budget (~2000). Scroll mid-range under the sticky header — exact
         // maxScroll leaves body rows flush below the sticky band, so the
         // geometric overlap guard never fires.
         const scrolled = await table.evaluate(element => {
