@@ -125,6 +125,7 @@ test('DashboardNav chrome uses the existing authenticated loaded shell producer'
   assert.deepEqual(
     routeChangedFiles([
       'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
       'apps/web/app/api/chat/confirm-edit/route.ts',
     ]),
     {

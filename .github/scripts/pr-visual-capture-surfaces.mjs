@@ -194,9 +194,12 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
-// DashboardNav chrome is visible in the existing loaded /app/chat shell.
-const DASHBOARD_NAV_FILE =
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+// DashboardNav chrome, and the props type that switches it, is visible in the
+// existing loaded /app/chat shell.
+const DASHBOARD_NAV_FILES = new Set([
+  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+  'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+]);
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -289,7 +292,7 @@ export function routeChangedFiles(files) {
         reason: 'missing-state-producer',
         requiredState,
       });
-    } else if (file === DASHBOARD_NAV_FILE)
+    } else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
