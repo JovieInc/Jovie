@@ -1373,6 +1373,68 @@ jobs:
           if-no-files-found: ignore
 
 
+  # Production page review: one report-only pass over the public routes as
+  # production renders them (header, footer, container edge, 404 design,
+  # claims registry, accent pack). Plain GETs to https://jov.ie, at most 25
+  # page loads, no browser and no model calls. A red rule files or updates one
+  # deduped Linear issue (Todo) and the next landed review resolves it when the
+  # rule is green. Report only: it never blocks, rolls back or gates a deploy,
+  # and no other job needs it.
+  prod-page-review:
+    name: Production Page Review (report only)
+    needs: [resolve-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.should_certify == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-target.outputs.commit_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check the landed build has the reviewer
+        id: has-reviewer
+        run: |
+          if [ -f scripts/prod-review/review.mjs ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Landed build predates the production page reviewer."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/prime-node-toolcache
+        if: steps.has-reviewer.outputs.skip != 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.has-reviewer.outputs.skip != 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Review production pages
+        id: review
+        if: steps.has-reviewer.outputs.skip != 'true'
+        run: |
+          set -uo pipefail
+          status=0
+          node scripts/prod-review/review.mjs --json "$RUNNER_TEMP/prod-review.json" \
+            | tee "$RUNNER_TEMP/prod-review.txt" || status=$?
+          { echo "### Production page review"; echo '```text'
+            grep -E '^(FAIL|PASS|WARN|prod-review:)' "$RUNNER_TEMP/prod-review.txt" | head -n 120
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # 0 green, 1 red (the issues carry the work), 2 production unreadable.
+          if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+            echo "::error title=Production page review could not read production::exit $status"
+            exit "$status"
+          fi
+      - name: File or resolve one Linear issue per rule
+        if: steps.has-reviewer.outputs.skip != 'true'
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          PROD_REVIEW_REPORT: ${{ runner.temp }}/prod-review.json
+          PROD_REVIEW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PROD_REVIEW_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: node scripts/prod-review/intake.mjs
+
   remediation:
     name: File post-deploy probe remediation
     needs: [resolve-target, smoke, auth-smoke, lighthouse]
