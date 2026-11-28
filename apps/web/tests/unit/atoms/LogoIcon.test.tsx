@@ -27,7 +27,7 @@ describe('LogoIcon', () => {
     const { container } = render(<LogoIcon variant='muted' />);
     const span = container.querySelector('span');
     expect(span).toHaveClass('text-logo-muted');
-    expect(span).toHaveClass('dark:text-quaternary-token');
+    expect(span).toHaveClass('dark:text-tertiary-token');
   });
 
   it('uses the white tone', () => {

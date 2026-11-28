@@ -97,7 +97,7 @@ describe('root not-found System B source tokens', () => {
     )?.[0];
 
     expect(codeBlock).toBeTruthy();
-    expect(codeBlock).toContain('color: var(--color-text-quaternary-token);');
+    expect(codeBlock).toContain('color: var(--color-text-tertiary-token);');
     expect(codeBlock).not.toContain('opacity:');
   });
 });

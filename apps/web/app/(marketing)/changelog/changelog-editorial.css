@@ -238,7 +238,7 @@
 
 .changelog-archive-nav__hint {
   font-size: var(--text-xs); /* 12px */
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 .changelog-archive-nav__links {
@@ -267,7 +267,7 @@
   width: 7rem;
   flex: none;
   font-size: var(--text-xs);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   white-space: nowrap;
 }
 
@@ -284,7 +284,7 @@
 }
 
 .changelog-archive-nav__link-arrow {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   flex: none;
 }
 

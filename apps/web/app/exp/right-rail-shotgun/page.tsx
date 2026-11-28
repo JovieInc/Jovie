@@ -147,14 +147,14 @@ export default function RightRailShotgunPage() {
           <ChevronLeft className='h-3 w-3' strokeWidth={2.25} />
           Back to shell
         </Link>
-        <span className='text-quaternary-token/60 text-xs'>·</span>
+        <span className='text-tertiary-token/60 text-xs'>·</span>
         <span
           className='text-app font-semibold text-primary-token'
           style={{ letterSpacing: '-0.012em' }}
         >
           Right rail shotgun
         </span>
-        <span className='text-quaternary-token text-2xs'>
+        <span className='text-tertiary-token text-2xs'>
           /exp/right-rail-shotgun
         </span>
       </header>
@@ -209,7 +209,7 @@ function RailColumn({
   return (
     <div className='w-97 shrink-0 flex flex-col h-[calc(100dvh-48px)]'>
       <div className='shrink-0 px-4 pt-3 pb-2 border-b border-(--app-shell-border)/60'>
-        <p className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold'>
+        <p className='text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold'>
           {label}
         </p>
         <p className='mt-1 text-2xs text-tertiary-token leading-snug'>
@@ -306,7 +306,7 @@ function ShareUrlRow() {
   return (
     <div className='mt-3 flex items-center gap-1.5 h-7 pl-2 pr-1 rounded-md border border-(--app-shell-border) bg-(--surface-0)/60 text-2xs text-tertiary-token'>
       <LinkIcon
-        className='h-3 w-3 text-quaternary-token shrink-0'
+        className='h-3 w-3 text-tertiary-token shrink-0'
         strokeWidth={2.25}
       />
       <span className='flex-1 truncate font-mono tabular-nums'>
@@ -318,7 +318,7 @@ function ShareUrlRow() {
           setCopied(true);
           setTimeout(() => setCopied(false), 1200);
         }}
-        className='inline-flex items-center justify-center h-5 w-5 rounded text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 transition-colors duration-subtle ease-out'
+        className='inline-flex items-center justify-center h-5 w-5 rounded text-tertiary-token hover:text-primary-token hover:bg-surface-1/60 transition-colors duration-subtle ease-out'
         aria-label='Copy share URL'
       >
         {copied ? (
@@ -329,7 +329,7 @@ function ShareUrlRow() {
       </button>
       <button
         type='button'
-        className='inline-flex items-center justify-center h-5 w-5 rounded text-quaternary-token hover:text-primary-token hover:bg-surface-1/60 transition-colors duration-subtle ease-out'
+        className='inline-flex items-center justify-center h-5 w-5 rounded text-tertiary-token hover:text-primary-token hover:bg-surface-1/60 transition-colors duration-subtle ease-out'
         aria-label='Open share URL'
       >
         <ExternalLink className='h-3 w-3' strokeWidth={2.25} />
@@ -398,7 +398,7 @@ function Stat({
 }) {
   return (
     <div className='flex flex-col gap-0.5'>
-      <span className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold'>
+      <span className='text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold'>
         {label}
       </span>
       <span
@@ -509,7 +509,7 @@ function DistributionList({ compact }: { compact?: boolean }) {
                   DSP_STATUS_DOT[status]
                 )}
               />
-              <span className='text-3xs uppercase tracking-[0.06em] text-quaternary-token'>
+              <span className='text-3xs uppercase tracking-[0.06em] text-tertiary-token'>
                 {status}
               </span>
             </span>
@@ -544,11 +544,11 @@ function CueRibbon() {
               type='button'
               className='w-full flex items-center gap-2.5 h-7 px-1 rounded text-xs text-secondary-token hover:bg-surface-1/40 hover:text-primary-token transition-colors duration-subtle ease-out'
             >
-              <span className='tabular-nums text-3xs text-quaternary-token w-9 text-left'>
+              <span className='tabular-nums text-3xs text-tertiary-token w-9 text-left'>
                 {Math.floor(c.at / 60)}:{String(c.at % 60).padStart(2, '0')}
               </span>
               <span className='flex-1 text-left truncate'>{c.label}</span>
-              <span className='text-3xs uppercase tracking-[0.06em] text-quaternary-token capitalize'>
+              <span className='text-3xs uppercase tracking-[0.06em] text-tertiary-token capitalize'>
                 {c.kind}
               </span>
             </button>
@@ -598,16 +598,14 @@ function ActivityRow({
       <Icon
         className={cn(
           'h-3.5 w-3.5 shrink-0',
-          accent ? 'text-cyan-300/85' : 'text-quaternary-token'
+          accent ? 'text-cyan-300/85' : 'text-tertiary-token'
         )}
         strokeWidth={2.25}
       />
       <span className='flex-1 min-w-0 text-xs text-secondary-token truncate'>
         {label}
       </span>
-      <span className='text-3xs text-quaternary-token tabular-nums'>
-        {meta}
-      </span>
+      <span className='text-3xs text-tertiary-token tabular-nums'>{meta}</span>
     </div>
   );
 }
@@ -659,7 +657,7 @@ function SectionLabel({
 }) {
   return (
     <div className='flex items-center justify-between pb-1.5'>
-      <span className='text-3xs uppercase tracking-[0.12em] text-quaternary-token font-semibold'>
+      <span className='text-3xs uppercase tracking-[0.12em] text-tertiary-token font-semibold'>
         {label}
       </span>
       {trailing}
@@ -906,7 +904,7 @@ function AccordionRow({
           {label}
         </span>
         {!openState && (
-          <span className='ml-auto text-2xs text-quaternary-token tabular-nums truncate'>
+          <span className='ml-auto text-2xs text-tertiary-token tabular-nums truncate'>
             {summary}
           </span>
         )}
@@ -992,16 +990,16 @@ function RailD() {
       <div className='shrink-0 px-3 py-2 border-b border-(--app-shell-border)/60'>
         <div className='flex items-center gap-2 h-8 px-2.5 rounded-md border border-(--app-shell-border) bg-(--surface-0)/60 focus-within:border-cyan-400/40 transition-colors duration-subtle ease-out'>
           <Search
-            className='h-3.5 w-3.5 text-quaternary-token shrink-0'
+            className='h-3.5 w-3.5 text-tertiary-token shrink-0'
             strokeWidth={2.25}
           />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder='What can I do with this?'
-            className='flex-1 min-w-0 bg-transparent border-0 outline-none text-xs text-primary-token placeholder:text-quaternary-token'
+            className='flex-1 min-w-0 bg-transparent border-0 outline-none text-xs text-primary-token placeholder:text-tertiary-token'
           />
-          <kbd className='inline-flex items-center h-4 px-1 rounded text-3xs font-caption uppercase tracking-[0.04em] text-quaternary-token bg-(--surface-2)/60 border border-(--app-shell-border)'>
+          <kbd className='inline-flex items-center h-4 px-1 rounded text-3xs font-caption uppercase tracking-[0.04em] text-tertiary-token bg-(--surface-2)/60 border border-(--app-shell-border)'>
             /
           </kbd>
         </div>
@@ -1009,7 +1007,7 @@ function RailD() {
       <div className='flex-1 min-h-0 overflow-y-auto py-1'>
         {filtered.map(g => (
           <div key={g.label} className='py-1.5'>
-            <p className='px-4 pb-1 text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold'>
+            <p className='px-4 pb-1 text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold'>
               {g.label}
             </p>
             <div className='flex flex-col'>
@@ -1020,12 +1018,12 @@ function RailD() {
                   className='flex items-center gap-2.5 h-8 px-4 text-left text-xs text-secondary-token hover:bg-surface-1/40 hover:text-primary-token transition-colors duration-subtle ease-out'
                 >
                   <it.icon
-                    className='h-3.5 w-3.5 shrink-0 text-quaternary-token'
+                    className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
                     strokeWidth={2.25}
                   />
                   <span className='flex-1 truncate'>{it.label}</span>
                   {it.shortcut && (
-                    <kbd className='inline-flex items-center h-4 px-1 rounded text-3xs font-caption uppercase tracking-[0.04em] text-quaternary-token bg-(--surface-2)/60 border border-(--app-shell-border)'>
+                    <kbd className='inline-flex items-center h-4 px-1 rounded text-3xs font-caption uppercase tracking-[0.04em] text-tertiary-token bg-(--surface-2)/60 border border-(--app-shell-border)'>
                       {it.shortcut}
                     </kbd>
                   )}
@@ -1096,19 +1094,19 @@ function SplitCard({
         onClick={() => setOpen(v => !v)}
         className='w-full flex items-center justify-between gap-2 h-9 px-3 hover:bg-surface-1/30 transition-colors duration-subtle ease-out'
       >
-        <span className='text-3xs uppercase tracking-[0.08em] text-quaternary-token font-semibold'>
+        <span className='text-3xs uppercase tracking-[0.08em] text-tertiary-token font-semibold'>
           {label}
         </span>
         <span className='text-2xs tabular-nums text-tertiary-token inline-flex items-center gap-1.5'>
           {meta}
           {open ? (
             <ChevronUp
-              className='h-3 w-3 text-quaternary-token'
+              className='h-3 w-3 text-tertiary-token'
               strokeWidth={2.25}
             />
           ) : (
             <ChevronDown
-              className='h-3 w-3 text-quaternary-token'
+              className='h-3 w-3 text-tertiary-token'
               strokeWidth={2.25}
             />
           )}
