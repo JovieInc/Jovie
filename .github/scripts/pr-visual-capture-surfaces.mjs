@@ -106,6 +106,8 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/merch/safety.ts',
   'apps/web/lib/merch/service.ts',
   'apps/web/lib/merch/types.ts',
+  // Privacy lifecycle registry; data, no rendering (JOV-6056).
+  'apps/web/lib/privacy/data-classes.ts',
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/lib/queries/README.md',
   'apps/web/lib/queries/useConfirmChatMerchActionMutation.ts',
