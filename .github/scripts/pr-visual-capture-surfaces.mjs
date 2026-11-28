@@ -40,6 +40,11 @@ const UNIT_TEST_FILE =
 const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/agents/profiles/route.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
+  // scripts/connector-outcome-probe.ts proves them against production.
+  'apps/web/app/api/connectors/google/authorize/route.ts',
+  'apps/web/app/api/connectors/spotify/authorize/route.ts',
+  'apps/web/app/api/connectors/youtube/authorize/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
