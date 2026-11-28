@@ -156,6 +156,50 @@ describe('ProfileContactSidebar scroll contract', () => {
     expect(screen.queryByText('Your Live Profile')).toBeNull();
   });
 
+  it('fills the scrolling summary with stats and profile details, not dead space', () => {
+    render(<ProfileContactSidebar />);
+
+    const summary = screen.getByTestId('profile-preview-summary');
+    expect(summary).toContainElement(
+      screen.getByTestId('profile-rail-activity')
+    );
+    expect(screen.getByText('No visits yet.')).toBeInTheDocument();
+    const details = screen.getByTestId('profile-rail-details');
+    expect(summary).toContainElement(details);
+    expect(details).toHaveTextContent('Los Angeles, CA');
+    expect(details).toHaveTextContent('2019');
+    expect(details).toHaveTextContent('Tim White');
+  });
+
+  it('loads on the same inset and box geometry as the summary, so nothing shifts', () => {
+    mockState.previewLoading = true;
+    const { rerender } = render(<ProfileContactSidebar />);
+
+    const skeleton = screen.getByTestId('profile-preview-summary-skeleton');
+    const skeletonClassName = skeleton.className;
+    expect(screen.getByTestId('profile-preview-skeleton-avatar')).toHaveClass(
+      'size-10',
+      'rounded-full'
+    );
+    expect(
+      screen.getByTestId('profile-preview-skeleton-share-row')
+    ).toHaveClass('h-8');
+    expect(skeleton).toContainElement(
+      screen.getByTestId('profile-rail-activity')
+    );
+
+    mockState.previewLoading = false;
+    rerender(<ProfileContactSidebar />);
+
+    expect(screen.queryByTestId('profile-preview-summary-skeleton')).toBeNull();
+    expect(screen.getByTestId('profile-preview-summary').className).toBe(
+      skeletonClassName
+    );
+    expect(
+      screen.getByTestId('profile-preview-share-row').parentElement
+    ).toHaveClass('space-y-3');
+  });
+
   it.each([false, true])(
     'dismisses the profile drawer with Escape while loading=%s',
     loading => {

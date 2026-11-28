@@ -459,4 +459,15 @@ describe('EntityChipPopover states', () => {
     );
     await expectNoA11yViolations(container);
   });
+
+  it('falls back to a toneless neutral chip when the entity is unresolved', () => {
+    fastRender(
+      <EntityChipPopover kind='event' id='evt_gone' label='Brooklyn Steel'>
+        <span>unused</span>
+      </EntityChipPopover>
+    );
+    const chip = screen.getByTestId('entity-chip');
+    expect(chip).toHaveAttribute('data-entity-group', 'events');
+    expect(chip).not.toHaveAttribute('data-entity-tone');
+  });
 });

@@ -8,6 +8,7 @@ export const TEST_PLANNER_CONTRACT_TESTS = Object.freeze([
   'scripts/lib/__tests__/product-shot-test-producers.test.mjs',
   'scripts/design/pen-accepted.test.mjs',
   'scripts/invariants/pen-golden-path.test.mjs',
+  'scripts/invariants/pen-golden-path.repo-source.test.mjs',
   'scripts/invariants/pen-still-diff.test.mjs',
   'scripts/invariants/pen-still-diff-guardrails.test.mjs',
 ]);

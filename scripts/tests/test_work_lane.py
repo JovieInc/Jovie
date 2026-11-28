@@ -57,6 +57,14 @@ class Classification(unittest.TestCase):
         # lane:code hands a mislabelled item back to code
         self.assertEqual(work_lane.lane_of({"title": "Pen draft for approval: claim", "labels": ["lane:code"]}), "code")
 
+    def test_shared_cases_match_lane_rules_mjs(self):
+        # The same cases run in backlog-sub-lane-cap.test.mjs against lane-rules.mjs, so the two agree.
+        cases = json.loads((Path(__file__).resolve().parent / "fixtures" / "lane-rules-cases.json").read_text())
+        for case in cases["cases"]:
+            row = {"title": case["title"], "labels": case["labels"]}
+            self.assertEqual(work_lane.lane_of(row), case["lane"], case)
+            self.assertEqual(work_lane.code_sub_lane(row), case["subLane"], case)
+
     def test_issue_objects_classify_like_rows(self):
         issue = SimpleNamespace(title="Load artist list", labels=["lane:data"])
         self.assertTrue(work_lane.is_non_code(issue))

@@ -286,14 +286,16 @@ class CoverageRestoreDeferredError extends Error {
 /** Restore from GitHub's successful main-run artifacts, never from a PR or a
  * failed audit. The existing upload-artifact step owns publication/retention.
  * `onQuota: 'defer'` keeps the committed bootstrap when GitHub sheds the read
- * (Quality Gap Finder). The default still fails closed so the coverage audit
- * does not measure drift against a baseline it could not fetch. */
+ * (Quality Gap Finder). `onMissing: 'bootstrap'` also keeps it when the
+ * named artifact is unavailable. The coverage audit uses the strict defaults
+ * so it does not measure drift against a baseline it could not fetch. */
 export function restoreCoverageBaseline({
   cwd = process.cwd(),
   env = process.env,
   baselineFile = join(cwd, SNAPSHOT),
   heatmapFile = join(cwd, HEATMAP),
   onQuota = 'throw',
+  onMissing = 'throw',
   gh = args =>
     execFileSync(
       process.execPath,
@@ -317,6 +319,9 @@ export function restoreCoverageBaseline({
   if (onQuota !== 'throw' && onQuota !== 'defer') {
     throw new Error('Invalid coverage restore quota policy');
   }
+  if (onMissing !== 'throw' && onMissing !== 'bootstrap') {
+    throw new Error('Invalid coverage restore missing artifact policy');
+  }
   const repo = env.GITHUB_REPOSITORY;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '')) {
     throw new Error('Invalid coverage repository');
@@ -336,6 +341,7 @@ export function restoreCoverageBaseline({
       repo,
       baselineFile,
       heatmapFile,
+      onMissing,
     });
   } catch (error) {
     if (!(error instanceof CoverageRestoreDeferredError)) throw error;
@@ -354,7 +360,7 @@ export function restoreCoverageBaseline({
 
 function restoreCoverageBaselineFrom(
   gh,
-  { cwd, env, repo, baselineFile, heatmapFile }
+  { cwd, env, repo, baselineFile, heatmapFile, onMissing }
 ) {
   const { workflow_runs: runs } = JSON.parse(
     gh([
@@ -385,17 +391,36 @@ function restoreCoverageBaselineFrom(
   });
   const dir = mkdtempSync(join(tmpdir(), 'coverage-baseline-'));
   try {
-    gh([
-      'run',
-      'download',
-      String(run.id),
-      '--repo',
-      repo,
-      '--name',
-      `coverage-audit-${run.id}`,
-      '--dir',
-      dir,
-    ]);
+    try {
+      gh([
+        'run',
+        'download',
+        String(run.id),
+        '--repo',
+        repo,
+        '--name',
+        `coverage-audit-${run.id}`,
+        '--dir',
+        dir,
+      ]);
+    } catch (error) {
+      if (
+        onMissing !== 'bootstrap' ||
+        error?.status !== 1 ||
+        ![
+          'no artifact matches any of the names or patterns provided',
+          'no valid artifacts found to download',
+        ].includes(error.stderr?.trim())
+      ) {
+        throw error;
+      }
+      const note = `Coverage baseline: artifact coverage-audit-${run.id} is unavailable; committed bootstrap retained.`;
+      console.error(`::warning::${note}`);
+      if (env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(env.GITHUB_STEP_SUMMARY, `${note}\n`);
+      }
+      return { status: 'bootstrap', baseline: SNAPSHOT };
+    }
     const raw = readFileSync(join(dir, SNAPSHOT), 'utf8');
     const snapshot = JSON.parse(raw);
     if (

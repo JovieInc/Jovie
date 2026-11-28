@@ -22,6 +22,7 @@ import {
   buildProfileSmartLinkMetrics,
   ProfileSmartLinkAnalytics,
   ProfileSmartLinkAnalyticsView,
+  ProfileSmartLinkControl,
 } from './ProfileSmartLinkAnalytics';
 
 const loaded: DashboardAnalyticsResponse = {
@@ -277,5 +278,26 @@ describe('ProfileSmartLinkAnalyticsView', () => {
     expect(
       screen.getByTestId('drawer-analytics-metric-value-link-clicks')
     ).toHaveTextContent('0');
+  });
+});
+
+describe('ProfileSmartLinkControl', () => {
+  it('stands alone as the share pill and takes the row width it is given', async () => {
+    const { container } = wrap(
+      <ProfileSmartLinkControl
+        profileUrl={PROFILE_URL}
+        className='min-w-0 flex-1'
+      />
+    );
+    const control = screen.getByTestId('profile-smart-link-control');
+    expect(control).toHaveClass('min-w-0', 'flex-1');
+    expect(control).toHaveTextContent('jov.ie/timwhite');
+    expect(
+      screen.getByRole('button', { name: 'Copy profile link' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open profile link' })
+    ).toBeInTheDocument();
+    await expectNoA11yViolations(container);
   });
 });
