@@ -4,7 +4,8 @@ Jovie targets **WCAG 2.2 Level AA**.
 
 ## What blocks a pull request
 
-`A11y (UI paths)` in Source Validation runs when the diff touches a UI path
+The A11y (UI paths) gate runs within the Source Validation `Figma Diff` job
+when the diff touches a UI path
 (`apps/web/app`, `apps/web/components`, `apps/web/styles`, Storybook, the
 a11y gate, axe specs, `packages/ui`, or this document). The job is a `needs`
 dependency of `PR Ready`, so a failure blocks merge. A diff outside those

@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   isEnforced,
   loadBindings,
   validateBindings,
 } from '../design/pen-bindings-lib.mjs';
+import {
+  compareHomepage,
+  exportFrames,
+  selectsHomepage,
+} from './figma-diff.mjs';
 import { classifyRoutes, compareSection } from './pen-diff-lib.mjs';
-import { encodePng, fillRect, solidImage } from './pen-still-diff-lib.mjs';
+import {
+  encodePng,
+  fillRect,
+  solidImage,
+  stretchedPair,
+} from './pen-still-diff-lib.mjs';
 
 const T = { ssimMin: 0.82, boxAspectTolerance: 0.1 };
 const card = (w, h, x) => {
@@ -212,5 +225,104 @@ test('adoption guard protects Pen stills and bound-route baselines only', () => 
       config
     ),
     null
+  );
+});
+
+test('the scope selector picks up homepage source and gate changes', () => {
+  const sources = ['apps/web/components/homepage/**'];
+  const ignored = ['**/*.test.*'];
+  assert.equal(
+    selectsHomepage(
+      ['apps/web/components/homepage/Hero.tsx'],
+      sources,
+      ignored
+    ),
+    true
+  );
+  assert.equal(
+    selectsHomepage(
+      ['apps/web/components/homepage/Hero.test.tsx'],
+      sources,
+      ignored
+    ),
+    false
+  );
+  assert.equal(
+    selectsHomepage(['apps/web/app/(app)/app/page.tsx'], sources, ignored),
+    false
+  );
+  assert.equal(
+    selectsHomepage(['scripts/invariants/figma-diff.mjs'], sources, ignored),
+    true
+  );
+});
+
+test('canonical frame exports pass a clean capture and fail seeded drift', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'figma-diff-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const references = join(dir, 'references');
+  const { pen: reference, render: candidate } = stretchedPair();
+  const clean = encodePng(reference);
+  const drift = encodePng(candidate);
+  const downloads = [];
+  await exportFrames(
+    async ({ url }) => {
+      const endpoint = new URL(url);
+      assert.equal(endpoint.pathname, '/v1/images/9EtbM0FIxqViEJkLJy10qD');
+      assert.equal(endpoint.searchParams.get('ids'), '129:502,129:569');
+      assert.equal(endpoint.searchParams.get('format'), 'png');
+      return {
+        status: 200,
+        json: () => ({
+          images: {
+            '129:502': 'https://images.example/desktop',
+            '129:569': 'https://images.example/mobile',
+          },
+        }),
+      };
+    },
+    async (url, options) => {
+      assert.equal(options.headers, undefined);
+      downloads.push(url);
+      return new Response(Uint8Array.from(clean));
+    },
+    references
+  );
+  assert.deepEqual(downloads, [
+    'https://images.example/desktop',
+    'https://images.example/mobile',
+  ]);
+
+  const out = join(dir, 'evidence');
+  assert.equal(
+    await compareHomepage({ capture: async () => clean, references, out }),
+    true
+  );
+  assert.equal(
+    await compareHomepage({
+      capture: async width => (width === 390 ? drift : clean),
+      references,
+      out,
+    }),
+    false
+  );
+  const receipt = JSON.parse(await readFile(join(out, 'receipt.json'), 'utf8'));
+  assert.deepEqual(
+    receipt.results.map(({ viewport, pass }) => ({ viewport, pass })),
+    [
+      { viewport: 1440, pass: true },
+      { viewport: 390, pass: false },
+    ]
+  );
+});
+
+test('missing Figma references fail closed before download', async () => {
+  await assert.rejects(
+    exportFrames(
+      async () => ({ status: 200, json: () => ({ images: {} }) }),
+      async () => assert.fail('missing frames must not be downloaded'),
+      tmpdir()
+    ),
+    /No HTTPS Figma export for frame 129:502/
   );
 });

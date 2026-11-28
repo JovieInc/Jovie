@@ -95,7 +95,6 @@
     "pen-draft-publish.yml": {"runsPerMergedPr":0.1,"triggers":["workflow_dispatch","workflow_run:Pen draft missing frames"]},
     "pen-draft.yml": {"runsPerMergedPr":0.1,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","push","workflow_dispatch"]},
     "pen-inspect.yml": {"runsPerMergedPr":0,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","workflow_dispatch"]},
-    "pen-still-diff.yml": {"runsPerMergedPr":0.3,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","workflow_dispatch"]},
     "pen-token-parity.yml": {"runsPerMergedPr":0.5,"triggers":["pull_request:opened","pull_request:reopened","pull_request:synchronize","push","workflow_dispatch"]},
     "postdeploy-probes.yml": {"runsPerMergedPr":0.9,"triggers":["repository_dispatch:clock_prod_golden_path_cert","workflow_dispatch","workflow_run:Production Controller"]},
     "pr-conflict-handler.yml": {"runsPerMergedPr":0,"triggers":["pull_request_target:opened","pull_request_target:reopened","pull_request_target:synchronize","push","workflow_dispatch","workflow_run:CI"]},

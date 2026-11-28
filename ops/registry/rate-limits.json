@@ -10,6 +10,20 @@
   },
   "limits": [
     {
+      "id": "figma-image-exports",
+      "provider": "figma",
+      "label": "Figma REST image exports",
+      "limit": null,
+      "unit": "requests",
+      "window": "varies by seat and plan",
+      "scope": "per Figma credential and endpoint tier",
+      "basis": "unmeasured",
+      "source": "https://developers.figma.com/docs/rest-api/rate-limits/",
+      "live": null,
+      "ledger": { "provider": "figma", "resource": "requests" },
+      "consumers": ["Golden Path Figma Diff"]
+    },
+    {
       "id": "github-user-core",
       "provider": "github",
       "label": "GitHub REST, personal gh login (Tim's token; Mac agents, Hermes scripts)",

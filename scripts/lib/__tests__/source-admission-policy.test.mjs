@@ -1656,7 +1656,11 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
 test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => {
   const workflow = sourceValidationWorkflow();
   const job = workflow.jobs.a11y;
-  assert.equal(job.name, 'A11y (UI paths)');
+  assert.equal(job.name, 'Figma Diff');
+  assert.ok(workflow.jobs.ready.needs.includes('a11y'));
+  const figma = job.steps.find(step => step.name === 'Figma Diff');
+  assert.equal(figma.if, "steps.figma-scope.outputs.selected == 'true'");
+  assert.match(figma.run, /figma-diff\.mjs --base-url/);
   assert.equal(job['continue-on-error'], undefined);
   assert.equal(job.if, undefined);
   assert.deepEqual(workflow.jobs.ready.needs, [

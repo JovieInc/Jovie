@@ -5,6 +5,8 @@ import {
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
 
+import { normalizeFigmaBrowserJob } from './source-validation-figma.test-support.mjs';
+
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
 /** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
 /** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
@@ -294,7 +296,8 @@ export function assertOriginalJobsRetained(current, baseline) {
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
       id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
-    assert.deepEqual(strip(left), strip(right), id);
+    const normalize = id === 'a11y' ? normalizeFigmaBrowserJob : value => value;
+    assert.deepEqual(strip(normalize(left)), strip(normalize(right)), id);
     for (const name of owned) {
       const added = actual.steps.filter(step => step.name === name);
       const kept = job.steps.filter(step => step.name === name);

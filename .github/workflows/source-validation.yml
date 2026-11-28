@@ -1322,7 +1322,8 @@ jobs:
           [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ ]]
           echo "Successful exact-head signature for trusted base $TRUSTED_BASE."
   a11y:
-    name: A11y (UI paths)
+    # Both scoped render checks share the existing browser runner and PR Ready dependency.
+    name: Figma Diff
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 20
     permissions:
@@ -1367,17 +1368,97 @@ jobs:
           else
             echo 'ui=true' >> "$GITHUB_OUTPUT"
           fi
+      - name: Prime Figma selector runtime
+        if: steps.reuse.outputs.reuse != 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Figma selector runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.reuse.outputs.reuse != 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Select changed homepage sources
+        id: figma-scope
+        if: steps.reuse.outputs.reuse != 'true'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "origin/$BASE_REF"...HEAD > "$RUNNER_TEMP/figma-changed-paths.txt"
+          selected=$(node scripts/invariants/figma-diff.mjs --scope-only --changed-files "$RUNNER_TEMP/figma-changed-paths.txt")
+          case "$selected" in true|false) ;; *) exit 1 ;; esac
+          echo "selected=$selected" >> "$GITHUB_OUTPUT"
+      - name: Unit tests (export, comparison, adoption guard)
+        if: steps.figma-scope.outputs.selected == 'true'
+        run: node --test scripts/invariants/pen-diff-lib.test.mjs scripts/visual-baseline-adopt.test.mjs
+      - name: Export canonical frames from Figma
+        if: steps.figma-scope.outputs.selected == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_ACCESS_TOKEN }}
+        run: node scripts/invariants/figma-diff.mjs --export-only --out "$RUNNER_TEMP/figma-reference"
+      - name: Require canonical references
+        if: steps.figma-scope.outputs.selected == 'true'
+        run: test -s "$RUNNER_TEMP/figma-reference/1440-figma.png" && test -s "$RUNNER_TEMP/figma-reference/390-figma.png"
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && (steps.scope.outputs.ui == 'true' || steps.figma-scope.outputs.selected == 'true')
         uses: ./.github/actions/setup-node-pnpm
       - name: Setup Playwright (Chromium)
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && (steps.scope.outputs.ui == 'true' || steps.figma-scope.outputs.selected == 'true')
         uses: ./.github/actions/setup-playwright
       - name: Run rendered WCAG 2.2 AA gate
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true'
         run: >-
           node .github/scripts/guard-playwright-artifacts.mjs --run --
           pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
+      - name: Build web (consent banner enabled)
+        if: steps.figma-scope.outputs.selected == 'true'
+        run: pnpm turbo build --filter=@jovie/web --force
+        env:
+          TURBO_ENGINE_READ_ONLY: '1'
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Figma Diff
+        if: steps.figma-scope.outputs.selected == 'true'
+        run: |
+          set -euo pipefail
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          test -f apps/web/.next/standalone/apps/web/server.js
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          cp -r apps/web/public apps/web/.next/standalone/apps/web/public
+          (cd apps/web && HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/figma-diff-server.log" 2>&1) &
+          SERVER_PID=$!
+          for _ in $(seq 1 30); do curl -sf http://localhost:3230 > /dev/null 2>&1 && break; sleep 1; done
+          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/figma-diff-server.log"; exit 1; }
+          node scripts/invariants/figma-diff.mjs --base-url http://localhost:3230 --references "$RUNNER_TEMP/figma-reference" --out figma-diff-out
+        env:
+          DATABASE_URL: postgresql://localhost/noop
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          E2E_USE_TEST_AUTH_BYPASS: '1'
+          E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
+          E2E_TEST_AUTH_PERSONA: creator-ready
+          E2E_CLERK_USER_ID: user_test
+      - name: Upload Figma references, captures, and diffs
+        if: always() && hashFiles('figma-diff-out/**') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: figma-diff-${{ github.run_id }}
+          path: figma-diff-out/
+          retention-days: 14
+
   ready:
     name: PR Ready
     if: ${{ always() }}

@@ -95,7 +95,7 @@ jobs:
           node-version-file: '.nvmrc'
 
       - name: Unit tests
-        run: node --test scripts/design/pen-draft.test.mjs
+        run: node --test scripts/design/pen-draft.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/pen-bindings.test.mjs scripts/design/pen-export.test.mjs
 
       - name: Pick frames
         id: pick

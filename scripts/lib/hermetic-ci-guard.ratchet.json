@@ -60,7 +60,6 @@
       ".github/workflows/npm-publish.yml": 2,
       ".github/workflows/observability-issue.yml": 1,
       ".github/workflows/ovie-summer-canary.yml": 1,
-      ".github/workflows/pen-still-diff.yml": 2,
       ".github/workflows/pen-token-parity.yml": 1,
       ".github/workflows/postdeploy-probes.yml": 4,
       ".github/workflows/pr-conflict-handler.yml": 5,
