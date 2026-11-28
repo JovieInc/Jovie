@@ -350,7 +350,7 @@ export function renderMarkdown(rows) {
   ];
   rows.forEach((r, i) => {
     out.push(
-      `| ${i + 1} | ${r.name}${r.paidOnly ? ' (paid)' : ''} | ${mark(r.works)} | ${mark(r.looksGood)} | ${mark(r.conversion)} |`
+      `| ${i + 1} | ${r.name} | ${mark(r.works)} | ${mark(r.looksGood)} | ${mark(r.conversion)} |`
     );
   });
   const s = summarize(rows);
