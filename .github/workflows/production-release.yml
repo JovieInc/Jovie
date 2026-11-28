@@ -1552,8 +1552,9 @@ jobs:
 
       # Pre-promotion journey gate (JOV-5937). Grades the full range from the
       # live production SHA to this candidate; a range touching auth/billing (or
-      # unknown) needs fresh exact-SHA Golden Path evidence from a run that
-      # really executed the journeys, or an audited manual override receipt.
+      # unknown) needs exact-SHA Golden Path evidence from a run that really
+      # executed the journeys, or an audited manual override receipt. The
+      # evidence is keyed by the candidate SHA, so it never ages out.
       # Missing base SHA, range, or evidence blocks. Post-deploy smoke is separate.
       # Inspect JSON has no commit field. Keep it on disk (the builds payload
       # blows the shell limit) and bind its deployment id to build-info.
