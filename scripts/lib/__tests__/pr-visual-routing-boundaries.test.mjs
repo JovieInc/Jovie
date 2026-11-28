@@ -152,6 +152,19 @@ test('known data modules do not create a blanket library or neighboring-file exe
 
 // Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
 // stores a sample and returns 204. It renders nothing a screenshot can prove.
+// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
+// decisions that return values and render nothing a screenshot can prove.
+test('server-side flag decision modules are not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/flags/registry.ts',
+      'apps/web/lib/flags/server.ts',
+      'apps/web/tests/unit/lib/flags-statsig-lazy.test.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
 test('the first-dashboard beacon handler is not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -446,4 +459,34 @@ test('book smart link files capture the demo book page', () => {
     'apps/web/lib/book-discovery/discover.ts',
   ]);
   assert.equal(internals.shouldReview, false);
+});
+
+// Exact unsupported input from PR27062: the test-account lease service, its
+// cron-bearer routes and the scheduled cleanup job. HTTP and SQL only; the
+// proof tests in lib/accounts/test-account-lease.test.ts certify behavior.
+test('test-account lease and cleanup files have no rendered surface', () => {
+  const files = [
+    'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
+    'apps/web/app/api/cron/frequent/route.ts',
+    'apps/web/app/api/internal/test-accounts/release/route.ts',
+    'apps/web/app/api/internal/test-accounts/route.ts',
+    'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
+    'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
+    'apps/web/lib/accounts/test-account-lease-access.ts',
+    'apps/web/lib/accounts/test-account-lease-client.ts',
+    'apps/web/lib/accounts/test-account-lease.ts',
+    'apps/web/lib/cron/outreach-batch-size.ts',
+    'apps/web/lib/db/schema/test-account-leases.ts',
+    'apps/web/lib/privacy/data-classes.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  const neighbor = 'apps/web/lib/accounts/test-account-panel.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });

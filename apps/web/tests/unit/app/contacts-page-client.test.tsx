@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { contactsManagerMock, useContactsQueryMock } = vi.hoisted(() => ({
@@ -42,7 +44,7 @@ describe('ContactsPageClient', () => {
     useContactsQueryMock.mockReset();
   });
 
-  it('renders the stable contacts workspace while its query is pending', () => {
+  it('renders the stable contacts workspace while its query is pending', async () => {
     useContactsQueryMock.mockReturnValue({
       data: undefined,
       isError: false,
@@ -51,7 +53,7 @@ describe('ContactsPageClient', () => {
 
     render(<ContactsPageClient {...baseProps} />);
 
-    expect(screen.getByTestId('contacts-table')).toHaveAttribute(
+    expect(await screen.findByTestId('contacts-table')).toHaveAttribute(
       'data-loading',
       'true'
     );
@@ -63,7 +65,7 @@ describe('ContactsPageClient', () => {
     });
   });
 
-  it('hydrates the workspace with client-owned query data', () => {
+  it('hydrates the workspace with client-owned query data', async () => {
     const contacts = [{ id: 'contact_1', role: 'bookings' }];
     useContactsQueryMock.mockReturnValue({
       data: contacts,
@@ -73,11 +75,13 @@ describe('ContactsPageClient', () => {
 
     render(<ContactsPageClient {...baseProps} />);
 
-    expect(contactsManagerMock).toHaveBeenCalledWith({
-      ...baseProps,
-      initialContacts: contacts,
-      isLoading: false,
-    });
+    await waitFor(() =>
+      expect(contactsManagerMock).toHaveBeenCalledWith({
+        ...baseProps,
+        initialContacts: contacts,
+        isLoading: false,
+      })
+    );
   });
 
   it('keeps a stable ready surface when contact loading fails', () => {
@@ -103,7 +107,7 @@ describe('ContactsPageClient', () => {
     expect(contactsManagerMock).not.toHaveBeenCalled();
   });
 
-  it('keeps cached contacts visible when a background refetch fails', () => {
+  it('keeps cached contacts visible when a background refetch fails', async () => {
     const contacts = [{ id: 'contact_1', role: 'bookings' }];
     useContactsQueryMock.mockReturnValue({
       data: contacts,
@@ -113,13 +117,31 @@ describe('ContactsPageClient', () => {
 
     render(<ContactsPageClient {...baseProps} />);
 
-    expect(contactsManagerMock).toHaveBeenCalledWith({
-      ...baseProps,
-      initialContacts: contacts,
-      isLoading: false,
-    });
+    await waitFor(() =>
+      expect(contactsManagerMock).toHaveBeenCalledWith({
+        ...baseProps,
+        initialContacts: contacts,
+        isLoading: false,
+      })
+    );
     expect(
       screen.queryByText('Failed to load contacts. Please refresh the page.')
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps the contacts table out of the shell hydration task', () => {
+    // A static import puts the table's first commit back in the shell's one
+    // blocking hydration task: the 214-220 ms frozen frame the production
+    // crawl flagged on /app/contacts.
+    const source = readFileSync(
+      join(process.cwd(), 'app/app/(shell)/contacts/ContactsPageClient.tsx'),
+      'utf8'
+    );
+    expect(source).not.toMatch(
+      /^import[^;]*from '@\/features\/dashboard\/organisms\/ContactsManager'/m
+    );
+    expect(source).toMatch(
+      /dynamic\(\s*\(\) =>\s*import\('@\/features\/dashboard\/organisms\/ContactsManager'\)/
+    );
   });
 });
