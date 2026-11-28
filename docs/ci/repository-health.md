@@ -183,6 +183,16 @@ they are pruned here. Every remaining file, including the 14 new switcher
 baselines, is named by a live `toHaveScreenshot`. Resulting tree: 128 files.
 The publisher refuses a refresh whose canonical directory would exceed this cap.
 
+Approved raise (measured 2026-11-28, JOV-12411 desktop alignment pass):
+`maxSnapshotFiles` 133 → 146 (+10%, the per-raise cap). Exact `origin/main`
+measured 129 canonical baselines — 97.0% of the prior budget — leaving 4
+slots. `desktop-app-screens.spec.ts` requests 12 new pngs (chat, releases,
+audience, library, tasks and settings, each at 1512 and 1440, signed in as
+the code-created creator persona), so the refresh cannot land inside 133.
+Every file in the tree, including the 12 new baselines, is named by a live
+`toHaveScreenshot`. Resulting tree: 141 files, about 0.3 MiB added to the
+unchanged 12 MiB byte budget.
+
 All must hold: exact-main is at least 90% of an absolute byte budget or two ordinary changes exceed a p99 delta; 30/90-day tree/new-blob, contributor, checkout, and CI measurements are included; Knip, hashes, generated paths, and owners prove no safe removal; increase is at most p99 +25% for deltas or 10% for payloads; tests and rationale change together. Larger changes require a separate decision and Linear issue. A number-only change fails review and never promotes rollout mode.
 
 ### Prune or archive
