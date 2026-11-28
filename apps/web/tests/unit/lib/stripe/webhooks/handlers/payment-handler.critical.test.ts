@@ -1222,6 +1222,97 @@ describe('@critical PaymentHandler', () => {
     });
   });
 
+  describe('owner or subscription missing (JOV-14727)', () => {
+    function invoiceContext(
+      type: 'invoice.payment_succeeded' | 'invoice.payment_failed'
+    ): WebhookContext {
+      return {
+        event: {
+          id: `evt_missing_${type}`,
+          type,
+          livemode: false,
+          created: Math.floor(Date.now() / 1000),
+          data: {
+            object: {
+              id: 'in_missing',
+              livemode: false,
+              amount_paid: 1200,
+              amount_due: 1200,
+              currency: 'usd',
+              attempt_count: 1,
+              parent: {
+                subscription_details: { subscription: 'sub_gone' },
+              },
+            } as unknown as Stripe.Invoice,
+          },
+        } as Stripe.Event,
+        stripeEventId: `evt_missing_${type}`,
+        stripeEventTimestamp: new Date(),
+      };
+    }
+
+    it.each(['invoice.payment_succeeded', 'invoice.payment_failed'] as const)(
+      '%s raises subscription_not_found when Stripe no longer has the subscription',
+      async type => {
+        mockStripeSubscriptionsRetrieve.mockRejectedValue(
+          Object.assign(new Error("No such subscription: 'sub_gone'"), {
+            code: 'resource_missing',
+          })
+        );
+
+        await expect(
+          handler.handle(invoiceContext(type))
+        ).rejects.toMatchObject({
+          name: 'StripeReconciliationRequiredError',
+          reason: 'subscription_not_found',
+        });
+        expect(mockCaptureCriticalError).not.toHaveBeenCalled();
+      }
+    );
+
+    it('keeps other Stripe read failures retryable', async () => {
+      mockStripeSubscriptionsRetrieve.mockRejectedValue(
+        Object.assign(new Error('Stripe is unavailable'), {
+          code: 'api_connection_error',
+        })
+      );
+
+      await expect(
+        handler.handle(invoiceContext('invoice.payment_succeeded'))
+      ).rejects.toThrow('Stripe is unavailable');
+    });
+
+    it.each([
+      ['invoice.payment_succeeded', 'active'],
+      ['invoice.payment_succeeded', 'canceled'],
+      ['invoice.payment_failed', 'past_due'],
+    ] as const)(
+      '%s on a %s subscription raises owner_not_found when the user is not in this database',
+      async (type, status) => {
+        mockStripeSubscriptionsRetrieve.mockResolvedValue({
+          id: 'sub_gone',
+          status,
+          livemode: false,
+          customer: 'cus_other_env',
+          metadata: { clerk_user_id: 'user_from_other_environment' },
+          items: { data: [{ price: { id: 'price_pro' } }] },
+        });
+        mockUpdateUserBillingStatus.mockResolvedValue({
+          success: false,
+          error: 'User not found',
+          userNotFound: true,
+        });
+
+        await expect(
+          handler.handle(invoiceContext(type))
+        ).rejects.toMatchObject({
+          name: 'StripeReconciliationRequiredError',
+          reason: 'owner_not_found',
+        });
+      }
+    );
+  });
+
   describe('singleton instance', () => {
     it('exports a singleton handler instance', () => {
       expect(paymentHandler).toBeInstanceOf(PaymentHandler);
