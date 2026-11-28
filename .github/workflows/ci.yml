@@ -450,7 +450,7 @@ jobs:
       # JOV-5960: selects the source-lane visual snapshot compare on homepage
       # PRs so a skipped compare can never read as green there.
       run_homepage_visual: ${{ steps.homepage-visual.outputs.run_homepage_visual || 'false' }}
-      run_figma_diff: ${{ steps.figma-diff-scope.outputs.run_figma_diff || 'false' }}
+      run_pen_diff: ${{ steps.pen-diff-scope.outputs.run_pen_diff || 'false' }}
       # Marketing surfaces select the rendered DOM invariant certification
       # (route-dom-certification.spec.ts) in the same compare job.
       run_marketing_dom: ${{ steps.homepage-visual.outputs.run_marketing_dom || 'false' }}
@@ -608,15 +608,14 @@ jobs:
         shell: bash
         run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/select-marketing-visual-gates.sh"
 
-      - name: Select Figma Diff (homepage source or comparison changes)
-        id: figma-diff-scope
+      - name: Select Pen diff gate (bound or scope route touched)
+        id: pen-diff-scope
         shell: bash
         run: |
           set -euo pipefail
           CHANGED_PATHS="$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
           test -f "$CHANGED_PATHS"
-          run_figma_diff=$(node scripts/invariants/figma-diff.mjs --scope-only --changed-files "$CHANGED_PATHS")
-          echo "run_figma_diff=$run_figma_diff" >> "$GITHUB_OUTPUT"
+          echo "run_pen_diff=$(node scripts/invariants/pen-diff.mjs --scope-only --changed-files "$CHANGED_PATHS")" >> "$GITHUB_OUTPUT"
 
       - name: Preserve intake product-lane receipt
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -1138,11 +1137,15 @@ jobs:
           retention-days: 7
 
   ci-pen-diff:
-    name: Figma Diff
-    # The only enforced design route is the homepage. Compare the live desktop
-    # and mobile captures against the canonical Figma frame exports.
+    name: Pen Diff
+    # Pen-to-code merge gate: routes with enforce:true in pen-bindings.json must
+    # render like their committed, approved Pen stills (SSIM + layout box) and
+    # need an approved binding; enforce:false routes are diffed and reported
+    # (artifact + job log) without failing. Renders only the affected routes. Thresholds:
+    # scripts/invariants/pen-diff.config.json. The consent banner stays ON
+    # (no NEXT_DISABLE_TOOLBAR), unlike Visual Snapshot Compare.
     needs: [ci-path-changes]
-    if: github.event_name == 'pull_request' && needs.ci-path-changes.outputs.run_figma_diff == 'true'
+    if: github.event_name == 'pull_request' && needs.ci-path-changes.outputs.run_pen_diff == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -1156,18 +1159,17 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - name: Unit tests (export, comparison, adoption guard)
+      - name: Unit tests (comparison, binding logic, adoption guard)
         run: node --test scripts/invariants/pen-diff-lib.test.mjs scripts/visual-baseline-adopt.test.mjs
-      - name: Export canonical frames from Figma
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          FIGMA_ACCESS_TOKEN: ${{ secrets.FIGMA_ACCESS_TOKEN }}
-        run: node scripts/invariants/figma-diff.mjs --export-only --out "$RUNNER_TEMP/figma-reference"
-      - name: Require canonical references
-        run: test -s "$RUNNER_TEMP/figma-reference/1440-figma.png" && test -s "$RUNNER_TEMP/figma-reference/390-figma.png"
+      - name: Binding policy (unbound routes, stale approval)
+        id: policy
+        run: node scripts/invariants/pen-diff.mjs --policy-only --base "origin/${{ github.base_ref }}"
       - uses: ./.github/actions/setup-node-pnpm
+        if: steps.policy.outputs.needs_render == 'true'
       - uses: ./.github/actions/setup-playwright
+        if: steps.policy.outputs.needs_render == 'true'
       - name: Build web (consent banner enabled)
+        if: steps.policy.outputs.needs_render == 'true'
         run: pnpm turbo build --filter=@jovie/web --force
         env:
           TURBO_ENGINE_READ_ONLY: '1'
@@ -1183,19 +1185,18 @@ jobs:
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
-      - name: Capture the homepage and compare with Figma frames
+      - name: Render bound routes and compare with Pen stills
+        if: steps.policy.outputs.needs_render == 'true'
         run: |
           set -euo pipefail
           cleanup() { kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; }
           trap cleanup EXIT
           test -f apps/web/.next/standalone/apps/web/server.js
-          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
-          cp -r apps/web/public apps/web/.next/standalone/apps/web/public
-          (cd apps/web && HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/figma-diff-server.log" 2>&1) &
+          (cd apps/web && HOSTNAME=localhost PORT=3230 node .next/standalone/apps/web/server.js > "$RUNNER_TEMP/pen-diff-server.log" 2>&1) &
           SERVER_PID=$!
           for _ in $(seq 1 30); do curl -sf http://localhost:3230 > /dev/null 2>&1 && break; sleep 1; done
-          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/figma-diff-server.log"; exit 1; }
-          node scripts/invariants/figma-diff.mjs --base-url http://localhost:3230 --references "$RUNNER_TEMP/figma-reference" --out figma-diff-out
+          curl -sf http://localhost:3230 > /dev/null || { cat "$RUNNER_TEMP/pen-diff-server.log"; exit 1; }
+          node scripts/invariants/pen-diff.mjs --base "origin/${{ github.base_ref }}" --base-url http://localhost:3230 --out pen-diff-out
         env:
           DATABASE_URL: postgresql://localhost/noop
           NEXT_PUBLIC_APP_URL: http://localhost:3230
@@ -1207,12 +1208,12 @@ jobs:
           E2E_VISUAL_CAPTURE_SYNTHETIC_AUTH: '1'
           E2E_TEST_AUTH_PERSONA: creator-ready
           E2E_CLERK_USER_ID: user_test
-      - name: Upload Figma references, captures, and diffs
-        if: always() && hashFiles('figma-diff-out/**') != ''
+      - name: Upload per-section diffs
+        if: always() && hashFiles('pen-diff-out/**') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: figma-diff-${{ github.run_id }}
-          path: figma-diff-out/
+          name: pen-diff-${{ github.run_id }}
+          path: pen-diff-out/
           retention-days: 14
 
   ci-visual-snapshot-compare:
@@ -7946,8 +7947,8 @@ jobs:
           VISUAL_HOMEPAGE_RESULT="${{ needs.ci-visual-snapshot-homepage.result }}"
           VISUAL_MARKETING_DOM_RESULT="${{ needs.ci-visual-marketing-dom.result }}"
           VISUAL_MARKETING_ROUTES_RESULT="${{ needs.ci-visual-marketing-routes.result }}"
-          RUN_FIGMA_DIFF="${{ needs.ci-path-changes.outputs.run_figma_diff }}"
-          FIGMA_DIFF_RESULT="${{ needs.ci-pen-diff.result }}"
+          RUN_PEN_DIFF="${{ needs.ci-path-changes.outputs.run_pen_diff }}"
+          PEN_DIFF_RESULT="${{ needs.ci-pen-diff.result }}"
           BLOG_CONTENT_ONLY="${{ needs.ci-path-changes.outputs.blog_content_only }}"
           RUN_MARKETING_DOM="${{ needs.ci-path-changes.outputs.run_marketing_dom }}"
 
@@ -7970,7 +7971,7 @@ jobs:
             echo "| Visual Snapshot Compare (homepage) | $VISUAL_HOMEPAGE_RESULT | \`node scripts/visual-snapshot-compare.mjs compare\` |"
             echo "| Visual Snapshot Compare (marketing DOM) | $VISUAL_MARKETING_DOM_RESULT | \`node scripts/visual-snapshot-compare.mjs compare\` |"
             echo "| Visual Snapshot Compare (marketing routes) | $VISUAL_MARKETING_ROUTES_RESULT | \`node scripts/visual-snapshot-compare.mjs compare\` |"
-            echo "| Figma Diff (homepage) | $FIGMA_DIFF_RESULT | \`node scripts/invariants/figma-diff.mjs --base-url <url> --references <dir>\` |"
+            echo "| Pen Diff (bound or scope route PRs) | $PEN_DIFF_RESULT | \`node scripts/invariants/pen-diff.mjs --base origin/main --base-url <url>\` |"
             echo
             echo "Risk level: ${RISK_LEVEL:-low}; matched rules: ${RISK_RULES:-none}"
             echo "Heavy evidence is manual, scheduled, or event-driven and never starts from this source-PR gate."
@@ -8038,9 +8039,10 @@ jobs:
             exit 1
           fi
 
-          # A selected homepage Figma comparison must produce a passing verdict.
-          if [[ "$RUN_FIGMA_DIFF" == "true" && "$FIGMA_DIFF_RESULT" != "success" ]]; then
-            echo "❌ Figma Diff did not pass on a selected PR (result: $FIGMA_DIFF_RESULT); see the figma-diff artifact for comparison evidence"
+          # Pen-to-code gate: a PR touching a bound or scope route must render like
+          # its approved Pen still. Skipped is not green when the gate was selected.
+          if [[ "$RUN_PEN_DIFF" == "true" && "$PEN_DIFF_RESULT" != "success" ]]; then
+            echo "❌ Pen Diff did not pass on a bound/scope route PR (result: $PEN_DIFF_RESULT); see the pen-diff artifact for per-section diffs"
             exit 1
           fi
 

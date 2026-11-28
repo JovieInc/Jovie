@@ -25,6 +25,7 @@ export function selectsHomepage(paths, sources, ignored) {
   return paths.some(
     path =>
       path === 'docs/design-system/pen-bindings.json' ||
+      path === '.github/workflows/source-validation.yml' ||
       /^scripts\/invariants\/(figma-diff|pen-diff-lib|pen-still-diff-lib)[.-]/.test(
         path
       ) ||
