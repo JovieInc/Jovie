@@ -92,13 +92,13 @@ export function repairIssueProblem(issue, expectedIdentifier) {
  * Decide the gate. Pure: the caller fetches the commit message and the issue.
  * @param {{
  *   sha: string,
- *   walk: {state?: string, failingStep?: string, observedSha?: string} | null,
+ *   walk: {schema?: string, state?: string, failingStep?: string, expectedSha?: string, observedSha?: string} | null,
  *   commitMessage?: string,
  *   repairIssue?: object | null,
  *   issueLookupFailed?: boolean,
  * }} input
- * @returns {{decision: 'pass'|'superseded'|'bypass'|'blocked', reason: string,
- *   failingStep: string, repairIssue: string | null}}
+ * @returns {{decision: string, reason: string, failingStep: string,
+ *   repairIssue: string | null}}
  */
 export function decideGate({
   sha,

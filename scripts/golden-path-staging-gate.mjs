@@ -168,7 +168,12 @@ try {
     decision.decision === 'bypass'
   ) {
     // Open or refresh the single deduped repair issue.
-    const label = await ensureLinearLabel({ name: REPAIR_LABEL, apiKey });
+    const label = await ensureLinearLabel({
+      name: REPAIR_LABEL,
+      apiKey,
+      nodes: [],
+      fetchImpl: fetch,
+    });
     const filed = label.ok
       ? await withLinearRetry(
           () =>
