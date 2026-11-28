@@ -114,7 +114,10 @@ function livemodeCounts(source) {
  * @param {Record<string, unknown>} health
  */
 export function summarizeWebhookBacklogForLog(health) {
-  const breakdown = health?.unprocessedWebhookBreakdown;
+  // Untrusted endpoint JSON: every field below is re-read through countOf.
+  const breakdown = /** @type {Record<string, any> | null | undefined} */ (
+    health?.unprocessedWebhookBreakdown
+  );
   if (!breakdown || typeof breakdown !== 'object') {
     return {
       unprocessedWebhookBreakdown: null,
