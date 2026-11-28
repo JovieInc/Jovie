@@ -150,6 +150,18 @@ test('known data modules do not create a blanket library or neighboring-file exe
   }
 });
 
+// Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
+// stores a sample and returns 204. It renders nothing a screenshot can prove.
+test('the first-dashboard beacon handler is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/dashboard/first-ready/route.test.ts',
+      'apps/web/app/api/dashboard/first-ready/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
 test('non-rendering inputs cannot hide unsupported admin or native surfaces', () => {
   const unsupported = [
     'apps/web/app/(admin)/page.tsx',
