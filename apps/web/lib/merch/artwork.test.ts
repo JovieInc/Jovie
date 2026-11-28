@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { buildPrintSvg, renderMockup } from './artwork';
+import { renderMerchLanePrint, renderMockup } from './artwork';
+import { measureFashionPrintPixels } from './fashion-print';
 import type { MerchDesignLane } from './types';
 
 async function buildPrintFile(): Promise<Buffer> {
@@ -41,32 +42,49 @@ async function sampleHood(mockup: Buffer): Promise<{
   return { r: data[0] ?? 0, g: data[1] ?? 0, b: data[2] ?? 0 };
 }
 
-describe('buildPrintSvg lane copy', () => {
+describe('renderMerchLanePrint', () => {
   it.each([
-    ['band_tour_uniform', 'SIGNATURE UNIFORM', 'JOVIE MERCH SERIES'],
-    ['fashion_graphic_item', 'LIMITED OBJECT', 'WEAR THE WORLD'],
-    ['artist_world_artifact', 'CREATOR WORLD', 'ARCHIVE PIECE'],
+    ['band_tour_uniform', 'Save the Night'],
+    ['fashion_graphic_item', 'Take Me Over'],
+    ['artist_world_artifact', 'Supernova Girl'],
   ] as const)(
-    'renders creator-agnostic copy for %s',
-    (lane: MerchDesignLane, eyebrow: string, footer: string) => {
-      const svg = buildPrintSvg({
-        artistName: 'Example Creator',
-        designName: 'Example Design',
+    'sets the verified phrase as a transparent fashion print for %s',
+    async (lane: MerchDesignLane, phrase: string) => {
+      const print = await renderMerchLanePrint({
+        artistName: 'Tim White',
+        phrase,
         lane,
-        concept: 'A concept.',
-      }).toString();
+      });
 
-      expect(svg).toContain(eyebrow);
-      expect(svg).toContain(footer);
-      for (const musicOnly of [
-        'LIVE SIGNAL',
-        'WEAR THE SOUND',
-        'ARTIST WORLD',
-      ]) {
-        expect(svg).not.toContain(musicOnly);
-      }
-    }
+      const metadata = await sharp(print).metadata();
+      expect(metadata.width).toBe(4500);
+      expect(metadata.height).toBe(5400);
+      expect(metadata.hasAlpha).toBe(true);
+
+      const pixels = await measureFashionPrintPixels(print);
+      expect(pixels.cornersTransparent).toBe(true);
+      expect(pixels.inkOutsideSafeArea).toBe(0);
+      expect(pixels.inkCoverage).toBeGreaterThan(0.01);
+    },
+    30_000
   );
+
+  it('prints the name alone rather than a phrase nobody would wear', async () => {
+    const [weak, none] = await Promise.all([
+      renderMerchLanePrint({
+        artistName: 'Tim White',
+        phrase: 'Never Say a Word',
+        lane: 'band_tour_uniform',
+      }),
+      renderMerchLanePrint({
+        artistName: 'Tim White',
+        phrase: null,
+        lane: 'band_tour_uniform',
+      }),
+    ]);
+
+    expect(weak.equals(none)).toBe(true);
+  }, 30_000);
 });
 
 describe('renderMockup', () => {

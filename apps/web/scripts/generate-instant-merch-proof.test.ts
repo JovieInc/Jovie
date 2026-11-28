@@ -3,27 +3,32 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const { buildPrintSvgMock, renderMockupMock, sharpMock } = vi.hoisted(() => ({
-  buildPrintSvgMock: vi.fn(({ designName }: { readonly designName: string }) =>
-    Buffer.from(`svg:${designName}`)
-  ),
-  renderMockupMock: vi.fn(async (printFile: Buffer, productType: string) =>
-    Buffer.from(`mockup:${productType}:${printFile.toString()}`)
-  ),
-  sharpMock: vi.fn((input: Buffer) => {
-    const pipeline = {
-      png: vi.fn(() => pipeline),
-      resize: vi.fn(() => pipeline),
-      webp: vi.fn(() => pipeline),
-      toBuffer: vi.fn(async () => Buffer.from(`rendered:${input.toString()}`)),
-    };
-    return pipeline;
-  }),
-}));
+const { renderMerchLanePrintMock, renderMockupMock, sharpMock } = vi.hoisted(
+  () => ({
+    renderMerchLanePrintMock: vi.fn(
+      async ({ phrase }: { readonly phrase: string | null }) =>
+        Buffer.from(`print:${phrase}`)
+    ),
+    renderMockupMock: vi.fn(async (printFile: Buffer, productType: string) =>
+      Buffer.from(`mockup:${productType}:${printFile.toString()}`)
+    ),
+    sharpMock: vi.fn((input: Buffer) => {
+      const pipeline = {
+        png: vi.fn(() => pipeline),
+        resize: vi.fn(() => pipeline),
+        webp: vi.fn(() => pipeline),
+        toBuffer: vi.fn(async () =>
+          Buffer.from(`rendered:${input.toString()}`)
+        ),
+      };
+      return pipeline;
+    }),
+  })
+);
 
 vi.mock('sharp', () => ({ default: sharpMock }));
 vi.mock('@/lib/merch/artwork', () => ({
-  buildPrintSvg: buildPrintSvgMock,
+  renderMerchLanePrint: renderMerchLanePrintMock,
   renderMockup: renderMockupMock,
 }));
 
@@ -33,7 +38,7 @@ const temporaryRoots: string[] = [];
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  buildPrintSvgMock.mockClear();
+  renderMerchLanePrintMock.mockClear();
   renderMockupMock.mockClear();
   sharpMock.mockClear();
   await Promise.all(
@@ -50,24 +55,23 @@ describe('generateInstantMerchProofs', () => {
 
     const outputPaths = await generateInstantMerchProofs(outDir);
 
-    expect(buildPrintSvgMock.mock.calls.map(([params]) => params)).toEqual([
+    expect(
+      renderMerchLanePrintMock.mock.calls.map(([params]) => params)
+    ).toEqual([
       {
         artistName: 'Tim White',
-        designName: 'Never Say A Word',
+        phrase: 'Never Say A Word',
         lane: 'band_tour_uniform',
-        concept: 'Single lyric line over the release artwork palette.',
       },
       {
         artistName: 'Tim White',
-        designName: 'The Deep End',
+        phrase: 'The Deep End',
         lane: 'artist_world_artifact',
-        concept: 'Cover-art world on a heavyweight hoodie.',
       },
       {
         artistName: 'Tim White',
-        designName: 'Take Me Over',
+        phrase: 'Take Me Over',
         lane: 'fashion_graphic_item',
-        concept: 'Minimal wordmark treatment on a limited cap.',
       },
     ]);
     expect(
@@ -89,7 +93,7 @@ describe('generateInstantMerchProofs', () => {
     await expect(
       readFile(join(outDir, 'never-say-a-word-tee-mockup.webp'), 'utf8')
     ).resolves.toContain('mockup:premium tee');
-    expect(sharpMock).toHaveBeenCalledTimes(9);
+    expect(sharpMock).toHaveBeenCalledTimes(6);
     expect(log).toHaveBeenCalledTimes(6);
   });
 });

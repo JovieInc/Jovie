@@ -59,6 +59,13 @@ vi.mock('@/lib/error-tracking', () => ({
 vi.mock('./graphic-engine', () => ({
   generatePrintGraphic: generatePrintGraphicMock,
 }));
+vi.mock('./fashion-print', () => ({
+  renderFashionPrint: vi.fn(async (input: { layout: string }) => ({
+    png: Buffer.from('composed-print'),
+    plan: { layout: input.layout },
+  })),
+}));
+
 vi.mock('./mockup-engine', () => ({
   createGeneratedMerchArtwork: createGeneratedMerchArtworkMock,
 }));

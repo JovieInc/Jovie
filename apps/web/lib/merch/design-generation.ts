@@ -54,7 +54,9 @@ import { MERCH_DEFAULT_PRINTFUL_PRODUCT } from './default-catalog';
 import {
   MERCH_DESIGN_STRATEGIES,
   type MerchDesignStrategy,
+  strategiesForPhraseTier,
 } from './design-strategies';
+import { renderFashionPrint } from './fashion-print';
 import { persistMerchConceptPlan } from './generation-concepts';
 import {
   MERCH_CANONICAL_PIPELINE_ID,
@@ -76,6 +78,7 @@ import {
 } from './generation-receipts';
 import { generatePrintGraphic } from './graphic-engine';
 import { createGeneratedMerchArtwork } from './mockup-engine';
+import { assessMerchPhrase, type MerchPhraseTier } from './phrase-wearability';
 import {
   buildMerchPricingSnapshot,
   calculateRecommendedSalePriceCents,
@@ -83,6 +86,7 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   MERCH_DEFAULT_PRINTFUL_PRODUCT_COST_CENTS,
 } from './pricing';
+import { getMerchFashionReference } from './reference-library';
 import {
   type MerchSource,
   requiresAssetPreservingRender,
@@ -122,12 +126,20 @@ function normalizedStrategyLabel(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
 
+/**
+ * Picks the fashion strategies for one batch. Only looks the phrase can carry
+ * are eligible (a support-tier phrase never gets a hero-only look like the
+ * souvenir script), and the artist's recent picks go last so each batch shows
+ * them something new.
+ */
 export function selectMerchDesignStrategies(
   count: number,
-  recentSelectedLabels: readonly string[] = []
+  recentSelectedLabels: readonly string[] = [],
+  phraseTier: MerchPhraseTier = 'hero'
 ): readonly MerchDesignStrategy[] {
+  const pool = strategiesForPhraseTier(phraseTier);
   const recent = new Set(recentSelectedLabels.map(normalizedStrategyLabel));
-  const fresh = MERCH_DESIGN_STRATEGIES.filter(
+  const fresh = pool.filter(
     strategy => !recent.has(normalizedStrategyLabel(strategy.label))
   );
   const candidates =
@@ -135,7 +147,7 @@ export function selectMerchDesignStrategies(
       ? fresh
       : [
           ...fresh,
-          ...MERCH_DESIGN_STRATEGIES.filter(strategy =>
+          ...pool.filter(strategy =>
             recent.has(normalizedStrategyLabel(strategy.label))
           ),
         ];
@@ -190,14 +202,22 @@ export function buildMerchImagePrompt(
     ? `Do not reuse the recently selected strategy families: ${recentSelectedLabels.join(', ')}. This option must remain visibly distinct from them.`
     : '';
 
+  const reference = getMerchFashionReference(strategy.referenceKey);
+
   return [
+    'Goal: a fashion graphic tee a stranger would buy without knowing the artist, good enough for a mall fashion shelf or a premium streetwear rack.',
     `Strategy family: ${strategy.label}.`,
+    reference
+      ? `Retail look: ${reference.look}. Buyer moment: ${reference.moment}`
+      : '',
+    reference ? `Illustration brief: ${reference.illustration}.` : '',
     `Concept: ${userPrompt}.`,
     `Use this verified ${source.sourceType.replaceAll('_', ' ')} exactly as the textual source: "${source.sourceText}". Provenance: ${source.provenanceTitle}.`,
     `Composition: ${strategy.composition}.`,
-    `Typography role: ${strategy.typographyRole}.`,
+    `Typography, added afterwards by the composer, so leave room and do not draw it: ${strategy.typographyRole}.`,
     `Motif system: ${strategy.motifSystem}.`,
     `Palette: ${strategy.palette}. Density: ${strategy.density}.`,
+    'Draw for a black tee: light ink on a transparent ground, centred, nothing touching the edges. Neutral ink first; any accent colour only as a thin line or edge, never a filled block.',
     recentLine,
     'Illustration layer only, no garment and no mockup. Do not render text, names, lettering, logos, marks, dates, or positioning guides. Exact approved typography and marks require a separate deterministic composition stage. Do not depict people, faces, portraits, models, bodies, or human figures. Do not invent, imitate, or imply the artist likeness. Do not recreate logos, trademarks, lyrics, catalog facts, place names, or tour dates from a textual description.',
   ]
@@ -439,7 +459,18 @@ export async function generateMerchDesigns(params: {
     generationId,
   });
 
-  const directions = selectMerchDesignStrategies(count, recentSelectedLabels);
+  // The phrase reached here verified, so a phrase the wearability check would
+  // skip was the artist's own pick: set it, but only in the quieter looks.
+  const assessedTier = assessMerchPhrase(params.source.sourceText, {
+    artistName: name,
+  }).tier;
+  const phraseTier: Exclude<MerchPhraseTier, 'skip'> =
+    assessedTier === 'skip' ? 'support' : assessedTier;
+  const directions = selectMerchDesignStrategies(
+    count,
+    recentSelectedLabels,
+    phraseTier
+  );
   const conceptStartedAt = new Date();
   const conceptPlan = {
     profileId: params.profileId,
@@ -627,11 +658,22 @@ export async function generateMerchDesigns(params: {
             content: { prompt: params.prompt, concept },
           });
           stage = 'artwork';
+          // The image model draws the illustration only; the verified phrase
+          // is set in real type here and the print is checked against the
+          // fashion quality bar before it can reach a card.
+          const print = await renderFashionPrint({
+            layout: direction.layout,
+            phrase: params.source.sourceText,
+            artistName: name,
+            graphic: graphic.image,
+            phraseTier,
+            accent: direction.layout === 'souvenir_script' ? 'pulse' : null,
+          });
           const artwork = await createGeneratedMerchArtwork({
             profileId: params.profileId,
             generationId,
             optionId,
-            printFile: graphic.image,
+            printFile: print.png,
             productType: catalog.productType,
           });
           stage = 'persist';
@@ -670,11 +712,15 @@ export async function generateMerchDesigns(params: {
             productionWarnings: catalogWarnings,
             qualityReview: {
               copyrightRisk: 'unknown',
-              typography: 'generated',
+              typography: 'composed',
+              fashionQuality: {
+                referenceKey: direction.referenceKey,
+                layout: print.plan.layout,
+                phraseTier,
+                checks: 'passed',
+              },
               printFeasible: false,
-              artworkHash: createHash('sha256')
-                .update(graphic.image)
-                .digest('hex'),
+              artworkHash: createHash('sha256').update(print.png).digest('hex'),
               conceptReview: conceptReceipt,
               contractVersion: MERCH_GENERATION_CONTRACT_VERSION,
               pipeline: MERCH_CANONICAL_PIPELINE_ID,

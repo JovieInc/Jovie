@@ -101,6 +101,11 @@ vi.mock('./mockup-enrichment', () => ({
   scheduleMerchMockupEnrichment: vi.fn(),
 }));
 
+vi.mock('./source-candidates', async importOriginal => ({
+  ...(await importOriginal<typeof import('./source-candidates')>()),
+  getMerchSourceCandidates: vi.fn(async () => []),
+}));
+
 vi.mock('./artwork', () => ({
   createMerchArtwork: vi.fn(async () => ({
     mockupUrl: 'https://files.example.com/mockup.png',

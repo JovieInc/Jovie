@@ -147,6 +147,7 @@ export async function generateReleaseMerchDrop(params: {
     command: RELEASE_AUTOPILOT_MERCH_COMMAND,
     conversationId: null,
     turnId: null,
+    phrase: release.title,
   });
 
   const selection = await selectMerchDesign({
