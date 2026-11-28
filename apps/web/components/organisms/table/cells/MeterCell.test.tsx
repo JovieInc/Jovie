@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { EngagementBarCell, MeterCell } from './MeterCell';
 
-const active = (c: HTMLElement) => c.querySelectorAll('.bg-success-text');
+const active = (c: HTMLElement) => c.querySelectorAll('.bg-secondary-token');
 const inactive = (c: HTMLElement) =>
-  c.querySelectorAll('[class*="bg-quaternary-token"]');
+  c.querySelectorAll('[class*="bg-tertiary-token"]');
 
 describe('MeterCell', () => {
   it('lights bars proportionally and leaves the rest inactive', () => {

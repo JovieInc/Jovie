@@ -40,9 +40,12 @@ import {
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
+  isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
+  markStripeEventTestModeOrphan,
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
+  TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
 
@@ -314,6 +317,24 @@ export async function POST(request: NextRequest) {
         webhookRecordId
       ) {
         try {
+          // A test-mode event whose owner does not exist here (canary, CI or
+          // staging checkout on the shared test account) can never apply.
+          // Close it as processed with its reason instead of 500ing until
+          // Stripe gives up and the row is stranded (JOV-14727).
+          if (isTestModeOrphanEvent(event, processingError)) {
+            await markStripeEventTestModeOrphan({
+              webhookRecordId,
+              stripeEventId: event.id,
+              eventType: event.type,
+              route: '/api/stripe/webhooks',
+              error: processingError,
+              leaseStartedAt,
+            });
+            return NextResponse.json(
+              { received: true, disposition: TEST_MODE_ORPHAN },
+              { headers: NO_STORE_HEADERS }
+            );
+          }
           await markStripeEventNeedsReconciliation({
             webhookRecordId,
             stripeEventId: event.id,
