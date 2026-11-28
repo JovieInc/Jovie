@@ -137,16 +137,24 @@ test.describe('Production chat outcome: make merch', () => {
       await composer.fill('make merch');
       await composer.press('Enter');
 
-      let latest: BatchRow | undefined;
-      const deadline = Date.now() + DESIGNS_TIMEOUT_MS;
-      while (Date.now() < deadline) {
-        [latest] = await batchesSince(databaseUrl, profileId, askedAt);
-        if (latest && latest.status !== 'generating') break;
-        await page.waitForTimeout(POLL_MS);
-      }
+      // Wait for the generation to settle; a timeout falls through to the
+      // assertions below so the run still records the screenshot and reply.
+      const seen: { latest?: BatchRow } = {};
+      await expect
+        .poll(
+          async () => {
+            [seen.latest] = await batchesSince(databaseUrl, profileId, askedAt);
+            return seen.latest?.status ?? 'none';
+          },
+          { timeout: DESIGNS_TIMEOUT_MS, intervals: [POLL_MS] }
+        )
+        .not.toMatch(/^(none|generating)$/)
+        .catch(() => undefined);
 
-      // Let the designs render before the evidence shot, pass or fail.
-      await page.waitForTimeout(5_000);
+      // Let the reply and designs render before the evidence shot.
+      await page
+        .waitForLoadState('networkidle', { timeout: 15_000 })
+        .catch(() => undefined);
       mkdirSync(SCREENSHOT_DIR, { recursive: true });
       await page.screenshot({ path: `${SCREENSHOT_DIR}/after.png` });
 
@@ -161,6 +169,7 @@ test.describe('Production chat outcome: make merch', () => {
         .slice(0, 300);
       console.log(`[merch-outcome] last reply: ${reply || '(none)'}`);
 
+      const { latest } = seen;
       expect(
         latest,
         catalogTitles === 0
