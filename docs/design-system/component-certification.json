@@ -2302,6 +2302,9 @@
       "partial": "Every optional prop (turnId, conversationId, toolCallId, toolName, modelUsed, excerpt) is attribution sent with the vote and none is rendered, so a target with only messageId draws the same two thumbs as a full one.",
       "long-content": "The control draws two fixed-size icon buttons with fixed labels and tooltips. The only free text, excerpt, is never rendered; it is sliced to 500 characters and sent in the vote payload."
     },
+    "apps/web/components/jovie/components/ChatInputLeadingSlot.tsx": {
+      "empty": "It has no data: it is the always-reserved 28 px box that leads the chat input, and it draws nothing at all outside a page composer."
+    },
     "apps/web/components/jovie/components/ChatLinkConfirmationCard.tsx": {
       "empty": "The card always confirms exactly one proposed link, which the tool call must supply (platform and URL are required). Its only .map draws the invisible status reservers that hold the row height, so there is no list that can be empty."
     },
@@ -2663,6 +2666,10 @@
       "permission-denied": "The plate carries no gated action; it only collects text and hands it to the chat page, which enforces access.",
       "rtl-overflow": "Layout uses inset-x and logical spacing only, and the text field is the shared ChatInput, which mirrors with the document direction."
     },
+    "apps/web/components/organisms/o-presence/PageComposerHost.tsx": {
+      "long-content": "It renders no box of its own, only its children, so content length is the composer's concern.",
+      "rtl-overflow": "It adds no layout: it only registers the composer with the O store and passes its children through, so direction is the chat input's own."
+    },
     "apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx": {
       "empty": "The stage holds no data: children is required and is the profile card itself. The detector matched the items-stretch and items-center layout classes.",
       "partial": "Nothing can be partially present: className and panelClassName are styling and afterPanel is one optional slot, which Default shows absent and WithAfterPanel shows present."
@@ -2806,13 +2813,6 @@
     },
     "apps/web/components/shell/SidebarInboxLink.tsx": {
       "offline": "The link never fetches: pending work arrives from the server as availability, and an unreadable status falls back to the plain Inbox bell (StatusUnavailable). Opening it is a normal navigation. The detector matched the pending flag."
-    },
-    "apps/web/components/jovie/components/ChatInputLeadingSlot.tsx": {
-      "empty": "It has no data: it is the always-reserved 28 px box that leads the chat input, and it draws nothing at all outside a page composer."
-    },
-    "apps/web/components/organisms/o-presence/PageComposerHost.tsx": {
-      "long-content": "It renders no box of its own, only its children, so content length is the composer's concern.",
-      "rtl-overflow": "It adds no layout: it only registers the composer with the O store and passes its children through, so direction is the chat input's own."
     },
     "apps/web/components/shell/SidebarOPresence.tsx": {
       "loading": "The one lazy part is the OStroke chunk, and its loading fallback is the same rest glyph the O draws everywhere else, so nothing shows or shifts while it loads; SidebarOPresence.test.tsx waits for the chunk before asserting the pose.",
