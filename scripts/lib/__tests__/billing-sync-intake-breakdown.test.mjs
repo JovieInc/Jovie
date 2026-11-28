@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   runBillingSyncIntake,
   summarizeWebhookBacklogForLog,
@@ -86,11 +86,13 @@ describe('summarizeWebhookBacklogForLog', () => {
   });
 });
 
+const NOW = Date.parse('2026-11-28T00:00:00.000Z');
+
 function healthEnv() {
   return {
     BILLING_HEALTH_JSON: JSON.stringify({
       metrics: {
-        lastReconciliationAt: new Date().toISOString(),
+        lastReconciliationAt: new Date(NOW - 60 * 60 * 1000).toISOString(),
         lastReconciliationSuccess: true,
         unprocessedWebhookCount: 1332,
       },
@@ -100,7 +102,13 @@ function healthEnv() {
 }
 
 describe('runBillingSyncIntake breakdown log', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
