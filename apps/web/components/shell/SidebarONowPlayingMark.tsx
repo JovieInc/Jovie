@@ -1,6 +1,7 @@
 'use client';
 
 import { OStroke, type OStrokeProps } from '@jovie/ui/brand/OStroke';
+import Image from 'next/image';
 import type { RefObject } from 'react';
 import type { ArtDecoder } from '@/components/organisms/o-presence/o-flip';
 import { useNowPlayingFlip } from '@/components/organisms/o-presence/useNowPlayingFlip';
@@ -53,12 +54,12 @@ export function SidebarONowPlayingMark({
         {flipping && flip.artUrl ? (
           <span className='sidebar-o-flip-face sidebar-o-flip-back'>
             {/* Decorative: the button's own name carries the track title. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- the decoded URL itself, so the flip never waits on a second fetch */}
-            <img
+            <Image
               src={flip.artUrl}
               alt=''
               width={20}
               height={20}
+              unoptimized
               className='sidebar-o-flip-art'
             />
             <OStroke pose='roundedSquare' size={20} />
