@@ -63,6 +63,8 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/discovery.ts',
   'apps/web/lib/actions/task-agents/http.ts',
   'apps/web/lib/actions/task-agents/operations.server.ts',
+  // Markdown served to agents for Accept: text/markdown; nothing is drawn.
+  'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
