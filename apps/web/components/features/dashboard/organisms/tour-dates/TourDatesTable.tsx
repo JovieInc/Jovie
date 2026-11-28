@@ -369,7 +369,7 @@ export function TourDatesTable({
         isPastDate(row.startDate, nowMs) ? 'opacity-60' : ''
       }
       enableVirtualization={tourDates.length >= 20}
-      // One 40px row (shared data grid); stacked date/time truncates in-cell.
+      // Dense 32px only (DRI-21); stacked date/time truncates in-cell.
       rowMode='dense'
       className='text-app'
       caption='Tour dates'

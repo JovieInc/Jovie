@@ -24,7 +24,6 @@ const DATA_GRID_GEOMETRY_FILES = new Set([
   'apps/web/app/app/(shell)/library/LibraryLoadingState.tsx',
   'apps/web/components/features/dashboard/organisms/dashboard-audience-table/table-config.tsx',
   'apps/web/components/features/dashboard/organisms/release-provider-matrix/hooks/useReleaseTablePreferences.ts',
-  'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesTable.tsx',
 ]);
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
