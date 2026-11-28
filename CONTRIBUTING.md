@@ -123,7 +123,7 @@ This project includes comprehensive guidelines for AI coding tools:
 
 ### For Cursor and Other AI Tools
 
-- See [.cursorrules](.cursorrules) for guidelines
+- Cursor reads [.cursor/rules](.cursor/rules) and [AGENTS.md](AGENTS.md)
 - Reuse the canonical web auth and database modules
 - Maintain security best practices
 

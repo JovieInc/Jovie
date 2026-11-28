@@ -11,22 +11,22 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { HOMEPAGE_PRODUCT_UI } from '@/data/homepageProductUi';
-import { HOME_SPEC, RELEASE_PAGE_SERVICES } from './home-spec';
+import { RELEASE_PAGE_SERVICES } from './home-spec';
 import { Anchor, Cover, DspGlyph } from './ProductUi';
 
 const PAGE = HOMEPAGE_PRODUCT_UI.releasePage;
 const PALETTE = HOMEPAGE_PRODUCT_UI.palette;
 
 /**
- * The release page (VrRlg) for the inspected release; "+N more" follows the
- * registry. The hero shows the same page beside the app, so its title anchor
- * takes another id and the 02 connector still finds the chapter's phone.
+ * The release page (VrRlg) for the inspected release. Its last line names no
+ * count: a release lists only the services it is on (TRU-02). The hero shows
+ * the same page beside the app, so its title anchor takes another id and the
+ * 02 connector still finds the chapter's phone.
  */
 export function ReleasePage({
   titleAnchor = 'title',
   eager = false,
 }: Readonly<{ titleAnchor?: string; eager?: boolean }> = {}) {
-  const more = HOME_SPEC.listen - RELEASE_PAGE_SERVICES.length;
   return (
     <div className='hv3-rp'>
       <div className='hv3-rp__bar'>
@@ -53,7 +53,7 @@ export function ReleasePage({
           </li>
         ))}
       </ul>
-      <p className='hv3-rp__more'>{PAGE.more(more)}</p>
+      <p className='hv3-rp__more'>{PAGE.more}</p>
       <p className='hv3-rp__foot'>
         <BrandLogo size='compact' rounded={false} aria-hidden />
         {PAGE.madeWith}

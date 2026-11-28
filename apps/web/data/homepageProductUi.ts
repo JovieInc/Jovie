@@ -65,7 +65,7 @@ export const HOMEPAGE_PRODUCT_UI = {
     title: INSPECTED.title,
     artist: ARTIST.name,
     play: 'Play',
-    more: (count: number) => `+${count} more services`,
+    more: 'Plus every other service it’s on',
     madeWith: 'Made with Jovie',
   },
   palette: {

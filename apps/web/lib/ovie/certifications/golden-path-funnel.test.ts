@@ -80,11 +80,37 @@ describe('Golden Path funnel', () => {
       'failed',
       'verified',
       'stale',
-      'stale',
+      'verified',
       'unknown',
       'skipped',
       'unknown',
     ]);
+  });
+
+  it('keeps a pass on the live build and deployment verified however old it is', () => {
+    // Tim, 2026-11-28: a certification expires only when the code changes.
+    const weekOld = '2026-11-18T00:00:00.000Z';
+    const view = goldenPathFunnelView(
+      ledger(
+        receipt('public-profile', {
+          deploymentId: 'current-deployment',
+          endedAt: weekOld,
+        })
+      ),
+      liveSha,
+      now,
+      'current-deployment'
+    );
+    expect(view.stages[0].status).toBe('verified');
+  });
+
+  it('invalidates the same pass once the live build changes', () => {
+    const view = goldenPathFunnelView(
+      ledger(receipt('public-profile')),
+      'b'.repeat(40),
+      now
+    );
+    expect(view.stages[0].status).toBe('stale');
   });
 
   it('does not color stages or invent a bottleneck if the live build is unknown', () => {

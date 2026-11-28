@@ -11,7 +11,9 @@
  * SHA-bound receipt per surface, posts them to the Ovie certification ledger
  * (CRON_SECRET) and files or closes one owned Linear issue per failing
  * surface (deduped by fingerprint). Exit 1 when any surface failed; blocked
- * surfaces are reported, not failed.
+ * surfaces are reported, not failed. Exit 3 (skipped-superseded) when
+ * production no longer serves EXPECTED_COMMIT_SHA: nothing is certified,
+ * posted or filed, and the workflow fails the step so it never reads green.
  *
  * JOV-14402: with --carry, only the plan's recertify steps run; every carried
  * step gets a carried receipt for the served SHA naming the run it came from.
@@ -41,6 +43,7 @@ import {
   inLaunchOrder,
   loadCarryPlan,
   parseSurfaceList,
+  supersession,
   surfacesToCertify,
 } from './lib/prod-cert-carry.mjs';
 import {
@@ -293,6 +296,17 @@ async function main() {
     coneCases: true,
     surfaces,
   });
+  const superseded = supersession(process.env.EXPECTED_COMMIT_SHA, served);
+  if (superseded) {
+    writeFileSync(
+      values.out,
+      `${JSON.stringify({ servedSha: served.sha, superseded, receipts: [] }, null, 2)}\n`
+    );
+    console.log(
+      `skipped-superseded: production serves ${superseded.servedSha.slice(0, 8)}, this run was resolved for ${superseded.expectedSha.slice(0, 8)}; nothing certified, posted or filed`
+    );
+    process.exit(3);
+  }
   const receipts = inLaunchOrder([
     ...certified,
     ...carriedReceipts(plan, { served, runUrl }),

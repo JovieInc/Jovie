@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,6 +20,10 @@ import {
 import { SURFACE_IDS } from '../prod-cert.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
+const HEAD = spawnSync('git', ['rev-parse', 'HEAD'], {
+  cwd: ROOT,
+  encoding: 'utf8',
+}).stdout.trim();
 const served = 'a'.repeat(40);
 const older = 'b'.repeat(40);
 const oldest = 'c'.repeat(40);
@@ -265,9 +270,21 @@ describe('golden-path-cert-reuse decide CLI', () => {
     let planOut = '';
     const outputs = run(d => {
       planOut = join(d, 'plan.json');
+      // The run that judged the passes checked out this very commit, so the
+      // checker is unchanged since.
+      const checkers = join(d, 'checkers.json');
+      writeFileSync(
+        checkers,
+        JSON.stringify({
+          schema: 'jovie.golden-path-checkers/v1',
+          runs: { [pass(served).runUrl]: HEAD },
+        })
+      );
       return [
         '--ledger',
         writeLedger(d, ledgerOn(served).surfaces),
+        '--checkers',
+        checkers,
         '--plan-out',
         planOut,
       ];
@@ -275,6 +292,15 @@ describe('golden-path-cert-reuse decide CLI', () => {
     expect(outputs.all_current).toBe('true');
     expect(outputs.recertify).toBe('');
     expect(allCurrent(JSON.parse(readFileSync(planOut, 'utf8')))).toBe(true);
+  });
+
+  it('re-certifies current steps whose checker is unknown', () => {
+    const outputs = run(d => [
+      '--ledger',
+      writeLedger(d, ledgerOn(served).surfaces),
+    ]);
+    expect(outputs.all_current).toBe('false');
+    expect(outputs.recertify.split(' ')).toEqual([...SURFACE_IDS]);
   });
 
   it('prints one line per step', () => {
