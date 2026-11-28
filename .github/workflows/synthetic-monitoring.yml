@@ -751,6 +751,9 @@ jobs:
           E2E_SYNTHETIC_MODE: 'true'
           E2E_ENVIRONMENT: production
           SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/chat-merch-prod-outcome-results.json
+          # Keep the canary chat screenshot in the guarded stage for upload.
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/chat-merch-prod-outcome
         run: |
           set -euo pipefail
           doppler run --preserve-env -- \
@@ -762,8 +765,9 @@ jobs:
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: chat-merch-prod-outcome-${{ github.run_id }}
-          path: apps/web/test-results/chat-merch-prod-outcome/after.png
+          path: apps/web/test-results/chat-merch-prod-outcome
           allow-images: 'true'
+          public-images: 'true'
           retention-days: 14
 
   docs-deploy-jovie:

@@ -61,6 +61,19 @@ async function canaryProfileId(databaseUrl: string, email: string) {
   return rows[0].id;
 }
 
+/**
+ * Confirmed catalog titles the merch rights gate can use. With none, chat is
+ * meant to ask for a title instead of generating, so the run says so plainly.
+ */
+async function catalogTitleCount(databaseUrl: string, profileId: string) {
+  const rows = (await neon(databaseUrl)`
+    SELECT count(*)::int AS n
+    FROM discog_releases
+    WHERE creator_profile_id = ${profileId} AND deleted_at IS NULL
+  `) as { n: number }[];
+  return rows[0]?.n ?? 0;
+}
+
 async function batchesSince(
   databaseUrl: string,
   profileId: string,
@@ -91,6 +104,8 @@ test.describe('Production chat outcome: make merch', () => {
     const origin = new URL(BASE_URL).origin;
     const api = page.context().request;
     const profileId = await canaryProfileId(databaseUrl, email);
+    const catalogTitles = await catalogTitleCount(databaseUrl, profileId);
+    console.log(`[merch-outcome] canary catalog titles: ${catalogTitles}`);
 
     try {
       const requestedAtMs = Date.now();
@@ -135,9 +150,22 @@ test.describe('Production chat outcome: make merch', () => {
       mkdirSync(SCREENSHOT_DIR, { recursive: true });
       await page.screenshot({ path: `${SCREENSHOT_DIR}/after.png` });
 
+      const reply = (
+        (await page
+          .locator('[data-role="assistant"]')
+          .last()
+          .innerText({ timeout: 5_000 })
+          .catch(() => '')) || ''
+      )
+        .replace(/\s+/g, ' ')
+        .slice(0, 300);
+      console.log(`[merch-outcome] last reply: ${reply || '(none)'}`);
+
       expect(
         latest,
-        'Chat made no merch generation: it answered without acting'
+        catalogTitles === 0
+          ? 'Chat made no merch generation, and the canary has no catalog title for the rights gate to use'
+          : `Chat made no merch generation: it answered without acting. Reply: ${reply || '(none)'}`
       ).toBeDefined();
       expect(latest?.status, 'The merch generation did not finish').toBe(
         'ready'
