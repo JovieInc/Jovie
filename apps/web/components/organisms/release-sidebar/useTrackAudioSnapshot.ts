@@ -40,6 +40,8 @@ export interface NowPlayingSlice {
   readonly trackTitle: string | null;
   readonly artistName: string | null;
   readonly artworkUrl: string | null;
+  /** Bumps once per user-started track; the O's flip keys off it. */
+  readonly userStartSeq: number;
 }
 
 /** Everything the shell dock reads about playback, and never `currentTime`. */
@@ -49,6 +51,7 @@ export const selectNowPlaying = (state: PlaybackState): NowPlayingSlice => ({
   trackTitle: state.trackTitle,
   artistName: state.artistName,
   artworkUrl: state.artworkUrl,
+  userStartSeq: state.userStartSeq,
 });
 
 /** Player actions without a playback subscription (`watch: false`). */

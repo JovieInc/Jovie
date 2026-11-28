@@ -152,6 +152,19 @@ test('known data modules do not create a blanket library or neighboring-file exe
 
 // Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
 // stores a sample and returns 204. It renders nothing a screenshot can prove.
+// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
+// decisions that return values and render nothing a screenshot can prove.
+test('server-side flag decision modules are not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/flags/registry.ts',
+      'apps/web/lib/flags/server.ts',
+      'apps/web/tests/unit/lib/flags-statsig-lazy.test.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
 test('the first-dashboard beacon handler is not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([

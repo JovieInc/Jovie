@@ -722,6 +722,7 @@ jobs:
               BASE_URL="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_ENVIRONMENT=production \
+              PERFORMANCE_AUTH_STATE_PATH="$RUNNER_TEMP/connector-outcome-auth.json" \
               PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-dynamic-cookie-values" \
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test "${specs[@]}" --project=chromium --reporter=line --workers=1
@@ -856,6 +857,34 @@ jobs:
             apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+
+      # Connector outcomes (2026-11-28): the crawl's 200 on Settings passed
+      # while every Google-backed Connect was disabled. This proves each
+      # connector reaches its provider's consent screen, signed in as the
+      # session the smoke sign-in saved. It stops before provider sign-in and
+      # writes nothing. It runs last so certification uploads never wait on it.
+      - name: Prove every connector reaches its provider
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        env:
+          PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
+        run: |
+          set -euo pipefail
+          state="$RUNNER_TEMP/connector-outcome-auth.json"
+          trap 'rm -f "$state"' EXIT
+          PRODUCTION_BASE_URL="$(printf '%s' "$PRODUCTION_BASE_URL_B64" | base64 --decode)"
+          [[ "$PRODUCTION_BASE_URL" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+          if [ ! -f apps/web/scripts/connector-outcome-probe.ts ]; then
+            echo "::notice::Landed build predates the connector outcome probe."
+            exit 0
+          fi
+          state_args=()
+          if [ -s "$state" ]; then state_args=(--storage-state "$state"); fi
+          pnpm --filter=@jovie/web exec tsx scripts/connector-outcome-probe.ts \
+            --origin "$PRODUCTION_BASE_URL" --canonical-origin https://jov.ie \
+            "${state_args[@]}"
 
   # Step zero before artist outreach: crawl every page of the landed build as
   # a stranger and signed in as the sanctioned smoke identity, and judge it

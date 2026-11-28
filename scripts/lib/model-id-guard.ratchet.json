@@ -3,6 +3,7 @@
   "entries": {
     "apps/web/data/marketing/modelRoles.ts": 7,
     "scripts/agent-context/promptfooconfig.yaml": 1,
+    "scripts/anti-slop/dead-doc-paths.baseline.json": 1,
     "scripts/lanes/outcome_escalation.py": 3,
     "scripts/security/deepsec-loop.mjs": 1
   }

@@ -32,6 +32,8 @@ export interface ONowPlaying {
   readonly title: string;
   readonly artist: string | null;
   readonly isPlaying: boolean;
+  readonly artworkUrl: string | null;
+  readonly userStartSeq: number;
 }
 
 /** The floating composer (S4): input only, on routes with no page composer. */
@@ -206,6 +208,8 @@ function OPresenceStore({ children }: { readonly children: ReactNode }) {
               title: track.trackTitle,
               artist: track.artistName,
               isPlaying: track.isPlaying,
+              artworkUrl: track.artworkUrl,
+              userStartSeq: track.userStartSeq,
             }
           : null,
     };
@@ -225,6 +229,8 @@ function OPresenceStore({ children }: { readonly children: ReactNode }) {
     plateId,
     openFrom,
     close,
+    track.artworkUrl,
+    track.userStartSeq,
   ]);
 
   return createElement(

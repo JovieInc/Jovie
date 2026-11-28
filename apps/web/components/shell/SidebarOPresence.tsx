@@ -11,12 +11,14 @@ import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import './SidebarOPresence.css';
 
-// The stroke engine loads only when a track is loaded, so idle shells never pay
+// The stroke engine and the flip load only when a track is loaded, so idle shells never pay
 // for it. Until it arrives the button shows today's glyph, which is the same
 // circle (OStroke's rest pose matches it), so nothing shifts or flashes.
-const OStroke = dynamic(
+const SidebarONowPlayingMark = dynamic(
   () =>
-    import('@jovie/ui/brand/OStroke').then(mod => ({ default: mod.OStroke })),
+    import('./SidebarONowPlayingMark').then(mod => ({
+      default: mod.SidebarONowPlayingMark,
+    })),
   {
     loading: () => (
       <BrandLogo
@@ -56,6 +58,10 @@ export interface SidebarOPlayer {
   readonly title: string;
   readonly artist?: string | null;
   readonly isPlaying: boolean;
+  /** Cover art for the now-playing flip; absent means no flip. */
+  readonly artworkUrl?: string | null;
+  /** Bumps once per user-started track (never on auto-advance). */
+  readonly userStartSeq?: number;
   readonly onToggle: () => void;
   readonly onExpand: () => void;
 }
@@ -181,6 +187,9 @@ export function SidebarOPresence({
       />
     </span>
   );
+  // The last user start this O already answered. Seeded from the current
+  // value so a remount mid-session never replays a flip.
+  const handledSeqRef = useRef(player?.userStartSeq ?? 0);
 
   return (
     <div
@@ -191,8 +200,6 @@ export function SidebarOPresence({
       data-state={player ? (inert ? 'reserved' : 'visible') : undefined}
       aria-hidden={inert || undefined}
       inert={inert || undefined}
-      // Perspective room: a later slice flips the O into artwork in place.
-      style={{ perspective: '600px' }}
       className='flex h-8 shrink-0 items-center gap-2 px-(--app-shell-sidebar-inset) py-1'
     >
       {player ? (
@@ -205,7 +212,13 @@ export function SidebarOPresence({
           onClick={player.onToggle}
           className='shrink-0'
         >
-          <OStroke pose={drawnPose} size={20} />
+          <SidebarONowPlayingMark
+            pose={drawnPose}
+            artworkUrl={player.artworkUrl ?? null}
+            userStartSeq={player.userStartSeq ?? 0}
+            sidebarActive={!inert}
+            handledSeqRef={handledSeqRef}
+          />
         </Button>
       ) : pageComposer ? (
         <Button

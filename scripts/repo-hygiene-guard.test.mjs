@@ -714,11 +714,11 @@ test('tracked-bytes budget raise stays within the documented +10% cap', () => {
 });
 
 test('snapshot-file budget raise stays within the documented +10% cap', () => {
-  // 2026-11-15: origin/main measured 119/121. Fourteen live switcher baselines
-  // could not land after five unreferenced admin pngs were pruned. The policy
-  // caps a single payload raise at +10%.
-  const previousBudget = 121;
-  assert.equal(HYGIENE_LIMITS.maxSnapshotFiles, 133);
+  // 2026-11-28: origin/main measured 129/133. Twelve live desktop-app-screens
+  // baselines (JOV-12411) could not land inside 133. The policy caps a single
+  // payload raise at +10%.
+  const previousBudget = 133;
+  assert.equal(HYGIENE_LIMITS.maxSnapshotFiles, 146);
   assert.ok(
     HYGIENE_LIMITS.maxSnapshotFiles <= previousBudget * 1.1,
     'payload budget raises are capped at +10% per docs/ci/repository-health.md'
