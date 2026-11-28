@@ -4,8 +4,10 @@ import {
   accentOf,
   colorFamilies,
   FAMILY_ACCENT,
+  hexFamily,
 } from './accent-pack-color.mjs';
 import {
+  CUSTOM_PROPERTY_SCAN_SKIP,
   DATA_VIZ_PATH,
   GREEN_RED_MIN_SET,
   STATUS_NAME,
@@ -281,11 +283,45 @@ function cssRules(text) {
 const CSS_SMALL =
   /dot|badge|pill|chip|swatch|bar|indicator|marker|track|fill|thumb|ring|glow|line|status|avatar|icon|tint|wash|halo|stroke|border|underline|edge/i;
 
-export function cssIds(text, file, { tokenSource }) {
+/**
+ * Hex literals assigned to custom properties outside the token sources
+ * (`--scrub-wave-0: #a78bfa`). A var() reference hides them from every other
+ * rule, so they are judged here: off the pack is off-pack-literal, and two or
+ * more accent families declared in one rule is multi-accent-item.
+ */
+export function customPropertyIds(text, file, allowedHex = []) {
+  const ids = new Set();
+  if (CUSTOM_PROPERTY_SCAN_SKIP.test(file)) return [];
+  const allowed = new Set(allowedHex.map(h => h.toLowerCase()));
+  for (const rule of cssRules(text)) {
+    const fams = new Set();
+    for (const m of rule.body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)) {
+      // Status tokens (success, warning, error) carry meaning, not accent.
+      if (STATUS_NAME.test(m[1]) || /warn/i.test(m[1])) continue;
+      for (const h of m[2].matchAll(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)) {
+        const t = h[0].toLowerCase();
+        const hex =
+          t.length === 4 ? `#${t[1]}${t[1]}${t[2]}${t[2]}${t[3]}${t[3]}` : t;
+        const fam = hexFamily(hex);
+        if (!fam) continue;
+        if (fam !== 'red' && fam !== 'green') fams.add(fam);
+        if (!allowed.has(hex)) ids.add(`off-pack-literal:${file}:${hex}`);
+      }
+    }
+    if (fams.size >= 2)
+      ids.add(
+        `multi-accent-item:${file}:${rule.selector.slice(0, 60)}:${[...fams].map(accentOf).sort().join('+')}`
+      );
+  }
+  return [...ids];
+}
+
+export function cssIds(text, file, { tokenSource, allowedHex = [] }) {
   const ids = new Set();
   if (!tokenSource) {
     for (const id of offPackVarIds(text, file)) ids.add(id);
     for (const id of offPackTailwindIds(text, file)) ids.add(id);
+    for (const id of customPropertyIds(text, file, allowedHex)) ids.add(id);
   }
   for (const id of gradientIds([text], file)) ids.add(id);
   for (const rule of cssRules(text)) {
@@ -337,7 +373,7 @@ export function scanSource(source, file, options) {
   const ext = file.slice(file.lastIndexOf('.'));
   if (ext === '.css') {
     const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    return cssIds(text, file, { tokenSource });
+    return cssIds(text, file, { tokenSource, allowedHex });
   }
   const toks = tokenize(source);
   const strings = strTokens(toks).map(t => t.v);
