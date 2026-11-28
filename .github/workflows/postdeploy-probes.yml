@@ -515,6 +515,17 @@ jobs:
           if [ -s "$ledger" ]; then
             shas="$shas $(jq -r '[.surfaces[]? | .lastPassed? // empty | (.carriedFrom.sha? // .sha)] | unique | .[] | select(test("^[0-9a-f]{40}$"))' "$ledger" 2>/dev/null | tr '\n' ' ')"
           fi
+          # A step already certified on the served SHA is re-judged when the
+          # checker changed since the run that judged it: look up the commit
+          # each such run checked out and fetch it too. An unknown checker
+          # re-certifies the step.
+          checkers="$RUNNER_TEMP/golden-path-checkers.json"
+          rm -f "$checkers"
+          if [ -s "$ledger" ]; then
+            shas="$shas $(node scripts/golden-path-cert-reuse.mjs checkers \
+              --ledger "$ledger" --repository "$REPOSITORY" --out "$checkers" |
+              grep -E '^[0-9a-f]{40}$' | tr '\n' ' ')"
+          fi
           git_basic_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           echo "::add-mask::$git_basic_auth"
           for attempt in 1 2 3; do
@@ -533,6 +544,7 @@ jobs:
           unset git_basic_auth
           node scripts/golden-path-cert-reuse.mjs decide \
             --served-sha "$TARGET_COMMIT_SHA" --ledger "$ledger" \
+            --checkers "$checkers" \
             --force "$FORCE_RECERTIFY" --github-output "$GITHUB_OUTPUT" ||
             echo "::warning::Carry decision did not finish; certifying every step."
 
@@ -1167,10 +1179,47 @@ jobs:
   # receipt per surface to the Ovie certification ledger and files or closes
   # one owned Linear issue per failing surface. Read-only against production
   # apart from the sanctioned synthetic identity's own sign-in.
-  golden-path-cert:
-    name: Golden Path Certification (Landed Production)
+  # A run resolves the release production serves, then spends minutes on the
+  # browser walk. When production moves on meanwhile (a superseded or retried
+  # promotion), certifying would only record every step as blocked on a
+  # build this run never walked, and end green. Check the build jov.ie serves
+  # right before certifying: when it moved, the cert job is skipped
+  # (skipped-superseded, never a pass) and the newer build is certified by
+  # its own run. prod-cert repeats the check and fails a run that production
+  # leaves mid-certification.
+  golden-path-served:
+    name: Golden Path served release check
     needs: [resolve-target, auth-smoke]
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      superseded: ${{ steps.served.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Check production still serves the resolved release
+        id: served
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: |
+          node scripts/golden-path-served-check.mjs \
+            --expected-sha "$EXPECTED_COMMIT_SHA" --github-output "$GITHUB_OUTPUT"
+
+  golden-path-cert:
+    name: Golden Path Certification (Landed Production)
+    needs: [resolve-target, auth-smoke, golden-path-served]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' && needs.golden-path-served.outputs.superseded != 'true' }}
     runs-on: ubuntu-24.04  # Playwright (pen-golden-path.mjs) has no ubuntu 26.04 build
     timeout-minutes: 10
     permissions:
@@ -1299,6 +1348,11 @@ jobs:
             --steps "$steps_json" \
             --out "${RUNNER_TEMP}/prod-cert-receipts.json" \
             --post --file-issues "${carry_args[@]}" || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "::error title=Golden path skipped-superseded::Production moved off the resolved release during this run; nothing was certified, posted or filed. The newer build is certified by its own run."
+            { echo "### Golden path skipped-superseded"; echo "Production moved off the resolved release during this run; nothing was certified, posted or filed."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           if [ "$status" -eq 1 ]; then
             echo "::error title=Golden path not certified::Receipts recorded; see the job summary and the prod-cert-receipts artifact."
             if [ -s "${RUNNER_TEMP}/prod-cert-receipts.json" ]; then

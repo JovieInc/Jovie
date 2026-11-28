@@ -2,15 +2,15 @@ import { DSP_REGISTRY, STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 
 /**
  * Homepage spec numbers, derived from the DSP registry (the single source).
- * Never hard-code them: when the registry grows, the specs sheet, the meter,
- * the release page's "+N more services" and the captions follow.
+ * Never hard-code them: when the registry grows, the specs sheet, the meter
+ * and the captions follow.
  */
 export const HOME_SPEC = {
   /** Streaming services shown on a release's listen page. */
   listen: STREAMING_DSP_KEYS.length,
   /** Every service the registry recognises (streaming, video, metadata). */
   recognised: DSP_REGISTRY.length,
-  /** Services drawn on the release page before "+N more services". */
+  /** Services drawn on the release page mock. */
   shownServices: 5,
 } as const;
 

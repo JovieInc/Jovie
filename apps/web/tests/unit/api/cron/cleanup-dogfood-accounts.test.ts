@@ -6,6 +6,7 @@ const mockAtomic = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/accounts/dogfood-tmp-cleanup', () => ({
   runDogfoodTmpCleanup: mockCleanup,
+  TEST_ACCOUNT_CLEANUP_FAMILIES: ['dogfood-tmp', 'prodcert-run', 'leased'],
 }));
 vi.mock('@/lib/db/legacy-transaction', () => ({
   runAtomicDbOperation: mockAtomic,
@@ -100,6 +101,26 @@ describe('GET /api/cron/cleanup-dogfood-accounts', () => {
     expect(await response.json()).toEqual({
       success: false,
       error: 'cleanup_failed',
+    });
+  });
+
+  it('passes a known family and inventory through, and ignores an unknown family', async () => {
+    const { GET } = await import(
+      '@/app/api/cron/cleanup-dogfood-accounts/route'
+    );
+    await GET(
+      new NextRequest(`${ROUTE}?family=leased&inventory=1`, { headers: auth })
+    );
+    expect(mockCleanup.mock.calls[0]?.[1]).toMatchObject({
+      apply: false,
+      family: 'leased',
+      inventory: true,
+    });
+    mockCleanup.mockClear();
+    await GET(new NextRequest(`${ROUTE}?family=customers`, { headers: auth }));
+    expect(mockCleanup.mock.calls[0]?.[1]).toMatchObject({
+      family: 'dogfood-tmp',
+      inventory: false,
     });
   });
 });
