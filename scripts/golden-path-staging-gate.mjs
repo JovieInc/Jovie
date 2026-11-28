@@ -109,7 +109,7 @@ if (walk.state === 'failed' && trailer.issue && !commitLookupFailed) {
     () =>
       fetchLinearIssue({
         identifier: trailer.issue,
-        graphql: linearGraphql,
+        request: linearGraphql,
         apiKey,
       }),
     { fingerprint: trailer.issue, op: 'issue lookup' }

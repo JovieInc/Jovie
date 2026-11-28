@@ -50,14 +50,10 @@ export function parseRepairTrailer(message) {
   const block = [];
   if (paragraphs.length > 1) {
     block.push(paragraphs.pop());
-    while (
-      paragraphs.length > 1 &&
-      paragraphs
-        .at(-1)
-        .split('\n')
-        .every(line => TRAILER_LIKE.test(line))
-    )
-      block.push(paragraphs.pop());
+    for (const paragraph of paragraphs.slice(1).reverse()) {
+      if (!paragraph.split('\n').every(line => TRAILER_LIKE.test(line))) break;
+      block.push(paragraph);
+    }
   }
   const lines = block.flatMap(paragraph => paragraph.split('\n'));
   const mentions = lines.filter(line => TRAILER_ANY.test(line));
@@ -186,7 +182,7 @@ export function auditComment(audit) {
     `- Workflow actor: ${audit.actor}`,
     `- Recorded: ${audit.recordedAt}`,
     '',
-    'The staging receipt was written although the walk failed, so production can promote this fix. The walk is still red until a later walk passes; this issue stays open until then.',
+    'The staging receipt was written although the walk failed, so production can promote this fix. The walk is still red, and this issue stays open and closes itself when a later walk passes.',
   ].join('\n');
 }
 
@@ -200,7 +196,7 @@ export function repairDescription({ failingStep, sha, runUrl, reason }) {
     'Source-workflow: production-release.yml (staging-golden-path-gate)',
     '',
     '## What broke',
-    `The pre-promotion Golden Path walk (homepage, signup shell, paid Stripe TEST checkout, activation) failed at step \`${failingStep}\` on staging serving \`${sha}\`. Production promotion is held until a walk passes.`,
+    `The pre-promotion Golden Path walk (homepage, signup shell, paid Stripe TEST checkout, activation) failed at step \`${failingStep}\` on staging serving \`${sha}\`. Production promotion is held while the walk is red.`,
     '',
     `Gate reason: ${reason}`,
     '',
@@ -218,15 +214,15 @@ export function repairDescription({ failingStep, sha, runUrl, reason }) {
 
 /**
  * Read one Linear issue by identifier (JOV-123): state type and label names.
- * @param {{identifier: string, graphql: Function, apiKey: string, fetchImpl?: Function}} input
+ * @param {{identifier: string, request: Function, apiKey: string, fetchImpl?: Function}} input
  */
 export async function fetchLinearIssue({
   identifier,
-  graphql,
+  request,
   apiKey,
   fetchImpl,
 }) {
-  const result = await graphql(
+  const result = await request(
     {
       query: `query GoldenPathRepairIssue($id: String!) {
         issue(id: $id) {

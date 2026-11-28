@@ -227,7 +227,7 @@ describe('fetchLinearIssue', () => {
     });
     const result = await fetchLinearIssue({
       identifier: 'JOV-1',
-      graphql,
+      request: graphql,
       apiKey: 'k',
     });
     expect(result.issue.labels).toEqual([REPAIR_LABEL]);
@@ -237,7 +237,7 @@ describe('fetchLinearIssue', () => {
     const notFound = await fetchLinearIssue({
       identifier: 'JOV-9',
       apiKey: 'k',
-      graphql: async () => ({
+      request: async () => ({
         ok: false,
         reason: 'golden_path_issue_lookup_graphql_error',
         body: [{ message: 'Entity not found: Issue' }],
@@ -247,7 +247,7 @@ describe('fetchLinearIssue', () => {
     const outage = await fetchLinearIssue({
       identifier: 'JOV-9',
       apiKey: 'k',
-      graphql: async () => ({
+      request: async () => ({
         ok: false,
         reason: 'golden_path_issue_lookup_transport',
       }),
