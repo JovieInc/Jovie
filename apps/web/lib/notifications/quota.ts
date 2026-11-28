@@ -354,10 +354,16 @@ export async function reserveTrialFanEmail(
  * advertised (the public offer's fanSends.recurringAllowance stays null until
  * real sends open). A send past it is never delivered: it is cancelled and
  * counted in release_email_monthly_usage.overage_count for later billing.
- * Ship now: 5,000. Re-evaluate when the overage price is decided.
- * Then: move the number into the public offer (lib/config/plan-prices.ts).
+ * Decided 2026-11-28 (Tim, option A): 5,000 included, then $2 per extra
+ * 1,000 (RELEASE_EMAIL_OVERAGE_CENTS_PER_THOUSAND). Real sends stay off until
+ * the Golden Path is certified; overage is counted, not yet charged.
+ * Then: move both numbers into the public offer (lib/config/plan-prices.ts)
+ * and meter overage_count to Stripe.
  */
 export const PRO_RELEASE_EMAILS_PER_MONTH = 5_000;
+
+/** Overage price for fan release emails past the monthly allowance: $2 per 1,000. */
+export const RELEASE_EMAIL_OVERAGE_CENTS_PER_THOUSAND = 200;
 
 /** UTC calendar month key, e.g. `2026-11`. */
 export function releaseEmailPeriod(now: Date): string {
