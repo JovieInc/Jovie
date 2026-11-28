@@ -1,7 +1,7 @@
 /**
  * Desktop app screens at the two laptop widths the alignment pass targets
  * (JOV-12411): 1512 (MacBook Pro 14") and 1440. Signed in as the seeded
- * creator persona, each main screen is captured whole so shell edges,
+ * onboarded creator persona (creator-ready), each main screen is captured whole so shell edges,
  * toolbar heights and drawer seams stay where the pass put them.
  *
  * Baselines live in `tests/e2e/__snapshots__/desktop-app-screens.spec.ts/`
@@ -24,11 +24,12 @@ const VIEWPORTS = [
 
 const SCREENS = [
   { name: 'chat', path: APP_ROUTES.CHAT },
-  { name: 'releases', path: APP_ROUTES.RELEASES },
+  // /app/releases and /app/settings redirect; capture where they land.
+  { name: 'releases', path: `${APP_ROUTES.LIBRARY}?view=releases` },
   { name: 'audience', path: APP_ROUTES.CONTACTS_AUDIENCE },
   { name: 'library', path: APP_ROUTES.LIBRARY },
   { name: 'tasks', path: APP_ROUTES.TASKS },
-  { name: 'settings', path: APP_ROUTES.SETTINGS },
+  { name: 'settings', path: APP_ROUTES.SETTINGS_ACCOUNT },
 ] as const;
 
 const SCREENSHOT_OPTIONS = {
@@ -46,11 +47,20 @@ async function openScreen(
     height: viewport.height,
   });
   await ensureSignedInUser(page);
-  await smokeNavigateWithRetry(page, path, { timeout: 60_000 });
-  await waitForHydration(page);
-  await page
-    .waitForLoadState('networkidle', { timeout: 15_000 })
-    .catch(() => undefined);
+  const expectedPath = path.split('?')[0];
+  // A cold shell read can bounce the first load to /app; one more load
+  // settles it. A persistent redirect still fails the assertion below.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await smokeNavigateWithRetry(page, path, { timeout: 60_000 });
+    await waitForHydration(page);
+    await page
+      .waitForLoadState('networkidle', { timeout: 15_000 })
+      .catch(() => undefined);
+    if (new URL(page.url()).pathname === expectedPath) break;
+  }
+  // An onboarding redirect would capture the same chat screen for every
+  // route, so prove the screen under test is the one rendered.
+  expect(new URL(page.url()).pathname).toBe(expectedPath);
 }
 
 test.describe('Desktop app screens at 1512 and 1440', () => {
@@ -59,10 +69,6 @@ test.describe('Desktop app screens at 1512 and 1440', () => {
       test(`${screen.name} at ${viewport.name}`, async ({ page }) => {
         test.setTimeout(120_000);
         await openScreen(page, screen.path, viewport);
-        // An onboarding redirect would capture the same chat screen for every
-        // route, so prove the screen under test is the one rendered.
-        const expectedPath = screen.path.split('?')[0];
-        expect(new URL(page.url()).pathname).toBe(expectedPath);
         const body = page.locator('body');
         await expectCaptureReady(body);
         await expect(page).toHaveScreenshot(
