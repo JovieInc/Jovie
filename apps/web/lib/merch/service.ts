@@ -40,6 +40,10 @@ import {
   resolveMerchCatalogSelection,
 } from './catalog';
 import {
+  MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER,
+  merchNeedsRightsCheck,
+} from './concept-contract';
+import {
   getMerchPersonContentReviewBlockers,
   MERCH_PERSON_CONTENT_PUBLISH_BLOCKER,
 } from './content-contract';
@@ -58,6 +62,12 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   type MerchSellabilityResult,
 } from './pricing';
+import {
+  confirmMerchRightsForCard,
+  NO_MERCH_RIGHTS_SOURCE,
+  readMerchRightsCheckState,
+  readMerchRightsCheckStateForCard,
+} from './rights-check';
 import {
   getMerchCardPublishBlockers,
   getMerchCardSellability,
@@ -372,7 +382,8 @@ function buildPrintfulSnapshot(params: {
 }
 
 function getDesignOptionSellability(
-  option: MerchDesignOption
+  option: MerchDesignOption,
+  rightsCheckCleared = false
 ): MerchSellabilityResult {
   const printful = buildPrintfulSnapshot({
     catalogProductId: option.printfulCatalogProductId,
@@ -398,6 +409,7 @@ function getDesignOptionSellability(
       mockupUrls: option.mockupUrls,
       printful,
       qualityReview: option.qualityReview,
+      rightsCheckCleared,
     }).reasons,
   ];
   if (option.productionWarnings.length > 0) {
@@ -412,26 +424,43 @@ function getDesignOptionSellability(
   return { sellable: reasons.length === 0, reasons };
 }
 
+interface MerchPublishContext {
+  readonly qualityReview: Record<string, unknown> | null;
+  readonly rightsCheckCleared: boolean;
+}
+
 function validateMerchCardForPublishing(
   card: MerchCard,
-  qualityReview?: Record<string, unknown> | null
+  context: MerchPublishContext
 ): void {
-  const reasons = getMerchCardPublishBlockers(card, qualityReview);
+  const reasons = getMerchCardPublishBlockers(
+    card,
+    context.qualityReview,
+    context.rightsCheckCleared
+  );
   if (reasons.length > 0) {
     throw new Error(`Merch card cannot be published: ${reasons.join(' ')}`);
   }
 }
 
-async function readSelectedOptionQualityReview(
-  card: Pick<MerchCard, 'selectedDesignOptionId'>
-): Promise<Record<string, unknown> | null> {
-  if (!card.selectedDesignOptionId) return null;
+async function readSelectedOptionPublishContext(
+  card: Pick<MerchCard, 'selectedDesignOptionId' | 'creatorProfileId'>
+): Promise<MerchPublishContext> {
+  if (!card.selectedDesignOptionId) {
+    return { qualityReview: null, rightsCheckCleared: false };
+  }
   const [option] = await db
     .select({ qualityReview: merchDesignOptions.qualityReview })
     .from(merchDesignOptions)
     .where(eq(merchDesignOptions.id, card.selectedDesignOptionId))
     .limit(1);
-  return option?.qualityReview ?? null;
+  const qualityReview = option?.qualityReview ?? null;
+  return {
+    qualityReview,
+    rightsCheckCleared: merchNeedsRightsCheck(qualityReview)
+      ? (await readMerchRightsCheckStateForCard(card)).cleared
+      : false,
+  };
 }
 
 function buildOptionPriceRecommendation(option: MerchDesignOption) {
@@ -1057,7 +1086,7 @@ export async function selectMerchDesign(params: {
     );
   }
   // A pick makes a private draft card. Only person-content blockers stop it;
-  // the concept rights gate still blocks publish via getDesignOptionSellability.
+  // the artist's rights check still gates publish via getDesignOptionSellability.
   const contentReviewBlockers = getMerchPersonContentReviewBlockers(
     rawSelected.qualityReview
   );
@@ -1073,7 +1102,16 @@ export async function selectMerchDesign(params: {
     ? await applyCatalogProductToOption(rawSelected, params.catalogProductId)
     : await hydrateOptionPrintfulEconomics(rawSelected);
   const profile = await getCreatorProfileForMerch(selected.creatorProfileId);
-  const publishSellability = getDesignOptionSellability(selected);
+  const rights = merchNeedsRightsCheck(selected.qualityReview)
+    ? await readMerchRightsCheckState({
+        creatorProfileId: selected.creatorProfileId,
+        source: generation.artistBrief.source,
+      })
+    : NO_MERCH_RIGHTS_SOURCE;
+  const publishSellability = getDesignOptionSellability(
+    selected,
+    rights.cleared
+  );
   const shouldPublish = params.publish === true && publishSellability.sellable;
 
   let card = existingCard;
@@ -1158,7 +1196,10 @@ export async function selectMerchDesign(params: {
     }
   }
   if (shouldPublish && card.status !== 'live') {
-    validateMerchCardForPublishing(card, selected.qualityReview);
+    validateMerchCardForPublishing(card, {
+      qualityReview: selected.qualityReview,
+      rightsCheckCleared: rights.cleared,
+    });
     [card] = await db
       .update(merchCards)
       .set({ status: 'live', publishedAt: new Date(), updatedAt: new Date() })
@@ -1197,7 +1238,8 @@ export async function selectMerchDesign(params: {
   // user-visible publish blocker even when the card's own economics pass.
   const publishBlockers = getMerchCardPublishBlockers(
     card,
-    selected.qualityReview
+    selected.qualityReview,
+    rights.cleared
   );
   const displayMockupUrl =
     card.mockupUrls.find(isPrintfulMockupUrl) ??
@@ -1218,6 +1260,13 @@ export async function selectMerchDesign(params: {
         : null,
     publishBlockedReasons:
       publishBlockers.length > 0 ? publishBlockers : undefined,
+    rightsCheck: publishBlockers.includes(MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER)
+      ? {
+          required: true,
+          releaseTitle: rights.releaseTitle,
+          attestation: rights.attestation,
+        }
+      : undefined,
     product: {
       productType: card.productType,
       productName:
@@ -1461,7 +1510,7 @@ export async function publishMerchCard(params: {
   const hydrated = await hydrateMerchCardPrintfulEconomics(current);
   validateMerchCardForPublishing(
     hydrated,
-    await readSelectedOptionQualityReview(hydrated)
+    await readSelectedOptionPublishContext(hydrated)
   );
 
   const [card] = await db
@@ -1483,6 +1532,49 @@ export async function publishMerchCard(params: {
     .limit(1);
   if (profile) revalidatePublicProfile(profile.usernameNormalized);
   return card;
+}
+
+/**
+ * The artist's own confirm of the rights check for the release behind a draft
+ * card. Returns what still blocks publishing afterwards, so the chat card can
+ * enable Publish in place.
+ */
+export async function confirmMerchCardRights(params: {
+  readonly cardId: string;
+  readonly profileId: string;
+  readonly clerkUserId: string;
+}): Promise<{
+  readonly merchCardId: string;
+  readonly rightsConfirmed: true;
+  readonly publishBlockedReasons: readonly string[];
+  readonly publishEligible: boolean;
+}> {
+  await assertCanManageMerchProfile(params.profileId, params.clerkUserId);
+  await confirmMerchRightsForCard(params);
+  const [current] = await db
+    .select()
+    .from(merchCards)
+    .where(
+      and(
+        eq(merchCards.id, params.cardId),
+        eq(merchCards.creatorProfileId, params.profileId)
+      )
+    )
+    .limit(1);
+  if (!current) throw new Error('Merch card not found');
+  const hydrated = await hydrateMerchCardPrintfulEconomics(current);
+  const context = await readSelectedOptionPublishContext(hydrated);
+  const reasons = getMerchCardPublishBlockers(
+    hydrated,
+    context.qualityReview,
+    context.rightsCheckCleared
+  );
+  return {
+    merchCardId: hydrated.id,
+    rightsConfirmed: true,
+    publishBlockedReasons: reasons,
+    publishEligible: reasons.length === 0,
+  };
 }
 
 export async function updateMerchCardDetails(params: {
@@ -1552,7 +1644,7 @@ export async function updateMerchCardDetails(params: {
   if (wantsLive) {
     validateMerchCardForPublishing(
       candidate,
-      await readSelectedOptionQualityReview(current)
+      await readSelectedOptionPublishContext(current)
     );
   }
 
@@ -1616,7 +1708,7 @@ export async function updateMerchCardStatus(params: {
     if (!current) throw new Error('Merch card not found');
     validateMerchCardForPublishing(
       current,
-      await readSelectedOptionQualityReview(current)
+      await readSelectedOptionPublishContext(current)
     );
   }
   const nextValues =

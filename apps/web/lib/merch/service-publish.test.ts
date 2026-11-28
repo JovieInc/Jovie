@@ -159,3 +159,71 @@ describe('merch mockup publish eligibility', () => {
     expect(dbHarness.methodArgs('set')).toEqual([]);
   });
 });
+
+describe('merch rights check gates publishing', () => {
+  beforeEach(() => {
+    dbHarness.reset();
+  });
+
+  const conceptReview = { conceptReview: { status: 'approved' } };
+
+  it('refuses to publish a concept design before the artist rights check', async () => {
+    dbHarness.queue([makeCard()]); // card lookup
+    dbHarness.queue([{ qualityReview: conceptReview }]); // option quality review
+    dbHarness.queue([
+      { generationBatchId: GENERATION_ID, creatorProfileId: PROFILE_ID },
+    ]); // option -> batch
+    dbHarness.queue([generation]); // batch source
+    dbHarness.queue([]); // no rights check
+    dbHarness.queue([makeCard({ status: 'live' })]); // update echo, never reached
+
+    await expect(
+      publishMerchCard({
+        cardId: CARD_ID,
+        profileId: PROFILE_ID,
+        clerkUserId: CLERK_USER_ID,
+      })
+    ).rejects.toThrow('Confirm you own the rights');
+    expect(dbHarness.methodArgs('set')).toEqual([]);
+  });
+
+  it('publishes a concept design once the artist rights check covers its release', async () => {
+    dbHarness.queue([makeCard()]); // card lookup
+    dbHarness.queue([{ qualityReview: conceptReview }]); // option quality review
+    dbHarness.queue([
+      { generationBatchId: GENERATION_ID, creatorProfileId: PROFILE_ID },
+    ]); // option -> batch
+    dbHarness.queue([generation]); // batch source
+    dbHarness.queue([{ id: 'rights-check-1' }]); // active rights check
+    dbHarness.queue([makeCard({ status: 'live' })]); // update echo
+    dbHarness.queue([{ usernameNormalized: 'timwhite' }]); // revalidate
+
+    const card = await publishMerchCard({
+      cardId: CARD_ID,
+      profileId: PROFILE_ID,
+      clerkUserId: CLERK_USER_ID,
+    });
+
+    expect(card.status).toBe('live');
+    expect(dbHarness.methodArgs('set')).toMatchObject([{ status: 'live' }]);
+  });
+
+  it('never lets a rights check from another profile clear the card', async () => {
+    dbHarness.queue([makeCard()]); // card lookup
+    dbHarness.queue([{ qualityReview: conceptReview }]); // option quality review
+    dbHarness.queue([
+      {
+        generationBatchId: GENERATION_ID,
+        creatorProfileId: '99999999-9999-4999-8999-999999999999',
+      },
+    ]); // option belongs to someone else: no source, no lookup
+
+    await expect(
+      publishMerchCard({
+        cardId: CARD_ID,
+        profileId: PROFILE_ID,
+        clerkUserId: CLERK_USER_ID,
+      })
+    ).rejects.toThrow('Confirm you own the rights');
+  });
+});

@@ -11,6 +11,7 @@ import type {
 } from '@/lib/merch/types';
 import {
   type ConfirmChatMerchProductsResponse,
+  type ConfirmChatMerchRightsResponse,
   type ConfirmChatMerchSelectResponse,
   useConfirmChatMerchActionMutation,
 } from '@/lib/queries';
@@ -42,6 +43,16 @@ function isSelectionResponse(
     typeof (value as { selectedOptionId?: unknown }).selectedOptionId ===
       'string' &&
     typeof (value as { product?: unknown }).product === 'object'
+  );
+}
+
+function isRightsResponse(
+  value: unknown
+): value is ConfirmChatMerchRightsResponse {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    (value as { rightsConfirmed?: unknown }).rightsConfirmed === true
   );
 }
 
@@ -149,7 +160,7 @@ export function ChatMerchDesignCarousel({
     number | null
   >(null);
   const [pendingAction, setPendingAction] = useState<
-    'products' | 'select' | 'publish' | null
+    'products' | 'select' | 'confirm_rights' | 'publish' | null
   >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const confirmAction = useConfirmChatMerchActionMutation();
@@ -220,6 +231,47 @@ export function ChatMerchDesignCarousel({
           setPendingAction(null);
           setPendingCatalogProductId(null);
           setErrorMessage('Unable to create this product. Try again.');
+        },
+      }
+    );
+  };
+
+  const confirmRights = () => {
+    if (!profileId || !selected) return;
+    setErrorMessage(null);
+    setPendingAction('confirm_rights');
+    confirmAction.mutate(
+      {
+        profileId,
+        merchCardId: selected.merchCardId,
+        action: 'confirm_rights',
+      },
+      {
+        onSuccess: response => {
+          setPendingAction(null);
+          if (!isRightsResponse(response)) {
+            setErrorMessage('Unable to confirm the rights. Try again.');
+            return;
+          }
+          setSelected(previous =>
+            previous
+              ? {
+                  ...previous,
+                  rightsCheck: undefined,
+                  publishBlockedReasons: response.publishBlockedReasons.length
+                    ? response.publishBlockedReasons
+                    : undefined,
+                  product: {
+                    ...previous.product,
+                    publishEligible: response.publishEligible,
+                  },
+                }
+              : previous
+          );
+        },
+        onError: () => {
+          setPendingAction(null);
+          setErrorMessage('Unable to confirm the rights. Try again.');
         },
       }
     );
@@ -321,13 +373,30 @@ export function ChatMerchDesignCarousel({
               <p className='mt-1 text-2xs text-tertiary-token'>
                 {product.retailPrice} · {product.artistProfit} artist profit
               </p>
-              {selected.publishBlockedReasons?.length ? (
+              {selected.rightsCheck?.attestation && !live ? (
+                <p className='mt-1 text-2xs text-secondary-token'>
+                  {selected.rightsCheck.attestation}
+                </p>
+              ) : selected.publishBlockedReasons?.length ? (
                 <p className='mt-1 line-clamp-2 text-2xs text-tertiary-token'>
                   {selected.publishBlockedReasons.join(' ')}
                 </p>
               ) : null}
             </div>
-            {live && selected.publicUrl ? (
+            {selected.rightsCheck?.attestation && !live ? (
+              <Button
+                type='button'
+                size='sm'
+                className='w-fit'
+                onClick={confirmRights}
+                disabled={pendingAction !== null}
+              >
+                {pendingAction === 'confirm_rights' ? (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
+                ) : null}
+                I own these rights
+              </Button>
+            ) : live && selected.publicUrl ? (
               <Button asChild size='sm' className='w-fit'>
                 <Link href={selected.publicUrl}>Open merch page</Link>
               </Button>

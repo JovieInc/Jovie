@@ -9,6 +9,7 @@ import { chatAuditLog } from '@/lib/db/schema/chat';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
 import {
+  confirmMerchCardRights,
   getMerchProductOptions,
   publicMerchUrl,
   publishMerchCard,
@@ -49,7 +50,14 @@ const confirmMerchCreateSchema = chatToolSchema({
   action: z.literal('create'),
 });
 
+const confirmMerchRightsSchema = chatToolSchema({
+  profileId: z.string().uuid(),
+  merchCardId: z.string().uuid(),
+  action: z.literal('confirm_rights'),
+});
+
 const confirmMerchActionSchema = z.union([
+  confirmMerchRightsSchema,
   confirmMerchSelectSchema,
   confirmMerchProductsSchema,
   confirmMerchCreateSchema,
@@ -123,6 +131,33 @@ export async function POST(req: Request) {
       });
       return NextResponse.json(
         { success: true, products },
+        { headers: NO_CACHE_HEADERS }
+      );
+    }
+
+    if (action === 'confirm_rights') {
+      // Only the artist's own press of the confirm button reaches here; the
+      // model never calls this action.
+      const result = await confirmMerchCardRights({
+        cardId: parseResult.data.merchCardId,
+        profileId,
+        clerkUserId: userId,
+      });
+      await db.insert(chatAuditLog).values({
+        userId,
+        creatorProfileId: profileId,
+        action: 'confirm_merch_rights',
+        field: 'merch_rights',
+        previousValue: null,
+        newValue: JSON.stringify({
+          merchCardId: result.merchCardId,
+          publishEligible: result.publishEligible,
+        }),
+        ipAddress: getClientIP(req) ?? null,
+        userAgent: req.headers.get('user-agent') ?? null,
+      });
+      return NextResponse.json(
+        { success: true, ...result },
         { headers: NO_CACHE_HEADERS }
       );
     }

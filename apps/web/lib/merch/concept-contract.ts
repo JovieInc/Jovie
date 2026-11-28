@@ -90,12 +90,26 @@ export const merchConceptReviewSchema = z.object({
 
 export type MerchConceptReview = z.infer<typeof merchConceptReviewSchema>;
 
-/** Concept approval and a model legal guess never certify the resulting artwork. */
-export function getMerchConceptPublicationBlockers(
+export const MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER =
+  'Confirm you own the rights to sell merch from this release before it goes on sale.';
+
+/**
+ * Concept approval and a model legal guess never certify rights. A design from
+ * the concept pipeline can go on sale only once the artist's own rights check
+ * covers its source (see lib/merch/rights-check.ts); publishing the exact
+ * artwork they picked is their approval of that artwork.
+ */
+/** Only concept-pipeline designs wait on the artist's rights check. */
+export function merchNeedsRightsCheck(
   qualityReview: Record<string, unknown> | null | undefined
+): boolean {
+  return Boolean(qualityReview && 'conceptReview' in qualityReview);
+}
+
+export function getMerchConceptPublicationBlockers(
+  qualityReview: Record<string, unknown> | null | undefined,
+  rightsCheckCleared = false
 ): string[] {
-  if (!qualityReview || !('conceptReview' in qualityReview)) return [];
-  return [
-    'This concept still needs rights and production-art approval for the exact artwork before it can be sold.',
-  ];
+  if (!merchNeedsRightsCheck(qualityReview)) return [];
+  return rightsCheckCleared ? [] : [MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER];
 }
