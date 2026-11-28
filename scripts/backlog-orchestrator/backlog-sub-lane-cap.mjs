@@ -51,7 +51,11 @@ const hold = (reason, details) => ({
   ...details,
 });
 
-/** Wrap an admission writer so it never promotes past a full code sub-lane. */
+/**
+ * Wrap an admission writer so it never promotes past a full code sub-lane.
+ * @param {(...args: any[]) => Promise<any>} [admit]
+ * @param {{ countTodo?: (client: any, subLane: string) => Promise<number> }} [options]
+ */
 export function admitWithinSubLane(
   admit = admitBacklogEvent,
   { countTodo = todoInSubLane } = {}
