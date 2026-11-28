@@ -20,6 +20,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { routedTransport } from '@jovie/copy/transport';
+import { persuasionResearchFreshnessIssue } from '../../data/marketing/factory/persuasionBrief';
 import {
   applyStagePassedBit,
   FACTORY_CERTIFIER_HARNESS,
@@ -301,6 +302,26 @@ export async function runFactory(
     ...(paidBudget ? { paidBudget: paidBudget.reference } : {}),
   };
 
+  const researchFreshnessIssue = () =>
+    persuasionResearchFreshnessIssue(
+      brief.persuasion.researchedAt,
+      providers.now().toISOString().slice(0, 10)
+    );
+
+  if (
+    fromStage &&
+    FACTORY_STAGES.indexOf(fromStage) > FACTORY_STAGES.indexOf('persuasion')
+  ) {
+    const issue = researchFreshnessIssue();
+    if (issue) {
+      return {
+        ...manifest,
+        stoppedAt: 'persuasion',
+        reason: `research-fresh: ${issue}`,
+      };
+    }
+  }
+
   if (paidBudget?.snapshot().stages.includes(fromStage ?? 'truth')) {
     // Refuse before deleting or overwriting earlier receipts on a fresh run.
     return {
@@ -422,6 +443,16 @@ export async function runFactory(
     let passed = false;
     const maxAttempts = paidBudget ? 1 : FACTORY_STAGE_MAX_ATTEMPTS;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (stage === 'render' || stage === 'publish') {
+        const issue = researchFreshnessIssue();
+        if (issue) {
+          return finish({
+            status: 'failed',
+            stoppedAt: stage,
+            reason: `research-fresh: ${issue}`,
+          });
+        }
+      }
       try {
         paidBudget?.beginStage(stage);
       } catch (error) {

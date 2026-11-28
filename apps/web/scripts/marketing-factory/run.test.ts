@@ -330,6 +330,43 @@ describe('factory:run content stages', () => {
     );
   });
 
+  it('blocks live composition when research is fresh only on the brief date', async () => {
+    const providers = liveProviders(null, {
+      now: () => new Date('2027-01-01T00:00:00Z'),
+    });
+
+    const manifest = await run({ providers });
+
+    expect(manifest).toMatchObject({
+      status: 'failed',
+      stoppedAt: 'persuasion',
+    });
+    expect(
+      record('02-persuasion.attempt-3.json').receipt.invariantsFailed
+    ).toContain('research-fresh');
+  });
+
+  it('rejects a live resume after the saved research expires', async () => {
+    const providers = {
+      ...dryProviders(brief),
+      mode: 'live' as const,
+    };
+    const original = await run({ providers });
+    expect(original.chain.some(link => link.stage === 'persuasion')).toBe(true);
+
+    const resumed = await run({
+      fromStage: 'copy',
+      providers: { ...providers, now: () => new Date('2027-01-01T00:00:00Z') },
+    });
+
+    expect(resumed).toMatchObject({
+      status: 'failed',
+      stoppedAt: 'persuasion',
+      reason: expect.stringContaining('research-fresh'),
+    });
+    expect(readJson(join(runDir(), 'run.json'))).toEqual(original);
+  });
+
   it('fails truth when the brief names a claim product truth does not hold', async () => {
     const manifest = await run({
       brief: { ...brief, claimIds: ['offer.free.price', 'made.up.claim'] },
@@ -569,7 +606,9 @@ describe('harness rules', () => {
   });
 
   it('reports credentials-unavailable instead of passing without models', async () => {
-    const manifest = await run({ providers: liveProviders(null) });
+    const manifest = await run({
+      providers: liveProviders(null, { now: dryProviders(brief).now }),
+    });
 
     expect(manifest).toMatchObject({
       status: 'credentials-unavailable',
