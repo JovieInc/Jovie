@@ -94,7 +94,7 @@ describe('ChatMerchDesignCarousel rights check', () => {
     ).not.toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: 'I own these rights' })
+      screen.getByRole('button', { name: 'I Own These Rights' })
     );
     expect(mutateMock).toHaveBeenCalledWith(
       {

@@ -359,7 +359,7 @@ export function ChatMerchDesignCarousel({
                 {pendingAction === 'confirm_rights' ? (
                   <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
                 ) : null}
-                I own these rights
+                I Own These Rights
               </Button>
             ) : live && selected.publicUrl ? (
               <Button asChild size='sm' className='w-fit'>
