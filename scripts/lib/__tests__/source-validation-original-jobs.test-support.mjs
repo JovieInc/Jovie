@@ -29,6 +29,8 @@ const BASE_PROOF =
   'Bind merged guard proof to base ${{ github.event.pull_request.base.sha }}';
 const WEB_RUNNER_GATE = " && matrix.shard != '4/4'";
 const REUSE_STEP = 'Reuse exact-head proof for a metadata-only edit';
+const DOCS_FIRST =
+  'Check added code uses the library or platform way (docs first)';
 
 /** Serial → pooled disk-read step is an owned migration (same guards, first
  * failure wins). Normalize both sides so the deepEqual still pins everything
@@ -258,6 +260,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   const owned = new Set([
     linear,
     brand,
+    DOCS_FIRST,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
@@ -293,7 +296,8 @@ export function assertOriginalJobsRetained(current, baseline) {
       const added = actual.steps.filter(step => step.name === name);
       const kept = job.steps.filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' && (name === linear || name === brand)) ||
+        ((id === 'deterministic' &&
+          (name === linear || name === brand || name === DOCS_FIRST)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
@@ -449,6 +453,20 @@ export function assertOriginalJobsRetained(current, baseline) {
   assert.match(
     brandStep.run,
     /node "\$guard_root\/scripts\/anti-slop\/brand-name-messages\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
+  );
+  const docsStep = steps.find(step => step.name === DOCS_FIRST);
+  assert.equal(docsStep.shell, 'bash');
+  assert.equal(docsStep.if, undefined);
+  assert.equal(docsStep['continue-on-error'], undefined);
+  assert.deepEqual(docsStep.env, {
+    PR_BODY: '${{ github.event.pull_request.body }}',
+    HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
+    BASE_BRANCH: '${{ github.base_ref }}',
+  });
+  assert.match(docsStep.run, /git archive "\$trusted_ref" scripts\/anti-slop/);
+  assert.match(
+    docsStep.run,
+    /node "\$guard_root\/scripts\/anti-slop\/docs-first\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
   );
   assert.equal(
     current.jobs['cancel-superseded']['runs-on'],
