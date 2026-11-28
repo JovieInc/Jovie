@@ -14,6 +14,7 @@ import {
   type ConfirmChatMerchSelectResponse,
   useConfirmChatMerchActionMutation,
 } from '@/lib/queries';
+import { confirmSelectedMerchRights } from './chat-merch-rights';
 
 export function isChatMerchDesignCarouselResult(
   value: unknown
@@ -149,7 +150,7 @@ export function ChatMerchDesignCarousel({
     number | null
   >(null);
   const [pendingAction, setPendingAction] = useState<
-    'products' | 'select' | 'publish' | null
+    'products' | 'select' | 'confirm_rights' | 'publish' | null
   >(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const confirmAction = useConfirmChatMerchActionMutation();
@@ -223,6 +224,22 @@ export function ChatMerchDesignCarousel({
         },
       }
     );
+  };
+
+  const confirmRights = () => {
+    if (!profileId || !selected) return;
+    setErrorMessage(null);
+    setPendingAction('confirm_rights');
+    confirmSelectedMerchRights({
+      profileId,
+      selected,
+      mutate: confirmAction.mutate,
+      setSelected,
+      onDone: error => {
+        setPendingAction(null);
+        setErrorMessage(error);
+      },
+    });
   };
 
   const publish = () => {
@@ -321,13 +338,30 @@ export function ChatMerchDesignCarousel({
               <p className='mt-1 text-2xs text-tertiary-token'>
                 {product.retailPrice} · {product.artistProfit} artist profit
               </p>
-              {selected.publishBlockedReasons?.length ? (
+              {selected.rightsCheck?.attestation && !live ? (
+                <p className='mt-1 text-2xs text-secondary-token'>
+                  {selected.rightsCheck.attestation}
+                </p>
+              ) : selected.publishBlockedReasons?.length ? (
                 <p className='mt-1 line-clamp-2 text-2xs text-tertiary-token'>
                   {selected.publishBlockedReasons.join(' ')}
                 </p>
               ) : null}
             </div>
-            {live && selected.publicUrl ? (
+            {selected.rightsCheck?.attestation && !live ? (
+              <Button
+                type='button'
+                size='sm'
+                className='w-fit'
+                onClick={confirmRights}
+                disabled={pendingAction !== null}
+              >
+                {pendingAction === 'confirm_rights' ? (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
+                ) : null}
+                I Own These Rights
+              </Button>
+            ) : live && selected.publicUrl ? (
               <Button asChild size='sm' className='w-fit'>
                 <Link href={selected.publicUrl}>Open merch page</Link>
               </Button>

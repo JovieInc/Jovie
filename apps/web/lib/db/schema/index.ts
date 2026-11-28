@@ -1023,6 +1023,8 @@ export {
   selectMerchOrderSchema,
   selectMerchPayoutLedgerEntrySchema,
 } from './merch';
+// Waitlist
+export * from './merch-rights';
 export {
   insertMetadataSubmissionArtifactSchema,
   insertMetadataSubmissionIssueSchema,
@@ -1460,7 +1462,6 @@ export {
   userInterviewStatusEnumValues,
   userInterviews,
 } from './user-interviews';
-// Waitlist
 export * from './waitlist';
 // Apple Wallet profile passes
 export {

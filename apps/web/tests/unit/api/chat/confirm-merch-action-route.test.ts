@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
   authMock: vi.fn(),
+  assertCanManageMerchProfileMock: vi.fn().mockResolvedValue(undefined),
+  confirmMerchCardRightsMock: vi.fn(),
   findFirstMock: vi.fn(),
   getMerchProductOptionsMock: vi.fn(),
   publishMerchCardMock: vi.fn(),
@@ -39,6 +41,8 @@ vi.mock('@/lib/db/schema/chat', () => ({
 vi.mock('drizzle-orm', () => ({ eq: vi.fn() }));
 
 vi.mock('@/lib/merch/service', () => ({
+  assertCanManageMerchProfile: hoisted.assertCanManageMerchProfileMock,
+  confirmMerchCardRights: hoisted.confirmMerchCardRightsMock,
   getMerchProductOptions: hoisted.getMerchProductOptionsMock,
   publicMerchUrl: (username: string, cardId: string) =>
     `https://jov.ie/${username}/merch/${cardId}`,
@@ -132,6 +136,60 @@ describe('POST /api/chat/confirm-merch-action', () => {
     const body = await response.json();
     expect(body.status).toBe('live');
     expect(body.publicUrl).toContain('/tour-artist/merch/card-1');
+  });
+
+  it('records the artist rights check only after the manage check', async () => {
+    hoisted.confirmMerchCardRightsMock.mockResolvedValue({
+      merchCardId: '00000000-0000-4000-8000-000000000002',
+      rightsConfirmed: true,
+      publishBlockedReasons: [],
+      publishEligible: true,
+    });
+    const { POST } = await import('@/app/api/chat/confirm-merch-action/route');
+    const response = await POST(
+      new Request('http://localhost/api/chat/confirm-merch-action', {
+        method: 'POST',
+        body: JSON.stringify({
+          profileId: '00000000-0000-4000-8000-000000000001',
+          merchCardId: '00000000-0000-4000-8000-000000000002',
+          action: 'confirm_rights',
+        }),
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(hoisted.assertCanManageMerchProfileMock).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      'user-1'
+    );
+    expect(hoisted.confirmMerchCardRightsMock).toHaveBeenCalledWith({
+      cardId: '00000000-0000-4000-8000-000000000002',
+      profileId: '00000000-0000-4000-8000-000000000001',
+      clerkUserId: 'user-1',
+    });
+    const body = await response.json();
+    expect(body).toMatchObject({
+      rightsConfirmed: true,
+      publishEligible: true,
+    });
+  });
+
+  it('does not record rights when the manage check fails', async () => {
+    hoisted.assertCanManageMerchProfileMock.mockRejectedValueOnce(
+      new Error('Not allowed to manage merch for this profile')
+    );
+    const { POST } = await import('@/app/api/chat/confirm-merch-action/route');
+    const response = await POST(
+      new Request('http://localhost/api/chat/confirm-merch-action', {
+        method: 'POST',
+        body: JSON.stringify({
+          profileId: '00000000-0000-4000-8000-000000000001',
+          merchCardId: '00000000-0000-4000-8000-000000000002',
+          action: 'confirm_rights',
+        }),
+      })
+    );
+    expect(response.status).not.toBe(200);
+    expect(hoisted.confirmMerchCardRightsMock).not.toHaveBeenCalled();
   });
 
   it('selects merch through the existing confirmation contract', async () => {

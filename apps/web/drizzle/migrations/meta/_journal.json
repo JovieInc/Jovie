@@ -1149,6 +1149,13 @@
       "when": 1795329448322,
       "tag": "0184_dashboard_views",
       "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1795899640806,
+      "tag": "0185_merch_rights_checks",
+      "breakpoints": true
     }
   ]
 }

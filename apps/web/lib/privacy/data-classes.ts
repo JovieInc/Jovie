@@ -237,8 +237,7 @@ export const DATA_CLASSES: DataClass[] = [
     id: 'merch-orders',
     title: 'Merch orders',
     purpose:
-      'Buyer identity and shipping address for merch orders, plus generation ' +
-      'batch provenance.',
+      'Buyer identity and shipping address for merch orders, generation batch provenance, and the artist rights checks (who confirmed) that gate selling.',
     owner: 'app/merch',
     classification: 'payment',
     tables: [
@@ -246,6 +245,7 @@ export const DATA_CLASSES: DataClass[] = [
       'merch_cards',
       'merch_generation_batches',
       'merch_design_options',
+      'merch_rights_checks',
     ],
     retention: 'Retained for fulfillment, tax, and dispute windows.',
     deletion: ['fk-cascade', 'vendor'],

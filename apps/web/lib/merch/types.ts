@@ -84,6 +84,15 @@ export interface MerchSelectionResult {
   readonly publicUrl: string | null;
   readonly publishBlockedReasons?: readonly string[];
   /**
+   * Present only while the artist's rights check is what blocks publishing.
+   * The UI shows these exact words on a confirm button; the server stores them.
+   */
+  readonly rightsCheck?: {
+    readonly required: true;
+    readonly releaseTitle: string | null;
+    readonly attestation: string | null;
+  };
+  /**
    * Truthful, persisted product state for in-place chat selection. A Printful
    * mockup is only exposed after the async provider job has attached one.
    */

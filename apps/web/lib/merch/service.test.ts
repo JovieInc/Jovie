@@ -18,6 +18,9 @@ import {
   queuePreclaimReads,
 } from './service.test-setup';
 
+const { MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER } = await import(
+  './concept-contract'
+);
 const { createMerchArtwork } = await import('./artwork');
 const { resolveMerchCatalogSelection } = await import('./catalog');
 const { createMerchGeneration, selectMerchDesign } = await import('./service');
@@ -125,6 +128,7 @@ describe('selectMerchDesign with a concept-reviewed design', () => {
     dbHarness.queue([generation]);
     dbHarness.queue([]); // no existing card
     dbHarness.queue([profile]);
+    dbHarness.queue([]); // no rights check for this release yet
     dbHarness.queue([{ id: OTHER_OPTION_ID }]); // rejected siblings
     dbHarness.queue([makeCard()]); // insert().returning() -> won
     queuePostClaimWrites();
@@ -143,6 +147,44 @@ describe('selectMerchDesign with a concept-reviewed design', () => {
       status?: string;
     }>;
     expect(inserted[0]?.status).toBe('draft');
+    // The card asks the artist for the rights check, in the exact words stored.
+    expect(result.publishBlockedReasons).toContain(
+      MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER
+    );
+    expect(result.rightsCheck?.releaseTitle).toBe('Static Bloom');
+    expect(result.rightsCheck?.attestation).toContain('“Static Bloom”');
+    expect(result.product?.publishEligible).toBe(false);
+  });
+
+  it('publishes once the artist rights check covers the release', async () => {
+    const conceptOption = makeOption({
+      qualityReview: { conceptReview: { status: 'approved' } },
+    });
+    dbHarness.queue([conceptOption]);
+    dbHarness.queue([generation]);
+    dbHarness.queue([]); // no existing card
+    dbHarness.queue([profile]);
+    dbHarness.queue([{ id: 'rights-check-1' }]); // active rights check
+    dbHarness.queue([{ id: OTHER_OPTION_ID }]); // rejected siblings
+    dbHarness.queue([makeCard({ status: 'live' })]); // insert().returning()
+    queuePostClaimWrites();
+
+    const result = await selectMerchDesign({
+      generationId: GENERATION_ID,
+      clerkUserId: CLERK_USER_ID,
+      optionId: OPTION_ID,
+      catalogProductId: CATALOG_PRODUCT_ID,
+      publish: true,
+    });
+
+    const inserted = dbHarness.methodArgs('values') as Array<{
+      status?: string;
+    }>;
+    expect(inserted[0]?.status).toBe('live');
+    expect(result.rightsCheck).toBeUndefined();
+    expect(result.publishBlockedReasons ?? []).not.toContain(
+      MERCH_RIGHTS_CHECK_REQUIRED_BLOCKER
+    );
   });
 });
 
