@@ -998,7 +998,6 @@ export {
   type MerchPayoutLedgerEntry,
   type MerchPricingSnapshot,
   type MerchPrintfulSnapshot,
-  type MerchRightsCheck,
   type MerchShippingAddress,
   type MerchVariantMap,
   type MerchVisibilityRules,
@@ -1009,7 +1008,6 @@ export {
   merchGenerationBatches,
   merchOrders,
   merchPayoutLedgerEntries,
-  merchRightsChecks,
   type NewMerchCandidateQaReview,
   type NewMerchCard,
   type NewMerchDesignOption,
@@ -1025,6 +1023,8 @@ export {
   selectMerchOrderSchema,
   selectMerchPayoutLedgerEntrySchema,
 } from './merch';
+// Waitlist
+export * from './merch-rights';
 export {
   insertMetadataSubmissionArtifactSchema,
   insertMetadataSubmissionIssueSchema,
@@ -1462,7 +1462,6 @@ export {
   userInterviewStatusEnumValues,
   userInterviews,
 } from './user-interviews';
-// Waitlist
 export * from './waitlist';
 // Apple Wallet profile passes
 export {

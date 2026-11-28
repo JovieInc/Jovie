@@ -11,10 +11,15 @@ import type {
 } from '@/lib/merch/types';
 import {
   type ConfirmChatMerchProductsResponse,
-  type ConfirmChatMerchRightsResponse,
   type ConfirmChatMerchSelectResponse,
   useConfirmChatMerchActionMutation,
 } from '@/lib/queries';
+import {
+  applyMerchRightsConfirmation,
+  isMerchRightsResponse,
+  MERCH_RIGHTS_CONFIRM_ERROR,
+  MerchRightsConfirmButton,
+} from './chat-merch-rights';
 
 export function isChatMerchDesignCarouselResult(
   value: unknown
@@ -43,16 +48,6 @@ function isSelectionResponse(
     typeof (value as { selectedOptionId?: unknown }).selectedOptionId ===
       'string' &&
     typeof (value as { product?: unknown }).product === 'object'
-  );
-}
-
-function isRightsResponse(
-  value: unknown
-): value is ConfirmChatMerchRightsResponse {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (value as { rightsConfirmed?: unknown }).rightsConfirmed === true
   );
 }
 
@@ -249,29 +244,17 @@ export function ChatMerchDesignCarousel({
       {
         onSuccess: response => {
           setPendingAction(null);
-          if (!isRightsResponse(response)) {
-            setErrorMessage('Unable to confirm the rights. Try again.');
+          if (!isMerchRightsResponse(response)) {
+            setErrorMessage(MERCH_RIGHTS_CONFIRM_ERROR);
             return;
           }
           setSelected(previous =>
-            previous
-              ? {
-                  ...previous,
-                  rightsCheck: undefined,
-                  publishBlockedReasons: response.publishBlockedReasons.length
-                    ? response.publishBlockedReasons
-                    : undefined,
-                  product: {
-                    ...previous.product,
-                    publishEligible: response.publishEligible,
-                  },
-                }
-              : previous
+            applyMerchRightsConfirmation(previous, response)
           );
         },
         onError: () => {
           setPendingAction(null);
-          setErrorMessage('Unable to confirm the rights. Try again.');
+          setErrorMessage(MERCH_RIGHTS_CONFIRM_ERROR);
         },
       }
     );
@@ -384,18 +367,11 @@ export function ChatMerchDesignCarousel({
               ) : null}
             </div>
             {selected.rightsCheck?.attestation && !live ? (
-              <Button
-                type='button'
-                size='sm'
-                className='w-fit'
-                onClick={confirmRights}
+              <MerchRightsConfirmButton
+                pending={pendingAction === 'confirm_rights'}
                 disabled={pendingAction !== null}
-              >
-                {pendingAction === 'confirm_rights' ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
-                ) : null}
-                I own these rights
-              </Button>
+                onClick={confirmRights}
+              />
             ) : live && selected.publicUrl ? (
               <Button asChild size='sm' className='w-fit'>
                 <Link href={selected.publicUrl}>Open merch page</Link>

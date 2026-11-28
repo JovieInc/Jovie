@@ -284,8 +284,6 @@ export {
   type ConfirmChatMerchActionResponse,
   type ConfirmChatMerchActionType,
   type ConfirmChatMerchProductsResponse,
-  type ConfirmChatMerchRightsInput,
-  type ConfirmChatMerchRightsResponse,
   type ConfirmChatMerchSelectResponse,
   useConfirmChatMerchActionMutation,
 } from './useConfirmChatMerchActionMutation';

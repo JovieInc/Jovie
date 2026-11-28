@@ -8,8 +8,9 @@ import { db } from '@/lib/db';
 import { chatAuditLog } from '@/lib/db/schema/chat';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { NO_CACHE_HEADERS } from '@/lib/http/headers';
+import { confirmMerchCardRights } from '@/lib/merch/publish-gate';
 import {
-  confirmMerchCardRights,
+  assertCanManageMerchProfile,
   getMerchProductOptions,
   publicMerchUrl,
   publishMerchCard,
@@ -138,6 +139,7 @@ export async function POST(req: Request) {
     if (action === 'confirm_rights') {
       // Only the artist's own press of the confirm button reaches here; the
       // model never calls this action.
+      await assertCanManageMerchProfile(profileId, userId);
       const result = await confirmMerchCardRights({
         cardId: parseResult.data.merchCardId,
         profileId,

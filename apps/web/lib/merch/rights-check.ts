@@ -6,8 +6,8 @@ import {
   merchCards,
   merchDesignOptions,
   merchGenerationBatches,
-  merchRightsChecks,
 } from '@/lib/db/schema/merch';
+import { merchRightsChecks } from '@/lib/db/schema/merch-rights';
 import type { MerchSource } from './source-candidates';
 
 /**
