@@ -3,7 +3,7 @@
 import { PlainButton } from '@jovie/ui';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 
-interface MetadataAgentProvider {
+export interface MetadataAgentProvider {
   readonly id: string;
   readonly displayName: string;
   readonly transport: string;
@@ -32,7 +32,7 @@ interface MetadataAgentTarget {
   readonly canonicalUrl: string;
 }
 
-interface MetadataAgentRequest {
+export interface MetadataAgentRequest {
   readonly id: string;
   readonly providerId: string;
   readonly status: string;
@@ -54,10 +54,17 @@ interface MetadataAgentStatusResponse {
   readonly error?: string;
 }
 
+/** Loaded panel state; a render fixture passes it instead of fetching. */
+export interface MetadataAgentPanelData {
+  readonly providers: MetadataAgentProvider[];
+  readonly requests: MetadataAgentRequest[];
+}
+
 interface MetadataAgentPanelProps {
   readonly profileId: string;
   readonly releaseId: string;
   readonly releaseTitle: string;
+  readonly initialData?: MetadataAgentPanelData;
 }
 
 type ActionState = 'idle' | 'loading' | 'error';
@@ -86,15 +93,21 @@ export function MetadataAgentPanel({
   profileId,
   releaseId,
   releaseTitle,
+  initialData,
 }: MetadataAgentPanelProps) {
-  const [providers, setProviders] = useState<MetadataAgentProvider[]>([]);
-  const [requests, setRequests] = useState<MetadataAgentRequest[]>([]);
+  const [providers, setProviders] = useState<MetadataAgentProvider[]>(
+    initialData?.providers ?? []
+  );
+  const [requests, setRequests] = useState<MetadataAgentRequest[]>(
+    initialData?.requests ?? []
+  );
   const [storageAvailable, setStorageAvailable] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionState, setActionState] = useState<ActionState>('idle');
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
+    if (initialData) return;
     let cancelled = false;
 
     async function loadPanelData() {
@@ -156,7 +169,7 @@ export function MetadataAgentPanel({
     return () => {
       cancelled = true;
     };
-  }, [profileId, releaseId]);
+  }, [initialData, profileId, releaseId]);
 
   const launchProvider = useMemo(
     () =>
@@ -207,81 +220,50 @@ export function MetadataAgentPanel({
     });
   };
 
-  const handlePrepare = async () => {
+  const postAction = async (
+    path: string,
+    body: Record<string, unknown>,
+    fallbackError: string
+  ) => {
     await runAction(async () => {
-      const response = await fetch('/api/metadata-submissions/prepare', {
+      const response = await fetch(path, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          profileId,
-          releaseId,
-          providerIds: ['xperi_allmusic_email'],
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
       });
 
       const payload = await response.json();
       if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? 'Unable to prepare metadata package.');
+        throw new Error(payload.error ?? fallbackError);
       }
 
       await reloadStatus();
     });
   };
 
+  const handlePrepare = () =>
+    postAction(
+      '/api/metadata-submissions/prepare',
+      { profileId, releaseId, providerIds: ['xperi_allmusic_email'] },
+      'Unable to prepare metadata package.'
+    );
+
   const handleApproveSend = async () => {
-    if (!latestRequest) {
-      return;
-    }
-
-    await runAction(async () => {
-      const response = await fetch('/api/metadata-submissions/approve-send', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          requestId: latestRequest.id,
-          confirmSend: true,
-        }),
-      });
-
-      const payload = await response.json();
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? 'Unable to approve and send package.');
-      }
-
-      await reloadStatus();
-    });
+    if (!latestRequest) return;
+    await postAction(
+      '/api/metadata-submissions/approve-send',
+      { requestId: latestRequest.id, confirmSend: true },
+      'Unable to approve and send package.'
+    );
   };
 
   const handleDraftCorrection = async () => {
-    if (!latestRequest) {
-      return;
-    }
-
-    await runAction(async () => {
-      const response = await fetch(
-        '/api/metadata-submissions/draft-correction',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            requestId: latestRequest.id,
-          }),
-        }
-      );
-
-      const payload = await response.json();
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.error ?? 'Unable to draft correction package.');
-      }
-
-      await reloadStatus();
-    });
+    if (!latestRequest) return;
+    await postAction(
+      '/api/metadata-submissions/draft-correction',
+      { requestId: latestRequest.id },
+      'Unable to draft correction package.'
+    );
   };
 
   if (!storageAvailable) {
