@@ -224,7 +224,7 @@ const defaultRun = (cmd, args, opts = {}) =>
 /**
  * Download the Pen source into DIR/workspace and fingerprint the bytes. Every
  * call downloads again, so the key always describes what this call exports.
- * @param {{ out: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch, accepted?: readonly any[], penName?: string, log?: (line: string) => void }} options
+ * @param {{ out: string, root: string, env: NodeJS.ProcessEnv, run: typeof defaultRun, fetchImpl: typeof fetch, accepted?: readonly any[], penName?: string, log?: (line: string) => void }} options
  */
 async function fetchPenSource({
   out,
