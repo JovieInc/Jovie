@@ -1436,6 +1436,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/lanes-linear-status.test.mjs',
   'scripts/lib/__tests__/spend-expiry-status.test.mjs',
   'scripts/lib/__tests__/secrets-tooling.test.mjs',
+  'scripts/lib/__tests__/fleet-relay.test.mjs',
   'scripts/lib/__tests__/capacity-registry.test.mjs',
   'scripts/lib/__tests__/fleet-registry.test.mjs',
   'scripts/lib/__tests__/remediation-sweep.test.mjs',
