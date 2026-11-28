@@ -2807,6 +2807,13 @@
     "apps/web/components/shell/SidebarInboxLink.tsx": {
       "offline": "The link never fetches: pending work arrives from the server as availability, and an unreadable status falls back to the plain Inbox bell (StatusUnavailable). Opening it is a normal navigation. The detector matched the pending flag."
     },
+    "apps/web/components/jovie/components/ChatInputLeadingSlot.tsx": {
+      "empty": "It has no data: it is the always-reserved 28 px box that leads the chat input, and it draws nothing at all outside a page composer."
+    },
+    "apps/web/components/organisms/o-presence/PageComposerHost.tsx": {
+      "long-content": "It renders no box of its own, only its children, so content length is the composer's concern.",
+      "rtl-overflow": "It adds no layout: it only registers the composer with the O store and passes its children through, so direction is the chat input's own."
+    },
     "apps/web/components/shell/SidebarOPresence.tsx": {
       "loading": "The one lazy part is the OStroke chunk, and its loading fallback is the same rest glyph the O draws everywhere else, so nothing shows or shifts while it loads; SidebarOPresence.test.tsx waits for the chunk before asserting the pose.",
       "offline": "The O and its title button never fetch: playback and the updater are owned upstream and arrive as props, so a lost connection changes nothing here.",
