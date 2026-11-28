@@ -1,10 +1,10 @@
 {
   "schema": "jovie-merge-queue-speed/v1",
-  "generatedAt": "2026-11-26T17:48:58.437Z",
+  "generatedAt": "2026-11-28T16:13:25.589Z",
   "windowHours": 24,
   "collection": {
     "status": "collected",
-    "collectionId": "45869692593/1",
+    "collectionId": "46163426265/1",
     "prRunsComplete": true,
     "groupRunsComplete": true,
     "mergedPrsComplete": true,
@@ -15,14 +15,14 @@
   "timingBasis": "latest-attempt-start-to-workflow-update",
   "runnerMinutesBasis": "latest-attempt-jobs; null unless all completed runs and job pages covered",
   "prCiSeconds": {
-    "n": 19,
-    "p50": 284,
-    "p95": 655
+    "n": 21,
+    "p50": 318,
+    "p95": 933
   },
   "mergeGroupCiSeconds": {
     "n": 9,
-    "p50": 460,
-    "p95": 767
+    "p50": 441,
+    "p95": 717
   },
   "groupOutcomes": {
     "2h": {
@@ -43,23 +43,23 @@
     },
     "24h": {
       "success": 9,
-      "failure": 1,
-      "cancelled": 0,
+      "failure": 3,
+      "cancelled": 1,
       "other": 0,
-      "successRate": 0.9,
-      "successRateInclCancelled": 0.9
+      "successRate": 0.75,
+      "successRateInclCancelled": 0.692
     }
   },
   "unfinishedGroupRuns": 0,
-  "groupSuccessRate": 0.9,
+  "groupSuccessRate": 0.75,
   "mergesPerHour": 0.42,
   "merges": 10,
   "mainFirstAdmission": {
     "basis": "First native ADD through GitHub mergedAt for PRs merged to main during the window. Excludes still-open and closed-unmerged PRs.",
     "firstEntryToMergeSeconds": {
       "n": 10,
-      "p50": 479,
-      "p95": 536
+      "p50": 516,
+      "p95": 1811
     },
     "mergedPrs": 10,
     "withoutNativeEntry": 0,
@@ -77,8 +77,8 @@
   "mergeGroupRunnerMinutesPerMerge": null,
   "sampled": {
     "prRuns": 36,
-    "groupRuns": 10,
-    "groupRunsWithJobs": 10,
+    "groupRuns": 13,
+    "groupRunsWithJobs": 13,
     "mergedPrs": 10
   },
   "batchSizeGate": {
