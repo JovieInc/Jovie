@@ -996,8 +996,7 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
   ...STRUCTURAL_PYTEST_PARTS,
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
-  // RSI ASR-042..046 fixtures run once via the anti-slop lane command above —
-  // do not also list the file here or the suite double-runs per PR.
+  // The anti-slop lane already runs the RSI ASR-042..046 fixtures.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
   'scripts/ios-certification-config.test.mjs',
   'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
