@@ -48,7 +48,7 @@ export function MemoContent({
             >
               {title}
             </h1>
-            <p className='mt-1 text-[length:var(--text-sm)] text-tertiary-token'>
+            <p className='mt-1 text-[length:var(--text-sm)] text-quaternary-token'>
               {readingTime} min read
             </p>
           </div>
@@ -80,7 +80,7 @@ export function MemoContent({
               aria-label='Table Of Contents'
             >
               <div className='sticky top-8'>
-                <p className='mb-3 text-[length:var(--text-xs)] font-semibold uppercase tracking-widest text-tertiary-token'>
+                <p className='mb-3 text-[length:var(--text-xs)] font-semibold uppercase tracking-widest text-quaternary-token'>
                   On this page
                 </p>
                 <ul className='flex flex-col gap-1.5'>

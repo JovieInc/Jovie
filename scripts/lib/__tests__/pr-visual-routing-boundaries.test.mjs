@@ -44,6 +44,21 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
+test('global style sources capture the public home and the loaded app shell', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/globals.css',
+      'apps/web/lib/brand/tokens.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/', '/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
   assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
     shouldReview: false,

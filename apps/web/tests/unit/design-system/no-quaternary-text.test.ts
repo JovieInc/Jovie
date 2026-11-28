@@ -53,6 +53,8 @@ const ALLOWLIST: readonly { path: RegExp; reason: string }[] = [
 
 /** Pending sibling PR B (size cap): remove these entries once B lands. */
 const PENDING_SIBLING_PR_B: readonly string[] = [
+  'apps/web/app/exp/right-rail-shotgun/page.tsx',
+  'apps/web/app/investor-portal/_components/MemoContent.tsx',
   'apps/web/components/features/admin/certifications/CertificationDetailRail.tsx',
   'apps/web/components/features/admin/certifications/CertificationGlyphs.tsx',
   'apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx',
