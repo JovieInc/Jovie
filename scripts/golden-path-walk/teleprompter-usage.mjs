@@ -12,7 +12,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const WEB = process.env.WEB_ROOT ?? resolve(HERE, '../../apps/web');
 const require = createRequire(join(WEB, 'package.json'));
-const { list } = require('@vercel/blob');
+// Resolved from apps/web at runtime (createRequire above); a variable keeps the
+// scripts typecheck from resolving it against the repo root.
+const BLOB_MODULE = '@vercel/blob';
+const { list } = require(BLOB_MODULE);
 
 const PREFIX = 'jovie/teleprompter/takes/';
 const DAY = 86_400_000;
