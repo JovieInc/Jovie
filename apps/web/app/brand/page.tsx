@@ -217,7 +217,7 @@ function ThesisSection() {
         <p className={prose}>
           Every release creates a listener path. Every listener path creates
           signal. Every signal improves the next action. Every action raises the
-          artist one step.
+          career one step.
         </p>
         <p className={prose}>
           The profile becomes a career staircase that exists in its own
@@ -237,7 +237,7 @@ function ThesisSection() {
             growth.
           </p>
           <p className={prose}>
-            The wedge is the artist profile: a high-conversion surface for
+            The wedge is the public profile: a high-conversion surface for
             links, releases, audience capture, payments, and calls to action.
             The expansion is the release system: presaves, notifications, launch
             tasks, analytics, and an AI assistant. The compounding layer is the
@@ -245,7 +245,7 @@ function ThesisSection() {
             one.
           </p>
           <p className={prose}>
-            Jovie is infrastructure for the artist-as-company.
+            Jovie is infrastructure for a career run as a company.
           </p>
           <p className={proseStrong}>
             One artist. One system. A career that compounds.
@@ -273,7 +273,7 @@ function MarkSection() {
           Central in the meaning.
         </p>
         <p className={prose}>
-          Around the artist, everything returns: releases, listeners, shows,
+          Around the dot, everything returns: releases, listeners, shows,
           payments, tasks, insights, and the next decision.
         </p>
         <p className={proseStrong}>Nothing is decorative. Nothing is extra.</p>
@@ -492,7 +492,7 @@ function TypeSection() {
           ))}
         </div>
         <p className={prose}>
-          Jovie brings artist profiles, smart links, presaves, audience capture,
+          Jovie brings public profiles, smart links, presaves, audience capture,
           payments, release planning, and an AI assistant into one closed-loop
           workspace.
         </p>
