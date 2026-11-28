@@ -202,6 +202,8 @@ jobs:
           - { suite: desktop-shell-certification, spec: desktop-shell-certification.spec.ts, server: app, update: 'true', persona: admin }
           # Admin surfaces (JOV-4062)
           - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin }
+          # Signed-in creator screens at 1512 and 1440 (JOV-12411 alignment pass)
+          - { suite: desktop-app-screens, spec: desktop-app-screens.spec.ts, server: app, update: 'true', persona: creator }
           # Surface elevation matrix (JOV-2156) and chat history switcher,
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }
