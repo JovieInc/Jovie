@@ -1432,8 +1432,7 @@ function InputRow({
           </div>
 
           <div className='flex shrink-0 items-center gap-2'>
-            {dictationEnabled &&
-            (isDictationSupported || Boolean(dictationUnavailableHint)) ? (
+            {dictationEnabled ? (
               <ComposerMicButton
                 buttonRef={micButtonRef}
                 isListening={isListening}
