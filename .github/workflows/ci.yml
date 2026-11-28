@@ -1279,7 +1279,7 @@ jobs:
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true' || needs.ci-path-changes.outputs.run_marketing_dom == 'true'
         uses: ./.github/actions/lfs-pull
         with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4'
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'restore'
       - name: Build homepage for rendered snapshot compare
         if: needs.ci-path-changes.outputs.run_homepage_visual == 'true' || needs.ci-path-changes.outputs.run_marketing_dom == 'true'
@@ -4018,7 +4018,7 @@ jobs:
         if: steps.check_changes.outputs.run_full_ci == 'true'
         uses: ./.github/actions/lfs-pull
         with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4'
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'restore'
       - name: Build app (public routes only — no secrets needed)
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -5400,7 +5400,7 @@ jobs:
       - name: Pull product screenshots (Git LFS)
         uses: ./.github/actions/lfs-pull
         with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4'
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'restore'
       - name: Build the exact rendered candidate
         id: candidate-build
@@ -7510,7 +7510,7 @@ jobs:
       - name: Pull product screenshots (Git LFS)
         uses: ./.github/actions/lfs-pull
         with:
-          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4'
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
           cache: 'restore'
       - name: Build (PR preview)
         timeout-minutes: 10
