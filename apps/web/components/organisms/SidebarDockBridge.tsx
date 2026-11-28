@@ -210,6 +210,8 @@ function SidebarDockBridgeInner({
                   title: nowPlaying.title,
                   artist: nowPlaying.artist,
                   isPlaying: nowPlaying.isPlaying,
+                  artworkUrl: nowPlaying.artworkUrl,
+                  userStartSeq: nowPlaying.userStartSeq,
                   onToggle: () => {
                     if (activeTrackId && trackTitle)
                       void toggleTrack({

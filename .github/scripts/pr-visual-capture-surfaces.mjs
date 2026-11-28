@@ -40,6 +40,11 @@ const UNIT_TEST_FILE =
 const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/agents/profiles/route.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
+  // scripts/connector-outcome-probe.ts proves them against production.
+  'apps/web/app/api/connectors/google/authorize/route.ts',
+  'apps/web/app/api/connectors/spotify/authorize/route.ts',
+  'apps/web/app/api/connectors/youtube/authorize/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
@@ -98,6 +103,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/discography/queries.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
+  // Server-side flag decisions: they return values and render nothing.
+  'apps/web/lib/flags/registry.ts',
+  'apps/web/lib/flags/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',

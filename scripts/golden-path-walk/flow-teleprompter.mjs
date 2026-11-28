@@ -52,16 +52,28 @@ export default async function flowTeleprompter({
   await studio.waitFor({ state: 'visible', timeout: 20000 });
   const record = page.getByTestId('teleprompter-studio-record');
   await record.waitFor({ state: 'visible', timeout: 20000 });
-  await page.waitForFunction(
+  // The record button enables once the camera is live; the blocked panel
+  // means the browser refused it (permission or Permissions-Policy).
+  const ready = await page.waitForFunction(
     () => {
+      if (
+        document.querySelector(
+          '[data-testid="teleprompter-studio-camera-blocked"]'
+        )
+      )
+        return 'blocked';
       const button = document.querySelector(
         '[data-testid="teleprompter-studio-record"]'
       );
-      return button instanceof HTMLButtonElement && !button.disabled;
+      return button instanceof HTMLButtonElement && !button.disabled
+        ? 'live'
+        : false;
     },
     undefined,
     { timeout: 20000 }
   );
+  if ((await ready.jsonValue()) === 'blocked')
+    throw new Error('studio camera blocked on production');
   await snap('studio open, camera live', { profileFromDb: Boolean(profile) });
 
   const saved = page.waitForResponse(
