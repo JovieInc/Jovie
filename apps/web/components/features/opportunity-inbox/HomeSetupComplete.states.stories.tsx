@@ -8,12 +8,6 @@ const meta = {
   title: 'Dashboard/Opportunity Inbox/Home Setup Complete/States',
   component: HomeSetupComplete,
   parameters: { layout: 'fullscreen' },
-  args: {
-    steps: [
-      { label: 'Complete Your Profile', description: '', complete: true },
-      { label: 'Connect Your Music', description: '', complete: true },
-    ],
-  },
 } satisfies Meta<typeof HomeSetupComplete>;
 
 export default meta;
@@ -39,40 +33,12 @@ const withRtlShell: Decorator = function WithRtlShell(Story) {
   );
 };
 
-/** Empty: no steps were passed, so the popover lists nothing. */
-export const EmptySteps: Story = {
-  args: { steps: [] },
+/** Default: finished setup, nothing about setup on screen. */
+export const Default: Story = {
   decorators: [withShell],
 };
 
-/** Long content: step labels far past one line in the popover list. */
-export const LongContentStepLabels: Story = {
-  args: {
-    steps: [
-      {
-        label:
-          'Complete Your Artist Profile With Bio, Photo, Genres And Every Social Link',
-        description: '',
-        complete: true,
-      },
-      {
-        label:
-          'Connect Every Streaming Service And Confirm The Catalog Matches Your Distributor',
-        description: '',
-        complete: true,
-      },
-    ],
-  },
-  decorators: [withShell],
-};
-
-/** Right-to-left: Arabic step labels in an Arabic document. */
-export const RtlArabicStepLabels: Story = {
-  args: {
-    steps: [
-      { label: 'أكمل ملفك الشخصي', description: '', complete: true },
-      { label: 'اربط موسيقاك', description: '', complete: true },
-    ],
-  },
+/** Right-to-left: the same header in an Arabic document. */
+export const RtlDocument: Story = {
   decorators: [withRtlShell],
 };

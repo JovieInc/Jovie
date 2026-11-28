@@ -2282,6 +2282,7 @@ describe('source-read guard selection', () => {
       'apps/web/app/api/cron/example/route.test.ts',
       [
         'artist-launch-contract',
+        'outcome-coverage',
         'privacy-input-route-trackers',
         'privacy-compliance',
         'merge-group-unit-guards',
@@ -2327,6 +2328,7 @@ describe('source-read guard selection', () => {
       'apps/web/app/(marketing)/download/page.tsx',
       [
         'artist-launch-contract',
+        'outcome-coverage',
         'privacy-input-route-trackers',
         'privacy-compliance',
         'merge-group-unit-guards',

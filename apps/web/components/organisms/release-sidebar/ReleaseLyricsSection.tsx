@@ -9,17 +9,12 @@ import {
   Textarea,
 } from '@jovie/ui';
 import { Check, ChevronDown, Copy, Loader2, Sparkles } from 'lucide-react';
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '@/components/feedback';
 import { DrawerButton, DrawerSurfaceCard } from '@/components/molecules/drawer';
 import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
 import { LYRICS_FORMAT_LABELS, type LyricsFormat } from '@/lib/lyrics/types';
+import { useAutoSave } from '@/lib/pacer/hooks/useAutoSave';
 import { cn } from '@/lib/utils';
 import { ReleaseSaveStatusRow } from './ReleaseSaveStatusRow';
 import type { ReleaseSaveFeedback } from './utils';
@@ -27,6 +22,12 @@ import { createSaveFeedback, createVoidRetryHandler } from './utils';
 
 /** Auto-save debounce delay in milliseconds */
 const AUTO_SAVE_DELAY_MS = 1500;
+
+/**
+ * The section keeps its own "what the server has" baseline, so the hook must
+ * never skip a save because the text matches an older acknowledged payload.
+ */
+const neverEqual = () => false;
 
 /** All available format options in display order */
 const FORMAT_OPTIONS: LyricsFormat[] = ['apple-music', 'deezer', 'genius'];
@@ -49,7 +50,16 @@ interface ReleaseLyricsSectionProps {
   ) => Promise<string[]>;
 }
 
-export function ReleaseLyricsSection({
+/**
+ * Keyed on the release so a release switch unmounts the old editor. The
+ * unmount flush then saves the old release's pending text to the old release
+ * id, and the new release starts from clean state.
+ */
+export function ReleaseLyricsSection(props: ReleaseLyricsSectionProps) {
+  return <ReleaseLyricsEditor key={props.releaseId} {...props} />;
+}
+
+function ReleaseLyricsEditor({
   releaseId,
   lyrics,
   isEditable,
@@ -58,7 +68,11 @@ export function ReleaseLyricsSection({
   onSaveLyrics,
   onFormatLyrics,
 }: ReleaseLyricsSectionProps) {
-  const [draftLyrics, setDraftLyrics] = useState(lyrics ?? '');
+  const propLyrics = lyrics ?? '';
+  const [draftLyrics, setDraftLyrics] = useState(propLyrics);
+  // Last text known to be on the server: an adopted prop or an acked save.
+  const [baselineLyrics, setBaselineLyrics] = useState(propLyrics);
+  const [seenPropLyrics, setSeenPropLyrics] = useState(propLyrics);
   const [isCopying, setIsCopying] = useState(false);
   const [isFormatting, setIsFormatting] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
@@ -66,105 +80,139 @@ export function ReleaseLyricsSection({
   const [selectedFormat, setSelectedFormat] =
     useState<LyricsFormat>('apple-music');
 
-  // Refs for auto-save to avoid stale closures
-  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedIndicatorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  const draftRef = useRef(draftLyrics);
-  const releaseIdRef = useRef(releaseId);
-  const lyricsRef = useRef(lyrics);
+  const isMountedRef = useRef(true);
 
-  // Keep refs in sync
-  draftRef.current = draftLyrics;
-  releaseIdRef.current = releaseId;
-  lyricsRef.current = lyrics;
-
-  // Sync draft when lyrics or releaseId changes externally
-  useEffect(() => {
-    setDraftLyrics(lyrics ?? '');
-    setSaveStatus('idle');
-    setActionFeedback(null);
-  }, [lyrics, releaseId]);
-
-  // Auto-save implementation
-  const performAutoSave = useCallback(async () => {
-    if (!onSaveLyrics) return;
-    const currentDraft = draftRef.current;
-    const currentLyrics = lyricsRef.current ?? '';
-    const currentReleaseId = releaseIdRef.current;
-
-    // Only save if there are actual changes
-    if (currentDraft === currentLyrics) return;
-
-    if (savedIndicatorTimerRef.current) {
-      clearTimeout(savedIndicatorTimerRef.current);
-      savedIndicatorTimerRef.current = null;
+  // Adopt an external lyrics change (format result, refetch) only while the
+  // draft has no local edits. A stale prop arriving during a save round-trip
+  // must not overwrite text typed since that save was sent.
+  if (propLyrics !== seenPropLyrics) {
+    setSeenPropLyrics(propLyrics);
+    setBaselineLyrics(propLyrics);
+    if (draftLyrics === baselineLyrics) {
+      setDraftLyrics(propLyrics);
+      setSaveStatus('idle');
+      setActionFeedback(null);
     }
-    setSaveStatus('saving');
-    setActionFeedback(null);
+  }
+
+  const flushRef = useRef<() => Promise<void>>(async () => {});
+  const retrySave = useCallback(async () => {
     try {
-      await onSaveLyrics(currentReleaseId, currentDraft);
+      await flushRef.current();
+    } catch {
+      // saveLyrics already surfaced the failure.
+    }
+  }, []);
+
+  const saveLyrics = useCallback(
+    async (text: string) => {
+      if (!onSaveLyrics) return;
+
+      if (savedIndicatorTimerRef.current) {
+        clearTimeout(savedIndicatorTimerRef.current);
+        savedIndicatorTimerRef.current = null;
+      }
+      setSaveStatus('saving');
+      setActionFeedback(null);
+      try {
+        await onSaveLyrics(releaseId, text);
+      } catch (error) {
+        if (isMountedRef.current) {
+          setSaveStatus('error');
+          const message = 'Failed to save lyrics. Your draft is still here.';
+          setActionFeedback(
+            createSaveFeedback(
+              message,
+              'Retry save',
+              createVoidRetryHandler(retrySave)
+            )
+          );
+          toast.error(message);
+        }
+        throw error;
+      }
+
+      if (!isMountedRef.current) return;
+      setBaselineLyrics(text);
       setSaveStatus('saved');
       setActionFeedback(null);
 
       // Clear "Saved" indicator after 2s
-      if (savedIndicatorTimerRef.current) {
-        clearTimeout(savedIndicatorTimerRef.current);
-      }
       savedIndicatorTimerRef.current = setTimeout(
         () => setSaveStatus('idle'),
         2000
       );
-    } catch {
-      setSaveStatus('error');
-      const message = 'Failed to save lyrics. Your draft is still here.';
-      setActionFeedback(
-        createSaveFeedback(
-          message,
-          'Retry save',
-          createVoidRetryHandler(performAutoSave)
-        )
-      );
-      toast.error(message);
-    }
-  }, [onSaveLyrics]);
+    },
+    [onSaveLyrics, releaseId, retrySave]
+  );
 
-  // Debounced auto-save on draft changes
+  // Pacer-backed autosave. The section owns its own retry affordance, so the
+  // hook makes a single attempt per revision.
+  const {
+    save: queueSave,
+    flush: flushSave,
+    cancel: cancelSave,
+  } = useAutoSave<string>({
+    saveFn: saveLyrics,
+    wait: AUTO_SAVE_DELAY_MS,
+    maxRetries: 1,
+    isEqual: neverEqual,
+  });
+
   useEffect(() => {
-    const currentLyrics = lyrics ?? '';
-    if (!isEditable || !onSaveLyrics || draftLyrics === currentLyrics) return;
+    flushRef.current = flushSave;
+  }, [flushSave]);
 
-    if (autoSaveTimerRef.current) {
-      clearTimeout(autoSaveTimerRef.current);
-    }
-
-    autoSaveTimerRef.current = setTimeout(() => {
-      startTransition(() => {
-        performAutoSave();
-      });
-    }, AUTO_SAVE_DELAY_MS);
-
-    return () => {
-      if (autoSaveTimerRef.current) {
-        clearTimeout(autoSaveTimerRef.current);
-      }
-    };
-  }, [draftLyrics, lyrics, isEditable, onSaveLyrics, performAutoSave]);
-
-  // Cleanup timers on unmount
+  // Flush (never drop) a pending edit when the editor unmounts: drawer close,
+  // section collapse, route change, or a release switch (see key above).
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
-      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
-      if (savedIndicatorTimerRef.current)
+      isMountedRef.current = false;
+      if (savedIndicatorTimerRef.current) {
         clearTimeout(savedIndicatorTimerRef.current);
+      }
+      void flushRef.current().catch(() => {
+        // React cleanup cannot surface a failed save.
+      });
     };
   }, []);
 
+  const handleDraftChange = useCallback(
+    (nextLyrics: string) => {
+      setDraftLyrics(nextLyrics);
+      setActionFeedback(null);
+      setSaveStatus(current => (current === 'saving' ? current : 'idle'));
+
+      if (!isEditable || !onSaveLyrics) return;
+      if (nextLyrics === baselineLyrics) {
+        // Back to what the server already has: nothing left to save.
+        cancelSave();
+        return;
+      }
+      queueSave(nextLyrics);
+    },
+    [baselineLyrics, cancelSave, isEditable, onSaveLyrics, queueSave]
+  );
+
+  const handleFormatRef = useRef<(format: LyricsFormat) => Promise<void>>(
+    async () => {}
+  );
   const handleFormat = useCallback(
     async (format: LyricsFormat) => {
       if (!onFormatLyrics || !draftLyrics.trim()) return;
       setSelectedFormat(format);
+      try {
+        // Persist any pending edit first so the formatted result that comes
+        // back through the lyrics prop is adopted instead of treated as stale.
+        await flushSave();
+      } catch {
+        // saveLyrics already surfaced the failure; keep the draft as typed.
+        return;
+      }
       setIsFormatting(true);
       setActionFeedback(null);
       try {
@@ -180,7 +228,7 @@ export function ReleaseLyricsSection({
           createSaveFeedback(
             message,
             'Retry format',
-            createVoidRetryHandler(() => handleFormat(format))
+            createVoidRetryHandler(() => handleFormatRef.current(format))
           )
         );
         toast.error(message);
@@ -188,8 +236,11 @@ export function ReleaseLyricsSection({
         setIsFormatting(false);
       }
     },
-    [onFormatLyrics, releaseId, draftLyrics]
+    [onFormatLyrics, releaseId, draftLyrics, flushSave]
   );
+  useEffect(() => {
+    handleFormatRef.current = handleFormat;
+  }, [handleFormat]);
 
   const handleCopy = useCallback(async () => {
     if (!draftLyrics.trim()) {
@@ -222,16 +273,9 @@ export function ReleaseLyricsSection({
         <Textarea
           placeholder='Paste your lyrics here'
           value={draftLyrics}
-          onChange={event => {
-            setDraftLyrics(event.target.value);
-            setActionFeedback(null);
-            if (saveStatus !== 'saving') {
-              setSaveStatus('idle');
-            }
-          }}
+          onChange={event => handleDraftChange(event.target.value)}
           rows={draftLyrics ? 10 : 4}
           disabled={!isEditable || isSaving}
-          className='min-h-35 resize-y border-(--app-shell-frame-seam) bg-surface-0 text-xs'
         />
         {/* Auto-save status indicator */}
         <div className='min-h-6'>
@@ -244,7 +288,6 @@ export function ReleaseLyricsSection({
           type='button'
           disabled={isActionsDisabled || isCopying}
           onClick={handleCopy}
-          className='h-7 px-2 text-2xs'
         >
           {isCopying ? (
             <Check className='h-3.5 w-3.5 text-success' />
@@ -255,12 +298,11 @@ export function ReleaseLyricsSection({
         </DrawerButton>
 
         {showFormatOptions && (
-          <div className='inline-flex items-center rounded-full border border-(--app-shell-frame-seam) bg-[color-mix(in_oklab,var(--linear-bg-surface-1)_82%,var(--linear-bg-surface-0))]'>
+          <div className='inline-flex items-center gap-1'>
             <DrawerButton
               type='button'
               disabled={isActionsDisabled || isFormatting}
               onClick={() => handleFormat(selectedFormat)}
-              className='h-7 rounded-r-none border-r border-r-(--linear-border-subtle) px-2 text-2xs'
             >
               {isFormatting ? (
                 <Loader2 className='h-3.5 w-3.5 animate-spin' />
@@ -278,7 +320,6 @@ export function ReleaseLyricsSection({
                   type='button'
                   size='icon'
                   disabled={isActionsDisabled || isFormatting}
-                  className='h-7 w-7 rounded-l-none px-1.5'
                   aria-label='Choose Format'
                 >
                   <ChevronDown className='h-3.5 w-3.5' />

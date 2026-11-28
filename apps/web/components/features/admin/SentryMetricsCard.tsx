@@ -23,7 +23,6 @@ function MetricBlock({
 }: Readonly<MetricBlockProps>) {
   return (
     <ContentMetricCard
-      className='p-3.5'
       label={label}
       value={value}
       icon={Icon}
@@ -76,40 +75,42 @@ export function SentryMetricsCard({
         <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
           <MetricBlock
             icon={Bug}
-            iconClassName='text-info'
+            iconClassName='text-tertiary-token'
             label='Unresolved Issues'
             value={formatMetric(metrics.unresolvedIssues24h)}
           />
           <MetricBlock
             icon={Flame}
-            iconClassName='text-warning'
+            iconClassName='text-tertiary-token'
             label='Error Events'
             value={formatMetric(metrics.totalEvents24h)}
           />
           <MetricBlock
             icon={Users}
-            iconClassName='text-accent'
+            iconClassName='text-tertiary-token'
             label='Impacted Users'
             value={formatMetric(metrics.impactedUsers24h)}
           />
           <MetricBlock
             icon={AlertOctagon}
-            iconClassName='text-error'
+            iconClassName='text-tertiary-token'
             label='Critical Issues'
             value={formatMetric(metrics.criticalIssues24h)}
           />
         </div>
 
-        <ContentSurfaceCard className='p-3.5'>
-          <p className='text-2xs font-medium tracking-[0.04em] text-tertiary-token'>
-            Top unresolved issue
-          </p>
-          <p
-            className='mt-1 truncate text-xs leading-[18px] text-secondary-token'
-            title={topIssueLabel}
-          >
-            {topIssueLabel}
-          </p>
+        <ContentSurfaceCard>
+          <div className='p-3.5'>
+            <p className='text-2xs font-medium tracking-[0.04em] text-tertiary-token'>
+              Top unresolved issue
+            </p>
+            <p
+              className='mt-1 truncate text-xs leading-[18px] text-secondary-token'
+              title={topIssueLabel}
+            >
+              {topIssueLabel}
+            </p>
+          </div>
         </ContentSurfaceCard>
       </div>
     </ContentSurfaceCard>
