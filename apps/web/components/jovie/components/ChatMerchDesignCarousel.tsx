@@ -18,8 +18,8 @@ import {
   applyMerchRightsConfirmation,
   isMerchRightsResponse,
   MERCH_RIGHTS_CONFIRM_ERROR,
-  MerchRightsConfirmButton,
 } from './chat-merch-rights';
+import { MerchRightsConfirmButton } from './MerchRightsConfirmButton';
 
 export function isChatMerchDesignCarouselResult(
   value: unknown
