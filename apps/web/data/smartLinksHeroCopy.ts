@@ -1,15 +1,16 @@
 /**
  * /smart-links hero (JOV-7579).
  *
- * Flag off keeps the current music headline. Flag on frames the link for any
- * creator and keeps a release as the worked example. Smart links are certified
- * for music only; this copy does not claim other work types are live.
+ * Both navigation variants use the approved release line as supporting copy.
+ * Smart links are certified for music only.
  */
+const SMART_LINKS_RELEASE_LINE =
+  'One link for your release, wherever listeners stream.';
+
 export const SMART_LINKS_HERO_COPY = {
   current: {
     title: 'One Link. Their Music App.',
-    intro:
-      'Visitors pick where to listen once. Every release you share after that opens there.',
+    intro: SMART_LINKS_RELEASE_LINE,
     howTitle: 'Choose Your Sound. Once.',
     stepTitles: ['Land on the release', 'Choose once', 'Come back already set'],
     ctaTitle: 'Make Every Link Sing.',
@@ -18,8 +19,7 @@ export const SMART_LINKS_HERO_COPY = {
   },
   generic: {
     title: 'Share your work with one link.',
-    intro:
-      'Share a release. People pick where to listen once, and every link after that opens there.',
+    intro: SMART_LINKS_RELEASE_LINE,
     howTitle: 'One link, three beats.',
     stepTitles: [
       'Land on the work',
