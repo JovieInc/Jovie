@@ -14,8 +14,8 @@
 }
 
 .o-floating-plate-content {
-  animation: o-plate-content-in var(--duration-normal) var(--ease-out) 120ms
-    both;
+  animation: o-plate-content-in var(--duration-normal) var(--ease-out)
+    var(--duration-fast) both;
 }
 
 .o-floating-plate[data-state="closing"] .o-floating-plate-content {
