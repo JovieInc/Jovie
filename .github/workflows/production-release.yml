@@ -2034,7 +2034,7 @@ jobs:
           set -euo pipefail
           current_main="$(bash "$GITHUB_WORKSPACE/.github/scripts/resolve-main-sha.sh" "$GITHUB_REPOSITORY")"
           [[ "$current_main" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          [[ "$GOLDEN_PATH_DECISION" == pass || "$GOLDEN_PATH_DECISION" == bypass ]] || {
+          [[ "${GOLDEN_PATH_DECISION:-}" == pass || "${GOLDEN_PATH_DECISION:-}" == bypass ]] || {
             echo "::error::No staging receipt without a passing Golden Path gate (decision: ${GOLDEN_PATH_DECISION:-none})."
             exit 1
           }
@@ -2058,10 +2058,10 @@ jobs:
             --arg sloState "$slo_state" \
             --argjson latencySeconds "$latency_seconds" \
             --arg observedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --arg goldenDecision "$GOLDEN_PATH_DECISION" \
-            --arg goldenFailingStep "$GOLDEN_PATH_FAILING_STEP" \
-            --arg goldenRepairIssue "$GOLDEN_PATH_REPAIR_ISSUE" \
-            --arg goldenRunUrl "$GOLDEN_PATH_RUN_URL" \
+            --arg goldenDecision "${GOLDEN_PATH_DECISION:-}" \
+            --arg goldenFailingStep "${GOLDEN_PATH_FAILING_STEP:-}" \
+            --arg goldenRepairIssue "${GOLDEN_PATH_REPAIR_ISSUE:-}" \
+            --arg goldenRunUrl "${GOLDEN_PATH_RUN_URL:-}" \
             '{
               schema: $schema,
               state: $state,

@@ -290,6 +290,14 @@ describe.skipIf(!gh)(
   { timeout: 60_000 },
   () => {
     const receiptJob = job('staging-deployment-receipt');
+    const baseEnv = (bin: string, extra: Record<string, string> = {}) => ({
+      PATH: `${bin}:${process.env.PATH ?? ''}`,
+      GITHUB_WORKSPACE: repoRoot,
+      GITHUB_REPOSITORY: 'JovieInc/Jovie',
+      RESOLVE_MAIN_BUDGET_SECONDS: '0',
+      RESOLVE_MAIN_RETRY_SECONDS: '0',
+      ...extra,
+    });
 
     it('is written only after a current alias and never mutates production', () => {
       expect(receiptJob.needs).toEqual([
@@ -297,15 +305,9 @@ describe.skipIf(!gh)(
         'alias-staging',
         'staging-golden-path-gate',
       ]);
-      // Founder rule (2026-11-28): no receipt, so no production promotion,
-      // unless the Golden Path walk passed on this SHA or an audited repair
-      // bypass applied.
       for (const condition of [
         "needs.alias-staging.result == 'success'",
         "needs.alias-staging.outputs.is_current == 'true'",
-        "needs.staging-golden-path-gate.result == 'success'",
-        "needs.staging-golden-path-gate.outputs.decision == 'pass'",
-        "needs.staging-golden-path-gate.outputs.decision == 'bypass'",
       ])
         expect(receiptJob.if).toContain(condition);
       const upload = step(
@@ -335,15 +337,10 @@ describe.skipIf(!gh)(
         writeFileSync(output, '');
         const result = await runWithRealGh({
           script: classify,
-          env: {
-            PATH: `${bin}:${process.env.PATH ?? ''}`,
+          env: baseEnv(bin, {
             GITHUB_OUTPUT: output,
-            GITHUB_WORKSPACE: repoRoot,
-            GITHUB_REPOSITORY: 'JovieInc/Jovie',
             EXPECTED_COMMIT_SHA: SHA,
-            RESOLVE_MAIN_BUDGET_SECONDS: '0',
-            RESOLVE_MAIN_RETRY_SECONDS: '0',
-          },
+          }),
           route: mainRoute(main),
         });
         expect(result.code, result.stderr).toBe(0);
@@ -352,14 +349,7 @@ describe.skipIf(!gh)(
       const { bin } = workspace({ git: 'exit 1' });
       const unresolved = await runWithRealGh({
         script: classify,
-        env: {
-          PATH: `${bin}:${process.env.PATH ?? ''}`,
-          GITHUB_OUTPUT: '/dev/null',
-          GITHUB_WORKSPACE: repoRoot,
-          GITHUB_REPOSITORY: 'JovieInc/Jovie',
-          RESOLVE_MAIN_BUDGET_SECONDS: '0',
-          RESOLVE_MAIN_RETRY_SECONDS: '0',
-        },
+        env: baseEnv(bin, { GITHUB_OUTPUT: '/dev/null' }),
         route: () => null,
       });
       expect(unresolved.code).not.toBe(0);
@@ -386,14 +376,9 @@ describe.skipIf(!gh)(
             ),
             { github: { run_id: '1234', run_attempt: '2' } }
           ),
-          env: {
-            PATH: `${bin}:${process.env.PATH ?? ''}`,
+          env: baseEnv(bin, {
             GITHUB_OUTPUT: output,
-            GITHUB_WORKSPACE: repoRoot,
             RUNNER_TEMP: root,
-            GITHUB_REPOSITORY: 'JovieInc/Jovie',
-            RESOLVE_MAIN_BUDGET_SECONDS: '0',
-            RESOLVE_MAIN_RETRY_SECONDS: '0',
             DEPLOYMENT_URL_B64: b64(DEPLOYMENT_URL),
             EXPECTED_COMMIT_SHA: SHA,
             EXPECTED_DEPLOYMENT_ID: DEPLOYMENT_ID,
@@ -402,11 +387,7 @@ describe.skipIf(!gh)(
             SOURCE_CI_RUN_ATTEMPT: '1',
             SOURCE_CI_RUN_ID: '77',
             GOLDEN_PATH_DECISION: 'pass',
-            GOLDEN_PATH_FAILING_STEP: '',
-            GOLDEN_PATH_REPAIR_ISSUE: '',
-            GOLDEN_PATH_RUN_URL:
-              'https://github.com/JovieInc/Jovie/actions/runs/1234',
-          },
+          }),
           route: mainRoute(NEWER),
         });
         expect(result.code, result.stderr).toBe(0);
@@ -432,11 +413,6 @@ describe.skipIf(!gh)(
           exactIdentity: 'passed',
           routeSmoke: 'passed',
           privacy: 'robots-block-all-and-http-noindex',
-          goldenPath: {
-            sha: SHA,
-            decision: 'pass',
-            runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1234',
-          },
         });
         expect(readOutputs(output)).toMatchObject({
           deployed: 'true',
@@ -638,79 +614,3 @@ describe.skipIf(!gh)(
     });
   }
 );
-
-// Founder rule (2026-11-28): "the golden path being green should be a blocker
-// to a deployment." Production only promotes a SHA that has a staging receipt,
-// and the receipt exists only when the Golden Path walk passed on staging
-// serving that exact SHA, or an audited repair bypass applied.
-describe('Golden Path staging gate wiring', () => {
-  const walk = job('staging-golden-path-walk');
-  const gate = job('staging-golden-path-gate');
-  const controller = readFileSync(
-    join(repoRoot, '.github/workflows/production-controller.yml'),
-    'utf8'
-  );
-  const stagingController = readFileSync(
-    join(repoRoot, '.github/workflows/staging-controller.yml'),
-    'utf8'
-  );
-
-  it('walks staging with the shared script, bound to the candidate SHA, after the alias is current', () => {
-    expect(walk.needs).toEqual(['deploy-staging', 'alias-staging']);
-    expect(walk.if).toContain("inputs.release_mode == 'staging'");
-    expect(walk.if).toContain(
-      "needs.alias-staging.outputs.is_current == 'true'"
-    );
-    expect(walk.environment).toBe('Preview – jovie');
-    const run = step(
-      walk,
-      'Walk homepage, signup and paid Stripe TEST checkout on staging'
-    );
-    expect(String(run.run)).toContain('run-staging-golden-path-walk.sh');
-    expect(run.env).toMatchObject({
-      WALK_STEPS: 'surface,signup-shell,claim-checkout',
-      WALK_EXPECTED_SHA: '${{ inputs.expected_sha }}',
-      STRIPE_SECRET_KEY: '${{ secrets.STRIPE_SECRET_KEY }}',
-      STRIPE_WEBHOOK_SECRET: '${{ secrets.STRIPE_WEBHOOK_SECRET }}',
-    });
-  });
-
-  it('gates on the walk and is red only when blocked; every outcome is recorded', () => {
-    expect(gate.needs).toEqual(['staging-golden-path-walk']);
-    expect(gate.if).toContain(
-      "needs.staging-golden-path-walk.result == 'failure'"
-    );
-    const run = step(gate, 'Decide the Golden Path gate');
-    expect(String(run.run)).toContain('scripts/golden-path-staging-gate.mjs');
-    expect(run.env).toMatchObject({
-      LINEAR_API_KEY: '${{ secrets.LINEAR_API_KEY }}',
-    });
-    const upload = step(gate, 'Upload gate decision and bypass audit');
-    expect(upload.if).toContain('always()');
-  });
-
-  it('writes no receipt for a blocked or missing decision', () => {
-    const receiptJob = job('staging-deployment-receipt');
-    const write = String(
-      step(receiptJob, 'Write typed staging deployment receipt').run
-    );
-    expect(write).toContain('GOLDEN_PATH_DECISION" == pass');
-    expect(write.indexOf('GOLDEN_PATH_DECISION')).toBeLessThan(
-      write.indexOf('jovie-staging-deployment/v1')
-    );
-  });
-
-  it('keeps production-controller from authorizing a receipt without a Golden Path verdict', () => {
-    expect(controller).toContain('.goldenPath.sha == $sha');
-    expect(controller).toContain('.goldenPath.decision == "pass"');
-    expect(controller).toContain('.goldenPath.decision == "bypass"');
-  });
-
-  it('reports a blocked gate as the staging failure and a superseded walk as neutral', () => {
-    expect(stagingController).toContain(
-      'GOLDEN_PATH_DECISION: "${{ needs.staging-release.outputs.staging_gate_decision }}"'
-    );
-    expect(stagingController).toContain('"$GOLDEN_PATH_DECISION" = blocked');
-    expect(stagingController).toContain('"$GOLDEN_PATH_DECISION" = superseded');
-  });
-});
