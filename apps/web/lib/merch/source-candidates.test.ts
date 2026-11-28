@@ -9,24 +9,56 @@ import {
   isMerchDirectionHelpRequest,
   rankMerchSources,
   requiresAssetPreservingRender,
-  scoreMerchTitle,
 } from './source-candidates';
 
 describe('merch source candidates', () => {
-  it('scores compact titles above mid-length titles and both above long titles', () => {
-    expect(scoreMerchTitle('Alpha Beta Gamma')).toBe(90);
-    expect(scoreMerchTitle('Alpha Beta Gamma Delta Epsilon')).toBe(80);
-    expect(scoreMerchTitle('Extraordinary Unbelievable Phenomenological')).toBe(
-      70
+  it('ranks phrases by whether a stranger would wear them', () => {
+    const candidates = rankMerchSources(
+      [
+        {
+          sourceType: 'song_title',
+          sourceText: 'Never Say A Word',
+          provenanceTitle: 'Never Say A Word',
+        },
+        {
+          sourceType: 'song_title',
+          sourceText: 'The Deep End',
+          provenanceTitle: 'The Deep End',
+        },
+        {
+          sourceType: 'song_title',
+          sourceText: 'Take Me Over',
+          provenanceTitle: 'Take Me Over',
+        },
+        {
+          sourceType: 'song_title',
+          sourceText: 'Save the Night',
+          provenanceTitle: 'Save the Night',
+        },
+      ],
+      { artistName: 'Tim White' }
     );
+
+    expect(candidates.map(candidate => candidate.sourceText)).toEqual([
+      'Save the Night',
+      'Take Me Over',
+      'The Deep End',
+      'Never Say A Word',
+    ]);
+    expect(candidates.map(candidate => candidate.wearability)).toEqual([
+      'hero',
+      'hero',
+      'support',
+      'skip',
+    ]);
   });
 
-  it('ranks a compact, visual confirmed title above a generic long title', () => {
+  it('never ranks release metadata above a wearable title', () => {
     const candidates = rankMerchSources([
       {
         sourceType: 'song_title',
-        sourceText: 'A Very Long Piece Of Release Metadata For The Artist',
-        provenanceTitle: 'A Very Long Piece Of Release Metadata For The Artist',
+        sourceText: 'Take Me Over (Club Remix)',
+        provenanceTitle: 'Take Me Over (Club Remix)',
       },
       {
         sourceType: 'song_title',
@@ -40,9 +72,7 @@ describe('merch source candidates', () => {
       sourceType: 'song_title',
       rightsStatus: 'owned',
     });
-    expect(candidates[0]?.merchScore).toBeGreaterThan(
-      scoreMerchTitle('A Very Long Piece Of Release Metadata For The Artist')
-    );
+    expect(candidates[1]?.wearability).toBe('skip');
   });
 
   it('deduplicates catalog titles without inventing a source', () => {
