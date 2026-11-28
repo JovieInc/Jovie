@@ -21,8 +21,7 @@
  *   CI_FAST_FAIL_FAST — "false" to run every selected lane even after a failure
  *   CI_FAST_STRUCTURAL_CONCURRENCY — structural commands run at once (default 3)
  *   CI_FAST_STRUCTURAL_LANES — only|skip the lanes coverage pytest (its own
- *     matrix job), or only:<group> for one matrix leg (see
- *     LANES_COVERAGE_GROUP_COMMANDS)
+ *     matrix job), or only:<group> for one leg (LANES_COVERAGE_GROUP_COMMANDS)
  *   CI_FAST_STRUCTURAL_SHARD — "k/n" (1-based) runs only shard k of the
  *     structural command pool (ci-fast (structural core) matrix); unset runs
  *     the whole pool. Invalid values fail closed.
