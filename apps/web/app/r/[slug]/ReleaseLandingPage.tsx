@@ -468,6 +468,7 @@ export function ReleaseLandingPage({
         <div className='shrink-0 pb-[max(env(safe-area-inset-bottom),8px)]'>
           <SmartLinkPoweredByFooter
             reportTarget={tracking?.smartLinkSlug ? (reportAt ?? null) : null}
+            showReleaseTagline={clickableProviders.length > 0}
           />
         </div>
       </div>
