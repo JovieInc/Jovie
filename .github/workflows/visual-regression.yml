@@ -754,6 +754,12 @@ jobs:
           # Baselines are Git LFS files: the clean filter turns a refreshed
           # png into a pointer, so git status sees only real changes.
           git lfs install --local --skip-smudge --skip-repo
+          # The web build rewrites these tracked files on every run (build
+          # time and the profile prerender list). They are build output, not
+          # part of the approved refresh, so put them back before the check.
+          git checkout -- \
+            apps/web/lib/observability/build-deployed-at.generated.ts \
+            apps/web/lib/routing/generated/profile-mode-prerender-set.ts
           CHANGED=$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_DIR" | awk '{print $2}')
           echo "$CHANGED"
           if echo "$CHANGED" | grep -v -E '/homepage-[a-z0-9]+\.png$' | grep -q .; then
