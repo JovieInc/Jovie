@@ -78,7 +78,11 @@ describe('tim-relay', () => {
   });
 
   it('refuses when no issue is given', () => {
-    const [r] = verifyRelays(signRelay(base), { issue: undefined, publicKeyPem, now });
+    const [r] = verifyRelays(signRelay(base), {
+      issue: undefined,
+      publicKeyPem,
+      now,
+    });
     expect(r.ok).toBe(false);
   });
 
