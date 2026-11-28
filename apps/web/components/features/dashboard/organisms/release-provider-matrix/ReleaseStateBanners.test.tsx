@@ -102,9 +102,7 @@ describe('ReleaseStateBanners certificate', () => {
     expect(
       screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
     ).toHaveTextContent('You have 2 upcoming releases');
-    expect(
-      screen.getByTestId('spotify-import-progress-banner')
-    ).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -159,18 +157,52 @@ describe('ReleaseStateBanners certificate', () => {
       { rows: [], releasedCount: 100, unreleasedCount: 0 },
     ],
   ])(
-    'renders only the reserved import slot when %s',
+    'renders no empty band above the rows when %s',
     async (_label, overrides) => {
       const { container } = renderBanners(overrides);
 
-      expect(
-        screen.getByTestId('release-import-progress-slot')
-      ).toBeInTheDocument();
+      expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
+      expect(container).toBeEmptyDOMElement();
       expect(screen.queryByRole('complementary')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
       await expectNoA11yViolations(container);
     }
   );
+
+  it('keeps the import slot after the import finishes so the rows hold still', () => {
+    const view = renderBanners({ isImporting: true, showImportProgress: true });
+    expect(screen.getByTestId('release-import-progress-slot')).toHaveClass(
+      'min-h-15'
+    );
+
+    view.rerender(
+      <ReleaseStateBanners
+        rows={[row]}
+        appleMusicMatches={[match]}
+        isAppleMusicEligibilityLoading={false}
+        showImportProgress={false}
+        showReleasesTable
+        artistName='Sasha Waves'
+        importedCount={12}
+        totalCount={12}
+        isAppleMusicConnected={false}
+        isImporting={false}
+        isSpotifyConnected
+        isPro={false}
+        canAccessFutureReleases={false}
+        releasedCount={104}
+        unreleasedCount={2}
+        onAppleMusicMatchStatusChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId('release-import-progress-slot')).toHaveClass(
+      'min-h-15'
+    );
+    expect(
+      screen.getByTestId('spotify-import-progress-banner')
+    ).toHaveAttribute('aria-hidden', 'true');
+  });
 
   it('drops the unreleased prompt once future releases are unlocked', () => {
     renderBanners({ canAccessFutureReleases: true });
