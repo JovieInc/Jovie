@@ -79,6 +79,10 @@ describe('Contacts surface route', () => {
       reason: 'no-ui-change',
       review_status: 'skipped',
     });
+    // The agent markdown homepage is text for crawlers, not a drawn surface.
+    expect(
+      routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
+    ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
   });
 
   // Done-check: the exact PR26959 surface must show the selected contact rail,
