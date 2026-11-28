@@ -59,6 +59,10 @@ test.describe('Desktop app screens at 1512 and 1440', () => {
       test(`${screen.name} at ${viewport.name}`, async ({ page }) => {
         test.setTimeout(120_000);
         await openScreen(page, screen.path, viewport);
+        // An onboarding redirect would capture the same chat screen for every
+        // route, so prove the screen under test is the one rendered.
+        const expectedPath = screen.path.split('?')[0];
+        expect(new URL(page.url()).pathname).toBe(expectedPath);
         const body = page.locator('body');
         await expectCaptureReady(body);
         await expect(page).toHaveScreenshot(
