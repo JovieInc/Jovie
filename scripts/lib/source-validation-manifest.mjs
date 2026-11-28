@@ -197,6 +197,11 @@ export const SOURCE_VALIDATION_GUARDS = Object.freeze([
 export const NOT_LOCAL = Object.freeze([
   { match: 'prime-node-toolcache', reason: 'CI runner toolcache' },
   {
+    match: 'anti-slop/docs-first.mjs',
+    reason:
+      'runs the trusted base copy over the PR commit range; its tests run in the anti-slop suite',
+  },
+  {
     match: 'dependency-parity-evidence',
     reason: 'writes a CI evidence artifact',
   },
