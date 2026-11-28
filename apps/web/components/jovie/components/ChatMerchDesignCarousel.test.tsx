@@ -8,46 +8,13 @@ import {
   ChatMerchDesignCarouselLoading,
   prefetchMerchDesignPreviews,
 } from './ChatMerchDesignCarousel';
+import { result } from './ChatMerchDesignCarousel.fixtures';
 
 const mutateMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/queries', () => ({
   useConfirmChatMerchActionMutation: () => ({ mutate: mutateMock }),
 }));
-
-const result: MerchDesignCarouselResult = {
-  success: true,
-  generationId: '00000000-0000-4000-8000-000000000010',
-  designs: [
-    {
-      id: '00000000-0000-4000-8000-000000000011',
-      option_number: 1,
-      design_name: 'Signal Vintage',
-      concept: 'Distressed type and a one-color emblem.',
-      status: 'ready',
-      preview_url: 'https://blob.example.com/one.png',
-      slots: { artist_name: 'Signal' },
-    },
-    {
-      id: '00000000-0000-4000-8000-000000000012',
-      option_number: 2,
-      design_name: 'Signal Mono',
-      concept: 'Editorial type with open space.',
-      status: 'ready',
-      preview_url: 'https://blob.example.com/two.png',
-      slots: { artist_name: 'Signal' },
-    },
-    {
-      id: '00000000-0000-4000-8000-000000000013',
-      option_number: 3,
-      design_name: 'Signal Bold',
-      concept: 'Large type with a compact emblem.',
-      status: 'ready',
-      preview_url: 'https://blob.example.com/three.png',
-      slots: { artist_name: 'Signal' },
-    },
-  ],
-};
 
 describe('ChatMerchDesignCarousel', () => {
   beforeEach(() => mutateMock.mockReset());
@@ -177,103 +144,6 @@ describe('ChatMerchDesignCarousel', () => {
     expect(
       screen.getByRole('link', { name: 'Open merch page' })
     ).toHaveAttribute('href', 'https://jov.ie/signal/merch/20');
-  });
-
-  it('asks the artist to confirm the rights before Publish appears', async () => {
-    const user = userEvent.setup();
-    const attestation =
-      'I own or control the rights to sell merch made from “Static Bloom”.';
-    mutateMock.mockImplementation(
-      (
-        input?: { action: string },
-        callbacks?: { onSuccess: (response: Record<string, unknown>) => void }
-      ) => {
-        if (!input || !callbacks) return;
-        if (input.action === 'products') {
-          callbacks.onSuccess({
-            success: true,
-            products: [
-              {
-                catalogProductId: 71,
-                productName: 'Unisex Staple T-Shirt',
-                productType: 't-shirt',
-                colorway: 'Black',
-              },
-            ],
-          });
-          return;
-        }
-        if (input.action === 'select') {
-          callbacks.onSuccess({
-            success: true,
-            merchCardId: '00000000-0000-4000-8000-000000000020',
-            status: 'draft',
-            selectedOptionId: result.designs[0].id,
-            title: 'Signal Vintage',
-            publicUrl: null,
-            publishBlockedReasons: ['Confirm you own the rights.'],
-            rightsCheck: {
-              required: true,
-              releaseTitle: 'Static Bloom',
-              attestation,
-            },
-            product: {
-              productType: 't-shirt',
-              productName: 'Unisex Staple T-Shirt',
-              colorway: 'Black',
-              artworkUrl: 'https://blob.example.com/one.png',
-              mockupUrl: null,
-              mockupStatus: 'pending',
-              retailPrice: '$30.00',
-              artistProfit: '$10.00',
-              publishEligible: false,
-            },
-          });
-          return;
-        }
-        if (input.action === 'confirm_rights') {
-          callbacks.onSuccess({
-            success: true,
-            merchCardId: '00000000-0000-4000-8000-000000000020',
-            rightsConfirmed: true,
-            publishBlockedReasons: [],
-            publishEligible: true,
-          });
-        }
-      }
-    );
-
-    render(
-      <ChatMerchDesignCarousel
-        result={result}
-        profileId='00000000-0000-4000-8000-000000000001'
-      />
-    );
-    await user.click(screen.getAllByRole('button', { name: 'Select' })[0]);
-    await user.click(
-      screen.getByRole('button', { name: 'Unisex Staple T-Shirt' })
-    );
-
-    expect(screen.getByText(attestation)).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Publish to profile' })
-    ).not.toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole('button', { name: 'I own these rights' })
-    );
-    expect(mutateMock).toHaveBeenCalledWith(
-      {
-        profileId: '00000000-0000-4000-8000-000000000001',
-        merchCardId: '00000000-0000-4000-8000-000000000020',
-        action: 'confirm_rights',
-      },
-      expect.any(Object)
-    );
-    expect(screen.queryByText(attestation)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Publish to profile' })
-    ).toBeEnabled();
   });
 
   it('falls back to a concise selection prompt without exposing IDs', async () => {

@@ -40,6 +40,10 @@ const UNIT_TEST_FILE =
 const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/agents/profiles/route.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  // Merch rights gate (JOV-16107): publish checks, the artist's confirm
+  // route and its schema. The chat merch carousel that shows them keeps its
+  // own capture, tests and story.
+  'apps/web/app/api/chat/confirm-merch-action/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
@@ -88,14 +92,23 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/api-keys.ts',
   'apps/web/lib/db/schema/enums.ts',
   'apps/web/lib/db/schema/index.ts',
+  'apps/web/lib/db/schema/merch-rights.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
   'apps/web/lib/entitlements/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  'apps/web/lib/merch/concept-contract.ts',
+  'apps/web/lib/merch/content-contract.ts',
+  'apps/web/lib/merch/publish-gate.ts',
+  'apps/web/lib/merch/rights-check.ts',
+  'apps/web/lib/merch/safety.ts',
+  'apps/web/lib/merch/service.ts',
+  'apps/web/lib/merch/types.ts',
   // Repository guidance; no rendered route or application import consumes it.
   'apps/web/lib/queries/README.md',
+  'apps/web/lib/queries/useConfirmChatMerchActionMutation.ts',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
   'apps/web/lib/rate-limit/config.ts',
