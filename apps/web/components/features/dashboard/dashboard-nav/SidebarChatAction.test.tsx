@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Link from 'next/link';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SidebarChatAction } from './SidebarChatAction';
 
 describe('SidebarChatAction', () => {
@@ -45,5 +46,17 @@ describe('SidebarChatAction', () => {
     expect(activate).toHaveBeenCalledOnce();
     expect(chat).toHaveAttribute('href', '/app/chat');
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it('has no accessibility violations', async () => {
+    const { container } = render(
+      <SidebarChatAction
+        current
+        pending={false}
+        recentChats={<Link href='/app/chat/example'>Release notes</Link>}
+        onActivate={vi.fn()}
+      />
+    );
+    await expectNoA11yViolations(container);
   });
 });

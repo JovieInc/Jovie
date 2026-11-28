@@ -25,4 +25,4 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Chat: Story = {};
-export const OpeningComposer: Story = { args: { pending: true } };
+export const Loading: Story = { args: { pending: true } };
