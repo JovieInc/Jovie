@@ -639,8 +639,6 @@ export const DashboardAudienceTableUnified = memo(
       }),
       [columnVisibility]
     );
-    const hasMetadataSubtitle =
-      hiddenMetadataColumns.engagement || hiddenMetadataColumns.lastSeen;
     const tableMinWidth = `${audienceTableMinWidthForLayout(columnLayout)}px`;
 
     // Stable context: callbacks that rarely change — consumers won't re-render on selection/menu toggle
@@ -702,13 +700,12 @@ export const DashboardAudienceTableUnified = memo(
       (row: AudienceMember) => {
         const isSelected = selectedMember?.id === row.id;
         return cn(
-          hasMetadataSubtitle ? 'h-12' : 'h-10',
           isSelected
             ? 'bg-(--linear-row-selected)'
             : 'bg-transparent hover:bg-(--linear-row-hover)'
         );
       },
-      [hasMetadataSubtitle, selectedMember]
+      [selectedMember]
     );
 
     // Issue 4: Arrow keys update sidebar when panel is open

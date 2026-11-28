@@ -1,7 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
+import { useOUpdates } from '@/components/organisms/o-presence/useOUpdates';
 import {
   SidebarDock,
   type SidebarDockUpdateControl,
@@ -20,10 +21,11 @@ import {
   type WhatsNewEntry,
   type WhatsNewUserState,
 } from '@/lib/whats-new';
+import { requestFullAudioPlayer } from './audio-chrome-state';
 import {
-  requestFullAudioPlayer,
-  useAudioChromeSnapshot,
-} from './audio-chrome-state';
+  OPresenceProvider,
+  useOPresence,
+} from './o-presence/OPresenceProvider';
 import {
   selectNowPlaying,
   useTrackAudioActions,
@@ -59,9 +61,20 @@ const UPDATE_CONTROL_NOTICE: Record<
  * status to the identity row through context, so nothing above the footer
  * re-renders with it.
  */
-export function SidebarDockBridge({
+export function SidebarDockBridge(
+  props: ComponentProps<typeof SidebarDockBridgeInner>
+) {
+  return (
+    <OPresenceProvider>
+      <SidebarDockBridgeInner {...props} />
+    </OPresenceProvider>
+  );
+}
+
+function SidebarDockBridgeInner({
   userId,
   collapsed,
+  penRail = false,
   fetchImpl = fetch,
   userState,
   oHref = APP_ROUTES.CHAT,
@@ -71,23 +84,36 @@ export function SidebarDockBridge({
   readonly userId: string;
   readonly userState?: WhatsNewUserState;
   readonly collapsed: boolean;
+  readonly penRail?: boolean;
   /** Where the O leads: the main chat page of the current workspace. */
   readonly oHref?: string;
   readonly variant?: BrandVariant;
 }) {
   const publishStatus = usePublishSidebarDockStatus();
   const updateControl = useDesktopUpdateState();
+  const { update: oUpdate, clear: clearOUpdate } = useOUpdates();
   const updateControlKind = updateControl.state.kind;
+  const [dismissedReadyVersion, setDismissedReadyVersion] = useState<string>();
+  const readyVersion =
+    updateControl.state.kind === 'ready'
+      ? updateControl.state.version
+      : undefined;
   const dockUpdateControl: SidebarDockUpdateControl =
-    updateControlKind === 'hidden'
+    updateControlKind === 'hidden' ||
+    (readyVersion !== undefined && readyVersion === dismissedReadyVersion)
       ? { visible: false, label: null, urgent: false, node: null }
       : {
           visible: true,
           label: UPDATE_CONTROL_NOTICE[updateControlKind],
           urgent: updateControlKind === 'failed',
+          onDismiss:
+            penRail && readyVersion
+              ? () => setDismissedReadyVersion(readyVersion)
+              : undefined,
           node: (
             <DesktopUpdateControl
               state={updateControl.state}
+              editorial={penRail}
               onDownload={updateControl.download}
               onRestart={updateControl.restart}
               onRetry={updateControl.retry}
@@ -95,9 +121,9 @@ export function SidebarDockBridge({
           ),
         };
   const pwa = usePWAInstall();
-  const audioChrome = useAudioChromeSnapshot();
-  const playbackState = useTrackAudioSnapshot(selectNowPlaying);
-  const { stop, toggleTrack } = useTrackAudioActions();
+  const { state: oState, nowPlaying } = useOPresence();
+  const { activeTrackId, trackTitle } = useTrackAudioSnapshot(selectNowPlaying);
+  const { toggleTrack } = useTrackAudioActions();
   const [release, setRelease] = useState<WhatsNewEntry | null>(null);
 
   useEffect(() => {
@@ -118,41 +144,17 @@ export function SidebarDockBridge({
 
   const updating =
     updateControlKind === 'checking' || updateControlKind === 'downloading';
-  const activeTrack = playbackState.activeTrackId && playbackState.trackTitle;
   return (
     <>
       <SidebarDock
         userId={userId}
         collapsed={collapsed}
+        penRail={penRail}
         updateControl={dockUpdateControl}
         release={
           release && userState && isWhatsNewActionComplete(release, userState)
             ? null
             : release
-        }
-        audio={
-          activeTrack
-            ? {
-                track: {
-                  trackTitle: playbackState.trackTitle,
-                  artistName: playbackState.artistName,
-                  artworkUrl: playbackState.artworkUrl,
-                },
-                isPlaying: playbackState.isPlaying,
-                reserved:
-                  audioChrome.fullPlayerVisible &&
-                  audioChrome.activeTrackId === playbackState.activeTrackId,
-                onPlay: () => {
-                  if (playbackState.activeTrackId && playbackState.trackTitle)
-                    void toggleTrack({
-                      id: playbackState.activeTrackId,
-                      title: playbackState.trackTitle,
-                    }).catch(() => {});
-                },
-                onDismiss: stop,
-                onExpand: requestFullAudioPlayer,
-              }
-            : undefined
         }
         install={
           pwa.canPrompt && !pwa.isInstalled
@@ -169,7 +171,31 @@ export function SidebarDockBridge({
         }
         onStatusChange={publishStatus}
       />
-      <SidebarOPresence updating={updating} variant={variant} href={oHref} />
+      <SidebarOPresence
+        updating={updating}
+        variant={variant}
+        href={oHref}
+        inert={oState.sidebarInert}
+        player={
+          nowPlaying
+            ? {
+                title: nowPlaying.title,
+                artist: nowPlaying.artist,
+                isPlaying: nowPlaying.isPlaying,
+                onToggle: () => {
+                  if (activeTrackId && trackTitle)
+                    void toggleTrack({
+                      id: activeTrackId,
+                      title: trackTitle,
+                    }).catch(() => {});
+                },
+                onExpand: requestFullAudioPlayer,
+              }
+            : undefined
+        }
+        update={oUpdate}
+        onUpdateDone={clearOUpdate}
+      />
     </>
   );
 }

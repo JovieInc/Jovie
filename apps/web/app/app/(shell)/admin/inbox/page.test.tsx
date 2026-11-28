@@ -5,8 +5,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const requireCurrentAdminPageAccess = vi.fn();
 vi.mock('@/lib/admin/page-access', () => ({ requireCurrentAdminPageAccess }));
 vi.mock('@/components/features/admin/hud/OvieInbox', () => ({
-  OvieInbox: ({ caseId }: { readonly caseId?: string }) => (
-    <section data-testid='existing-unified-inbox' data-case-id={caseId} />
+  OvieInbox: ({
+    caseId,
+    showHeading,
+  }: {
+    readonly caseId?: string;
+    readonly showHeading?: boolean;
+  }) => (
+    <section
+      data-testid='existing-unified-inbox'
+      data-case-id={caseId}
+      data-show-heading={showHeading}
+    />
   ),
 }));
 vi.mock(
@@ -23,9 +33,14 @@ vi.mock('@/components/features/admin/layout/AdminPage', () => ({
   ),
 }));
 
-describe('guarded Ovie inbox destination', () => {
+describe('guarded Ovie Operator Inbox destination', () => {
   beforeEach(() => {
     requireCurrentAdminPageAccess.mockReset().mockResolvedValue('founder');
+  });
+
+  it('qualifies the page title as Operator Inbox', async () => {
+    const { metadata } = await import('./page');
+    expect(metadata.title).toBe('Operator Inbox | Ovie');
   });
 
   it('renders the pilot workbench when pilot=1', async () => {
@@ -55,6 +70,10 @@ describe('guarded Ovie inbox destination', () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
     expect(requireCurrentAdminPageAccess).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('existing-unified-inbox')).toHaveAttribute(
+      'data-show-heading',
+      'false'
+    );
     expect(screen.getByTestId('existing-unified-inbox')).not.toHaveAttribute(
       'data-case-id'
     );

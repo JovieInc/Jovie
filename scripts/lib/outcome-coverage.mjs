@@ -8,8 +8,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 import { triggersOf } from './ci-trigger-registry.mjs';
+import { BASELINE_PATH, readSweptList } from './outcome-sweep-config.mjs';
 
-export const BASELINE_PATH = 'canon/outcome-coverage-baseline.json';
+export {
+  BASELINE_PATH,
+  outcomeFingerprint,
+  readSweptList,
+} from './outcome-sweep-config.mjs';
 
 /**
  * Ways a run reports its outcome. `# outcome-owner: <who>` names an owner
@@ -66,7 +71,8 @@ export function reportsOutcome(text) {
  * @param {string} root repo root
  * @returns {{file: string, triggers: string[], covered: boolean}[]}
  */
-export function scanOutcomeCoverage(root) {
+export function scanOutcomeCoverage(root, swept = readSweptList(root)) {
+  const sweptSet = new Set(swept);
   const dir = path.join(root, '.github/workflows');
   return fs
     .readdirSync(dir)
@@ -78,7 +84,7 @@ export function scanOutcomeCoverage(root) {
       return {
         file,
         triggers: unattendedTriggers(parsed.on),
-        covered: reportsOutcome(text),
+        covered: sweptSet.has(file) || reportsOutcome(text),
       };
     })
     .filter(row => row.triggers.length > 0);
@@ -106,18 +112,4 @@ export function readOutcomeBaseline(root) {
     fs.readFileSync(path.join(root, BASELINE_PATH), 'utf8')
   );
   return /** @type {string[]} */ (raw.uncovered ?? []);
-}
-
-/**
- * Stable remediation fingerprint for a workflow file:
- * `.github/workflows/visual-regression.yml` -> `workflow-visual-regression`.
- * @param {string} file
- */
-export function outcomeFingerprint(file) {
-  const stem = path
-    .basename(String(file), path.extname(String(file)))
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `workflow-${stem || 'unknown'}`;
 }
