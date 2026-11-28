@@ -38,21 +38,24 @@ from pathlib import Path
 
 CODE = "code"
 SPEED = "speed"
-SPEED_LABELS = frozenset({"lane:speed", "speed-win", "compounding"})
-NON_CODE_LANES = ("design", "research", "data", "copy", "whiteboard", "reasoning")
+# Lane and sub-lane rules live in lane-rules.json, shared with lane-rules.mjs (the Urgent event admission).
+RULES = json.loads((Path(__file__).resolve().parent / "lane-rules.json").read_text())
+SPEED_LABELS = frozenset(RULES["speedLabels"])
+NON_CODE_LANES = tuple(RULES["nonCodeLanes"])
 
 # Labels that name non-code work. Keys are lowercase. Generic labels such as `research` or `figma`
 # are deliberately absent: code issues carry them too, so they would pull code out of the code lanes.
 LABEL_LANES = {f"lane:{lane}": lane for lane in NON_CODE_LANES}
-# Summer's reasoning jobs run in the reason lane (reason_lane.py reads Todo only), so a code admission
-# must never push one back to Backlog, where nothing re-promotes it.
-LABEL_LANES["reasoning-job"] = "reasoning"
+# Summer's reasoning jobs (`reasoning-job`) run in the reason lane (reason_lane.py reads Todo only), so a
+# code admission must never push one back to Backlog, where nothing re-promotes it.
+LABEL_LANES.update(RULES["extraLabelLanes"])
 # The Pen draft workflow's own labels (`pen-draft`, `pen-draft:needs-tim`, ...) are design work.
-LABEL_PREFIX_LANES = (("pen-draft", "design"),)
+LABEL_PREFIX_LANES = tuple((prefix, lane) for prefix, lane in RULES["labelPrefixLanes"])
 
 # Titles that only generated non-code items carry (the Pen draft workflow files these, with no labels).
-TITLE_LANES = (
-    (re.compile(r"^\s*pen draft for approval:", re.IGNORECASE), "design"),
+TITLE_LANES = tuple(
+    (re.compile(rule["pattern"], re.IGNORECASE if rule.get("ignoreCase") else 0), rule["lane"])
+    for rule in RULES["titleLanes"]
 )
 
 # A Pen draft Tim accepts (he moves it to Todo; scripts/design/pen-draft-publish.mjs APPROVAL_LINE)
@@ -128,29 +131,21 @@ def lane_of(row) -> str:
 # ------------------------------------------------------------------ code sub-lanes
 
 ACTIVATION, REMEDIATION, SMALL, INFRA, PRODUCT = "activation", "remediation", "small", "infra", "product"
-SUB_LANES = (ACTIVATION, REMEDIATION, SMALL, INFRA, PRODUCT)
+SUB_LANES = tuple(RULES["subLanes"])
+assert SUB_LANES == (ACTIVATION, REMEDIATION, SMALL, INFRA, PRODUCT)
 SUB_LANE_LABELS = frozenset(f"lane:{sub}" for sub in SUB_LANES)
 # Todo depth each sub-lane holds. Product also takes whatever room the binding's own code target (two per
 # seat, or its floor) leaves once the other sub-lanes are counted, so a team with only product work keeps
 # its old depth.
-SUB_LANE_DEPTH = {ACTIVATION: 3, REMEDIATION: 3, SMALL: 2, INFRA: 2, PRODUCT: 2}
+SUB_LANE_DEPTH = dict(RULES["subLaneDepth"])
 # Activation (the golden path) always keeps a seat: it fills first and nothing outside it displaces it.
 SUB_LANE_MIN_SEATS = {ACTIVATION: 1}
 SUB_LANE_CEILING_PER_DEPTH = 4  # a sub-lane's Todo above 4 x its depth is over WIP
-# (sub-lane, exact labels, label prefixes, title prefixes); first match wins, product is the rest.
-SUB_LANE_RULES = (
-    (ACTIVATION, frozenset({"lane:activation", "golden-path", "area:auth", "ws:security-auth", "ws:chat-agent"}),
-     ("remediation:claim-checkout",), ("P0 QA: waitlist-signup-to-waitlisted", "[board:goal-rev-")),
-    # Bare `remediation` is the lanes' own intake label (remediation.REMEDIATION_LABEL), filed with `ws:ci`.
-    (REMEDIATION, frozenset({"lane:remediation", "remediation", "ci-nightly", "flaky", "prod-error",
-                             "symphony-remediation"}),
-     ("remediation:", "sentry:"),
-     ("[ci] ", "[sentry] ", "[Sentry ", "[prod-errors] ", "Symphony doctor: ", "[board:", "[model-budget] ",
-      "PAGE: ", "Time bomb: ")),
-    (SMALL, frozenset({"lane:small", "size:xs", "polish", "gap-sweep"}), ("batch:",), ()),
-    (INFRA, frozenset({"lane:infra", "fleet", "symphony", "ws:symphony-throughput", "ws:ovie-ops", "area:ops",
-                       "area:infra", "infra", "ws:ci", "agent-improvement", "commissioning", "machine-gap", "codex",
-                       "devin", "hyperagent", "factory"}), (), ()),
+# (sub-lane, exact labels, label prefixes, title prefixes); first match wins, product is the rest. Bare
+# `remediation` is the lanes' own intake label (remediation.REMEDIATION_LABEL), filed with `ws:ci`.
+SUB_LANE_RULES = tuple(
+    (rule["subLane"], frozenset(rule["labels"]), tuple(rule["labelPrefixes"]), tuple(rule["titlePrefixes"]))
+    for rule in RULES["subLaneRules"]
 )
 
 

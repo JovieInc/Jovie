@@ -93,7 +93,9 @@
   },
   "waivers": {
     "apps/web/components/features/opportunity-inbox/HomeSetupComplete.tsx": {
-      "permission-denied": "The header has no permission or role gating; the detector matched the word plan in the Plan Your Next Release heading."
+      "permission-denied": "The header has no permission or role gating; the detector matched the word plan in the Plan Your Next Release heading.",
+      "empty": "HomeSetupComplete takes no props and renders a fixed heading, one primary link and one secondary link; finished setup is no longer listed (JOV-12615), so there is no collection to empty.",
+      "long-content": "Every string in HomeSetupComplete is fixed product copy with no user or server data; the heading uses text-balance and the copy wraps inside max-w-xl, which the RtlDocument story covers."
     },
     "apps/web/components/features/opportunity-inbox/OpportunityInboxReportCard.tsx": {
       "offline": "The card never fetches; it only calls the handlers it is given. The detector matched the isSubmittingNextStep pending flag."

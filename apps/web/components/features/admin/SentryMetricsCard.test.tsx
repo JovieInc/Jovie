@@ -96,4 +96,14 @@ describe('SentryMetricsCard', () => {
     expect(screen.getByText('9,876,543')).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+  it('keeps metric tile icons neutral, since color is for state only', () => {
+    const { container } = render(<SentryMetricsCard metrics={metrics} />);
+    const icons = container.querySelectorAll('svg');
+    expect(icons.length).toBeGreaterThan(0);
+    for (const icon of icons) {
+      expect(icon.getAttribute('class') ?? '').not.toMatch(
+        /\btext-(accent|info|success|warning|error)\b/
+      );
+    }
+  });
 });

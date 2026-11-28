@@ -22,6 +22,7 @@ const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';
 const TWIN_TSC_RESTORE =
   'Restore web tsc incremental state for typecheck parity';
 const UNIT_FLAKY_UPLOAD = 'Preserve retried-then-passed unit tests';
+const PRODUCT_SCREENSHOTS = 'Pull product screenshots (Git LFS)';
 const UNIT_QUARANTINE = 'Load quarantined unit tests';
 const UNIT_WEB = 'Run web unit tests related to the exact PR diff';
 const BASE_PROOF =
@@ -264,6 +265,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
+    PRODUCT_SCREENSHOTS,
   ]);
   const strip = job => ({
     ...job,
@@ -299,11 +301,13 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === REMAINING_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
-              name === UNIT_FLAKY_UPLOAD))) &&
+              name === UNIT_FLAKY_UPLOAD)) ||
+          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
       assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
-      if (!kept.length) continue;
+      // The LFS pull's include may widen; its exact value is asserted below.
+      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -409,6 +413,19 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.equal(flaky['continue-on-error'], undefined);
     assert.ok(flaky.if?.includes(WEB_RUNNER_GATE));
     assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
+  }
+
+  const coverageSteps = current.jobs.coverage.steps;
+  const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);
+  if (pull !== -1) {
+    const build = coverageSteps[pull + 1];
+    assert.equal(build?.name, 'Build exact PR head');
+    assert.equal(coverageSteps[pull].uses, './.github/actions/lfs-pull');
+    assert.deepEqual(coverageSteps[pull].with, {
+      include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**',
+      cache: 'restore',
+    });
+    assert.equal(coverageSteps[pull].if, build?.if);
   }
 
   const steps = current.jobs.deterministic.steps;

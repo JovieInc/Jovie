@@ -237,6 +237,51 @@ test('auth, missing/expired downloads and malformed snapshots fail without erasi
   assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
 });
 
+test('the finder retains the committed baseline when GitHub has no matching artifact', t => {
+  const f = fixture(t);
+  const missing = Object.assign(new Error('download failed'), {
+    status: 1,
+    stderr: 'no artifact matches any of the names or patterns provided\n',
+  });
+  const gh = args => {
+    if (args[0] === 'api') return f.gh(args);
+    throw missing;
+  };
+
+  assert.throws(() => restoreCoverageBaseline({ ...f, gh }), /download failed/);
+  for (const message of [
+    'no artifact matches any of the names or patterns provided',
+    'no valid artifacts found to download',
+  ]) {
+    missing.stderr = `${message}\n`;
+    assert.deepEqual(
+      restoreCoverageBaseline({ ...f, gh, onMissing: 'bootstrap' }),
+      { status: 'bootstrap', baseline: snapshotPath }
+    );
+  }
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    readFileSync(join(f.cwd, heatmapPath), 'utf8'),
+    'seed heatmap\n'
+  );
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /artifact coverage-audit-43569817448 is unavailable/
+  );
+  assert.throws(
+    () =>
+      restoreCoverageBaseline({
+        ...f,
+        onMissing: 'bootstrap',
+        gh: args => {
+          if (args[0] === 'api') return f.gh(args);
+          throw Object.assign(new Error('403'), { status: 1, stderr: '403' });
+        },
+      }),
+    /403/
+  );
+});
+
 test('the real gh adapter downloads and validates the named artifact with the supplied environment', t => {
   const f = fixture(t);
   const bin = join(f.cwd, 'bin');
