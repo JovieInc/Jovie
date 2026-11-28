@@ -9,8 +9,15 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(__dirname, '../../../../..');
 const CATALOG = 'apps/web/screenshot-catalog/current/*.png';
-const DEMO_VIDEO = 'apps/web/public/demo/jovie-demo.mp4';
-const SERVED_LFS = `${CATALOG},${DEMO_VIDEO}`;
+// Served public files in LFS: one include covers every public LFS file.
+const PUBLIC_LFS = [
+  'apps/web/public/demo/jovie-demo.mp4',
+  'apps/web/public/images/mock-profile/tim-white-mock-home-full.png',
+  'apps/web/public/device-bezels/*.png',
+  'apps/web/public/img/releases/*.jpg',
+  'apps/web/public/images/hero/*.webp',
+];
+const SERVED_LFS = `${CATALOG},apps/web/public/**`;
 
 type Step = {
   name?: string;
@@ -47,9 +54,10 @@ describe('product screenshot catalog in Git LFS', () => {
       expect(attributes).toContain(
         `apps/web/screenshot-catalog/current/${name}.png -filter -diff -merge binary`
       );
-    expect(attributes).toContain(
-      `${DEMO_VIDEO} filter=lfs diff=lfs merge=lfs -text`
-    );
+    for (const path of PUBLIC_LFS)
+      expect(attributes).toContain(
+        `${path} filter=lfs diff=lfs merge=lfs -text`
+      );
   });
 
   it('pulls the catalog before every Vercel build', () => {
