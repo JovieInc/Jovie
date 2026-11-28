@@ -11,9 +11,10 @@
     "Before: production hero at 1440x900, 2026-11-28T19:33Z (release table leads, fan page cut off at the fold)",
     "Change: the fan release page stands whole in the right column beside the headline, straight on; the app window drops below the buttons. Headline copy unchanged",
     "Preview checked at 1512x945, 1440x900 and 1024x768 on 2026-11-28T19:53Z",
-    "After screenshot goes to Tim once the change is live, with the headline options"
+    "After screenshot goes to Tim once the change is live, with the headline options",
+    "Re-pinned after merging main: #27020 moved the five release covers under apps/web/public/img/releases/ to Git LFS (same images, pointer blobs), so only the digest changed"
   ],
   "pr": 27008,
   "reviewedCommit": "a82d2ef69fc4544a1c2ee9ce4ea93a30297715db",
-  "sourcesDigest": "0b7b46118e158d4a0010604180a7d95d9f613f7ec9e73bfa88010483dddc2859"
+  "sourcesDigest": "9c1a7ddce9fa98bb1a7bd695874dd5120687855ba0e5b176d3dfe0c87656582c"
 }
