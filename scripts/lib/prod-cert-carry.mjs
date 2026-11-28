@@ -119,6 +119,21 @@ export function currentStandIns(plan, served) {
   }));
 }
 
+/**
+ * The release this run was resolved for, when production no longer serves
+ * it: the run is superseded and certifies nothing. The newer build is
+ * certified by its own post-deploy run, so a superseded run must neither
+ * read as a pass nor post receipts it never earned. Null when production
+ * still serves the resolved release, or when no release was resolved.
+ * @param {string | null | undefined} expectedSha
+ * @param {{ sha: string }} served
+ * @returns {{ expectedSha: string, servedSha: string } | null}
+ */
+export function supersession(expectedSha, served) {
+  if (!expectedSha || served.sha === expectedSha) return null;
+  return { expectedSha, servedSha: served.sha };
+}
+
 /** Certified and carried receipts together, in launch order. */
 export function inLaunchOrder(/** @type {any[]} */ receipts) {
   return [...receipts].sort(
