@@ -244,8 +244,9 @@ export function summarize(registry) {
 }
 
 /**
- * Files changed on this branch that belong to an action with no check. Only a
- * warning until the core gaps have checks.
+ * Files changed on this branch that belong to an action with no check. Every
+ * core action has a check (Nov 24), so touching a gap's file now fails: the PR
+ * that changes it adds the check.
  * @param {OutcomeRegistry} registry
  * @param {string[]} changed
  */
@@ -260,7 +261,7 @@ export function gapTouches(registry, changed) {
     for (const file of files) {
       if (touched.has(file))
         warnings.push(
-          `${file} changed, and ${action.id} still has no outcome check (${action.gap})`
+          `${file} changed, and ${action.id} still has no outcome check (${action.gap}): add the check in this PR`
         );
     }
   }
@@ -324,16 +325,17 @@ export function main(argv = process.argv.slice(2)) {
     readFile: readRepoFile,
   };
   const base = resolveBase(baseRef);
-  const errors = [
-    ...validateRegistry(registry, context),
-    ...compareWithBase(readAtBase(base, REGISTRY_PATH), registry),
-  ];
   const changed = base?.mergeBase
     ? (git(['diff', '--name-only', `${base.sha}...HEAD`]) ?? '')
         .split('\n')
         .filter(Boolean)
     : [];
-  const warnings = gapTouches(registry, changed);
+  const errors = [
+    ...validateRegistry(registry, context),
+    ...compareWithBase(readAtBase(base, REGISTRY_PATH), registry),
+    ...gapTouches(registry, changed),
+  ];
+  const warnings = [];
   const summary = summarize(registry);
   if (json) {
     console.log(JSON.stringify({ summary, errors, warnings }, null, 2));
