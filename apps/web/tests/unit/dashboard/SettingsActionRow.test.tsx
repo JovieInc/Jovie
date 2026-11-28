@@ -78,7 +78,7 @@ describe('SettingsActionRow', () => {
     expect(title).toHaveClass('text-(--color-text-disabled-token)');
     expect(
       screen.getByText('Publish your profile to enable this setting.')
-    ).toHaveClass('text-quaternary-token');
+    ).toHaveClass('text-tertiary-token');
     expect(screen.getByTestId('row-icon').parentElement).toHaveClass(
       'border-subtle',
       'bg-surface-0',

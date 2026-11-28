@@ -149,7 +149,7 @@ export function LocationPicker({
           {filteredCities === null ? (
             <>
               <div className='px-2.5 pb-1 pt-1'>
-                <span className='text-3xs font-medium tracking-wider text-quaternary-token'>
+                <span className='text-3xs font-medium tracking-wider text-tertiary-token'>
                   Popular
                 </span>
               </div>
@@ -163,7 +163,7 @@ export function LocationPicker({
               ))}
 
               <div className='px-2.5 pb-1 pt-3'>
-                <span className='text-3xs font-medium tracking-wider text-quaternary-token'>
+                <span className='text-3xs font-medium tracking-wider text-tertiary-token'>
                   All Cities
                 </span>
               </div>
