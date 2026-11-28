@@ -69,7 +69,7 @@ export function AnalyticsRankedList({
   if (items.length === 0 && emptyState) {
     return (
       <EmptyState
-        icon={<IconComponent className='h-4 w-4 text-quaternary-token' />}
+        icon={<IconComponent className='h-4 w-4 text-tertiary-token' />}
         heading={emptyMessage}
         description={emptyState.description}
         action={
@@ -83,7 +83,7 @@ export function AnalyticsRankedList({
   if (items.length === 0) {
     return (
       <div className='flex min-h-49 flex-col items-center justify-center text-center'>
-        <IconComponent className='mb-1.5 h-4 w-4 text-quaternary-token' />
+        <IconComponent className='mb-1.5 h-4 w-4 text-tertiary-token' />
         <p className='text-xs text-tertiary-token'>{emptyMessage}</p>
       </div>
     );

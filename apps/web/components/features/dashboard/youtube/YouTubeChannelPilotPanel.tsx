@@ -175,7 +175,7 @@ export function YouTubeChannelPilotPanel({
                               >
                                 {video.title}
                               </a>
-                              <p className='mt-0.5 font-mono text-2xs text-quaternary-token'>
+                              <p className='mt-0.5 font-mono text-2xs text-tertiary-token'>
                                 {video.videoId} ·{' '}
                                 {video.privacyStatus ?? 'status unavailable'}
                               </p>
@@ -213,7 +213,7 @@ export function YouTubeChannelPilotPanel({
                               </dd>
                             </div>
                           </dl>
-                          <p className='mt-2 text-2xs text-quaternary-token'>
+                          <p className='mt-2 text-2xs text-tertiary-token'>
                             {video.apiMetrics
                               ? `API captured ${isoDate(video.apiMetrics.capturedAt)}`
                               : 'API snapshot pending — no performance values inferred'}

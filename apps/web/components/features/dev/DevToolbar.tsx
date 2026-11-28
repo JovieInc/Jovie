@@ -239,7 +239,7 @@ function getSwButtonProps(enabled: boolean) {
     className: `h-auto flex items-center gap-1 px-1.5 py-1 rounded transition-colors ${
       enabled
         ? 'text-accent bg-accent/10'
-        : 'text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2'
+        : 'text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2'
     }`,
     'aria-label': enabled ? 'Disable SW' : 'Enable SW',
   };
@@ -818,7 +818,7 @@ export function DevToolbar({
                   <span className='truncate text-3xs text-(--color-text-tertiary)'>
                     {summary.label}
                   </span>
-                  <span className='whitespace-nowrap text-3xs text-quaternary-token'>
+                  <span className='whitespace-nowrap text-3xs text-tertiary-token'>
                     P50 {formatLatencyMs(summary.p50Ms)} · P95{' '}
                     {formatLatencyMs(summary.p95Ms)}
                   </span>
@@ -828,14 +828,14 @@ export function DevToolbar({
 
             {/* Search bar */}
             <div className='flex items-center gap-2 px-4 py-2 border-b border-subtle'>
-              <Search size={12} className='shrink-0 text-quaternary-token' />
+              <Search size={12} className='shrink-0 text-tertiary-token' />
               <input
                 ref={searchRef}
                 type='text'
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder='Search flags...'
-                className='flex-1 bg-transparent text-(--color-text-primary) placeholder:text-quaternary-token outline-none text-xs'
+                className='flex-1 bg-transparent text-(--color-text-primary) placeholder:text-tertiary-token outline-none text-xs'
                 aria-label='Search Flags'
               />
               {search && (
@@ -843,13 +843,13 @@ export function DevToolbar({
                   type='button'
                   variant='ghost'
                   onClick={() => setSearch('')}
-                  className='h-auto w-auto shrink-0 p-0 text-quaternary-token hover:bg-transparent hover:text-(--color-text-primary) transition-colors'
+                  className='h-auto w-auto shrink-0 p-0 text-tertiary-token hover:bg-transparent hover:text-(--color-text-primary) transition-colors'
                   aria-label='Clear Search'
                 >
                   <X size={11} />
                 </Button>
               )}
-              <span className='shrink-0 text-3xs text-quaternary-token'>
+              <span className='shrink-0 text-3xs text-tertiary-token'>
                 {matchCount} of {filteredFlags.total}
               </span>
             </div>
@@ -922,7 +922,7 @@ export function DevToolbar({
 
               {/* Empty search state */}
               {matchCount === 0 && search && (
-                <div className='py-3 text-center text-quaternary-token'>
+                <div className='py-3 text-center text-tertiary-token'>
                   No flags match &lsquo;{search}&rsquo;
                 </div>
               )}
@@ -947,12 +947,12 @@ export function DevToolbar({
           {env}
         </span>
         {sha && (
-          <span className='max-sm:hidden sm:inline text-quaternary-token truncate'>
+          <span className='max-sm:hidden sm:inline text-tertiary-token truncate'>
             {sha}
           </span>
         )}
         {version && (
-          <span className='max-sm:hidden sm:inline text-quaternary-token shrink-0'>
+          <span className='max-sm:hidden sm:inline text-tertiary-token shrink-0'>
             v{version}
           </span>
         )}
@@ -972,7 +972,7 @@ export function DevToolbar({
           </Button>
         )}
 
-        <span className='max-md:hidden md:inline px-1.5 py-0.5 rounded text-3xs text-quaternary-token bg-surface-2 shrink-0'>
+        <span className='max-md:hidden md:inline px-1.5 py-0.5 rounded text-3xs text-tertiary-token bg-surface-2 shrink-0'>
           {breakpoint}
         </span>
 
@@ -989,7 +989,7 @@ export function DevToolbar({
             className={`h-auto w-auto p-1.5 rounded transition-colors ${
               flagBadgeCtx?.showBadges
                 ? 'text-accent bg-accent/10'
-                : 'text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2'
+                : 'text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2'
             }`}
             aria-label='Toggle Flag Badges'
           >
@@ -1013,7 +1013,7 @@ export function DevToolbar({
               className={`h-auto p-1.5 rounded transition-colors ${
                 mounted && theme === value
                   ? 'text-accent bg-accent/10'
-                  : 'text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2'
+                  : 'text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2'
               }`}
               aria-label={label}
             >
@@ -1029,7 +1029,7 @@ export function DevToolbar({
               variant='ghost'
               onClick={() => copyToClipboard(sha, 'sha')}
               title={`Copy SHA: ${sha}`}
-              className='h-auto gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
+              className='h-auto gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
               aria-label='Copy SHA'
             >
               <CopyFieldIcon copied={copiedField === 'sha'} icon={Copy} />
@@ -1044,7 +1044,7 @@ export function DevToolbar({
               copyToClipboard(globalThis.location.pathname, 'route')
             }
             title={`Copy Route: ${globalThis.window === undefined ? '' : globalThis.location.pathname}`}
-            className='h-auto gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
+            className='h-auto gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
             aria-label='Copy Route'
           >
             <CopyFieldIcon copied={copiedField === 'route'} icon={Route} />
@@ -1054,7 +1054,7 @@ export function DevToolbar({
           <Link
             href={APP_ROUTES.DESIGN_STUDIO}
             title='Open Design Studio'
-            className='flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
+            className='flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
             aria-label='Design Studio'
           >
             <PanelsTopLeft size={11} />
@@ -1066,7 +1066,7 @@ export function DevToolbar({
           <Link
             href={APP_ROUTES.ADMIN}
             title='Open Admin Panel'
-            className='flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
+            className='flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors'
             aria-label='Admin Panel'
           >
             <ExternalLink size={11} />
@@ -1083,7 +1083,7 @@ export function DevToolbar({
                 aria-label='Test Persona'
                 aria-expanded={personaPanelOpen}
                 aria-haspopup='menu'
-                className={`h-auto flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors ${
+                className={`h-auto flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors ${
                   personaSession?.active ? 'text-accent bg-accent/10' : ''
                 }`}
               >
@@ -1104,17 +1104,17 @@ export function DevToolbar({
                       {personaLoading && (
                         <Loader2
                           size={11}
-                          className='animate-spin text-quaternary-token'
+                          className='animate-spin text-tertiary-token'
                         />
                       )}
                     </div>
-                    <p className='mt-1 truncate text-3xs text-quaternary-token'>
+                    <p className='mt-1 truncate text-3xs text-tertiary-token'>
                       {personaSession?.active
                         ? `Active: ${personaSession.email ?? personaSession.userId ?? 'test user'}`
                         : 'No test persona active'}
                     </p>
                     {personaSession?.active && personaSession.profilePath && (
-                      <p className='mt-0.5 truncate text-3xs text-quaternary-token'>
+                      <p className='mt-0.5 truncate text-3xs text-tertiary-token'>
                         {personaSession.profilePath}
                       </p>
                     )}
@@ -1154,7 +1154,7 @@ export function DevToolbar({
                                 <span className='truncate text-2xs font-medium'>
                                   {option.label}
                                 </span>
-                                <span className='shrink-0 text-3xs text-quaternary-token'>
+                                <span className='shrink-0 text-3xs text-tertiary-token'>
                                   {option.meta}
                                 </span>
                               </span>
@@ -1210,7 +1210,7 @@ export function DevToolbar({
                 clearSessionState === 'loading' || clearSessionState === 'done'
               }
               title='Clear all cookies, localStorage, and sessionStorage'
-              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               aria-label='Clear Session'
             >
               <AsyncActionIcon state={clearSessionState} idleIcon={Trash2} />
@@ -1229,7 +1229,7 @@ export function DevToolbar({
                 unwaitlistState === 'loading' || unwaitlistState === 'done'
               }
               title='Approve your own waitlist entry (dev only)'
-              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               aria-label='Unwaitlist'
             >
               <AsyncActionIcon state={unwaitlistState} idleIcon={UserCheck} />
@@ -1248,7 +1248,7 @@ export function DevToolbar({
                 syncClerkState === 'loading' || syncClerkState === 'done'
               }
               title='Sync Clerk user ID to DB (fixes clerk_id mismatch between dev/prod)'
-              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+              className='h-auto flex items-center gap-1 px-1.5 py-1 rounded text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
               aria-label='Sync Clerk ID'
             >
               {syncClerkState === 'loading' && (
@@ -1258,7 +1258,7 @@ export function DevToolbar({
                 <Check size={11} className='text-accent' />
               )}
               {syncClerkState === 'noop' && (
-                <Check size={11} className='text-quaternary-token' />
+                <Check size={11} className='text-tertiary-token' />
               )}
               {syncClerkState !== 'loading' &&
                 syncClerkState !== 'done' &&

@@ -86,7 +86,7 @@ function BandCell({
       title={presenceOnly ? BAND_TITLES.presence : BAND_TITLES[id]}
       className={cn(
         'whitespace-nowrap text-xs tabular-nums',
-        band === 'unknown' ? 'text-quaternary-token' : 'text-secondary-token'
+        band === 'unknown' ? 'text-tertiary-token' : 'text-secondary-token'
       )}
     >
       {label}
@@ -156,7 +156,7 @@ function buildColumns(
           <span
             className={cn(
               'block max-w-56 truncate text-xs',
-              trigger ? 'text-secondary-token' : 'text-quaternary-token'
+              trigger ? 'text-secondary-token' : 'text-tertiary-token'
             )}
           >
             {trigger ?? 'No trigger'}
@@ -177,7 +177,7 @@ function buildColumns(
             'text-xs',
             row.original.certified
               ? 'text-primary-token'
-              : 'text-quaternary-token'
+              : 'text-tertiary-token'
           )}
         >
           {row.original.certified ? 'Yes' : 'No'}
@@ -537,7 +537,7 @@ export function OutboundWorkspace() {
                     <span className='inline-flex items-center gap-1.5 whitespace-nowrap'>
                       {OUTBOUND_VIEW_LABELS[option]}
                       <span
-                        className='min-w-4 text-left tabular-nums text-quaternary-token'
+                        className='min-w-4 text-left tabular-nums text-tertiary-token'
                         data-testid={`outbound-count-${option}`}
                       >
                         {queue ? queue.counts[option] : ''}

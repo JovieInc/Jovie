@@ -77,17 +77,17 @@ export function BlogPostPage({
             >
               {formatDate(post.date)}
             </time>
-            <span className='text-quaternary-token'>·</span>
+            <span className='text-tertiary-token'>·</span>
             <span className='text-sm text-tertiary-token'>
               {post.readingTime} min read
             </span>
             {post.category && (
               <>
-                <span className='text-quaternary-token'>·</span>
+                <span className='text-tertiary-token'>·</span>
                 <CategoryPill category={post.category} />
               </>
             )}
-            <span className='text-quaternary-token'>·</span>
+            <span className='text-tertiary-token'>·</span>
             <PublicShareMenu
               context={shareContext}
               title='Share'

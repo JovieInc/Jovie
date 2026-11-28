@@ -104,7 +104,7 @@ function EvidenceSection({ row }: { readonly row: OvieCertificationRow }) {
                     {row.source.repository}@{shortSha(row.source.sha)}
                   </span>
                 ) : items.length === 0 ? (
-                  <span className='text-xs text-quaternary-token'>
+                  <span className='text-xs text-tertiary-token'>
                     No receipt
                   </span>
                 ) : null}

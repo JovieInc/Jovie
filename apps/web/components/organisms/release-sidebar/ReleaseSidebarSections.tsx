@@ -256,7 +256,7 @@ export function ReleaseEntityHeader({
       <>
         {artistLine}
         {artistLine && releaseTypeLabel ? (
-          <span className='mx-1 text-quaternary-token'>·</span>
+          <span className='mx-1 text-tertiary-token'>·</span>
         ) : null}
         {releaseTypeLabel}
       </>

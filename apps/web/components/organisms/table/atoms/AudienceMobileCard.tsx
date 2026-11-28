@@ -146,7 +146,7 @@ export const AudienceMobileCard = React.memo(function AudienceMobileCard({
 
       <Icon
         name='ChevronRight'
-        className='pointer-events-none relative z-0 size-4 text-quaternary-token self-center shrink-0'
+        className='pointer-events-none relative z-0 size-4 text-tertiary-token self-center shrink-0'
         aria-hidden='true'
       />
     </div>

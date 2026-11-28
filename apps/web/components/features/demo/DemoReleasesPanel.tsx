@@ -125,7 +125,7 @@ export function DemoReleasesPanel({
                 )}
                 <span className='sr-only'>Toggle releases section:</span>{' '}
                 <span className='truncate'>{STATUS_LABEL[group.status]}</span>
-                <span className='text-2xs text-quaternary-token'>
+                <span className='text-2xs text-tertiary-token'>
                   {group.releases.length}
                 </span>
               </PlainButton>
@@ -185,7 +185,7 @@ export function DemoReleasesPanel({
                       )}
 
                       {/* Release ID */}
-                      <span className='max-sm:hidden w-14 shrink-0 font-mono text-xs text-quaternary-token'>
+                      <span className='max-sm:hidden w-14 shrink-0 font-mono text-xs text-tertiary-token'>
                         {release.displayId}
                       </span>
 
@@ -219,7 +219,7 @@ export function DemoReleasesPanel({
                       </div>
 
                       {/* Type badge */}
-                      <span className='max-lg:hidden shrink-0 text-2xs text-quaternary-token'>
+                      <span className='max-lg:hidden shrink-0 text-2xs text-tertiary-token'>
                         {release.type}
                       </span>
 
@@ -227,7 +227,7 @@ export function DemoReleasesPanel({
                       <DemoAvatar assignee={release.assignee} size={16} />
 
                       {/* Date */}
-                      <span className='max-xl:hidden w-16 shrink-0 text-right text-xs text-quaternary-token'>
+                      <span className='max-xl:hidden w-16 shrink-0 text-right text-xs text-tertiary-token'>
                         {release.releaseDate}
                       </span>
                     </div>

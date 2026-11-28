@@ -40,7 +40,7 @@ function PlanToggleInner({
     <>
       <div className='w-px h-4 mx-1 bg-subtle' />
       <div className='flex items-center gap-0.5'>
-        <span className='text-3xs text-quaternary-token mr-0.5'>Plan</span>
+        <span className='text-3xs text-tertiary-token mr-0.5'>Plan</span>
         {(['free', 'pro', 'max'] as const).map(plan => (
           <Button
             key={plan}
@@ -69,7 +69,7 @@ function PlanToggleInner({
             className={`h-auto px-1.5 py-0.5 rounded text-3xs transition-colors ${
               plan === currentPlan
                 ? 'font-semibold text-accent bg-accent/10'
-                : 'text-quaternary-token hover:text-(--color-text-primary) hover:bg-surface-2'
+                : 'text-tertiary-token hover:text-(--color-text-primary) hover:bg-surface-2'
             } ${switching ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
             title={`Switch to ${plan} plan`}
             aria-label={`Switch to ${plan} plan`}
@@ -120,7 +120,7 @@ export function OrphanOverrides({
           {keys.map(k => (
             <span
               key={k}
-              className='truncate text-3xs text-quaternary-token font-mono'
+              className='truncate text-3xs text-tertiary-token font-mono'
             >
               {k}
             </span>
@@ -168,7 +168,7 @@ export function FlagRow({
         {label}
       </span>
       {isOverridden && serverDefault !== undefined && (
-        <span className='shrink-0 text-3xs text-quaternary-token'>
+        <span className='shrink-0 text-3xs text-tertiary-token'>
           server: {serverDefault ? 'on' : 'off'}
         </span>
       )}
@@ -179,15 +179,13 @@ export function FlagRow({
           size='icon'
           onClick={onClear}
           title='Remove override'
-          className='h-auto w-auto shrink-0 p-0 text-quaternary-token hover:bg-transparent hover:text-(--color-text-secondary) transition-colors'
+          className='h-auto w-auto shrink-0 p-0 text-tertiary-token hover:bg-transparent hover:text-(--color-text-secondary) transition-colors'
         >
           <X size={10} />
         </Button>
       )}
       {!isOverridden && (
-        <span className='shrink-0 text-3xs text-quaternary-token'>
-          {source}
-        </span>
+        <span className='shrink-0 text-3xs text-tertiary-token'>{source}</span>
       )}
     </div>
   );

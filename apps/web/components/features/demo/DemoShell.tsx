@@ -336,7 +336,7 @@ export function DemoShell({
                 <span className='truncate text-tertiary-token'>
                   {DEMO_ARTIST_NAME}
                 </span>
-                <ChevronRight className='size-3.5 shrink-0 text-quaternary-token' />
+                <ChevronRight className='size-3.5 shrink-0 text-tertiary-token' />
                 <span className='truncate font-medium text-primary-token'>
                   {TAB_LABEL[activeTab]}
                 </span>

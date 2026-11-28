@@ -386,7 +386,7 @@ export function CertificationWalkthrough({
                   );
                 })}
                 {(review?.segments.length ?? 0) === 0 ? (
-                  <li className='text-xs text-quaternary-token'>
+                  <li className='text-xs text-tertiary-token'>
                     Dictate while the proof plays; every comment is anchored to
                     the playback moment you were watching.
                   </li>

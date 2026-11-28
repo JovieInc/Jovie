@@ -126,7 +126,7 @@ const TIER_TONE: Record<OvieCertificationTierStatus, string> = {
   passed: 'text-success',
   failed: 'text-destructive',
   pending: 'text-warning',
-  missing: 'text-quaternary-token',
+  missing: 'text-tertiary-token',
 };
 
 const TIER_STATUS_LABEL: Record<OvieCertificationTierStatus, string> = {

@@ -16,9 +16,9 @@ export const mobileReleaseTokens = {
     typeBadge:
       'inline-flex h-4 shrink-0 items-center justify-center rounded-md px-1.5 py-0 align-middle text-3xs font-caption leading-none tracking-normal',
     year: 'shrink-0 text-xs tabular-nums text-tertiary-token',
-    chevron: 'h-3.5 w-3.5 shrink-0 text-quaternary-token',
+    chevron: 'h-3.5 w-3.5 shrink-0 text-tertiary-token',
     /** Dot separator between metadata items */
-    dot: 'text-3xs text-quaternary-token',
+    dot: 'text-3xs text-tertiary-token',
   },
   groupHeader:
     'sticky top-0 z-10 flex items-center justify-between border-b border-subtle bg-(--app-shell-content-surface) px-4 py-2',

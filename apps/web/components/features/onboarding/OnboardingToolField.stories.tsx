@@ -57,7 +57,7 @@ function FieldPreview({
         defaultValue={defaultValue}
         disabled={disabled}
         placeholder={label}
-        className='min-w-0 flex-1 bg-transparent text-sm leading-6 text-primary-token placeholder:text-quaternary-token focus:outline-none'
+        className='min-w-0 flex-1 bg-transparent text-sm leading-6 text-primary-token placeholder:text-tertiary-token focus:outline-none'
       />
     </OnboardingToolField>
   );

@@ -70,7 +70,7 @@ export function DspPresenceSummary({
           </span>
           {suggestedCount > 0 && (
             <>
-              <span className='text-quaternary-token'>&middot;</span>
+              <span className='text-tertiary-token'>&middot;</span>
               <span className='inline-flex items-center gap-1.5'>
                 <span className='h-1.5 w-1.5 rounded-full bg-warning' />
                 {suggestedCount} pending
@@ -79,7 +79,7 @@ export function DspPresenceSummary({
           )}
           {isDiscovering && enrichmentStatus && (
             <>
-              <span className='text-quaternary-token'>&middot;</span>
+              <span className='text-tertiary-token'>&middot;</span>
               <span className='inline-flex items-center gap-1.5 text-info'>
                 <Loader2 className='h-3 w-3 animate-spin' />
                 {getPhaseLabel(enrichmentStatus.overallPhase)}
