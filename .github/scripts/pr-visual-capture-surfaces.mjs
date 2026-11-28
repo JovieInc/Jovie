@@ -142,6 +142,16 @@ const NON_RENDERING_FILES = new Set([
   // Address normalization and send-block predicates; no component, copy or
   // formatting for display (JOV-13012).
   'apps/web/lib/utils/email.ts',
+  // Book discovery: catalog fetchers, pure parsers, author matching, ISBN math
+  // and store URL building. No caller renders it yet; the book smart link page
+  // that does is its own surface.
+  'apps/web/lib/book-discovery/__fixtures__/quiet-advantage.ts',
+  'apps/web/lib/book-discovery/author-match.ts',
+  'apps/web/lib/book-discovery/discover.ts',
+  'apps/web/lib/book-discovery/isbn.ts',
+  'apps/web/lib/book-discovery/sources.ts',
+  'apps/web/lib/book-discovery/store-links.ts',
+  'apps/web/lib/book-discovery/types.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
