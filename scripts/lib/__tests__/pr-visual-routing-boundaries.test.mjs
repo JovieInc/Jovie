@@ -440,3 +440,20 @@ test('email address predicates have no standalone rendered surface', () => {
     [{ file: neighbor, reason: 'unsupported-surface' }]
   );
 });
+
+// SH-01 (Nov 28 audit): the release state banners sit above the catalog rows,
+// so the signed-in releases page is the surface that proves them.
+test('release state banners capture the signed-in releases page', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/dashboard/releases'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});

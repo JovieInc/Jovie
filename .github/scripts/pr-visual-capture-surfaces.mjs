@@ -17,6 +17,12 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+// The release catalog's state banners render above the rows on the signed-in
+// releases page, which the creator-ready session opens directly.
+export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
+const RELEASES_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+]);
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
@@ -301,6 +307,10 @@ export function routeChangedFiles(files) {
       'apps/web/components/features/dashboard/tasks/task-presentation.ts'
     ) {
       routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+      continue;
+    }
+    if (RELEASES_CAPTURE_FILES.has(file)) {
+      routes.add(RELEASES_CAPTURE_ROUTE);
       continue;
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
