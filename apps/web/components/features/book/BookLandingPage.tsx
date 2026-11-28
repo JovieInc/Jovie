@@ -282,7 +282,7 @@ export function BookLandingPage({
           )}
         </div>
 
-        <div className='shrink-0 pb-[max(env(safe-area-inset-bottom),8px)]'>
+        <div className='smart-link-footer-inset shrink-0'>
           <SmartLinkPoweredByFooter reportTarget={sharePathname ?? null} />
         </div>
       </div>

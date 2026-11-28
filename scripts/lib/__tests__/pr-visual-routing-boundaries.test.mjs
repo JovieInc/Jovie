@@ -427,3 +427,23 @@ test('email address predicates have no standalone rendered surface', () => {
     [{ file: neighbor, reason: 'unsupported-surface' }]
   );
 });
+
+test('book smart link files capture the demo book page', () => {
+  for (const file of [
+    'apps/web/components/features/book/BookLandingPage.tsx',
+    'apps/web/components/features/book/book-store-config.ts',
+    'apps/web/lib/book-discovery/landing.ts',
+    'apps/web/app/demo/book-landing/page.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/demo/book-landing'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+  const internals = routeChangedFiles([
+    'apps/web/lib/book-discovery/discover.ts',
+  ]);
+  assert.equal(internals.shouldReview, false);
+});
