@@ -86,7 +86,7 @@ export function OpportunityInboxSocialReplyCard({
               </span>
               <span
                 data-testid={`social-reply-video-${card.id}`}
-                className='text-tertiary-token'
+                className='text-quaternary-token'
               >
                 {reply.videoTitle}
               </span>
@@ -100,7 +100,7 @@ export function OpportunityInboxSocialReplyCard({
               >
                 ·
               </span>
-              <span className='text-tertiary-token'>
+              <span className='text-quaternary-token'>
                 {reply.likeCount} {reply.likeCount === 1 ? 'like' : 'likes'}
               </span>
             </>
@@ -140,7 +140,7 @@ export function OpportunityInboxSocialReplyCard({
         data-testid={`social-reply-inbound-${card.id}`}
         className='border-subtle text-secondary-token border-l-2 pl-3 text-xs leading-relaxed'
       >
-        <span className='text-tertiary-token'>{reply.authorLabel}: </span>
+        <span className='text-quaternary-token'>{reply.authorLabel}: </span>
         {reply.inboundText}
       </blockquote>
 
@@ -150,7 +150,7 @@ export function OpportunityInboxSocialReplyCard({
       >
         {reply.draftedText}
         {reply.revisionCount > 0 ? (
-          <span className='text-tertiary-token ml-2'>
+          <span className='text-quaternary-token ml-2'>
             · revision {reply.revisionCount + 1}
           </span>
         ) : null}
