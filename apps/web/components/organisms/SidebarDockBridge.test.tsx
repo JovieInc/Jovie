@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   installDesktopUpdateBridge,
   uninstallDesktopUpdateBridge,
@@ -289,4 +290,9 @@ it('offers the O as the floating composer control and opens it on tap', async ()
   expect(
     screen.getByRole('button', { name: 'Close Composer' })
   ).toHaveAttribute('aria-expanded', 'true');
+});
+
+it('keeps the O as the chat link in Ovie, where chat cannot take a sent message yet', () => {
+  render(<SidebarDockBridge {...props} oHref={APP_ROUTES.ADMIN_CHAT} />);
+  expect(screen.queryByRole('button', { name: 'Open Composer' })).toBeNull();
 });

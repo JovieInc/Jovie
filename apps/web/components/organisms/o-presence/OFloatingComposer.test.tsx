@@ -144,16 +144,10 @@ describe('floating composer (S4)', () => {
     expect(screen.queryByText('plan my week')).toBeNull();
   });
 
-  it('sends Ovie messages to the Ovie chat page', async () => {
-    const user = userEvent.setup();
+  it('keeps the O as the chat link in Ovie, so no message is sent where chat cannot start it', () => {
     nav.pathname = '/app/ov/ops';
     render(<Shell oHref='/app/ov/chat' />);
-    const box = await openComposer(user);
-    await user.type(
-      box.querySelector('textarea') as HTMLTextAreaElement,
-      'status?{Enter}'
-    );
-    expect(nav.push).toHaveBeenCalledWith('/app/ov/chat?q=status%3F');
+    expect(screen.queryByRole('button', { name: 'Open Composer' })).toBeNull();
   });
 
   it('never renders a transcript surface in its markup', async () => {

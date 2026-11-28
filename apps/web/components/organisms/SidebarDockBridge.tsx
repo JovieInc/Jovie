@@ -129,6 +129,10 @@ function SidebarDockBridgeInner({
         };
   const pwa = usePWAInstall();
   const { state: oState, nowPlaying, floating } = useOPresence();
+  // Ovie's chat page can't take a sent message yet (its `?q=` start waits on
+  // an admin visual-capture producer), so in Ovie the O stays the chat link.
+  const floatingAvailable =
+    floating.available && oHref !== APP_ROUTES.ADMIN_CHAT;
   // Mount the composer on its first open and keep it for its close animation.
   const [composerLoaded, setComposerLoaded] = useState(false);
   if (floating.open && !composerLoaded) setComposerLoaded(true);
@@ -184,7 +188,7 @@ function SidebarDockBridgeInner({
       <div className='relative'>
         <SidebarOPresence
           composer={
-            floating.available
+            floatingAvailable
               ? {
                   open: floating.open,
                   controlsId: floating.plateId,
@@ -221,12 +225,7 @@ function SidebarDockBridgeInner({
           onUpdateDone={clearOUpdate}
         />
         {composerLoaded ? (
-          <OFloatingComposer
-            chatHref={oHref}
-            placeholder={
-              oHref === APP_ROUTES.ADMIN_CHAT ? 'Ask Ovie' : 'Ask Jovie'
-            }
-          />
+          <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
         ) : null}
       </div>
     </>
