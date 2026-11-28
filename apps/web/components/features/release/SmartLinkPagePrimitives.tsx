@@ -125,11 +125,7 @@ export function buildSmartLinkReportHref(reportTarget?: string | null): string {
 
 export function SmartLinkPoweredByFooter({
   reportTarget,
-  showReleaseTagline = false,
-}: Readonly<{
-  reportTarget?: string | null;
-  showReleaseTagline?: boolean;
-}>) {
+}: Readonly<{ reportTarget?: string | null }>) {
   const reportHref = buildSmartLinkReportHref(reportTarget);
   return (
     // Spacing groups on the 4/8 grid: 40px of air above the footer, brand line
@@ -139,11 +135,6 @@ export function SmartLinkPoweredByFooter({
         <Mark size={16} className='h-4 w-4' />
         <span>Made with Jovie</span>
       </Link>
-      {showReleaseTagline && (
-        <p className='mt-2 text-xs leading-5 text-muted-foreground'>
-          One link for your release, wherever listeners stream.
-        </p>
-      )}
       <div className='mt-2 flex items-center justify-center gap-6'>
         <Link
           href={APP_ROUTES.LEGAL_PRIVACY}

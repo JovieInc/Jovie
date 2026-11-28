@@ -13,13 +13,13 @@ describe('SmartLinksLanding generic hero', () => {
     delete process.env.FEATURE_MARKETING_GENERIC_CREATOR_NAV;
   });
 
-  it('keeps the music headline while the flag is off', () => {
+  it('shows the approved headline alongside the music sections', () => {
     process.env.FEATURE_MARKETING_GENERIC_CREATOR_NAV = 'false';
     render(<SmartLinksLanding />);
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'One Link. Their Music App.',
+        name: 'One link for your release, wherever listeners stream.',
       })
     ).toBeInTheDocument();
     expect(
@@ -27,21 +27,15 @@ describe('SmartLinksLanding generic hero', () => {
     ).toBeInTheDocument();
   });
 
-  it('uses the generic headline and a release example by default', () => {
+  it('shows the approved headline and a release example by default', () => {
     render(<SmartLinksLanding />);
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Share your work with one link.',
+        name: 'One link for your release, wherever listeners stream.',
       })
     ).toBeInTheDocument();
     expect(screen.getByText(/Share a release/u)).toBeInTheDocument();
-    expect(
-      screen.queryByRole('heading', {
-        level: 1,
-        name: 'One Link. Their Music App.',
-      })
-    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
         level: 2,

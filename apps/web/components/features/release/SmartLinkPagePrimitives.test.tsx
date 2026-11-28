@@ -47,16 +47,6 @@ describe('SmartLinkArtworkCard', () => {
 });
 
 describe('SmartLinkPoweredByFooter', () => {
-  it('shows the release tagline only on footers that opt in', () => {
-    const tagline = 'One link for your release, wherever listeners stream.';
-    const { rerender } = render(<SmartLinkPoweredByFooter />);
-    expect(screen.queryByText(tagline)).not.toBeInTheDocument();
-
-    rerender(<SmartLinkPoweredByFooter showReleaseTagline />);
-    expect(screen.getByText(tagline)).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Made with Jovie' })).toBeVisible();
-  });
-
   it('tracks the Made with Jovie link with the via-jovie-footer loop id', () => {
     render(<SmartLinkPoweredByFooter />);
     const href = screen

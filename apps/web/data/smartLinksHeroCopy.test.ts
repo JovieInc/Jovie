@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { getSmartLinksHeroCopy } from './smartLinksHeroCopy';
 
 describe('smart links hero copy', () => {
-  it('keeps the music headline until the generic creator flag is on', () => {
+  it('uses the approved release headline with music navigation', () => {
     expect(getSmartLinksHeroCopy(false)).toEqual({
-      title: 'One Link. Their Music App.',
+      title: 'One link for your release, wherever listeners stream.',
       intro:
         'Visitors pick where to listen once. Every release you share after that opens there.',
       howTitle: 'Choose Your Sound. Once.',
@@ -22,7 +22,7 @@ describe('smart links hero copy', () => {
   it('frames a release as the worked example when generic creator nav is on', () => {
     const hero = getSmartLinksHeroCopy(true);
     expect(hero).toEqual({
-      title: 'Share your work with one link.',
+      title: 'One link for your release, wherever listeners stream.',
       intro:
         'Share a release. People pick where to listen once, and every link after that opens there.',
       howTitle: 'One link, three beats.',

@@ -23,7 +23,7 @@ describe('SmartLinksLanding', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Share your work with one link.',
+        name: 'One link for your release, wherever listeners stream.',
       })
     ).toBeInTheDocument();
     const demo = screen.getByTestId('smart-links-demo');
