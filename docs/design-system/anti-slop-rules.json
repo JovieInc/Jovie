@@ -1180,6 +1180,37 @@
         ],
         "coverageNote": "Scans only lines a PR adds, so the 83 existing hits stay until someone touches them. Library rules fire only when that library is declared in package.json or apps/web/package.json."
       }
+    },
+    {
+      "id": "ASR-048",
+      "title": "Docs never gain a dead path",
+      "statement": "A repo path a doc names (a markdown link or a backticked path) must exist. Existing dead references are baselined per file in scripts/anti-slop/dead-doc-paths.baseline.json and may only shrink; a change that moves or deletes code must fix the docs that name it.",
+      "rationale": "Stale docs send agents to code that no longer exists and cost tokens to rediscover the truth. 465 dead path references in 135 docs on 2026-11-28; the rule files agents load are already clean.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-28",
+        "ref": "Context and docs ask, 2026-11-28: keep our docs up to date"
+      },
+      "scope": ["app", "admin", "marketing"],
+      "severity": "block",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/anti-slop/dead-doc-paths.mjs (per-file ratchet) + scripts/anti-slop/dead-doc-paths.test.mjs",
+        "evidence": [
+          "scripts/anti-slop/dead-doc-paths.mjs",
+          "scripts/anti-slop/dead-doc-paths.test.mjs",
+          "scripts/anti-slop/dead-doc-paths.baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'anti-slop'",
+            "commandIncludes": "anti-slop/dead-doc-paths.mjs"
+          }
+        ],
+        "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
+      }
     }
   ],
   "judges": [
