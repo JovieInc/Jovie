@@ -403,8 +403,8 @@ describe('useTrackAudioPlayer', () => {
       queueIndex: -1,
       hasNext: false,
       hasPrevious: false,
+      userStartSeq: 1,
     });
-
     firstMount.unmount();
     const remount = renderHook(() => useTrackAudioPlayer());
 

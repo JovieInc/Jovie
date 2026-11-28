@@ -996,8 +996,7 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
   ...STRUCTURAL_PYTEST_PARTS,
 ]);
 export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
-  // RSI ASR-042..046 fixtures run once via the anti-slop lane command above —
-  // do not also list the file here or the suite double-runs per PR.
+  // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
   'scripts/ios-certification-config.test.mjs',
   'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
@@ -3057,8 +3056,7 @@ export async function runStructural(opts = {}) {
   // never pick them. #25864's apps/ios-only landing carried a wall-clock
   // assertion that kept every open PR's merged-tree guard red for ~53h while
   // main's own push stayed green (JOV-13095). On landing events run the full
-  // lists too, so the break reds main/merge-group itself instead of
-  // stranding PRs on stale heads.
+  // lists too, so the break reds main/merge-group, not PRs on stale heads.
   const landingEvent = event === 'push' || event === 'merge_group';
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
