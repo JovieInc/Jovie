@@ -9,6 +9,6 @@
       "countdown-page",
       "release-email"
     ],
-    "conversion": ["presence-build", "release-email"]
+    "conversion": ["presence-build", "countdown-page", "release-email"]
   }
 }

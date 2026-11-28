@@ -325,10 +325,7 @@
       "looksGood": {
         "penNodeId": "pending-no-design"
       },
-      "conversion": {
-        "kind": "client-event",
-        "name": "prerelease_countdown_view"
-      }
+      "conversion": null
     },
     {
       "id": "release-email",

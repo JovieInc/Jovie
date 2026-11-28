@@ -11,7 +11,7 @@
 import { PlainButton } from '@jovie/ui';
 import { Share2 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, ViewTransition } from 'react';
+import { useState, ViewTransition } from 'react';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import { SmartLinkPoweredByFooter } from '@/features/release/SmartLinkPagePrimitives';
 import {
@@ -22,7 +22,6 @@ import {
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
-import { track } from '@/lib/analytics';
 import {
   artistTitleTransitionName,
   releaseCoverTransitionName,
@@ -71,11 +70,6 @@ export function UnreleasedReleaseHero({
   const artistData = mapToArtistType(artist);
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  // Golden-path funnel (docs/product/golden-path-funnel.json): the paid
-  // pre-release promise reached a fan. No identifiers in the properties.
-  useEffect(() => {
-    track('prerelease_countdown_view');
-  }, []);
   const shareContext = buildReleaseShareContext({
     username: artist.handle,
     slug: release.slug,

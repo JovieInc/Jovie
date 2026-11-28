@@ -50,9 +50,6 @@ vi.mock('./PreSaveActions', () => ({
   PreSaveActions: () => <div data-testid='pre-save-actions' />,
 }));
 
-const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
-vi.mock('@/lib/analytics', () => ({ track: trackMock }));
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function renderHero(
@@ -89,7 +86,6 @@ function renderHero(
 
 describe('UnreleasedReleaseHero', () => {
   beforeEach(() => {
-    trackMock.mockClear();
     window.localStorage.clear();
     // jsdom lacks pointer capture, which the vaul drawer calls on press.
     Object.defineProperty(HTMLElement.prototype, 'setPointerCapture', {
@@ -106,12 +102,6 @@ describe('UnreleasedReleaseHero', () => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
     Reflect.deleteProperty(HTMLElement.prototype, 'releasePointerCapture');
-  });
-
-  it('marks the paid pre-release countdown view with no properties', () => {
-    renderHero();
-    expect(trackMock).toHaveBeenCalledTimes(1);
-    expect(trackMock).toHaveBeenCalledWith('prerelease_countdown_view');
   });
 
   it('renders the release title, artist link and pre-save actions', async () => {
