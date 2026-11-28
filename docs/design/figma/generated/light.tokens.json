@@ -312,7 +312,7 @@
     "row": {
       "dense": {
         "$type": "dimension",
-        "$value": "32px"
+        "$value": "40px"
       }
     },
     "rowContent": {
