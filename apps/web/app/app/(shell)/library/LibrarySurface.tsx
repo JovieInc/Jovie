@@ -648,8 +648,7 @@ function createLibraryActionColumn(metaClassName: string) {
 }
 
 // Dense Tracks-catalog table (JOV-4846): status · artwork · title · artist ·
-// type · BPM · key · energy · rating · length · waveform · DSP providers,
-// recreated from the /exp/shell-v1 Tracks table in the shared layer. The
+// type · length · waveform · DSP providers, recreated from the /exp/shell-v1 Tracks table in the shared layer. The
 // action menu column is appended here because it needs this surface's
 // entity-action context.
 export const LIBRARY_CATALOG_COLUMNS = [
