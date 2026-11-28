@@ -39,6 +39,16 @@ describe('homepage v3 surfaces', () => {
     await expectNoA11yViolations(container);
   });
 
+  // TRU-02 (prod audit 2026-11-28): a live release page lists only the
+  // services the release is on, so the mock never claims a total for it.
+  it('never claims the release page lists every supported service', () => {
+    const { container } = render(<ReleasePage />);
+    expect(container.textContent).not.toMatch(/\+\d+ more/);
+    expect(
+      screen.getByText(HOMEPAGE_PRODUCT_UI.releasePage.more)
+    ).toBeInTheDocument();
+  });
+
   it('lets a second release page take its own title anchor', () => {
     const { container } = render(
       <>

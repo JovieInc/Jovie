@@ -82,14 +82,8 @@ describe('homepage v3 specs', () => {
     ).toBeInTheDocument();
   });
 
-  // TRU-02 (prod audit 2026-11-28): a live release page lists only the
-  // services the release is on, so the mock never claims a total for it.
-  it('never claims the release page lists every supported service', () => {
-    const { container } = render(<ReleasePage />);
-    expect(container.textContent).not.toMatch(/\+\d+ more/);
-    expect(
-      screen.getByText(HOMEPAGE_PRODUCT_UI.releasePage.more)
-    ).toBeInTheDocument();
+  it('draws one Play row per service the release page mock shows', () => {
+    render(<ReleasePage />);
     expect(screen.getAllByText('Play')).toHaveLength(HOME_SPEC.shownServices);
   });
 

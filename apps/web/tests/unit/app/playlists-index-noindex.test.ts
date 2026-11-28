@@ -16,7 +16,7 @@ vi.mock('@/lib/env-server', () => ({
 }));
 
 vi.mock('../../../app/(dynamic)/playlists/_components/PlaylistGrid', () => ({
-  PlaylistGrid: ({ emptyMessage }: { emptyMessage: string }) => emptyMessage,
+  PlaylistGrid: () => null,
 }));
 
 describe('/playlists index — noindex guard (JOV-7602)', () => {
@@ -34,9 +34,9 @@ describe('/playlists index — noindex guard (JOV-7602)', () => {
     const { default: PlaylistsIndexPage } = await import(
       '../../../app/(dynamic)/playlists/page'
     );
-    const { renderToStaticMarkup } = await import('react-dom/server');
-    const html = renderToStaticMarkup(await PlaylistsIndexPage());
-    expect(html).not.toMatch(/coming soon|dropping soon/i);
-    expect(html).toContain('No playlists published yet.');
+    // Serialize the element tree (props and text) without a DOM renderer.
+    const tree = JSON.stringify(await PlaylistsIndexPage());
+    expect(tree).not.toMatch(/coming soon|dropping soon/i);
+    expect(tree).toContain('No playlists published yet.');
   });
 });

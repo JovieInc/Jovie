@@ -202,7 +202,7 @@ describe('resolveProfileSurfaceState', () => {
   });
 
   // TRU-06 (prod audit 2026-11-28): a 2024 single carried "New Release".
-  it('labels a release "New Release" only inside the fresh-release window', () => {
+  it('labels a release "New Release" only inside the fresh-release period', () => {
     const pillFor = (releaseDate: string) =>
       resolveProfileSurfaceState({
         artist,
