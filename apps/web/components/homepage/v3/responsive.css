@@ -314,9 +314,9 @@
     zoom: var(--hv3-z);
   }
 
-  /* zoom scales the stage's own offset too; keep it 450px below the top. */
+  /* zoom scales the stage's own offset too; keep it 600px below the top. */
   .hv3-stage--hero {
-    top: calc(28.125rem / var(--hv3-z));
+    top: calc(37.5rem / var(--hv3-z));
   }
 
   .hv3-hero {

@@ -219,9 +219,29 @@ export async function getTeleprompterShowcaseVariant(
   });
 }
 
-export {
-  checkGateForUser,
-  checkGatesForUser,
-  getExperiment,
-  shutdownStatsig,
-} from './statsig';
+// Loaded on first use: importing the Statsig server SDK loads a native addon,
+// and the app shell reads only boolean app flags, which never touch it.
+type StatsigModule = typeof import('./statsig');
+const loadStatsig = (): Promise<StatsigModule> => import('./statsig');
+
+export async function checkGateForUser(
+  ...args: Parameters<StatsigModule['checkGateForUser']>
+) {
+  return (await loadStatsig()).checkGateForUser(...args);
+}
+
+export async function checkGatesForUser(
+  ...args: Parameters<StatsigModule['checkGatesForUser']>
+) {
+  return (await loadStatsig()).checkGatesForUser(...args);
+}
+
+export async function getExperiment(
+  ...args: Parameters<StatsigModule['getExperiment']>
+) {
+  return (await loadStatsig()).getExperiment(...args);
+}
+
+export async function shutdownStatsig(): Promise<void> {
+  return (await loadStatsig()).shutdownStatsig();
+}
