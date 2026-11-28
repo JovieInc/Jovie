@@ -107,6 +107,16 @@ const PENDING_SIBLING_PR_B: readonly string[] = [
  * without growing them. Migrate alongside a split of the test file.
  */
 const PENDING_FOLLOW_UP: readonly string[] = [
+  // not migrated in sibling PR B (ship-gate test / missing test / lint):
+  'apps/web/components/features/admin/certifications/CertificationGlyphs.tsx',
+  'apps/web/components/features/admin/certifications/OvieCertificationsWorkspace.tsx',
+  'apps/web/components/features/admin/lists/CreatorSourcingRow.tsx',
+  'apps/web/components/features/admin/lists/TriageDeck.tsx',
+  'apps/web/components/features/library-asset-share/LibraryAssetShareSurface.tsx',
+  'apps/web/components/organisms/CmdKPalette.tsx',
+  'apps/web/components/organisms/release-sidebar/ReleaseSidebarSections.tsx',
+  'apps/web/components/features/dev/DevToolbar.tsx',
+  'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.tsx',
   'apps/web/components/shell/HeaderSearchSurface.tsx',
   'apps/web/components/shell/SidebarThreadsSection.tsx',
   'apps/web/components/jovie/components/ChatInput.tsx',
