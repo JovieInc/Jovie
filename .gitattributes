@@ -43,8 +43,3 @@ apps/web/public/demo/jovie-demo.mp4 filter=lfs diff=lfs merge=lfs -text
 # Full-page demo profile mock (served at /images/mock-profile/, string path in
 # DemoTimWhiteProfileSurface.tsx). Pulled with the catalog.
 apps/web/public/images/mock-profile/tim-white-mock-home-full.png filter=lfs diff=lfs merge=lfs -text
-# Served marketing art: the phone bezel, release covers and page heroes. All
-# are string paths under public/, pulled with the catalog by apps/web/public/**.
-apps/web/public/device-bezels/*.png filter=lfs diff=lfs merge=lfs -text
-apps/web/public/img/releases/*.jpg filter=lfs diff=lfs merge=lfs -text
-apps/web/public/images/hero/*.webp filter=lfs diff=lfs merge=lfs -text
