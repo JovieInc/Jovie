@@ -1,22 +1,24 @@
-#!/usr/bin/env node
+#!/usr/bin/env tsx
 /**
  * Lease or release a production test account (agents and CI only).
+ * Run from repo root:
  *
- *   node scripts/test-account.mjs create --owner <agent> --run <run-id>
- *     [--purpose walk|seed] [--ttl-hours 24] [--origin https://jov.ie]
- *   node scripts/test-account.mjs release --lease <lease-id>
- *     [--token <release-token> | TEST_ACCOUNT_RELEASE_TOKEN=...]
+ *   pnpm --filter @jovie/web exec tsx scripts/test-account.ts create
+ *     --owner <agent> --run <run-id> [--purpose walk|seed] [--ttl-hours 24]
+ *     [--origin https://jov.ie]
+ *   pnpm --filter @jovie/web exec tsx scripts/test-account.ts release
+ *     --lease <lease-id> [--token <release-token>]
  *
  * `create` prints the address to sign up with, the lease id, the expiry and
- * the release token (shown once). `release` moves the expiry to now. Neither
- * deletes: the server's cleanup job removes the account after expiry.
- * Needs CRON_SECRET in the environment.
+ * the release token (shown once; TEST_ACCOUNT_RELEASE_TOKEN can carry it to
+ * `release`). `release` moves the expiry to now. Neither deletes: the
+ * server's cleanup job removes the account after expiry. Needs CRON_SECRET.
  */
 import { parseArgs } from 'node:util';
 import {
   callTestAccountLease,
   leaseRequestBody,
-} from './lib/test-account-lease.mjs';
+} from '@/lib/accounts/test-account-lease-client';
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -31,12 +33,16 @@ async function main() {
       token: { type: 'string' },
     },
   });
-  const action = positionals[0];
+  const action = positionals[0] ?? '';
   const result = await callTestAccountLease({
     action,
-    origin: values.origin,
+    origin: values.origin ?? 'https://jov.ie',
     secret: process.env.CRON_SECRET,
-    body: leaseRequestBody(action, values),
+    body: leaseRequestBody(
+      action,
+      values,
+      process.env.TEST_ACCOUNT_RELEASE_TOKEN
+    ),
   });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
