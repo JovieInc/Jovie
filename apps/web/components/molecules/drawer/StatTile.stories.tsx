@@ -56,3 +56,8 @@ export const LongContent: Story = {
 export const Rtl: Story = {
   decorators: [drawerStoryFrame('w-40 bg-surface-0 p-3', 'rtl')],
 };
+
+/** One stat counted and its sibling still at zero: zero is a real value. */
+export const PartialZeroValue: Story = {
+  args: { label: 'Link Clicks', value: '0' },
+};

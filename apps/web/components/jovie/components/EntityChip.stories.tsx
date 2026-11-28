@@ -1,3 +1,4 @@
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
 import { EntityChip } from './EntityChip';
@@ -35,10 +36,42 @@ export const Artist: Story = {
   },
 };
 
-export const OnLightTone: Story = {
-  args: {
-    tone: 'onLight',
-  },
+/** Every accent group side by side: people, work and events. */
+export const AllGroups: Story = {
+  render: args => (
+    <div className='flex flex-wrap gap-2'>
+      <EntityChip
+        {...args}
+        data={{ kind: 'artist', id: 'a', label: 'Example Artist' }}
+      />
+      <EntityChip
+        {...args}
+        data={{ kind: 'release', id: 'r', label: 'Midnight Drive' }}
+      />
+      <EntityChip
+        {...args}
+        data={{ kind: 'track', id: 't', label: 'Daylight' }}
+      />
+      <EntityChip
+        {...args}
+        data={{ kind: 'event', id: 'e', label: 'Brooklyn Steel' }}
+      />
+    </div>
+  ),
+};
+
+/** Inside a user bubble the chip inherits the bubble's ink. */
+export const InUserBubble: Story = {
+  args: { variant: 'transcript' },
+  decorators: [
+    function UserBubble(Story) {
+      return (
+        <div className='rounded-2xl bg-surface-2 p-3 text-primary-token'>
+          <Story />
+        </div>
+      );
+    },
+  ],
 };
 
 export const Removable: Story = {
@@ -58,7 +91,7 @@ export const WithThumbnail: Story = {
   },
 };
 
-/** Partial: a track chip with no thumbnail falls back to the accent dot. */
+/** Partial: a track chip with no thumbnail falls back to the kind icon. */
 export const PartialNoThumbnail: Story = {
   args: {
     data: { kind: 'track', id: 'track_2', label: 'Daylight' },
@@ -103,4 +136,24 @@ export const RtlLabel: Story = {
       );
     },
   ],
+};
+
+/** Empty: a chip with no label shows its kind name instead of a blank pill. */
+export const EmptyLabel: Story = {
+  args: {
+    data: { kind: 'event', id: 'event_empty', label: '' },
+    variant: 'transcript',
+  },
+};
+
+/** Error: a thumbnail that fails to load falls back to the kind icon. */
+export const ErrorThumbnail: Story = {
+  args: {
+    data: {
+      kind: 'artist',
+      id: 'artist_broken',
+      label: 'Example Artist',
+      thumbnail: 'https://placehold.co/0x0/missing.png',
+    },
+  },
 };

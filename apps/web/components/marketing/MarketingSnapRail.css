@@ -147,9 +147,13 @@
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
 }

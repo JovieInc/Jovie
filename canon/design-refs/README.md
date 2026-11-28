@@ -60,3 +60,15 @@ known site only re-enters when its fold changed enough to be a redesign):
 pnpm --filter web design-refs scout --limit 10 [--dry]
 pnpm --filter web design-refs directions
 ```
+
+On-demand intake (all six surfaces, desktop 1440 + mobile 390, dark mode
+first; pixels stay in `~/.cache/jovie/design-refs`). It runs when an agent or
+the scorer asks for it, never on a clock: there is no cron workflow, and no
+run spends money. The spend cap lives in `intake-config.json`; the
+`--scheduled` path stays refused unless `DESIGN_REFS_SCHEDULED_ENABLED=1`.
+
+```bash
+pnpm --filter web design-refs intake --dry
+pnpm --filter web design-refs intake --surface homepage
+pnpm --filter web design-refs intake --staging   # staging.jov.ie only, never prod
+```
