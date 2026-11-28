@@ -14,7 +14,18 @@ const meta = {
       </DemoClientProviders>
     ),
   ],
-  args: DEMO_BOOK_LANDING,
+  args: {
+    book: {
+      title: DEMO_BOOK_LANDING.book.title,
+      subtitle: DEMO_BOOK_LANDING.book.subtitle,
+      coverUrl: DEMO_BOOK_LANDING.book.coverUrl,
+      publisher: 'Northlight',
+      publishedYear: '2025',
+      formats: ['print', 'ebook', 'audiobook'],
+    },
+    author: DEMO_BOOK_LANDING.author,
+    stores: DEMO_BOOK_LANDING.stores,
+  },
 } satisfies Meta<typeof BookLandingPage>;
 
 export default meta;

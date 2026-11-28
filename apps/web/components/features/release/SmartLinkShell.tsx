@@ -160,7 +160,7 @@ export function SmartLinkShell({
       priority
       sizes={
         isBook
-          ? '(max-width: 767px) 62vw, 260px'
+          ? '(max-width: 767px) 60vw, 256px'
           : '(max-width: 767px) 100vw, 430px'
       }
       className={cn(
@@ -178,10 +178,10 @@ export function SmartLinkShell({
   const artworkFrame = isBook ? (
     // A cover reads as an object: lift it off the stage with a soft drop
     // shadow. ArtworkFrame strips shadows, so the shadow sits outside it.
-    <div className='w-[62%] max-w-[260px] rounded-lg shadow-[0_24px_48px_-16px_rgba(0,0,0,0.7)]'>
+    <div className='w-3/5 max-w-64 rounded-lg shadow-xl shadow-black/60'>
       <ArtworkFrame
         size='default'
-        className='aspect-[2/3] w-full ring-1 ring-inset ring-white/[0.08]'
+        className='aspect-2/3 w-full ring-1 ring-inset ring-on-media/10'
         data-testid='smart-link-artwork'
         data-artwork-shape='book'
       >

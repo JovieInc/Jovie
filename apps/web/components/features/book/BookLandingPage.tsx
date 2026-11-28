@@ -31,6 +31,7 @@ import { PublicShareActionList } from '@/features/share/PublicShareMenu';
 import type { BookFormat, BookStoreKey } from '@/lib/book-discovery/types';
 import { buildReleaseShareContext } from '@/lib/share/context';
 import { postJsonBeacon } from '@/lib/tracking/json-beacon';
+import { cn } from '@/lib/utils';
 import {
   appendUTMParamsToUrl,
   type PartialUTMParams,
@@ -227,7 +228,7 @@ export function BookLandingPage({
         <div className='min-w-0 text-center' data-testid='book-landing-meta'>
           <h1 className={SMART_LINK_HERO_TITLE_CLASS}>{book.title}</h1>
           {book.subtitle ? (
-            <p className='mx-auto mt-1 max-w-[34ch] text-sm font-book leading-5 text-white/56 text-balance'>
+            <p className='mx-auto mt-1 max-w-sm text-sm font-book leading-5 text-white/56 text-balance'>
               {book.subtitle}
             </p>
           ) : null}
@@ -295,7 +296,7 @@ export function BookLandingPage({
         <div className='flex flex-col gap-0.5'>
           <button
             type='button'
-            className={SMART_LINK_MENU_ITEM_CLASS}
+            className={cn(SMART_LINK_MENU_ITEM_CLASS, 'press')}
             onClick={() => {
               setMenuOpen(false);
               setShareOpen(true);

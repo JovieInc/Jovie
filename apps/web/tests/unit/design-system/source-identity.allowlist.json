@@ -132,6 +132,12 @@
       "rule": "arbitrary-value",
       "value": "transition-[background-color,color,border-color,box-shadow]",
       "reason": "Drift T2.1 alias-delete: file-move of APP_CONTROL_BUTTON_CLASS from retired AppIconButton.tsx; value-identical chrome string, not new debt."
+    },
+    {
+      "file": "apps/web/components/features/book/BookLandingPage.tsx",
+      "rule": "arbitrary-value",
+      "value": "pb-[max(env(safe-area-inset-bottom),8px)]",
+      "reason": "Book smart link footer: iOS home-indicator safe area with an 8px floor, the same padding the release, sounds and unreleased smart link pages use. Tailwind has no safe-area token and none exists in design-system.css."
     }
   ],
   "notes": "Documented escapes only. Each identity is file<TAB>rule<TAB>value (or {file, rule, value}). Prefer deleting the debt over adding an escape. The JOV-[1-9] entry is a zod issue-key validation regex in that route (identifier: /^JOV-[1-9][0-9]*$/u), not a style token; no canonical design token applies."
