@@ -79,7 +79,7 @@ in real fonts (Anton, DM Serif Display Italic, Yellowtail, Inter SemiBold; all
 OFL or Apache 2.0, licences beside the files) by `next/og`, and composited
 with sharp into a transparent 4500x5400 print file. Before this change the AI
 path printed no phrase at all, and the instant path printed template labels
-("SIGNATURE UNIFORM", "JOVIE MERCH SERIES") with the artist name as the hero.
+(such as "Signature Uniform" and a "merch series" footer) with the artist name as the hero.
 
 ### 4. Automated print check (`print-quality.ts`)
 
