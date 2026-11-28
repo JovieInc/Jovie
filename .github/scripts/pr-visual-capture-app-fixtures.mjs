@@ -4,11 +4,7 @@ import {
 } from './pr-visual-capture-surfaces.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
-const LIBRARY_FIXTURE_TITLES = [
-  'Take Me Over',
-  'Untitled Demo',
-  'Summer Lights',
-];
+const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
 const DEAD_END_COPY = /unavailable|not available|coming soon/i;

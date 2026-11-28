@@ -56,7 +56,7 @@ export const LIBRARY_CATALOG_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   {
     ...BASE_ASSET,
     id: 'fixture-release-draft',
-    title: 'Untitled Demo',
+    title: 'Night Drive',
     previewUrl: null,
     previewVerification: undefined,
     status: 'draft',

@@ -31,7 +31,7 @@ describe('app render fixture producers', () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), LIBRARY);
     expect(observed).toEqual({
       state: 'library-catalog-row-states',
-      rows: ['Take Me Over', 'Untitled Demo', 'Summer Lights'],
+      rows: ['Take Me Over', 'Night Drive', 'Summer Lights'],
       presentationOnly: true,
     });
     expect(hasLaunchCaptureState(LIBRARY, observed)).toBe(true);

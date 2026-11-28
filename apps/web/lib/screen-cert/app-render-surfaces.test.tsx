@@ -16,7 +16,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('renders the real catalog columns with every row state and no dataless column', () => {
     render(<LibraryCatalogRenderFixture />);
     const fixture = screen.getByTestId('library-catalog-render-fixture');
-    for (const title of ['Take Me Over', 'Untitled Demo', 'Summer Lights'])
+    for (const title of ['Take Me Over', 'Night Drive', 'Summer Lights'])
       expect(within(fixture).getByText(title)).toBeInTheDocument();
     expect(
       within(fixture).queryByRole('columnheader', {
