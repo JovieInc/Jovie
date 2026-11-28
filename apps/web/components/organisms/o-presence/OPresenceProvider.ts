@@ -26,6 +26,8 @@ export interface ONowPlaying {
   readonly title: string;
   readonly artist: string | null;
   readonly isPlaying: boolean;
+  readonly artworkUrl: string | null;
+  readonly userStartSeq: number;
 }
 
 export interface OPresenceValue {
@@ -76,6 +78,8 @@ export function OPresenceProvider({
               title: track.trackTitle,
               artist: track.artistName,
               isPlaying: track.isPlaying,
+              artworkUrl: track.artworkUrl,
+              userStartSeq: track.userStartSeq,
             }
           : null,
     };
@@ -86,6 +90,8 @@ export function OPresenceProvider({
     track.isPlaying,
     track.trackTitle,
     track.artistName,
+    track.artworkUrl,
+    track.userStartSeq,
   ]);
 
   return createElement(OPresenceContext.Provider, { value }, children);
