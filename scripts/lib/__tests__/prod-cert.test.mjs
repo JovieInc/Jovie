@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  fileDesignFixIssues,
   fileOverallIssue,
   fileSurfaceIssues,
   postReceipts,
@@ -78,14 +79,13 @@ describe('runProductionCertification', () => {
     const signin = receipts.find(r => r.surface === 'signup-signin');
     expect(signin.status).toBe('blocked');
     expect(signin.blocker).toContain('not configured');
-    expect(
-      receipts.find(r => r.surface === 'smartlink').checks.map(c => c.id)
-    ).toEqual([
+    const smartlink = receipts.find(r => r.surface === 'smartlink');
+    expect(smartlink.checks.map(c => c.id)).toEqual([
       'release-link-resolves',
       'release-og-image',
-      ...PEN_IDS,
       'click-analytics-capture',
     ]);
+    expect(smartlink.looks.checks.map(c => c.id)).toEqual(PEN_IDS);
   });
 
   it('fails a surface whose page 500s', async () => {
@@ -553,5 +553,72 @@ describe('ledger POST across a served-build schema skew (JOV-9625)', () => {
       process.env.CRON_SECRET = prevSecret;
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('two lenses: Pen drift never blocks, it files a design fix', () => {
+  const at = '2026-11-28T00:00:00.000Z';
+  const mk = (id, status) => ({
+    id,
+    status,
+    startedAt: at,
+    endedAt: at,
+    summary: `${id} ${status}`,
+  });
+  it('keeps a working surface passed while its Pen match fails', () => {
+    const receipt = buildReceipt({
+      surface: 'landing',
+      checks: [
+        mk('landing-renders', 'passed'),
+        mk('pen.design-exists', 'passed'),
+        mk('pen.matches-production', 'failed'),
+      ],
+      sha: 'a'.repeat(40),
+      startedAt: at,
+      endedAt: at,
+    });
+    expect(receipt.status).toBe('passed');
+    expect(receipt.checks.map(c => c.id)).toEqual(['landing-renders']);
+    expect(receipt.looks.status).toBe('failed');
+  });
+  it('upserts one design-fix issue on drift and closes it on a match', async () => {
+    const calls = [];
+    const deps = {
+      upsert: async a => {
+        calls.push(['upsert', a.fingerprint, a.title]);
+        return { ok: true };
+      },
+      close: async a => {
+        calls.push(['close', a.fingerprint]);
+        return { ok: true };
+      },
+    };
+    const sha = 'b'.repeat(40);
+    await fileDesignFixIssues(
+      [
+        {
+          surface: 'chat',
+          sha,
+          looks: {
+            status: 'failed',
+            checks: [mk('pen.matches-production', 'failed')],
+          },
+        },
+        {
+          surface: 'landing',
+          sha,
+          looks: {
+            status: 'passed',
+            checks: [mk('pen.matches-production', 'passed')],
+          },
+        },
+        { surface: 'claim', sha, looks: null },
+      ],
+      { deps }
+    );
+    expect(calls).toEqual([
+      ['upsert', 'prod-looks-chat', 'Production does not match Pen: chat'],
+      ['close', 'prod-looks-landing'],
+    ]);
   });
 });
