@@ -367,3 +367,60 @@ test('expired setup leaves no request and still produces deadline evidence', asy
   assert.equal(receipt.traffic.observed.attempted, 0);
   assert.ok(receipt.outOfTime.loadsLeft > 0);
 });
+
+test('every load records where it landed; signed-in /app loads leave a desktop and a phone screenshot', async t => {
+  // COV-01/COV-02 (prod audit 2026-11-28): the crawl counted a bounce to /app
+  // as an admin page, and left no picture a reviewer could open.
+  const root = await buildTree({
+    inventory: [
+      { kind: 'page', route: '/' },
+      { kind: 'page', route: '/app/settings/account' },
+      { kind: 'page', route: '/app/admin/costs' },
+    ],
+  });
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const result = await runCrawl(root, 'admin-bounce');
+  assert.equal(result.error, null, result.stderr);
+  const receipt = JSON.parse(
+    await readFile(join(root, 'out/receipt.json'), 'utf8')
+  );
+  for (const p of receipt.pages)
+    assert.ok(p.finalUrl, `${p.route} ${p.identity} ${p.viewport} finalUrl`);
+  const signedIn = receipt.pages.filter(
+    p => p.identity === 'signed-in' && p.route.startsWith('/app')
+  );
+  assert.equal(signedIn.length, 4);
+  for (const p of signedIn) {
+    assert.match(p.screenshot, new RegExp(`^screens/${p.viewport}-app-`));
+    assert.equal(
+      await readFile(join(root, 'out', p.screenshot), 'utf8'),
+      'png'
+    );
+  }
+  assert.ok(
+    receipt.pages
+      .filter(p => p.identity === 'stranger')
+      .every(p => !p.screenshot),
+    'public pages are not photographed'
+  );
+  const shots = (await readFile(join(root, 'screenshots.jsonl'), 'utf8'))
+    .trim()
+    .split('\n')
+    .map(line => JSON.parse(line));
+  assert.equal(shots.length, 4, 'one screenshot per signed-in /app load');
+  assert.ok(shots.every(s => s.masks > 0 && !s.fullPage));
+  const index = JSON.parse(
+    await readFile(join(root, 'out/screens/index.json'), 'utf8')
+  );
+  assert.equal(index.shots.length, 4);
+  const admin = receipt.pages.find(
+    p => p.route === '/app/admin/costs' && p.identity === 'signed-in'
+  );
+  assert.equal(admin.finalUrl, '/app');
+  const verdict = JSON.parse(
+    await readFile(join(root, 'out/verdict.json'), 'utf8')
+  );
+  assert.match(verdict.reasons.join(), /1 need an admin identity/);
+  const summary = await readFile(join(root, 'out/summary.md'), 'utf8');
+  assert.match(summary, /Coverage: 2 routes covered/);
+});

@@ -997,8 +997,14 @@ jobs:
           # This job uploads only from the guard's producer stage, so the
           # crawl writes its receipt under the guard too. Run outside it, the
           # receipt never reached the stage and every upload was refused.
+          # Only this crawl run keeps images (the sign-in runs above do not):
+          # its signed-in screenshots (COV-01), with email-like text and
+          # contact inputs masked in every capture.
           PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$dynamic_secrets_file" \
-            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json' \
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json
+          product-crawl-receipt/screens' \
             node .github/scripts/guard-playwright-artifacts.mjs --run -- \
               node scripts/product-crawl/crawl.mjs --origin "$PRODUCTION_BASE_URL" \
                 --out product-crawl-receipt "${state_args[@]}"
@@ -1009,6 +1015,16 @@ jobs:
         with:
           name: product-crawl-shard-${{ matrix.shard }}-${{ github.run_id }}
           path: product-crawl-receipt/*.json
+          retention-days: 7
+      # One desktop and one phone screenshot of each signed-in /app page this
+      # shard loaded, plus screens/index.json naming route, URL and landing.
+      - name: Upload signed-in screenshots
+        if: ${{ always() && steps.has-crawl.outputs.skip != 'true' && hashFiles('product-crawl-receipt/screens/index.json') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: product-crawl-screens-shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: product-crawl-receipt/screens
+          allow-images: 'true'
           retention-days: 7
 
   # One verdict for the whole crawl: combine the four shard receipts and judge

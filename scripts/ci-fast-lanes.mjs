@@ -1119,6 +1119,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/product-crawl/orphaned-overlays.test.mjs',
   'scripts/product-crawl/overlay-walk.test.mjs',
   'scripts/product-crawl/ready-gate.test.mjs',
+  'scripts/product-crawl/redirect-aliases.test.mjs',
   'scripts/product-crawl/sample-params.test.mjs',
   'scripts/product-crawl/shard.test.mjs',
   'scripts/product-crawl/throttle.test.mjs',
