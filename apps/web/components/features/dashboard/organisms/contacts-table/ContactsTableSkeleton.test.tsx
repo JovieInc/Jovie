@@ -33,7 +33,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { ContactsPageClient } from '@/app/app/(shell)/contacts/ContactsPageClient';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import { ContactsTable } from './ContactsTable';
-import { ContactsTableLoadingShell } from './ContactsTableLoadingShell';
+import { ContactsTableSkeleton } from './ContactsTableSkeleton';
 
 vi.mock('@/contexts/TableMetaContext', () => ({
   useTableMeta: () => ({
@@ -59,9 +59,9 @@ function tableGeometry(root: HTMLElement) {
   };
 }
 
-describe('ContactsTableLoadingShell', () => {
+describe('ContactsTableSkeleton', () => {
   it('paints the contacts toolbar and the real column headers over skeleton rows', async () => {
-    const { container } = render(<ContactsTableLoadingShell />);
+    const { container } = render(<ContactsTableSkeleton />);
 
     const shell = screen.getByTestId('contacts-table-loading');
     expect(shell).toHaveAttribute('aria-busy', 'true');
@@ -82,7 +82,7 @@ describe('ContactsTableLoadingShell', () => {
   });
 
   it('matches the table ContactsTable paints while its query loads', () => {
-    const shell = render(<ContactsTableLoadingShell />);
+    const shell = render(<ContactsTableSkeleton />);
     const shellGeometry = tableGeometry(shell.container);
     shell.unmount();
 

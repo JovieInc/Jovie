@@ -22,7 +22,7 @@ const CONTACTS_LOADING_COLUMNS = createContactColumns({ onDelete: () => {} });
  * moves when the table mounts. A cold load never shows it: the server renders
  * the table, and the client only defers hydrating it.
  */
-export function ContactsTableLoadingShell() {
+export function ContactsTableSkeleton() {
   return (
     <div
       className='flex h-full min-h-0 flex-row'

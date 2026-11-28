@@ -6,7 +6,7 @@ import {
   PageToolbar,
 } from '@/components/organisms/table';
 import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/AudienceWorkspaceSwitch';
-import { ContactsTableLoadingShell } from '@/features/dashboard/organisms/contacts-table/ContactsTableLoadingShell';
+import { ContactsTableSkeleton } from '@/features/dashboard/organisms/contacts-table/ContactsTableSkeleton';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { useContactsQuery } from '@/lib/queries';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,7 @@ const EMPTY_CONTACTS: DashboardContact[] = [];
  * hydration task, a 214-220 ms frozen frame on /app/contacts in the
  * production crawl. Behind next/dynamic the server still renders the table,
  * so a cold load shows the same HTML, and the client hydrates it in a later
- * task. The loading shell only shows on a client navigation that beats the
+ * task. The skeleton only shows on a client navigation that beats the
  * chunk, and it paints the table's own loading frame.
  */
 const ContactsManager = dynamic(
@@ -29,7 +29,7 @@ const ContactsManager = dynamic(
     import('@/features/dashboard/organisms/ContactsManager').then(mod => ({
       default: mod.ContactsManager,
     })),
-  { loading: () => <ContactsTableLoadingShell /> }
+  { loading: () => <ContactsTableSkeleton /> }
 );
 
 export function ContactsPageClient({

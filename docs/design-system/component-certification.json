@@ -2009,7 +2009,7 @@
       "long-content": "It renders no caller text: the column headers are fixed product copy and every cell is a skeleton bar. The detector matched its aria-label.",
       "offline": "The shell does no network work; it is what the route shows while its data loads, so going offline cannot change what it draws (the route's own error boundary owns failed loads)."
     },
-    "apps/web/components/features/dashboard/organisms/contacts-table/ContactsTableLoadingShell.tsx": {
+    "apps/web/components/features/dashboard/organisms/contacts-table/ContactsTableSkeleton.tsx": {
       "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
       "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
       "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."

@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { ContactsTableLoadingShell } from './ContactsTableLoadingShell';
+import { ContactsTableSkeleton } from './ContactsTableSkeleton';
 
 const meta = {
   title: 'Dashboard/Contacts/Table Loading Shell',
-  component: ContactsTableLoadingShell,
+  component: ContactsTableSkeleton,
   parameters: { layout: 'fullscreen' },
   render: () => (
     <div className='h-160 bg-(--app-shell-content-surface)'>
-      <ContactsTableLoadingShell />
+      <ContactsTableSkeleton />
     </div>
   ),
-} satisfies Meta<typeof ContactsTableLoadingShell>;
+} satisfies Meta<typeof ContactsTableSkeleton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -27,7 +27,7 @@ export const LoadingNarrow: Story = {
 export const RtlMirrored: Story = {
   render: () => (
     <div dir='rtl' lang='ar' className='h-160 bg-(--app-shell-content-surface)'>
-      <ContactsTableLoadingShell />
+      <ContactsTableSkeleton />
     </div>
   ),
 };
