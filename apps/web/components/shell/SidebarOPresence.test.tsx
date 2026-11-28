@@ -41,6 +41,28 @@ const player = {
   onExpand: vi.fn(),
 };
 
+describe('SidebarOPresence now-playing flip gate', () => {
+  it('keeps the button name and skips the flip when the cover art cannot decode', async () => {
+    const art = 'https://cdn.example.com/art.jpg';
+    const { rerender, container } = render(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 0 }}
+      />
+    );
+    rerender(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 1 }}
+      />
+    );
+    // jsdom has no Image.decode, which is the decode-failure path.
+    expect(
+      await screen.findByRole('button', { name: 'Pause Never Say A Word' })
+    ).toBeInTheDocument();
+    expect(container.querySelector('.sidebar-o-flip-art')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('SidebarOPresence as the mini player', () => {
   it('is play/pause with the track title beside it, in the compact audio surface', () => {
     const { rerender } = render(<SidebarOPresence player={player} />);

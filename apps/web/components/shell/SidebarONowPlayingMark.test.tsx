@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FLIP_HOLD_MS } from '@/components/organisms/o-presence/o-flip';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { SidebarONowPlayingMark } from './SidebarONowPlayingMark';
 
 const ART = 'https://cdn.example.com/art.jpg';
@@ -40,6 +41,12 @@ describe('SidebarONowPlayingMark', () => {
     await act(() => vi.advanceTimersByTimeAsync(FLIP_HOLD_MS + 1000));
     expect(flipEl()?.getAttribute('data-sidebar-o-flip')).toBe('rest');
     expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('has no axe violations at rest', async () => {
+    vi.useRealTimers();
+    const { container } = mount(0);
+    await expectNoA11yViolations(container);
   });
 
   it('marks the cross-fade path under reduced motion', async () => {
