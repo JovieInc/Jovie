@@ -11,6 +11,11 @@
 
 // Cone probes and HTTP helpers live in prod-cert-probes.mjs (size baseline).
 import {
+  looksMark,
+  splitLooks,
+  statusFromChecks,
+} from './prod-cert-lenses.mjs';
+import {
   checkoutConeChecks,
   coneClaimChecks,
   coneLandingChecks,
@@ -53,25 +58,7 @@ export const SURFACES = Object.freeze({
 
 export const SURFACE_IDS = Object.keys(SURFACES);
 
-/**
- * Two lenses on every step (Tim, Nov 28): "does it work" is deterministic and
- * gates certification; "does it look good" (the pen.* checks against the
- * locked Pen frames) never blocks a green ship but is followed up at once by a
- * design-fix issue (fileDesignFixIssues in scripts/prod-cert.mjs).
- */
-export const LOOKS_CHECK_PREFIX = 'pen.';
-
-export function isLooksCheck(check) {
-  return String(check?.id ?? '').startsWith(LOOKS_CHECK_PREFIX);
-}
-
-export function statusFromChecks(checks) {
-  if (checks.some(c => c.status === 'failed')) return 'failed';
-  if (checks.length === 0 || checks.some(c => c.status === 'blocked')) {
-    return 'blocked';
-  }
-  return 'passed';
-}
+export { statusFromChecks } from './prod-cert-lenses.mjs';
 
 /**
  * @param {{ surface: string, checks: any[], sha: any, deploymentId?: any, runUrl?: any, startedAt: any, endedAt: any, identity?: any, observations?: any[], consoleErrorCount?: number | null, networkErrorCount?: number | null, screenshot?: { format: string, dataUrl: string } | null, adminInventoryReadback?: { status: string, detail: string } | null }} input
@@ -93,10 +80,9 @@ export function buildReceipt({
 }) {
   const meta = SURFACES[surface];
   if (!meta) throw new Error(`unknown surface ${surface}`);
-  const worksChecks = checks.filter(c => !isLooksCheck(c));
-  const looksChecks = checks.filter(isLooksCheck);
-  const status = statusFromChecks(worksChecks);
-  const blockedReasons = worksChecks
+  const { works, looks } = splitLooks(checks);
+  const status = statusFromChecks(works);
+  const blockedReasons = works
     .filter(c => c.status === 'blocked')
     .map(c => `${c.id}: ${c.summary}`);
   return {
@@ -110,22 +96,11 @@ export function buildReceipt({
     runUrl,
     screenIds: meta.screenIds,
     identity: identity ?? meta.identity,
-    // The ledger rejects a passed receipt that carries a failed check, so the
-    // Pen checks ride in `looks`, never in `checks`.
-    checks: worksChecks.map(c => ({
+    checks: works.map(c => ({
       ...c,
       summary: String(c.summary).slice(0, 1_500),
     })),
-    // Non-blocking "looks" mark: null when no Pen check ran for the surface.
-    looks: looksChecks.length
-      ? {
-          status: statusFromChecks(looksChecks),
-          checks: looksChecks.map(c => ({
-            ...c,
-            summary: String(c.summary).slice(0, 1_500),
-          })),
-        }
-      : null,
+    looks: looksMark(looks),
     blocker:
       status === 'blocked'
         ? (blockedReasons.join('; ') || 'No checks ran.').slice(0, 1_900)

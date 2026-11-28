@@ -123,11 +123,6 @@ export interface ProdGoldenPathReceipt {
   readonly networkErrorCount?: number | null;
   readonly screenshot?: ProdGoldenPathScreenshot | null;
   readonly adminInventoryReadback?: ProdGoldenPathAdminReadback | null;
-  /** The "looks good" lens: Pen checks, evidence only, never the verdict. */
-  readonly looks?: {
-    readonly status: ProdGoldenPathStatus;
-    readonly checks: readonly ProdGoldenPathCheck[];
-  } | null;
   /** JOV-14402: a carried pass names the run that exercised the step. */
   readonly carriedFrom?: ProdGoldenPathPassRef | null;
 }
