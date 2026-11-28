@@ -129,6 +129,8 @@ const producerStageRequired = [
   'production-release.yml:alias-staging',
   'production-release.yml:production-oauth-gate',
   'synthetic-monitoring.yml:synthetic-test',
+  // Weekly production merch check: one shot of the chat-health canary's chat.
+  'synthetic-monitoring.yml:chat-merch-outcome',
   'visual-regression.yml:visual-regression',
 ];
 const imageAllowedJobs = new Set([
