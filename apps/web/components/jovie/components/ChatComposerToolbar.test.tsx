@@ -55,14 +55,14 @@ describe('ComposerMicButton', () => {
     expect(onToggle2).toHaveBeenCalledTimes(1);
   });
 
-  it('when unsupported without a hint the mic is disabled and shows browser-unavailable copy', () => {
-    MicButton({ isSupported: false, unavailableHint: null });
+  it('when unsupported without a hint the mic is not rendered at all (JOV-INV-046)', () => {
+    const { container } = MicButton({
+      isSupported: false,
+      unavailableHint: null,
+    });
 
-    const mic = screen.getByTestId('dictation-toggle');
-    expect(mic).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
-    ).toBeTruthy();
+    expect(screen.queryByTestId('dictation-toggle')).toBeNull();
+    expect(container.textContent ?? '').not.toMatch(/unavailable/i);
   });
 
   it('when unsupported WITH a hint (Electron system-dictation path) the mic stays enabled and press surfaces the hint via onUnavailable', () => {
@@ -83,7 +83,7 @@ describe('ComposerMicButton', () => {
     buttonRef.current?.focus({ preventScroll: true });
     expect(mic).toHaveFocus();
     expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
+      screen.getByRole('button', { name: 'Show how to dictate' })
     ).toBeTruthy();
 
     fireEvent.click(mic);

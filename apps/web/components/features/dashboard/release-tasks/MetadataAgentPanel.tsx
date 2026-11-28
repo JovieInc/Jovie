@@ -133,13 +133,9 @@ export function MetadataAgentPanel({
 
         setProviders(providersPayload.providers ?? []);
         setRequests(statusPayload.requests ?? []);
+        // Submission storage off means the agent cannot run here: the panel
+        // hides instead of explaining the missing capability (JOV-INV-046).
         setStorageAvailable(statusPayload.storageAvailable !== false);
-        if (statusPayload.storageAvailable === false) {
-          setError(
-            statusPayload.error ??
-              'Metadata submission storage is not available in this environment.'
-          );
-        }
         setActionState('idle');
       } catch (loadError) {
         if (cancelled) {
@@ -207,14 +203,7 @@ export function MetadataAgentPanel({
     const payload = (await response.json()) as MetadataAgentStatusResponse;
     startTransition(() => {
       setRequests(payload.requests ?? []);
-      const available = payload.storageAvailable !== false;
-      setStorageAvailable(available);
-      if (!available) {
-        setError(
-          payload.error ??
-            'Metadata submission storage is not available in this environment.'
-        );
-      }
+      setStorageAvailable(payload.storageAvailable !== false);
     });
   };
 
@@ -295,38 +284,28 @@ export function MetadataAgentPanel({
     });
   };
 
-  let currentStatusLabel = 'Current Status: Unavailable';
-  if (storageAvailable) {
-    currentStatusLabel = latestRequest
-      ? `Current Status: ${formatStatusLabel(latestRequest.status)}`
-      : 'Current Status: Not Started';
+  if (!storageAvailable) {
+    return null;
   }
 
-  let reviewLabel = 'Unavailable In This Environment';
-  if (storageAvailable && hasBlockingFields) {
+  const currentStatusLabel = latestRequest
+    ? `Current Status: ${formatStatusLabel(latestRequest.status)}`
+    : 'Current Status: Not Started';
+
+  let reviewLabel = 'Package not prepared';
+  if (hasBlockingFields) {
     reviewLabel = `${latestRequest?.missingFields.length ?? 0} blockers`;
-  } else if (storageAvailable && latestRequest) {
+  } else if (latestRequest) {
     reviewLabel = 'Package prepared';
-  } else if (storageAvailable) {
-    reviewLabel = 'Package not prepared';
   }
 
-  let reviewDescription =
-    'Apply the metadata submission tables before running the agent in this environment.';
-  if (storageAvailable && hasBlockingFields) {
-    reviewDescription =
-      'Fill the missing fields before Jovie can queue the submission.';
-  } else if (storageAvailable) {
-    reviewDescription =
-      'Prepare the release sheet, images, and bio bundle before send approval.';
-  }
+  const reviewDescription = hasBlockingFields
+    ? 'Fill the missing fields before Jovie can queue the submission.'
+    : 'Prepare the release sheet, images, and bio bundle before send approval.';
 
-  let trackingLabel = 'Tracking unavailable';
-  if (storageAvailable) {
-    trackingLabel = latestRequest?.targets.length
-      ? `${latestRequest.targets.length} live targets`
-      : 'No live targets yet';
-  }
+  const trackingLabel = latestRequest?.targets.length
+    ? `${latestRequest.targets.length} live targets`
+    : 'No live targets yet';
 
   return (
     <section className='mb-6 rounded-xl border border-subtle bg-(--app-shell-content-surface) p-4'>
@@ -389,59 +368,48 @@ export function MetadataAgentPanel({
           <p className='text-2xs font-medium text-tertiary-token'>Tracking</p>
           <p className='mt-2 text-sm text-primary-token'>{trackingLabel}</p>
           <p className='mt-1 text-xs text-secondary-token'>
-            {storageAvailable
-              ? 'Monitor live pages, target discovery, and correction-worthy drift.'
-              : 'The tracking store is not provisioned on this database yet.'}
+            Monitor live pages, target discovery, and correction-worthy drift.
           </p>
         </div>
       </div>
 
-      {storageAvailable ? (
-        <div className='mt-4 flex flex-wrap gap-2'>
+      <div className='mt-4 flex flex-wrap gap-2'>
+        <PlainButton
+          onClick={() => {
+            void handlePrepare();
+          }}
+          disabled={actionState === 'loading' || isPending}
+          className='rounded-md border border-(--linear-btn-primary-border) bg-btn-primary px-3 py-2 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors duration-subtle hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-60'
+        >
+          {latestRequest ? 'Rebuild Package' : 'Prepare Package'}
+        </PlainButton>
+
+        {latestRequest?.status === 'awaiting_approval' && !hasBlockingFields ? (
           <PlainButton
             onClick={() => {
-              void handlePrepare();
+              void handleApproveSend();
             }}
             disabled={actionState === 'loading' || isPending}
-            className='rounded-md border border-(--linear-btn-primary-border) bg-btn-primary px-3 py-2 text-sm font-medium text-btn-primary-foreground shadow-button-inset transition-colors duration-subtle hover:border-(--linear-btn-primary-hover) hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-60'
+            className='rounded-md border border-subtle px-3 py-2 text-sm font-medium text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
           >
-            {latestRequest ? 'Rebuild Package' : 'Prepare Package'}
+            Approve And Send
           </PlainButton>
+        ) : null}
 
-          {latestRequest?.status === 'awaiting_approval' &&
-          !hasBlockingFields ? (
-            <PlainButton
-              onClick={() => {
-                void handleApproveSend();
-              }}
-              disabled={actionState === 'loading' || isPending}
-              className='rounded-md border border-subtle px-3 py-2 text-sm font-medium text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
-            >
-              Approve And Send
-            </PlainButton>
-          ) : null}
-
-          {latestRequest && openIssues.length > 0 ? (
-            <PlainButton
-              onClick={() => {
-                void handleDraftCorrection();
-              }}
-              disabled={actionState === 'loading' || isPending}
-              className='rounded-md border border-subtle px-3 py-2 text-sm font-medium text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
-            >
-              Draft Correction
-            </PlainButton>
-          ) : null}
-        </div>
-      ) : null}
+        {latestRequest && openIssues.length > 0 ? (
+          <PlainButton
+            onClick={() => {
+              void handleDraftCorrection();
+            }}
+            disabled={actionState === 'loading' || isPending}
+            className='rounded-md border border-subtle px-3 py-2 text-sm font-medium text-primary-token disabled:cursor-not-allowed disabled:opacity-60'
+          >
+            Draft Correction
+          </PlainButton>
+        ) : null}
+      </div>
       {error ? (
-        <div
-          className={`mt-4 rounded-lg border px-3 py-2 text-sm ${
-            storageAvailable
-              ? 'border-error/20 bg-error-subtle text-error-text'
-              : 'border-warning/20 bg-warning-subtle text-warning-text'
-          }`}
-        >
+        <div className='mt-4 rounded-lg border border-error/20 bg-error-subtle px-3 py-2 text-sm text-error-text'>
           {error}
         </div>
       ) : null}

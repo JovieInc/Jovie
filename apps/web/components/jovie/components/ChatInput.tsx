@@ -187,7 +187,7 @@ function dictationErrorMessage(code: TranscriberErrorCode): string {
     case 'network':
       return 'Dictation needs a network connection. You can keep typing.';
     default:
-      return 'Dictation unavailable right now. You can keep typing.';
+      return 'Dictation stopped. Try again or keep typing.';
   }
 }
 
@@ -1432,7 +1432,8 @@ function InputRow({
           </div>
 
           <div className='flex shrink-0 items-center gap-2'>
-            {dictationEnabled ? (
+            {dictationEnabled &&
+            (isDictationSupported || Boolean(dictationUnavailableHint)) ? (
               <ComposerMicButton
                 buttonRef={micButtonRef}
                 isListening={isListening}
