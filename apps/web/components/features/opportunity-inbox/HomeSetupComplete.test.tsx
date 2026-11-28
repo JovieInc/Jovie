@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { HomeSetupComplete } from './HomeSetupComplete';
@@ -29,5 +30,17 @@ describe('HomeSetupComplete', () => {
     expect(
       screen.queryByRole('link', { name: /— Complete/ })
     ).not.toBeInTheDocument();
+  });
+
+  it('reaches the primary action first from the keyboard', async () => {
+    const user = userEvent.setup();
+    render(<HomeSetupComplete />);
+
+    await user.tab();
+    expect(screen.getByRole('link', { name: 'Start A Chat' })).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole('link', { name: 'View Completed Work' })
+    ).toHaveFocus();
   });
 });
