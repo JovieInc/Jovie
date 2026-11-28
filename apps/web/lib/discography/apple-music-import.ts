@@ -31,6 +31,7 @@ import {
   appleArtworkUrl,
   appleReleaseType,
   cleanAppleAlbumTitle,
+  selectIncompleteAppleMatches,
   selectMissingAppleAlbums,
 } from './apple-music-catalog';
 import { upsertProviderLink, upsertRelease } from './queries';
@@ -51,6 +52,8 @@ export interface AppleImportResult {
   status: 'imported' | 'up_to_date' | 'no_authority' | 'unavailable' | 'failed';
   albumsScanned: number;
   imported: string[];
+  /** Stub Library rows filled in from Apple and published. */
+  completed: string[];
   error?: string;
 }
 
@@ -67,6 +70,8 @@ export async function loadLibrary(
       upc: discogReleases.upc,
       status: discogReleases.status,
       deletedAt: discogReleases.deletedAt,
+      releaseDate: discogReleases.releaseDate,
+      artworkUrl: discogReleases.artworkUrl,
     })
     .from(discogReleases)
     .where(eq(discogReleases.creatorProfileId, creatorProfileId));
@@ -100,8 +105,66 @@ export async function loadLibrary(
     upc: r.upc,
     status: r.status,
     archived: r.deletedAt !== null,
+    hasReleaseDate: r.releaseDate != null,
+    hasArtwork: Boolean(r.artworkUrl?.trim()),
     appleAlbumIds: idsByRelease.get(r.id) ?? [],
   }));
+}
+
+function appleReleaseDate(album: AppleCatalogAlbum): Date | null {
+  const raw = album.attributes.releaseDate;
+  const date = raw ? new Date(`${raw.slice(0, 10)}T00:00:00Z`) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+/**
+ * Fill a stub Library row (no date or artwork) from its Apple album, link it,
+ * and publish it the way an import would. Only empty fields are written, so
+ * nothing the artist entered is overwritten, and an existing approval row
+ * (including one the artist hid) is left as it is.
+ */
+async function completeStubRelease(
+  dbConn: DbOrTransaction,
+  creatorProfileId: string,
+  releaseId: string,
+  album: AppleCatalogAlbum
+): Promise<void> {
+  const artworkUrl = appleArtworkUrl(album.attributes.artwork);
+  await dbConn
+    .update(discogReleases)
+    .set({
+      releaseDate: drizzleSql`COALESCE(${discogReleases.releaseDate}, ${appleReleaseDate(album)})`,
+      artworkUrl: drizzleSql`COALESCE(NULLIF(TRIM(${discogReleases.artworkUrl}), ''), ${artworkUrl})`,
+      upc: drizzleSql`COALESCE(${discogReleases.upc}, ${album.attributes.upc ?? null})`,
+      label: drizzleSql`COALESCE(${discogReleases.label}, ${album.attributes.recordLabel ?? null})`,
+      metadata: drizzleSql`COALESCE(${discogReleases.metadata}, '{}'::jsonb) || ${JSON.stringify(
+        {
+          appleMusicAlbumId: album.id,
+          completedFrom: PROVIDER_ID,
+          completedAt: new Date().toISOString(),
+        }
+      )}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(discogReleases.id, releaseId),
+        eq(discogReleases.creatorProfileId, creatorProfileId)
+      )
+    );
+  await upsertProviderLink({
+    releaseId,
+    providerId: PROVIDER_ID,
+    url: album.attributes.url,
+    externalId: null,
+    sourceType: 'ingested',
+    isPrimary: false,
+    metadata: { providerExternalId: album.id },
+  });
+  await ensureImportedReleasePublishedByDefault({
+    creatorProfileId,
+    releaseId,
+  });
 }
 
 async function insertAppleRelease(
@@ -109,11 +172,7 @@ async function insertAppleRelease(
   album: AppleCatalogAlbum
 ): Promise<void> {
   const title = cleanAppleAlbumTitle(album.attributes.name);
-  const releaseDate = album.attributes.releaseDate
-    ? new Date(`${album.attributes.releaseDate.slice(0, 10)}T00:00:00Z`)
-    : null;
-  const validDate =
-    releaseDate && !Number.isNaN(releaseDate.getTime()) ? releaseDate : null;
+  const validDate = appleReleaseDate(album);
   const slug = await generateUniqueSlug(
     creatorProfileId,
     title,
@@ -197,7 +256,12 @@ export async function importMissingAppleMusicReleases(
   creatorProfileId: string,
   dbConn: DbOrTransaction = db
 ): Promise<AppleImportResult> {
-  const base = { creatorProfileId, albumsScanned: 0, imported: [] as string[] };
+  const base = {
+    creatorProfileId,
+    albumsScanned: 0,
+    imported: [] as string[],
+    completed: [] as string[],
+  };
   if (!isAppleMusicAvailable()) return { ...base, status: 'unavailable' };
 
   const artistId = await getBoundAppleMusicArtistId(dbConn, creatorProfileId);
@@ -227,12 +291,21 @@ export async function importMissingAppleMusicReleases(
       await insertAppleRelease(creatorProfileId, album);
       base.imported.push(cleanAppleAlbumTitle(album.attributes.name));
     }
+    const incomplete = selectIncompleteAppleMatches(albums, library).slice(
+      0,
+      MAX_IMPORTS_PER_RUN - missing.length
+    );
+    for (const { album, releaseId } of incomplete) {
+      await completeStubRelease(dbConn, creatorProfileId, releaseId, album);
+      base.completed.push(cleanAppleAlbumTitle(album.attributes.name));
+    }
+    const changed = base.imported.length + base.completed.length;
     result = {
       ...base,
       albumsScanned: albums.length,
-      status: base.imported.length > 0 ? 'imported' : 'up_to_date',
+      status: changed > 0 ? 'imported' : 'up_to_date',
     };
-    if (base.imported.length > 0) {
+    if (changed > 0) {
       try {
         revalidateTag(createPublicReleasesTag(creatorProfileId), 'max');
       } catch {
@@ -260,6 +333,7 @@ export async function importMissingAppleMusicReleases(
     status: result.status,
     albumsScanned: result.albumsScanned,
     imported: result.imported.length,
+    completed: result.completed.length,
   });
   return result;
 }
@@ -319,6 +393,7 @@ export async function publishUnapprovedAppleImports(): Promise<number> {
 export async function sweepAppleMusicCatalogCompletenessForCron(): Promise<{
   profilesChecked: number;
   releasesImported: number;
+  releasesCompleted: number;
   releasesPublished: number;
   failed: number;
 }> {
@@ -327,20 +402,24 @@ export async function sweepAppleMusicCatalogCompletenessForCron(): Promise<{
     return {
       profilesChecked: 0,
       releasesImported: 0,
+      releasesCompleted: 0,
       releasesPublished,
       failed: 0,
     };
   const profileIds = await findProfilesDueForAppleImport();
   let releasesImported = 0;
+  let releasesCompleted = 0;
   let failed = 0;
   for (const id of profileIds) {
     const result = await importMissingAppleMusicReleases(id);
     releasesImported += result.imported.length;
+    releasesCompleted += result.completed.length;
     if (result.status === 'failed') failed += 1;
   }
   return {
     profilesChecked: profileIds.length,
     releasesImported,
+    releasesCompleted,
     releasesPublished,
     failed,
   };
