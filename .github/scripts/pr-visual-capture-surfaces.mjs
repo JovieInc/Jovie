@@ -91,6 +91,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
   'apps/web/lib/entitlements/server.ts',
+  // Server-side flag decisions: they return values and render nothing.
+  'apps/web/lib/flags/registry.ts',
+  'apps/web/lib/flags/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
   'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
