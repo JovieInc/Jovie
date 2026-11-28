@@ -39,7 +39,7 @@ jobs:
     # scan and redact it (allow-markdown); otherwise it is counted as
     # unknown-binary, poisons the shared producer root, and every later spec
     # dies with inspection-error before its results file exists.
-    env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true' }
+    env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true' }
 
     steps:
       - name: Safety check - only run on schedule or manual dispatch
@@ -718,7 +718,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true' }
+    env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
