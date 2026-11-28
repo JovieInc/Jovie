@@ -61,11 +61,11 @@ pnpm --filter web design-refs scout --limit 10 [--dry]
 pnpm --filter web design-refs directions
 ```
 
-Scheduled intake (all six surfaces, desktop 1440 + mobile 390, dark mode
-first; pixels stay in `~/.cache/jovie/design-refs`). Spend cap and scheduler
-gate live in `intake-config.json`. Cron wiring is in
-`.github/workflows/design-reference-intake.yml`; production schedules stay off
-until `DESIGN_REFS_SCHEDULED_ENABLED=1` after Tim approves the cap in writing.
+On-demand intake (all six surfaces, desktop 1440 + mobile 390, dark mode
+first; pixels stay in `~/.cache/jovie/design-refs`). It runs when an agent or
+the scorer asks for it, never on a clock: there is no cron workflow, and no
+run spends money. The spend cap lives in `intake-config.json`; the
+`--scheduled` path stays refused unless `DESIGN_REFS_SCHEDULED_ENABLED=1`.
 
 ```bash
 pnpm --filter web design-refs intake --dry

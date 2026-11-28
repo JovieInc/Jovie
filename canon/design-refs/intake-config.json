@@ -5,7 +5,7 @@
     "maxBrowserCapturesPerRun": 64,
     "maxEstimatedUsdPerRun": 0,
     "estimatedUsdPerBrowserCapture": 0,
-    "note": "Intake uses Playwright only (no LLM). Tim enables scheduled paid runs with DESIGN_REFS_SCHEDULED_ENABLED=1 after written cap approval."
+    "note": "Intake uses Playwright only (no LLM) and runs on demand. There is no scheduled workflow; the --scheduled path stays refused unless DESIGN_REFS_SCHEDULED_ENABLED=1."
   },
   "minReferencesPerSurface": 8,
   "colorScheme": "dark",

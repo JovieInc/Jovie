@@ -50,7 +50,12 @@ at least 32 characters.
 
 ### `BETTER_AUTH_URL` / `NEXT_PUBLIC_BETTER_AUTH_URL`
 
-Public origin of the auth server (`https://jov.ie` in production).
+Public origin of the auth server. Production allows the `jov.ie` and `www.jov.ie`
+hosts. The staging release runs as a Vercel preview and allows only
+`staging.jov.ie`. It identifies staging by the public app URL or by the
+release's runtime `NEXT_PUBLIC_PROFILE_HOSTNAME`. Other previews allow only their
+exact Vercel deployment or branch hostname. When both auth URLs are set, their
+hostnames must match.
 
 ### `NEXT_PUBLIC_AUTH_MOCK`
 
@@ -279,10 +284,7 @@ retired $199 prices are mapped as legacy in `lib/stripe/legacy-prices.ts`. Free 
 capture remain free; Enterprise contact sales goes to `support@jov.ie`.
 
 Provision the value through the supported Doppler/deployment environment path
-and redeploy so the server rebuilds its checkout price mappings. A price ID
-from the other Stripe account (test price with a live secret key, or the
-reverse) is replaced with the canonical Artist Presence price for that key
-before checkout. An unset value is not filled in. Startup checks
+and redeploy so the server rebuilds its checkout price mappings. Startup checks
 verify presence, not the price's actual Stripe amount, currency, or active status.
 Verify those in Stripe and exercise checkout on the deployed build separately;
 a passing unit test or startup check is not live billing proof.

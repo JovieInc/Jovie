@@ -368,8 +368,8 @@ describe('ProfileDesktopSurface', () => {
       within(navigation).queryByRole('button', { name: 'Get updates' })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByTestId('profile-desktop-cover-accent-line')
-    ).toBeInTheDocument();
+      screen.queryByTestId('profile-desktop-cover-accent-line')
+    ).not.toBeInTheDocument();
 
     const listenCta = screen.getByRole('button', { name: 'Listen' });
     expect(listenCta).toHaveClass('h-auto', 'min-h-7');
@@ -991,7 +991,7 @@ describe('ProfileDesktopSurface', () => {
     expect(screen.getByTestId('mock-desktop-alerts-cta')).toBeInTheDocument();
   });
 
-  it('does not render artist-generic Listen beside an imported catalog', () => {
+  it('lists streaming services in the side rail, not as an artist-generic Listen card, beside an imported catalog', () => {
     render(
       <ProfileDesktopSurface
         artist={artist}
@@ -1025,9 +1025,10 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.queryByTestId('profile-primary-tab-artist-streaming')
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId('mock-static-listen-interface')
-    ).not.toBeInTheDocument();
+    // Every provider stays a visible desktop action (A11y/axe DSP admission).
+    const services = screen.getByTestId('profile-listen-desktop-services');
+    const spotify = within(services).getByRole('button', { name: 'Spotify' });
+    expect(spotify).toBeVisible();
   });
 
   it('routes selected credits into the drawer About destination (JOV-6199)', () => {
@@ -1092,7 +1093,9 @@ describe('ProfileDesktopSurface', () => {
       'href',
       `/?utm_source=profile&utm_artist=${artist.handle}`
     );
-    expect(branding).toHaveClass('mt-auto'); // JOV-11623
+    // Follows the content instead of pinning to the fold, so short tabs
+    // like About leave no empty band above it (viewport sweep).
+    expect(branding).not.toHaveClass('mt-auto');
   });
 
   it('omits Jovie footer branding when hideJovieBranding is set (JOV-8777)', () => {
@@ -1156,7 +1159,7 @@ describe('ProfileDesktopSurface', () => {
       '[@media(min-width:1180px)]:grid-cols-[minmax(420px,520px)_minmax(0,1fr)_320px]'
     );
     expect(screen.getByTestId('profile-desktop-side-rail')).toHaveClass(
-      '[@media(min-width:1180px)]:col-start-3'
+      '[@media(min-width:1180px)]:col-start-3 content-start' // rows not stretched
     );
 
     const secondary = screen.getByTestId('profile-desktop-secondary-grid');
@@ -1172,7 +1175,7 @@ describe('ProfileDesktopSurface', () => {
     ).toBeInTheDocument();
     expect(within(secondary).getAllByRole('link')).toHaveLength(3);
     expect(screen.getByTestId('profile-desktop-payments-card')).toBeVisible();
-    expect(screen.getByText('Pay Tim White directly.')).toBeVisible();
+    expect(screen.getByText('Send support directly.')).toBeVisible();
     screen.getByTestId('profile-desktop-open-payments').click();
     expect(onDrawerViewChange).toHaveBeenCalledWith('pay');
   });
