@@ -247,6 +247,8 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+const DASHBOARD_NAV_ROW_FILE =
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -329,6 +331,11 @@ export function routeChangedFiles(files) {
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
       routes.add(RELEASE_ASSIGNEE_CAPTURE_ROUTE);
+      continue;
+    }
+    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
+    if (DASHBOARD_NAV_ROW_FILE.test(file)) {
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
     const requiredState = CHAT_PRESENTATION_STATES.get(file);

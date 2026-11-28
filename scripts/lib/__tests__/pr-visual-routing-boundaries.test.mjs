@@ -121,6 +121,20 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
+test('dashboard nav rows use the authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
   assert.deepEqual(
     routeChangedFiles([
