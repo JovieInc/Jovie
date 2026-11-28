@@ -380,12 +380,13 @@ export const SOURCE_GUARDS = Object.freeze([
   }),
   Object.freeze({
     // JOV-14474: every chat tool and core mutation names an outcome check.
+    // apps/web/app/ is an input because touching a gap's entry point fails.
     // No fetch: a --depth=1 fetch re-shallowed CI's unshallowed checkout.
     id: 'outcome-coverage',
     command:
       'node scripts/outcome-coverage.mjs --check && node --test scripts/outcome-coverage.test.mjs',
     inputs:
-      /^(?:apps\/web\/lib\/chat\/chat-tool-inventory\.ts$|docs\/product\/(?:outcome-coverage\.json$|generated\/artist-launch-inventory\.json$)|scripts\/outcome-coverage|scripts\/ci-fast-lanes\.mjs$)/u,
+      /^(?:apps\/web\/app\/|apps\/web\/lib\/chat\/chat-tool-inventory\.ts$|docs\/product\/(?:outcome-coverage\.json$|generated\/artist-launch-inventory\.json$)|scripts\/outcome-coverage|scripts\/ci-fast-lanes\.mjs$)/u,
     prOnly: false,
   }),
   Object.freeze({
