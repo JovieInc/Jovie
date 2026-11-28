@@ -7,6 +7,7 @@ import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MarketingPageContractMarkers } from './MarketingPageContractMarkers';
 import { PublicPageShell } from './PublicPageShell';
+import { PUBLIC_SHELL_MARKETING_CHROME_CLASS } from './public-shell.constants';
 
 const pathnameRef = vi.hoisted(() => ({ current: '/' }));
 
@@ -229,6 +230,24 @@ describe('PublicPageShell', () => {
     expect(container.firstElementChild?.className).toContain('min-h-svh');
     expect(container.firstElementChild?.className).not.toContain(
       'min-h-screen'
+    );
+  });
+
+  it('mounts the one shared marketing chrome on canonical marketing layouts only', () => {
+    const { container, unmount } = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    expect(container.firstElementChild).toHaveClass(
+      PUBLIC_SHELL_MARKETING_CHROME_CLASS
+    );
+    unmount();
+
+    // The brand portal keeps its own shell and does not take the chrome.
+    const brand = render(
+      <PublicPageShell headerVariant='homepage'>body</PublicPageShell>
+    );
+    expect(brand.container.firstElementChild).not.toHaveClass(
+      PUBLIC_SHELL_MARKETING_CHROME_CLASS
     );
   });
 
