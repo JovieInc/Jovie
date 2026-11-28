@@ -129,6 +129,7 @@ const producerStageRequired = [
   'production-release.yml:alias-staging',
   'production-release.yml:production-oauth-gate',
   'synthetic-monitoring.yml:synthetic-test',
+  'synthetic-monitoring.yml:chat-merch-outcome',
   'visual-regression.yml:visual-regression',
 ];
 const imageAllowedJobs = new Set([
@@ -146,6 +147,8 @@ const imageAllowedJobs = new Set([
   'product-crawl.yml:crawl',
   'screenshots.yml:generate',
   'synthetic-monitoring.yml:synthetic-test',
+  // Weekly production merch check: one shot of the chat-health canary's chat.
+  'synthetic-monitoring.yml:chat-merch-outcome',
   'visual-regression.yml:visual-regression',
   // Founder-approved homepage-*.png only, same render as the compare job.
   'visual-regression.yml:approved-homepage-baselines',

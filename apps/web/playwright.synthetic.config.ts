@@ -28,6 +28,8 @@ export default defineConfig({
     // probe. Prod gates the full turn behind Turnstile, so the smoke verifies
     // the interview *initializes* (the gap the prod break fell through).
     '**/canary-auth-signup-onboarding.spec.ts',
+    // JOV-14474: weekly production outcome check for "make merch" in chat.
+    '**/chat-merch-prod-outcome.spec.ts',
   ],
   fullyParallel: false, // Sequential for stability in prod
   forbidOnly: true, // Always enforced in synthetic mode

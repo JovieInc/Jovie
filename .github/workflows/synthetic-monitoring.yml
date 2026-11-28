@@ -707,6 +707,68 @@ jobs:
           CHAT_OUTCOME_JSON="$(cat "$RUNNER_TEMP/chat-outcome.json")" \
             node scripts/chat-outcome-intake.mjs
 
+  chat-merch-outcome:
+    # JOV-14474: "make merch" in production chat must save three designs.
+    # Weekly (Mondays on the daily slot) because each run makes three real
+    # images; a manual dispatch always runs it. A red run files the repair
+    # through report-outcome.
+    name: Chat merch outcome (production)
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env: { PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true', PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Weekly gate
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = workflow_dispatch ] || [ "$(date -u +%u)" = 1 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not Monday: the merch outcome check runs weekly."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup-node-pnpm
+        if: steps.gate.outputs.run == 'true'
+      - uses: ./.github/actions/setup-playwright
+        if: steps.gate.outputs.run == 'true'
+      - uses: ./.github/actions/setup-doppler
+        if: steps.gate.outputs.run == 'true'
+      - name: Ask production chat to make merch
+        if: steps.gate.outputs.run == 'true'
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          BASE_URL: https://jov.ie
+          PLAYWRIGHT_TEST_BASE_URL: https://jov.ie
+          E2E_SKIP_WEB_SERVER: '1'
+          E2E_SYNTHETIC_MODE: 'true'
+          E2E_ENVIRONMENT: production
+          SYNTHETIC_PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/chat-merch-prod-outcome-results.json
+          # Keep the canary chat screenshot in the guarded stage for upload.
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/chat-merch-prod-outcome
+        run: |
+          set -euo pipefail
+          doppler run --preserve-env -- \
+            env -u DOPPLER_TOKEN node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+              pnpm --filter=@jovie/web exec playwright test tests/e2e/chat-merch-prod-outcome.spec.ts \
+                --config=playwright.synthetic.config.ts --project=chromium-synthetic --output=test-results/chat-merch-prod-outcome-run
+      - name: Upload the chat screenshot
+        if: ${{ always() && steps.gate.outputs.run == 'true' && hashFiles('apps/web/test-results/chat-merch-prod-outcome/after.png') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: chat-merch-prod-outcome-${{ github.run_id }}
+          path: apps/web/test-results/chat-merch-prod-outcome
+          allow-images: 'true'
+          public-images: 'true'
+          retention-days: 14
+
   docs-deploy-jovie:
     name: jovie-docs deploy signal
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '47 7 * * *' }}
@@ -732,7 +794,7 @@ jobs:
   # workflow's repair issue and the next green resolves it.
   report-outcome:
     name: Report outcome
-    needs: [synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
+    needs: [synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie, chat-merch-outcome]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

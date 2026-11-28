@@ -221,6 +221,11 @@
           "file": "apps/web/tests/integration/chat-merch-outcome.test.ts",
           "test": "a fresh artist asking \"make merch\" gets three designs saved, not a question",
           "runs": "merge"
+        },
+        {
+          "file": "apps/web/tests/e2e/chat-merch-prod-outcome.spec.ts",
+          "test": "asking \"make merch\" saves three designs, not a question",
+          "runs": "nightly"
         }
       ]
     },
