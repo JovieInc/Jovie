@@ -35,7 +35,6 @@ const {
   mockSendPaymentFailedEmail,
   mockSendPaymentRecoveredEmail,
   mockShouldSendDunningEmail,
-  mockLoggerWarn,
 } = vi.hoisted(() => ({
   mockStripeSubscriptionsRetrieve: vi.fn(),
   mockGetUserIdFromStripeCustomer: vi.fn(),
@@ -49,7 +48,6 @@ const {
   mockSendPaymentFailedEmail: vi.fn(),
   mockSendPaymentRecoveredEmail: vi.fn(),
   mockShouldSendDunningEmail: vi.fn(),
-  mockLoggerWarn: vi.fn(),
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -94,15 +92,6 @@ vi.mock('@/lib/stripe/dunning', () => ({
   sendPaymentFailedEmail: mockSendPaymentFailedEmail,
   sendPaymentRecoveredEmail: mockSendPaymentRecoveredEmail,
   shouldSendDunningEmail: mockShouldSendDunningEmail,
-}));
-
-vi.mock('@/lib/utils/logger', () => ({
-  logger: {
-    warn: mockLoggerWarn,
-    info: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
 }));
 
 // Import after mocks are set up
