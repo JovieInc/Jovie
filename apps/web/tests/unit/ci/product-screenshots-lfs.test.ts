@@ -13,6 +13,9 @@ const CATALOG = 'apps/web/screenshot-catalog/current/*.png';
 const PUBLIC_LFS = [
   'apps/web/public/demo/jovie-demo.mp4',
   'apps/web/public/images/mock-profile/tim-white-mock-home-full.png',
+  'apps/web/public/device-bezels/*.png',
+  'apps/web/public/img/releases/*.jpg',
+  'apps/web/public/images/hero/*.webp',
 ];
 const SERVED_LFS = `${CATALOG},apps/web/public/**`;
 
