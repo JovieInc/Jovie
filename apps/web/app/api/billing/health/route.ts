@@ -23,11 +23,15 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin';
 import { hasBetterAuthSessionCookie } from '@/lib/auth/auth-session-cookies';
 import { RECONCILIATION_STALE_AFTER_MS } from '@/lib/billing/sync-remediation-policy';
+import {
+  readUnprocessedWebhookBreakdown,
+  type UnprocessedWebhookBreakdown,
+  unprocessedWebhookFilter,
+} from '@/lib/billing/webhook-backlog-breakdown';
 import { extractBearerToken, verifyCronRequest } from '@/lib/cron/auth';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { billingAuditLog, stripeWebhookEvents } from '@/lib/db/schema/billing';
-import { sqlTimestamp } from '@/lib/db/sql-helpers';
 import { captureWarning } from '@/lib/error-tracking';
 import { RETRY_AFTER_HEALTH } from '@/lib/http/headers';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
@@ -83,6 +87,8 @@ interface HealthCheckResult {
     lastBillingEventAt: string | null;
     needsReconciliationCount: number;
   };
+  /** Backlog by event type and livemode; null when the read failed. */
+  unprocessedWebhookBreakdown: UnprocessedWebhookBreakdown | null;
 }
 
 interface HealthCheck {
@@ -158,6 +164,7 @@ export async function GET(request: Request) {
       stripeSubscriptionCount,
       lastBillingEvent,
       needsReconciliation,
+      unprocessedWebhookBreakdown,
     ] = await Promise.all([
       // Count webhooks in last 24 hours
       withSystemIngestionSession(tx =>
@@ -177,12 +184,7 @@ export async function GET(request: Request) {
             >`min(${stripeWebhookEvents.createdAt})`,
           })
           .from(stripeWebhookEvents)
-          .where(
-            and(
-              isNull(stripeWebhookEvents.processedAt),
-              drizzleSql`${stripeWebhookEvents.createdAt} < ${sqlTimestamp(thirtyMinutesAgo)}`
-            )
-          )
+          .where(unprocessedWebhookFilter(thirtyMinutesAgo))
       ),
 
       // A per-user repair does not prove the complete run succeeded.
@@ -231,9 +233,10 @@ export async function GET(request: Request) {
             eq(stripeWebhookEvents.reconciliationStatus, NEEDS_RECONCILIATION)
           )
       ),
+      // Same rows as the stuck count, grouped by type and livemode.
+      readUnprocessedWebhookBreakdown(thirtyMinutesAgo),
     ]);
 
-    // Parse results
     const recentWebhookCount = Number(recentWebhooks[0]?.count ?? 0);
     const unprocessedWebhookCount = Number(stuckWebhooks[0]?.count ?? 0);
     const oldestUnprocessedWebhookAt =
@@ -298,6 +301,7 @@ export async function GET(request: Request) {
         lastBillingEventAt: toISOStringOrNull(lastBillingEventAt),
         needsReconciliationCount,
       },
+      unprocessedWebhookBreakdown,
     };
 
     // Critical stays in Sentry. Warning-level results belong in the JSON
@@ -348,15 +352,11 @@ export async function GET(request: Request) {
  */
 async function getStripeActiveSubscriptionCount(): Promise<number> {
   try {
-    let count = 0;
-
-    // Count active subscriptions
-    count += await countSubscriptionsWithStatus('active');
-
-    // Also count trialing subscriptions
-    count += await countSubscriptionsWithStatus('trialing');
-
-    return count;
+    // Active plus trialing subscriptions.
+    return (
+      (await countSubscriptionsWithStatus('active')) +
+      (await countSubscriptionsWithStatus('trialing'))
+    );
   } catch (error) {
     logger.error('Failed to get Stripe subscription count:', error);
     return -1; // Return -1 to indicate error
