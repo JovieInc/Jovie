@@ -23,9 +23,12 @@ describe('SmartLinksLanding', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'One link for your release, wherever listeners stream.',
+        name: 'Share your work with one link.',
       })
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('One link for your release, wherever listeners stream.')
+    ).toBeVisible();
     const demo = screen.getByTestId('smart-links-demo');
     // Copy and demo share one optical centre line: no top-left text block
     // over dead space (Tim, 2026-10-29). The demo's height is fixed (square

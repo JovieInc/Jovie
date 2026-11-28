@@ -34,7 +34,7 @@ export function SmartLinksLanding() {
             <div>
               <h1
                 id='smart-links-title'
-                className='marketing-h1-linear max-w-3xl text-balance'
+                className='marketing-h1-linear max-w-3xl text-balance line-clamp-2'
               >
                 {hero.title}
               </h1>
