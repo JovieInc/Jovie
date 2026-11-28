@@ -53,4 +53,46 @@ describe('ChatOpsDataCard certificate', () => {
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
+
+  it('shows a hero, tone dots and a change without a11y problems', async () => {
+    const { container } = render(
+      <ChatOpsDataCard
+        card={{
+          ...card,
+          kind: 'growth',
+          title: 'Activation this week',
+          hero: {
+            label: 'Activated artists',
+            value: '14',
+            tone: 'good',
+            delta: {
+              value: '+4',
+              direction: 'up',
+              polarity: 'higher-is-better',
+              basis: 'vs last week',
+            },
+          },
+          facts: [
+            {
+              label: 'Churned',
+              value: '1',
+              tone: 'good',
+              was: '3',
+              delta: {
+                value: '−2',
+                direction: 'down',
+                polarity: 'lower-is-better',
+              },
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Growth')).toBeInTheDocument();
+    expect(screen.getByTestId('chat-ops-data-card-hero')).toHaveTextContent(
+      '14'
+    );
+    await expectNoA11yViolations(container);
+  });
 });

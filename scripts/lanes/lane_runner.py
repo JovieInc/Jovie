@@ -10124,6 +10124,12 @@ def _dispatch(host: Host, unclean_previous: dict | None) -> int:
             tick["worktreeSweep"] = worktree_sweep.maybe_spawn(host.state, host.repo, tick["disk"].get("freePct"))
         except Exception as error:  # the sweep never takes dispatch down
             tick["worktreeSweep"] = f"{type(error).__name__}: {error}"[:200]
+        try:
+            corpus_owner = os.environ.get("YC_CORPUS_OWNER", "gem").split(".")[0]
+            tick["ycCorpus"] = (yc_corpus.tick(host.state) if HOST == corpus_owner else
+                                {"status": "not-owner", "owner": corpus_owner})
+        except Exception as error:  # before admission: it writes no worktree (JOV-14457, held 8 days)
+            tick["ycCorpusError"] = f"{type(error).__name__}: {error}"[:200]
         if not tick["disk"].get("admitted"):
             if not os.environ.get("LANES_SELFTEST"):
                 try:
@@ -10279,12 +10285,6 @@ def _dispatch(host: Host, unclean_previous: dict | None) -> int:
                                                     search=org_merged_prs)
     except Exception as error:  # ownership repair never takes dispatch down
         tick["ownershipError"] = f"{type(error).__name__}: {error}"[:200]
-    try:
-        corpus_owner = os.environ.get("YC_CORPUS_OWNER", "gem").split(".")[0]
-        tick["ycCorpus"] = (yc_corpus.tick(host.state) if HOST == corpus_owner else
-                            {"status": "not-owner", "owner": corpus_owner})
-    except Exception as error:  # external knowledge freshness never takes dispatch down
-        tick["ycCorpusError"] = f"{type(error).__name__}: {error}"[:200]
     return finish_dispatch(host, tick)
 
 
