@@ -54,9 +54,7 @@ import { MERCH_DEFAULT_PRINTFUL_PRODUCT } from './default-catalog';
 import {
   MERCH_DESIGN_STRATEGIES,
   type MerchDesignStrategy,
-  strategiesForPhraseTier,
 } from './design-strategies';
-import { renderFashionPrint } from './fashion-print';
 import { persistMerchConceptPlan } from './generation-concepts';
 import {
   MERCH_CANONICAL_PIPELINE_ID,
@@ -79,17 +77,12 @@ import {
 import { generatePrintGraphic } from './graphic-engine';
 import { createGeneratedMerchArtwork } from './mockup-engine';
 import {
-  type MerchPhraseTier,
-  printablePhraseTier,
-} from './phrase-wearability';
-import {
   buildMerchPricingSnapshot,
   calculateRecommendedSalePriceCents,
   formatMerchMoney,
   MERCH_DEFAULT_MARGIN_PRESET,
   MERCH_DEFAULT_PRINTFUL_PRODUCT_COST_CENTS,
 } from './pricing';
-import { merchReferencePromptLines } from './reference-library';
 import {
   type MerchSource,
   requiresAssetPreservingRender,
@@ -129,15 +122,12 @@ function normalizedStrategyLabel(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
 
-/** Strategies the phrase can carry, with the artist's recent picks last. */
 export function selectMerchDesignStrategies(
   count: number,
-  recentSelectedLabels: readonly string[] = [],
-  phraseTier: MerchPhraseTier = 'hero'
+  recentSelectedLabels: readonly string[] = []
 ): readonly MerchDesignStrategy[] {
-  const pool = strategiesForPhraseTier(phraseTier);
   const recent = new Set(recentSelectedLabels.map(normalizedStrategyLabel));
-  const fresh = pool.filter(
+  const fresh = MERCH_DESIGN_STRATEGIES.filter(
     strategy => !recent.has(normalizedStrategyLabel(strategy.label))
   );
   const candidates =
@@ -145,7 +135,7 @@ export function selectMerchDesignStrategies(
       ? fresh
       : [
           ...fresh,
-          ...pool.filter(strategy =>
+          ...MERCH_DESIGN_STRATEGIES.filter(strategy =>
             recent.has(normalizedStrategyLabel(strategy.label))
           ),
         ];
@@ -201,16 +191,13 @@ export function buildMerchImagePrompt(
     : '';
 
   return [
-    'Goal: a fashion graphic tee a stranger would buy without knowing the artist, good enough for a mall fashion shelf or a premium streetwear rack.',
     `Strategy family: ${strategy.label}.`,
-    ...merchReferencePromptLines(strategy.referenceKey),
     `Concept: ${userPrompt}.`,
     `Use this verified ${source.sourceType.replaceAll('_', ' ')} exactly as the textual source: "${source.sourceText}". Provenance: ${source.provenanceTitle}.`,
     `Composition: ${strategy.composition}.`,
-    `Typography, added afterwards by the composer, so leave room and do not draw it: ${strategy.typographyRole}.`,
+    `Typography role: ${strategy.typographyRole}.`,
     `Motif system: ${strategy.motifSystem}.`,
     `Palette: ${strategy.palette}. Density: ${strategy.density}.`,
-    'Draw for a black tee: light ink on a transparent ground, centred, nothing touching the edges. Neutral ink first; any accent colour only as a thin line or edge, never a filled block.',
     recentLine,
     'Illustration layer only, no garment and no mockup. Do not render text, names, lettering, logos, marks, dates, or positioning guides. Exact approved typography and marks require a separate deterministic composition stage. Do not depict people, faces, portraits, models, bodies, or human figures. Do not invent, imitate, or imply the artist likeness. Do not recreate logos, trademarks, lyrics, catalog facts, place names, or tour dates from a textual description.',
   ]
@@ -452,14 +439,7 @@ export async function generateMerchDesigns(params: {
     generationId,
   });
 
-  const phraseTier = printablePhraseTier(params.source.sourceText, {
-    artistName: name,
-  });
-  const directions = selectMerchDesignStrategies(
-    count,
-    recentSelectedLabels,
-    phraseTier
-  );
+  const directions = selectMerchDesignStrategies(count, recentSelectedLabels);
   const conceptStartedAt = new Date();
   const conceptPlan = {
     profileId: params.profileId,
@@ -647,20 +627,11 @@ export async function generateMerchDesigns(params: {
             content: { prompt: params.prompt, concept },
           });
           stage = 'artwork';
-          // The model draws the illustration; the phrase is set in real type.
-          const print = await renderFashionPrint({
-            layout: direction.layout,
-            phrase: params.source.sourceText,
-            artistName: name,
-            graphic: graphic.image,
-            phraseTier,
-            accent: direction.layout === 'souvenir_script' ? 'pulse' : null,
-          });
           const artwork = await createGeneratedMerchArtwork({
             profileId: params.profileId,
             generationId,
             optionId,
-            printFile: print.png,
+            printFile: graphic.image,
             productType: catalog.productType,
           });
           stage = 'persist';
@@ -699,15 +670,11 @@ export async function generateMerchDesigns(params: {
             productionWarnings: catalogWarnings,
             qualityReview: {
               copyrightRisk: 'unknown',
-              typography: 'composed',
-              fashionQuality: {
-                referenceKey: direction.referenceKey,
-                layout: print.plan.layout,
-                phraseTier,
-                checks: 'passed',
-              },
+              typography: 'generated',
               printFeasible: false,
-              artworkHash: createHash('sha256').update(print.png).digest('hex'),
+              artworkHash: createHash('sha256')
+                .update(graphic.image)
+                .digest('hex'),
               conceptReview: conceptReceipt,
               contractVersion: MERCH_GENERATION_CONTRACT_VERSION,
               pipeline: MERCH_CANONICAL_PIPELINE_ID,

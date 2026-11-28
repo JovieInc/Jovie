@@ -20,7 +20,6 @@ import {
 
 const { createMerchArtwork } = await import('./artwork');
 const { resolveMerchCatalogSelection } = await import('./catalog');
-const { getMerchSourceCandidates } = await import('./source-candidates');
 const { createMerchGeneration, selectMerchDesign } = await import('./service');
 
 describe('selectMerchDesign one-card-per-option', () => {
@@ -207,75 +206,5 @@ describe('createMerchGeneration generalized lane copy', () => {
     expect(generatedCopy).toContain('creator merch');
     expect(generatedCopy).toContain('creator world');
     expect(generatedCopy).not.toMatch(/tour|merch table|artist merch/i);
-  });
-
-  function queueGeneration() {
-    dbHarness.queue([profile]); // getCreatorProfileForMerch
-    dbHarness.queue([]); // getReleaseContext
-    dbHarness.queue(undefined); // insert merchGenerationBatches
-    dbHarness.queue([makeOption({ id: 'option-1' })]);
-    dbHarness.queue([makeOption({ id: 'option-2' })]);
-    dbHarness.queue([makeOption({ id: 'option-3' })]);
-    dbHarness.queue(undefined); // update merchGenerationBatches -> ready
-  }
-
-  const catalogCandidate = (
-    sourceText: string,
-    wearability: 'hero' | 'support' | 'skip'
-  ) => ({
-    sourceType: 'song_title' as const,
-    sourceText,
-    provenanceTitle: sourceText,
-    rightsStatus: 'owned' as const,
-    merchScore: wearability === 'skip' ? 0 : 90,
-    wearability,
-    whyItWorks: '',
-  });
-
-  it('prints the strongest wearable catalog phrase, never a weak one', async () => {
-    vi.mocked(getMerchSourceCandidates).mockResolvedValueOnce([
-      catalogCandidate('Never Say a Word', 'skip'),
-      catalogCandidate('Save the Night', 'hero'),
-    ]);
-    queueGeneration();
-
-    await createMerchGeneration({
-      profileId: PROFILE_ID,
-      clerkUserId: CLERK_USER_ID,
-      prompt: 'make something for fans',
-    });
-
-    const phrases = vi
-      .mocked(createMerchArtwork)
-      .mock.calls.map(([params]) => params.phrase);
-    expect(phrases).toEqual([
-      'Save the Night',
-      'Save the Night',
-      'Save the Night',
-    ]);
-  });
-
-  it('keeps a requested phrase that stands alone and replaces one that does not', async () => {
-    queueGeneration();
-    await createMerchGeneration({
-      profileId: PROFILE_ID,
-      clerkUserId: CLERK_USER_ID,
-      prompt: 'release drop',
-      phrase: 'Take Me Over',
-    });
-    expect(vi.mocked(createMerchArtwork).mock.calls[0]?.[0].phrase).toBe(
-      'Take Me Over'
-    );
-
-    vi.mocked(createMerchArtwork).mockClear();
-    vi.mocked(getMerchSourceCandidates).mockResolvedValueOnce([]);
-    queueGeneration();
-    await createMerchGeneration({
-      profileId: PROFILE_ID,
-      clerkUserId: CLERK_USER_ID,
-      prompt: 'release drop',
-      phrase: 'Never Say a Word',
-    });
-    expect(vi.mocked(createMerchArtwork).mock.calls[0]?.[0].phrase).toBeNull();
   });
 });

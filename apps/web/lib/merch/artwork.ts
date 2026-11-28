@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { put } from '@vercel/blob';
 import sharp from 'sharp';
 import { uploadBufferToBlob } from '@/app/api/images/upload/lib/blob-upload';
@@ -8,9 +10,6 @@ import { isBlobStorageConfigured } from '@/lib/blob-config';
 import { env } from '@/lib/env-server';
 import { withTimeout } from '@/lib/resilience/primitives';
 import { logger } from '@/lib/utils/logger';
-import { renderFashionPrint } from './fashion-print';
-import { assessMerchPhrase } from './phrase-wearability';
-import type { FashionPrintLayoutKey } from './reference-library';
 import type { MerchDesignLane } from './types';
 
 const PRINT_WIDTH = 4500;
@@ -25,23 +24,18 @@ const PRINT_CHEST_REGION = {
   height: 4300,
 } as const;
 
-/**
- * Chest print boxes on the instant mockup, at real proportions: a medium tee
- * body is about 20 inches across (820px here), so the 12 inch print area is
- * about 490px wide and starts about 3 inches under the collar.
- */
 const SHIRT_CHEST = {
-  left: 654,
-  top: 660,
-  width: 492,
-  height: 588,
+  left: 500,
+  top: 700,
+  width: 800,
+  height: 980,
 } as const;
 
 const HOODIE_CHEST = {
-  left: 680,
-  top: 640,
-  width: 440,
-  height: 525,
+  left: 500,
+  top: 710,
+  width: 800,
+  height: 900,
 } as const;
 
 const HAT_FRONT = {
@@ -51,8 +45,38 @@ const HAT_FRONT = {
   height: 300,
 } as const;
 
+let embeddedInterFontFace: string | null = null;
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
 function fallbackBlobUrl(path: string): string {
   return `https://blob.vercel-storage.com/${path}`;
+}
+
+function getEmbeddedInterFontFace(): string {
+  if (embeddedInterFontFace) return embeddedInterFontFace;
+
+  const fontPath = join(process.cwd(), 'public/fonts/Inter-Latin.woff2');
+  const fontData = readFileSync(fontPath).toString('base64');
+  embeddedInterFontFace = `
+    <style>
+      @font-face {
+        font-family: 'Jovie Inter';
+        src: url('data:font/woff2;base64,${fontData}') format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+      }
+    </style>
+  `;
+
+  return embeddedInterFontFace;
 }
 
 async function uploadPublicBuffer(params: {
@@ -88,44 +112,108 @@ async function uploadPublicBuffer(params: {
   return blobUrl;
 }
 
-/** Which fashion layout each legacy design lane is set in. */
-export const MERCH_LANE_LAYOUTS: Record<
-  MerchDesignLane,
-  FashionPrintLayoutKey
-> = {
-  band_tour_uniform: 'slogan_stack',
-  fashion_graphic_item: 'editorial_chest',
-  artist_world_artifact: 'souvenir_script',
-};
+function splitWords(value: string): string[] {
+  return value.trim().split(/\s+/).filter(Boolean);
+}
+
+function wrapWords(value: string, maxLines: number): string[] {
+  const words = splitWords(value);
+  if (words.length === 0) return [''];
+
+  const target = Math.ceil(value.length / maxLines);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const next = current ? `${current} ${word}` : word;
+    if (next.length > target && current && lines.length < maxLines - 1) {
+      lines.push(current);
+      current = word;
+    } else {
+      current = next;
+    }
+  }
+
+  if (current) lines.push(current);
+  return lines.slice(0, maxLines);
+}
+
+function laneCopy(lane: MerchDesignLane): {
+  readonly eyebrow: string;
+  readonly footer: string;
+  readonly density: 'minimal' | 'medium' | 'maximal';
+} {
+  switch (lane) {
+    case 'band_tour_uniform':
+      return {
+        eyebrow: 'SIGNATURE UNIFORM',
+        footer: 'JOVIE MERCH SERIES',
+        density: 'maximal',
+      };
+    case 'fashion_graphic_item':
+      return {
+        eyebrow: 'LIMITED OBJECT',
+        footer: 'WEAR THE WORLD',
+        density: 'minimal',
+      };
+    case 'artist_world_artifact':
+      return {
+        eyebrow: 'CREATOR WORLD',
+        footer: 'ARCHIVE PIECE',
+        density: 'medium',
+      };
+  }
+}
 
 /**
- * The deterministic print for the type-only merch path (JOV-2894): the
- * verified phrase set as fashion type, the artist as a small credit, nothing
- * else on the shirt. A phrase too weak to be the whole shirt is set as a quiet
- * chest print instead of a slogan. Exported so offline tooling (the Instant
- * Merch marketing-proof generator) renders exactly what the product renders.
+ * The deterministic print artwork the merch fallback path generates
+ * (JOV-2894). Exported so offline tooling (e.g. the Instant Merch
+ * marketing-proof generator) renders the identical artwork the product
+ * produces instead of a divergent marketing-only asset.
  */
-export async function renderMerchLanePrint(params: {
+export function buildPrintSvg(params: {
   readonly artistName: string;
-  readonly phrase: string | null;
+  readonly designName: string;
   readonly lane: MerchDesignLane;
-}): Promise<Buffer> {
-  const phraseTier = params.phrase
-    ? assessMerchPhrase(params.phrase, { artistName: params.artistName }).tier
-    : null;
-  const preferred = MERCH_LANE_LAYOUTS[params.lane];
-  const layout =
-    phraseTier === 'support' && preferred !== 'editorial_chest'
-      ? 'editorial_chest'
-      : preferred;
-  const { png } = await renderFashionPrint({
-    layout,
-    phrase: phraseTier === 'skip' ? null : params.phrase,
-    artistName: params.artistName,
-    phraseTier: phraseTier === 'skip' ? null : phraseTier,
-    accent: layout === 'souvenir_script' ? 'pulse' : null,
-  });
-  return png;
+  readonly concept: string;
+}): Buffer {
+  const lane = laneCopy(params.lane);
+  const artistLines = wrapWords(params.artistName.toUpperCase(), 3);
+  const designLines = wrapWords(params.designName.toUpperCase(), 2);
+  const artistStartY = 1900 - (artistLines.length - 1) * 250;
+  const designStartY = 3000 - (designLines.length - 1) * 150;
+  const motif =
+    lane.density === 'minimal'
+      ? '<rect x="720" y="980" width="3060" height="3060" rx="30" fill="none" stroke="#f3f3f0" stroke-width="42"/>'
+      : '<path d="M640 1080 H3860 M640 3900 H3860 M980 720 V4660 M3520 720 V4660" stroke="#f3f3f0" stroke-width="34" opacity=".72"/>';
+
+  const artistText = artistLines
+    .map(
+      (line, index) =>
+        `<text x="2250" y="${artistStartY + index * 420}" text-anchor="middle" font-family="'Jovie Inter', Inter, Helvetica, Arial, sans-serif" font-size="420" font-weight="900" letter-spacing="0" fill="#f3f3f0">${escapeXml(line)}</text>`
+    )
+    .join('');
+  const designText = designLines
+    .map(
+      (line, index) =>
+        `<text x="2250" y="${designStartY + index * 220}" text-anchor="middle" font-family="'Jovie Inter', Inter, Helvetica, Arial, sans-serif" font-size="190" font-weight="700" letter-spacing="0" fill="#f3f3f0" opacity=".92">${escapeXml(line)}</text>`
+    )
+    .join('');
+
+  // eslint-disable-next-line @jovie/icon-usage -- SVG string for Sharp image processing, not a React component
+  const svg = `<svg width="${PRINT_WIDTH}" height="${PRINT_HEIGHT}" viewBox="0 0 ${PRINT_WIDTH} ${PRINT_HEIGHT}" xmlns="http://www.w3.org/2000/svg">
+    ${getEmbeddedInterFontFace()}
+    <rect x="0" y="0" width="${PRINT_WIDTH}" height="${PRINT_HEIGHT}" fill="none"/>
+    <g>
+      ${motif}
+      <text x="2250" y="650" text-anchor="middle" font-family="'Jovie Inter', Inter, Helvetica, Arial, sans-serif" font-size="140" font-weight="800" letter-spacing="0" fill="#f3f3f0" opacity=".82">${escapeXml(lane.eyebrow)}</text>
+      ${artistText}
+      ${designText}
+      <text x="2250" y="4640" text-anchor="middle" font-family="'Jovie Inter', Inter, Helvetica, Arial, sans-serif" font-size="128" font-weight="700" letter-spacing="0" fill="#f3f3f0" opacity=".8">${escapeXml(lane.footer)}</text>
+    </g>
+  </svg>`;
+
+  return Buffer.from(svg);
 }
 
 function productFamily(
@@ -156,18 +244,6 @@ function printRegionForProduct(productType: string | null | undefined) {
   }
 }
 
-const TEE_SVG = [
-  '<g transform="translate(0 190)">',
-  '<defs><linearGradient id="teeShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#242424"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient></defs>',
-  '<path d="M770 330 C820 300 980 300 1030 330 L1012 352 C960 340 840 340 788 352 Z" fill="#050505"/>',
-  '<path d="M770 330 C830 405 970 405 1030 330 L1150 362 L1372 432 C1470 520 1545 610 1592 702 L1452 802 L1312 724 C1314 1000 1318 1280 1322 1540 Q900 1576 478 1540 C482 1280 486 1000 488 724 L348 802 L208 702 C255 610 330 520 428 432 L650 362 Z" fill="url(#teeShade)" stroke="#050505" stroke-width="6"/>',
-  '<path d="M770 330 C830 405 970 405 1030 330" fill="none" stroke="#2f2f2f" stroke-width="22" stroke-linecap="round"/>',
-  '<path d="M428 432 C470 540 486 640 488 724 M1372 432 C1330 540 1314 640 1312 724" fill="none" stroke="#242424" stroke-width="6"/>',
-  '<path d="M262 742 L382 826 M1538 742 L1418 826 M480 1508 Q900 1542 1320 1508" fill="none" stroke="#242424" stroke-width="5"/>',
-  '<path d="M560 1060 C590 1240 584 1360 562 1480 M1240 1100 C1214 1260 1222 1380 1248 1490" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="18" stroke-linecap="round"/>',
-  '</g>',
-].join('');
-
 function garmentSvgForProduct(productType: string | null | undefined): string {
   switch (productFamily(productType)) {
     case 'hoodie':
@@ -175,7 +251,7 @@ function garmentSvgForProduct(productType: string | null | undefined): string {
     case 'hat':
       return '<path d="M420 770 C480 480 1320 480 1380 770 L1380 920 H420 Z" fill="#111" stroke="#050505" stroke-width="8"/><path d="M660 775 C760 915 1040 915 1140 775" fill="none" stroke="#242424" stroke-width="16"/><path d="M610 930 C820 1030 1210 1010 1510 910 C1390 1120 650 1130 300 950 Z" fill="#0b0b0c" stroke="#050505" stroke-width="8"/>';
     case 'tee':
-      return TEE_SVG;
+      return '<path d="M560 260 L720 420 H1080 L1240 260 L1560 420 L1390 760 L1260 690 V1880 H540 V690 L410 760 L240 420 Z" fill="#111" stroke="#050505" stroke-width="8"/><path d="M720 420 C780 560 1020 560 1080 420" fill="none" stroke="#242424" stroke-width="16"/>';
   }
 }
 
@@ -271,15 +347,12 @@ export async function createMerchArtwork(params: {
   readonly generationId: string;
   readonly optionId: string;
   readonly artistName: string;
-  /** Card name only; never printed. */
   readonly designName: string;
-  /** The verified phrase printed on the shirt; null prints the name alone. */
-  readonly phrase: string | null;
   readonly lane: MerchDesignLane;
   readonly concept: string;
   readonly productType?: string | null;
 }): Promise<{ readonly printFileUrl: string; readonly mockupUrl: string }> {
-  const printFile = await renderMerchLanePrint(params);
+  const printFile = await sharp(buildPrintSvg(params)).png().toBuffer();
   return persistPrintAndMockup({
     profileId: params.profileId,
     generationId: params.generationId,

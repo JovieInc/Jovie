@@ -50,6 +50,7 @@ vi.mock('./concept-review-store', () => ({
   getMerchConceptFeedback: async () => [],
   reviewStoredMerchConceptPlan: reviewStoredMerchConceptPlanMock,
 }));
+
 vi.mock('@/lib/db', () => ({ db: dbMock }));
 vi.mock('@/lib/error-tracking', () => ({
   captureError: captureErrorMock,
@@ -58,7 +59,6 @@ vi.mock('@/lib/error-tracking', () => ({
 vi.mock('./graphic-engine', () => ({
   generatePrintGraphic: generatePrintGraphicMock,
 }));
-vi.mock('./fashion-print', () => import('./fashion-print.test-support'));
 vi.mock('./mockup-engine', () => ({
   createGeneratedMerchArtwork: createGeneratedMerchArtworkMock,
 }));

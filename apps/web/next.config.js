@@ -96,9 +96,6 @@ const nextConfig = {
       'lib/chat/skills/library/**/*',
       'public/fonts/Satoshi-Bold.ttf',
       'public/fonts/DMSans-Regular.ttf',
-      // Merch print type (lib/merch/fashion-print.ts reads these at runtime).
-      'public/fonts/Inter-SemiBold.ttf',
-      'public/fonts/merch/*.ttf',
     ],
     '/api/ovie/mcp': ['runtime-data/canon/invariants.jsonl'],
     '/api/ovie/certifications': ['runtime-data/docs/certification/**/*'],

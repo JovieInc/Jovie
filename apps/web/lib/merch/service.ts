@@ -58,7 +58,6 @@ import {
   MERCH_DEFAULT_MARGIN_PRESET,
   type MerchSellabilityResult,
 } from './pricing';
-import { artistName, resolveMerchPrintPhrase } from './print-phrase';
 import {
   getMerchCardPublishBlockers,
   getMerchCardSellability,
@@ -100,6 +99,10 @@ interface MerchOptionSpec {
   readonly typographyStyle: string;
   readonly density: 'minimal' | 'medium' | 'maximal';
   readonly motifs: string[];
+}
+
+function artistName(profile: CreatorProfileForMerch): string {
+  return profile.displayName?.trim() || profile.username;
 }
 
 async function getCreatorProfileForMerch(
@@ -617,7 +620,6 @@ export async function createMerchGeneration(params: {
   readonly command?: string;
   readonly conversationId?: string | null;
   readonly turnId?: string | null;
-  readonly phrase?: string | null;
 }): Promise<MerchGenerationResult> {
   await assertCanManageMerchProfile(params.profileId, params.clerkUserId);
   const command = merchCommandSchema.parse(params.command);
@@ -642,7 +644,6 @@ export async function createMerchGeneration(params: {
     const catalog = await resolveMerchCatalogSelection(params.prompt);
     const { pricing, providerWarnings } = catalog;
     const specs = buildOptionSpecs(profile, catalog.productType);
-    const phrase = await resolveMerchPrintPhrase(params, profile);
     const insertedOptions: MerchDesignOption[] = [];
 
     for (const [index, spec] of specs.entries()) {
@@ -653,7 +654,6 @@ export async function createMerchGeneration(params: {
         optionId,
         artistName: artistName(profile),
         designName: spec.designName,
-        phrase,
         lane: spec.lane,
         concept: spec.concept,
         productType: catalog.productType,

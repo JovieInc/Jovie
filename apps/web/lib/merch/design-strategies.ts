@@ -1,32 +1,10 @@
-import type { MerchPhraseTier } from './phrase-wearability';
-import type { FashionPrintLayoutKey } from './reference-library';
-
 /**
- * Fashion strategies for the canonical AI merch path.
- *
- * Each strategy is one retail look from the reference library
- * (`reference-library.ts`) with its own illustration brief. The image model
- * draws only the illustration; the verified phrase is then set in real type
- * by the deterministic composer (`fashion-print.ts`) in `layout`. Keep the
- * five visual axes separate so adjective-only edits cannot collapse the
- * options into the same shirt again.
- *
- * Colour rule (Jovie design system): neutral ink first. An accent colour may
- * appear only as a thin line or edge, never as a filled block.
- *
- * @see docs/merch/FASHION_QUALITY_BAR.md
+ * Each strategy deliberately occupies a different visual lane. Keep the
+ * fields separate so adjective-only changes cannot collapse the options into
+ * the same composition again.
  */
 export interface MerchDesignStrategy {
   readonly label: string;
-  /** Reference library entry whose look this strategy sells. */
-  readonly referenceKey: string;
-  /** How the composer sets the phrase under the illustration. */
-  readonly layout: Extract<
-    FashionPrintLayoutKey,
-    'graphic_slogan' | 'souvenir_script'
-  >;
-  /** The weakest phrase tier this strategy still flatters. */
-  readonly minPhraseTier: Exclude<MerchPhraseTier, 'skip'>;
   readonly composition: string;
   readonly typographyRole: string;
   readonly motifSystem: string;
@@ -36,111 +14,69 @@ export interface MerchDesignStrategy {
 
 export const MERCH_DESIGN_STRATEGIES: readonly MerchDesignStrategy[] = [
   {
-    label: 'Night Icon',
-    referenceKey: 'going_out_slogan',
-    layout: 'graphic_slogan',
-    minPhraseTier: 'support',
+    label: 'Signal Field',
     composition:
-      'one centred going-out icon at the upper chest with clean empty space around it',
+      'an offset left-to-right signal field with one dominant graphic band and intentional open space',
     typographyRole:
-      'the verified phrase in heavy condensed capitals directly under the icon, artist name as a tiny spaced credit',
+      'artist name as a small signature line, with the verified source phrase as the primary readable type',
     motifSystem:
-      'a single going-out object such as a disco ball, cocktail glass, cherry pair, dice or lightning bolt, drawn as a crisp flat icon',
-    palette:
-      'bone white and warm grey on transparent, at most one thin pink outline',
-    density: 'minimal density, one object only',
+      'abstract pulse lines, register marks, and measured signal fragments only',
+    palette: 'ink black, bone, and one electric blue accent',
+    density: 'medium density with a clear quiet margin',
   },
   {
-    label: 'Boardwalk Souvenir',
-    referenceKey: 'boardwalk_souvenir',
-    layout: 'souvenir_script',
-    minPhraseTier: 'hero',
+    label: 'Archive Stamp',
     composition:
-      'a small round retro emblem centred above a script phrase, like a vintage resort tee',
+      'a compact centered archival seal with a broad empty outer field, not a poster layout',
     typographyRole:
-      'the verified phrase as retro brush script with a swash underline, artist name as a small spaced-capitals line above it',
+      'verified source phrase set as small circular utility type, artist name as a secondary catalog credit',
     motifSystem:
-      'one sticker-like retro emblem such as a star burst, wave, sun or ferris wheel, flat with a thick outline',
-    palette:
-      'bone and faded cream on transparent with a slightly worn print texture, at most one thin pink edge',
-    density: 'medium density inside the emblem, open space around it',
+      'abstract catalog notches, concentric rings, and a single geometric identifier',
+    palette: 'one-color charcoal print with no secondary accent',
+    density: 'minimal density with large negative space',
   },
   {
-    label: 'Streetwear Graphic',
-    referenceKey: 'streetwear_graphic',
-    layout: 'graphic_slogan',
-    minPhraseTier: 'support',
+    label: 'Night Transit',
     composition:
-      'one bold graphic object filling the centre of the chest, phrase locked tight underneath',
+      'a wide horizontal transit strip across the lower third, leaving the upper field deliberately empty',
     typographyRole:
-      'the verified phrase as a heavy condensed capitals bar under the graphic, artist name as a tiny credit',
+      'artist name as a wide wordmark, verified source phrase as a short route label beneath it',
     motifSystem:
-      'one bold flat screen-print object such as a flame, rose, heart, star or charm, thick clean outlines, no gradients',
-    palette:
-      'bone white and mid grey on transparent, one thin blue keyline at most',
-    density: 'high contrast, medium density',
+      'abstract route geometry, timing ticks, and directional arrows without place names or dates',
+    palette: 'deep charcoal, silver gray, and restrained violet',
+    density: 'medium-high density confined to the lower strip',
   },
   {
-    label: 'Tattoo Flash',
-    referenceKey: 'boardwalk_souvenir',
-    layout: 'souvenir_script',
-    minPhraseTier: 'hero',
+    label: 'Editorial Cut',
     composition:
-      'a single tattoo-flash motif centred at the chest with an open field around it',
+      'a vertical editorial split with the image language concentrated in one narrow side column',
     typographyRole:
-      'the verified phrase as flowing script beneath the motif, artist name as a small credit',
+      'verified source phrase as the hero typographic crop, artist name as a small byline',
     motifSystem:
-      'one classic tattoo-flash motif such as an anchor, heart, rose or star, bold linework with sparse shading',
-    palette: 'bone linework with warm grey shading on transparent',
-    density: 'medium density linework',
+      'abstract crop marks, halftone texture, and one cut-paper shape',
+    palette: 'black, soft white, and one muted pink accent',
+    density: 'high contrast with controlled medium density',
   },
   {
-    label: 'Club Badge',
-    referenceKey: 'streetwear_graphic',
-    layout: 'graphic_slogan',
-    minPhraseTier: 'support',
+    label: 'Object Study',
     composition:
-      'a compact circular or shield badge centred on the chest, like a club or team crest',
+      'one isolated abstract object centered low on the canvas with a large unprinted field above',
     typographyRole:
-      'the verified phrase in condensed capitals under the badge, artist name as a tiny credit',
+      'artist name as compact utility type, verified source phrase as a caption adjacent to the object',
     motifSystem:
-      'one wordless crest with geometric borders, stars and a simple central symbol, no letters inside the badge',
-    palette:
-      'one-colour bone print on transparent with a thin violet edge at most',
-    density: 'dense inside the badge, empty around it',
+      'one non-figurative geometric object built from the source phrase initials, never a logo recreation',
+    palette: 'black and off-white only',
+    density: 'minimal density',
   },
   {
-    label: 'Editorial Object',
-    referenceKey: 'editorial_minimal',
-    layout: 'graphic_slogan',
-    minPhraseTier: 'support',
+    label: 'Type Stack',
     composition:
-      'a small fine-line object study sitting high on the chest with generous negative space',
+      'a tall stacked type system filling the center column with no illustrative scene',
     typographyRole:
-      'the verified phrase as a modest capitals line beneath the object, artist name as a hairline credit',
+      'verified source phrase and artist name share equal typographic weight in distinct lines',
     motifSystem:
-      'one delicate single-weight line drawing of an everyday object such as a lighter, key, earring or perfume bottle',
-    palette: 'ash grey hairlines on transparent, no accent',
-    density: 'minimal density, hairline weight',
+      'simple rule lines and typographic spacing only, no icons or symbolic illustration',
+    palette: 'ink black with one restrained orange registration mark',
+    density: 'typography-dense but visually spare',
   },
 ];
-
-const TIER_RANK: Record<MerchPhraseTier, number> = {
-  skip: 0,
-  support: 1,
-  hero: 2,
-};
-
-/**
- * Strategies a phrase of this tier can carry. A phrase the wearability check
- * would skip only reaches generation when the artist picked it themselves, so
- * it gets the support-tier looks rather than none.
- */
-export function strategiesForPhraseTier(
-  tier: MerchPhraseTier
-): readonly MerchDesignStrategy[] {
-  const rank = Math.max(TIER_RANK[tier], TIER_RANK.support);
-  return MERCH_DESIGN_STRATEGIES.filter(
-    strategy => rank >= TIER_RANK[strategy.minPhraseTier]
-  );
-}

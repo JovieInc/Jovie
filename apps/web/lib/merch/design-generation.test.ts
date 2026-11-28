@@ -135,8 +135,6 @@ vi.mock('./graphic-engine', () => ({
   ),
 }));
 
-vi.mock('./fashion-print', () => import('./fashion-print.test-support'));
-
 vi.mock('./mockup-engine', () => ({
   createGeneratedMerchArtwork: vi.fn(async () => ({
     printFileUrl: 'https://files.example.com/print.png',
@@ -278,44 +276,11 @@ describe('merch design strategies', () => {
   });
 
   it('does not surface a recently selected strategy when fresh alternatives exist', () => {
-    const strategies = selectMerchDesignStrategies(3, ['Night Icon']);
+    const strategies = selectMerchDesignStrategies(3, ['Signal Field']);
     expect(strategies).toHaveLength(3);
     expect(strategies.map(strategy => strategy.label)).not.toContain(
-      'Night Icon'
+      'Signal Field'
     );
-  });
-
-  it('keeps hero-only looks away from a phrase that only works small', () => {
-    const strategies = selectMerchDesignStrategies(4, [], 'support');
-    expect(strategies).toHaveLength(4);
-    for (const strategy of strategies) {
-      expect(strategy.minPhraseTier).toBe('support');
-      expect(strategy.layout).toBe('graphic_slogan');
-    }
-  });
-
-  it('points every strategy at a reference look and keeps brands out of prompts', () => {
-    for (const strategy of MERCH_DESIGN_STRATEGIES) {
-      const prompt = buildMerchImagePrompt(
-        'Tim White',
-        'make something for the next release',
-        strategy,
-        source
-      );
-      expect(prompt).toContain('a stranger would buy');
-      expect(prompt).toContain('Retail look:');
-      expect(prompt).toContain('never a filled block');
-      for (const brand of [
-        'Supreme',
-        'Calvin Klein',
-        'Fashion Nova',
-        'PINK',
-        'Guess',
-        'Express',
-      ]) {
-        expect(prompt).not.toContain(brand);
-      }
-    }
   });
 });
 

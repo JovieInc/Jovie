@@ -2,7 +2,7 @@
  * Instant Merch marketing-proof generator (JOV-7154).
  *
  * Renders the dogfood concepts shown on /instant-merch through the canonical
- * merch pipeline — `renderMerchLanePrint` (the checked fashion print) and
+ * merch pipeline — `buildPrintSvg` (deterministic print artwork) and
  * `renderMockup` (garment compositing) from lib/merch/artwork — and commits
  * the outputs under public/images/merch/. The marketing page must show the
  * same garment mockups the product produces, never album-art placeholders
@@ -18,14 +18,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { renderMerchLanePrint, renderMockup } from '@/lib/merch/artwork';
+import { buildPrintSvg, renderMockup } from '@/lib/merch/artwork';
 import type { MerchDesignLane } from '@/lib/merch/types';
 
 const DEFAULT_OUT_DIR = join(process.cwd(), 'public', 'images', 'merch');
 
 interface ProofConcept {
   readonly slug: string;
-  /** The verified phrase; a phrase that cannot stand alone prints the name. */
   readonly designName: string;
   readonly lane: MerchDesignLane;
   readonly concept: string;
@@ -63,11 +62,16 @@ export async function generateInstantMerchProofs(
   const outputPaths: string[] = [];
 
   for (const item of CONCEPTS) {
-    const printFile = await renderMerchLanePrint({
-      artistName: 'Tim White',
-      phrase: item.designName,
-      lane: item.lane,
-    });
+    const printFile = await sharp(
+      buildPrintSvg({
+        artistName: 'Tim White',
+        designName: item.designName,
+        lane: item.lane,
+        concept: item.concept,
+      })
+    )
+      .png()
+      .toBuffer();
 
     const mockup = await renderMockup(printFile, item.productType);
 
