@@ -54,3 +54,74 @@
     animation: none;
   }
 }
+
+/*
+ * Now-playing flip (S5). Two faces on a card: the O, and the rounded-square
+ * art frame on the back. Only `transform` and `opacity` move; the frame's
+ * corners are drawn by its stroke, never animated. Faces stack in one grid
+ * cell so the 20px box never changes size.
+ */
+.sidebar-o-flip {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  perspective: 600px;
+}
+
+.sidebar-o-flip-card {
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transition: transform var(--duration-slower) var(--ease-in-out);
+}
+
+.sidebar-o-flip-face {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+}
+
+.sidebar-o-flip-back {
+  position: relative;
+  transform: rotateY(180deg);
+}
+
+.sidebar-o-flip-art,
+.sidebar-o-flip-back > svg {
+  grid-area: 1 / 1;
+}
+
+.sidebar-o-flip-art {
+  object-fit: cover;
+  /* The frame's stroke sits on the inset edge; the art stays inside it. */
+  clip-path: inset(0 round 0.3125rem);
+}
+
+[data-sidebar-o-flip="art"] .sidebar-o-flip-card {
+  transform: rotateY(180deg);
+}
+
+/* Cross-fade instead of a turn: faces swap by opacity, nothing rotates. */
+[data-flip-mode="fade"] .sidebar-o-flip-card,
+[data-flip-mode="fade"] .sidebar-o-flip-back {
+  transform: none;
+}
+
+[data-flip-mode="fade"] .sidebar-o-flip-face {
+  transition: opacity var(--duration-slower) var(--ease-in-out);
+}
+
+[data-flip-mode="fade"] .sidebar-o-flip-back {
+  opacity: 0;
+}
+
+[data-flip-mode="fade"][data-sidebar-o-flip="art"] .sidebar-o-flip-back {
+  opacity: 1;
+}
+
+[data-flip-mode="fade"][data-sidebar-o-flip="art"]
+  .sidebar-o-flip-face:first-child {
+  opacity: 0;
+}
