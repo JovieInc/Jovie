@@ -91,17 +91,71 @@ export async function applyBillingSyncPlan(plan, { runId, fetchImpl } = {}) {
   });
 }
 
+const BACKLOG_TYPE_LIMIT = 20;
+const EVENT_TYPE_PATTERN = /^[a-z0-9_.]{1,100}$/;
+
+function countOf(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 0;
+}
+
+function livemodeCounts(source) {
+  return {
+    live: countOf(source?.live),
+    test: countOf(source?.test),
+    unknown: countOf(source?.unknown),
+  };
+}
+
+/**
+ * Counts-only view of `unprocessedWebhookBreakdown` for the job log: event
+ * type names and numbers, nothing else from the body. `reason` says whether
+ * the endpoint omitted the breakdown or reported its read as failed (null).
+ * @param {Record<string, unknown>} health
+ */
+export function summarizeWebhookBacklogForLog(health) {
+  const breakdown = health?.unprocessedWebhookBreakdown;
+  if (!breakdown || typeof breakdown !== 'object') {
+    return {
+      unprocessedWebhookBreakdown: null,
+      reason: breakdown === null ? 'read_failed' : 'missing',
+    };
+  }
+  const types = Array.isArray(breakdown.types) ? breakdown.types : [];
+  return {
+    unprocessedWebhookBreakdown: {
+      total: countOf(breakdown.total),
+      livemode: livemodeCounts(breakdown.livemode),
+      typeCount: countOf(breakdown.typeCount),
+      omittedTypeCount: countOf(breakdown.omittedTypeCount),
+      omittedCount: countOf(breakdown.omittedCount),
+      types: types.slice(0, BACKLOG_TYPE_LIMIT).map(entry => ({
+        type:
+          typeof entry?.type === 'string' && EVENT_TYPE_PATTERN.test(entry.type)
+            ? entry.type
+            : 'unrecognized',
+        count: countOf(entry?.count),
+        ...livemodeCounts(entry),
+      })),
+    },
+  };
+}
+
 /**
  * Linear rate limits defer the signal (visible warning + job summary) instead
  * of failing the probe verdict; every other failure still throws.
- * @param {{ env?: typeof process.env, fetchImpl?: typeof fetch }} [options]
+ * The backlog breakdown is logged first, so the job shows it even when the
+ * Linear write fails.
+ * @param {{ env?: typeof process.env, fetchImpl?: typeof fetch, log?: (line: string) => void }} [options]
  */
 export async function runBillingSyncIntake({
   env = process.env,
   fetchImpl,
+  log = console.log,
 } = {}) {
   const raw = env.BILLING_HEALTH_JSON || '{}';
   const health = JSON.parse(raw);
+  log(JSON.stringify(summarizeWebhookBacklogForLog(health)));
   const metrics = health.metrics ?? health;
   const plan = planBillingSyncIntake({
     lastReconciliationAt: metrics.lastReconciliationAt ?? null,
