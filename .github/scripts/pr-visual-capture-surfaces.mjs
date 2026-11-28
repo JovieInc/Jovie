@@ -42,6 +42,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/chat/confirm-edit/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
+  'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
