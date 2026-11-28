@@ -50,7 +50,17 @@ export function loadRegistry() {
   );
 }
 
-/** Run every check over a loaded site. Pure apart from codebase reads. */
+/**
+ * @typedef {{ rule: string, url: string, message: string, claim?: string | null, evidence?: object[] }} Finding
+ * @typedef {{ rule: string, title: string, findings: Finding[], checked: number, crashed?: boolean, expected?: number, proven?: string[], measuredPages?: string[], reference?: string }} CheckResult
+ */
+
+/**
+ * Run every check over a loaded site. Pure apart from codebase reads.
+ * @param {{ pages: object[] }} site
+ * @param {{ config: any, registry: any, repoRoot?: string, palettes?: object, only?: string[] | null }} options
+ * @returns {CheckResult[]}
+ */
 export function runChecks(
   site,
   {

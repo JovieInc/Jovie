@@ -41,6 +41,11 @@ export function issueTitle(result) {
   return `P1: production page review: ${result.title} (${result.rule})`;
 }
 
+/**
+ * @param {any} result
+ * @param {any} report
+ * @param {{ runUrl?: string, sha?: string }} [options]
+ */
 export function issueDescription(result, report, { runUrl, sha } = {}) {
   const shown = result.findings.slice(0, MAX_FINDINGS_IN_ISSUE);
   return [
@@ -65,6 +70,11 @@ export function issueDescription(result, report, { runUrl, sha } = {}) {
     .join('\n');
 }
 
+/**
+ * @param {{ upserts: any[], resolves: string[] }} plan
+ * @param {any} report
+ * @param {{ runUrl?: string, runId?: string, sha?: string, fetchImpl?: typeof fetch }} [options]
+ */
 export async function applyIntake(
   plan,
   report,
@@ -131,6 +141,7 @@ export function summarize(report, plan) {
   return lines.join('\n');
 }
 
+/** @param {{ env?: NodeJS.ProcessEnv, fetchImpl?: typeof fetch }} [options] */
 export async function runIntake({ env = process.env, fetchImpl } = {}) {
   const report = JSON.parse(readFileSync(env.PROD_REVIEW_REPORT, 'utf8'));
   const plan = planIntake(report);

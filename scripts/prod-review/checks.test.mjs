@@ -23,6 +23,10 @@ import {
 const palettes = loadPalettes();
 const EMPTY_REGISTRY = { detectors: [], claims: [] };
 
+/**
+ * @param {object[]} pages
+ * @param {{ rule?: string, registry?: object, repoRoot?: string, config?: object }} [options]
+ */
 function run(
   pages,
   {
