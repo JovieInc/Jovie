@@ -14,12 +14,7 @@ import {
   type ConfirmChatMerchSelectResponse,
   useConfirmChatMerchActionMutation,
 } from '@/lib/queries';
-import {
-  applyMerchRightsConfirmation,
-  isMerchRightsResponse,
-  MERCH_RIGHTS_CONFIRM_ERROR,
-} from './chat-merch-rights';
-import { MerchRightsConfirmButton } from './MerchRightsConfirmButton';
+import { confirmSelectedMerchRights } from './chat-merch-rights';
 
 export function isChatMerchDesignCarouselResult(
   value: unknown
@@ -235,29 +230,16 @@ export function ChatMerchDesignCarousel({
     if (!profileId || !selected) return;
     setErrorMessage(null);
     setPendingAction('confirm_rights');
-    confirmAction.mutate(
-      {
-        profileId,
-        merchCardId: selected.merchCardId,
-        action: 'confirm_rights',
+    confirmSelectedMerchRights({
+      profileId,
+      selected,
+      mutate: confirmAction.mutate,
+      setSelected,
+      onDone: error => {
+        setPendingAction(null);
+        setErrorMessage(error);
       },
-      {
-        onSuccess: response => {
-          setPendingAction(null);
-          if (!isMerchRightsResponse(response)) {
-            setErrorMessage(MERCH_RIGHTS_CONFIRM_ERROR);
-            return;
-          }
-          setSelected(previous =>
-            applyMerchRightsConfirmation(previous, response)
-          );
-        },
-        onError: () => {
-          setPendingAction(null);
-          setErrorMessage(MERCH_RIGHTS_CONFIRM_ERROR);
-        },
-      }
-    );
+    });
   };
 
   const publish = () => {
@@ -367,11 +349,18 @@ export function ChatMerchDesignCarousel({
               ) : null}
             </div>
             {selected.rightsCheck?.attestation && !live ? (
-              <MerchRightsConfirmButton
-                pending={pendingAction === 'confirm_rights'}
-                disabled={pendingAction !== null}
+              <Button
+                type='button'
+                size='sm'
+                className='w-fit'
                 onClick={confirmRights}
-              />
+                disabled={pendingAction !== null}
+              >
+                {pendingAction === 'confirm_rights' ? (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' aria-hidden />
+                ) : null}
+                I own these rights
+              </Button>
             ) : live && selected.publicUrl ? (
               <Button asChild size='sm' className='w-fit'>
                 <Link href={selected.publicUrl}>Open merch page</Link>
