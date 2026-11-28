@@ -17,6 +17,8 @@
  * @see ./reference-library.ts — which layout each fashion reference uses
  */
 
+import palette from '@/design/oklch-palette.json';
+import designTokens from '@/design/tokens.json';
 import { MERCH_FONT_ADVANCES, type MerchFontKey } from './fashion-font-metrics';
 import type { FashionPrintLayoutKey } from './reference-library';
 
@@ -37,14 +39,15 @@ export const FASHION_PRINT_SAFE_AREA = {
 
 /** Ink. Neutrals carry the design; one accent may appear only as a thin line. */
 export const FASHION_PRINT_INK = {
-  bone: '#F2EFE8',
-  ash: '#A9A59C',
+  bone: designTokens.brand.cream,
+  ash: designTokens.gray['8'],
 } as const;
 
+/** The brand accents, from the canonical palette. */
 export const FASHION_PRINT_ACCENTS = {
-  ion: '#11AFFF',
-  ultra: '#8E56F5',
-  pulse: '#F52BB5',
+  ion: palette.swatches.ion.dark.hex,
+  ultra: palette.swatches.ultra.dark.hex,
+  pulse: palette.swatches.pulse.dark.hex,
 } as const;
 
 export type FashionPrintAccent = keyof typeof FASHION_PRINT_ACCENTS;

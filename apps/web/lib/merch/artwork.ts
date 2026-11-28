@@ -158,12 +158,12 @@ function printRegionForProduct(productType: string | null | undefined) {
 
 const TEE_SVG = [
   '<g transform="translate(0 190)">',
-  '<defs><linearGradient id="teeShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c1c1d"/><stop offset=".55" stop-color="#121213"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient></defs>',
-  '<path d="M770 330 C820 300 980 300 1030 330 L1012 352 C960 340 840 340 788 352 Z" fill="#070708"/>',
+  '<defs><linearGradient id="teeShade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#242424"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient></defs>',
+  '<path d="M770 330 C820 300 980 300 1030 330 L1012 352 C960 340 840 340 788 352 Z" fill="#050505"/>',
   '<path d="M770 330 C830 405 970 405 1030 330 L1150 362 L1372 432 C1470 520 1545 610 1592 702 L1452 802 L1312 724 C1314 1000 1318 1280 1322 1540 Q900 1576 478 1540 C482 1280 486 1000 488 724 L348 802 L208 702 C255 610 330 520 428 432 L650 362 Z" fill="url(#teeShade)" stroke="#050505" stroke-width="6"/>',
-  '<path d="M770 330 C830 405 970 405 1030 330" fill="none" stroke="#262628" stroke-width="22" stroke-linecap="round"/>',
-  '<path d="M428 432 C470 540 486 640 488 724 M1372 432 C1330 540 1314 640 1312 724" fill="none" stroke="#1f1f21" stroke-width="6"/>',
-  '<path d="M262 742 L382 826 M1538 742 L1418 826 M480 1508 Q900 1542 1320 1508" fill="none" stroke="#1f1f21" stroke-width="5"/>',
+  '<path d="M770 330 C830 405 970 405 1030 330" fill="none" stroke="#2f2f2f" stroke-width="22" stroke-linecap="round"/>',
+  '<path d="M428 432 C470 540 486 640 488 724 M1372 432 C1330 540 1314 640 1312 724" fill="none" stroke="#242424" stroke-width="6"/>',
+  '<path d="M262 742 L382 826 M1538 742 L1418 826 M480 1508 Q900 1542 1320 1508" fill="none" stroke="#242424" stroke-width="5"/>',
   '<path d="M560 1060 C590 1240 584 1360 562 1480 M1240 1100 C1214 1260 1222 1380 1248 1490" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="18" stroke-linecap="round"/>',
   '</g>',
 ].join('');
