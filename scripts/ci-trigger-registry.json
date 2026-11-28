@@ -142,6 +142,7 @@
     "summer-pr-no-stall.yml": {"runsPerMergedPr":1,"triggers":["push","workflow_dispatch"]},
     "surface-recertify.yml": {"runsPerMergedPr":0.4,"triggers":["push","workflow_dispatch"]},
     "synthetic-monitoring.yml": {"runsPerMergedPr":0.1,"triggers":["schedule","workflow_dispatch"]},
+    "teleprompter-prod-smoke.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "test-coverage-audit.yml": {"runsPerMergedPr":0.1,"triggers":["repository_dispatch:clock_test_coverage_audit","workflow_dispatch"]},
     "test-flakiness-report.yml": {"runsPerMergedPr":3.6,"triggers":["workflow_dispatch","workflow_run:CI","workflow_run:Changed-Evidence Test Suites","workflow_run:E2E Full Browser Matrix"]},
     "tsc-cache-warm.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},

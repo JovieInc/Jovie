@@ -7,6 +7,10 @@ const meta = {
   component: ReleaseLyricsSection,
   parameters: {
     layout: 'centered',
+    jovie: {
+      // `format` is a parameter of the onFormatLyrics callback, not a prop.
+      uncoveredProps: ['format'],
+    },
   },
   decorators: [
     Story => (

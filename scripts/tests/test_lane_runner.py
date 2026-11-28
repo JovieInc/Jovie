@@ -5570,17 +5570,17 @@ class DispatchTest(unittest.TestCase):
                 self.assertFalse(tick["disk"]["admitted"])
 
     def test_disk_denial_is_backpressure_not_a_tick_error(self):
-        # JOV-8024: a denied tick is deliberate backpressure the disk-critical/disk-low
-        # alert already names; recording it as a tick error opens a duplicate,
-        # unactionable doctor issue.
+        # JOV-8024: a denied tick is backpressure the disk alert already names, not a tick error
+        # (a duplicate doctor issue). JOV-14457: the YC refresh writes no worktree, so it still runs.
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(lane.disk_guard, "free_pct", return_value=4.0), \
-                patch.object(lane.doctor, "run"):
+                patch.object(lane.doctor, "run"), patch.object(lane, "HOST", "gem"), \
+                patch.object(lane.yc_corpus, "tick", return_value={"status": "scheduled"}):
             host = lane.Host(state=Path(tmp), repo=Path(tmp))
             self.assertEqual(lane.dispatch(host), 1)
             tick = json.loads((host.state / "tick.json").read_text())
             self.assertIsNone(tick["error"])
-            self.assertEqual(tick["admissionDenied"], "disk-critical")
+            self.assertEqual((tick["admissionDenied"], tick["ycCorpus"]), ("disk-critical", {"status": "scheduled"}))
             self.assertNotIn("tick-error", lane.doctor.judge({"tick": tick, "now": 0.0}))
 
     def test_disk_denied_tick_still_drains_the_linear_outbox(self):
