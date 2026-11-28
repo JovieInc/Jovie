@@ -79,7 +79,7 @@ export const DATA_CLASSES: DataClass[] = [
     title: 'Time-boxed grants on production test fixtures',
     purpose:
       'Record which agent run gave a production test fixture admin, a ' +
-      'trial plan or seeded rows, and until when, so the scheduled cleanup ' +
+      'time-boxed plan or seeded rows, and until when, so the scheduled cleanup ' +
       'ends each grant.',
     owner: 'ops/test-accounts',
     classification: 'compliance',

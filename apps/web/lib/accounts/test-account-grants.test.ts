@@ -214,7 +214,7 @@ describe('admin grant', () => {
 describe('chat-health merch grant', () => {
   it('gives a trial plan that ends with the grant, and one seeded release', async () => {
     const { userId, profileId } = await seedUser(CHAT_EMAIL);
-    const now = new Date('2026-11-28T12:00:00Z');
+    const now = new Date();
     const result = await grant('chat-health-merch', { now, ttlHours: 168 });
     expect(result).toMatchObject({
       ok: true,
@@ -235,7 +235,7 @@ describe('chat-health merch grant', () => {
 
   it('cleanup ends the plan and removes the release after the grant ends', async () => {
     const { userId } = await seedUser(CHAT_EMAIL);
-    const now = new Date('2026-11-28T12:00:00Z');
+    const now = new Date();
     await grant('chat-health-merch', { now, ttlHours: 24 });
 
     const report = await revokeEndedTestAccountGrants(
@@ -295,7 +295,7 @@ describe('chat-health merch grant', () => {
 describe('crawl chat grant', () => {
   it('seeds one chat and cleanup removes it after the grant ends', async () => {
     const { userId } = await seedUser(CRAWL_EMAIL);
-    const now = new Date('2026-11-28T12:00:00Z');
+    const now = new Date();
     expect(await grant('crawl-chat', { now })).toMatchObject({
       ok: true,
       kinds: ['seed_chat'],
@@ -322,7 +322,7 @@ describe('crawl chat grant', () => {
       title: 'Their chat',
     } as never);
     await seedUser(CRAWL_EMAIL);
-    const now = new Date('2026-11-28T12:00:00Z');
+    const now = new Date();
     await grant('crawl-chat', { now });
     await revokeEndedTestAccountGrants(
       db(),
@@ -337,7 +337,7 @@ describe('crawl chat grant', () => {
 describe('grant bookkeeping', () => {
   it('tags each grant with owner, run and end time, one open grant per kind', async () => {
     await seedUser(CRAWL_EMAIL);
-    const now = new Date('2026-11-28T12:00:00Z');
+    const now = new Date();
     await grant('crawl-chat', { now, ttlHours: 1 });
     await grantTestAccountFixture(db(), {
       fixture: 'crawl-chat',
