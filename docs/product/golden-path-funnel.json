@@ -1,0 +1,348 @@
+{
+  "schema": "jovie.golden-path-funnel/v1",
+  "checkedBy": "node scripts/golden-path-funnel.mjs --check",
+  "rule": "One entry per step from first touch to paying customer, then the post-payment promise outcomes. Every step is measured on three markers. works: a deterministic green/red proof (an outcome-coverage action that has a check, or a named spec test); red must never reach production. looksGood: the Golden Path Pen frame section ids its screenshot is compared against (or penNodeId pending-no-design while no frame exists, which counts as a gap); a miss never blocks shipping but opens a design fix. conversion: the one event that marks completing the step, so per-step conversion can be fixed first step first. A missing marker is null and sits in docs/product/golden-path-funnel-baseline.json, which can only shrink.",
+  "markers": {
+    "works": "deterministic green/red; red blocks production",
+    "looksGood": "the step's Pen frame (docs/pen-stills/golden-path/manifest.json) vs a screenshot; a miss opens a design fix, never blocks",
+    "conversion": "analytics event that marks completing the step"
+  },
+  "runs": {
+    "ci": "PR CI",
+    "staging-gate": "staging Golden Path walk before promote",
+    "prod-postdeploy": "production, after every deploy and 12-hourly",
+    "nightly": "daily, local build on a Neon branch",
+    "dogfood": "claim-checkout dogfood workflow (Stripe test mode)"
+  },
+  "conversionKinds": {
+    "funnel-step": "a step in SIGNUP_FUNNEL_STEPS (apps/web/lib/analytics/signup-funnel.ts); name is funnel/step",
+    "client-event": "a track(...) event in apps/web",
+    "server-event": "a trackServerEvent event in SERVER_ANALYTICS_CALLSITE_INVENTORY",
+    "route": "a request that writes its own row, named by file"
+  },
+  "steps": [
+    {
+      "id": "first-touch",
+      "name": "Homepage loads",
+      "surface": "/",
+      "anchor": "landing",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/prod-cert-start-chat.spec.ts",
+            "test": "the landing surface renders in a real browser for the receipt evidence",
+            "runsOn": "prod-postdeploy"
+          },
+          {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "test": "completes one identity from provider recovery through revoked return",
+            "runsOn": "nightly"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["landing/homepage"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/landing_view"
+      }
+    },
+    {
+      "id": "homepage-cta",
+      "name": "Press the homepage primary action",
+      "surface": "/ -> /start",
+      "anchor": "landing",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/homepage.spec.ts",
+            "test": "sends every claim action to /start and shows no prices",
+            "runsOn": "ci"
+          },
+          {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "test": "completes one identity from provider recovery through revoked return",
+            "runsOn": "nightly"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["landing/homepage"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/cta_click"
+      }
+    },
+    {
+      "id": "find-yourself",
+      "name": "Find yourself on Spotify (artist search)",
+      "surface": "/start",
+      "anchor": "onboarding",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/prod-cert-start-chat.spec.ts",
+            "test": "anonymous /start reaches a real catalog preview on production",
+            "runsOn": "prod-postdeploy"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["onboarding/start"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/catalog_preview"
+      }
+    },
+    {
+      "id": "claim-name",
+      "name": "Claim your name (chat completes, artist qualifies)",
+      "surface": "/start",
+      "anchor": "claim",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "test": "completes one identity from provider recovery through revoked return",
+            "runsOn": "nightly"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["claim/claim"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/qualified"
+      }
+    },
+    {
+      "id": "signup-email-otp",
+      "name": "Sign up with an email code",
+      "surface": "/signup",
+      "anchor": "signup-signin",
+      "paidOnly": false,
+      "works": {
+        "action": "signup"
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["signup-signin/signin"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/auth_success"
+      }
+    },
+    {
+      "id": "onboarding-claim",
+      "name": "Onboarding claim creates the profile",
+      "surface": "/onboarding",
+      "anchor": "onboarding",
+      "paidOnly": false,
+      "works": {
+        "action": "onboarding"
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["onboarding/start"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/claim_complete"
+      }
+    },
+    {
+      "id": "presence-build",
+      "name": "Presence build runs (research, link drift, library, assemble profile, smart link, welcome post)",
+      "surface": "/app/chat",
+      "anchor": "chat",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "test": "completes one identity from provider recovery through revoked return",
+            "runsOn": "nightly"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["chat/app-chat"]
+      },
+      "conversion": null
+    },
+    {
+      "id": "profile-live",
+      "name": "Public profile is live",
+      "surface": "/[username]",
+      "anchor": "public-profile",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/golden-path.spec.ts",
+            "test": "completes one identity from provider recovery through revoked return",
+            "runsOn": "nightly"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["public-profile/profile"]
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "artist_signup/first_value"
+      }
+    },
+    {
+      "id": "plan-step",
+      "name": "Plan step (onboarding checkout card and pricing)",
+      "surface": "/onboarding/checkout, /pricing",
+      "anchor": "checkout",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/claim-checkout.spec.ts",
+            "test": "pricing points Pro at the self-serve claim flow",
+            "runsOn": "dogfood"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["checkout/pricing"]
+      },
+      "conversion": {
+        "kind": "client-event",
+        "name": "onboarding_checkout_shown"
+      }
+    },
+    {
+      "id": "checkout-session",
+      "name": "Stripe checkout session created",
+      "surface": "POST /api/stripe/checkout",
+      "anchor": "checkout",
+      "paidOnly": false,
+      "works": {
+        "action": "claim-checkout"
+      },
+      "looksGood": {
+        "penNodeId": "pending-no-design"
+      },
+      "conversion": {
+        "kind": "server-event",
+        "name": "checkout_initiated"
+      }
+    },
+    {
+      "id": "payment-confirmed",
+      "name": "Payment confirmed (webhook, Pro active)",
+      "surface": "POST /api/stripe/webhooks, /billing/success",
+      "anchor": "checkout",
+      "paidOnly": false,
+      "works": {
+        "action": "claim-checkout",
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/claim-checkout.spec.ts",
+            "test": "claim \u2192 test checkout \u2192 webhook grants the $12 Pro entitlement",
+            "runsOn": "dogfood"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["checkout/billing-success"]
+      },
+      "conversion": {
+        "kind": "server-event",
+        "name": "payment_succeeded"
+      }
+    },
+    {
+      "id": "release-page",
+      "name": "Release page with listen links",
+      "surface": "/[username]/[slug]",
+      "anchor": "smartlink",
+      "paidOnly": false,
+      "works": {
+        "proofs": [
+          {
+            "file": "apps/web/tests/e2e/prod-cert-start-chat.spec.ts",
+            "test": "a release smartlink click is captured and excluded from customer analytics",
+            "runsOn": "prod-postdeploy"
+          }
+        ]
+      },
+      "looksGood": {
+        "manifest": "docs/pen-stills/golden-path/manifest.json",
+        "sectionIds": ["smartlink/release"]
+      },
+      "conversion": {
+        "kind": "route",
+        "name": "apps/web/app/api/track/route.ts"
+      }
+    },
+    {
+      "id": "fan-optin",
+      "name": "Fan opts in to get updates",
+      "surface": "/[username]",
+      "anchor": "public-profile",
+      "paidOnly": false,
+      "works": {
+        "action": "fan-capture"
+      },
+      "looksGood": {
+        "penNodeId": "pending-no-design"
+      },
+      "conversion": {
+        "kind": "funnel-step",
+        "name": "fan_subscribe/subscribed"
+      }
+    },
+    {
+      "id": "countdown-page",
+      "name": "Pre-release countdown page (paid)",
+      "surface": "/[username]/[slug] before release date",
+      "anchor": "smartlink",
+      "paidOnly": true,
+      "works": null,
+      "looksGood": {
+        "penNodeId": "pending-no-design"
+      },
+      "conversion": {
+        "kind": "client-event",
+        "name": "prerelease_countdown_view"
+      }
+    },
+    {
+      "id": "release-email",
+      "name": "Release notification email queued (paid)",
+      "surface": "campaign scheduling",
+      "anchor": "smartlink",
+      "paidOnly": true,
+      "works": null,
+      "looksGood": {
+        "penNodeId": "pending-no-design"
+      },
+      "conversion": null,
+      "note": "Audience delivery is closed by policy (denyAudienceEffect in lib/notifications/campaign-scheduling.ts), so there is nothing to prove or count yet. Open the gate, then add the check and an event in the same PR."
+    }
+  ],
+  "anchors": "docs/pen-stills/golden-path/step-scope.json"
+}

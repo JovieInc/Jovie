@@ -390,6 +390,16 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: false,
   }),
   Object.freeze({
+    // Golden Path funnel map: every step from first touch to paying customer
+    // names its works / looks-good / conversion marker; known gaps ratchet.
+    id: 'golden-path-funnel',
+    command:
+      'node scripts/golden-path-funnel.mjs --check && node --test scripts/golden-path-funnel.test.mjs',
+    inputs:
+      /^(?:docs\/product\/(?:golden-path-funnel(?:-baseline)?|outcome-coverage)\.json$|docs\/design-system\/pen-bindings\.json$|apps\/web\/lib\/(?:analytics\/signup-funnel|server-analytics-allowlist)\.ts$|apps\/web\/tests\/e2e\/golden-path\.spec\.ts$|scripts\/golden-path-funnel|scripts\/ci-fast-lanes\.mjs$)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
     // Compliance: no third-party tracker component on routes where people type
     // (CIPA wiretap exposure). Canon: gbrain decisions/company/privacy-tracking-compliance-guidelines-2026-10-31.
     id: 'privacy-input-route-trackers',
