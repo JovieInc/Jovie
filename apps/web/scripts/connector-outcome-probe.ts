@@ -367,8 +367,10 @@ function argument(argv: readonly string[], name: string): string | undefined {
   return index >= 0 ? argv[index + 1] : undefined;
 }
 
-async function main() {
-  const argv = process.argv.slice(2);
+/** Prints the report; resolves to the number of failed checks. */
+export async function main(
+  argv: readonly string[] = process.argv.slice(2)
+): Promise<number> {
   const origin = new URL(argument(argv, '--origin') ?? '').origin;
   const canonicalOrigin = new URL(
     argument(argv, '--canonical-origin') ?? 'https://jov.ie'
@@ -401,18 +403,23 @@ async function main() {
     console.error(
       `::error::${failed.length} connector outcome checks failed; Settings connectors do not all reach their provider.`
     );
-    process.exitCode = 1;
   }
+  return failed.length;
 }
 
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  main().catch(error => {
-    console.error(
-      `::error::connector outcome probe crashed: ${error instanceof Error ? error.message : String(error)}`
-    );
-    process.exitCode = 1;
-  });
+  main().then(
+    failures => {
+      if (failures > 0) process.exitCode = 1;
+    },
+    error => {
+      console.error(
+        `::error::connector outcome probe crashed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      process.exitCode = 1;
+    }
+  );
 }
