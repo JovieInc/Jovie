@@ -17,8 +17,14 @@ function snapshotName(key) {
 }
 
 /**
+ * @typedef {{ status: number, url?: string, text: () => Promise<string> }} FetchedResponse
+ * @typedef {(url: string, init: { redirect: 'follow', headers: Record<string, string>, signal: AbortSignal }) => Promise<FetchedResponse>} FetchLike
+ */
+
+/**
  * A fetcher that reads live production, optionally recording every response
  * into `recordDir`. Counts page loads against the budget.
+ * @param {{ base?: string, recordDir?: string | null, timeoutMs?: number, fetchImpl?: FetchLike }} [options]
  */
 export function liveFetcher({
   base,
