@@ -208,14 +208,27 @@ run_playwright_step() {
 }
 
 # --- signup-shell ----------------------------------------------------------
+# Signup is direct from the homepage (founder decision 2026-11-28). The spec
+# supports both shapes through FEATURE_PUBLIC_SIGNUP_CLOSED; do not hard-code
+# either: ask staging where /signup settles, so the walk follows the live
+# behaviour while a waitlist/invite gate may still exist and needs no change
+# when it is removed.
+signup_closed_flag() {
+  CANARY_BASE_URL="$CANARY_BASE_URL" node -e '
+    fetch(`${process.env.CANARY_BASE_URL}/signup`, { redirect: "follow", signal: AbortSignal.timeout(30000) })
+      .then(res => process.stdout.write(/\/waitlist\/?$/.test(new URL(res.url).pathname) ? "true" : "false"))
+      .catch(() => process.stdout.write("false"));
+  '
+}
 if wants signup-shell; then
+  signup_closed="$(signup_closed_flag)"
   run_playwright_step signup-shell \
     env CI=true BASE_URL="$CANARY_BASE_URL" PLAYWRIGHT_TEST_BASE_URL="$CANARY_BASE_URL" E2E_SKIP_WEB_SERVER=1 \
       EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$CANARY_BASE_URL" \
       EXPECTED_VERCEL_ENVIRONMENT=preview \
       EXPECTED_COMMIT_SHA="$bound_sha" \
       PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$TMP_DIR/playwright-dynamic-cookie-values" \
-      FEATURE_PUBLIC_SIGNUP_CLOSED=false \
+      FEATURE_PUBLIC_SIGNUP_CLOSED="$signup_closed" \
       node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
         pnpm exec playwright test tests/e2e/canary-auth-signup-onboarding.spec.ts \
           --grep 'signup lands on|signin /signin renders' \
