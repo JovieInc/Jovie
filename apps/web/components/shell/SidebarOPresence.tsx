@@ -196,8 +196,10 @@ export function SidebarOPresence({
           <OStroke pose={drawnPose} size={20} />
         </Button>
       ) : composer ? (
-        <button
+        <Button
           type='button'
+          variant='ghost'
+          size='icon-sm'
           aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
           aria-expanded={composer.open}
           aria-controls={composer.controlsId}
@@ -209,10 +211,10 @@ export function SidebarOPresence({
             if (event.key === 'Escape' && composer.open)
               composer.onToggle('keyboard');
           }}
-          className={buttonClass}
+          className='shrink-0'
         >
           {glyph}
-        </button>
+        </Button>
       ) : (
         <Link
           href={href}

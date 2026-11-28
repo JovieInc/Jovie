@@ -8,7 +8,6 @@ import { useOFloatingDraft, useOPresence } from './OPresenceProvider';
 import './OFloatingComposer.css';
 
 export const O_FLOATING_COMPOSER_TEST_ID = 'o-floating-composer';
-const O_BUTTON_SELECTOR = '[data-sidebar-o-presence] [data-sidebar-o-button]';
 
 /** How long the close animation runs, read from the plate's own style. */
 function leaveMs(plate: HTMLElement | null): number {
@@ -43,34 +42,31 @@ export default function OFloatingComposer({
   }, [draft]);
   const { open, available, close } = floating;
   const [leaving, setLeaving] = useState(false);
-  const wasOpen = useRef(false);
+  const [prevOpen, setPrevOpen] = useState(open);
   const audioActive = nowPlaying !== null;
   const wasAudioActive = useRef(audioActive);
 
-  // Open: focus moves into the textarea. Close: the plate leaves by scale
-  // and opacity, then unmounts.
+  // Close: the plate leaves by scale and opacity, then unmounts. A page
+  // composer taking over (not available) leaves at once, with no closing plate.
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    setLeaving(!open && available);
+  } else if (leaving && (open || !available)) {
+    setLeaving(false);
+  }
   useEffect(() => {
-    if (!available) {
-      // A page composer took over: leave at once, with no closing plate.
-      wasOpen.current = false;
-      setLeaving(false);
-      return;
-    }
-    if (open) {
-      wasOpen.current = true;
-      setLeaving(false);
-      inputRef.current?.focus({ preventScroll: true });
-      return;
-    }
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    setLeaving(true);
+    if (!leaving) return;
     const timer = setTimeout(
       () => setLeaving(false),
       leaveMs(plateRef.current)
     );
     return () => clearTimeout(timer);
-  }, [open, available]);
+  }, [leaving]);
+
+  // Open: focus moves into the textarea.
+  useEffect(() => {
+    if (open) inputRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   // Play starts: an open, empty, unfocused plate compacts into the O. A draft
   // or a focused caret stays exactly where it is; only the mark leaves.
@@ -96,7 +92,8 @@ export default function OFloatingComposer({
       event.stopPropagation();
       close();
       document
-        .querySelector<HTMLElement>(O_BUTTON_SELECTOR)
+        .querySelector('[data-sidebar-o-presence]')
+        ?.querySelector<HTMLElement>('[data-sidebar-o-button]')
         ?.focus({ preventScroll: true });
     };
     plate.addEventListener('keydown', onKeyDown);
@@ -122,7 +119,7 @@ export default function OFloatingComposer({
       data-o-floating-composer=''
       data-state={open ? 'open' : 'closing'}
       inert={open ? undefined : true}
-      className='o-floating-plate absolute bottom-full left-(--app-shell-sidebar-inset) z-50 mb-1 w-[max(calc(100%-2*var(--app-shell-sidebar-inset)),18rem)]'
+      className='o-floating-plate absolute inset-x-(--app-shell-sidebar-inset) bottom-full z-50 mb-1 min-w-72'
     >
       <div className='o-floating-plate-content'>
         <ChatInput

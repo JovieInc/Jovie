@@ -2799,6 +2799,14 @@
     "apps/web/components/shell/SidebarInboxLink.tsx": {
       "offline": "The link never fetches: pending work arrives from the server as availability, and an unreadable status falls back to the plain Inbox bell (StatusUnavailable). Opening it is a normal navigation. The detector matched the pending flag."
     },
+    "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
+      "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",
+      "error": "It never fetches: a send is a navigation to the main chat page, which owns send failures, so there is no error state here.",
+      "long-content": "A long draft is handled by the shared ChatInput's own autosize and scroll; the plate only sets a width and never clips it.",
+      "offline": "Nothing is fetched here. The draft is kept in memory and a send is a client navigation, so a lost connection changes nothing in the plate.",
+      "permission-denied": "The plate carries no gated action; it only collects text and hands it to the chat page, which enforces access.",
+      "rtl-overflow": "Layout uses inset-x and logical spacing only, and the text field is the shared ChatInput, which mirrors with the document direction."
+    },
     "apps/web/components/shell/SidebarOPresence.tsx": {
       "loading": "The one lazy part is the OStroke chunk, and its loading fallback is the same rest glyph the O draws everywhere else, so nothing shows or shifts while it loads; SidebarOPresence.test.tsx waits for the chunk before asserting the pose.",
       "offline": "The O and its title button never fetch: playback and the updater are owned upstream and arrive as props, so a lost connection changes nothing here.",
