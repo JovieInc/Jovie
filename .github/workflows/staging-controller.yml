@@ -197,14 +197,16 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - env: {AUTHORIZATION_RESULT: "${{ needs.authorize-staging.result }}", AUTHORIZATION_OUTCOME: "${{ needs.authorize-staging.outputs.outcome }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", RELEASE_RESULT: "${{ needs.staging-release.result }}", STAGING_ELIGIBLE: "${{ needs.staging-release.outputs.staging_eligible }}", STAGING_DEPLOYED: "${{ needs.staging-release.outputs.staging_deployed }}", STAGING_STATE: "${{ needs.staging-release.outputs.staging_state }}"}
+      - env: {AUTHORIZATION_RESULT: "${{ needs.authorize-staging.result }}", AUTHORIZATION_OUTCOME: "${{ needs.authorize-staging.outputs.outcome }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", RELEASE_RESULT: "${{ needs.staging-release.result }}", STAGING_ELIGIBLE: "${{ needs.staging-release.outputs.staging_eligible }}", STAGING_DEPLOYED: "${{ needs.staging-release.outputs.staging_deployed }}", STAGING_STATE: "${{ needs.staging-release.outputs.staging_state }}", GOLDEN_PATH_DECISION: "${{ needs.staging-release.outputs.staging_gate_decision }}"}
         run: |
           set -euo pipefail
           if [ "$AUTHORIZATION_RESULT" != success ]; then echo "::error::Staging blocker: exact CI lineage authorization failed. Next: inspect the product-lane receipt. Proof: CI run ${{ github.event.workflow_run.id }}."; exit 1; fi
           if [ "$AUTHORIZATION_OUTCOME" = not_applicable ] || [ "$AUTHORIZATION_OUTCOME" = superseded ]; then
             outcome="$AUTHORIZATION_OUTCOME"
-          elif [ "$RELEASE_RESULT" = success ] && [ "$STAGING_ELIGIBLE" != true ]; then
+          elif [ "$RELEASE_RESULT" = success ] && { [ "$STAGING_ELIGIBLE" != true ] || [ "$GOLDEN_PATH_DECISION" = superseded ]; }; then
             outcome=superseded
+          elif [ "$GOLDEN_PATH_DECISION" = blocked ]; then
+            echo "::error::Staging blocker: the Golden Path walk did not pass on staging.jov.ie for $EXACT_SHA, so no staging receipt exists and production promotion is held. Next: open the repair issue labelled golden-path-repair (golden-path-staging-walk). Proof: golden-path-gate-$EXACT_SHA."; exit 1
           elif [ "$RELEASE_RESULT" != success ] || [ "$STAGING_DEPLOYED" != true ]; then
             echo "::error::Staging blocker: exact environment mutation or verification failed. Next: inspect build, canary, alias, and build-info proof. Proof: staging-deployment-$EXACT_SHA."; exit 1
           else

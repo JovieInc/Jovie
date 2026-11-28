@@ -1330,7 +1330,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 15
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true

@@ -742,81 +742,13 @@ jobs:
       - name: Run canary claim checkout walk (JOV-9826)
         id: canary-checkout
         if: steps.check-creds.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          if [ ! -f apps/web/tests/e2e/canary-claim-checkout.spec.ts ]; then
-            echo "::notice::Landed build predates canary-claim-checkout.spec.ts; JOV-9826 walk skipped for it."
-            exit 0
-          fi
-          CANARY_BASE_URL='https://staging.jov.ie'
-          CANARY_TEST_PRICE='price_1USkjzASl9B9udHvEYkZLYZp'
-          # Fail-closed TEST surface probe (node already provisioned in this job).
-          CANARY_EXPECTED_COMMIT_SHA="$(
-            CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
-          const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
-          const price = process.env.CANARY_TEST_PRICE;
-          const get = async (path) => {
-            const res = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(30_000) });
-            if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
-            return res;
-          };
-          const html = await (await get('/')).text();
-          const srcs = [...html.matchAll(/\/_next\/static\/[^"']+\.js/g)].map((m) => m[0]).slice(0, 60);
-          const mode = new Set();
-          for (const src of srcs) {
-            try {
-              const body = await (await get(src)).text();
-              if (body.includes('pk_test_')) mode.add('pk_test');
-              if (body.includes('pk_live_')) mode.add('pk_live');
-            } catch {
-              /* ignore chunk fetch errors */
-            }
-          }
-          if (!mode.has('pk_test') || mode.has('pk_live')) {
-            console.error(
-              `::error::Canary TEST surface is not pk_test-only (saw ${[...mode].sort().join(',') || 'none'}); refusing paid walk.`
-            );
-            process.exit(1);
-          }
-          const options = await (await get('/api/stripe/pricing-options')).json();
-          const ids = (options.pricingOptions || []).map((o) => o.priceId);
-          if (!ids.includes(price)) {
-            console.error(
-              `::error::Canary TEST surface pricing-options missing dogfood TEST price ${price}; refusing paid walk.`
-            );
-            process.exit(1);
-          }
-          const bi = await (await get('/api/health/build-info')).json();
-          const sha = bi.commitSha || '';
-          if (!sha) {
-            console.error('::error::Canary TEST surface build-info missing commitSha.');
-            process.exit(1);
-          }
-          console.error(
-            `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment} price=${price}`
-          );
-          process.stdout.write(sha);
-          NODE
-          )"
-          cd apps/web
-          # Stripe TEST fixtures match claim-checkout-dogfood.yml (not Doppler):
-          # price + test account are public fixtures; keys come from GH secrets.
-          # Doppler holds CRON_SECRET + DATABASE_URL for canary reset only.
-          doppler run --project jovie-web --config prd \
-            --only-secrets=CRON_SECRET,DATABASE_URL \
-            --no-fallback -- env -u DOPPLER_TOKEN \
-              CI=true BASE_URL="$CANARY_BASE_URL" PLAYWRIGHT_TEST_BASE_URL="$CANARY_BASE_URL" E2E_SKIP_WEB_SERVER=1 \
-              EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$CANARY_BASE_URL" \
-              EXPECTED_VERCEL_ENVIRONMENT=preview \
-              EXPECTED_COMMIT_SHA="$CANARY_EXPECTED_COMMIT_SHA" \
-              PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-dynamic-cookie-values" \
-              STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY" \
-              STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET" \
-              STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
-              STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
-              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-                pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --reporter=line --workers=1
+        # Shared with the pre-promotion gate (production-release.yml,
+        # staging-golden-path-walk). No WALK_EXPECTED_SHA here: this post-deploy
+        # canary walks whatever staging serves, exactly as before.
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/ci/run-staging-golden-path-walk.sh"
         env:
+          WALK_STEPS: surface,claim-checkout
+          WALK_SKIP_IF_SPEC_MISSING: 'true'
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
