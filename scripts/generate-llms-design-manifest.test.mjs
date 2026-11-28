@@ -92,9 +92,9 @@ test('parseCanonicalSurfaces reads all canonical surface ids', () => {
     'utf8'
   );
   const surfaces = parseCanonicalSurfaces(source);
-  assert.equal(surfaces.length, 9);
+  assert.equal(surfaces.length, 7);
   assert.ok(surfaces.some(surface => surface.id === 'homepage'));
-  assert.ok(surfaces.some(surface => surface.id === 'settings-links'));
+  assert.ok(surfaces.some(surface => surface.id === 'settings-artist-profile'));
 });
 
 test('filterDesignEslintRules includes design guardrails', () => {
