@@ -197,7 +197,7 @@ describe('DashboardAudienceTableUnified', () => {
     await expectNoA11yViolations(populated.container);
   });
 
-  it('renders members on the 32px dense people row with a face', () => {
+  it('renders members on the 40px compact people row with a face', () => {
     const member: AudienceMember = {
       id: 'm1',
       type: 'email',
