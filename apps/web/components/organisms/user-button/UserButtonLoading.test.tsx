@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ACCOUNT_LOADING_FILL } from './account-loading-fill';
 import {
   BillingLoadingRow,
+  renderFooterAccountTrigger,
   UserButtonLoadingPlaceholder,
   UserButtonTriggerAvatar,
 } from './UserButtonLoading';
@@ -95,4 +97,19 @@ it('holds a single bare brand slot while the footer account loads', () => {
   expect(
     container.querySelectorAll('[data-brand-mark-size="24"]')
   ).toHaveLength(1);
+});
+
+it('takes keyboard focus as one footer account button named by its status', async () => {
+  render(
+    renderFooterAccountTrigger({
+      displayName: 'Tim',
+      userInitials: 'T',
+      footerStatus: { label: 'Saving' },
+      dockStatus: undefined,
+    })
+  );
+  await userEvent.tab();
+  const trigger = screen.getByRole('button', { name: 'Saving · Tim account' });
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAttribute('data-communicating', 'true');
 });
