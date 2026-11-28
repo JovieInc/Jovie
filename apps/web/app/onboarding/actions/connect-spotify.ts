@@ -4,6 +4,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { unstable_noStore as noStore, revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { APP_ROUTES } from '@/constants/routes';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { invalidateProxyUserStateCache } from '@/lib/auth/proxy-state';
 import { withDbSessionTx } from '@/lib/auth/session';
@@ -201,7 +202,7 @@ async function getOwnedProfile(profileId: string, appUserId: string) {
       dbUserId: users.id,
       handle: creatorProfiles.usernameNormalized,
       id: creatorProfiles.id,
-      isAdmin: users.isAdmin,
+      isAdmin: effectiveIsAdmin,
       isClaimed: creatorProfiles.isClaimed,
       settings: creatorProfiles.settings,
       spotifyId: creatorProfiles.spotifyId,
@@ -286,10 +287,9 @@ export async function connectOnboardingSpotifyArtist(
     profile.id
   );
 
-  // Claim integrity: a high-reach artist is never attached self-serve, even
-  // with an exact Spotify-ID match. Store a verification request on the
-  // requester's own profile instead; payment still works and moves it to
-  // pending_verification (lib/claim/claim-verification.ts).
+  // Claim integrity: a high-reach artist is never attached self-serve, even with an
+  // exact Spotify-ID match. A verification request goes on the requester's own profile
+  // instead; payment still moves it to pending_verification (lib/claim/claim-verification.ts).
   const claimedElsewhere = existingClaims.some(
     existing => existing.isClaimed === true
   );

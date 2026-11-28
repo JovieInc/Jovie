@@ -1428,6 +1428,13 @@ export {
   type Task,
   tasks,
 } from './tasks';
+// Time-boxed grants on the fixed production test fixtures (B13)
+export {
+  TEST_ACCOUNT_GRANT_KINDS,
+  type TestAccountGrantKind,
+  type TestAccountGrantRow,
+  testAccountGrants,
+} from './test-account-grants';
 // Agent test-account leases (tag + expiry for production test accounts)
 export {
   TEST_ACCOUNT_LEASE_PURPOSES,

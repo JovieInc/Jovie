@@ -1,6 +1,7 @@
 import 'server-only';
 import { eq } from 'drizzle-orm';
 import { cache } from 'react';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getCachedDevTestAuthSession } from '@/lib/auth/dev-test-auth.server';
 import { checkUserStatus } from '@/lib/auth/status-checker';
 import { db } from '@/lib/db';
@@ -14,7 +15,7 @@ const REDIS_KEY_PREFIX = 'admin:role:';
 async function queryAdminRoleFromDB(userId: string): Promise<boolean> {
   const [user] = await db
     .select({
-      isAdmin: users.isAdmin,
+      isAdmin: effectiveIsAdmin,
       userStatus: users.userStatus,
       deletedAt: users.deletedAt,
     })
