@@ -34,7 +34,11 @@ import {
   selectIncompleteAppleMatches,
   selectMissingAppleAlbums,
 } from './apple-music-catalog';
-import { upsertProviderLink, upsertRelease } from './queries';
+import {
+  fillMissingReleaseFields,
+  upsertProviderLink,
+  upsertRelease,
+} from './queries';
 import { generateUniqueSlug } from './slug';
 
 const PROVIDER_ID = 'apple_music';
@@ -124,34 +128,23 @@ function appleReleaseDate(album: AppleCatalogAlbum): Date | null {
  * (including one the artist hid) is left as it is.
  */
 async function completeStubRelease(
-  dbConn: DbOrTransaction,
   creatorProfileId: string,
   releaseId: string,
   album: AppleCatalogAlbum
 ): Promise<void> {
-  const artworkUrl = appleArtworkUrl(album.attributes.artwork);
-  await dbConn
-    .update(discogReleases)
-    .set({
-      releaseDate: drizzleSql`COALESCE(${discogReleases.releaseDate}, ${appleReleaseDate(album)})`,
-      artworkUrl: drizzleSql`COALESCE(NULLIF(TRIM(${discogReleases.artworkUrl}), ''), ${artworkUrl})`,
-      upc: drizzleSql`COALESCE(${discogReleases.upc}, ${album.attributes.upc ?? null})`,
-      label: drizzleSql`COALESCE(${discogReleases.label}, ${album.attributes.recordLabel ?? null})`,
-      metadata: drizzleSql`COALESCE(${discogReleases.metadata}, '{}'::jsonb) || ${JSON.stringify(
-        {
-          appleMusicAlbumId: album.id,
-          completedFrom: PROVIDER_ID,
-          completedAt: new Date().toISOString(),
-        }
-      )}::jsonb`,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(discogReleases.id, releaseId),
-        eq(discogReleases.creatorProfileId, creatorProfileId)
-      )
-    );
+  await fillMissingReleaseFields({
+    creatorProfileId,
+    releaseId,
+    releaseDate: appleReleaseDate(album),
+    artworkUrl: appleArtworkUrl(album.attributes.artwork),
+    upc: album.attributes.upc ?? null,
+    label: album.attributes.recordLabel ?? null,
+    metadata: {
+      appleMusicAlbumId: album.id,
+      completedFrom: PROVIDER_ID,
+      completedAt: new Date().toISOString(),
+    },
+  });
   await upsertProviderLink({
     releaseId,
     providerId: PROVIDER_ID,
@@ -296,7 +289,7 @@ export async function importMissingAppleMusicReleases(
       MAX_IMPORTS_PER_RUN - missing.length
     );
     for (const { album, releaseId } of incomplete) {
-      await completeStubRelease(dbConn, creatorProfileId, releaseId, album);
+      await completeStubRelease(creatorProfileId, releaseId, album);
       base.completed.push(cleanAppleAlbumTitle(album.attributes.name));
     }
     const changed = base.imported.length + base.completed.length;

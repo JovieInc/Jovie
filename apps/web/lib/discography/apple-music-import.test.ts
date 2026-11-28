@@ -14,7 +14,7 @@ const h = vi.hoisted(() => ({
   due: vi.fn(),
   publish: vi.fn(),
   execute: vi.fn(),
-  updateSet: vi.fn(),
+  fill: vi.fn(),
   selectCalls: 0,
   releaseWhere: undefined as unknown,
 }));
@@ -33,6 +33,7 @@ vi.mock('@/lib/dsp-enrichment/apple-music-target', () => ({
 vi.mock('./queries', () => ({
   upsertRelease: h.upsertRelease,
   upsertProviderLink: h.upsertProviderLink,
+  fillMissingReleaseFields: h.fill,
 }));
 vi.mock('./slug', () => ({ generateUniqueSlug: h.slug }));
 vi.mock('@/lib/library/approval-status.server', () => ({
@@ -58,12 +59,6 @@ vi.mock('@/lib/db', () => ({
   db: {
     select: () => selectChain(),
     insert: () => ({ values: h.insertValues }),
-    update: () => ({
-      set: (values: unknown) => {
-        h.updateSet(values);
-        return { where: async () => undefined };
-      },
-    }),
     execute: h.execute,
   },
 }));
@@ -155,16 +150,18 @@ describe('importMissingAppleMusicReleases', () => {
       imported: [],
       completed: ['All This Noise EP'],
     });
-    expect(h.updateSet).toHaveBeenCalledTimes(1);
+    expect(h.fill).toHaveBeenCalledTimes(1);
     expect(h.upsertRelease).not.toHaveBeenCalled();
-    const set = h.updateSet.mock.calls[0][0];
-    const dialect = new PgDialect();
-    // Only empty fields are filled; what the artist entered is kept.
-    expect(dialect.sqlToQuery(set.releaseDate).sql).toContain('COALESCE');
-    expect(dialect.sqlToQuery(set.artworkUrl)).toMatchObject({
-      sql: expect.stringContaining('COALESCE(NULLIF(TRIM('),
-      params: ['https://img/1000x1000.jpg'],
-    });
+    expect(h.fill).toHaveBeenCalledWith(
+      expect.objectContaining({
+        creatorProfileId: profileId,
+        releaseId: 'stub',
+        artworkUrl: 'https://img/1000x1000.jpg',
+        upc: '0859712345678',
+        label: 'TALUS',
+        releaseDate: new Date('2015-08-14T00:00:00Z'),
+      })
+    );
     expect(h.upsertProviderLink).toHaveBeenCalledWith(
       expect.objectContaining({
         releaseId: 'stub',
@@ -181,7 +178,7 @@ describe('importMissingAppleMusicReleases', () => {
   it('leaves a complete release alone', async () => {
     h.albums.mockResolvedValue([appleAlbum('2', 'Seaside Heights - Single')]);
     await importMissingAppleMusicReleases(profileId);
-    expect(h.updateSet).not.toHaveBeenCalled();
+    expect(h.fill).not.toHaveBeenCalled();
     expect(h.publish).not.toHaveBeenCalled();
   });
 
