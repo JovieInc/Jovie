@@ -114,8 +114,6 @@
     "npm-publish.yml#publish",
     "observability-issue.yml#sync-issue",
     "ovie-summer-canary.yml#canary",
-    "pen-still-diff.yml#diff",
-    "pen-still-diff.yml#comment",
     "pen-token-parity.yml#parity",
     "postdeploy-probes.yml#resolve-target",
     "postdeploy-probes.yml#smoke",

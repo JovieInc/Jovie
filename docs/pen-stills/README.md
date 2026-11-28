@@ -95,6 +95,6 @@ It is explicitly labeled synthetic in the receipt and comment, never enters the
 frame results or compared-frame artifacts, and cannot satisfy strict qualification.
 Generated test fixtures prove harness behavior only, not design certification.
 
-`.github/workflows/pen-still-diff.yml` is not a required check. It posts the
-advisory comment on the pull request and uploads the output directory as an
-artifact. This harness repair does not make that workflow a strict gate.
+The Golden Path Figma Diff check publishes canonical Figma exports, live
+homepage captures, and diff images in its CI artifact. The Pen still harness
+remains available for local Pen design work.
