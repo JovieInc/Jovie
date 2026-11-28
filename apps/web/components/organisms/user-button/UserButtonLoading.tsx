@@ -1,9 +1,9 @@
 'use client';
 
 import {
+  Button,
   INSET_PANEL_ICON_COLUMN,
   INSET_PANEL_ROW_LAYOUT,
-  PlainButton,
 } from '@jovie/ui';
 import { ChevronsUpDown } from 'lucide-react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
@@ -151,8 +151,10 @@ export function renderFooterAccountTrigger({
   dockStatus: UserButtonProps['dockStatus'];
 }>) {
   return (
-    <PlainButton
+    <Button
       type='button'
+      variant='ghost'
+      size='sm'
       aria-label={[
         footerStatus.label,
         `${displayName} account`,
@@ -163,17 +165,23 @@ export function renderFooterAccountTrigger({
       data-sidebar-footer-trigger=''
       data-communicating={Boolean(footerStatus.label) || undefined}
       data-restoring={footerStatus.restoring || undefined}
-      className='sidebar-footer-account'
+      className='w-full justify-start'
     >
-      <span className='sidebar-footer-identity' aria-hidden='true'>
-        <BrandLogo size='control' className='sidebar-footer-mark' aria-hidden />
-        <span className='sidebar-footer-initials'>{userInitials}</span>
-        {dockStatus?.badges}
+      <span className='sidebar-footer-account'>
+        <span className='sidebar-footer-identity' aria-hidden='true'>
+          <BrandLogo
+            size='control'
+            className='sidebar-footer-mark'
+            aria-hidden
+          />
+          <span className='sidebar-footer-initials'>{userInitials}</span>
+          {dockStatus?.badges}
+        </span>
+        <span className='sidebar-footer-name truncate'>
+          {footerStatus.label ?? displayName}
+        </span>
+        <ChevronsUpDown className='sidebar-footer-chevron' aria-hidden='true' />
       </span>
-      <span className='sidebar-footer-name truncate'>
-        {footerStatus.label ?? displayName}
-      </span>
-      <ChevronsUpDown className='sidebar-footer-chevron' aria-hidden='true' />
-    </PlainButton>
+    </Button>
   );
 }

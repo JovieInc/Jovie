@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, IconButton, PlainButton } from '@jovie/ui';
+import { Button, IconButton } from '@jovie/ui';
 import { AudioLines, Pause, X } from 'lucide-react';
 import Image from 'next/image';
 import React from 'react';
@@ -76,9 +76,11 @@ export const SidebarBottomNowPlaying = React.memo(
       );
       return (
         <div className='sidebar-footer-player'>
-          <PlainButton
+          <Button
             type='button'
-            className='sidebar-footer-play'
+            variant='ghost'
+            size='icon-xl'
+            className='shrink-0'
             aria-label={`${isPlaying ? 'Pause' : 'Play'} ${trackTitle}`}
             onClick={onPlay}
           >
@@ -102,30 +104,34 @@ export const SidebarBottomNowPlaying = React.memo(
                 {isPlaying ? <Pause size={16} /> : <PlayIcon size={16} />}
               </span>
             </ArtworkFrame>
-          </PlainButton>
+          </Button>
           {onExpand && !collapsed ? (
-            <PlainButton
+            <Button
               type='button'
-              className='sidebar-footer-track'
+              variant='ghost'
+              size='sm'
+              className='min-w-0 flex-1 justify-start'
               data-audio-expand-player='true'
               onClick={onExpand}
             >
-              {details}
+              <span className='sidebar-footer-track'>{details}</span>
               <span className='sr-only'>Show Player</span>
-            </PlainButton>
+            </Button>
           ) : null}
           {!onExpand && !collapsed ? (
             <div className='sidebar-footer-track'>{details}</div>
           ) : null}
           {onDismiss && !collapsed ? (
-            <PlainButton
+            <Button
               type='button'
+              variant='ghost'
+              size='icon-xl'
               aria-label='Dismiss Player'
               onClick={onDismiss}
-              className='sidebar-footer-dismiss'
+              className='shrink-0'
             >
               <X aria-hidden='true' size={16} />
-            </PlainButton>
+            </Button>
           ) : null}
         </div>
       );
