@@ -78,7 +78,15 @@ async function otp(startedAt) {
   throw new Error('otp timeout');
 }
 
-const browser = await chromium.launch({ headless: !process.env.HEADED });
+// Chromium's fake camera and microphone, so a flow that records (the studio
+// smoke) gets a live stream; flows that never ask for media are unaffected.
+const browser = await chromium.launch({
+  headless: !process.env.HEADED,
+  args: [
+    '--use-fake-device-for-media-stream',
+    '--use-fake-ui-for-media-stream',
+  ],
+});
 const context = await browser.newContext({
   viewport: VIEWPORT,
   deviceScaleFactor: 1,

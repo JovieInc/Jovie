@@ -29,7 +29,6 @@ import { APP_ROUTES } from '@/constants/routes';
 import { ProfilePaySurface } from '@/features/dashboard/molecules/ProfilePaySurface';
 import { useEmailSignatureMenuAction } from '@/features/dashboard/molecules/useEmailSignatureMenuAction';
 import { getPlatformCategory } from '@/features/dashboard/organisms/links/utils/platform-category';
-import { LINEAR_SURFACE } from '@/features/dashboard/tokens';
 import { buildSignatureInputFromProfile } from '@/lib/email-signature/profile-input';
 import {
   beginPreviewPanelEdit,
@@ -47,7 +46,6 @@ import {
   useProfileSaveMutation,
   useRemoveSocialLinkMutation,
 } from '@/lib/queries';
-import { cn } from '@/lib/utils';
 import type { DetectedLink } from '@/lib/utils/platform-detection';
 import { ProfileAboutTab } from './ProfileAboutTab';
 import {
@@ -55,6 +53,10 @@ import {
   ProfileSidebarHeaderCard,
 } from './ProfileContactSidebarSections';
 import { type CategoryOption, ProfileLinkList } from './ProfileLinkList';
+import {
+  ProfileBentoSkeleton,
+  ProfileEditorSkeleton,
+} from './ProfileRailSkeleton';
 import { SidebarLinkInput } from './SidebarLinkInput';
 import { SuggestedDspMatches } from './SuggestedDspMatches';
 
@@ -1191,38 +1193,7 @@ export function ProfileContactSidebar({
         contentBleed
       >
         {emailSignatureModal}
-        <div className='space-y-2.5 px-1.5 pb-1.5 pt-2 lg:px-0 lg:pb-0 lg:pt-0.5'>
-          <div className='space-y-2.5 p-3'>
-            <div className='grid grid-cols-2 gap-3'>
-              <div className='space-y-1'>
-                <div className='h-2 w-12 rounded skeleton' />
-                <div className='h-4 w-8 rounded skeleton' />
-              </div>
-              <div className='space-y-1'>
-                <div className='h-2 w-12 rounded skeleton' />
-                <div className='h-4 w-8 rounded skeleton' />
-              </div>
-            </div>
-            <div className='h-8 rounded-full skeleton' />
-          </div>
-          <div className='flex items-center gap-1'>
-            <div className='h-7 w-14 rounded-full skeleton' />
-            <div className='h-7 w-14 rounded-full skeleton' />
-            <div className='h-7 w-12 rounded-full skeleton' />
-            <div className='h-7 w-14 rounded-full skeleton' />
-          </div>
-          <div className={cn(LINEAR_SURFACE.drawerCardSm, 'space-y-2 p-2')}>
-            {[1, 2, 3, 4, 5].map(i => (
-              <div
-                key={i}
-                className='flex items-center gap-3 rounded-lg border border-subtle bg-surface-0 px-2.5 py-2'
-              >
-                <div className='h-8 w-8 shrink-0 rounded-lg skeleton' />
-                <div className='flex-1 h-4 rounded skeleton' />
-              </div>
-            ))}
-          </div>
-        </div>
+        {mode === 'view' ? <ProfileBentoSkeleton /> : <ProfileEditorSkeleton />}
       </EntitySidebarShell>
     );
   }

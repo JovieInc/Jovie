@@ -5,6 +5,7 @@ import {
   ProfileBentoView,
   ProfileSidebarHeaderCard,
 } from './ProfileContactSidebarSections';
+import { ProfileBentoSkeleton } from './ProfileRailSkeleton';
 
 const previewData: PreviewPanelData = {
   username: 'alex',
@@ -37,6 +38,60 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** The summary's loading face: same inset and boxes, so nothing shifts. */
+export const LoadingPreview: Story = {
+  render: () => <ProfileBentoSkeleton />,
+  decorators: [
+    Story => (
+      <div className='flex h-180 w-90 flex-col bg-surface-1'>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/** A filled profile: stats, details and links fill the rail on one inset. */
+export const FullProfile: Story = {
+  args: {
+    previewData: {
+      ...previewData,
+      bio: null,
+      isVerified: true,
+      location: 'Los Angeles, CA',
+      hometown: 'New Brunswick, NJ',
+      activeSinceYear: 2019,
+      genres: ['House', 'Techno'],
+      links: [
+        {
+          id: 'ig',
+          title: 'Instagram',
+          url: 'https://instagram.com/alexrivera',
+          platform: 'instagram',
+          isVisible: true,
+        },
+        {
+          id: 'site',
+          title: 'Website',
+          url: 'https://alexrivera.com',
+          platform: 'website',
+          isVisible: true,
+        },
+      ],
+      dspConnections: {
+        spotify: { connected: true, artistName: 'Alex Rivera' },
+        appleMusic: { connected: false, artistName: null },
+      },
+    },
+  },
+  decorators: [
+    Story => (
+      <div className='flex h-180 w-90 flex-col bg-surface-1'>
+        <Story />
+      </div>
+    ),
+  ],
+};
 
 /** A brand-new profile: no display name, bio, location or links yet. */
 export const EmptyNewProfile: Story = {

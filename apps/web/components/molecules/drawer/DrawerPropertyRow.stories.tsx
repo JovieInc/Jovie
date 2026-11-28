@@ -47,3 +47,50 @@ export const Compact: Story = {
     value: 'A short release summary.',
   },
 };
+
+/** A property with no value yet keeps its row and shows a quiet dash. */
+export const EmptyValue: Story = {
+  args: {
+    label: 'Hometown',
+    value: <span className='text-tertiary-token'>—</span>,
+  },
+};
+
+/** A partially filled property: label plus a fallback value. */
+export const PartialConnected: Story = {
+  args: {
+    label: 'Spotify',
+    value: 'Connected',
+  },
+};
+
+/** Long values truncate on the shared value column instead of wrapping. */
+export const LongContentTruncated: Story = {
+  args: {
+    label: 'Location',
+    value: 'Llanfairpwllgwyngyll, Isle of Anglesey, Wales, United Kingdom',
+    valueClassName: 'truncate',
+  },
+  decorators: [
+    Story => (
+      <div className='w-64'>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+export const RtlProperty: Story = {
+  args: {
+    label: 'الموقع',
+    value: 'بيروت، لبنان، مع اسم مدينة طويل جدا للاختبار',
+    valueClassName: 'truncate',
+  },
+  decorators: [
+    Story => (
+      <div dir='rtl' lang='ar' className='w-64'>
+        <Story />
+      </div>
+    ),
+  ],
+};

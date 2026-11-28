@@ -144,6 +144,7 @@ vi.mock('@/components/organisms/profile-sidebar/ProfileSidebarHeader', () => ({
 }));
 
 vi.mock('./ProfileContactSidebarSections', () => ({
+  PROFILE_SUMMARY_CLASSNAME: 'profile-summary-inset',
   ProfileBentoView: ({
     onEditProfile,
     onManageConnections,
@@ -543,6 +544,10 @@ describe('ProfileContactSidebar optimistic mutation sequencing', () => {
     expect(
       screen.getByTestId('profile-contact-sidebar-skeleton')
     ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('profile-preview-summary-skeleton')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-editor-skeleton')).toBeNull();
     expect(screen.queryByTestId('profile-contact-sidebar')).toBeNull();
   });
 
