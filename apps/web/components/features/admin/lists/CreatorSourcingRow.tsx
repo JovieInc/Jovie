@@ -144,7 +144,7 @@ export function CreatorSourcingRow({
                 className={cn(
                   member.favorite
                     ? 'fill-current text-primary-token'
-                    : 'text-tertiary-token'
+                    : 'text-quaternary-token'
                 )}
               />
             </IconButton>

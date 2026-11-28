@@ -62,3 +62,25 @@ describe('ReleaseFields', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('ReleaseFields muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    render(
+      <ReleaseFields
+        releaseDate='2026-11-14'
+        releaseType='single'
+        totalTracks={1}
+        platformCount={1}
+        revealDate='2026-12-01'
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+  });
+});

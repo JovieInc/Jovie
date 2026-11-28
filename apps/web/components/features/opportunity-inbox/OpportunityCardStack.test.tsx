@@ -345,3 +345,31 @@ describe('OpportunityCardStack', () => {
     expect(source).not.toContain('<motion.');
   });
 });
+
+describe('OpportunityCardStack muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onAccept = vi.fn();
+    const onReject = vi.fn();
+    const onOpen = vi.fn();
+    render(
+      <OpportunityCardStack
+        cards={CARDS}
+        pendingReviseId='card-1'
+        onAccept={onAccept}
+        onReject={onReject}
+        onOpen={onOpen}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

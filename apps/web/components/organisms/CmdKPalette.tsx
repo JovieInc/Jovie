@@ -475,7 +475,7 @@ export function CmdKPalette({
         aria-expanded
         data-testid='command-palette-header-input'
       />
-      <span className='hidden shrink-0 text-2xs font-medium text-tertiary-token sm:inline'>
+      <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
         Esc
       </span>
     </div>

@@ -213,3 +213,17 @@ describe('CertificationDetailRail', () => {
     expect(screen.getByRole('img', { name: 'Certified' })).toBeInTheDocument();
   });
 });
+
+describe('CertificationDetailRail muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    renderRail();
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+  });
+});

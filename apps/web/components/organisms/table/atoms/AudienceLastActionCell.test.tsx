@@ -73,3 +73,28 @@ describe('AudienceLastActionCell', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('AudienceLastActionCell muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    render(
+      <AudienceLastActionCell
+        actions={[
+          { label: 'Clicked Spotify link' },
+          { label: 'Viewed profile' },
+        ]}
+        lastSeenAt='2026-09-01T12:00:00.000Z'
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

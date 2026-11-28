@@ -123,3 +123,31 @@ describe('DevToolbarRows', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('DevToolbarRows muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onCheckedChange = vi.fn();
+    const onClear = vi.fn();
+    render(
+      <FlagRow
+        label='Spotify OAuth'
+        isOverridden
+        checked={false}
+        serverDefault
+        onCheckedChange={onCheckedChange}
+        onClear={onClear}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

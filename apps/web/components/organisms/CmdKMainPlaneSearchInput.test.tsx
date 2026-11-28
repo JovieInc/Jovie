@@ -224,3 +224,23 @@ describe('CmdKMainPlaneSearchInput', () => {
     expect(input).toHaveValue('Releases');
   });
 });
+
+describe('CmdKMainPlaneSearchInput muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onQueryChange = vi.fn();
+    const onKeyDown = vi.fn();
+    const props = { ...baseProps, onQueryChange, onKeyDown };
+    render(<CmdKMainPlaneSearchInput {...props} />);
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

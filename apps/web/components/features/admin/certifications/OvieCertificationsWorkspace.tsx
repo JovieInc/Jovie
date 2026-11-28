@@ -133,7 +133,7 @@ function buildColumns(): ColumnDef<OvieCertificationRow, any>[] {
           <span
             className={cn(
               'tabular-nums text-xs',
-              count > 0 ? 'text-secondary-token' : 'text-tertiary-token'
+              count > 0 ? 'text-secondary-token' : 'text-quaternary-token'
             )}
           >
             {count > 0 ? count : '—'}
@@ -500,7 +500,7 @@ export function OvieCertificationsWorkspace({
                           ? CERTIFICATION_NEEDS_EVIDENCE_LABEL
                           : OVIE_CERTIFICATION_STATE_LABELS[filter]}
                       <span
-                        className='min-w-4 text-left tabular-nums text-tertiary-token'
+                        className='min-w-4 text-left tabular-nums text-quaternary-token'
                         data-testid={`certification-count-${filter}`}
                       >
                         {inventory ? counts[filter] : ''}

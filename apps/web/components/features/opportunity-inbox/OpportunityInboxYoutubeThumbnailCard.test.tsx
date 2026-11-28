@@ -75,3 +75,28 @@ describe('OpportunityInboxYoutubeThumbnailCard scale tokens', () => {
     expect(source).toContain('text-base');
   });
 });
+
+describe('OpportunityInboxYoutubeThumbnailCard muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onApprove = vi.fn();
+    const onReject = vi.fn();
+    render(
+      <OpportunityInboxYoutubeThumbnailCard
+        card={card}
+        onApprove={onApprove}
+        onReject={onReject}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

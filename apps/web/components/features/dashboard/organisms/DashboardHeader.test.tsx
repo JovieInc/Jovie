@@ -178,3 +178,26 @@ describe('DashboardHeader', () => {
     ).toBe(true);
   });
 });
+
+describe('DashboardHeader muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <DashboardHeader
+        breadcrumbs={[{ label: 'Library' }, { label: 'Assets' }]}
+        sidebarTrigger={<button type='button'>Expand sidebar</button>}
+        action={<button type='button'>Add Asset</button>}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

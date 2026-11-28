@@ -179,7 +179,7 @@ export function TriageDeck({
           <ArrowRight aria-hidden='true' className='size-3.5' />
         </Button>
       </div>
-      <p className='text-xs text-tertiary-token'>
+      <p className='text-xs text-quaternary-token'>
         <Kbd>←</Kbd> pass <Kbd>↑</Kbd> favorite <Kbd>→</Kbd> add <Kbd>1-5</Kbd>{' '}
         add with rating
       </p>

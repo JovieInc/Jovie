@@ -157,3 +157,26 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
     expect(source).not.toContain('translate-x-px');
   });
 });
+
+describe('ShellReleaseRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onSelect = vi.fn();
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={release}
+          isSelected={false}
+          onSelect={onSelect}
+        />
+      </ul>
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+  });
+});

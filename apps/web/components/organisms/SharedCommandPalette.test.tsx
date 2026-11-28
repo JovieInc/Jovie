@@ -176,3 +176,28 @@ describe('SharedCommandPalette InlinePalette', () => {
     expect(label.className).not.toMatch(/uppercase|tracking-\[/);
   });
 });
+
+describe('SharedCommandPalette muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onCommit = vi.fn();
+    const setSelectedIndex = vi.fn();
+    const onActiveRowChange = vi.fn();
+    renderPalette([navSection, partialSection], {
+      onCommit,
+      setSelectedIndex,
+      onActiveRowChange,
+      listIdProp: 'slash-list',
+    });
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

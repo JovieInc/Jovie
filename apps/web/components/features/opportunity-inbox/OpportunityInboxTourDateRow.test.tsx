@@ -123,3 +123,26 @@ describe('OpportunityInboxTourDateRow', () => {
     expect(onReject).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('OpportunityInboxTourDateRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <OpportunityInboxTourDateRow
+        item={tourDate()}
+        onConfirm={vi.fn()}
+        onReject={vi.fn()}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});
