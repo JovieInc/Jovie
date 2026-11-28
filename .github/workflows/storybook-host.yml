@@ -58,6 +58,13 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.validate.outputs.skip != 'true'
 
+      # Stories render served public art, some of it stored in Git LFS.
+      - name: Pull served images (Git LFS)
+        if: steps.validate.outputs.skip != 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+
       - name: Build static Storybook
         if: steps.validate.outputs.skip != 'true'
         working-directory: apps/web
