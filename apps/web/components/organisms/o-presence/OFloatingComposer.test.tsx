@@ -2,6 +2,7 @@ import { TooltipProvider } from '@jovie/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 import { resetAudioChromeSnapshot } from '../audio-chrome-state';
 import { resetGestureBudget } from './floating-composer';
@@ -161,6 +162,15 @@ describe('floating composer (S4)', () => {
     const box = await openComposer(user);
     expect(box.querySelector('[role="log"], [data-message-list]')).toBeNull();
     expect(box.querySelectorAll('textarea')).toHaveLength(1);
+  });
+});
+
+describe('accessibility', () => {
+  it('has no axe violations while open', async () => {
+    const user = userEvent.setup();
+    const view = render(<Shell />);
+    await openComposer(user);
+    await expectNoA11yViolations(view.container);
   });
 });
 

@@ -280,3 +280,13 @@ it('keeps existing release eligibility when painting the Pen action', async () =
   rerender(<SidebarDockBridge {...props} penRail collapsed />);
   expect(screen.queryByRole('link', { name: /Read update/ })).toBeNull();
 });
+
+it('offers the O as the floating composer control and opens it on tap', async () => {
+  render(<SidebarDockBridge {...props} />);
+  const button = screen.getByRole('button', { name: 'Open Composer' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(button, { detail: 1 });
+  expect(
+    screen.getByRole('button', { name: 'Close Composer' })
+  ).toHaveAttribute('aria-expanded', 'true');
+});
