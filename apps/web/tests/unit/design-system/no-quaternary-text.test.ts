@@ -266,9 +266,10 @@ describe('dark text tokens meet WCAG AA on dark surfaces', () => {
           for (const [k, v] of declarations(rule.body)) decls.set(k, v);
         }
       }
-      const surfaces = SURFACES.map(
-        s => [s, resolve(s, decls)] as const
-      ).filter((e): e is readonly [string, string] => e[1] !== null);
+      const surfaces: Array<[string, string]> = SURFACES.flatMap(s => {
+        const bg = resolve(s, decls);
+        return bg ? [[s, bg] as [string, string]] : [];
+      });
       expect(
         surfaces.length,
         `${selectorName} surfaces found`
