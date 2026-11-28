@@ -839,6 +839,38 @@ function resolveConflictTarget(
 /**
  * Upsert a provider link for a release or track
  */
+/**
+ * Fill only a release's empty fields from a provider (JOV-7140). Values the
+ * artist or an earlier import already set are kept as they are.
+ */
+export async function fillMissingReleaseFields(input: {
+  creatorProfileId: string;
+  releaseId: string;
+  releaseDate: Date | null;
+  artworkUrl: string | null;
+  upc: string | null;
+  label: string | null;
+  metadata: Record<string, unknown>;
+}): Promise<void> {
+  const r = discogReleases;
+  await db
+    .update(r)
+    .set({
+      releaseDate: drizzleSql`COALESCE(${r.releaseDate}, ${input.releaseDate})`,
+      artworkUrl: drizzleSql`COALESCE(NULLIF(TRIM(${r.artworkUrl}), ''), ${input.artworkUrl})`,
+      upc: drizzleSql`COALESCE(${r.upc}, ${input.upc})`,
+      label: drizzleSql`COALESCE(${r.label}, ${input.label})`,
+      metadata: drizzleSql`COALESCE(${r.metadata}, '{}'::jsonb) || ${JSON.stringify(input.metadata)}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(r.id, input.releaseId),
+        eq(r.creatorProfileId, input.creatorProfileId)
+      )
+    );
+}
+
 export async function upsertProviderLink(
   input: UpsertProviderLinkInput
 ): Promise<ProviderLink> {

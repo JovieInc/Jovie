@@ -63,6 +63,8 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/discovery.ts',
   'apps/web/lib/actions/task-agents/http.ts',
   'apps/web/lib/actions/task-agents/operations.server.ts',
+  // Markdown served to agents for Accept: text/markdown; nothing is drawn.
+  'apps/web/lib/agent/homepage-markdown.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
@@ -90,6 +92,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Provider catalog import and release SQL writes (JOV-14403).
+  'apps/web/lib/discography/apple-music-catalog.ts',
+  'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/queries.ts',
+  'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
@@ -143,6 +150,16 @@ const NON_RENDERING_FILES = new Set([
   // Address normalization and send-block predicates; no component, copy or
   // formatting for display (JOV-13012).
   'apps/web/lib/utils/email.ts',
+  // Book discovery: catalog fetchers, pure parsers, author matching, ISBN math
+  // and store URL building. No caller renders it yet; the book smart link page
+  // that does is its own surface.
+  'apps/web/lib/book-discovery/__fixtures__/quiet-advantage.ts',
+  'apps/web/lib/book-discovery/author-match.ts',
+  'apps/web/lib/book-discovery/discover.ts',
+  'apps/web/lib/book-discovery/isbn.ts',
+  'apps/web/lib/book-discovery/sources.ts',
+  'apps/web/lib/book-discovery/store-links.ts',
+  'apps/web/lib/book-discovery/types.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
