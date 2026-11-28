@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import {
+  assertTrustedAntiSlopSteps,
+  BRAND_STEP,
+  DOCS_FIRST_STEP as DOCS_FIRST,
+} from './source-validation-anti-slop-steps.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
 /** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
@@ -29,8 +34,6 @@ const BASE_PROOF =
   'Bind merged guard proof to base ${{ github.event.pull_request.base.sha }}';
 const WEB_RUNNER_GATE = " && matrix.shard != '4/4'";
 const REUSE_STEP = 'Reuse exact-head proof for a metadata-only edit';
-const DOCS_FIRST =
-  'Check added code uses the library or platform way (docs first)';
 
 /** Serial → pooled disk-read step is an owned migration (same guards, first
  * failure wins). Normalize both sides so the deepEqual still pins everything
@@ -256,7 +259,7 @@ function normalizeSourceJob(job, opts = {}) {
  */
 export function assertOriginalJobsRetained(current, baseline) {
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = 'Check brand spelling in PR text and commit messages';
+  const brand = BRAND_STEP;
   const owned = new Set([
     linear,
     brand,
@@ -439,35 +442,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);
   assert.match(linearStep.env.LINEAR_API_KEY, /secrets\.LINEAR_API_KEY/);
   assert.equal(linearStep['continue-on-error'], undefined);
-  const brandStep = steps.find(step => step.name === brand);
-  assert.equal(brandStep.shell, 'bash');
-  assert.equal(brandStep.if, undefined);
-  assert.equal(brandStep['continue-on-error'], undefined);
-  assert.deepEqual(brandStep.env, {
-    PR_TITLE: '${{ github.event.pull_request.title }}',
-    PR_BODY: '${{ github.event.pull_request.body }}',
-    HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
-    BASE_BRANCH: '${{ github.base_ref }}',
-  });
-  assert.match(brandStep.run, /git archive "\$trusted_ref" scripts\/anti-slop/);
-  assert.match(
-    brandStep.run,
-    /node "\$guard_root\/scripts\/anti-slop\/brand-name-messages\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
-  );
-  const docsStep = steps.find(step => step.name === DOCS_FIRST);
-  assert.equal(docsStep.shell, 'bash');
-  assert.equal(docsStep.if, undefined);
-  assert.equal(docsStep['continue-on-error'], undefined);
-  assert.deepEqual(docsStep.env, {
-    PR_BODY: '${{ github.event.pull_request.body }}',
-    HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
-    BASE_BRANCH: '${{ github.base_ref }}',
-  });
-  assert.match(docsStep.run, /git archive "\$trusted_ref" scripts\/anti-slop/);
-  assert.match(
-    docsStep.run,
-    /node "\$guard_root\/scripts\/anti-slop\/docs-first\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
-  );
+  assertTrustedAntiSlopSteps(steps);
   assert.equal(
     current.jobs['cancel-superseded']['runs-on'],
     baseline.jobs.deterministic['runs-on']
