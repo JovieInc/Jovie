@@ -90,6 +90,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Provider catalog import and release SQL writes (JOV-14403).
+  'apps/web/lib/discography/apple-music-catalog.ts',
+  'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/queries.ts',
+  'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   'apps/web/lib/ingestion/flows/profile-creation.ts',
   'apps/web/lib/ingestion/flows/social-platform-flow.ts',
