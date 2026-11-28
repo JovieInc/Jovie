@@ -25,14 +25,18 @@ interface ProfileSmartLinkAnalyticsProps {
   readonly variant?: 'card' | 'flat';
 }
 
-function ProfileSmartLinkControl({
+/** The profile share pill: copy and open the public link, with toasts. */
+export function ProfileSmartLinkControl({
   profileUrl,
+  className,
 }: {
   readonly profileUrl: string;
+  readonly className?: string;
 }) {
   return (
     <ShareableLinkRow
       url={profileUrl}
+      className={className}
       density='rail'
       surface='boxed'
       testId='profile-smart-link-control'

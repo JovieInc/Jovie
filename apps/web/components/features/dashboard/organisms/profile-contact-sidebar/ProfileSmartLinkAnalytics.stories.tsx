@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { ProfileSmartLinkAnalyticsView } from './ProfileSmartLinkAnalytics';
+import {
+  ProfileSmartLinkAnalyticsView,
+  ProfileSmartLinkControl,
+} from './ProfileSmartLinkAnalytics';
 
 const meta = {
   title: 'Dashboard/Organisms/ProfileSmartLinkAnalytics',
@@ -101,4 +104,16 @@ export const RtlLoaded: Story = {
       </div>
     ),
   ],
+};
+
+/** The share pill on its own, as the profile rail lays it beside its action. */
+export const ShareControlOnly: Story = {
+  render: args => (
+    <div className='flex items-center gap-2'>
+      <ProfileSmartLinkControl
+        profileUrl={args.profileUrl}
+        className='min-w-0 flex-1'
+      />
+    </div>
+  ),
 };
