@@ -63,6 +63,8 @@ export function OvChatClient() {
   const { selectedProfile, creatorProfiles } = useDashboardData();
   const activeProfile = selectedProfile ?? creatorProfiles[0] ?? null;
   const discussPrompt = useDiscussPrompt();
+  // The floating composer (library and other pages) sends here as `?q=`.
+  const sentQuery = useSearchParams().get('q')?.trim() || undefined;
 
   return (
     <ChatWorkspaceSurface>
@@ -76,7 +78,7 @@ export function OvChatClient() {
         homeCanvas={renderOvieHomeCanvas}
         homeCanvasMode='living'
         composerDock={renderOvieComposerDock}
-        initialQuery={discussPrompt}
+        initialQuery={discussPrompt ?? sentQuery}
       />
     </ChatWorkspaceSurface>
   );

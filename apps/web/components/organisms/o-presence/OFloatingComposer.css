@@ -1,0 +1,77 @@
+/*
+ * The floating composer plate. It grows out of the O's corner by scale and
+ * opacity only, on the motion tokens (every duration token is 0 under reduced
+ * motion). The content fades in after the plate has started, so the input
+ * never draws at a half-scaled size.
+ */
+.o-floating-plate {
+  transform-origin: bottom left;
+  animation: o-plate-in var(--duration-cinematic) var(--ease-cinematic) both;
+}
+
+.o-floating-plate[data-state="closing"] {
+  animation: o-plate-out var(--duration-normal) var(--ease-subtle) both;
+}
+
+.o-floating-plate-content {
+  animation: o-plate-content-in var(--duration-normal) var(--ease-out) 120ms
+    both;
+}
+
+.o-floating-plate[data-state="closing"] .o-floating-plate-content {
+  animation: none;
+}
+
+@keyframes o-plate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes o-plate-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes o-plate-content-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: opacity only, no travel. */
+@media (prefers-reduced-motion: reduce) {
+  .o-floating-plate {
+    animation-name: o-plate-fade;
+  }
+  .o-floating-plate[data-state="closing"] {
+    animation: none;
+    opacity: 0;
+  }
+  .o-floating-plate-content {
+    animation: none;
+  }
+}
+
+@keyframes o-plate-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

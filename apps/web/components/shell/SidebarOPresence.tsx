@@ -60,7 +60,22 @@ export interface SidebarOPlayer {
   readonly onExpand: () => void;
 }
 
+/**
+ * The O as the floating composer's control (S4). On routes with no page
+ * composer the O is a button: it opens the composer, and closes it again.
+ */
+export interface SidebarOComposer {
+  readonly open: boolean;
+  /** DOM id of the composer plate, for `aria-controls`. */
+  readonly controlsId: string;
+  /** Bumps when a pointer open earned the Attend lean. */
+  readonly attendCount: number;
+  readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
+}
+
 export interface SidebarOPresenceProps {
+  /** Set on routes with no page composer: the O opens the floating one. */
+  readonly composer?: SidebarOComposer;
   /** While audio is loaded the O is the play/pause button, title beside it. */
   readonly player?: SidebarOPlayer;
   /** Another surface (the full player) is the transport: present but inert. */
@@ -83,6 +98,7 @@ export interface SidebarOPresenceProps {
  * and transform only, so revealing it never shifts anything.
  */
 export function SidebarOPresence({
+  composer,
   player,
   inert = false,
   updating = false,
@@ -129,6 +145,30 @@ export function SidebarOPresence({
   const pose: OStrokePose = !player || inert ? 'circle' : playPose(player);
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
+  // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
+  const attendCount = composer?.attendCount ?? 0;
+  const [attending, setAttending] = useState(false);
+  const seenAttend = useRef(attendCount);
+  useEffect(() => {
+    if (attendCount === seenAttend.current) return;
+    seenAttend.current = attendCount;
+    setAttending(true);
+  }, [attendCount]);
+  const glyph = (
+    <span
+      data-attending={attending ? 'true' : undefined}
+      onAnimationEnd={() => setAttending(false)}
+      className='sidebar-o-glyph flex items-center justify-center'
+    >
+      <BrandLogo
+        size='chrome'
+        tone='auto'
+        variant={variant}
+        rounded
+        aria-hidden
+      />
+    </span>
+  );
 
   return (
     <div
@@ -155,6 +195,24 @@ export function SidebarOPresence({
         >
           <OStroke pose={drawnPose} size={20} />
         </Button>
+      ) : composer ? (
+        <button
+          type='button'
+          aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
+          aria-expanded={composer.open}
+          aria-controls={composer.controlsId}
+          data-sidebar-o-button=''
+          onClick={event =>
+            composer.onToggle(event.detail > 0 ? 'pointer' : 'keyboard')
+          }
+          onKeyDown={event => {
+            if (event.key === 'Escape' && composer.open)
+              composer.onToggle('keyboard');
+          }}
+          className={buttonClass}
+        >
+          {glyph}
+        </button>
       ) : (
         <Link
           href={href}
@@ -163,13 +221,7 @@ export function SidebarOPresence({
           data-sidebar-o-button=''
           className={buttonClass}
         >
-          <BrandLogo
-            size='chrome'
-            tone='auto'
-            variant={variant}
-            rounded
-            aria-hidden
-          />
+          {glyph}
         </Link>
       )}
       {player ? (

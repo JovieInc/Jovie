@@ -179,4 +179,14 @@ describe('OvChatClient shared component ownership', () => {
     );
     search.params = new URLSearchParams();
   });
+
+  it('starts the chat with a message sent from the floating composer', () => {
+    search.params = new URLSearchParams({ q: '  plan my release week ' });
+    render(<OvChatClient />);
+    expect(screen.getByTestId('shared-jovie-chat')).toHaveAttribute(
+      'data-initial-query',
+      'plan my release week'
+    );
+    search.params = new URLSearchParams();
+  });
 });
