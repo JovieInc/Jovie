@@ -1,0 +1,99 @@
+name: Conflict Sweep
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Gem
+# capability-gap: A PR that conflicts with main emits no CI event, so no lane or relay wakes for it; this hop runs on each landing and pushes a fast-forward merge of main into every ready same-repository PR whose conflict a no-model resolver settles (scripts/lanes/conflict_sweep.py). It never readies, merges or enqueues, and every other conflict keeps lane-fix-conflict for the lanes.
+# removal-trigger: Remove when the hot registries stop colliding (split per-test registries) or the lanes receive GitHub webhooks directly and sweep conflicts themselves.
+
+# Only main's own copy runs here (push to main, manual dispatch), never a PR
+# branch's, because the job mints a Jovie Bot token that can push.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  # A newer main supersedes: the next sweep merges the newer tip anyway.
+  group: conflict-sweep-main
+  cancel-in-progress: true
+
+jobs:
+  # 2026-11-29: 23 of 47 ready PRs conflicted with main while the queue merged 49 of 54
+  # entries. A conflict emits no CI failure, so nothing woke a fixer; most were two PRs
+  # adding entries to the same registry. Each landing now merges main into every ready
+  # same-repository PR whose conflict scripts/lanes/conflict_sweep.py resolves with no
+  # model (union of two inserted blocks, packed test paths, quoted lists, comment-only),
+  # as a plain fast-forward push. The rest keep lane-fix-conflict from the relay job.
+  conflict-sweep:
+    name: Merge main into PRs it can resolve
+    if: github.repository == 'JovieInc/Jovie'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted sweep (history, no blobs)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            scripts/lanes
+            scripts/apiclient
+            packages/api-client/providers.json
+            scripts/lib/github-rate-limit.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      # node --check parses merged .mjs/.js files; it never runs them.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Jovie Bot, not GITHUB_TOKEN: its pushes start the PR's CI, and a merge that brings
+      # in main's workflow edits needs the workflows scope (the installation grants it).
+      - name: Generate Jovie Bot push token
+        id: push-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+          permission-issues: read
+          permission-pull-requests: read
+      - name: Sweep conflicting PRs
+        env:
+          GH_TOKEN: ${{ steps.push-token.outputs.token }}
+          BOT: ${{ steps.push-token.outputs.app-slug }}[bot]
+        run: |
+          set -euo pipefail
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          export GIT_AUTHOR_NAME="$BOT" GIT_COMMITTER_NAME="$BOT"
+          export GIT_AUTHOR_EMAIL="$BOT@users.noreply.github.com" GIT_COMMITTER_EMAIL="$BOT@users.noreply.github.com"
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main --limit 300 \
+            --json number,headRefName,headRefOid,isDraft,isCrossRepository,labels,baseRefName > "$RUNNER_TEMP/prs.json"
+          mapfile -t refs < <(jq -r '.[] | select((.isDraft or .isCrossRepository) | not)
+            | "+refs/pull/\(.number)/head:refs/remotes/pr/\(.number)"' "$RUNNER_TEMP/prs.json")
+          git fetch -q --no-tags --filter=blob:none origin "+refs/heads/main:refs/remotes/origin/main" "${refs[@]}"
+          python3 scripts/lanes/conflict_sweep.py --repo "$PWD" --prs "$RUNNER_TEMP/prs.json" --tree-only --push \
+            --receipt "$RUNNER_TEMP/sweep.json" > /dev/null
+          jq -r '"conflict sweep: " + (group_by(.result) | map("\(.[0].result)=\(length)") | join(" "))' "$RUNNER_TEMP/sweep.json"
+          {
+            echo '| PR | result | how |'; echo '| --- | --- | --- |'
+            jq -r '.[] | "| #\(.pr) | \(.result) | \(.class // (.files // [] | join(" "))) |"' "$RUNNER_TEMP/sweep.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Drop the push credential
+        if: always()
+        run: git config --local --unset-all http.https://github.com/.extraheader || true
+
+  # JOV-8931: the lane host has no inbound webhook. This job runs on the gem
