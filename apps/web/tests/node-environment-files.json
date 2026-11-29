@@ -1327,6 +1327,7 @@
   "tests/unit/marketing/storybook-catalog-coverage.test.ts",
   "tests/unit/marketing/support-system-b-style-guard.test.ts",
   "tests/unit/marketing/truth-guards.test.ts",
+  "tests/unit/marketing/truthful-product-visuals.test.ts",
   "tests/unit/marketing/voice-system-b-style-guard.test.ts",
   "tests/unit/memory/",
   "tests/unit/merch/merch-lifecycle-policy.test.ts",

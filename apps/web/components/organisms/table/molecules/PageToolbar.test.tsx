@@ -215,4 +215,23 @@ describe('PageToolbar', () => {
     const { container } = render(ui);
     await expectNoA11yViolations(container);
   });
+
+  it('joins slot groups with one divider each and puts the primary action last', () => {
+    const { container } = render(
+      <PageToolbar
+        tabs={<PageToolbarTabButton label='All' active />}
+        filters={<PageToolbarActionButton label='Filter' />}
+        meta={<span>42 Releases</span>}
+        view={<PageToolbarActionButton label='Sort' />}
+        primaryAction={<button type='button'>Add</button>}
+      />
+    );
+    // Three start groups and one end group: two dividers on the left, none
+    // before the lone view group.
+    expect(
+      container.querySelectorAll('[data-page-toolbar-divider]')
+    ).toHaveLength(2);
+    const buttons = screen.getAllByRole('button');
+    expect(buttons.at(-1)).toHaveTextContent('Add');
+  });
 });

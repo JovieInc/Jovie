@@ -29,13 +29,14 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual([route]);
   });
 
-  it('captures both fixtures when the shared fixture registry changes', () => {
+  it('captures every fixture when the shared fixture registry changes', () => {
     expect(
       routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
         .routes
     ).toEqual([
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/metadata-agent',
+      '/renders/surfaces/presence-connections',
       '/renders/surfaces/referral-link',
     ]);
   });

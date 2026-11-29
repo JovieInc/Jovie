@@ -3,6 +3,7 @@ import {
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
+import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
@@ -82,6 +83,35 @@ async function prepareReferralLink(page, timeout) {
   };
 }
 
+// The design partner's Presence rows (JOV-7140) must never show a quota as a
+// status, a route word as a handle, or the generic link glyph.
+const PRESENCE_FIXTURE_ROWS = 12;
+const PRESENCE_REGRESSIONS = /Limit Reached|@artist/;
+const GENERIC_LINK_GLYPH = 'M13.828 10.172';
+
+/** Actual Presence workspace with the dogfood rows; no request or write. */
+async function preparePresenceConnections(page, timeout) {
+  const fixture = visible(
+    page.getByTestId('presence-connections-render-fixture')
+  );
+  await fixture.waitFor({ state: 'visible', timeout });
+  const titles = fixture.locator('div.truncate.text-sm', {
+    hasText: 'Tim White',
+  });
+  await visible(titles).waitFor({ state: 'visible', timeout });
+  if ((await titles.count()) !== PRESENCE_FIXTURE_ROWS)
+    throw new Error('Presence did not title every dogfood row');
+  if (await fixture.getByText(PRESENCE_REGRESSIONS).count())
+    throw new Error('Presence rendered a quota status or route-word handle');
+  if ((await fixture.innerHTML()).includes(GENERIC_LINK_GLYPH))
+    throw new Error('Presence rendered the generic link glyph');
+  return {
+    state: 'presence-connections-dogfood-rows',
+    rows: PRESENCE_FIXTURE_ROWS,
+    presentationOnly: true,
+  };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
@@ -89,6 +119,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareMetadataAgent(page, timeout);
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
     return prepareReferralLink(page, timeout);
+  if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
+    return preparePresenceConnections(page, timeout);
   return null;
 }
 
@@ -108,6 +140,12 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
     return (
       observed?.state === 'referral-link-loaded-and-reserved' &&
+      observed.presentationOnly === true
+    );
+  if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'presence-connections-dogfood-rows' &&
+      observed.rows === PRESENCE_FIXTURE_ROWS &&
       observed.presentationOnly === true
     );
   return true;
