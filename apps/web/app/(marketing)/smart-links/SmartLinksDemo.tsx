@@ -8,11 +8,12 @@ import {
   type ActionDialOption,
 } from '@/features/release/ActionDial';
 
+// No face-led covers on marketing (MKT-D20): a face reads as an artist page.
 const RELEASES = [
   {
-    title: 'Never Say A Word',
-    art: '/img/releases/never-say-a-word.jpg',
-    href: '/tim/never-say-a-word?noredirect=1',
+    title: 'Tomorrow Sounds',
+    art: '/img/releases/tomorrow-sounds.jpg',
+    href: '/tim/tomorrow-sounds?noredirect=1',
   },
   {
     title: 'The Deep End',

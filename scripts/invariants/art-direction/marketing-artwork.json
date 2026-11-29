@@ -1,0 +1,404 @@
+{
+  "schema": "jovie.marketing-artwork/v1",
+  "rule": "MKT-D20",
+  "summary": "Every artwork and photo a marketing page may show, each looked at and marked face: true when an artist's face leads the image. Marketing pages never show a face-led cover; a face makes the page read as an artist page. Read by scripts/invariants/art-direction/no-face-art.mjs.",
+  "howToAdd": "Look at the image itself, then add {path, face, subject, reviewedAt}. face must be true or false; a missing face fails the guard. A face-led image used on marketing needs a founder exception {reason, approvedBy, at}.",
+  "notArtwork": [
+    {
+      "path": "apps/web/public/og/",
+      "reason": "Open Graph cards for link unfurls, not page art."
+    },
+    {
+      "path": "apps/web/public/brand/",
+      "reason": "Jovie brand marks."
+    },
+    {
+      "path": "apps/web/public/brand-logos/",
+      "reason": "Third-party logos with permission records."
+    },
+    {
+      "path": "apps/web/public/device-bezels/",
+      "reason": "Device frames, no content."
+    },
+    {
+      "path": "apps/web/public/email-signature/",
+      "reason": "Email signature icons, not used on pages."
+    },
+    {
+      "path": "apps/web/public/product-shots/",
+      "reason": "Real product captures; they show the product's own data and are not recolored or re-art-directed."
+    },
+    {
+      "path": "apps/web/public/demo/",
+      "reason": "The founder demo video and its poster: a real product capture."
+    },
+    {
+      "path": "apps/web/public/Jovie-logo.png",
+      "reason": "Jovie logo."
+    },
+    {
+      "path": "apps/web/public/apple-touch-icon.png",
+      "reason": "App icon."
+    },
+    {
+      "path": "apps/web/public/favicon-16x16.png",
+      "reason": "Favicon."
+    },
+    {
+      "path": "apps/web/public/favicon-32x32.png",
+      "reason": "Favicon."
+    },
+    {
+      "path": "apps/web/public/favicon-96x96.png",
+      "reason": "Favicon."
+    },
+    {
+      "path": "apps/web/public/spinner-white.png",
+      "reason": "Loading spinner."
+    }
+  ],
+  "notMarketingSources": [
+    {
+      "path": "apps/web/app/(marketing)/renders/",
+      "reason": "Render-fixture harness (RENDER_FIXTURE_METADATA, 404 unless render fixtures are enabled). It renders artist profile states for product captures, so it is an artist page by design, not a marketing page."
+    }
+  ],
+  "assets": [
+    {
+      "path": "apps/web/public/assets/generated/homepage-hero-technical-texture-v1.webp",
+      "face": false,
+      "subject": "Dark technical texture plate, no people.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/avatars/default-user.png",
+      "face": false,
+      "subject": "Placeholder avatar mark, no person.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/auth/noir-studio.webp",
+      "face": false,
+      "subject": "Black-and-white building at night, no people.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/avatars/tim-white.jpg",
+      "face": true,
+      "subject": "Portrait of Tim White; his face fills the frame. Avatar photo, never album art on marketing.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/avatars/tim-white-founder.jpg",
+      "face": true,
+      "subject": "Symlink to tim-white.jpg: portrait of Tim White.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/changelog/sidebar-announcement.webp",
+      "face": false,
+      "subject": "Abstract blue haze, no people.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-1.png",
+      "face": false,
+      "subject": "Flat purple placeholder tile.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-2.png",
+      "face": false,
+      "subject": "Flat navy placeholder tile.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-3.png",
+      "face": false,
+      "subject": "Flat dark violet placeholder tile.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-4.png",
+      "face": false,
+      "subject": "Flat dark teal placeholder tile.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-5.png",
+      "face": false,
+      "subject": "Flat dark plum placeholder tile.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/demo/artwork-video.jpg",
+      "face": false,
+      "subject": "Navy to violet gradient, no people.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/feature_opinionated_design_1344x1280.webp",
+      "face": false,
+      "subject": "UI card illustration with title text.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/feature_speed_minimal_arc_1344x1280.webp",
+      "face": false,
+      "subject": "Arc illustration with Sub-100ms text.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/feature_zero_setup_plug_1344x1280.webp",
+      "face": false,
+      "subject": "Plug illustration with Zero setup text.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/alternatives-link-in-bio.webp",
+      "face": false,
+      "subject": "Abstract violet light streak.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/alternatives-linktree.webp",
+      "face": false,
+      "subject": "Abstract pink smoke and crescent.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/api-versioning-hero.webp",
+      "face": false,
+      "subject": "Dark draped fabric.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/artist-notifications.webp",
+      "face": false,
+      "subject": "Glass sphere with blurred pink and blue lights.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/changelog-version.webp",
+      "face": false,
+      "subject": "Abstract dark blue texture.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/compare-linkfire.webp",
+      "face": false,
+      "subject": "Cyan light arc on black.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/compare-linktree.webp",
+      "face": false,
+      "subject": "Dark red haze.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/developers-hero.webp",
+      "face": false,
+      "subject": "Dark violet satin fabric.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/night-desk.webp",
+      "face": false,
+      "subject": "Laptop on a desk at night showing a Jovie page; no people.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/hero/tim-profile.avif",
+      "face": true,
+      "subject": "Portrait of Tim White seated; his face leads the image.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/never-say-a-word-tee-mockup.webp",
+      "face": false,
+      "subject": "Typographic tee mockup (TIM WHITE / NEVER SAY A WORD), no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/never-say-a-word-tee-print.webp",
+      "face": false,
+      "subject": "Typographic print file, no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/take-me-over-cap-mockup.webp",
+      "face": false,
+      "subject": "Typographic cap mockup, no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/take-me-over-cap-print.webp",
+      "face": false,
+      "subject": "Typographic print file, no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/the-deep-end-hoodie-mockup.webp",
+      "face": false,
+      "subject": "Typographic hoodie mockup, no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/merch/the-deep-end-hoodie-print.webp",
+      "face": false,
+      "subject": "Typographic print file, no photo.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-1.png",
+      "face": false,
+      "subject": "Cropped cover: a dark-coated figure's body against a sunset; no face in frame.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-2.png",
+      "face": true,
+      "subject": "Cropped cover of a man in profile; his head and face lead the frame.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-3.png",
+      "face": false,
+      "subject": "Cropped black-and-white cover of a jacket torso; no face in frame.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-4.png",
+      "face": false,
+      "subject": "Cropped violet abstract cover.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-5.png",
+      "face": false,
+      "subject": "Cropped sky and clouds cover.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/drawer-releases/release-6.png",
+      "face": false,
+      "subject": "Cropped sunset over water cover.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/tim-white-dont-look-down-card.jpg",
+      "face": true,
+      "subject": "Tim White in profile looking down; his face leads the image.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/tim-white-dont-look-down-hero.jpg",
+      "face": true,
+      "subject": "Tim White in profile looking down; his face leads the image.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/images/mock-profile/tim-white-mock-home-full.png",
+      "face": true,
+      "subject": "Phone profile capture led by Tim White's portrait.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/avatar.webp",
+      "face": false,
+      "subject": "Procedural sunset over water, no person.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/first-frost.webp",
+      "face": false,
+      "subject": "Procedural layered hills at dusk.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/glass-coast.webp",
+      "face": false,
+      "subject": "Procedural teal sea and headland.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/low-sun.webp",
+      "face": false,
+      "subject": "Procedural low sun over the sea.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/night-ferry.webp",
+      "face": false,
+      "subject": "Procedural night sea with distant ferry lights.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/paper-satellites.webp",
+      "face": false,
+      "subject": "Procedural star trails over a ridge.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/demo-artists/ivo-lindqvist/slow-weather.webp",
+      "face": false,
+      "subject": "Procedural violet sea under cloud.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/doge-to-mars.webp",
+      "face": false,
+      "subject": "Doge (To Mars) cover: a helmet visor reflecting a flag; no human face.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/first-light.jpg",
+      "face": false,
+      "subject": "Abstract horizon light line.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/never-say-a-word.jpg",
+      "face": true,
+      "subject": "Never Say A Word cover: Tim White's face and torso fill the cover.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/supernova-girl.webp",
+      "face": false,
+      "subject": "Supernova Girl cover: a planet over two small silhouettes seen from behind.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/take-me-over-remix.webp",
+      "face": false,
+      "subject": "Take Me Over (Austin Leeds Remix) cover: neon road and a figure seen from behind.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/take-me-over.jpg",
+      "face": false,
+      "subject": "Take Me Over cover: typographic title over a grey-blue diamond pattern.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/the-deep-end.jpg",
+      "face": false,
+      "subject": "The Deep End cover (with Cosmic Gate): white line sphere and type on black.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/this-is-love.webp",
+      "face": false,
+      "subject": "This Is Love cover: pink cloud hearts.",
+      "reviewedAt": "2026-11-29"
+    },
+    {
+      "path": "apps/web/public/img/releases/tomorrow-sounds.jpg",
+      "face": false,
+      "subject": "Tomorrow Sounds cover: a beam of light over the sea and a small figure seen from behind.",
+      "reviewedAt": "2026-11-29"
+    }
+  ]
+}

@@ -1211,6 +1211,37 @@
         ],
         "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
       }
+    },
+    {
+      "id": "ASR-049",
+      "title": "No artist-face album art on marketing pages",
+      "statement": "Album art, release covers and artwork tiles on marketing pages never show the artist's face. Every artwork or photo a marketing page loads is listed in scripts/invariants/art-direction/marketing-artwork.json with face true or false; a face-led, unlisted or unclassified image fails.",
+      "rationale": "A face-led cover makes a marketing page look like an artist page.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "MKT-D20"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/invariants/art-direction/no-face-art.mjs + scripts/invariants/art-direction/no-face-art.test.mjs (seeded break)",
+        "evidence": [
+          "scripts/invariants/art-direction/no-face-art.mjs",
+          "scripts/invariants/art-direction/no-face-art.test.mjs",
+          "scripts/invariants/art-direction/marketing-artwork.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'art-direction'",
+            "commandIncludes": "art-direction/run.mjs"
+          }
+        ],
+        "coverageNote": "Follows imports from the marketing roots into apps/web/data, apps/web/content and components/features/home. Resolves literal paths and ${CONST} templates over local string constants; imported constants, SVGs and real product captures (notArtwork) are not checked. The face value is a human review of each image, not face detection."
+      }
     }
   ],
   "judges": [

@@ -17,8 +17,9 @@ function pastReleaseDate(daysBeforeMonday: number): string {
 
 /**
  * Tim White's catalog as the product shows it (releases dashboard capture:
- * The Deep End 36d, Never Say a Word 78d, Take Me Over 211d), newest first,
- * with the real cover art.
+ * The Deep End 36d, Take Me Over 211d), newest first, with the real cover
+ * art. Never Say a Word's cover is his face, and face-led covers stay off
+ * marketing (MKT-D20), so Tomorrow Sounds takes its row.
  */
 export const HOMEPAGE_PROFILE_PREVIEW_CATALOG = [
   {
@@ -29,10 +30,10 @@ export const HOMEPAGE_PROFILE_PREVIEW_CATALOG = [
     releaseDate: pastReleaseDate(36),
   },
   {
-    title: 'Never Say a Word',
-    releaseType: 'Video',
+    title: 'Tomorrow Sounds',
+    releaseType: 'Single',
     artistNames: ['Tim White'],
-    artworkUrl: '/img/releases/never-say-a-word.jpg',
+    artworkUrl: '/img/releases/tomorrow-sounds.jpg',
     releaseDate: pastReleaseDate(78),
   },
   {

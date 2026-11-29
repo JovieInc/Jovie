@@ -34,7 +34,7 @@ describe('SmartLinksLanding', () => {
     // over dead space (Tim, 2026-10-29). The demo's height is fixed (square
     // art + min-h dial), so centring cannot shift on release switches.
     expect(demo.parentElement).toHaveClass('items-center');
-    const art = screen.getByRole('img', { name: 'Never Say A Word cover art' });
+    const art = screen.getByRole('img', { name: 'Tomorrow Sounds cover art' });
     expect(art.parentElement).toHaveClass(
       'relative',
       'aspect-square',
@@ -46,7 +46,7 @@ describe('SmartLinksLanding', () => {
     );
     expect(
       screen.getByRole('link', { name: 'Open the live example' })
-    ).toHaveAttribute('href', '/tim/never-say-a-word?noredirect=1');
+    ).toHaveAttribute('href', '/tim/tomorrow-sounds?noredirect=1');
     expect(
       screen.getByRole('heading', { name: 'Choose an app once' })
     ).toBeInTheDocument();

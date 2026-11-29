@@ -401,6 +401,10 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
   `MarketingContainer` or `Container`) and one full-bleed override (`bleed`).
   Header, hero, sections and footer share it. No other page `max-w-*`, no
   container padding of your own. See MKT-D18.
+- Marketing pages never show album art led by the artist's face; it reads as
+  an artist page. Use abstract, typographic, object or landscape covers. Every
+  marketing image is listed with a face value in
+  `scripts/invariants/art-direction/marketing-artwork.json`. See MKT-D20.
 
 ### No Duplicate Page Titles (Breadcrumb + Toolbar)
 

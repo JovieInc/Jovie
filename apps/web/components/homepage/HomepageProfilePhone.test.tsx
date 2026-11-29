@@ -55,7 +55,7 @@ describe('HomepageProfilePhone', () => {
     const phone = screen.getByRole('img');
     expect(phone).toHaveTextContent('Tim White');
     expect(phone).toHaveTextContent('jov.ie/tim');
-    expect(phone).toHaveTextContent('Never Say A Word');
+    expect(phone).toHaveTextContent('Take Me Over');
     expect(phone.querySelector('.hv3-pp__badge')).toBeNull();
   });
 });

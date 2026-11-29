@@ -1,5 +1,5 @@
 <!--
-spec-version: 1.5.0
+spec-version: 1.6.0
 doc-freshness: docs/marketing/DESIGN_INVARIANTS.md
 -->
 # Marketing design invariants
@@ -417,3 +417,33 @@ another task supplies no design requirement or action authority here.
 - **Change/exception:** truthful skin, identity, and safety color is not a
   second accent. Real product captures are not recolored. Product UI accent
   rotation does not license a second hue in a marketing image.
+
+## MKT-D20 — No artist-face album art on marketing pages
+
+- **Scope:** homepage, pricing, solutions, product, smart-links, launch, and
+  every other marketing route, plus the data and homepage feature modules they
+  draw art from (featured-artist slot, demo catalogs, release mockups, demos).
+  The artist profile and release pages are out of scope: they are the artist
+  page.
+- **Requirement:** album art, release covers, and artwork tiles on a marketing
+  page never show the artist's face. A cover led by a face, or an artist
+  portrait used as a cover, makes the marketing page look like an artist page.
+  Use covers that read as art: abstract, typographic, object, or landscape.
+  When a real catalog has a face-led cover, show a different release; never
+  swap or recolor a real release's art. Avatars are not album art; they stay
+  under the approved-people registry.
+- **Founder evidence/status:** requirement; Tim White, 2026-11-29: "album art
+  with the artists face should be avoided on marketing pages because it makes
+  them look to similar to artist pages. maek that canon".
+- **Enforcement:** `scripts/invariants/art-direction/no-face-art.mjs` runs in
+  the art-direction PR Ready lane. Every artwork or photo a marketing page
+  loads must be listed in
+  `scripts/invariants/art-direction/marketing-artwork.json`, looked at and
+  marked `face: true` or `false`. The check fails on a face-led asset, on an
+  unlisted public image, and on an entry with no face value. There is no
+  baseline. Imported constants and real product captures (`notArtwork`) are
+  not followed.
+- **Change/exception:** classify a new image by looking at it, then list it.
+  A face-led image on marketing needs a new founder instruction, recorded as
+  that entry's `exception` with reason, approver, and date. Do not mark a face
+  `false` to pass the check.

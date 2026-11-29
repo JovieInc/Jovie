@@ -2,7 +2,7 @@
 
 Status: Canon
 Inherits: [`OPERATING_SYSTEM.md`](./OPERATING_SYSTEM.md)
-Last updated: 2026-10-23
+Last updated: 2026-11-29
 
 Marketing exists to create qualified demand that moves the current company bottleneck.
 
@@ -139,6 +139,10 @@ a second accent.
 Image-generation prompt templates name that single accent hue and forbid
 secondary hues. The same rule applies inside those prompts.
 
+Album art on a marketing page never shows the artist's face. A face-led
+cover makes the page look like an artist page
+([MKT-D20](../docs/marketing/DESIGN_INVARIANTS.md#mkt-d20--no-artist-face-album-art-on-marketing-pages)).
+
 The blocking source checks are `scripts/invariants/art-direction/accent.mjs`
 and `scripts/invariants/art-direction/hue.mjs`. They ratchet section-accent
 and hue violations; they do not certify generated pixels or prompt compliance.
@@ -267,6 +271,7 @@ The executable landing-page copy workflow is in
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-11-29 | Album art on marketing pages never shows the artist's face (MKT-D20). Blocking check: `scripts/invariants/art-direction/no-face-art.mjs`. | Tim no-face-art rule |
 | 2026-10-23 | Each section has one focal point. Plates reserve a named quiet zone for the headline and UI, and text over that zone must meet WCAG 2.2 AA. | Tim focal-point rule |
 | 2026-10-23 | Imagery color rules are also in the UI contract and MKT-D19. Blocking checks are the companion PRs from agent bc-385e97f8. | Tim color rule |
 | 2026-10-23 | Imagery never mixes colors in one image. Gradient falloff is neutral black. Fades and light reveals are a lit wedge, with the rest to black. | Tim color rule |

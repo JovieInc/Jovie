@@ -7,7 +7,7 @@ doc-freshness: docs/marketing/IMAGERY.md
 > Tim (2026-10-29): agents must make landing pages look like a design team
 > touched them, not an engineer built them. That is mostly imagery. This is
 > the one imagery spec. It extends, and never replaces, `canon/MARKETING.md`
-> (Imagery and color), `docs/marketing/DESIGN_INVARIANTS.md` (MKT-D17, MKT-D19)
+> (Imagery and color), `docs/marketing/DESIGN_INVARIANTS.md` (MKT-D17, MKT-D19, MKT-D20)
 > and `DESIGN.md`. Agents run the pipeline in
 > `.claude/skills/design-system/SKILL.md` (Landing imagery).
 
@@ -17,6 +17,7 @@ doc-freshness: docs/marketing/IMAGERY.md
 |---|---|
 | `canon/MARKETING.md` Imagery and color; `apps/web/data/marketing/imageColorPolicy.ts` | one accent per image and section (Ion, Ultra, Pulse), lit wedge, rest to neutral black, no orange |
 | MKT-D17, MKT-D19 | rounded media, single accent |
+| MKT-D20; `scripts/invariants/art-direction/marketing-artwork.json` | no album art led by the artist's face on marketing pages |
 | `apps/web/data/marketing/factory/mediaDecision.ts` (JOV-7250) | medium per section, sourcing order; product UI is captured, never generated |
 | `scripts/invariants/art-direction/` (`images`, `people`, `product-shots`, `surface-media`) | smoothness, hue and sidecar checks, approved people, shot freshness |
 | `docs/design-system/marketing-critic-rubric.json` | the red-case classes a critic flags (wallpaper-bg, no-focal-point, dead-space, mis-scaled-mockup, text-on-art-duplicate) |

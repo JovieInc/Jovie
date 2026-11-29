@@ -51,7 +51,7 @@ export function SmartLinksLanding() {
                   </Link>
                 </Button>
                 <Link
-                  href='/tim/never-say-a-word?noredirect=1'
+                  href='/tim/tomorrow-sounds?noredirect=1'
                   prefetch={false}
                   className='focus-ring-themed rounded-full text-sm text-secondary-token underline-offset-4 hover:text-primary-token hover:underline'
                 >

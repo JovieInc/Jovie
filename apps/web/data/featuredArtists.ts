@@ -109,13 +109,9 @@ export const FEATURED_ARTIST_TIM_WHITE: FeaturedArtistOptIn = {
     handle: TIM_WHITE_PROFILE.publicProfileHandle,
     profileDisplay: TIM_WHITE_PROFILE.publicProfileDisplay,
     avatarSrc: TIM_WHITE_PROFILE.avatarSrc,
+    // No face-led covers on marketing (MKT-D20): Never Say A Word's cover is
+    // his face, so the slot leads with the next release instead.
     releases: [
-      {
-        title: 'Never Say A Word',
-        byline: 'Tim White',
-        year: '2024',
-        src: `${TIM_RELEASES}/never-say-a-word.jpg`,
-      },
       {
         title: 'Take Me Over',
         byline: 'Austin Leeds Remix · Tim White',
@@ -169,7 +165,6 @@ export const FEATURED_ARTIST_TIM_WHITE: FeaturedArtistOptIn = {
     certifiedAt: '2026-11-12T20:10:00Z',
     imageRights: [
       TIM_WHITE_PROFILE.avatarSrc,
-      `${TIM_RELEASES}/never-say-a-word.jpg`,
       `${TIM_RELEASES}/take-me-over-remix.webp`,
       `${TIM_RELEASES}/doge-to-mars.webp`,
       `${TIM_RELEASES}/tomorrow-sounds.jpg`,
@@ -180,7 +175,7 @@ export const FEATURED_ARTIST_TIM_WHITE: FeaturedArtistOptIn = {
       holder: 'Tim White',
       basis: 'artist-owned' as const,
     })),
-    // His avatar and the Never Say A Word cover are photos of him.
+    // His avatar is a photo of him.
     peopleInImages: ['tim-white'],
     noUnapprovedClaims: true,
   },

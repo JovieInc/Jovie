@@ -82,7 +82,7 @@ describe('marketing auth entry waits for intent', () => {
     }
     expectIntentOnly(
       screen.getByRole('link', { name: 'Open the live example' }),
-      '/tim/never-say-a-word?noredirect=1'
+      '/tim/tomorrow-sounds?noredirect=1'
     );
   });
 
