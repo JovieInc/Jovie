@@ -151,8 +151,8 @@ for (const [name, size] of [
     const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
     expect(response?.status()).toBe(200);
     const form = page.getByTestId('homepage-claim-entry');
-    // The claim close renders while public signup is open.
-    test.skip((await form.count()) === 0, 'public signup is closed');
+    // The claim close is the homepage's last chapter (homepage.spec.ts).
+    await expect(form).toHaveCount(1);
     await form.scrollIntoViewIfNeeded();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const bar = await measureClaimBar(page);
