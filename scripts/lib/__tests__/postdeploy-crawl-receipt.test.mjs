@@ -1,6 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
@@ -206,6 +212,39 @@ it('reports skipped automatic crawls as unmeasured without forging a receipt', (
   }
 });
 
+/** Runs the crawl step's own path selection against a landed build that has
+ * (or lacks) the screenshot module, and returns the paths it stages. */
+function stagedCrawlPaths(run, { screens }) {
+  const lines = String(run).split('\n');
+  const start = lines.findIndex(line =>
+    line.trim().startsWith("artifact_paths='")
+  );
+  const end = lines.findIndex(
+    (line, index) => index > start && /^\s*fi$/.test(line)
+  );
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  const landed = mkdtempSync(join(tmpdir(), 'crawl-landed-'));
+  try {
+    if (screens) {
+      mkdirSync(join(landed, 'scripts/product-crawl'), { recursive: true });
+      writeFileSync(join(landed, 'scripts/product-crawl/screens.mjs'), '');
+    }
+    const result = spawnSync(
+      'bash',
+      [
+        '-c',
+        `set -euo pipefail\n${lines.slice(start, end + 1).join('\n')}\nprintf '%s' "$artifact_paths"`,
+      ],
+      { cwd: landed, encoding: 'utf8' }
+    );
+    expect(result.status).toBe(0);
+    return result.stdout.split('\n');
+  } finally {
+    rmSync(landed, { recursive: true, force: true });
+  }
+}
+
 it('writes the crawl receipt under the artifact guard it uploads from', () => {
   // This job uploads only from the guard's producer stage. Run outside the
   // guard, the receipt never reached the stage and the upload was refused as
@@ -215,14 +254,21 @@ it('writes the crawl receipt under the artifact guard it uploads from', () => {
   const crawl = job.steps.find(step =>
     step.run?.includes('scripts/product-crawl/crawl.mjs --origin')
   );
-  const guarded = crawl?.run?.match(
-    /PLAYWRIGHT_ARTIFACT_PATHS='([^']+)' \\\s+node \.github\/scripts\/guard-playwright-artifacts\.mjs --run -- \\\s+node scripts\/product-crawl\/crawl\.mjs/
+  expect(crawl?.run).toMatch(
+    /PLAYWRIGHT_ARTIFACT_PATHS="\$artifact_paths" \\\s+node \.github\/scripts\/guard-playwright-artifacts\.mjs --run -- \\\s+node scripts\/product-crawl\/crawl\.mjs/
   );
   // The receipt, and the signed-in screenshots a reviewer opens (COV-01).
-  const staged = guarded?.[1].split('\n');
+  // The paths come from the landed build, which the shard checks out.
+  const staged = stagedCrawlPaths(crawl?.run, { screens: true });
   expect(staged).toEqual([
     'product-crawl-receipt/*.json',
     'product-crawl-receipt/screens',
+  ]);
+  // A landed build from before the screenshots writes no screens folder. A
+  // guard path that matched nothing failed every shard as an inspection-error
+  // (runs 46219651224 to 46236892000), so that build stages the receipt only.
+  expect(stagedCrawlPaths(crawl?.run, { screens: false })).toEqual([
+    'product-crawl-receipt/*.json',
   ]);
   const uploads = job.steps.filter(
     step => step.uses === './.github/actions/upload-safe-playwright-artifact'
@@ -232,7 +278,7 @@ it('writes the crawl receipt under the artifact guard it uploads from', () => {
   // retainable. Only the crawl's own guarded run does; the sign-in runs in
   // the same step never keep images, and only the screenshot upload asks.
   expect(crawl?.run).toMatch(
-    /PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/u
+    /PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_PATHS="\$artifact_paths"/u
   );
   expect(crawl?.run?.match(/ALLOW_(PUBLIC_)?IMAGES/g)).toHaveLength(2);
   expect(crawl?.env?.PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES).toBeUndefined();
