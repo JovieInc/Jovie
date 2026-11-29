@@ -2,5 +2,5 @@
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
   "sha256": "6c82109b169f7b9980f7adf42bce98850c45cfad43199d7b15067f18f22f61dd",
   "at": "2026-11-29T03:38:14.256Z",
-  "ref": "Pricing adds the trial note from lib/billing/offer under the hero CTAs; verified by PricingRecipeBody.test.tsx 9/9 and the locally served /pricing HTML (note renders with the offer copy), plus the CI /pricing desktop and mobile captures"
+  "ref": "Pricing shows the offer note from lib/billing/offer under the hero CTAs; verified by PricingRecipeBody.test.tsx 9/9, the locally served /pricing HTML, and the CI /pricing desktop and mobile captures"
 }
