@@ -51,8 +51,13 @@ export function ReleaseStateBanners({
 
   return (
     <>
+      {/* Stays mounted so the banner keeps its identity (and an open row menu
+          keeps focus) when an import completes, but takes no space while idle.
+          Reserving its height all the time left a blank band above the rows. */}
       <div
-        className='mx-3 lg:mx-4 mt-3 min-h-15'
+        className='mx-3 lg:mx-4 mt-3'
+        hidden={!showImportProgress}
+        data-state={showImportProgress ? 'open' : 'closed'}
         data-testid='release-import-progress-slot'
       >
         <ImportProgressBanner

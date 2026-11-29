@@ -657,7 +657,7 @@ describe('ReleaseProviderMatrix', () => {
       }
     );
 
-    it('keeps the spotify import banner footprint when import is idle', () => {
+    it('collapses the spotify import slot when import is idle', () => {
       renderWithProviders(
         <ReleaseProviderMatrix
           releases={[makeRelease()]}
@@ -668,9 +668,9 @@ describe('ReleaseProviderMatrix', () => {
         />
       );
 
-      expect(screen.getByTestId('release-import-progress-slot')).toHaveClass(
-        'min-h-15'
-      );
+      const slot = screen.getByTestId('release-import-progress-slot');
+      expect(slot).toHaveAttribute('data-state', 'closed');
+      expect(slot).not.toBeVisible();
       expect(
         screen.getByTestId('spotify-import-progress-banner')
       ).toHaveAttribute('aria-hidden', 'true');

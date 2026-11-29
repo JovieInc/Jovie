@@ -82,3 +82,17 @@ test('the marketing-page content record captures the public home', () => {
     }
   );
 });
+
+test('the releases view banner slot captures the public demo releases view', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/demo'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});

@@ -47,9 +47,14 @@ export function ReleaseImportProgressNotice({
   readonly importedCount: number;
   readonly totalCount: number;
 }) {
+  // Stays mounted so the banner keeps its identity (and an open row menu
+  // keeps focus) when an import completes, but takes no space while idle.
+  // Reserving its height all the time left a blank band above the rows.
   return (
     <div
-      className='mx-3 lg:mx-4 mt-3 min-h-15'
+      className='mx-3 lg:mx-4 mt-3'
+      hidden={!visible}
+      data-state={visible ? 'open' : 'closed'}
       data-testid='release-import-progress-slot'
     >
       <Suspense fallback={<div className='h-15' aria-hidden />}>

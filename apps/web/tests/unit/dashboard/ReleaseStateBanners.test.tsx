@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ReleaseStateBanners } from '@/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
 
 describe('ReleaseStateBanners', () => {
-  it('keeps the import banner slot mounted across import state changes', () => {
+  it('keeps the import slot mounted but takes no space until an import runs', () => {
     const props = {
       rows: [],
       showReleasesTable: false,
@@ -25,7 +25,8 @@ describe('ReleaseStateBanners', () => {
     );
 
     const slot = screen.getByTestId('release-import-progress-slot');
-    expect(slot).toHaveClass('min-h-15');
+    expect(slot).toHaveAttribute('data-state', 'closed');
+    expect(slot).not.toBeVisible();
     expect(
       screen.getByTestId('spotify-import-progress-banner')
     ).toHaveAttribute('aria-hidden', 'true');
@@ -33,6 +34,8 @@ describe('ReleaseStateBanners', () => {
     rerender(<ReleaseStateBanners {...props} showImportProgress />);
 
     expect(screen.getByTestId('release-import-progress-slot')).toBe(slot);
+    expect(slot).toHaveAttribute('data-state', 'open');
+    expect(slot).toBeVisible();
     expect(
       screen.getByTestId('spotify-import-progress-banner')
     ).toHaveAttribute('aria-hidden', 'false');

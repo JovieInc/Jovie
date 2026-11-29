@@ -36,7 +36,8 @@ fi
 # shell-route-health opens every sidebar destination both ways and
 # fails on console errors, uncaught exceptions and error boundaries.
 # releases-first-paint-visual fails if the release list moves after
-# it first paints.
+# it first paints. app-view-dead-bands fails on an empty strip above or
+# between a view's content (the releases view's hidden import slot).
 # chat-history-switcher fails if opening the chat history menu
 # shifts layout, drops frames, or breaks search and keyboard select.
 # Blocking, and run first so a nav break fails fast.
@@ -45,5 +46,6 @@ node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run --
   tests/e2e/shell-nav-click-through.spec.ts \
   tests/e2e/shell-route-health.spec.ts \
   tests/e2e/releases-first-paint-visual.spec.ts \
+  tests/e2e/app-view-dead-bands.spec.ts \
   tests/e2e/chat-history-switcher.spec.ts \
   --config=playwright.config.noauth.ts --project=chromium --reporter=line

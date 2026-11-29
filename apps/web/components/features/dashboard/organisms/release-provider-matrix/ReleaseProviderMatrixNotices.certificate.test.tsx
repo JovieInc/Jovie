@@ -147,7 +147,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
   });
 
   describe('ReleaseImportProgressNotice', () => {
-    it('reserves its slot and shows progress once the banner loads', async () => {
+    it('opens its slot and shows progress once the banner loads', async () => {
       const { container } = render(
         <ReleaseImportProgressNotice
           visible
@@ -157,9 +157,9 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
         />
       );
 
-      expect(screen.getByTestId('release-import-progress-slot')).toHaveClass(
-        'min-h-15'
-      );
+      expect(
+        screen.getByTestId('release-import-progress-slot')
+      ).toHaveAttribute('data-state', 'open');
       expect(await screen.findByText('4 of 12 imported')).toBeInTheDocument();
       expect(
         screen.getByTestId('spotify-import-progress-banner')
@@ -167,7 +167,7 @@ describe('ReleaseProviderMatrixNotices certificate', () => {
       await expectNoA11yViolations(container);
     });
 
-    it('keeps the banner mounted but hidden when not visible', async () => {
+    it('keeps the banner mounted in a collapsed slot when not visible', async () => {
       render(
         <ReleaseImportProgressNotice
           visible={false}

@@ -43,6 +43,9 @@ export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
+// The public demo renders the real releases view (ShellReleasesView) with a
+// fixed catalog, the same surface the homepage's product captures use.
+export const RELEASES_VIEW_CAPTURE_ROUTE = '/demo';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -160,6 +163,11 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/lib/brand/tokens.ts',
 ]);
 
+const RELEASES_VIEW_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx',
+]);
+
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
@@ -178,6 +186,7 @@ const EXACT_CAPTURE_ROUTES = [
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+  [RELEASES_VIEW_CAPTURE_FILES, RELEASES_VIEW_CAPTURE_ROUTE],
 ];
 
 export function routeChangedFiles(files) {

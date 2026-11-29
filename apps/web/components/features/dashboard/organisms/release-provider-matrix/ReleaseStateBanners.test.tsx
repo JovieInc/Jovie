@@ -159,13 +159,13 @@ describe('ReleaseStateBanners certificate', () => {
       { rows: [], releasedCount: 100, unreleasedCount: 0 },
     ],
   ])(
-    'renders only the reserved import slot when %s',
+    'renders only the collapsed import slot when %s',
     async (_label, overrides) => {
       const { container } = renderBanners(overrides);
 
       expect(
         screen.getByTestId('release-import-progress-slot')
-      ).toBeInTheDocument();
+      ).toHaveAttribute('data-state', 'closed');
       expect(screen.queryByRole('complementary')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
       await expectNoA11yViolations(container);

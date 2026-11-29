@@ -82,6 +82,7 @@ describe('Lighthouse identity admission', () => {
     expect(probe.run).toContain(
       'tests/e2e/releases-first-paint-visual.spec.ts'
     );
+    expect(probe.run).toContain('tests/e2e/app-view-dead-bands.spec.ts');
     const serverReady = probe.run.indexOf('SERVER_READY" = "false"');
     expect(nav).toBeGreaterThan(serverReady);
     expect(probe.run).not.toMatch(
