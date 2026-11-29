@@ -3,11 +3,9 @@ import { stripVTControlCharacters } from 'node:util';
 import {
   attachEvidenceToOpenIssue,
   findLinearLabelId,
+  remediationKey,
   upsertLinearIssueByTitleFingerprint,
 } from './linear-issue-intake.mjs';
-import { describeRemediation } from './remediation-description.mjs';
-
-export { describeRemediation };
 
 export const GREEN_MARKER = '<!-- remediation-green -->';
 /** Lanes claim only this label, so a red signal must carry it to get worked. */
@@ -50,6 +48,25 @@ export function remediationTitle(fingerprint) {
   if (fingerprint === POSTDEPLOY_QUOTA_FINGERPRINT)
     return `GitHub quota deferred post-deploy probes (${fingerprint})`;
   return `P0: ${fingerprint} is red (${fingerprint})`;
+}
+
+// What the lane that picks the issue must ship. Tim's rule: nothing fails without a
+// repair or a success, so fixing one red run is not done. It comes after the
+// Source-workflow and Label lines that the resolver parses.
+const DONE_MEANS =
+  '\n## Done means\n- This failure repairs itself next time: an automatic check plus repair, not only a fix for this run.\n- A test induces this failure and shows the repair runs. It fails without the repair and passes with it.\n- If no repair is possible without new spend or credentials, say so in one line here and stop.';
+
+// A leading newline stands for the blank line before each section.
+export function describeRemediation({ fingerprint, source, runUrl, detail }) {
+  return [
+    `Source-workflow: ${source}`,
+    '\n## Evidence',
+    detail?.trim() || 'Red run. See the linked workflow for logs.',
+    '\n## Run',
+    runUrl || '(run url unavailable)',
+    `\nLabel: ${remediationKey(fingerprint)}`,
+    DONE_MEANS,
+  ].join('\n');
 }
 
 function loginOperationTimedOut(message, context = '', timedOut = false) {

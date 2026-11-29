@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeRemediation } from '../remediation-description.mjs';
-import { describeRemediation as reexported } from '../remediation-signal.mjs';
+import { describeRemediation } from '../remediation-signal.mjs';
 
 const input = {
   fingerprint: 'workflow-automation-liveness',
@@ -25,7 +24,11 @@ describe('describeRemediation', () => {
     expect(lines.indexOf('## Done means')).toBeGreaterThan(label);
   });
 
-  it('is the same function remediation intake uses', () => {
-    expect(reexported).toBe(describeRemediation);
+  it('leaves the body before Done means as it was', () => {
+    expect(describeRemediation(input)).toMatch(
+      new RegExp(
+        `^Source-workflow: ${input.source.replaceAll('.', '\\.')}\n\n## Evidence\nred\n\n## Run\n${input.runUrl.replaceAll('.', '\\.')}\n\nLabel: remediation:workflow-automation-liveness\n\n## Done means\n`
+      )
+    );
   });
 });
