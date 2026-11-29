@@ -51,6 +51,7 @@ import {
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { toDateOnlySafe, toISOStringOrNull } from '@/lib/utils/date';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 import type { Artist } from '@/types/db';
@@ -626,7 +627,7 @@ export async function generateMetadata({
   const { username, slug } = await params;
 
   if (!username || !slug) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const normalizedUsername = username.toLowerCase();
@@ -638,7 +639,7 @@ export async function generateMetadata({
     // render; an explicit robots meta here emitted a SECOND robots tag (the
     // JOV-12153 duplicate-robots class). Title-only, like the other miss
     // branches in this file.
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
   if (opaqueDecision.action === 'redirect') {
     permanentRedirect(opaqueInternalProfileRedirectPath(opaqueDecision, slug));
@@ -647,14 +648,14 @@ export async function generateMetadata({
   const isFixtureRequest =
     isScreenCertSmartLinkFixtureRequest(normalizedUsername);
   if (isFixtureRequest && slug !== SCREEN_CERT_SMARTLINK_RELEASE_SLUG) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const creator = isFixtureRequest
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
   if (!creator) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const content = isFixtureRequest
@@ -670,7 +671,7 @@ export async function generateMetadata({
         robots: { index: false, follow: false },
       };
     }
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const artistName = resolveSmartLinkArtistByline({

@@ -6,6 +6,11 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import {
+  claimGesture,
+  isEditableFocused,
+  prefersReducedMotion,
+} from '@/components/organisms/o-presence/floating-composer';
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
@@ -47,6 +52,9 @@ export const SIDEBAR_O_UPDATE_MIN_MS = SIDEBAR_O_UPDATING_MIN_MS;
 /** An update holds this long after it shows, then fades. */
 export const SIDEBAR_O_SYNCED_HOLD_MS = 2400;
 
+/** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
+export const SIDEBAR_O_SETTLE_CAP_MS = 1000;
+
 export interface SidebarOUpdate {
   readonly id: number;
   readonly label: string;
@@ -79,7 +87,17 @@ export interface SidebarOComposer {
   readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
 }
 
+/**
+ * The O leads the page composer (S3), so the sidebar keeps only a faint static
+ * ring. It is a button: it moves focus into that composer.
+ */
+export interface SidebarOPageComposer {
+  readonly onFocus: () => void;
+}
+
 export interface SidebarOPresenceProps {
+  /** The page composer holds the O: the sidebar shows its ring instead. */
+  readonly pageComposer?: SidebarOPageComposer;
   /** Set on routes with no page composer: the O opens the floating one. */
   readonly composer?: SidebarOComposer;
   /** While audio is loaded the O is the play/pause button, title beside it. */
@@ -104,6 +122,7 @@ export interface SidebarOPresenceProps {
  * and transform only, so revealing it never shifts anything.
  */
 export function SidebarOPresence({
+  pageComposer,
   composer,
   player,
   inert = false,
@@ -160,10 +179,43 @@ export function SidebarOPresence({
     seenAttend.current = attendCount;
     setAttending(true);
   }, [attendCount]);
+  // Settle: a 2 degree counter-turn and overshoot, once, when a real update
+  // lands. It spends the shared gesture budget and never plays while the O is
+  // a player, mid-move (inert), under a typing caret, or under reduced motion.
+  const [settling, setSettling] = useState(false);
+  const settledId = useRef<number | undefined>(undefined);
+  const paintedId = painted?.id;
+  useEffect(() => {
+    if (!showUpdate || paintedId === undefined) return;
+    if (settledId.current === paintedId) return;
+    settledId.current = paintedId;
+    if (player || inert) return;
+    if (
+      claimGesture({
+        kind: 'settle',
+        origin: 'event',
+        now: Date.now(),
+        editableFocused: isEditableFocused(),
+        reducedMotion: prefersReducedMotion(),
+      })
+    )
+      setSettling(true);
+  }, [showUpdate, paintedId, player, inert]);
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setSettling(false), SIDEBAR_O_SETTLE_CAP_MS);
+    return () => clearTimeout(timer);
+  }, [settling]);
   const glyph = (
     <span
+      data-o-glyph=''
       data-attending={attending ? 'true' : undefined}
-      onAnimationEnd={() => setAttending(false)}
+      data-settling={settling ? 'true' : undefined}
+      onAnimationEnd={event => {
+        if (event.target !== event.currentTarget) return;
+        if (event.animationName === 'sidebar-o-settle-out') setSettling(false);
+        else setAttending(false);
+      }}
       className='sidebar-o-glyph flex items-center justify-center'
     >
       <BrandLogo
@@ -197,6 +249,7 @@ export function SidebarOPresence({
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
           data-sidebar-o-button=''
+          data-o-handoff-anchor='mini'
           onClick={player.onToggle}
           className='shrink-0'
         >
@@ -206,6 +259,22 @@ export function SidebarOPresence({
             userStartSeq={player.userStartSeq ?? 0}
             sidebarActive={!inert}
             handledSeqRef={handledSeqRef}
+          />
+        </Button>
+      ) : pageComposer ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label='Focus Composer'
+          data-sidebar-o-button=''
+          onClick={pageComposer.onFocus}
+          className='shrink-0'
+        >
+          <span
+            aria-hidden='true'
+            data-o-ring=''
+            className='sidebar-o-ring size-5 rounded-full ring-1 ring-sidebar-muted/40'
           />
         </Button>
       ) : composer ? (

@@ -144,6 +144,7 @@ export function AudioBar({
           onClick={onPlay}
           label={isPlaying ? 'Pause (space)' : 'Play (space)'}
           size='bar'
+          handoffAnchor
         />
       </Tooltip>
       {onNext && (

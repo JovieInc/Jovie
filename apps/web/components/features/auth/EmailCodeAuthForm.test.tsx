@@ -9,6 +9,10 @@ import {
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  isPostAuthHardNavigationPending,
+  resetPostAuthHardNavigationForTests,
+} from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 
 // Better Auth client calls resolve with `{ data, error }` instead of
@@ -83,6 +87,7 @@ async function submitCode(code: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetPostAuthHardNavigationForTests();
   vi.stubGlobal('location', { assign: locationAssign } as unknown as Location);
 });
 
@@ -387,6 +392,9 @@ describe('EmailCodeAuthForm', () => {
     await submitCode('424242');
 
     await waitFor(() => expect(locationAssign).toHaveBeenCalledWith('/start'));
+    // JOV-16119: the entry guard yields to this mark, so sign-in navigates once.
+    expect(locationAssign).toHaveBeenCalledTimes(1);
+    expect(isPostAuthHardNavigationPending()).toBe(true);
   });
 
   it('skips hard-nav when already on redirectUrl (ONB-48 idle paint)', async () => {
@@ -402,6 +410,7 @@ describe('EmailCodeAuthForm', () => {
       expect(signInEmailOtp).toHaveBeenCalled();
       expect(locationAssign).not.toHaveBeenCalled();
     });
+    expect(isPostAuthHardNavigationPending()).toBe(false);
   });
 });
 

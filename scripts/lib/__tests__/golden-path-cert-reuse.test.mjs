@@ -55,6 +55,35 @@ const decide = (ledger, extra = {}) =>
   });
 
 describe('decideCarry (JOV-14402)', () => {
+  it('carries a pass of any age: a certification lasts until the code changes', () => {
+    const old = pass(older, { endedAt: '2025-01-01T00:00:00.000Z' });
+    const plan = decide(ledgerOn(older, { landing: old }));
+    expect(plan.carried.map(c => c.surface)).toContain('landing');
+  });
+  it('does not carry a pass dated in the future', () => {
+    const future = pass(older, { endedAt: '2030-01-01T00:00:00.000Z' });
+    const plan = decide(ledgerOn(older, { landing: future }));
+    expect(plan.carried.map(c => c.surface)).not.toContain('landing');
+    expect(plan.recertify.find(r => r.surface === 'landing')?.why).toMatch(
+      /future/
+    );
+  });
+  it('does not treat a future pass on the served SHA as current', () => {
+    const future = pass(served, { endedAt: '2030-01-01T00:00:00.000Z' });
+    const plan = decide(ledgerOn(served, { landing: future }));
+    expect(plan.current).not.toContain('landing');
+  });
+  it('allows 5 minutes of clock skew, not more', () => {
+    const at = ms => new Date(nowMs + ms).toISOString();
+    const within = decide(
+      ledgerOn(older, { landing: pass(older, { endedAt: at(4 * 60_000) }) })
+    );
+    expect(within.carried.map(c => c.surface)).toContain('landing');
+    const beyond = decide(
+      ledgerOn(older, { landing: pass(older, { endedAt: at(6 * 60_000) }) })
+    );
+    expect(beyond.carried.map(c => c.surface)).not.toContain('landing');
+  });
   it('runs nothing when every step already passed on the served SHA', () => {
     const plan = decide(ledgerOn(served));
     expect(plan.current).toEqual([...SURFACE_IDS]);

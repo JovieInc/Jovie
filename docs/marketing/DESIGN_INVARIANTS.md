@@ -361,9 +361,10 @@ another task supplies no design requirement or action authority here.
 ## MKT-D18 — One boxed width, one full-bleed override
 
 - **Scope:** every marketing and public page: header, hero, sections, card
-  rails, and footer (`app/(marketing)`, `app/(home)`, `components/marketing`,
-  `components/homepage`, `components/site`, the marketing feature folders,
-  and `HeaderNav`).
+  rails, and footer (every top-level public route group under `app/`, such
+  as `app/(marketing)`, `app/(home)`, `app/(dynamic)` and `app/(auth)`, plus
+  `components/marketing`, `components/homepage`, `components/site`, the
+  marketing feature folders, and `HeaderNav`).
 - **Requirement:** one boxed content width and one full-bleed override, nothing
   else. The box is `.public-container`: `--ds-public-content-max` (1298px) with
   the `--ds-public-gutter` steps (24, 32, 40px). Reach it through
@@ -374,6 +375,13 @@ another task supplies no design requirement or action authority here.
   at every width. A reading measure (a cap of 48rem or less, or in `ch`) is
   typography inside the box, not a container. A container never sets its own
   horizontal padding, because the gutter is part of the token.
+- **Shared marketing chrome:** on every canonical marketing layout (`(home)`
+  and `(marketing)`), PublicPageShell mounts `.marketing-chrome`, and the box
+  is the approved homepage v3 column: 78rem of content with 6rem margins (3rem
+  below 1280px, 1rem below 768px), so the header lockup, nav, CTAs and every
+  section land on the same x on every page. `components/site/MarketingChrome.css`
+  is its only owner; no rule scopes the header or the column to one page root.
+  Enforced by `apps/web/tests/unit/marketing/public-shell-inheritance.test.ts`.
 - **Founder evidence/status:** requirement; Tim White, 2026-10-23 10:26 AM PT:
   "one set of boxed width, one full width override, that's it. having
   multiple widths is a huge component of why our pages don't look designed."

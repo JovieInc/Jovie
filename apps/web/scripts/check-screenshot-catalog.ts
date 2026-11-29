@@ -3,7 +3,9 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CANONICAL_SURFACES } from '@/lib/canonical-surfaces';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
+import { findUnrenderedCanonicalSurfaces } from './lib/canonical-surface-routes';
 
 const MIB = 1024 * 1024;
 
@@ -359,6 +361,16 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(scriptDirectory, '..');
 
 async function main() {
+  // A canonical surface is only a real capture of the product when its live
+  // route renders the claimed component (signed-in audit TRU-01).
+  const unrendered = findUnrenderedCanonicalSurfaces(
+    webRoot,
+    CANONICAL_SURFACES
+  );
+  if (unrendered.length > 0) {
+    throw new ScreenshotCatalogIntegrityError(unrendered);
+  }
+
   const summary = await checkScreenshotCatalog({
     paths: {
       catalogDirectory: join(webRoot, 'screenshot-catalog/current'),

@@ -8,7 +8,6 @@ import {
   TELEPROMPTER_TAKES_PATH,
   type TeleprompterTakeContentType,
   type TeleprompterTakeSummary,
-  teleprompterTakeVideoPath,
 } from './contract';
 
 export function resolveTakeContentType(
@@ -37,7 +36,6 @@ async function readJson<T>(response: Response): Promise<T> {
 }
 
 export async function uploadTeleprompterTake(params: {
-  readonly ownerId: string;
   readonly blob: Blob;
   readonly metadata: Omit<
     SaveTeleprompterTakeInput,
@@ -45,10 +43,13 @@ export async function uploadTeleprompterTake(params: {
   >;
 }): Promise<TeleprompterTakeSummary> {
   const contentType = resolveTakeContentType(params.blob.type);
-  const pathname = teleprompterTakeVideoPath(
-    params.ownerId,
-    params.metadata.takeId,
-    contentType
+  // Storage is keyed by the app user, which only the server knows.
+  const query = new URLSearchParams({
+    takeId: params.metadata.takeId,
+    contentType,
+  });
+  const { pathname } = await readJson<{ pathname: string }>(
+    await fetch(`${TELEPROMPTER_TAKE_UPLOAD_TOKEN_PATH}?${query}`)
   );
   await uploadPresigned(pathname, params.blob, {
     access: 'private',

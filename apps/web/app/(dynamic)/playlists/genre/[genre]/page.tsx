@@ -2,6 +2,7 @@ import { and, sql as drizzleSql, eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { joviePlaylists } from '@/lib/db/schema/playlists';
@@ -64,7 +65,7 @@ export default async function GenreHubPage({
   if (playlists.length === 0) notFound();
 
   return (
-    <div className='mx-auto max-w-6xl px-4 py-16'>
+    <MarketingContainer width='page' className='py-16'>
       <nav className='mb-6 text-app text-white/40'>
         <Link href='/playlists' className='hover:text-white/60'>
           Playlists
@@ -90,6 +91,6 @@ export default async function GenreHubPage({
           </>
         }
       />
-    </div>
+    </MarketingContainer>
   );
 }
