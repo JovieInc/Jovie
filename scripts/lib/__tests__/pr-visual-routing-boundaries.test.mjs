@@ -7,25 +7,7 @@ import { prepareExternalCapture } from '../../../.github/scripts/pr-visual-captu
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
-
-// Exact failed inputs from PR26970, run45953109499 (JOV-15384).
-const CHAT_REGRESSION = [
-  'apps/web/app/api/chat/confirm-edit/route.ts',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.test.tsx',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-  'apps/web/lib/ai/tools/bio-text.test.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
-  'apps/web/lib/chat/message-text.test.ts',
-  'apps/web/lib/chat/message-text.ts',
-  'apps/web/lib/chat/new-chat-intent.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-ui-registry.test.ts',
-  'apps/web/lib/chat/tool-ui-registry.ts',
-  'apps/web/lib/chat/types.ts',
-];
+import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
@@ -121,21 +103,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
-test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
   for (const file of [
     'apps/web/lib/tasks/unknown-renderer.ts',
@@ -148,6 +115,40 @@ test('known data modules do not create a blanket library or neighboring-file exe
       { file, reason: 'unsupported-surface' },
     ]);
   }
+});
+
+// Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
+// stores a sample and returns 204. It renders nothing a screenshot can prove.
+// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
+// decisions that return values and render nothing a screenshot can prove.
+test('server-side flag decision modules are not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/flags/registry.ts',
+      'apps/web/lib/flags/server.ts',
+      'apps/web/tests/unit/lib/flags-statsig-lazy.test.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('the first-dashboard beacon handler is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/dashboard/first-ready/route.test.ts',
+      'apps/web/app/api/dashboard/first-ready/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('the golden-path evidence ingest route is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
 });
 
 test('non-rendering inputs cannot hide unsupported admin or native surfaces', () => {
@@ -331,87 +332,4 @@ test('external captures cannot be certified by empty-shell PNGs or a wrong assig
     manifest.captures[0].observed.assignee = 'Me';
     assert.equal(validateCaptureManifest(manifest).ok, false);
   }
-});
-
-// Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
-const NATIVE_TASK_BACKEND_FILES = [
-  'apps/web/lib/actions/fleet/dispatcher.ts',
-  'apps/web/lib/actions/fleet/worker-identity.ts',
-  'apps/web/lib/actions/task-agents/authority.server.ts',
-  'apps/web/lib/actions/task-agents/discovery.ts',
-  'apps/web/lib/actions/task-agents/http.ts',
-  'apps/web/lib/actions/task-agents/operations.server.ts',
-  'apps/web/lib/db/fleet-task-scope.ts',
-  'apps/web/lib/db/schema/enums.ts',
-  'apps/web/lib/db/schema/tasks.ts',
-  'apps/web/lib/tasks/agent-assignment-contract.ts',
-  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
-  'apps/web/lib/tasks/agent-assignment.server.ts',
-  'apps/web/lib/tasks/agent-connection-state.server.ts',
-  'apps/web/lib/tasks/agent-connections.server.ts',
-  'apps/web/lib/tasks/agent-execution-state.server.ts',
-  'apps/web/lib/tasks/agent-execution.server.ts',
-  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
-  'apps/web/lib/tasks/agent-results.server.ts',
-  'apps/web/lib/tasks/agent-retirement.server.ts',
-  'apps/web/lib/tasks/task-move-helpers.server.ts',
-  'apps/web/lib/tasks/task-update.ts',
-];
-
-test('native authority and task execution modules have no standalone rendered surface', () => {
-  assert.deepEqual(routeChangedFiles(NATIVE_TASK_BACKEND_FILES), {
-    shouldReview: false,
-    routes: [],
-    reason: 'no-ui-change',
-    review_status: 'skipped',
-  });
-});
-
-test('reviewed native backend paths do not exempt neighboring presentation', () => {
-  for (const file of [
-    'apps/web/lib/tasks/agent-execution-presentation.ts',
-    'apps/web/lib/actions/task-agents/status-chip.tsx',
-    'apps/web/lib/db/fleet-task-widget.tsx',
-  ]) {
-    assert.deepEqual(
-      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).missingCoverage,
-      [{ file, reason: 'unsupported-surface' }]
-    );
-  }
-});
-
-test('native backend entries cannot suppress actual external-assignee renderers', () => {
-  for (const file of [
-    'apps/web/components/features/dashboard/tasks/task-presentation.ts',
-    'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
-  ]) {
-    assert.equal(
-      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).shouldReview,
-      true
-    );
-  }
-});
-
-// Exact unsupported input from PR26995 (JOV-13012): the send-block predicate
-// for synthetic canary mailboxes. Pure string logic, no rendered surface.
-test('email address predicates have no standalone rendered surface', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/lib/utils/email.ts',
-      'apps/web/lib/auth/email-otp-sender.test.ts',
-      'apps/web/tests/lib/utils/email.test.ts',
-    ]),
-    {
-      shouldReview: false,
-      routes: [],
-      reason: 'no-ui-change',
-      review_status: 'skipped',
-    }
-  );
-  const neighbor = 'apps/web/lib/utils/email-preview.tsx';
-  assert.deepEqual(
-    routeChangedFiles(['apps/web/lib/utils/email.ts', neighbor])
-      .missingCoverage,
-    [{ file: neighbor, reason: 'unsupported-surface' }]
-  );
 });

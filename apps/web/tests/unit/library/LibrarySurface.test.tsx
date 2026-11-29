@@ -558,18 +558,13 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-status-glyph-release-1')
     ).toBeInTheDocument();
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.queryByTestId(`library-catalog-${metric}-release-1`)
-      ).toBeNull();
-    }
     fireEvent.click(row);
     const inspector = screen.getByTestId('library-asset-drawer');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
     expect(
-      screen.getByTestId('library-catalog-bpm-release-1')
-    ).toHaveTextContent('—');
+      screen.getByTestId('library-catalog-waveform-release-1')
+    ).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-selected', 'true');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
   });
@@ -1821,17 +1816,13 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
 
     // Full experiment column set: status · artwork · title · artist · type ·
-    // BPM · key · energy · rating · length · waveform · DSP providers.
+    // length · waveform · DSP providers.
     for (const header of [
       'Status',
       'Artwork',
       'Title',
       'Artist',
       'Type',
-      'BPM',
-      'Key',
-      'Energy',
-      'Rating',
       'Length',
       'Waveform',
       'DSP Providers',
@@ -1855,12 +1846,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: /View DSP Distribution Details/ })
     ).toBeInTheDocument();
 
-    // Metrics the production schema does not carry render a stable em-dash
-    // placeholder — never fabricated values.
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.getByTestId(`library-catalog-${metric}-release-1`)
-      ).toHaveTextContent('—');
+    // Metrics the production schema does not carry are not offered at all.
+    for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {
+      expect(screen.queryByRole('columnheader', { name: header })).toBeNull();
     }
   });
 

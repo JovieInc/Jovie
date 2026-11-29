@@ -73,6 +73,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
     blocked: [],
     failed: [],
     needsReconciliation: [],
+    testModeOrphans: [],
   };
   let result: ReconciliationResult | undefined;
   let failure: unknown;

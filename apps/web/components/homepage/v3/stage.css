@@ -17,7 +17,7 @@
   --hv3-t1: var(--color-text-primary-token);
   --hv3-t2: var(--color-text-secondary-token);
   --hv3-t3: var(--color-text-tertiary-token);
-  --hv3-t4: var(--color-text-quaternary-token);
+  --hv3-t4: var(--color-text-tertiary-token);
   --hv3-b1: var(--color-border-subtle);
   --hv3-b2: var(--color-border-default);
   --hv3-b3: var(--color-border-strong);

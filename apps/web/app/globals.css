@@ -1474,7 +1474,7 @@ body {
     margin-left: auto;
     transition: transform 0.2s var(--ease-interactive);
     font-size: 13px;
-    color: var(--linear-text-quaternary);
+    color: var(--color-text-tertiary-token);
   }
   .accordion-trigger[data-open="true"] .accordion-icon {
     transform: rotate(45deg);
@@ -1487,7 +1487,7 @@ body {
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--linear-text-quaternary);
+    color: var(--color-text-tertiary-token);
   }
 
   /* Hero entrance: children rise in sequence on load. Starts at 0.01 so the
@@ -2055,7 +2055,7 @@ body {
   }
 }
 
-/* text-quaternary-token now available via theme.extend.colors */
+/* text-tertiary-token now available via theme.extend.colors */
 
 /* ============================================
    SEMANTIC STATUS UTILITIES - MIGRATED TO THEME
@@ -2407,31 +2407,10 @@ body {
   }
 }
 
-/* Ask Jovie mark: one restrained 360° turn on hover/focus (JOV-6569). */
-@keyframes ask-jovie-mark-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.ask-jovie-mark:hover .ask-jovie-mark-icon,
-.ask-jovie-mark:focus-visible .ask-jovie-mark-icon {
-  animation: ask-jovie-mark-spin 480ms cubic-bezier(0.16, 1, 0.3, 1) 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ask-jovie-mark:hover .ask-jovie-mark-icon,
-  .ask-jovie-mark:focus-visible .ask-jovie-mark-icon {
-    animation: none;
-  }
-}
-
 /* Sidebar brand: mark only at rest; hover/keyboard focus reveals the word.
    Width (0fr -> 1fr) and opacity move together inside the wordmark's own
-   overflow-hidden box, so the header actions beside it never shift. Shared
-   by the customer Ask Jovie mark and the admin workspace switcher (the
-   switcher's always-on label was what showed "Jovie" at rest). */
-.ask-jovie-mark .ask-jovie-wordmark,
+   overflow-hidden box, so the header actions beside it never shift. Used by
+   the admin workspace switcher. */
 .sidebar-wordmark-reveal .sidebar-wordmark {
   display: grid;
   grid-template-columns: 0fr;
@@ -2442,8 +2421,6 @@ body {
     opacity var(--duration-subtle) var(--ease-interactive);
 }
 
-.ask-jovie-mark:hover .ask-jovie-wordmark,
-.ask-jovie-mark:focus-visible .ask-jovie-wordmark,
 .sidebar-wordmark-reveal:hover .sidebar-wordmark,
 .sidebar-wordmark-reveal:focus-visible .sidebar-wordmark,
 .sidebar-wordmark-reveal[aria-expanded="true"] .sidebar-wordmark {
@@ -2453,8 +2430,6 @@ body {
 
 /* The 52px icon rail centers the mark alone; a revealed word would push it
    off-center and past the rail edge. */
-[data-collapsible="icon"] .ask-jovie-mark:hover .ask-jovie-wordmark,
-[data-collapsible="icon"] .ask-jovie-mark:focus-visible .ask-jovie-wordmark,
 [data-collapsible="icon"] .sidebar-wordmark-reveal:hover .sidebar-wordmark,
 [data-collapsible="icon"]
   .sidebar-wordmark-reveal:focus-visible
@@ -2466,12 +2441,7 @@ body {
   opacity: 0;
 }
 
-.ask-jovie-panel {
-  max-inline-size: calc(100vw - 2rem);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ask-jovie-mark .ask-jovie-wordmark,
   .sidebar-wordmark-reveal .sidebar-wordmark {
     transition: none;
   }

@@ -108,3 +108,56 @@ export function appleArtworkUrl(
   if (!artwork?.url) return null;
   return artwork.url.replace('{w}', String(size)).replace('{h}', String(size));
 }
+
+export interface LibraryReleaseForCompletion extends ExistingLibraryRelease {
+  id: string;
+  status: string;
+  archived: boolean;
+  hasReleaseDate: boolean;
+  hasArtwork: boolean;
+}
+
+/**
+ * Library rows that match an Apple album but cannot go public because they
+ * lack the date or artwork the public profile requires. A stub row like this
+ * (added by hand or from a partial source) counts as "present", so the import
+ * never adds the album and the release stays hidden for good. Returns one row
+ * per release title to complete from Apple. Skips a title that already has a
+ * complete row, and never touches archived or draft rows, which the artist owns.
+ */
+export function selectIncompleteAppleMatches(
+  albums: readonly AppleCatalogAlbum[],
+  library: readonly LibraryReleaseForCompletion[]
+): { album: AppleCatalogAlbum; releaseId: string }[] {
+  const out: { album: AppleCatalogAlbum; releaseId: string }[] = [];
+  const doneTitles = new Set<string>();
+  const claimed = new Set<string>();
+  for (const album of albums) {
+    const { name, artistName, upc } = album.attributes;
+    if (/^various artists$/i.test(artistName.trim())) continue;
+    const key = titleKey(name);
+    if (!key || doneTitles.has(key)) continue;
+    const albumUpc = upcKey(upc);
+    const byId = library.filter(r => r.appleAlbumIds.includes(album.id));
+    const byUpc = albumUpc
+      ? library.filter(r => upcKey(r.upc) === albumUpc)
+      : [];
+    const byTitle = library.filter(r => titleKey(r.title) === key);
+    const matches = [...new Set([...byId, ...byUpc, ...byTitle])];
+    if (matches.length === 0) continue;
+    doneTitles.add(key);
+    if (matches.some(r => !r.archived && r.hasReleaseDate && r.hasArtwork))
+      continue;
+    const target = matches.find(
+      r =>
+        !r.archived &&
+        r.status !== 'draft' &&
+        !claimed.has(r.id) &&
+        (!r.hasReleaseDate || !r.hasArtwork)
+    );
+    if (!target) continue;
+    claimed.add(target.id);
+    out.push({ album, releaseId: target.id });
+  }
+  return out;
+}

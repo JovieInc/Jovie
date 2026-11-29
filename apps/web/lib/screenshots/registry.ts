@@ -544,6 +544,11 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       waitFor: '[data-testid="demo-showcase-analytics"]',
       playerTimestamp: '2:06',
     },
+  ]),
+  // Demo-only showcases: no signed-in route renders DashboardPay or
+  // GroupedLinksManager, so these stay internal and never reach investor
+  // exports (signed-in audit TRU-01).
+  ...defineScenarios('dashboard', ADMIN_ONLY, [
     {
       id: 'dashboard-earnings-desktop',
       title: 'Earnings Overview',
@@ -559,8 +564,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       route: '/demo/showcase/settings',
       waitFor: '[data-testid="demo-showcase-settings"]',
     },
-  ]),
-  ...defineScenarios('settings', ADMIN_AND_INVESTOR, [
     {
       id: 'settings-links-desktop',
       title: 'Links Manager',
@@ -670,7 +673,7 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'artist-spec-opinionated-design-mobile.png': { width: 780, height: 1688 },
   'artist-spec-press-assets-mobile.png': { width: 700, height: 648 },
   'artist-spec-sync-settings-desktop.png': { width: 1442, height: 1120 },
-  'artist-spec-tracked-links-desktop.png': { width: 1842, height: 952 },
+  'artist-spec-tracked-links-desktop.png': { width: 1840, height: 948 },
   'audience-crm.png': { width: 2880, height: 1800 },
   'profile-desktop.png': { width: 2880, height: 1800 },
   'profile-phone.png': { width: 780, height: 1688 },
@@ -680,7 +683,7 @@ const PUBLIC_EXPORT_DIMENSIONS: Record<
   'release-deep-end-phone.png': { width: 780, height: 1688 },
   'release-landing-desktop.png': { width: 2880, height: 1800 },
   'release-sidebar-detail.png': { width: 776, height: 1690 },
-  'release-sidebar-platforms.png': { width: 776, height: 582 },
+  'release-sidebar-platforms.png': { width: 772, height: 474 },
   'release-take-me-over-phone.png': { width: 780, height: 1688 },
   'release-tasks-active.png': { width: 1624, height: 1428 },
   'releases-dashboard-full.png': { width: 2880, height: 1800 },

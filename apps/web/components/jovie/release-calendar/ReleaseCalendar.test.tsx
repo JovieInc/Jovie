@@ -20,26 +20,26 @@ vi.mock('motion/react', async () => {
     motion: new Proxy(
       {},
       {
-        get: (_target, element: string) =>
-          React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
-            ({ children, ...props }, ref) => {
-              const domProps = { ...props } as Record<string, unknown>;
-              for (const animationProp of [
-                'animate',
-                'exit',
-                'initial',
-                'layoutId',
-                'transition',
-              ]) {
-                delete domProps[animationProp];
-              }
-              return React.createElement(
-                element,
-                { ...domProps, ref },
-                children
-              );
+        get: (_target, element: string) => {
+          const MotionElement = React.forwardRef<
+            HTMLElement,
+            React.HTMLAttributes<HTMLElement>
+          >(({ children, ...props }, ref) => {
+            const domProps = { ...props } as Record<string, unknown>;
+            for (const animationProp of [
+              'animate',
+              'exit',
+              'initial',
+              'layoutId',
+              'transition',
+            ]) {
+              delete domProps[animationProp];
             }
-          ),
+            return React.createElement(element, { ...domProps, ref }, children);
+          });
+          MotionElement.displayName = `motion.${element}`;
+          return MotionElement;
+        },
       }
     ),
   };
@@ -68,6 +68,23 @@ describe('ReleaseCalendar', () => {
     );
     fireEvent.click(screen.getByTestId(`release-moment-card-${plan[0]?.slug}`));
     expect(onMomentClick).toHaveBeenCalledWith(plan[0]);
+  });
+
+  it('draws tour dates as neutral outlines, not a rose wash', () => {
+    render(
+      <ReleaseCalendar
+        plan={generateDemoPlan()}
+        onPlanChange={vi.fn()}
+        onMomentClick={vi.fn()}
+      />
+    );
+
+    const tourDates = screen.getAllByTestId(/^release-tour-date-/);
+    expect(tourDates.length).toBeGreaterThan(0);
+    for (const card of tourDates) {
+      expect(card.className).not.toMatch(/rose-/);
+      expect(card).toHaveClass('border-dashed', 'text-secondary-token');
+    }
   });
 
   it('moves the remix through the existing release-plan event contract', () => {

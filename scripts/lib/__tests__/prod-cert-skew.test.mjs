@@ -186,8 +186,9 @@ describe('JOV-9854 deploy-skew attribution', () => {
       }
     }
     const onboarding = receipts.find(r => r.surface === 'onboarding');
+    // Pen checks are the non-blocking looks mark, never a works check.
+    expect(onboarding.looks.checks.map(c => c.id)).toEqual(PEN_IDS);
     expect(onboarding.checks.map(c => c.id)).toEqual([
-      ...PEN_IDS,
       'dashboard-first-value',
       'fresh-user-onboarding-first-value',
       'cone-activation-immediate-value',

@@ -39,6 +39,16 @@ const iso = z.string().datetime({ offset: true });
 const status = z.enum(PROD_GOLDEN_PATH_STATUSES);
 const sha = z.string().regex(/^[0-9a-f]{40}$/u);
 
+const checkSchema = z
+  .object({
+    id: text,
+    status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
+    startedAt: iso,
+    endedAt: iso,
+    summary: z.string().max(2_000),
+  })
+  .strict();
+
 const receiptSchema = z
   .object({
     schema: z.literal(PROD_GOLDEN_PATH_RECEIPT_SCHEMA),
@@ -51,19 +61,12 @@ const receiptSchema = z
     runUrl: z.string().url().max(500).nullable(),
     screenIds: z.array(text).max(40),
     identity: z.enum(['anonymous', 'creator-ready', 'new-user']),
-    checks: z
-      .array(
-        z
-          .object({
-            id: text,
-            status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
-            startedAt: iso,
-            endedAt: iso,
-            summary: z.string().max(2_000),
-          })
-          .strict()
-      )
-      .max(40),
+    checks: z.array(checkSchema).max(40),
+    // The "looks good" lens (Pen checks): evidence only, never the verdict.
+    looks: z
+      .object({ status, checks: z.array(checkSchema).max(10) })
+      .strict()
+      .nullish(),
     blocker: z.string().max(2_000).nullable(),
     issueUrl: z.string().url().max(500).nullable(),
     observations: z

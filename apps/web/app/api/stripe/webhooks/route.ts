@@ -40,9 +40,12 @@ import {
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
+  isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
+  markStripeEventTestModeOrphan,
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
+  TEST_MODE_ORPHAN,
 } from '@/lib/stripe/webhooks/reconciliation';
 import { logger } from '@/lib/utils/logger';
 
@@ -105,6 +108,61 @@ function buildSignatureFailureContext(
   };
 }
 
+/**
+ * Staging-only second signer for the Golden Path checkout canary (JOV-16080).
+ *
+ * The post-deploy canary walk signs its own test-mode `checkout.session.completed`
+ * and posts it to staging. Real Stripe deliveries keep using
+ * STRIPE_WEBHOOK_SECRET; the canary signer lives in
+ * STRIPE_CANARY_WEBHOOK_SECRET so neither has to be copied by hand between
+ * GitHub and Vercel (Sensitive Vercel values cannot be read back).
+ *
+ * It is honoured only when all of these hold:
+ * - the deployment is not production (VERCEL_ENV !== 'production'),
+ * - the app's Stripe key is a test-mode key,
+ * - the verified event itself says livemode === false.
+ * Anything else falls back to the primary secret's verdict, unchanged.
+ */
+function canaryWebhookSecret(primarySecret: string): string | null {
+  if (env.VERCEL_ENV === 'production') return null;
+  const secretKey = env.STRIPE_SECRET_KEY?.trim() ?? '';
+  if (!secretKey.startsWith('sk_test_') && !secretKey.startsWith('rk_test_')) {
+    return null;
+  }
+  const canarySecret = env.STRIPE_CANARY_WEBHOOK_SECRET?.trim();
+  if (!canarySecret || canarySecret === primarySecret) return null;
+  return canarySecret;
+}
+
+function constructVerifiedEvent(
+  body: string,
+  signature: string,
+  webhookSecret: string
+): Stripe.Event {
+  try {
+    return stripe.webhooks.constructEvent(body, signature, webhookSecret);
+  } catch (primaryError) {
+    const canarySecret = canaryWebhookSecret(webhookSecret);
+    if (!canarySecret) throw primaryError;
+    let canaryEvent: Stripe.Event;
+    try {
+      canaryEvent = stripe.webhooks.constructEvent(
+        body,
+        signature,
+        canarySecret
+      );
+    } catch {
+      throw primaryError;
+    }
+    if (canaryEvent.livemode !== false) throw primaryError;
+    logger.info('[Stripe Webhook] Verified with the staging canary signer', {
+      eventId: canaryEvent.id,
+      type: canaryEvent.type,
+    });
+    return canaryEvent;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!webhookSecret) {
@@ -148,7 +206,7 @@ export async function POST(request: NextRequest) {
     // Verify webhook signature
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+      event = constructVerifiedEvent(body, signature, webhookSecret);
     } catch (error) {
       captureRevenueSpineFailure({
         stage: 'webhook',
@@ -314,6 +372,24 @@ export async function POST(request: NextRequest) {
         webhookRecordId
       ) {
         try {
+          // A test-mode event whose owner does not exist here (canary, CI or
+          // staging checkout on the shared test account) can never apply.
+          // Close it as processed with its reason instead of 500ing until
+          // Stripe gives up and the row is stranded (JOV-14727).
+          if (isTestModeOrphanEvent(event, processingError)) {
+            await markStripeEventTestModeOrphan({
+              webhookRecordId,
+              stripeEventId: event.id,
+              eventType: event.type,
+              route: '/api/stripe/webhooks',
+              error: processingError,
+              leaseStartedAt,
+            });
+            return NextResponse.json(
+              { received: true, disposition: TEST_MODE_ORPHAN },
+              { headers: NO_STORE_HEADERS }
+            );
+          }
           await markStripeEventNeedsReconciliation({
             webhookRecordId,
             stripeEventId: event.id,

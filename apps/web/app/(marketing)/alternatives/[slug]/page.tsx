@@ -13,6 +13,7 @@ import { getAlternative, getAlternativeSlugs } from '@/content/alternatives';
 import { alternativeOgImage } from '@/data/marketingOgCards';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 interface AlternativesPageProps {
   readonly params: Promise<{ slug: string }>;
@@ -29,7 +30,7 @@ export async function generateMetadata({
 }: AlternativesPageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = getAlternative(slug);
-  if (!data) return { title: 'Alternative' };
+  if (!data) return NOT_FOUND_METADATA;
 
   return {
     title: data.title,

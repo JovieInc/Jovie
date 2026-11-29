@@ -1,11 +1,12 @@
 /* Canonical marketing section container. The width and gutter are the single
    public container (`.public-container`, design-system.css); this class is
    kept as a stable hook for the shared page spine (homepage hero copy, e2e
-   alignment checks). */
+   alignment checks). Inside the shared marketing chrome it is the same
+   column as `.public-container` there (MarketingChrome.css). */
 .ap-section-container {
   width: min(
     100% -
-    (var(--ds-public-gutter) * 2),
+    (var(--marketing-chrome-gutter, var(--ds-public-gutter)) * 2),
     var(--ds-public-content-max)
   );
   margin-inline: auto;

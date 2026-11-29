@@ -82,7 +82,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
       services: {
         title: 'Every service, one tap.',
         body: (listen: number) =>
-          `Spotify, Apple Music and YouTube Music up top, then the rest of the ${listen} supported streaming services.`,
+          `Listen links for every service the release is on, from ${listen} supported streaming services.`,
       },
       catalog: {
         title: 'Made from your catalog.',

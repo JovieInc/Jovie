@@ -56,7 +56,7 @@ const CueRow = memo(function CueRow({
       <span className='relative w-9 shrink-0'>
         <span
           className={cn(
-            'absolute inset-0 grid place-items-start tabular-nums text-3xs text-quaternary-token',
+            'absolute inset-0 grid place-items-start tabular-nums text-3xs text-tertiary-token',
             onSeek &&
               'opacity-100 group-hover/cue:opacity-0 transition-opacity duration-subtle ease-subtle'
           )}

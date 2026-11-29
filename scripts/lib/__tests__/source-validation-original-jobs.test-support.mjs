@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import {
+  assertTrustedAntiSlopSteps,
+  BRAND_STEP,
+  DOCS_FIRST_STEP as DOCS_FIRST,
+} from './source-validation-anti-slop-steps.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
 /** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
@@ -254,10 +259,11 @@ function normalizeSourceJob(job, opts = {}) {
  */
 export function assertOriginalJobsRetained(current, baseline) {
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = 'Check brand spelling in PR text and commit messages';
+  const brand = BRAND_STEP;
   const owned = new Set([
     linear,
     brand,
+    DOCS_FIRST,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
@@ -293,7 +299,8 @@ export function assertOriginalJobsRetained(current, baseline) {
       const added = actual.steps.filter(step => step.name === name);
       const kept = job.steps.filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' && (name === linear || name === brand)) ||
+        ((id === 'deterministic' &&
+          (name === linear || name === brand || name === DOCS_FIRST)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
@@ -306,7 +313,8 @@ export function assertOriginalJobsRetained(current, baseline) {
         !kept.length &&
         added.length === 1;
       assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
-      if (!kept.length) continue;
+      // The LFS pull's include may widen; its exact value is asserted below.
+      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -414,7 +422,6 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
   }
 
-  // LFS catalog pull: right before the exact-head build, same condition.
   const coverageSteps = current.jobs.coverage.steps;
   const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);
   if (pull !== -1) {
@@ -422,8 +429,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.equal(build?.name, 'Build exact PR head');
     assert.equal(coverageSteps[pull].uses, './.github/actions/lfs-pull');
     assert.deepEqual(coverageSteps[pull].with, {
-      include:
-        'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4',
+      include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**',
       cache: 'restore',
     });
     assert.equal(coverageSteps[pull].if, build?.if);
@@ -435,21 +441,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);
   assert.match(linearStep.env.LINEAR_API_KEY, /secrets\.LINEAR_API_KEY/);
   assert.equal(linearStep['continue-on-error'], undefined);
-  const brandStep = steps.find(step => step.name === brand);
-  assert.equal(brandStep.shell, 'bash');
-  assert.equal(brandStep.if, undefined);
-  assert.equal(brandStep['continue-on-error'], undefined);
-  assert.deepEqual(brandStep.env, {
-    PR_TITLE: '${{ github.event.pull_request.title }}',
-    PR_BODY: '${{ github.event.pull_request.body }}',
-    HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
-    BASE_BRANCH: '${{ github.base_ref }}',
-  });
-  assert.match(brandStep.run, /git archive "\$trusted_ref" scripts\/anti-slop/);
-  assert.match(
-    brandStep.run,
-    /node "\$guard_root\/scripts\/anti-slop\/brand-name-messages\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
-  );
+  assertTrustedAntiSlopSteps(steps);
   assert.equal(
     current.jobs['cancel-superseded']['runs-on'],
     baseline.jobs.deterministic['runs-on']

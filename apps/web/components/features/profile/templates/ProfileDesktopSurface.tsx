@@ -23,6 +23,7 @@ import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ProfileInlineNotificationsCTA } from '@/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA';
+import { describeUpdateTopics } from '@/features/profile/artist-notifications-cta/update-topics';
 import type {
   ProfileMode,
   ProfilePrimaryTab,
@@ -796,7 +797,7 @@ export function ProfileDesktopSurface({
             subtitle={
               isSubscribed
                 ? 'Manage what you hear about.'
-                : 'New music, shows, and merch.'
+                : describeUpdateTopics({ hasShows: hasTourDates })
             }
             testId={
               isSubscribed

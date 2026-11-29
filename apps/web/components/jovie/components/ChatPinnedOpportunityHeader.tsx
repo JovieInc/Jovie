@@ -32,7 +32,7 @@ export function ChatPinnedOpportunityHeader({
     >
       <div className='flex items-start gap-3 rounded-2xl border border-subtle bg-surface-1 px-3.5 py-2.5'>
         <div className='min-w-0 flex-1'>
-          <p className='text-2xs font-medium tracking-wide text-quaternary-token'>
+          <p className='text-2xs font-medium tracking-wide text-tertiary-token'>
             {card.typeLabel}
           </p>
           <p className='mt-0.5 truncate text-sm font-semibold text-primary-token'>

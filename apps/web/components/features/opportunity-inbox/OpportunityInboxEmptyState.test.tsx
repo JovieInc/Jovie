@@ -68,7 +68,7 @@ describe('first-run Home', () => {
     );
   });
 
-  it('stops presenting finished setup as a task but keeps every step reachable', async () => {
+  it('stops presenting finished setup as a task', () => {
     render(
       <OpportunityInboxEmptyState
         setup={{
@@ -95,24 +95,11 @@ describe('first-run Home', () => {
       '/app/chat'
     );
 
-    // Settings stay one click away through the Setup Complete popover.
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Setup Complete' }));
-    const stepLinks = await screen.findAllByRole('link', {
-      name: /— Complete/,
-    });
-    expect(stepLinks.map(link => link.getAttribute('href'))).toEqual([
-      '/app/settings/profile',
-      '/app/settings/profile',
-      '/app/settings/profile',
-    ]);
-    await user.keyboard('{Escape}');
+    // Finished setup is not a task, so nothing on Home mentions it.
+    expect(screen.queryByText(/setup complete/i)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('link', { name: /— Complete/ })
+      screen.queryByRole('button', { name: /setup/i })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Setup Complete' })
-    ).toHaveFocus();
   });
 
   it('offers real setup destinations and a chat without auto-submitting a prompt', async () => {

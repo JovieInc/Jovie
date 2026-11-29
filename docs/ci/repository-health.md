@@ -183,6 +183,16 @@ they are pruned here. Every remaining file, including the 14 new switcher
 baselines, is named by a live `toHaveScreenshot`. Resulting tree: 128 files.
 The publisher refuses a refresh whose canonical directory would exceed this cap.
 
+Approved raise (measured 2026-11-28, JOV-12411 desktop alignment pass):
+`maxSnapshotFiles` 133 → 146 (+10%, the per-raise cap). Exact `origin/main`
+measured 129 canonical baselines — 97.0% of the prior budget — leaving 4
+slots. `desktop-app-screens.spec.ts` requests 12 new pngs (chat, releases,
+audience, library, tasks and settings, each at 1512 and 1440, signed in as
+the code-created creator persona), so the refresh cannot land inside 133.
+Every file in the tree, including the 12 new baselines, is named by a live
+`toHaveScreenshot`. Resulting tree: 141 files, about 0.3 MiB added to the
+unchanged 12 MiB byte budget.
+
 All must hold: exact-main is at least 90% of an absolute byte budget or two ordinary changes exceed a p99 delta; 30/90-day tree/new-blob, contributor, checkout, and CI measurements are included; Knip, hashes, generated paths, and owners prove no safe removal; increase is at most p99 +25% for deltas or 10% for payloads; tests and rationale change together. Larger changes require a separate decision and Linear issue. A number-only change fails review and never promotes rollout mode.
 
 ### Prune or archive
@@ -296,6 +306,7 @@ scheduled refresh writes the new outreach and ingest baselines.
 - The served copies at `/product-screenshots/*` are the `apps/web/public` symlinks into the catalog. Every Vercel build (staging and production in `production-release.yml`, the manual preview in `ci.yml`) pulls the catalog through `.github/actions/lfs-pull` before `vercel build`, and `materialize-vercel-static.mjs` refuses to deploy a pointer, so a missed pull fails the build instead of shipping broken images.
 - `setup-playwright` pulls the catalog in every browser-test job (`product_screenshots`, default on). `check-screenshot-catalog.ts` counts a pointer at its image size, so its budgets hold either way.
 - The screenshot refresh in `screenshots.yml` runs `git lfs push` before it pushes `screenshots/auto-update`.
-- Locally: `git lfs pull --include 'apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4'` before rendering marketing pages.
+- Locally: `git lfs pull --include 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'` before rendering marketing pages.
 - An `lfs_upload_glob` dispatch of `visual-regression.yml` now runs in its own concurrency group; before this it shared `visual-regression-baseline-refresh` and cancelled a running baseline refresh.
-- `apps/web/public/demo/jovie-demo.mp4` (1.9 MiB, the `/demo/jovie-demo.mp4` fallback when `DEMO_VIDEO_URL` is unset) moved to LFS in the same change, after main grew 2 MiB while it was queued. Every lfs-pull step above pulls `apps/web/screenshot-catalog/current/*.png,apps/web/public/demo/jovie-demo.mp4`, so the video arrives with the catalog. Tracked bytes on the branch: 79.82%.
+- `apps/web/public/demo/jovie-demo.mp4` (1.9 MiB, the `/demo/jovie-demo.mp4` fallback when `DEMO_VIDEO_URL` is unset) moved to LFS in the same change, after main grew 2 MiB while it was queued. Every lfs-pull step above pulls `apps/web/screenshot-catalog/current/*.png,apps/web/public/**`, so the video arrives with the catalog. Tracked bytes on the branch: 79.82%.
+- 2026-11-28: main grew 2.2 MiB more while the change was queued, so the served marketing art that only renders by string path went to LFS as well: the full-page demo profile mock, the phone bezel (`device-bezels/*.png`), the release covers (`img/releases/*.jpg`) and the page heroes (`images/hero/*.webp`), 2.4 MiB together. The pulls now take `apps/web/public/**`, so any later public LFS file arrives without a workflow edit, and `storybook-host.yml` pulls before its build. Tracked bytes on the branch: 78.90%.
