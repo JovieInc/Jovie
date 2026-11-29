@@ -59,6 +59,14 @@ first. If A-A dispatches hold and rejects matched what a person would have
 flagged, a reject opens a revert PR for review. If A-A runs come out unsound,
 or no run ever promoted or rejected, delete the workflow and both scripts.
 
+## Seeding the champion
+
+The first run on main has no champion and only records one. To score a
+homepage change that landed before the loop existed, dispatch the workflow
+on main with `seed_sha` set to the main commit just before that change. That
+run builds and captures the older homepage as the champion and judges
+nothing; the next run on main scores everything since it.
+
 ## Run it by hand
 
 ```bash
