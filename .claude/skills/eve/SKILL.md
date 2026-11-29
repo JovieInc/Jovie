@@ -21,6 +21,15 @@ Start with `node_modules/eve/docs/README.md`, then read the relevant guide.
 Check the project's package manifest and lockfile first: the public docs can
 describe APIs newer than the installed release.
 
+## One rule to know before reading
+
+A `defineDynamic` function runs before every model call, not once per turn.
+Wrap every network request, database query, API call, and sandbox read inside
+it in `ctx.memo(key, fn)`, or that work repeats on every model call. See
+`node_modules/eve/docs/dynamic-configuration/index.md`.
+
+## Install
+
 When eve is absent, use [eve.dev/docs](https://eve.dev/docs) and the
 [documentation map](https://eve.dev/sitemap.md). Research alone does not require
 installing dependencies or scaffolding a project. Install only as part of an
@@ -28,13 +37,10 @@ authorized setup, using the project's package manager and runtime pins.
 
 ## Current reference points
 
-Verified 2026-11-02: the public site identifies `1.0.0-rc.1`, released October 31,
-as the current release candidate. Re-check the
-[changelog](https://eve.dev/changelog) and
+eve releases often, so this skill names no version. Read the installed version
+in the lockfile, then the [changelog](https://eve.dev/changelog) and
 [stability policy](https://eve.dev/docs/reference/typescript-api#stability-policy)
-before upgrading.
-Read [Upgrade to 1.0](https://eve.dev/docs/guides/upgrade) for file, event, client,
-eval, and saved-history changes; preserve existing session recovery boundaries.
+before upgrading, and preserve existing session recovery boundaries.
 The current getting-started guide requires Node.js 24 or newer.
 
 Use these guides when the task needs the corresponding capability:
