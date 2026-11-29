@@ -4908,7 +4908,7 @@
       "source": "apps/web/app/api/teleprompter/takes/upload-token/route.ts",
       "kind": "handler",
       "route": "/api/teleprompter/takes/upload-token",
-      "methods": ["POST"],
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },

@@ -201,10 +201,10 @@ describe('MCP audit tools', () => {
     fetchImpl,
   });
 
-  it('lists audit_who and audit_summary as read-only', async () => {
+  it('lists audit_who and audit_summary as read-only for operators', async () => {
     const response = await handleMcpMessage(
       { jsonrpc: '2.0', id: 1, method: 'tools/list' },
-      base(server(WHO).fetchImpl)
+      { ...base(server(WHO).fetchImpl), operatorToken: 'read-secret' }
     );
     const tools = (
       response?.result as {

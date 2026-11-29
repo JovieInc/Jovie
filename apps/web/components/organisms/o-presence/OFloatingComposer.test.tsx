@@ -6,11 +6,13 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
 import { resetAudioChromeSnapshot } from '../audio-chrome-state';
 import { resetGestureBudget } from './floating-composer';
+import { OPresenceProvider } from './OPresenceProvider';
 import {
   playTrack,
   resetPlayback,
   setPlayback,
 } from './o-presence.test-harness';
+import { PageComposerHost } from './PageComposerHost';
 
 vi.mock('@/components/organisms/release-sidebar/useTrackAudioPlayer', () =>
   import('./o-presence.test-harness').then(mod => ({
@@ -42,22 +44,27 @@ const noFeed = vi.fn(async () => Response.json(null));
 
 /** Stands in for a chat page: its own composer textbox. */
 function PageComposerStub() {
-  return <textarea aria-label='Page composer' data-page-composer='' />;
+  return (
+    <PageComposerHost>
+      <textarea aria-label='Page composer' data-page-composer='' />
+    </PageComposerHost>
+  );
 }
 
 function Shell({ oHref }: { readonly oHref?: string }) {
   return (
     <TooltipProvider>
-      <SidebarDockBridge
-        userId='one'
-        collapsed={false}
-        fetchImpl={noFeed}
-        {...(oHref ? { oHref } : {})}
-      />
-      {nav.pathname.startsWith('/app/chat') ||
-      nav.pathname.startsWith('/app/ov') ? (
-        <PageComposerStub />
-      ) : null}
+      <OPresenceProvider>
+        <SidebarDockBridge
+          userId='one'
+          collapsed={false}
+          fetchImpl={noFeed}
+          {...(oHref ? { oHref } : {})}
+        />
+        {/^\/app\/(chat(\/|$)|ov(\/chat)?\/?$)/.test(nav.pathname) ? (
+          <PageComposerStub />
+        ) : null}
+      </OPresenceProvider>
     </TooltipProvider>
   );
 }
@@ -174,8 +181,13 @@ describe('never two composers at once', () => {
     pathname => {
       nav.pathname = pathname;
       render(<Shell />);
-      // The O keeps its link to chat, and only the page composer exists.
-      expect(screen.queryByRole('button', { name: /Composer/ })).toBeNull();
+      // The O leads the page composer; the sidebar offers no second one.
+      expect(
+        screen.queryByRole('button', { name: /^(Open|Close) Composer$/ })
+      ).toBeNull();
+      expect(
+        screen.getByRole('button', { name: 'Focus Composer' })
+      ).toBeVisible();
       expect(plate()).toBeNull();
       expect(allTextboxes()).toHaveLength(1);
       expect(screen.getByLabelText('Page composer')).toBeInTheDocument();

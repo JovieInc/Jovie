@@ -55,11 +55,11 @@ describe('blog author and category metadata restate an og:image', () => {
     });
   });
 
-  it('author pages without posts keep the bare fallback title', async () => {
+  it('author pages without posts take the one public 404 title', async () => {
     const meta = await authorMetadata({
       params: Promise.resolve({ username: 'nobody' }),
     });
-    expect(meta).toEqual({ title: 'Author' });
+    expect(meta).toEqual({ title: { absolute: 'Jovie' } });
   });
 
   it('category pages carry the default card for open graph and twitter', async () => {

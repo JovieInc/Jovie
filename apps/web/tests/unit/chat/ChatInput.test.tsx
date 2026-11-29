@@ -386,8 +386,8 @@ describe('ChatInput', () => {
         <ChatInput {...baseProps} isLoading onFileAttach={vi.fn()} />
       )
     );
-
     expect(getByRole('button', { name: /Attachment options/i })).toBeEnabled();
+    expect(document.querySelector('[data-o-anchor]')).toBeNull();
   });
 
   it('does not lock the send control behind a spinner while generating', () => {

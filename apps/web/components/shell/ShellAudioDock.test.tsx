@@ -57,7 +57,7 @@ describe('ShellAudioDock', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('reveals with the cinematic tier when a track starts playing', async () => {
+  it('reveals in one frame, fading the content on the cinematic token', async () => {
     const { container } = render(
       <ShellAudioDock>
         <div data-testid='player'>Player</div>
@@ -71,9 +71,12 @@ describe('ShellAudioDock', () => {
     expect(dock).toHaveAttribute('data-state', 'open');
     expect(dock).toHaveAttribute('aria-hidden', 'false');
     expect(dock.style.maxHeight).toBe('var(--app-shell-audio-bar-max-height)');
-    expect(dock.style.transition).toContain(
-      'var(--ds-motion-cinematic-duration)'
+    // The height resolves in one frame; only the content fades in.
+    expect(dock.style.transition).toBe('none');
+    expect(getDockContent().style.transition).toContain(
+      'var(--duration-cinematic)'
     );
+    expect(getDockContent().style.transition).toContain('var(--ease-in-out)');
     expect(getDockContent().style.opacity).toBe('1');
     expect(getDockContent().style.pointerEvents).toBe('auto');
     await expectNoA11yViolations(container);
@@ -97,7 +100,7 @@ describe('ShellAudioDock', () => {
     );
   });
 
-  it('collapses with the standard tier when the player is dismissed', async () => {
+  it('collapses in one frame when the player is dismissed', async () => {
     const { container } = render(
       <ShellAudioDock>
         <div data-testid='player'>Player</div>
@@ -116,10 +119,11 @@ describe('ShellAudioDock', () => {
     expect(dock).toHaveAttribute('data-state', 'closed');
     expect(dock).toHaveAttribute('aria-hidden', 'true');
     expect(dock.style.maxHeight).toBe('0px');
-    // Hide is the normal tier, not the cinematic reveal tier.
-    expect(dock.style.transition).toContain('var(--duration-normal)');
-    expect(dock.style.transition).not.toContain(
-      'var(--ds-motion-cinematic-duration)'
+    // Hide collapses in one frame too; the content fades on the slow token.
+    expect(dock.style.transition).toBe('none');
+    expect(getDockContent().style.transition).toContain('var(--duration-slow)');
+    expect(getDockContent().style.transition).not.toContain(
+      'var(--duration-cinematic)'
     );
     await expectNoA11yViolations(container);
   });

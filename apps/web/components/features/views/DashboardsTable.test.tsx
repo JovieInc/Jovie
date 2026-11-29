@@ -34,6 +34,8 @@ describe('DashboardsTable', () => {
     expect(
       container.querySelector('[data-table-row-mode="dense"]')
     ).not.toBeNull();
+    // The table sits flush in the workspace page, not inside a bordered card.
+    expect(container.querySelector('.rounded-lg.border')).toBeNull();
   });
 
   it('shows the flat empty state', () => {

@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { MarketingContainer } from '@/components/marketing';
 import { ChangelogSubscribeColumn } from '@/components/marketing/changelog/ChangelogSubscribeColumn';
 import { CustomerChangelogArchive } from '@/components/marketing/changelog/CustomerChangelogArchive';
-import { MarketingFooterCta } from '@/components/site/MarketingFooterCta';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
 import { getChangelogSnapshot } from '@/lib/changelog-source';
@@ -79,9 +78,6 @@ export default async function ChangelogPage() {
           }))}
         />
       </MarketingContainer>
-
-      {/* Defaults to the shared claim-profile intent, as the site header does. */}
-      <MarketingFooterCta />
     </div>
   );
 }

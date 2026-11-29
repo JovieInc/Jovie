@@ -200,7 +200,7 @@ describe('ChangelogReleasePage', () => {
 
     await expect(
       generateMetadata({ params: Promise.resolve({ version: '0.0.0' }) })
-    ).resolves.toEqual({});
+    ).resolves.toEqual({ title: { absolute: 'Jovie' } });
   });
 });
 

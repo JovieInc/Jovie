@@ -82,6 +82,73 @@
   }
 }
 
+/* Settle: a real update landed. A 2 degree counter-turn, a 2 degree
+   overshoot, rest. Rotate only, three chained steps on the motion tokens
+   (instant, then cinematic, then slower); fill-mode none so each step hands
+   the rest pose back with no hold. */
+.sidebar-o-glyph[data-settling="true"] {
+  animation:
+    sidebar-o-settle-back var(--duration-instant) var(--ease-out),
+    sidebar-o-settle-over var(--duration-cinematic) var(--ease-cinematic)
+    var(--duration-instant),
+    sidebar-o-settle-out var(--duration-slower) var(--ease-in-out)
+    calc(var(--duration-instant) + var(--duration-cinematic));
+}
+
+@keyframes sidebar-o-settle-back {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes sidebar-o-settle-over {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes sidebar-o-settle-out {
+  from {
+    transform: rotate(2deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-glyph[data-settling="true"] {
+    animation: none;
+  }
+}
+
+/* The ring that stays behind while the O leads the page composer. It fades in
+   with the route change: opacity only, no travel. */
+.sidebar-o-ring {
+  animation: sidebar-o-ring-in var(--duration-normal) var(--ease-subtle) both;
+}
+
+@keyframes sidebar-o-ring-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-ring {
+    animation: none;
+  }
+}
+
 /*
  * Now-playing flip (S5). Two faces on a card: the O, and the rounded-square
  * art frame on the back. Only `transform` and `opacity` move; the frame's

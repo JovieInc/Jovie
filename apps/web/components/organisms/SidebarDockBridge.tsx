@@ -26,6 +26,7 @@ import {
   OPresenceProvider,
   useOPresence,
 } from './o-presence/OPresenceProvider';
+import { useOHandoff } from './o-presence/useOHandoff';
 import {
   selectNowPlaying,
   useTrackAudioActions,
@@ -96,6 +97,7 @@ function SidebarDockBridgeInner({
   readonly oHref?: string;
   readonly variant?: BrandVariant;
 }) {
+  useOHandoff();
   const publishStatus = usePublishSidebarDockStatus();
   const updateControl = useDesktopUpdateState();
   const { update: oUpdate, clear: clearOUpdate } = useOUpdates();
@@ -128,7 +130,12 @@ function SidebarDockBridgeInner({
           ),
         };
   const pwa = usePWAInstall();
-  const { state: oState, nowPlaying, floating } = useOPresence();
+  const {
+    state: oState,
+    nowPlaying,
+    floating,
+    focusPageComposer,
+  } = useOPresence();
   // Ovie's chat page can't take a sent message yet (its `?q=` start waits on
   // an admin visual-capture producer), so in Ovie the O stays the chat link.
   const floatingAvailable =
@@ -187,6 +194,9 @@ function SidebarDockBridgeInner({
       />
       <div className='relative'>
         <SidebarOPresence
+          pageComposer={
+            oState.id === 'S3' ? { onFocus: focusPageComposer } : undefined
+          }
           composer={
             floatingAvailable
               ? {

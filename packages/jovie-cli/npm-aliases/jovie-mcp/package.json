@@ -1,0 +1,29 @@
+{
+  "name": "jovie-mcp",
+  "version": "26.11.6",
+  "description": "Alias for @jovie/cli: runs the Jovie MCP server (jovie mcp).",
+  "license": "Apache-2.0",
+  "homepage": "https://jov.ie/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JovieInc/Jovie.git",
+    "directory": "packages/jovie-cli/npm-aliases/jovie-mcp"
+  },
+  "type": "module",
+  "bin": {
+    "jovie-mcp": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "dependencies": {
+    "@jovie/cli": ">=26.11.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
