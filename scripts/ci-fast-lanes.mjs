@@ -1116,7 +1116,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/product-crawl/sample-params.test.mjs',
   'scripts/product-crawl/shard.test.mjs',
   'scripts/product-crawl/throttle.test.mjs',
-  'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs',
+  'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs scripts/prod-review/checks.test.mjs scripts/prod-review/intake.test.mjs',
   'scripts/positioning/positioning.test.mjs',
   'scripts/funnel-judge/preview-gate.test.mjs',
   'scripts/funnel-judge/proof-gate.test.mjs',
