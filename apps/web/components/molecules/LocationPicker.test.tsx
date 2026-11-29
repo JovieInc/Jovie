@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 
 let popoverOpen = false;
 let popoverOnOpenChange: ((open: boolean) => void) | undefined;
@@ -143,5 +144,14 @@ describe('LocationPicker', () => {
     expect(search.getAttribute('data-host-drawn')).toBe('');
     const option = screen.getAllByTestId('location-picker-option')[0];
     expect(option?.getAttribute('data-slot')).toBe('plain-button');
+  });
+});
+
+describe('LocationPicker muted text token', () => {
+  it('renders group headings with text-tertiary-token and no quaternary text class', async () => {
+    const user = userEvent.setup();
+    renderPicker();
+    await user.click(screen.getByText('Pick location'));
+    expectTertiaryNotQuaternary();
   });
 });

@@ -2660,6 +2660,14 @@
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
     },
+    "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
+      "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",
+      "error": "It never fetches: a send is a navigation to the main chat page, which owns send failures, so there is no error state here.",
+      "long-content": "A long draft is handled by the shared ChatInput's own autosize and scroll; the plate only sets a width and never clips it.",
+      "offline": "Nothing is fetched here. The draft is kept in memory and a send is a client navigation, so a lost connection changes nothing in the plate.",
+      "permission-denied": "The plate carries no gated action; it only collects text and hands it to the chat page, which enforces access.",
+      "rtl-overflow": "Layout uses inset-x and logical spacing only, and the text field is the shared ChatInput, which mirrors with the document direction."
+    },
     "apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx": {
       "empty": "The stage holds no data: children is required and is the profile card itself. The detector matched the items-stretch and items-center layout classes.",
       "partial": "Nothing can be partially present: className and panelClassName are styling and afterPanel is one optional slot, which Default shows absent and WithAfterPanel shows present."

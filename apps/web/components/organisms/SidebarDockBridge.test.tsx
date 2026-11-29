@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
 import {
   installDesktopUpdateBridge,
   uninstallDesktopUpdateBridge,
@@ -280,6 +281,21 @@ it('keeps existing release eligibility when painting the Pen action', async () =
   ).toHaveAttribute('href', '/changelog');
   rerender(<SidebarDockBridge {...props} penRail collapsed />);
   expect(screen.queryByRole('link', { name: /Read update/ })).toBeNull();
+});
+
+it('offers the O as the floating composer control and opens it on tap', async () => {
+  render(<SidebarDockBridge {...props} />);
+  const button = screen.getByRole('button', { name: 'Open Composer' });
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(button, { detail: 1 });
+  expect(
+    screen.getByRole('button', { name: 'Close Composer' })
+  ).toHaveAttribute('aria-expanded', 'true');
+});
+
+it('keeps the O as the chat link in Ovie, where chat cannot take a sent message yet', () => {
+  render(<SidebarDockBridge {...props} oHref={APP_ROUTES.ADMIN_CHAT} />);
+  expect(screen.queryByRole('button', { name: 'Open Composer' })).toBeNull();
 });
 
 it('never flips the O on auto-advance: a new track with the same user start stays at rest', async () => {
