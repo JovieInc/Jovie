@@ -1,7 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LibraryMediaViewerScope } from '@/app/app/(shell)/library/LibraryMediaViewer';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import {
+  LIBRARY_WORK_FIXTURE_RELEASE_ID,
+  LIBRARY_WORK_FIXTURE_VERSIONS,
+} from '@/lib/screen-cert/library-work-versions-fixture';
 import { LibraryFilesPanel } from './LibraryFilesPanel';
 import { StatefulAssetSlot } from './StatefulAssetSlot';
 
@@ -236,6 +241,49 @@ describe('LibraryFilesPanel', () => {
       [work, 'video'],
     ]);
     expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(2);
+  });
+
+  it('lists a release version stack under the Files list', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify(LIBRARY_WORK_FIXTURE_VERSIONS), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <LibraryFilesPanel
+            asset={asset({ id: LIBRARY_WORK_FIXTURE_RELEASE_ID })}
+            downloads={[]}
+          />
+        </QueryClientProvider>
+      );
+      const section = await screen.findByTestId('library-file-versions');
+      expect(screen.getByTestId('library-files-panel')).toContainElement(
+        section
+      );
+      expect(section).toHaveTextContent('v3 · Master');
+      expect(section).toHaveTextContent('Drums');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('makes no versions request for a work without a uuid', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <LibraryFilesPanel asset={asset()} downloads={[]} />
+        </QueryClientProvider>
+      );
+      expect(screen.queryByTestId('library-file-versions')).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it('shows no open action for a linked YouTube video or outside a viewer', () => {
