@@ -199,6 +199,14 @@ export async function collectCiCommands(repoRoot, options = {}) {
       text: readFileSync(join(repoRoot, source), 'utf8'),
     });
   }
+  // runGuardrails reads its node:test list from this module (it keeps
+  // ci-fast-lanes.mjs under its size ratchet), so its entries are lane commands.
+  const guardrailSource = 'scripts/lib/guardrail-operations-tests.mjs';
+  if (existsSync(join(repoRoot, guardrailSource)))
+    sources.push({
+      source: guardrailSource,
+      text: readFileSync(join(repoRoot, guardrailSource), 'utf8'),
+    });
   /** @type {CiCommand[]} */
   const seeds = sources.flatMap(({ source, text }) =>
     text

@@ -108,6 +108,7 @@ import {
   classifyCiRepoLanes,
 } from './lib/ci-repo-lanes.mjs';
 import { STRUCTURAL_PYTEST_FILES } from './lib/ci-structural-pytest-files.mjs';
+import { GUARDRAIL_OPERATIONS_TESTS } from './lib/guardrail-operations-tests.mjs';
 import { MERGED_WITH_BASE_POOL_CONCURRENCY } from './lib/merged-with-base-pool-config.mjs';
 import { PRODUCT_SOURCE_GUARDS } from './lib/product-source-guards.mjs';
 import { scriptContractNodeArgs } from './lib/script-contract-node-args.mjs';
@@ -1106,7 +1107,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/evals/release-task-cluster.test.mjs',
   'scripts/evals/summer-ops-card-copy.test.mjs',
   'scripts/buyer-eval/buyer-eval.test.mjs',
-  'scripts/buyer-eval/gate.test.mjs',
+  'scripts/buyer-eval/gate.test.mjs scripts/buyer-eval/homepage-pair.test.mjs',
   'scripts/investor-deck/investor-deck.test.mjs scripts/investor-deck/eval.test.mjs scripts/investor-deck/gate.test.mjs',
   'scripts/queue-dequeue.test.mjs',
   'scripts/fleet-audit/import-github-audit.test.mjs',
@@ -1396,7 +1397,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/linear-rate-limit-retry.test.mjs',
   'scripts/lib/__tests__/mac-runner-route-contract.test.mjs',
   'scripts/lib/__tests__/mac-lane-script.test.mjs',
-  'scripts/lib/__tests__/main-release-readiness.test.mjs',
+  'scripts/lib/__tests__/main-release-readiness.test.mjs scripts/lib/__tests__/main-release-readiness-pages.test.mjs',
   'scripts/lib/__tests__/pr-comment-analysis.test.mjs',
   'scripts/lib/__tests__/bot-review-findings.test.mjs',
   'scripts/lib/__tests__/bot-review-recovery.test.mjs',
@@ -1440,7 +1441,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/fleet-relay.test.mjs',
   'scripts/lib/__tests__/capacity-registry.test.mjs',
   'scripts/lib/__tests__/fleet-registry.test.mjs',
-  'scripts/lib/__tests__/remediation-sweep.test.mjs',
+  'scripts/lib/__tests__/remediation-sweep.test.mjs scripts/lib/__tests__/remediation-description.test.mjs',
   'scripts/lib/__tests__/bot-finding-recovery.test.mjs',
   'scripts/lib/__tests__/bot-finding-cursor-restore.test.mjs',
   'scripts/lib/__tests__/linear-issue-evidence.test.mjs',
@@ -2289,31 +2290,8 @@ function runScriptsTypecheck() {
   // resolver changes can alter its diagnostics without touching a path filter.
   return shell('pnpm run typecheck:scripts');
 }
-export const GUARDRAIL_OPERATIONS_TESTS = Object.freeze([
-  'scripts/cleanup-stale-dev.test.mjs',
-  'scripts/desktop-release-guard.test.mjs',
-  'scripts/desktop-installed-apps-audit.test.mjs',
-  'scripts/artifact-freshness-reconcile.test.mjs',
-  'scripts/lib/artifact-freshness-certified.test.mjs',
-  'scripts/lib/artifact-freshness-graph.test.mjs',
-  'scripts/lib/artifact-freshness-stamp.test.mjs',
-  'scripts/lib/publication-observation.test.mjs',
-  'scripts/dev-web-fast.test.mjs',
-  'scripts/ios-guardrail-rollout-audit.test.mjs',
-  'scripts/swift-arch/guard.test.mjs',
-  'scripts/version-fanout-guard.test.mjs',
-  'scripts/version-stamp.test.mjs',
-  'scripts/agent/preflight.test.mjs',
-  'scripts/agent/pen-save-receipt.test.mjs',
-  'scripts/agent/pen-live-canvas-persist.test.mjs',
-  'scripts/agent/pen-cold-readback.test.mjs',
-  'scripts/agent/pen-par/pen-par.test.mjs',
-  'scripts/agent/pen-instance-drift.test.mjs',
-  'scripts/skill-governance-guard.test.mjs',
-  'scripts/skill-catalog.test.mjs',
-  'scripts/agent-web-contract.test.mjs',
-  'scripts/dev-loop-contract.test.mjs',
-]);
+
+export { GUARDRAIL_OPERATIONS_TESTS };
 
 /**
  * Guardrails mode for a diff: "full" (product lane on), "inputs" (only repo
@@ -2979,7 +2957,7 @@ export async function runStructural(opts = {}) {
     MESH_RUNTIME_BUNDLE_COVERAGE_COMMAND,
     MESH_CURRENT_WIRE_COVERAGE_COMMAND,
     'pnpm ci:control:test',
-    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
+    'pnpm exec vitest --config scripts/vitest.config.mts run lib/__tests__/pr-visual-review.test.mjs lib/__tests__/pr-visual-capture-surfaces.test.mjs lib/__tests__/pr-visual-capture-surfaces-release-email.test.mjs lib/__tests__/pr-visual-social-icons.test.mjs lib/__tests__/pr-visual-capture-path.test.mjs lib/__tests__/pr-visual-app-fixture-routing.test.mjs lib/__tests__/pr-visual-capture-app-fixtures.test.mjs lib/__tests__/pr-visual-capture-not-found.test.mjs --maxWorkers=1 --coverage --coverage.allowExternal --coverage.include="$PWD/.github/scripts/pr-visual-evidence-gate.mjs" --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-pr-visual-policy-coverage"',
     // merge-group-workflow-contract runs in ci:control:test's Vitest run.
     RELEASE_LINEAGE_CONTRACT_COMMAND,
     "pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/ci/production-marker-state.test.ts --coverage --coverage.include='**/production-marker-state.mjs' --coverage.allowExternal=true --coverage.thresholds.lines=82 --coverage.thresholds.branches=79 --coverage.thresholds.functions=97",

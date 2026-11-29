@@ -1,6 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
+import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -46,6 +47,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/operations.server.ts',
   // Markdown served to agents for Accept: text/markdown; nothing is drawn.
   'apps/web/lib/agent/homepage-markdown.ts',
+  // Model routing data and the Workers AI provider map: server-side model
+  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
+  'apps/web/lib/ai/routing.json',
+  'apps/web/lib/ai/workers-ai.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
@@ -79,6 +84,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
+  ...TEST_ACCOUNT_GRANT_FILES,
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
@@ -91,11 +97,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Read-only daily dogfood probe; its route suite and unit tests prove it.
+  'apps/web/lib/dogfood/account-truth.ts',
+  'apps/web/lib/dogfood/presence-truth.ts',
   // Canonical-surface, design-taste and screenshot registries: data read by
   // the catalog check and scripts; no route renders them (signed-in audit
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
+  // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -117,6 +128,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  // SEO certify debt baseline: read only by the seo-certify script and its
+  // sweep test, which prove it; no route renders it.
+  'apps/web/lib/seo/seo-certify-baseline.json',
   // Server env schema: validation only, renders nothing.
   'apps/web/lib/env-server-schema.ts',
   'apps/web/lib/screenshots/registry.ts',

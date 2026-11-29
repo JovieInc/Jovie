@@ -154,6 +154,7 @@ esac
         TARGET_PR: '',
         TARGET_HEAD: '',
         GH_RETRY_ATTEMPTS: '1',
+        MERGEABLE_SETTLE_DELAYS: '0',
         JOVIE_API_STATE_DIR: join(dir, 'api-ledger'),
         GH_TOKEN: 'hermetic-controller-token',
         STATE_AFTER_FIRST_READ: '',

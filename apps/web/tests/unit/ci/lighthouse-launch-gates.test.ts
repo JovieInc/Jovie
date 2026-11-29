@@ -214,6 +214,22 @@ describe('Lighthouse identity admission', () => {
     expect(script).toContain('pnpm --filter=@jovie/web run build');
   });
 
+  it('dashboard: the base build gets its served art from Git LFS, not pointers', () => {
+    // Head comes from a downloaded build, so this job never pulls LFS; the
+    // base build's postbuild refused 58 pointers in apps/web/public (2026-11-29).
+    const script = readFileSync(
+      join(REPO_ROOT, '.github/scripts/lighthouse-build-baseline.sh'),
+      'utf8'
+    );
+    const checkout = script.indexOf(
+      'git checkout --quiet --detach "$base_sha"'
+    );
+    const pull = script.indexOf("git lfs pull --include 'apps/web/public/**'");
+    expect(checkout).toBeGreaterThan(-1);
+    expect(pull).toBeGreaterThan(checkout);
+    expect(pull).toBeLessThan(script.indexOf('run build', checkout));
+  });
+
   it('dashboard: the baseline builds from a checkout with nothing untracked, then restores head', () => {
     // A clean checkout lists no untracked files outside node_modules. The
     // listing must treat that as empty, not as a failed pipeline.
