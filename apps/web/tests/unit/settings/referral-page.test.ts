@@ -147,14 +147,11 @@ describe('settings referral page', () => {
       '../../../app/app/(shell)/settings/referral/page'
     );
 
-    const page = await Promise.race([
-      Promise.resolve(SettingsReferralPage()),
-      new Promise<'pending'>(resolve =>
-        setTimeout(() => resolve('pending'), 50)
-      ),
-    ]);
+    // The page itself must not wait on the code: it returns its tree
+    // synchronously and leaves the code to the Suspense boundary.
+    const page: unknown = SettingsReferralPage();
 
-    expect(page).not.toBe('pending');
+    expect(page).not.toBeInstanceOf(Promise);
     const boundary = findSuspense(page as ReactNode);
     expect(boundary).not.toBeNull();
     expect(await renderedText(boundary?.fallback)).toContain('Referral link');

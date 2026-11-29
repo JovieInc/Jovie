@@ -1459,7 +1459,6 @@
   "tests/unit/seo/",
   "tests/unit/service-worker/auth-navigation-paths.test.ts",
   "tests/unit/services/",
-  "tests/unit/settings/referral-page.test.ts",
   "tests/unit/skills-last30days.test.ts",
   "tests/unit/skills-lavish.test.ts",
   "tests/unit/storybook/library-actions-mock.test.ts",
