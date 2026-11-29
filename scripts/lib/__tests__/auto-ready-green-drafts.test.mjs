@@ -659,15 +659,15 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.stdout).not.toContain('#20991');
   });
 
-  it('recovers a missed draft on a later page without exceeding GraphQL resources', () => {
+  it('recovers a missed draft after a non-JSON GitHub response', () => {
     const result = runController(
       Array.from({ length: 25 }, (_, i) =>
         listed({ number: i + 1, isDraft: i === 24 })
       ),
-      { COHORT_RESOURCE_LIMIT: '1', MISSED_COHORT: '1' }
+      { NON_JSON_COHORT_PAGE_ONCE: '20', MISSED_COHORT: '1' }
     );
     expect(result.status, result.stderr).toBe(0);
-    expect(result.pageStarts).toEqual(['0', '20']);
+    expect(result.pageStarts).toEqual(['0', '20', '20']);
     expect(result.stdout).toContain('would mark #25 ready');
     expect(result.calls.join('\n')).not.toContain('pr list');
   });

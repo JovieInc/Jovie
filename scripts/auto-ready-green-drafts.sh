@@ -303,7 +303,7 @@ read_missed_snapshot() {
   for ((batch=0; batch<10; batch++)); do
     local cursor_args=()
     [[ -n "$cursor" ]] && cursor_args=(-f endCursor="$cursor")
-    page="$(gh_retry api graphql \
+    page="$(GH_RETRY_NON_JSON_READ=1 gh_retry api graphql \
       -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
       -f owner="$owner" -f name="$name" ${cursor_args[@]+"${cursor_args[@]}"} \
       --jq '.data.repository.pullRequests')" || return 1

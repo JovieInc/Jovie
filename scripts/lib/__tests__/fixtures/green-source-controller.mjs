@@ -103,6 +103,11 @@ case "$1 $2" in
       fi
       start="\${cursor:-0}"
       echo "$start" >> "$D/pages.log"
+      if [[ "\${NON_JSON_COHORT_PAGE_ONCE:-}" == "$start" && ! -e "$D/non-json-sent" ]]; then
+        touch "$D/non-json-sent"
+        echo "invalid character '<' looking for beginning of value" >&2
+        exit 1
+      fi
       if [[ "\${FAIL_COHORT_PAGE:-}" == "$start" ]]; then
         echo 'GraphQL: discovery page unavailable' >&2
         exit 1
@@ -153,13 +158,15 @@ esac
         RUN_OFFSET: '0',
         TARGET_PR: '',
         TARGET_HEAD: '',
-        GH_RETRY_ATTEMPTS: '1',
+        GH_RETRY_ATTEMPTS: env.NON_JSON_COHORT_PAGE_ONCE ? '2' : '1',
+        GH_RETRY_BASE_DELAY: '0',
         MERGEABLE_SETTLE_DELAYS: '0',
         JOVIE_API_STATE_DIR: join(dir, 'api-ledger'),
         GH_TOKEN: 'hermetic-controller-token',
         STATE_AFTER_FIRST_READ: '',
         COHORT_RESOURCE_LIMIT: '',
         FAIL_COHORT_PAGE: '',
+        NON_JSON_COHORT_PAGE_ONCE: '',
         ...env,
       };
       if (env.HEAD_PR_CACHE_DIR) {
