@@ -11,6 +11,10 @@
       "reason": "internal demo page, noindex"
     },
     {
+      "prefix": "/demo/book-landing",
+      "reason": "internal demo page for the book smart link visual capture, noindex"
+    },
+    {
       "prefix": "/demo/dropdowns",
       "reason": "internal demo page, noindex"
     },
