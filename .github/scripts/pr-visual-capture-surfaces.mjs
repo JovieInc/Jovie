@@ -1,3 +1,5 @@
+import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
@@ -128,21 +130,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   'apps/web/lib/privacy/data-classes.ts',
-  // Time-boxed fixture grants (B13): the grant service, its command and the
-  // read-time admin expiry threaded through server-only auth and billing reads.
-  'apps/web/app/api/cron/billing-reconciliation/route.ts',
-  'apps/web/app/api/dashboard/retargeting/ad-creative/route.tsx',
-  'apps/web/app/onboarding/actions/connect-spotify.ts',
-  'apps/web/lib/accounts/test-account-grant-command.ts',
-  'apps/web/lib/accounts/test-account-grant-revoke.ts',
-  'apps/web/lib/accounts/test-account-grants.ts',
-  'apps/web/lib/admin/effective-admin.ts',
-  'apps/web/lib/admin/roles.ts',
-  'apps/web/lib/auth/dev-test-auth.server.ts',
-  'apps/web/lib/db/queries/shared.ts',
-  'apps/web/lib/db/schema/auth.ts',
-  'apps/web/lib/db/schema/test-account-grants.ts',
-  'apps/web/lib/stripe/customer-sync/types.ts',
+  ...TEST_ACCOUNT_GRANT_FILES,
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
   'apps/web/lib/db/client/types.ts',
