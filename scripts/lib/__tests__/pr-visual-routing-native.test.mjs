@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
+// Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
+
+// Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
+const NATIVE_TASK_BACKEND_FILES = [
+  'apps/web/lib/actions/fleet/dispatcher.ts',
+  'apps/web/lib/actions/fleet/worker-identity.ts',
+  'apps/web/lib/actions/task-agents/authority.server.ts',
+  'apps/web/lib/actions/task-agents/discovery.ts',
+  'apps/web/lib/actions/task-agents/http.ts',
+  'apps/web/lib/actions/task-agents/operations.server.ts',
+  'apps/web/lib/db/fleet-task-scope.ts',
+  'apps/web/lib/db/schema/enums.ts',
+  'apps/web/lib/db/schema/tasks.ts',
+  'apps/web/lib/tasks/agent-assignment-contract.ts',
+  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
+  'apps/web/lib/tasks/agent-assignment.server.ts',
+  'apps/web/lib/tasks/agent-connection-state.server.ts',
+  'apps/web/lib/tasks/agent-connections.server.ts',
+  'apps/web/lib/tasks/agent-execution-state.server.ts',
+  'apps/web/lib/tasks/agent-execution.server.ts',
+  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
+  'apps/web/lib/tasks/agent-results.server.ts',
+  'apps/web/lib/tasks/agent-retirement.server.ts',
+  'apps/web/lib/tasks/task-move-helpers.server.ts',
+  'apps/web/lib/tasks/task-update.ts',
+];
+
+test('native authority and task execution modules have no standalone rendered surface', () => {
+  assert.deepEqual(routeChangedFiles(NATIVE_TASK_BACKEND_FILES), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('reviewed native backend paths do not exempt neighboring presentation', () => {
+  for (const file of [
+    'apps/web/lib/tasks/agent-execution-presentation.ts',
+    'apps/web/lib/actions/task-agents/status-chip.tsx',
+    'apps/web/lib/db/fleet-task-widget.tsx',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).missingCoverage,
+      [{ file, reason: 'unsupported-surface' }]
+    );
+  }
+});
+
+test('native backend entries cannot suppress actual external-assignee renderers', () => {
+  for (const file of [
+    'apps/web/components/features/dashboard/tasks/task-presentation.ts',
+    'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
+  ]) {
+    assert.equal(
+      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).shouldReview,
+      true
+    );
+  }
+});
+
+// Exact unsupported input from PR26995 (JOV-13012): the send-block predicate
+// for synthetic canary mailboxes. Pure string logic, no rendered surface.
+test('email address predicates have no standalone rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/utils/email.ts',
+      'apps/web/lib/auth/email-otp-sender.test.ts',
+      'apps/web/tests/lib/utils/email.test.ts',
+    ]),
+    {
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    }
+  );
+  const neighbor = 'apps/web/lib/utils/email-preview.tsx';
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/utils/email.ts', neighbor])
+      .missingCoverage,
+    [{ file: neighbor, reason: 'unsupported-surface' }]
+  );
+});
+
+// Exact unsupported input from PR27062: the test-account lease service, its
+// cron-bearer routes and the scheduled cleanup job. HTTP and SQL only; the
+// proof tests in lib/accounts/test-account-lease.test.ts certify behavior.
+test('test-account lease and cleanup files have no rendered surface', () => {
+  const files = [
+    'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
+    'apps/web/app/api/cron/frequent/route.ts',
+    'apps/web/app/api/internal/test-accounts/release/route.ts',
+    'apps/web/app/api/internal/test-accounts/route.ts',
+    'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
+    'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
+    'apps/web/lib/accounts/test-account-lease-access.ts',
+    'apps/web/lib/accounts/test-account-lease-client.ts',
+    'apps/web/lib/accounts/test-account-lease.ts',
+    'apps/web/lib/cron/outreach-batch-size.ts',
+    'apps/web/lib/db/schema/test-account-leases.ts',
+    'apps/web/lib/privacy/data-classes.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  const neighbor = 'apps/web/lib/accounts/test-account-panel.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
