@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
@@ -41,5 +42,25 @@ describe('app render fixture routing', () => {
         reason: 'unsupported-surface',
       },
     ]);
+  });
+
+  // DE-05 changes the release panel in TasksPageClient. The recording-prepared
+  // producer selects a recording task and its Recording Action, neither of
+  // which exists on Main yet, so that route can never prove a TasksPageClient
+  // change. The populated Tasks workspace renders TasksPageClient today.
+  it('captures TasksPageClient in the populated Tasks workspace it renders', () => {
+    expect(
+      existsSync(
+        new URL(
+          '../../../apps/web/components/features/dashboard/tasks/TaskRecordingAction.tsx',
+          import.meta.url
+        )
+      )
+    ).toBe(false);
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/dashboard/tasks/TasksPageClient.tsx',
+      ]).routes
+    ).toEqual(['/app/tasks']);
   });
 });
