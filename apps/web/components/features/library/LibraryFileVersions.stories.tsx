@@ -71,3 +71,9 @@ export const MasterWithStems: Story = {
 export const LongHistory: Story = {
   decorators: [withStack(LONG_HISTORY)],
 };
+
+/** Read-only inspector: history shows, Add Version cannot open. */
+export const Disabled: Story = {
+  args: { disabled: true },
+  decorators: [withStack(LIBRARY_WORK_FIXTURE_VERSIONS)],
+};

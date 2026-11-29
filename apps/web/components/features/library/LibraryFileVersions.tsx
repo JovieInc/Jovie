@@ -6,6 +6,7 @@ import { useContext, useMemo, useState } from 'react';
 import { InspectorSection } from '@/components/molecules/inspector';
 import type { WorkRef } from '@/lib/library/version-stacks';
 import { useWorkVersionsQuery } from '@/lib/queries/useWorkVersionsQuery';
+import { LibraryAddVersion } from './LibraryAddVersion';
 import {
   FILE_VERSIONS_COLLAPSED_COUNT,
   type FileVersionRow,
@@ -15,17 +16,20 @@ import {
 export interface LibraryFileVersionsProps {
   readonly workRef: WorkRef | null;
   readonly tabIndex?: number;
+  readonly disabled?: boolean;
 }
 
 /**
- * Read-only version history for a release or recording: one row per
- * top-level version, newest first, with its stems indented beneath. Renders
- * nothing while loading, on error, for legacy-only or empty stacks, or
- * without a query client, so the Files list above it never breaks.
+ * Version history for a release or recording: one row per top-level
+ * version, newest first, with its stems indented beneath, and an Add Version
+ * row at the foot. A work with no stack yet shows only that row. Renders
+ * nothing while loading, on error, or without a query client, so the Files
+ * list above it never breaks.
  */
 export function LibraryFileVersions({
   workRef,
   tabIndex,
+  disabled,
 }: LibraryFileVersionsProps) {
   const queryClient = useContext(QueryClientContext);
   if (!queryClient || !workRef) return null;
@@ -35,6 +39,7 @@ export function LibraryFileVersions({
       workRef={workRef}
       queryClient={queryClient}
       tabIndex={tabIndex}
+      disabled={disabled}
     />
   );
 }
@@ -43,15 +48,17 @@ function FileVersionsSection({
   workRef,
   queryClient,
   tabIndex,
+  disabled,
 }: {
   readonly workRef: WorkRef;
   readonly queryClient: QueryClient;
   readonly tabIndex?: number;
+  readonly disabled?: boolean;
 }) {
   const { data } = useWorkVersionsQuery(workRef, queryClient);
   const rows = useMemo(() => fileVersionRows(data), [data]);
   const [expanded, setExpanded] = useState(false);
-  if (rows.length === 0) return null;
+  if (!data) return null;
 
   const collapsible = rows.length > FILE_VERSIONS_COLLAPSED_COUNT;
   const visible =
@@ -65,11 +72,13 @@ function FileVersionsSection({
       className='mt-4'
       data-testid='library-file-versions'
     >
-      <ul className='space-y-0.5'>
-        {visible.map(row => (
-          <VersionRow key={row.id} row={row} />
-        ))}
-      </ul>
+      {rows.length > 0 ? (
+        <ul className='space-y-0.5'>
+          {visible.map(row => (
+            <VersionRow key={row.id} row={row} />
+          ))}
+        </ul>
+      ) : null}
       {collapsible ? (
         <Button
           type='button'
@@ -85,6 +94,13 @@ function FileVersionsSection({
             : `Show All ${rows.length} Versions`}
         </Button>
       ) : null}
+      <LibraryAddVersion
+        workRef={workRef}
+        view={data}
+        queryClient={queryClient}
+        disabled={disabled}
+        tabIndex={tabIndex}
+      />
     </InspectorSection>
   );
 }
