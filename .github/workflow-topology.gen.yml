@@ -692,6 +692,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Homepage Buyer Pair
+    path: .github/workflows/homepage-buyer-pair.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Interaction latency audit
     path: .github/workflows/interaction-latency-audit.yml
     active: true
