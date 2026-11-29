@@ -13,6 +13,11 @@ name: Agent Commit Review
 # Credential: a short-lived Vercel OIDC token for the Jovie project, pulled
 # with the existing VERCEL_TOKEN secret, masked and never written to the
 # workspace. No AI Gateway key exists for this.
+#
+# Cost: reviews draw on the prepaid Token Pass credit ($150 a month), so the
+# runner skips low-risk diffs (free triage), diffs over 300 changed lines, and
+# every push after the day's first 25 runs. The review code and warden.toml
+# come from main, so a pushed branch can't change what reviews it.
 
 on:
   push:
@@ -42,6 +47,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Checkout pushed head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,10 +63,19 @@ jobs:
           fetch-depth: 200
           path: .warden-main
 
-      - name: Link main history
+      - name: Link main history and take the review code from main
         run: |
+          set -euo pipefail
           git fetch --no-tags --quiet ./.warden-main +HEAD:refs/remotes/origin/main
           rm -rf .warden-main
+          trusted="$RUNNER_TEMP/warden-trusted"
+          mkdir -p "$trusted"
+          if git cat-file -e origin/main:scripts/hooks/warden-ci-review.mjs 2>/dev/null; then
+            git archive origin/main scripts/hooks warden.toml | tar -x -C "$trusted"
+          else
+            echo "::notice::main has no CI review runner yet; using this push's copy once."
+            git archive HEAD scripts/hooks warden.toml | tar -x -C "$trusted"
+          fi
 
       - name: Prime Node toolcache (no GitHub API manifest call)
         uses: ./.github/actions/prime-node-toolcache
@@ -69,6 +84,20 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
+
+      # github-token-budget: 1 calls/run - one runs list read for the daily ceiling
+      - name: Count today's runs
+        id: today
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          day=$(date -u +%Y-%m-%d)
+          count="$(node packages/api-client/cli.ts gh --priority poll -- api \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/agent-commit-review.yml/runs?created=%3E%3D${day}&per_page=1" \
+            --jq '.total_count')"
+          [ $? -eq 0 ] || { echo "::warning::Could not count today's runs; the review step reports it."; count=''; }
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
 
       - name: Vercel OIDC sign-in
         env:
@@ -97,8 +126,12 @@ jobs:
           WARDEN_CI_BEFORE: ${{ github.event.before }}
           WARDEN_CI_AFTER: ${{ github.sha }}
           WARDEN_VERCEL_ENV_FILE: ${{ runner.temp }}/warden-oidc.env
+          WARDEN_CI_CONFIG: ${{ runner.temp }}/warden-trusted/warden.toml
+          WARDEN_CI_RUNS_TODAY: ${{ steps.today.outputs.count }}
+          WARDEN_CI_MAX_LINES: '300'
+          WARDEN_CI_DAILY_RUNS: '25'
           WARDEN_AI_GATEWAY_API_KEY: ''
           VERCEL_OIDC_TOKEN: ''
         run: |
-          node scripts/hooks/warden-ci-review.mjs || echo "::error::Warden review runner crashed (exit $?)."
+          node "$RUNNER_TEMP/warden-trusted/scripts/hooks/warden-ci-review.mjs" || echo "::error::Warden review runner crashed (exit $?)."
           rm -f "$RUNNER_TEMP/warden-oidc.env"

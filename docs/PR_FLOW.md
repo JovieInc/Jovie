@@ -524,7 +524,14 @@ and the other agent branch prefixes) get the same review from
 with the existing `VERCEL_TOKEN` secret, reviews only the commits the push added
 with `scripts/hooks/warden-ci-review.mjs`, and posts findings as a job summary
 and inline annotations on the diff. The job always ends green and is on no
-required or counted check list, so it never holds a PR back. `WARDEN_LOCAL_REVIEW`
+required or counted check list, so it never holds a PR back.
+
+To stay inside the $150 monthly Token Pass credit (a review costs roughly
+$0.05 to $0.40), the runner skips diffs the free triage calls low risk, diffs
+over 300 changed lines (generated files and lockfiles not counted), and every
+push after the day's first 25 runs, and says so in the summary. The review
+code and `warden.toml` are taken from main, so a pushed branch can't change
+what reviews it. `WARDEN_LOCAL_REVIEW`
 switches behavior: `off` skips, `warn` (default) reports findings and proceeds,
 `strict` fails the hook on a non-zero Warden exit.
 

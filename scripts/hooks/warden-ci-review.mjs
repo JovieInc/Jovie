@@ -16,11 +16,11 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gatewayCredential, workRoot } from './warden-credentials.mjs';
 import {
-  configuredSkills,
   executable,
   WARDEN_VERSION as version,
 } from './warden-observation.mjs';
 import { parseReviewResult } from './warden-result.mjs';
+import { parseNumstat, triage } from './warden-triage.mjs';
 
 const ZERO = /^0+$/;
 const git = (root, args) => {
@@ -28,39 +28,54 @@ const git = (root, args) => {
   return out.status === 0 ? out.stdout.trim() : null;
 };
 
-const merges = (root, base, head) =>
-  git(root, ['rev-list', '--merges', `${base}..${head}`]);
-const ownCommits = (root, base, head, mainRef) =>
-  git(root, ['rev-list', '--no-merges', `${base}..${head}`, `^${mainRef}`]);
+const verified = (root, ref) =>
+  ref &&
+  !ZERO.test(ref) &&
+  git(root, ['rev-parse', '--verify', `${ref}^{commit}`]);
+const ancestor = (root, older, newer) =>
+  spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root })
+    .status === 0;
 
 /**
- * Picks the base of the push: the old head, else the fork point from main,
- * else the parent. A push that only merges main in has nothing of the agent's
- * to review; a push that mixes merges and new commits is reviewed against the
- * fork point, so main's own changes are never re-reviewed here.
+ * Picks what to review: only the commits the push added. Commits already on
+ * main (a merge from main, a fast-forward, a rebase) are never re-reviewed:
+ * a push made only of them is skipped, and a push that mixes them with new
+ * work is reviewed from the fork point. A branch whose head is already on
+ * main is skipped. The parent commit is the last resort, used only when main
+ * is unknown.
  */
 export function reviewRange(root, before, after, mainRef = 'origin/main') {
-  if (!after || !git(root, ['rev-parse', '--verify', `${after}^{commit}`]))
-    return null;
-  const fork = git(root, ['merge-base', mainRef, after]);
-  if (
-    before &&
-    !ZERO.test(before) &&
-    before !== after &&
-    git(root, ['rev-parse', '--verify', `${before}^{commit}`]) &&
-    spawnSync('git', ['merge-base', '--is-ancestor', before, after], {
-      cwd: root,
-    }).status === 0
-  ) {
-    if (!merges(root, before, after))
-      return { base: before, head: after, from: 'push' };
-    if (!ownCommits(root, before, after, mainRef)) return null;
-    if (fork && fork !== after)
-      return { base: fork, head: after, from: 'main' };
-    return null;
+  if (!verified(root, after)) return null;
+  const main = verified(root, mainRef) ? mainRef : null;
+  if (main && ancestor(root, after, main)) return null;
+  const fork = main ? git(root, ['merge-base', main, after]) : null;
+  const pushBase =
+    before !== after && verified(root, before) && ancestor(root, before, after)
+      ? before
+      : null;
+  if (pushBase) {
+    if (!main) return { base: pushBase, head: after, from: 'push' };
+    const own = git(root, [
+      'rev-list',
+      '--no-merges',
+      `${pushBase}..${after}`,
+      `^${main}`,
+    ]);
+    if (own === '') return null;
+    const all = git(root, ['rev-list', `${pushBase}..${after}`]);
+    const notMain = git(root, [
+      'rev-list',
+      `${pushBase}..${after}`,
+      `^${main}`,
+    ]);
+    if (all !== null && all === notMain)
+      return { base: pushBase, head: after, from: 'push' };
+    if (fork) return { base: fork, head: after, from: 'main' };
+    return { base: pushBase, head: after, from: 'push' };
   }
-  if (before === after) return null;
-  if (fork && fork !== after) return { base: fork, head: after, from: 'main' };
+  if (before === after && before) return null;
+  if (fork) return { base: fork, head: after, from: 'main' };
+  if (main) return null;
   const parent = git(root, ['rev-parse', '--verify', `${after}~1^{commit}`]);
   return parent ? { base: parent, head: after, from: 'parent' } : null;
 }
@@ -156,6 +171,53 @@ function publish(env, { summary, annotations }) {
     appendFileSync(env.GITHUB_STEP_SUMMARY, `${summary}\n`);
 }
 
+const skillsOf = toml =>
+  [...toml.matchAll(/\[\[skills\]\]\s*\nname\s*=\s*"([^"]+)"/g)].map(m => m[1]);
+const GENERATED =
+  /(\.gen\.|(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|Cargo\.lock)$)/;
+
+/**
+ * Keeps CI review inside the prepaid Token Pass credit: the free triage
+ * skips low-risk diffs, an oversized diff is left to the author's local
+ * review, and a daily run ceiling stops reviews once the day's share is used.
+ */
+export function budgetCheck(root, range, env) {
+  const numstat = git(root, [
+    'diff',
+    '--numstat',
+    `${range.base}...${range.head}`,
+  ]);
+  if (numstat === null)
+    return { review: true, reason: 'diff stats unavailable' };
+  const files = parseNumstat(numstat);
+  const first = triage(files);
+  if (!first.review)
+    return { review: false, reason: `free triage: ${first.reason}` };
+  const lines = files
+    .filter(file => !GENERATED.test(file.path))
+    .reduce((sum, file) => sum + (file.added ?? 0) + (file.deleted ?? 0), 0);
+  const maxLines = Number(env.WARDEN_CI_MAX_LINES || 400);
+  if (lines > maxLines)
+    return {
+      review: false,
+      reason: `${lines} changed lines is over the ${maxLines}-line limit that keeps CI review inside the Token Pass credit`,
+    };
+  const ceiling = Number(env.WARDEN_CI_DAILY_RUNS || 25);
+  const today = env.WARDEN_CI_RUNS_TODAY;
+  if (!/^\d+$/.test(today ?? ''))
+    return {
+      review: false,
+      reason:
+        "today's run count could not be read, so the daily Token Pass ceiling can't be checked",
+    };
+  if (Number(today) > ceiling)
+    return {
+      review: false,
+      reason: `today's ${ceiling}-run ceiling for the Token Pass credit is used (${today} runs so far)`,
+    };
+  return { review: true, reason: first.reason };
+}
+
 export function main(env = process.env) {
   const root = workRoot();
   const range = reviewRange(root, env.WARDEN_CI_BEFORE, env.WARDEN_CI_AFTER);
@@ -169,6 +231,15 @@ export function main(env = process.env) {
     );
     return 0;
   }
+  const budget = budgetCheck(root, range, env);
+  if (!budget.review) {
+    publish(env, report({ skipped: budget.reason }));
+    return 0;
+  }
+  // The pushed branch can't change what reviews it: the workflow passes main's
+  // warden.toml, so model and skills come from main.
+  const configPath = env.WARDEN_CI_CONFIG || join(root, 'warden.toml');
+  const toml = readFileSync(configPath, 'utf8');
   const gateway = gatewayCredential(
     { ...env, WARDEN_VERCEL_REFRESH: 'off' },
     root
@@ -194,6 +265,8 @@ export function main(env = process.env) {
           'warden',
         ]),
     `${range.base}..${range.head}`,
+    '--config-path',
+    configPath,
     '--json',
   ];
   // Same isolated pi model catalog as the local hook.
@@ -217,7 +290,7 @@ export function main(env = process.env) {
     timeout: Number(env.WARDEN_CI_TIMEOUT_SECONDS || 720) * 1000,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  const skills = configuredSkills();
+  const skills = skillsOf(toml);
   const proof = result.stdout ? parseReviewResult(result.stdout, skills) : null;
   if (!proof || ![0, 1].includes(result.status)) {
     const why =
@@ -232,7 +305,7 @@ export function main(env = process.env) {
     env,
     report({
       range,
-      reviewModel: model(readFileSync(join(root, 'warden.toml'), 'utf8')),
+      reviewModel: model(toml),
       proof,
       findings: findingsOf(result.stdout),
     })

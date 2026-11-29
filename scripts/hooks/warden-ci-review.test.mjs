@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { report, reviewRange } from './warden-ci-review.mjs';
+import { budgetCheck, report, reviewRange } from './warden-ci-review.mjs';
 import { structuredResult } from './warden-review-fixture.mjs';
 
 const script = resolve(import.meta.dirname, 'warden-ci-review.mjs');
@@ -107,6 +107,52 @@ describe('warden CI review range', () => {
   });
 });
 
+describe('warden CI review budget', () => {
+  function range(files) {
+    const { dir, commit, git } = repo();
+    const base = commit('seed.txt');
+    for (const [name, lines] of files) {
+      writeFileSync(join(dir, name), `${'x\n'.repeat(lines)}`);
+      git('add', name);
+    }
+    git('commit', '-q', '-m', 'change');
+    return { dir, range: { base, head: git('rev-parse', 'HEAD') } };
+  }
+  const env = extra => ({ WARDEN_CI_RUNS_TODAY: '3', ...extra });
+
+  it('reviews a small code diff', () => {
+    const { dir, range: r } = range([['app.ts', 5]]);
+    assert.equal(budgetCheck(dir, r, env()).review, true);
+  });
+  it('leaves docs-only diffs to the free triage', () => {
+    const { dir, range: r } = range([['notes.md', 5]]);
+    assert.match(budgetCheck(dir, r, env()).reason, /^free triage/);
+  });
+  it('skips an oversized diff but not its generated files', () => {
+    const big = range([['app.ts', 401]]);
+    assert.match(
+      budgetCheck(big.dir, big.range, env()).reason,
+      /401 changed lines/
+    );
+    const gen = range([
+      ['app.ts', 5],
+      ['topology.gen.yml', 900],
+    ]);
+    assert.equal(budgetCheck(gen.dir, gen.range, env()).review, true);
+  });
+  it('stops at the daily ceiling and when the count is unknown', () => {
+    const { dir, range: r } = range([['app.ts', 5]]);
+    assert.match(
+      budgetCheck(dir, r, env({ WARDEN_CI_RUNS_TODAY: '26' })).reason,
+      /25-run ceiling/
+    );
+    assert.match(
+      budgetCheck(dir, r, env({ WARDEN_CI_RUNS_TODAY: '' })).reason,
+      /could not be read/
+    );
+  });
+});
+
 describe('warden CI review report', () => {
   it('annotates each finding on its line and names the model', () => {
     const out = report({
@@ -180,6 +226,7 @@ describe('warden CI review run', () => {
       WARDEN_VERCEL_ENV_FILE: tokenFile ?? join(bin, 'missing.env'),
       WARDEN_AI_GATEWAY_API_KEY: '',
       VERCEL_OIDC_TOKEN: '',
+      WARDEN_CI_RUNS_TODAY: '1',
     };
     return { dir, env, argsFile, summary, before, after };
   }
@@ -196,7 +243,13 @@ describe('warden CI review run', () => {
     });
     assert.equal(run.status, 0, run.stderr);
     const args = readFileSync(argsFile, 'utf8').trim().split('\n');
-    assert.deepEqual(args, [`${before}..${after}`, '--json', token]);
+    assert.deepEqual(args, [
+      `${before}..${after}`,
+      '--config-path',
+      join(dir, 'warden.toml'),
+      '--json',
+      token,
+    ]);
     assert.match(run.stdout, /::warning file=b\.ts,line=1,/);
     assert.doesNotMatch(run.stdout, new RegExp(token.replace(/\./g, '\\.')));
     assert.match(readFileSync(summary, 'utf8'), /Findings:\*\* 1/);
