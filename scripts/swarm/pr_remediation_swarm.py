@@ -696,6 +696,36 @@ def gateway_base() -> str:
     return "https://" + registry["providers"]["ai-gateway"]["hosts"][0] + "/v1"
 
 
+SWARM_FAMILY = "deepseek:flash"  # the Flash tier; its newest live Workers AI twin is the default
+
+
+def _capacity() -> dict:
+    return json.loads((Path(__file__).resolve().parents[2] / "ops/registry/capacity.json").read_text())
+
+
+def swarm_models(configured: str, capacity: dict | None = None) -> list[str]:
+    """Candidates in order: the configured list minus any id its provider retired (a call to it fails),
+    then the map's newest live Flash twin, so a stale SWARM_MODELS variable can never leave no model."""
+    import model_retired
+    capacity = capacity or _capacity()
+    gone = model_retired.retired(capacity)
+    out = []
+    for model in (m.strip() for m in configured.split(",")):
+        if model in gone:
+            print(f"pr-remediation-swarm: skipping {model}, retired on {gone[model].get('retiredOn')}", file=sys.stderr)
+        elif model and model not in out:
+            out.append(model)
+    default, _ = model_retired.workers_ai(capacity, SWARM_FAMILY)
+    return out + ([default] if default not in out else [])
+
+
+def list_price(model: str, capacity: dict | None = None) -> tuple[float, float] | None:
+    """Per-token list price from the model map, for a relay that lists none."""
+    import model_retired
+    price = model_retired.price_of(capacity or _capacity(), model)
+    return (price["in"] / 1e6, price["out"] / 1e6) if price else None
+
+
 def pick_model(base: str, key: str, candidates: list[str]) -> tuple[str, float, float]:
     import urllib.request
     req = urllib.request.Request(base.rstrip("/") + "/models", headers={"Authorization": f"Bearer {key}", "User-Agent": "jovie-pr-remediation-swarm/1"})
@@ -704,9 +734,11 @@ def pick_model(base: str, key: str, candidates: list[str]) -> tuple[str, float, 
     for c in candidates:
         if c in data and not model_pool_calls.request_refusal(base, {"model": c}, site="pr-remediation-swarm", strict=True):
             pricing = data[c].get("pricing") or {}
-            # A relay lists no prices: list price per token keeps the cost stop.
-            p_in = float(pricing.get("input") or 0) or float(os.environ.get("SWARM_PRICE_IN_PER_M", "0.15")) / 1e6
-            p_out = float(pricing.get("output") or 0) or float(os.environ.get("SWARM_PRICE_OUT_PER_M", "0.50")) / 1e6
+            # A relay lists no prices: the map's list price per token keeps the cost stop honest.
+            listed = list_price(c) or (float(os.environ.get("SWARM_PRICE_IN_PER_M", "0.30")) / 1e6,
+                                       float(os.environ.get("SWARM_PRICE_OUT_PER_M", "1.20")) / 1e6)
+            p_in = float(pricing.get("input") or 0) or listed[0]
+            p_out = float(pricing.get("output") or 0) or listed[1]
             return c, p_in, p_out
     raise SystemExit(f"no candidate model available: {candidates}")
 
@@ -737,7 +769,7 @@ def cmd_agent(a) -> int:
     base = gateway_base()
     key_file = Path(a.key_file)
     key = key_file.read_text().strip()
-    cands = [m.strip() for m in os.environ.get("SWARM_MODELS", "zai/glm-5.3-flash,deepseek/deepseek-v4-flash,zai/glm-5.3").split(",")]
+    cands = swarm_models(os.environ.get("SWARM_MODELS", ""))
     cap = float(os.environ.get("SWARM_ATTEMPT_USD_CAP", "0.10"))
     try:
         model, p_in, p_out = pick_model(base, key, cands)

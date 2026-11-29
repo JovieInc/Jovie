@@ -347,6 +347,7 @@ test('book smart link files capture the demo book page', () => {
     'apps/web/components/features/book/book-store-config.ts',
     'apps/web/lib/book-discovery/landing.ts',
     'apps/web/app/demo/book-landing/page.tsx',
+    'apps/web/app/app/book-preview/page.tsx',
   ]);
   assert.deepEqual(routed.routes, ['/demo/book-landing']);
   assert.equal(routed.review_status, 'advisory');

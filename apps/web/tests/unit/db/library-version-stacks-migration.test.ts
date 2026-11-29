@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 const migration = join(
   process.cwd(),
-  'drizzle/migrations/0187_work_version_stacks.sql'
+  'drizzle/migrations/0188_work_version_stacks.sql'
 );
 const snapshotFile = join(
   process.cwd(),
-  'drizzle/migrations/meta/0187_snapshot.json'
+  'drizzle/migrations/meta/0188_snapshot.json'
 );
 const journalFile = join(
   process.cwd(),
@@ -47,12 +47,14 @@ describe('work version stacks migration', () => {
 
   it('is registered in the journal after its predecessor', async () => {
     const journal = JSON.parse(await readFile(journalFile, 'utf8'));
-    const last = journal.entries.at(-1);
-    expect(last.tag).toBe('0187_work_version_stacks');
+    const tags = journal.entries.map((entry: { tag: string }) => entry.tag);
+    const at = tags.indexOf('0188_work_version_stacks');
+    expect(at).toBeGreaterThan(0);
+    expect(tags[at - 1]).toBe('0187_test_account_grants');
     const snapshot = JSON.parse(await readFile(snapshotFile, 'utf8'));
     const previous = JSON.parse(
       await readFile(
-        join(process.cwd(), 'drizzle/migrations/meta/0186_snapshot.json'),
+        join(process.cwd(), 'drizzle/migrations/meta/0187_snapshot.json'),
         'utf8'
       )
     );

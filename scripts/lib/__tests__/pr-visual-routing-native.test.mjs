@@ -116,3 +116,29 @@ test('test-account lease and cleanup files have no rendered surface', () => {
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('test-account grant files and the admin expiry reads have no rendered surface', () => {
+  const files = [
+    'apps/web/app/api/cron/billing-reconciliation/route.ts',
+    'apps/web/app/api/dashboard/retargeting/ad-creative/route.tsx',
+    'apps/web/app/onboarding/actions/connect-spotify.ts',
+    'apps/web/lib/accounts/test-account-grant-command.ts',
+    'apps/web/lib/accounts/test-account-grant-revoke.ts',
+    'apps/web/lib/accounts/test-account-grants.ts',
+    'apps/web/lib/admin/effective-admin.ts',
+    'apps/web/lib/admin/role-cache.ts',
+    'apps/web/lib/admin/roles.ts',
+    'apps/web/lib/auth/dev-test-auth.server.ts',
+    'apps/web/lib/auth/proxy-state.ts',
+    'apps/web/lib/db/queries/shared.ts',
+    'apps/web/lib/db/schema/auth.ts',
+    'apps/web/lib/db/schema/test-account-grants.ts',
+    'apps/web/lib/stripe/customer-sync/types.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});

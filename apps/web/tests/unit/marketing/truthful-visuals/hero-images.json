@@ -1,0 +1,51 @@
+{
+  "schema": "jovie.truthful-hero-images/v1",
+  "note": "Every raster in public/images/hero, classified by what its pixels show. Product UI never lives here: show it through a screenshot-catalog capture or <ProductShot>. Swapping a file changes its sha256, so the new pixels must be looked at and classified again.",
+  "images": {
+    "alternatives-link-in-bio.webp": {
+      "sha256": "2564d08663f4cdd297be8c22e5b6abb0f910c0a4ad1db2d495609f216eec8011",
+      "kind": "decorative",
+      "shows": "Abstract violet light streak through grey smoke on black. No text, no interface."
+    },
+    "alternatives-linktree.webp": {
+      "sha256": "7e0a56f6a762751f5455e7842e8acf0dd7c7f8dd14e8907b98076f5d3d63d4a9",
+      "kind": "decorative",
+      "shows": "Abstract pink crescents and glow in dark smoke. No text, no interface."
+    },
+    "api-versioning-hero.webp": {
+      "sha256": "ea3c24e10ba36c1080ace81dea9ef869cbea52c029cd09dbb102218a9fd19f9b",
+      "kind": "decorative",
+      "shows": "Abstract copper-toned rippled fabric texture. No text, no interface."
+    },
+    "artist-notifications.webp": {
+      "sha256": "18d4fb9f4b4997cf09f4b85f0cad3b409aa86e7b86055b5b5f5ce0d71e93d1ae",
+      "kind": "decorative",
+      "shows": "Glass sphere with pink and blue bokeh reflections. No text, no interface."
+    },
+    "changelog-version.webp": {
+      "sha256": "40ba56c6db82ea31e79339071c71e4e6aa2f7d49fc58e575e28d3a9fd7dfa0d7",
+      "kind": "decorative",
+      "shows": "Grainy navy-to-blue gradient wash. No text, no interface."
+    },
+    "compare-linkfire.webp": {
+      "sha256": "59aee95a18f7d044d220336825fb728c991f35f4eb664e761dfd03010075b6d0",
+      "kind": "decorative",
+      "shows": "Single cyan light arc on a dark background. No text, no interface."
+    },
+    "compare-linktree.webp": {
+      "sha256": "4861b21d1eddcbcb5ae5da6c2c073fe03132fac6b36f2b0c2c62d14a06a76d27",
+      "kind": "decorative",
+      "shows": "Dark red haze gradient. No text, no interface."
+    },
+    "developers-hero.webp": {
+      "sha256": "c8308288607fd39aae1103166fa54b9dcd655e432d8d802c92c9377ff42428be",
+      "kind": "decorative",
+      "shows": "Folds of dark violet satin. No text, no interface."
+    },
+    "tim-profile.avif": {
+      "sha256": "ccd11fecbe65f324be653ee21c3c6f117a5378d7e85394371816f86a2f51fc1f",
+      "kind": "photo",
+      "shows": "Artist portrait used as the avatar of the demo Tim White profile. A person photo, not an interface."
+    }
+  }
+}

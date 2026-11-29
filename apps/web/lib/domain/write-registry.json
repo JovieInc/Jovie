@@ -223,6 +223,20 @@
       "tables": ["users", "creatorProfiles"]
     },
     {
+      "id": "account.test-account-grants",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grants.ts",
+      "exports": ["grantTestAccountFixture"],
+      "tables": ["users", "discogReleases"]
+    },
+    {
+      "id": "account.test-account-grant-revoke",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grant-revoke.ts",
+      "exports": ["revokeEndedTestAccountGrants"],
+      "tables": ["users", "discogReleases"]
+    },
+    {
       "id": "merch.cards",
       "entity": "merch",
       "module": "apps/web/lib/merch/service.ts",

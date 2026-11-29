@@ -10,7 +10,7 @@ import { env } from '@/lib/env-server';
  * Stock path: the AI SDK OpenAI-compatible provider against Jovie's Workers
  * AI relay (OpenAI-compatible `/v1/chat/completions`). `zai/glm-5.3` maps to
  * its same-weights Workers AI twin. `zai/glm-5.3-flash` no longer does:
- * Cloudflare retired `@cf/zai-org/glm-5.3-flash` on 2026-11-20 (410 Gone,
+ * Cloudflare retired its GLM 5.3 Flash twin on 2026-11-20 (410 Gone,
  * error 5028 — changelog "Planned model deprecations on Workers AI",
  * 2026-11-05), so its Workers AI twin is now
  * `@cf/deepseek-ai/deepseek-v4.1-flash-1017` (JOV-13141): 1M context,
