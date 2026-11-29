@@ -52,6 +52,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **setup-deploy**: .agents/skills/gstack/setup-deploy/SKILL.md
 - **setup-gbrain**: .claude/skills/setup-gbrain/SKILL.md
 - **ship**: .agents/skills/gstack/ship/SKILL.md
+- **skill-papercut**: .claude/skills/skill-papercut/SKILL.md | .agents/skills/skill-papercut/SKILL.md
 - **sync-gbrain**: .claude/skills/sync-gbrain/SKILL.md
 - **throughput-diagnosis**: .claude/skills/throughput-diagnosis/SKILL.md | .agents/skills/throughput-diagnosis/SKILL.md
 - **tool-discovery**: .claude/skills/tool-discovery/SKILL.md
