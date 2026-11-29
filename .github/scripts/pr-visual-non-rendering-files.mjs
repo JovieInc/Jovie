@@ -211,4 +211,14 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Signup keeps going when Spotify search fails (degrade, not die). The /start
+  // onboarding chat has no capture route yet. engine, the skip turn and the
+  // search route are server logic; widget-events and the artifact helper carry
+  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
+  // OnboardingToolArtifacts unit tests.
+  'apps/web/app/api/spotify/search/route.ts',
+  'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
+  'apps/web/lib/chat/onboarding-script/engine.ts',
+  'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
+  'apps/web/lib/chat/onboarding-script/widget-events.ts',
 ]);
