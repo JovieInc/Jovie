@@ -46,6 +46,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/operations.server.ts',
   // Markdown served to agents for Accept: text/markdown; nothing is drawn.
   'apps/web/lib/agent/homepage-markdown.ts',
+  // Model routing data and the Workers AI provider map: server-side model
+  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
+  'apps/web/lib/ai/routing.json',
+  'apps/web/lib/ai/workers-ai.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
