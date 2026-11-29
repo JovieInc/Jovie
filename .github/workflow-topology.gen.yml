@@ -701,8 +701,8 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
-    terminalReceipt: job:pair
-    jobCount: 1
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Interaction latency audit
     path: .github/workflows/interaction-latency-audit.yml
     active: true
