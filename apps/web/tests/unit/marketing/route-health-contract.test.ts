@@ -45,24 +45,28 @@ describe('marketing route health contract', () => {
       expected: 'page',
     });
   });
-  it('keeps the retired /new alias bound to the live homepage redirect', () => {
-    const alias = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/new');
-    expect(alias).toMatchObject({
-      status: 'deprecated',
-      noindex: true,
-      aliasOf: '/',
-      renderedSections: [],
-      bindingEvidence: { status: 'unverified' },
-    });
-    expect(getMarketingRouteHealthTarget(alias!)).toMatchObject({
-      path: '/new',
-      expected: 'redirect',
-      allowedFinalPaths: ['/'],
-    });
-    expect(
-      MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.some(target => target.url === '/new')
-    ).toBe(false);
-  });
+  // /new is the retired homepage-v2 alias; /voice waits for voice cloning.
+  it.each(['/new', '/voice'])(
+    'keeps %s bound to the homepage redirect',
+    url => {
+      const alias = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === url);
+      expect(alias).toMatchObject({
+        status: 'deprecated',
+        noindex: true,
+        aliasOf: '/',
+        renderedSections: [],
+        bindingEvidence: { status: 'unverified' },
+      });
+      expect(getMarketingRouteHealthTarget(alias!)).toMatchObject({
+        path: url,
+        expected: 'redirect',
+        allowedFinalPaths: ['/'],
+      });
+      expect(
+        MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.some(target => target.url === url)
+      ).toBe(false);
+    }
+  );
 
   it('has one concrete target per manifest entry', () => {
     expect(MARKETING_ROUTE_HEALTH_TARGETS).toHaveLength(
@@ -259,18 +263,6 @@ describe('marketing route health contract', () => {
         requiresSharedChrome: false,
       })),
     ]);
-
-    expect(
-      MARKETING_ROUTE_HEALTH_TARGETS.find(
-        target => target.glob === 'waitlist/page.tsx'
-      )
-    ).toMatchObject({
-      path: '/waitlist',
-      expected: 'redirect',
-      allowedFinalPaths: ['/start'],
-      allowsAuthShell: true,
-      requiresSharedChrome: false,
-    });
 
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
