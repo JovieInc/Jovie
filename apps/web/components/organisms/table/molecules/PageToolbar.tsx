@@ -15,6 +15,10 @@ import {
 } from '@/components/molecules/page-toolbar-classes';
 import { cn } from '@/lib/utils';
 import { ActionBar } from './ActionBar';
+import {
+  PAGE_TOOLBAR_GROUP_CLASS,
+  PageToolbarDivider,
+} from './PageToolbarParts';
 
 export {
   PAGE_TOOLBAR_ACTION_ACTIVE_CLASS,
@@ -83,8 +87,25 @@ export interface TableToolbarBulkAction {
   readonly variant?: 'default' | 'destructive';
 }
 
-interface PageToolbarProps {
-  readonly start: ReactNode;
+interface PageToolbarSlots {
+  /** View tabs (PageToolbarTabButton). Leftmost group. */
+  readonly tabs?: ReactNode;
+  /** Filter button, applied PageToolbarFilterChip, quiet suggestions. */
+  readonly filters?: ReactNode;
+  /** Count or other meta text, after filters. */
+  readonly meta?: ReactNode;
+  /** Sort, columns/density and view switch. First group on the right. */
+  readonly view?: ReactNode;
+  /** Secondary actions, icon plus label or icon-only with a tooltip. */
+  readonly actions?: ReactNode;
+  /** The one PageToolbarPrimaryAction. Always last. */
+  readonly primaryAction?: ReactNode;
+}
+
+interface PageToolbarProps extends PageToolbarSlots {
+  /** Legacy free-form left side. New toolbars use the slots instead. */
+  readonly start?: ReactNode;
+  /** Legacy free-form right side. New toolbars use the slots instead. */
   readonly end?: ReactNode;
   readonly className?: string;
   readonly startClassName?: string;
@@ -93,15 +114,57 @@ interface PageToolbarProps {
   readonly 'data-testid'?: string;
 }
 
+function joinGroups(
+  groups: ReadonlyArray<readonly [slot: string, node: ReactNode]>
+): ReactNode {
+  const present = groups.filter(([, node]) => node != null && node !== false);
+  if (present.length === 0) return null;
+  return present.map(([slot, node], index) => (
+    <span key={slot} className='contents'>
+      {index > 0 ? <PageToolbarDivider /> : null}
+      <span className={PAGE_TOOLBAR_GROUP_CLASS}>{node}</span>
+    </span>
+  ));
+}
+
 export function PageToolbar({
-  start,
-  end,
+  start: legacyStart,
+  end: legacyEnd,
+  tabs,
+  filters,
+  meta,
+  view,
+  actions,
+  primaryAction,
   className,
   startClassName,
   endClassName,
   topDivider = false,
   'data-testid': testId,
 }: PageToolbarProps) {
+  const start =
+    legacyStart ??
+    joinGroups([
+      ['tabs', tabs],
+      ['filters', filters],
+      ['meta', meta],
+    ]);
+  const slottedEnd = joinGroups([
+    ['view', view],
+    ['actions', actions],
+  ]);
+  const end =
+    legacyEnd ??
+    (slottedEnd || primaryAction ? (
+      <>
+        {slottedEnd}
+        {primaryAction ? (
+          <span className={cn(PAGE_TOOLBAR_GROUP_CLASS, slottedEnd && 'ml-1')}>
+            {primaryAction}
+          </span>
+        ) : null}
+      </>
+    ) : null);
   return (
     <div
       data-testid={testId}
