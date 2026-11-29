@@ -39,6 +39,9 @@ const chain = (): unknown => {
   return node;
 };
 vi.mock('@/lib/db', () => ({ db: { select: () => chain() } }));
+vi.mock('./presence-truth', () => ({
+  checkPresenceRows: async () => undefined,
+}));
 
 import { checkDesignPartnerAccountTruth } from './account-truth';
 

@@ -737,7 +737,7 @@ def cmd_agent(a) -> int:
     base = gateway_base()
     key_file = Path(a.key_file)
     key = key_file.read_text().strip()
-    cands = [m.strip() for m in os.environ.get("SWARM_MODELS", "zai/glm-5.3-flash,deepseek/deepseek-v4-flash,zai/glm-5.2").split(",")]
+    cands = [m.strip() for m in os.environ.get("SWARM_MODELS", "zai/glm-5.3-flash,deepseek/deepseek-v4-flash,zai/glm-5.3").split(",")]
     cap = float(os.environ.get("SWARM_ATTEMPT_USD_CAP", "0.10"))
     try:
         model, p_in, p_out = pick_model(base, key, cands)

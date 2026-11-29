@@ -11,11 +11,6 @@
       "route": "/",
       "file": "components/homepage/HomepageSpecSections.tsx",
       "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Mounts the hand-built chapters on the homepage."
-    },
-    {
-      "route": "/voice",
-      "file": "components/features/landing/VoiceDemoVisual.tsx",
-      "reason": "VoiceDemoVisual is a hand-built voice UI imitation with no capture or production component behind it."
     }
   ]
 }
