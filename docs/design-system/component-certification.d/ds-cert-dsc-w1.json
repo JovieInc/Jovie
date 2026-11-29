@@ -1,14 +1,5 @@
 {
   "gates": {
-    "apps/web/components/ask-jovie/AskJovie.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/atoms/FooterLink.tsx": [
       "ds-owner",
       "tokens",
@@ -128,10 +119,6 @@
     ]
   },
   "waivers": {
-    "apps/web/components/ask-jovie/AskJovie.tsx": {
-      "error": "The feedback post is best-effort and its failure is swallowed by design, so the panel has no error UI; AskJovie.test.tsx and the Offline story cover the rejected request.",
-      "permission-denied": "The panel needs no permission or role and renders for every signed-in user."
-    },
     "apps/web/components/features/admin/FounderReviewRegistry.tsx": {
       "error": "A failed decision write keeps the draft and shows the server message in the rail (covered by the keeps the draft and surfaces the server error test); the registry has no standing error screen."
     },
