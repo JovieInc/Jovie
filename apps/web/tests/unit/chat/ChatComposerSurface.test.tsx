@@ -198,11 +198,8 @@ describe('ChatComposerSurface accessibility states', () => {
       'Add files, skills or references'
     );
 
-    const dictate = screen.getByRole('button', {
-      name: 'Dictation unavailable',
-    });
-    expect(dictate).toBeDisabled();
-    expect(dictate).toHaveAttribute('aria-pressed', 'false');
+    // No speech API in jsdom: the mic is hidden, never a disabled dead end.
+    expect(screen.queryByTestId('dictation-toggle')).toBeNull();
   });
 
   it('explains the disabled send control via tooltip when empty', async () => {

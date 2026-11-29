@@ -357,6 +357,16 @@ describe('ChatComposerSurface one-chrome-layer wiring', () => {
   });
 });
 
+describe('ChatComposerSurface page composer anchor', () => {
+  it('hosts the chat input as the page composer, with the O anchor reserved', () => {
+    renderComposerSurface();
+    const input = screen.getByRole('textbox', { name: 'Chat Message Input' });
+    const anchor = document.querySelector('[data-o-anchor="composer"]');
+    expect(anchor).not.toBeNull();
+    expect(anchor?.closest('form')).toBe(input.closest('form'));
+  });
+});
+
 describe('ChatThreadMessages virtualized window', () => {
   it('renders the rows the virtualizer reports on every render, not the first window', async () => {
     const messages = Array.from({ length: 6 }, (_, index) => ({

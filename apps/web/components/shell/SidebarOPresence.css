@@ -82,6 +82,27 @@
   }
 }
 
+/* The ring that stays behind while the O leads the page composer. It fades in
+   with the route change: opacity only, no travel. */
+.sidebar-o-ring {
+  animation: sidebar-o-ring-in var(--duration-normal) var(--ease-subtle) both;
+}
+
+@keyframes sidebar-o-ring-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-ring {
+    animation: none;
+  }
+}
+
 /*
  * Now-playing flip (S5). Two faces on a card: the O, and the rounded-square
  * art frame on the back. Only `transform` and `opacity` move; the frame's

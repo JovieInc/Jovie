@@ -61,15 +61,23 @@ describe('MetadataAgentPanel status callouts', () => {
     expect(error.className).not.toMatch(PALETTE);
   });
 
-  it('shows unavailable storage on the warning status token', async () => {
-    mockPanelFetch({ storageAvailable: false, requests: [] });
-    renderPanel();
+  it('hides the whole panel when submission storage is off (JOV-INV-046)', async () => {
+    const fetchMock = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url.includes('/providers')
+          ? { providers: [] }
+          : { storageAvailable: false, requests: [] },
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = renderPanel();
 
-    const warning = await screen.findByText(
-      'Metadata submission storage is not available in this environment.'
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(document.body.textContent ?? '').not.toMatch(
+      /unavailable|not available|not provisioned/i
     );
-    expect(warning).toHaveClass('bg-warning-subtle', 'text-warning-text');
-    expect(warning.className).not.toMatch(PALETTE);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('lists missing fields inside a warning callout', async () => {

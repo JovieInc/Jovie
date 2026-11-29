@@ -290,19 +290,8 @@ function StatusCell({
   row,
   providerAvailable,
 }: Readonly<{ row: ProfileWorkspaceRow; providerAvailable: boolean }>) {
-  const status = getConnectionStatus(row, providerAvailable);
-  if (status.label !== 'Search Unavailable')
-    return <PresenceStatusBadge status={status} />;
   return (
-    <span role='img' aria-label='Monitoring Unknown: Search Unavailable'>
-      <PresenceStatusBadge
-        status={{
-          ...status,
-          label: 'Unknown',
-          nextAction: `${status.label}. ${status.nextAction}`,
-        }}
-      />
-    </span>
+    <PresenceStatusBadge status={getConnectionStatus(row, providerAvailable)} />
   );
 }
 
@@ -336,7 +325,9 @@ function MonitoringCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
 
 function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
   if (row.rowType === 'connector') {
-    return <EmptyCell tooltip='Search rank is not available for connectors.' />;
+    return (
+      <EmptyCell tooltip='Search rank applies to public pages, not connected accounts.' />
+    );
   }
   if (row.monitoringState === 'locked') {
     return <PresenceLockAffordance />;
@@ -565,12 +556,12 @@ function ConnectionRail({
                       {sourceLoading
                         ? 'Checking Public Profile…'
                         : sourceIdentity?.status === 'unsupported'
-                          ? 'Automatic inspection is unavailable for this source. Open the profile to compare.'
+                          ? 'Jovie does not inspect this source automatically. Open the profile to compare.'
                           : sourceIdentity?.status === 'available'
                             ? sourceIdentity.photo.kind === 'profile'
                               ? 'Profile photo observed at this source. Ownership is reviewed separately.'
                               : 'Public page metadata is available; no profile portrait was identified.'
-                            : 'Source unavailable. Your profile link and identity decisions are still available.'}
+                            : "Couldn't read this source. Open the profile to compare; your profile link and identity decisions are unchanged."}
                     </p>
                     {sourceIdentity?.pageTitle ? (
                       <p className='truncate text-xs text-secondary-token'>
@@ -1535,7 +1526,7 @@ function ProfilesWorkspaceContent({
           const row = context.row.original;
           if (row.rowType === 'connector') {
             return (
-              <EmptyCell tooltip='Rank change is not available for connectors.' />
+              <EmptyCell tooltip='Rank change applies to public pages, not connected accounts.' />
             );
           }
           const change = formatProfileRankChange(row.rank, row.previousRank);

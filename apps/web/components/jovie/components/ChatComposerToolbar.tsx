@@ -206,17 +206,13 @@ export function ComposerMicButton({
     ? isListening
       ? 'Release to stop dictation'
       : 'Hold to dictate'
-    : hasHint
-      ? 'Dictation unavailable · show how to dictate'
-      : 'Dictation unavailable';
+    : 'Show how to dictate';
 
   const tooltip = isSupported
     ? isListening
       ? 'Release to stop dictation'
       : 'Hold to dictate · press to toggle'
-    : hasHint
-      ? (unavailableHint as string)
-      : 'Dictation unavailable in this browser';
+    : (unavailableHint ?? '');
 
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
@@ -249,6 +245,10 @@ export function ComposerMicButton({
     onToggle();
   }, [hasHint, isSupported, onToggle, onUnavailable]);
 
+  // No speech API and no system dictation to point at: the mic has no
+  // working path in this runtime, so it is not rendered (JOV-INV-046).
+  if (!isSupported && !hasHint) return null;
+
   return (
     <SimpleTooltip content={tooltip}>
       <Button
@@ -261,7 +261,6 @@ export function ComposerMicButton({
         onPointerCancel={handlePointerEnd}
         onPointerLeave={isListening ? handlePointerEnd : undefined}
         onClick={handleClick}
-        disabled={!isSupported && !hasHint}
         data-testid='dictation-toggle'
         data-active={isListening ? 'true' : undefined}
         className={cn(

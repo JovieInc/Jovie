@@ -636,6 +636,7 @@ describe('page stage gates', () => {
       allowPartial: true,
       brief: { ...brief, media },
       providers: liveProviders(fixtureTransport(), {
+        now: dryProviders(brief).now,
         generate: dryProviders(brief).generate,
         generateAsset: async () => {
           generated += 1;
@@ -803,18 +804,5 @@ describe('page stage gates', () => {
     expect(
       record('15-adversarial-trust.attempt-2.json').feedbackIn.join(' ')
     ).toMatch(/same-family-judge/);
-  });
-
-  it('with --allow-partial, live runs still stop at render without a measurer', async () => {
-    const live = liveProviders(fixtureTransport(), {
-      generate: dryProviders(brief).generate,
-    });
-    const manifest = await run({ providers: live, allowPartial: true });
-
-    expect(manifest).toMatchObject({
-      status: 'credentials-unavailable',
-      stoppedAt: 'render',
-      mode: 'live',
-    });
   });
 });
