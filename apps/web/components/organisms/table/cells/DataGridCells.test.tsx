@@ -19,15 +19,15 @@ describe('data grid cell kit', () => {
       'aria-label',
       'Engagement 3 of 5'
     );
-    expect(container.querySelectorAll('.bg-success-text')).toHaveLength(3);
+    expect(container.querySelectorAll('.bg-secondary-token')).toHaveLength(3);
     expect(
-      container.querySelectorAll('[class*="bg-quaternary-token"]')
+      container.querySelectorAll('[class*="bg-tertiary-token"]')
     ).toHaveLength(2);
   });
 
   it('MeterCell lights nothing at zero', () => {
     const { container } = render(<MeterCell value={0} />);
-    expect(container.querySelectorAll('.bg-success-text')).toHaveLength(0);
+    expect(container.querySelectorAll('.bg-secondary-token')).toHaveLength(0);
   });
 
   it('RelativeTimeCell formats compactly and dashes without a clock', () => {
