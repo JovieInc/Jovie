@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { parseAsString, useQueryState } from 'nuqs';
 import {
   createContext,
   type MouseEvent,
@@ -92,7 +93,6 @@ import { toast } from '@/components/feedback';
 import { EntityHeader } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { HeaderSearchAction } from '@/components/molecules/HeaderSearchAction';
 import {
   DspQuietRow,
   InspectorEmpty,
@@ -123,6 +123,12 @@ import {
   type ViewModeSliderOption,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
+import {
+  PageToolbarAddMenu,
+  type PageToolbarAppliedFilter,
+  PageToolbarFilterChips,
+  PageToolbarSearch,
+} from '@/components/organisms/table/molecules/PageToolbarSlots';
 import {
   type ContextMenuItemType,
   convertContextMenuItems,
@@ -183,7 +189,7 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
-import { LibraryImportMenu, YouTubeLedgerLink } from './LibraryImportMenu';
+import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -194,6 +200,10 @@ import {
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
 import * as MediaViewer from './LibraryMediaViewer';
 import { LibraryTakeActions, libraryWorkView } from './LibraryTakeActions';
+import {
+  libraryProviderLabels,
+  useLibraryAppliedFilters,
+} from './library-applied-filters';
 import {
   attachLibraryProductGraph,
   formatLibraryDuration,
@@ -865,11 +875,7 @@ function LibraryFilterPanel({
   const providerKeys = uniqueSorted(
     assets.flatMap(asset => asset.providers.map(provider => provider.key))
   );
-  const providerLabels = new Map(
-    assets.flatMap(asset =>
-      asset.providers.map(provider => [provider.key, provider.label] as const)
-    )
-  );
+  const providerLabels = libraryProviderLabels(assets);
   const assetKinds = (
     uniqueSorted(
       assets.flatMap(asset => asset.assetKinds)
@@ -1383,8 +1389,10 @@ function LibraryToolbar({
   isImportingYouTube = false,
   youtubeImportDisabled = false,
   onImportYouTube,
-  searchQuery,
-  onSearchChange,
+  onOpenLedger,
+  appliedFilters,
+  onRemoveFilter,
+  onClearFilters,
 }: {
   readonly stage: (typeof STAGE_TABS)[number];
   readonly onStage: (stage: (typeof STAGE_TABS)[number]) => void;
@@ -1411,8 +1419,10 @@ function LibraryToolbar({
   readonly isImportingYouTube?: boolean;
   readonly youtubeImportDisabled?: boolean;
   readonly onImportYouTube?: () => void;
-  readonly searchQuery: string;
-  readonly onSearchChange: (query: string) => void;
+  readonly onOpenLedger: () => void;
+  readonly appliedFilters: readonly PageToolbarAppliedFilter[];
+  readonly onRemoveFilter: (id: string) => void;
+  readonly onClearFilters: () => void;
 }) {
   return (
     <PageToolbar
@@ -1420,54 +1430,43 @@ function LibraryToolbar({
       // it, so tabs scroll instead of clipping beside the action group.
       className='flex-wrap sm:flex-nowrap'
       startClassName='basis-full sm:basis-auto'
-      start={
-        <div className='flex min-w-0 items-center gap-2'>
-          <LibraryStageTabs stage={stage} onStage={onStage} />
-          <div className='group/toolbar-filters flex min-w-0 shrink-0 items-center gap-1'>
-            <LibraryFiltersControl
-              activeFilterCount={activeFilterCount}
-              filterPanel={filterPanel}
-              isDesktop={isDesktop}
-              open={filtersOpen}
-              onOpenChange={onFiltersOpenChange}
-            />
-            <ToolbarFilterSuggestions
-              data-testid='library-filter-suggestions'
-              suggestions={suggestedFilters}
-              hidden={filtersOpen}
-            />
-          </div>
-          {/* One count per breakpoint: the status bar owns it from sm up. */}
-          <span
-            className={cn(
-              PAGE_TOOLBAR_META_TEXT_CLASS,
-              'whitespace-nowrap sm:hidden'
-            )}
-            data-testid='library-toolbar-count'
-          >
-            {visibleCount}
-            {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
-          </span>
+      tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
+      filters={
+        <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>
+          <LibraryFiltersControl
+            activeFilterCount={activeFilterCount}
+            filterPanel={filterPanel}
+            isDesktop={isDesktop}
+            open={filtersOpen}
+            onOpenChange={onFiltersOpenChange}
+          />
+          <PageToolbarFilterChips
+            filters={appliedFilters}
+            onRemove={onRemoveFilter}
+            onClearAll={onClearFilters}
+          />
+          <ToolbarFilterSuggestions
+            data-testid='library-filter-suggestions'
+            suggestions={suggestedFilters}
+            hidden={filtersOpen}
+          />
         </div>
       }
-      end={
+      meta={
+        // One count per breakpoint: the status bar owns it from sm up.
+        <span
+          className={cn(
+            PAGE_TOOLBAR_META_TEXT_CLASS,
+            'whitespace-nowrap sm:hidden'
+          )}
+          data-testid='library-toolbar-count'
+        >
+          {visibleCount}
+          {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
+        </span>
+      }
+      view={
         <>
-          <HeaderSearchAction
-            searchValue={searchQuery}
-            onSearchValueChange={onSearchChange}
-            placeholder='Search work'
-            ariaLabel='Search Work'
-            submitAriaLabel='Search Work'
-          />
-          <LibraryImportMenu
-            canSyncSpotify={canSyncSpotify}
-            isSyncingSpotify={isSyncingSpotify}
-            onSyncSpotify={onSyncSpotify}
-            youtubeConnected={youtubeConnected}
-            isImportingYouTube={isImportingYouTube}
-            youtubeImportDisabled={youtubeImportDisabled}
-            onImportYouTube={onImportYouTube}
-          />
           <SortDropdown sort={sort} onSort={onSort} />
           {view === 'grid' ? (
             <GridDensityToggle
@@ -1488,6 +1487,24 @@ function LibraryToolbar({
           ) : null}
           <ViewToggle view={view} onView={onView} />
         </>
+      }
+      actions={
+        <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+      }
+      primaryAction={
+        <PageToolbarAddMenu
+          label={isImportingYouTube ? 'Importing…' : 'Add'}
+          options={buildLibraryAddOptions({
+            canSyncSpotify,
+            isSyncingSpotify,
+            onSyncSpotify,
+            youtubeConnected,
+            isImportingYouTube,
+            youtubeImportDisabled,
+            onImportYouTube,
+            onOpenLedger,
+          })}
+        />
       }
     />
   );
@@ -2895,9 +2912,14 @@ export function LibrarySurface({
   const inspectorOpenerRef = useRef<HTMLElement | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pills, setPills] = useState<FilterPill[]>([]);
-  const [searchQuery, setSearchQuery] = useState(() =>
-    normalizeLibrarySearchQuery(searchParams.get(LIBRARY_SEARCH_PARAM))
+  // The toolbar search writes ?q= in place (no navigation); Work reads it here.
+  const [rawSearchQuery, setSearchParam] = useQueryState(
+    LIBRARY_SEARCH_PARAM,
+    parseAsString
+      .withDefault('')
+      .withOptions({ history: 'replace', shallow: true, clearOnDefault: true })
   );
+  const searchQuery = normalizeLibrarySearchQuery(rawSearchQuery);
   const { density: gridDensity, setDensity: setGridDensity } =
     useLibraryGridDensity();
   const isDesktopLayout = useBreakpoint('lg');
@@ -3136,19 +3158,8 @@ export function LibrarySurface({
     persistLibrarySavedView(next);
   }, []);
 
-  // Search narrows rows already loaded, so the URL updates in place without a
-  // navigation: a keystroke must never refetch the server page.
-  const handleSearchChange = useCallback((next: string) => {
-    const query = normalizeLibrarySearchQuery(next);
-    setSearchQuery(query);
-    const url = new URL(window.location.href);
-    if (query.trim()) url.searchParams.set(LIBRARY_SEARCH_PARAM, query);
-    else url.searchParams.delete(LIBRARY_SEARCH_PARAM);
-    window.history.replaceState(window.history.state, '', url);
-  }, []);
-
   function resetView() {
-    handleSearchChange('');
+    void setSearchParam(null);
     handlePresetChange('all');
     handleStageChange('all');
     handleSavedViewChange('all');
@@ -3499,13 +3510,23 @@ export function LibrarySurface({
     []
   );
 
-  const activeFilterCount =
-    filters.statuses.size +
-    filters.approvalStatuses.size +
-    filters.releaseTypes.size +
-    filters.assetKinds.size +
-    filters.providers.size +
-    (preset === 'all' ? 0 : 1);
+  const {
+    appliedFilters,
+    removeFilter: handleRemoveFilter,
+    clearFilters: handleClearFilters,
+  } = useLibraryAppliedFilters({
+    preset,
+    filters,
+    pills,
+    assets: effectiveAssets,
+    presetLabel: id => PRESETS.find(item => item.id === id)?.label ?? id,
+    assetKindLabel: kind => ASSET_KIND_LABELS[kind as LibraryAssetKind],
+    onPreset: id => handlePresetChange(id as LibraryPresetId),
+    onFilters: setFilters,
+    onPills: setPills,
+    emptyFilters,
+  });
+  const activeFilterCount = appliedFilters.length;
 
   const statusHiddenNote = useMemo(
     () => computeLibraryStatusHiddenNote(preset, effectiveAssets),
@@ -3522,16 +3543,14 @@ export function LibrarySurface({
         onSavedView={handleSavedViewChange}
         filters={filters}
         onFilters={setFilters}
-        onClearFilters={() => {
-          handlePresetChange('all');
-          setFilters(emptyFilters());
-        }}
+        onClearFilters={handleClearFilters}
         className='max-h-full flex-1'
       />
     ),
     [
       effectiveAssets,
       filters,
+      handleClearFilters,
       handlePresetChange,
       handleSavedViewChange,
       preset,
@@ -3540,10 +3559,9 @@ export function LibrarySurface({
   );
 
   // Quick-apply suggestions surfaced next to the filter button (hover/focus
-  // revealed). Each suggestion reuses a real, live filtering mechanism —
-  // the "Type" suggestion switches the view preset, "Status"/"Approval"
-  // add a FilterPill to the same pill-search state the header's Search
-  // Library input writes to — so a click is never a decorative no-op.
+  // revealed). Each suggestion reuses a real, live filtering mechanism: the
+  // "Type" suggestion switches the view preset, and "Status"/"Approval" add a
+  // FilterPill that shows as a removable chip. A click is never a no-op.
   const suggestedFilters = useMemo<ToolbarFilterSuggestion[]>(() => {
     const suggestions: ToolbarFilterSuggestion[] = [];
 
@@ -3752,8 +3770,10 @@ export function LibrarySurface({
           isImportingYouTube={isImportingYouTube}
           youtubeImportDisabled={youtubeImportDisabled}
           onImportYouTube={onImportYouTube}
-          searchQuery={searchQuery}
-          onSearchChange={handleSearchChange}
+          onOpenLedger={() => router.push(APP_ROUTES.YOUTUBE_REVIVAL)}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
         />
       }
     >

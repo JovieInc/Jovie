@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react';
+import { render as renderUi } from '@testing-library/react';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
@@ -14,6 +15,11 @@ import {
   ShellSidebarOverrideProvider,
   useShellSidebarOverride,
 } from '@/contexts/ShellSidebarOverrideContext';
+
+// LibrarySurface keeps its search in the URL through nuqs.
+function render(ui: Parameters<typeof renderUi>[0]) {
+  return renderUi(ui, { wrapper: NuqsAdapter });
+}
 
 export function RightPanelOutlet() {
   return useRightPanel();

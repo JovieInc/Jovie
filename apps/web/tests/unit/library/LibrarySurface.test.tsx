@@ -3,12 +3,13 @@ import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import {
   fireEvent,
-  render,
+  render as renderUi,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -41,6 +42,11 @@ import {
   renderLibraryWithHeader,
   renderLibraryWithSidebarProbe,
 } from './library-surface-render';
+
+// LibrarySurface keeps its search in the URL through nuqs.
+function render(ui: Parameters<typeof renderUi>[0]) {
+  return renderUi(ui, { wrapper: NuqsAdapter });
+}
 
 Element.prototype.scrollIntoView = vi.fn();
 

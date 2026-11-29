@@ -10,6 +10,7 @@ import {
   buildLibraryYouTubeAssets,
   type LibraryReleaseAsset,
 } from '@/app/app/(shell)/library/library-data';
+import { NuqsProvider } from '@/components/providers/NuqsProvider';
 import {
   RightPanelProvider,
   useRightPanel,
@@ -109,16 +110,19 @@ export function LibraryWorkRenderFixture() {
       data-testid='library-work-render-fixture'
       className='flex min-h-screen flex-col bg-base text-primary-token lg:flex-row'
     >
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <RightPanelProvider>
-            <div className='flex min-w-0 flex-1 flex-col'>
-              <LibrarySurface assets={LIBRARY_WORK_FIXTURE_ASSETS} />
-            </div>
-            <WorkInspectorSlot />
-          </RightPanelProvider>
-        </TooltipProvider>
-      </QueryClientProvider>
+      {/* The shell layout mounts this adapter; Work's search lives in ?q=. */}
+      <NuqsProvider>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <RightPanelProvider>
+              <div className='flex min-w-0 flex-1 flex-col'>
+                <LibrarySurface assets={LIBRARY_WORK_FIXTURE_ASSETS} />
+              </div>
+              <WorkInspectorSlot />
+            </RightPanelProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </NuqsProvider>
     </div>
   );
 }

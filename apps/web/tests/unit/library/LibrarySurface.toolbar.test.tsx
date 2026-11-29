@@ -1,7 +1,8 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
@@ -91,20 +92,23 @@ function RightPanelOutlet() {
 
 function renderLibrary(assets: readonly ReturnType<typeof buildAsset>[]) {
   return render(
-    <QueryClientProvider client={new QueryClient()}>
-      <TooltipProvider>
-        <RightPanelProvider>
-          <LibrarySurface assets={assets} />
-          <RightPanelOutlet />
-        </RightPanelProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <NuqsAdapter>
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <RightPanelProvider>
+            <LibrarySurface assets={assets} />
+            <RightPanelOutlet />
+          </RightPanelProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </NuqsAdapter>
   );
 }
 
-describe('LibrarySurface toolbar: search and the Add menu', () => {
+describe('LibrarySurface toolbar: search, filters and the Add menu', () => {
   afterEach(() => {
     window.history.replaceState(null, '', '/');
+    navigationMock.push.mockClear();
   });
 
   it('keeps the YouTube ledger reachable from every Work state', async () => {
@@ -124,9 +128,10 @@ describe('LibrarySurface toolbar: search and the Add menu', () => {
       screen.queryByRole('link', { name: 'YouTube Ledger' })
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add' }));
-    expect(
-      screen.getByRole('menuitem', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
+    await user.click(screen.getByRole('menuitem', { name: 'YouTube Ledger' }));
+    expect(navigationMock.push).toHaveBeenCalledWith(
+      APP_ROUTES.YOUTUBE_REVIVAL
+    );
   });
 
   it('narrows Work rows with the toolbar search', async () => {
@@ -136,7 +141,6 @@ describe('LibrarySurface toolbar: search and the Add menu', () => {
       buildAsset({ id: 'release-2', title: 'Daisychain', upc: null }),
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'Search Work' }));
     await user.type(
       screen.getByRole('searchbox', { name: 'Search Work' }),
       'daisy'
@@ -153,7 +157,6 @@ describe('LibrarySurface toolbar: search and the Add menu', () => {
     const user = userEvent.setup();
     renderLibrary([buildAsset()]);
 
-    await user.click(screen.getByRole('button', { name: 'Search Work' }));
     await user.type(
       screen.getByRole('searchbox', { name: 'Search Work' }),
       'nothing here'
@@ -166,6 +169,39 @@ describe('LibrarySurface toolbar: search and the Add menu', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Take Me Over').length).toBeGreaterThan(0);
     });
-    expect(new URL(window.location.href).searchParams.get('q')).toBeNull();
+    await waitFor(() => {
+      expect(new URL(window.location.href).searchParams.get('q')).toBeNull();
+    });
+    expect(screen.getByRole('searchbox', { name: 'Search Work' })).toHaveValue(
+      ''
+    );
+  });
+
+  it('shows a quick filter as a chip and removes it', async () => {
+    const user = userEvent.setup();
+    renderLibrary([
+      buildAsset(),
+      buildAsset({ id: 'release-2', title: 'Daisychain', status: 'draft' }),
+    ]);
+
+    const suggestions = screen.getByTestId('library-filter-suggestions');
+    const statusSuggestion = Array.from(
+      suggestions.querySelectorAll('button')
+    ).find(button => button.textContent?.startsWith('Status'));
+    expect(statusSuggestion).toBeDefined();
+    await user.click(statusSuggestion as HTMLButtonElement);
+
+    const chips = screen.getByRole('list', { name: 'Applied Filters' });
+    expect(chips).toHaveTextContent('Status');
+    expect(
+      screen.getByRole('button', { name: /show filters \(1\)/i })
+    ).toBeInTheDocument();
+
+    await user.click(within(chips).getByRole('button', { name: /remove/i }));
+    expect(
+      screen.queryByRole('list', { name: 'Applied Filters' })
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText('Daisychain').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Take Me Over').length).toBeGreaterThan(0);
   });
 });
