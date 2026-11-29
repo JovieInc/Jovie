@@ -17,6 +17,17 @@ describe('PR visual capture routing for brand glyph data (JOV-7140)', () => {
   });
 });
 
+describe('PR visual capture routing for DSP image sizing (JOV-8737)', () => {
+  it('routes DSP image routing to the public profile that renders the art', () => {
+    expect(routeChangedFiles(['apps/web/lib/utils/dsp-images.ts'])).toEqual({
+      shouldReview: true,
+      routes: ['/demo/showcase/public-profile'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+});
+
 describe('PR visual capture routing for Presence (JOV-7140)', () => {
   it('routes Presence workspace and surface logic to the Presence fixture', () => {
     expect(

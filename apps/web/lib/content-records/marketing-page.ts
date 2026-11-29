@@ -21,8 +21,8 @@ import type { ContentKindDefinition } from './kind';
  * - Prices, plan names, and included features. Those come from offer truth
  *   and the entitlement registry (same price everywhere); copy slots reject
  *   currency and price-period text.
- * - Locked lines. The homepage headline ("Jovie helps you move your music
- *   forward.", Tim 2026-11-03) has no slot.
+ * - Locked lines. The homepage headline ("Control how the world sees you.",
+ *   Tim 2026-11-29) has no slot.
  */
 
 // 2026-11-07: the editorial invite-only homepage replaced the artist-profile
@@ -322,12 +322,13 @@ const PRICE_PATTERN =
 
 // General pages stay generic (MKT-D16): the same terms the blocking
 // `scripts/invariants/icp-language/check.mjs` source guard enforces. `home`
-// is not a general page: Tim's 2026-11-03 decision ("Music line wins")
-// scopes music language to `/` only. A future general page key goes here.
+// is a general page (Tim 2026-11-29: "repeatedly i have insisted the homepage
+// be icp agnoistic"), so a published slot with audience language is refused
+// and `/` keeps the code default. A future general page key goes here too.
 const ICP_TERM_PATTERNS = icpLanguage.terms.map(
   term => new RegExp(`\\b${term.replace(/\s+/g, '\\s+')}s?\\b`, 'i')
 );
-const GENERAL_PAGE_KEYS: ReadonlySet<string> = new Set<string>([]);
+const GENERAL_PAGE_KEYS: ReadonlySet<string> = new Set<string>(['home']);
 
 function icpTermIn(text: string): string | null {
   let scrubbed = text;

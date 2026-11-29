@@ -4,7 +4,6 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -36,7 +35,6 @@ import {
   Music2,
   Pause,
   PlayCircle,
-  Plus,
   RefreshCw,
   Table2,
   Video,
@@ -94,6 +92,7 @@ import { toast } from '@/components/feedback';
 import { EntityHeader } from '@/components/molecules/drawer';
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { EmptyState } from '@/components/molecules/EmptyState';
+import { HeaderSearchAction } from '@/components/molecules/HeaderSearchAction';
 import {
   DspQuietRow,
   InspectorEmpty,
@@ -110,7 +109,6 @@ import {
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
   PAGE_TOOLBAR_END_GROUP_CLASS,
   PAGE_TOOLBAR_ICON_CLASS,
   PAGE_TOOLBAR_META_TEXT_CLASS,
@@ -185,6 +183,7 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { LibraryImportMenu, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -240,6 +239,11 @@ import {
   type LibrarySortKey,
   uniqueSorted,
 } from './library-sort-helpers';
+import {
+  createLibrarySearchPredicate,
+  LIBRARY_SEARCH_PARAM,
+  normalizeLibrarySearchQuery,
+} from './library-text-search';
 import { PostReleasePanel, RightsholdersList } from './PostReleasePanel';
 import {
   YouTubeMerchRelationshipEditor,
@@ -1352,64 +1356,6 @@ function GridDensityToggle({
   );
 }
 
-function LibraryImportMenu({
-  canSyncSpotify,
-  isSyncingSpotify,
-  onSyncSpotify,
-  youtubeConnected,
-  isImportingYouTube,
-  youtubeImportDisabled = false,
-  onImportYouTube,
-}: {
-  readonly canSyncSpotify: boolean;
-  readonly isSyncingSpotify: boolean;
-  readonly onSyncSpotify: () => void;
-  readonly youtubeConnected: boolean;
-  readonly isImportingYouTube: boolean;
-  readonly youtubeImportDisabled?: boolean;
-  readonly onImportYouTube?: () => void;
-}) {
-  if (!onImportYouTube && !canSyncSpotify) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type='button'
-          size='sm'
-          disabled={isImportingYouTube || isSyncingSpotify}
-        >
-          <Plus className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
-          {isImportingYouTube ? 'Importing…' : 'Add'}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='end'
-        side='bottom'
-        sideOffset={6}
-        aria-label='Add Or Import'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
-      >
-        {onImportYouTube ? (
-          <DropdownMenuItem
-            disabled={youtubeImportDisabled}
-            onSelect={() => onImportYouTube()}
-          >
-            {youtubeConnected ? 'Import YouTube' : 'Connect YouTube'}
-          </DropdownMenuItem>
-        ) : null}
-        {canSyncSpotify ? (
-          <DropdownMenuItem
-            onSelect={() => onSyncSpotify()}
-            disabled={isSyncingSpotify}
-          >
-            {isSyncingSpotify ? 'Syncing…' : 'Sync from Spotify'}
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function LibraryToolbar({
   stage,
   onStage,
@@ -1436,6 +1382,8 @@ function LibraryToolbar({
   isImportingYouTube = false,
   youtubeImportDisabled = false,
   onImportYouTube,
+  searchQuery,
+  onSearchChange,
 }: {
   readonly stage: (typeof STAGE_TABS)[number];
   readonly onStage: (stage: (typeof STAGE_TABS)[number]) => void;
@@ -1462,6 +1410,8 @@ function LibraryToolbar({
   readonly isImportingYouTube?: boolean;
   readonly youtubeImportDisabled?: boolean;
   readonly onImportYouTube?: () => void;
+  readonly searchQuery: string;
+  readonly onSearchChange: (query: string) => void;
 }) {
   return (
     <PageToolbar
@@ -1501,7 +1451,13 @@ function LibraryToolbar({
       }
       end={
         <>
-          <YouTubeLedgerLink />
+          <HeaderSearchAction
+            searchValue={searchQuery}
+            onSearchValueChange={onSearchChange}
+            placeholder='Search work'
+            ariaLabel='Search Work'
+            submitAriaLabel='Search Work'
+          />
           <LibraryImportMenu
             canSyncSpotify={canSyncSpotify}
             isSyncingSpotify={isSyncingSpotify}
@@ -1967,23 +1923,6 @@ function LibraryFirstAction({
   );
 }
 
-function YouTubeLedgerLink() {
-  return (
-    <Button
-      asChild
-      variant='ghost'
-      size='sm'
-      className={PAGE_TOOLBAR_ACTION_BUTTON_CLASS}
-    >
-      {/* Viewport prefetch of this dynamic route is two RSC requests on every
-          Work visit and pushes the shell persistence budget over its cap. */}
-      <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-        YouTube Ledger
-      </Link>
-    </Button>
-  );
-}
-
 function EmptyCatalog({
   canSyncSpotify,
   isSyncing,
@@ -2028,11 +1967,22 @@ function EmptyCatalog({
   );
 }
 
-function NoResults({ onReset }: { readonly onReset: () => void }) {
+function NoResults({
+  onReset,
+  query,
+}: {
+  readonly onReset: () => void;
+  readonly query: string;
+}) {
+  const trimmed = query.trim();
   return (
     <TableEmptyState
       heading='No Work Matches'
-      description='Nothing in this view matches the selected filters.'
+      description={
+        trimmed
+          ? `Nothing in this view matches "${trimmed}".`
+          : 'Nothing in this view matches the selected filters.'
+      }
       className='min-h-75'
       action={{
         label: 'Reset View',
@@ -2940,6 +2890,9 @@ export function LibrarySurface({
   const inspectorOpenerRef = useRef<HTMLElement | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pills, setPills] = useState<FilterPill[]>([]);
+  const [searchQuery, setSearchQuery] = useState(() =>
+    normalizeLibrarySearchQuery(searchParams.get(LIBRARY_SEARCH_PARAM))
+  );
   const { density: gridDensity, setDensity: setGridDensity } =
     useLibraryGridDensity();
   const isDesktopLayout = useBreakpoint('lg');
@@ -2949,6 +2902,7 @@ export function LibrarySurface({
   const deferredSavedView = useDeferredValue(savedView);
   const deferredPills = useDeferredValue(pills);
   const deferredSort = useDeferredValue(sort);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   useEffect(() => {
     setPreset(
@@ -3043,9 +2997,11 @@ export function LibrarySurface({
       PRESETS.find(item => item.id === deferredPreset)?.predicate ??
       (() => true);
     const savedViewPredicate = getLibrarySavedViewPredicate(deferredSavedView);
+    const searchPredicate = createLibrarySearchPredicate(deferredSearchQuery);
 
     return groupLibraryDependencies(
       effectiveAssets
+        .filter(searchPredicate)
         .filter(presetPredicate)
         .filter(savedViewPredicate)
         .filter(asset => libraryAssetMatchesStage(asset, deferredStage))
@@ -3058,6 +3014,7 @@ export function LibrarySurface({
     deferredPills,
     deferredPreset,
     deferredSavedView,
+    deferredSearchQuery,
     deferredSort,
     deferredStage,
     effectiveAssets,
@@ -3173,7 +3130,19 @@ export function LibrarySurface({
     persistLibrarySavedView(next);
   }, []);
 
+  // Search narrows rows already loaded, so the URL updates in place without a
+  // navigation: a keystroke must never refetch the server page.
+  const handleSearchChange = useCallback((next: string) => {
+    const query = normalizeLibrarySearchQuery(next);
+    setSearchQuery(query);
+    const url = new URL(window.location.href);
+    if (query.trim()) url.searchParams.set(LIBRARY_SEARCH_PARAM, query);
+    else url.searchParams.delete(LIBRARY_SEARCH_PARAM);
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
   function resetView() {
+    handleSearchChange('');
     handlePresetChange('all');
     handleStageChange('all');
     handleSavedViewChange('all');
@@ -3774,6 +3743,8 @@ export function LibrarySurface({
           isImportingYouTube={isImportingYouTube}
           youtubeImportDisabled={youtubeImportDisabled}
           onImportYouTube={onImportYouTube}
+          searchQuery={searchQuery}
+          onSearchChange={handleSearchChange}
         />
       }
     >
@@ -3791,7 +3762,7 @@ export function LibrarySurface({
             className='min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0'
           >
             {visibleAssets.length === 0 ? (
-              <NoResults onReset={resetView} />
+              <NoResults onReset={resetView} query={deferredSearchQuery} />
             ) : view === 'grid' ? (
               <AssetGrid
                 assets={visibleAssets}

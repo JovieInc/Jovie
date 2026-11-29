@@ -209,6 +209,20 @@ describe('GET /api/spotify/search', () => {
     });
   });
 
+  it('gives Spotify a short budget so a visitor is never left waiting (JOV-16140)', async () => {
+    mockSearchArtists.mockRejectedValue(new Error('Spotify did not answer'));
+
+    const response = await GET(
+      new NextRequest('http://localhost/api/spotify/search?q=artist')
+    );
+
+    expect(response.status).toBe(500);
+    const options = mockSearchArtists.mock.calls[0]?.[3] as
+      | RequestInit
+      | undefined;
+    expect(options?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('uses cacheQuery for multi-character searches', async () => {
     mockSearchArtists.mockResolvedValue([]);
 

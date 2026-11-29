@@ -12,8 +12,14 @@ layout is consumed by the existing desktop download dialog.
   a second updater state.
 - `progress` is a measured percentage. Missing, infinite or NaN values are
   indeterminate. Finite values clamp consistently to 0–100 for text and ARIA.
-- `state` is `updating`, `ready` or `error`. Ready/error stop the loading feedback
-  and retain the action slot. The caller supplies truthful title, copy and actions.
+- `state` is `available`, `updating`, `ready` or `error`. Only `updating` shows
+  the progress line; the others keep the action slot. The caller supplies
+  truthful title, copy and actions.
+- The composition follows the Mac boot splash: one still, muted 32px `JovieO`,
+  one hairline progress line, and one quiet readout row (percent, then the
+  caller's measured `details`). Only the line moves while a download runs.
+- `markTitle` puts the exact build ID on the mark as hover text, so it never
+  reaches the headline. `children` sits above the actions, for release notes.
 - Strings passed to `title` render as an h1. A dialog passes its existing
   `DialogTitle` and `DialogDescription`, retaining its name and focus owner.
 - Progress, details and action slots reserve space. Percentages are tabular and

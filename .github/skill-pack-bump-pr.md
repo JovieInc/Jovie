@@ -1,0 +1,38 @@
+## Summary
+
+Before: these vendored skill packs are pinned to an older upstream commit.
+
+After: each pack carries upstream's newest default-branch commit, with Jovie's own edits kept by a three-way merge:
+
+{PACKS}
+
+How: `node scripts/skill-packs/freshness.mjs --apply`, run by the daily Node Runtime Freshness workflow ({RUN_URL}). Only packs that merged with no conflict and no risky upstream addition move; the run's receipt artifact `skill-pack-freshness` lists every changed file and every pack it held back.
+
+no Linear issue — ad-hoc
+
+## Verification
+
+- The skill governance guard passed on the merged tree before this PR opened.
+- Full PR CI and the merge queue on the combined head, including the skill governance, agent-context and instruction evals.
+
+<!-- customer-changelog/v1 {"releaseWorthy":false} -->
+<!-- jovie-auto-ready: on-green -->
+
+## Guardrail
+
+- Class: third-party skill drift
+- Existing: scripts/skill-packs/freshness.mjs (risk scan and merge), scripts/skill-governance-guard.mjs
+- Enforced at: node-runtime-freshness.yml skill-packs job, then PR CI
+- Heals: the next daily run moves the pack again; a pack that cannot move fails the job and opens a repair issue
+- Status: NOW
+- Simulation: n/a
+- Encoded in: scripts/skill-packs/freshness.test.mjs
+
+## Blast radius
+
+- What could break: an agent skill's instructions change under every agent that loads it.
+- Proof: this PR's required checks; rollback is a revert, and `scripts/skill-packs/packs.json` keeps each pack's `previousRef`.
+
+## Win
+
+n/a

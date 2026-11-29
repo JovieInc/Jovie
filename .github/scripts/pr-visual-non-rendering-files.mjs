@@ -33,6 +33,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
+  'apps/web/lib/a11y/modal-focus-boundary.ts', // focus trap: no paint
   'apps/web/lib/actions/execution-ledger.server.ts',
   'apps/web/lib/actions/fleet/dispatcher.ts',
   'apps/web/lib/actions/fleet/worker-identity.ts',
@@ -211,6 +212,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Signup keeps going when Spotify search fails (degrade, not die). The /start
+  // onboarding chat has no capture route yet. engine, the skip turn and the
+  // search route are server logic; widget-events and the artifact helper carry
+  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
+  // OnboardingToolArtifacts unit tests.
+  'apps/web/app/api/spotify/search/route.ts',
+  'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
+  'apps/web/lib/chat/onboarding-script/engine.ts',
+  'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
+  'apps/web/lib/chat/onboarding-script/widget-events.ts',
   // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
   // renders them until the Files tab reads versions in a later change.
   'apps/web/lib/db/schema/library-version-stacks.ts',
