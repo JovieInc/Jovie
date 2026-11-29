@@ -287,7 +287,9 @@
   grid-template-columns: 6fr 6fr;
   align-items: center;
   column-gap: 1.5rem;
-  padding: 7.5rem var(--hv3-side) 0;
+  /* The headline sits one --hv3-head-gap under the chapter's eyebrow, as in
+     every chapter; the copy column's own 7rem drop is part of it. */
+  padding: calc(var(--hv3-head-gap) - 7rem) var(--hv3-side) 0;
 }
 
 .hv3-split .hv3-statement {
@@ -358,7 +360,7 @@
 /* ── Releases ─────────────────────────────────────────────────────── */
 
 .hv3-centered {
-  padding-top: 10rem;
+  padding-top: var(--hv3-head-gap);
   text-align: center;
 }
 
