@@ -50,10 +50,10 @@ export function IconBtn({
           isGhost
             ? active
               ? 'border-subtle text-primary-token bg-surface-1/40'
-              : 'text-quaternary-token hover:bg-surface-1/50 hover:text-primary-token'
+              : 'text-tertiary-token hover:bg-surface-1/50 hover:text-primary-token'
             : active
               ? 'border-subtle text-primary-token bg-surface-1/60'
-              : 'text-quaternary-token hover:bg-surface-1/60 hover:text-primary-token',
+              : 'text-tertiary-token hover:bg-surface-1/60 hover:text-primary-token',
           className
         )}
         aria-label={label}

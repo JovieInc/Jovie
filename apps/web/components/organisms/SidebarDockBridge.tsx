@@ -26,6 +26,7 @@ import {
   OPresenceProvider,
   useOPresence,
 } from './o-presence/OPresenceProvider';
+import { useOHandoff } from './o-presence/useOHandoff';
 import {
   selectNowPlaying,
   useTrackAudioActions,
@@ -35,6 +36,13 @@ import {
 // Desktop-only: keep the control (and the morph button it
 // pulls in) out of every browser tab's shell chunk. The dock card reserves
 // the row, so the late chunk cannot shift the footer.
+// The floating composer carries the whole chat input, so it loads on the first
+// open only. It renders nothing until then, so idle shells ship none of it.
+const OFloatingComposer = dynamic(
+  () => import('./o-presence/OFloatingComposer'),
+  { ssr: false }
+);
+
 const DesktopUpdateControl = dynamic(() =>
   import('./desktop-update/DesktopUpdateControl').then(mod => ({
     default: mod.DesktopUpdateControl,
@@ -89,6 +97,7 @@ function SidebarDockBridgeInner({
   readonly oHref?: string;
   readonly variant?: BrandVariant;
 }) {
+  useOHandoff();
   const publishStatus = usePublishSidebarDockStatus();
   const updateControl = useDesktopUpdateState();
   const { update: oUpdate, clear: clearOUpdate } = useOUpdates();
@@ -121,7 +130,19 @@ function SidebarDockBridgeInner({
           ),
         };
   const pwa = usePWAInstall();
-  const { state: oState, nowPlaying } = useOPresence();
+  const {
+    state: oState,
+    nowPlaying,
+    floating,
+    focusPageComposer,
+  } = useOPresence();
+  // Ovie's chat page can't take a sent message yet (its `?q=` start waits on
+  // an admin visual-capture producer), so in Ovie the O stays the chat link.
+  const floatingAvailable =
+    floating.available && oHref !== APP_ROUTES.ADMIN_CHAT;
+  // Mount the composer on its first open and keep it for its close animation.
+  const [composerLoaded, setComposerLoaded] = useState(false);
+  if (floating.open && !composerLoaded) setComposerLoaded(true);
   const { activeTrackId, trackTitle } = useTrackAudioSnapshot(selectNowPlaying);
   const { toggleTrack } = useTrackAudioActions();
   const [release, setRelease] = useState<WhatsNewEntry | null>(null);
@@ -171,33 +192,54 @@ function SidebarDockBridgeInner({
         }
         onStatusChange={publishStatus}
       />
-      <SidebarOPresence
-        updating={updating}
-        variant={variant}
-        href={oHref}
-        inert={oState.sidebarInert}
-        player={
-          nowPlaying
-            ? {
-                title: nowPlaying.title,
-                artist: nowPlaying.artist,
-                isPlaying: nowPlaying.isPlaying,
-                artworkUrl: nowPlaying.artworkUrl,
-                userStartSeq: nowPlaying.userStartSeq,
-                onToggle: () => {
-                  if (activeTrackId && trackTitle)
-                    void toggleTrack({
-                      id: activeTrackId,
-                      title: trackTitle,
-                    }).catch(() => {});
-                },
-                onExpand: requestFullAudioPlayer,
-              }
-            : undefined
-        }
-        update={oUpdate}
-        onUpdateDone={clearOUpdate}
-      />
+      <div className='relative'>
+        <SidebarOPresence
+          pageComposer={
+            oState.id === 'S3' ? { onFocus: focusPageComposer } : undefined
+          }
+          composer={
+            floatingAvailable
+              ? {
+                  open: floating.open,
+                  controlsId: floating.plateId,
+                  attendCount: floating.attendCount,
+                  onToggle: origin =>
+                    floating.open
+                      ? floating.close()
+                      : floating.openFrom(origin),
+                }
+              : undefined
+          }
+          updating={updating}
+          variant={variant}
+          href={oHref}
+          inert={oState.sidebarInert}
+          player={
+            nowPlaying
+              ? {
+                  title: nowPlaying.title,
+                  artist: nowPlaying.artist,
+                  isPlaying: nowPlaying.isPlaying,
+                  artworkUrl: nowPlaying.artworkUrl,
+                  userStartSeq: nowPlaying.userStartSeq,
+                  onToggle: () => {
+                    if (activeTrackId && trackTitle)
+                      void toggleTrack({
+                        id: activeTrackId,
+                        title: trackTitle,
+                      }).catch(() => {});
+                  },
+                  onExpand: requestFullAudioPlayer,
+                }
+              : undefined
+          }
+          update={oUpdate}
+          onUpdateDone={clearOUpdate}
+        />
+        {composerLoaded ? (
+          <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
+        ) : null}
+      </div>
     </>
   );
 }

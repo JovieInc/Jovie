@@ -1812,7 +1812,7 @@
 }
 
 :where(.system-b-calendar-day-number) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
 }
 
@@ -1838,13 +1838,13 @@
 }
 
 :where(.system-b-calendar-cell-event-rejected) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
   text-decoration-line: line-through;
 }
 
 :where(.system-b-calendar-overflow-count) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-warning-heading),
@@ -1858,7 +1858,7 @@
 
 :where(.system-b-calendar-loading-text),
 :where(.system-b-calendar-weekday) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-error-text) {
@@ -1883,7 +1883,7 @@
 }
 
 :where(.system-b-calendar-row-secondary) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-release-artwork) {
@@ -2002,7 +2002,7 @@
 }
 
 :where(.system-b-calendar-rejected-toggle) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-rejected-toggle:hover) {
@@ -2050,7 +2050,7 @@
   align-items: center;
   border-radius: var(--radius-md);
   padding-inline: var(--space-1-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   transition:
@@ -2125,7 +2125,7 @@
 }
 
 :where(.system-b-pill-search-kbd) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
 }
 
@@ -2177,7 +2177,7 @@
 
 :where(.system-b-pill-search-chip-or) {
   padding-inline: var(--space-0-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
 }
 
@@ -2407,7 +2407,7 @@
 }
 
 :where(.system-b-shell-dropdown-filter-input::placeholder) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-shell-dropdown-filter-clear) {
@@ -2522,7 +2522,7 @@
   height: var(--space-3);
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(
@@ -2730,7 +2730,7 @@
 }
 
 :where(.system-b-opportunity-inbox-section-label) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
@@ -2769,7 +2769,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.06em;
@@ -2777,7 +2777,7 @@
 }
 
 :where(.system-b-opportunity-inbox-card-dot) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-opportunity-inbox-card-title) {
@@ -2862,7 +2862,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   padding: var(--space-1-5) var(--space-3);
   transition:
@@ -3011,7 +3011,7 @@
   align-self: flex-start;
   border: none;
   background: transparent;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   padding: 0;
@@ -3053,7 +3053,7 @@
 }
 
 :where(.system-b-opportunity-inbox-report-breakdown-detail) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-opportunity-inbox-report-breakdown-delta) {
@@ -3714,7 +3714,7 @@
 
 :where(.system-b-chat-composer-primary-action:disabled) {
   background: var(--system-b-bg-surface-1);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
 }
 
@@ -6006,7 +6006,7 @@
 
 :where(.system-b-entity-preview-eyebrow) {
   margin-bottom: var(--space-2);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-family: var(--font-display);
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-semibold);

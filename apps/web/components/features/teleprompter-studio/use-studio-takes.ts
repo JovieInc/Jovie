@@ -72,7 +72,6 @@ export function useStudioTakes({
       }
       try {
         await uploadTeleprompterTake({
-          ownerId: userId,
           blob,
           metadata: {
             takeId: take.id,

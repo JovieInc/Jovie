@@ -4,11 +4,14 @@ export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
+const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
+const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
+export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
 export const RECORDING_TASK_CAPTURE_ROUTE =
   '/app/tasks?capture=recording-prepared';
 export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
@@ -17,10 +20,25 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+export const LIBRARY_CATALOG_CAPTURE_ROUTE =
+  '/renders/surfaces/library-catalog';
+export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
+// The public sign-in page renders every apps/web/components/features/auth/
+// component a signed-out visitor sees (form, guard, branding). Capturing it
+// signed out proves the form still renders after an auth-flow change.
+export const SIGNIN_CAPTURE_ROUTE = '/signin';
+const SIGNIN_CAPTURE_FILE =
+  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
 const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
+// Operator surfaces (admin, console, ops) have no deterministic capture. Match
+// the word as a path segment, a file-name part ("admin-panel.tsx") or a
+// CamelCase word ("AdminTable.tsx", "DevConsole.tsx"), never as letters inside
+// another word: "ProfileDesktopSurface.tsx" contains "ops" and is not one.
+const OPERATOR_SURFACE_FILE =
+  /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 // Changes to the session boundary can leave a public route perfectly healthy
 // while making every authenticated surface unusable. Keep this deliberately
 // narrow: these are the files that establish the app-shell session and route
@@ -51,6 +69,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
+  'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+  'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
@@ -84,6 +105,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  // Post-auth navigation bookkeeping (window.location); no markup. Its
+  // callers in components/features/auth/ are captured on /signin.
+  'apps/web/lib/auth/same-document-redirect.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   'apps/web/lib/chat/system-prompt.ts',
@@ -115,6 +139,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -131,10 +160,14 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
+  'apps/web/lib/rate-limit/ai-egress.ts',
   'apps/web/lib/rate-limit/config.ts',
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  // Server env schema: validation only, renders nothing.
+  'apps/web/lib/env-server-schema.ts',
+  'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
@@ -207,10 +240,21 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
+const DASHBOARDS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/dashboards/page.tsx',
+  'apps/web/components/features/views/DashboardsTable.stories.tsx',
+  'apps/web/components/features/views/DashboardsTable.tsx',
+]);
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
@@ -259,9 +303,26 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
+// App components the capture renders with explicit fixture state through
+// /renders/surfaces/[surface] (lib/screen-cert/app-render-surfaces.ts).
+const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
+  'apps/web/components/features/library/library-catalog-columns.tsx',
+  'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
+]);
+const METADATA_AGENT_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
+  'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
+]);
+const APP_FIXTURE_SHARED_FILES = new Set([
+  'apps/web/lib/screen-cert/AppRenderSurface.tsx',
+  'apps/web/lib/screen-cert/app-render-surfaces.ts',
+]);
+
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+const DASHBOARD_NAV_ROW_FILE =
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -286,6 +347,30 @@ function isAuthenticatedChatUiChange(file) {
   return true;
 }
 
+const GLOBAL_STYLE_SOURCE_FILES = new Set([
+  'apps/web/app/globals.css',
+  'apps/web/lib/brand/tokens.ts',
+]);
+
+// Exact shipped files, each certified on the one signed-in page it renders.
+/** @type {Array<[Set<string>, string]>} */
+const EXACT_CAPTURE_ROUTES = [
+  [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
+  [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
+  [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
+  [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/tasks/task-presentation.ts',
+    ]),
+    EXTERNAL_TASK_CAPTURE_ROUTE,
+  ],
+  [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
+  [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+];
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -307,8 +392,16 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    if (ACCOUNT_CAPTURE_FILES.has(file)) {
-      routes.add(ACCOUNT_CAPTURE_ROUTE);
+    const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
+    if (exact) {
+      routes.add(exact[1]);
+      continue;
+    }
+    // Global style sources paint every surface: the public home and the
+    // loaded app shell cover both themes' marketing and product chrome.
+    if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
@@ -323,27 +416,14 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
-    if (RECORDING_TASK_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TASK_CAPTURE_ROUTE);
+    if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       continue;
     }
-    if (RECORDING_HOST_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_HOST_CAPTURE_ROUTE);
-      continue;
-    }
-    if (RECORDING_TAKES_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
-      continue;
-    }
-    if (
-      file ===
-      'apps/web/components/features/dashboard/tasks/task-presentation.ts'
-    ) {
-      routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
-      continue;
-    }
-    if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
-      routes.add(RELEASE_ASSIGNEE_CAPTURE_ROUTE);
+    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
+    if (DASHBOARD_NAV_ROW_FILE.test(file)) {
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
@@ -354,17 +434,20 @@ export function routeChangedFiles(files) {
         reason: 'missing-state-producer',
         requiredState,
       });
-    } else if (file === DASHBOARD_NAV_FILE)
+    } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
+    else if (file === DASHBOARD_NAV_FILE)
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
+    else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
+      routes.add(PUBLIC_BRAND_CAPTURE_ROUTE);
     else if (CONTACTS_CAPTURE_FILE.test(file))
       routes.add(CONTACTS_CAPTURE_ROUTE);
     else if (AUTHENTICATED_SHELL_CAPTURE_FILE.test(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (NATIVE_UI_FILE.test(file) || /admin|console|ops/i.test(file))
+    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (/dynamic|profile|username|artist/i.test(file))
+    else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
       routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);

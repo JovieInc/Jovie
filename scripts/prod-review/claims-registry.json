@@ -1,0 +1,152 @@
+{
+  "schema": "jovie-prod-claims/v1",
+  "rule": "ASR-027: a public capability claim is registered here with the proof that makes it true. Detectors find claim-shaped text on production pages; every hit must match a registered claim, and that claim's proof must hold against production or the codebase. An unregistered claim and an unprovable claim both fail. Fix by backing the claim in the product or removing the copy; never by deleting a detector.",
+  "detectors": [
+    {
+      "id": "service-count",
+      "pattern": "\\b\\d{1,4}\\+?\\s+(?:supported\\s+)?(?:streaming\\s+|music\\s+)?(?:services|platforms|DSPs|stores)\\b|\\+\\d{1,4}\\s+more\\s+services\\b",
+      "flags": "gi"
+    },
+    { "id": "trial", "pattern": "\\b(?:free\\s+)?trials?\\b", "flags": "gi" },
+    {
+      "id": "sms",
+      "pattern": "\\bSMS\\b|\\btext\\s+messages?\\b|\\b(?:email|e-mail)\\s+or\\s+(?:a\\s+)?text\\b|\\b(?:by|via)\\s+text\\b",
+      "flags": "gi"
+    },
+    {
+      "id": "ticketing",
+      "pattern": "\\btickets?\\b|\\bticketing\\b",
+      "flags": "gi"
+    },
+    { "id": "merch", "pattern": "\\bmerch(?:andise)?\\b", "flags": "gi" },
+    {
+      "id": "ai-capability",
+      "pattern": "\\bAI[- ]powered\\b|\\bmarketing\\s+automation\\b",
+      "flags": "gi"
+    },
+    { "id": "coming-soon", "pattern": "\\bcoming\\s+soon\\b", "flags": "gi" }
+  ],
+  "claims": [
+    {
+      "id": "streaming-service-count",
+      "detector": "service-count",
+      "match": "streaming\\s+services|more\\s+services",
+      "statement": "Jovie release pages list N streaming services.",
+      "proof": [
+        {
+          "kind": "codebase-contains",
+          "file": "apps/web/components/homepage/v3/home-spec.ts",
+          "text": "listen: STREAMING_DSP_KEYS.length",
+          "why": "The number is derived from the DSP registry, never hand-written."
+        },
+        {
+          "kind": "release-lists-at-least",
+          "page": "/tim/the-deep-end",
+          "why": "The homepage draws a release page with \"+N more services\"; the real release page it stands for must list at least the claimed number."
+        }
+      ]
+    },
+    {
+      "id": "recognized-service-count",
+      "detector": "service-count",
+      "match": "recogni[sz]ed",
+      "statement": "The DSP registry recognizes N services (streaming, video and metadata).",
+      "proof": [
+        {
+          "kind": "codebase-contains",
+          "file": "apps/web/components/homepage/v3/home-spec.ts",
+          "text": "recognised: DSP_REGISTRY.length",
+          "why": "Derived from the registry length."
+        }
+      ]
+    },
+    {
+      "id": "pro-trial",
+      "detector": "trial",
+      "match": "trial",
+      "statement": "New profiles get a free Pro trial.",
+      "proof": [
+        {
+          "kind": "codebase-matches",
+          "file": "apps/web/lib/billing/offer/offer.ts",
+          "pattern": "trial:\\s*\\{[^}]*enabled:\\s*true[^}]*advertised:\\s*true",
+          "why": "The canonical offer must have the trial on and advertised."
+        },
+        {
+          "kind": "page-mentions",
+          "page": "/pricing",
+          "pattern": "\\btrial\\b",
+          "why": "The pricing page is the public offer of record; a trial promised elsewhere must be on it."
+        }
+      ]
+    },
+    {
+      "id": "sms-notifications",
+      "detector": "sms",
+      "match": ".",
+      "statement": "Fans can get artist notifications by text message.",
+      "proof": [
+        {
+          "kind": "page-mentions",
+          "page": "/pricing",
+          "pattern": "\\bSMS\\b|\\btext\\b",
+          "why": "Pricing lists the notification channels a plan includes; a channel it does not list is not offered."
+        }
+      ]
+    },
+    {
+      "id": "tour-ticket-links",
+      "detector": "ticketing",
+      "match": ".",
+      "statement": "Profiles show tour dates with each date's ticket link.",
+      "proof": [
+        {
+          "kind": "codebase-contains",
+          "file": "apps/web/lib/db/schema/tour.ts",
+          "text": "ticketUrl: text('ticket_url')",
+          "why": "Tour dates store a ticket link per date."
+        }
+      ]
+    },
+    {
+      "id": "merch",
+      "detector": "merch",
+      "match": ".",
+      "statement": "Artists can sell merch through Jovie.",
+      "proof": [
+        {
+          "kind": "codebase-contains",
+          "file": "apps/web/lib/merch/first-sale-text.ts",
+          "text": "merch",
+          "why": "The merch module exists in the product."
+        }
+      ]
+    },
+    {
+      "id": "ai-chat-features",
+      "detector": "ai-capability",
+      "match": "AI[- ]powered\\s+(?:insights|chat|assistant|titles)",
+      "statement": "Jovie has AI features in the app (chat assistant, generated insights).",
+      "proof": [
+        {
+          "kind": "codebase-contains",
+          "file": "apps/web/lib/chat/system-prompt.ts",
+          "text": "export",
+          "why": "The in-app AI chat exists."
+        }
+      ]
+    },
+    {
+      "id": "coming-soon",
+      "detector": "coming-soon",
+      "match": ".",
+      "statement": "A public page announces a capability that has no content yet.",
+      "proof": [
+        {
+          "kind": "never",
+          "why": "No empty capability pages: an indexed page that says \"coming soon\" promises what does not exist. Ship the content or take the page down."
+        }
+      ]
+    }
+  ]
+}

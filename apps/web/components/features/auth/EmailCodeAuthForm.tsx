@@ -24,7 +24,10 @@ import {
   isSpentCodeError,
   reportUnmappedVerifyError,
 } from '@/lib/auth/email-code-errors';
-import { isSameDocumentRedirect } from '@/lib/auth/same-document-redirect';
+import {
+  isSameDocumentRedirect,
+  startPostAuthHardNavigation,
+} from '@/lib/auth/same-document-redirect';
 import { logger } from '@/lib/utils/logger';
 
 /**
@@ -245,8 +248,9 @@ export function EmailCodeAuthForm({
         });
         if (verifyError) throw verifyError;
 
+        // The guard yields to this mark, so the sign-in makes one navigation.
         if (!isSameDocumentRedirect(redirectUrl)) {
-          globalThis.location?.assign(redirectUrl);
+          startPostAuthHardNavigation(redirectUrl);
         }
       } catch (error) {
         if (isMaxAttemptsError(error)) {

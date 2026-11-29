@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ColumnLabel } from './ColumnLabel';
 
 type Field = 'title' | 'artist' | 'index';
@@ -84,5 +85,21 @@ describe('ColumnLabel', () => {
     expect(screen.getByRole('button').className).not.toContain(
       'text-accent-text'
     );
+  });
+});
+
+describe('ColumnLabel muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <ColumnLabel<Field>
+        field='title'
+        label='Title'
+        align='left'
+        sortBy='artist'
+        sortDir='asc'
+        onSort={() => undefined}
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

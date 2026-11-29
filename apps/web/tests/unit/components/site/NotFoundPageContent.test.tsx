@@ -103,14 +103,20 @@ describe('NotFoundPageContent', () => {
       readFile(marketingRoutePath, 'utf8'),
     ]);
 
-    expect(rootRoute).toContain("variant='minimal'");
-    expect(rootRoute).toContain('system-b-root-not-found-main');
+    // One 404 design in one frame: the canonical marketing header, the
+    // shared column and the canonical footer (prod page reviewer, 2026-11-29).
+    expect(rootRoute).toContain('canonicalMarketingHeader');
+    expect(rootRoute).not.toContain("variant='minimal'");
+    expect(rootRoute).toContain('NOT_FOUND_METADATA');
     expect(rootRoute).toContain(
       "<NotFoundPageContent variant='generic' surface='root' />"
     );
     expect(marketingRoute).toContain('MarketingContainer');
-    expect(marketingRoute).toContain('system-b-marketing-not-found');
-    expect(marketingRoute).toContain('system-b-marketing-not-found-code');
+    expect(marketingRoute).toContain(
+      "<NotFoundPageContent variant='generic' surface='root' />"
+    );
+    expect(marketingRoute).not.toContain('system-b-marketing-not-found');
     expect(marketingLayout).toContain('<PublicPageShell');
+    expect(marketingLayout).toContain('canonicalMarketingHeader');
   });
 });

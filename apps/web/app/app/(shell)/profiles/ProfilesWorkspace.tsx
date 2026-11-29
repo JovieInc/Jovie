@@ -10,17 +10,11 @@ import {
 import {
   ArrowDownRight,
   ArrowUpRight,
-  AudioWaveform,
-  BookOpen,
-  Cable,
   CircleCheck,
   CircleX,
   ExternalLink,
-  Globe2,
-  Orbit,
   Plus,
   RefreshCw,
-  Share2,
   UserRound,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -35,12 +29,8 @@ import {
   useState,
 } from 'react';
 import type { ProfileSuggestion } from '@/app/api/suggestions/route';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
-import {
-  getPlatformIconMetadata,
-  SocialIcon,
-} from '@/components/atoms/SocialIcon';
+import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import { DashboardHeaderActionButton } from '@/components/features/dashboard/atoms/DashboardHeaderActionButton';
 import {
@@ -113,6 +103,10 @@ import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import type { Artist } from '@/types/db';
 import type { ConnectionIntakeCandidate } from './AddConnectionRail';
+import {
+  ConnectionBrandIcon,
+  ConnectionTypeGlyph,
+} from './ConnectionBrandIcon';
 import { buildConnectionActions, kindLabel } from './connection-actions';
 import { connectionChatDraft } from './connection-chat-context';
 import {
@@ -203,100 +197,6 @@ function isConnectionSuggestion(
   );
 }
 
-function ConnectionTypeGlyph({
-  row,
-  className,
-}: Readonly<{
-  row: ProfileWorkspaceRow;
-  className?: string;
-}>) {
-  const iconClassName = cn('h-4 w-4', className);
-  if (row.kind === 'connector')
-    return <Cable className={iconClassName} aria-hidden />;
-  if (row.kind === 'website')
-    return <Globe2 className={iconClassName} aria-hidden />;
-  if (row.kind === 'authority')
-    return <BookOpen className={iconClassName} aria-hidden />;
-  if (row.kind === 'dsp')
-    return <AudioWaveform className={iconClassName} aria-hidden />;
-  if (row.kind === 'social')
-    return <Share2 className={iconClassName} aria-hidden />;
-  return <Orbit className={iconClassName} aria-hidden />;
-}
-
-function ConnectionBrandIcon({
-  row,
-  className,
-  emphasized = false,
-}: Readonly<{
-  row: ProfileWorkspaceRow;
-  className?: string;
-  emphasized?: boolean;
-}>) {
-  if (row.rowType === 'connector')
-    return (
-      <ConnectionTypeGlyph
-        row={row}
-        className={cn('text-tertiary-token', className)}
-      />
-    );
-  if (row.kind === 'authority' || row.kind === 'website') {
-    return (
-      <ConnectionTypeGlyph
-        row={row}
-        className={cn('text-tertiary-token', className)}
-      />
-    );
-  }
-  if (row.kind === 'jovie') {
-    return (
-      <BrandLogo
-        size='chrome'
-        tone='color'
-        rounded={false}
-        aria-hidden
-        className={cn('[&_svg]:h-full [&_svg]:w-full', className)}
-      />
-    );
-  }
-  const metadata = getPlatformIconMetadata(row.platform);
-  if (!metadata) {
-    return (
-      <span
-        className={cn('inline-flex shrink-0 text-tertiary-token', className)}
-        aria-label={row.label}
-        role='img'
-      >
-        <SocialIcon platform={row.platform} className='h-full w-full' />
-      </span>
-    );
-  }
-
-  const revealClassName = emphasized
-    ? 'absolute inset-0 opacity-100'
-    : 'absolute inset-0 opacity-0 transition-opacity duration-fast motion-reduce:transition-none group-hover/connection-row:opacity-100 group-focus-visible/connection-row:opacity-100 group-aria-[selected=true]/connection-row:opacity-100';
-
-  return (
-    <span
-      className={cn('relative inline-flex h-4 w-4 shrink-0', className)}
-      aria-label={row.label}
-      role='img'
-    >
-      <SocialIcon
-        platform={row.platform}
-        className='h-full w-full text-primary-token opacity-70'
-      />
-      <span
-        className={revealClassName}
-        style={{ color: `#${metadata.hex}` }}
-        aria-hidden
-      >
-        <SocialIcon platform={row.platform} className='h-full w-full' />
-      </span>
-    </span>
-  );
-}
-
 function connectionDisplayUrl(row: ProfileWorkspaceRow): string {
   return row.rowType === 'surface' && row.kind === 'social'
     ? (row.trackedUrl ?? row.url)
@@ -335,7 +235,8 @@ function ConnectionUrlDisplay({
 
 function ConnectionSecondaryIdentity({
   row,
-}: Readonly<{ row: ProfileWorkspaceRow }>) {
+  title,
+}: Readonly<{ row: ProfileWorkspaceRow; title: string }>) {
   if (row.rowType === 'connector') {
     return (
       <ConnectionUrlDisplay
@@ -347,7 +248,7 @@ function ConnectionSecondaryIdentity({
 
   const handle = getPresenceHandle(row);
   const platform = getPresencePlatformLabel(row);
-  const showPlatform = row.label !== platform;
+  const showPlatform = title !== platform;
   if (!handle && !showPlatform) return null;
 
   return (
@@ -389,19 +290,8 @@ function StatusCell({
   row,
   providerAvailable,
 }: Readonly<{ row: ProfileWorkspaceRow; providerAvailable: boolean }>) {
-  const status = getConnectionStatus(row, providerAvailable);
-  if (status.label !== 'Search Unavailable')
-    return <PresenceStatusBadge status={status} />;
   return (
-    <span role='img' aria-label='Monitoring Unknown: Search Unavailable'>
-      <PresenceStatusBadge
-        status={{
-          ...status,
-          label: 'Unknown',
-          nextAction: `${status.label}. ${status.nextAction}`,
-        }}
-      />
-    </span>
+    <PresenceStatusBadge status={getConnectionStatus(row, providerAvailable)} />
   );
 }
 
@@ -435,7 +325,9 @@ function MonitoringCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
 
 function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
   if (row.rowType === 'connector') {
-    return <EmptyCell tooltip='Search rank is not available for connectors.' />;
+    return (
+      <EmptyCell tooltip='Search rank applies to public pages, not connected accounts.' />
+    );
   }
   if (row.monitoringState === 'locked') {
     return <PresenceLockAffordance />;
@@ -664,12 +556,12 @@ function ConnectionRail({
                       {sourceLoading
                         ? 'Checking Public Profile…'
                         : sourceIdentity?.status === 'unsupported'
-                          ? 'Automatic inspection is unavailable for this source. Open the profile to compare.'
+                          ? 'Jovie does not inspect this source automatically. Open the profile to compare.'
                           : sourceIdentity?.status === 'available'
                             ? sourceIdentity.photo.kind === 'profile'
                               ? 'Profile photo observed at this source. Ownership is reviewed separately.'
                               : 'Public page metadata is available; no profile portrait was identified.'
-                            : 'Source unavailable. Your profile link and identity decisions are still available.'}
+                            : "Couldn't read this source. Open the profile to compare; your profile link and identity decisions are unchanged."}
                     </p>
                     {sourceIdentity?.pageTitle ? (
                       <p className='truncate text-xs text-secondary-token'>
@@ -1546,6 +1438,10 @@ function ProfilesWorkspaceContent({
         meta: { className: cn('px-3', styles.identityNameColumn) },
         cell: context => {
           const row = context.row.original;
+          const rowTitle =
+            row.rowType === 'connector'
+              ? row.label
+              : getPresenceRowTitle(row, artistName ?? '');
           return (
             <div className='flex min-w-0 items-center gap-2.5'>
               {row.rowType === 'connector' ? (
@@ -1569,11 +1465,9 @@ function ProfilesWorkspaceContent({
                 )}
               >
                 <div className='truncate text-sm font-medium text-primary-token max-sm:w-full'>
-                  {row.rowType === 'connector'
-                    ? row.label
-                    : getPresenceRowTitle(row, artistName ?? '')}
+                  {rowTitle}
                 </div>
-                <ConnectionSecondaryIdentity row={row} />
+                <ConnectionSecondaryIdentity row={row} title={rowTitle} />
                 <div className={styles.mobileStatus}>
                   <StatusCell row={row} providerAvailable={providerAvailable} />
                 </div>
@@ -1632,7 +1526,7 @@ function ProfilesWorkspaceContent({
           const row = context.row.original;
           if (row.rowType === 'connector') {
             return (
-              <EmptyCell tooltip='Rank change is not available for connectors.' />
+              <EmptyCell tooltip='Rank change applies to public pages, not connected accounts.' />
             );
           }
           const change = formatProfileRankChange(row.rank, row.previousRank);

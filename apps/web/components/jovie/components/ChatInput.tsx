@@ -52,6 +52,7 @@ import {
   ComposerMicButton,
   ComposerSendButton,
 } from './ChatComposerToolbar';
+import { ChatInputLeadingSlot } from './ChatInputLeadingSlot';
 import { ChipTray } from './ChipTray';
 import { TRANSITION_SURFACE } from './chat-motion';
 import { EntityPreviewPane } from './EntityPreviewPane';
@@ -187,7 +188,7 @@ function dictationErrorMessage(code: TranscriberErrorCode): string {
     case 'network':
       return 'Dictation needs a network connection. You can keep typing.';
     default:
-      return 'Dictation unavailable right now. You can keep typing.';
+      return 'Dictation stopped. Try again or keep typing.';
   }
 }
 
@@ -1311,6 +1312,14 @@ function InputRow({
     value.trim().startsWith('/') &&
     (chips?.length ?? 0) === 0;
   const useHeroPill = isHero && (!hasInlineContent || hasOnlyRootSlashQuery);
+  const attachButton = hasAttachButton ? (
+    <ComposerAttachButton
+      isFileProcessing={isFileProcessing}
+      plusMenuOpen={plusMenuOpen}
+      onOpenChange={setPlusMenuOpen}
+      onMouseDown={handlePreserveFocus}
+    />
+  ) : null;
 
   return (
     <div className={cn(hasBorderTop && 'system-b-chat-composer-seam border-t')}>
@@ -1334,13 +1343,8 @@ function InputRow({
         )}
       >
         <div ref={hiddenDivRef} style={HIDDEN_DIV_STYLES} aria-hidden />
-        {useHeroPill && hasAttachButton ? (
-          <ComposerAttachButton
-            isFileProcessing={isFileProcessing}
-            plusMenuOpen={plusMenuOpen}
-            onOpenChange={setPlusMenuOpen}
-            onMouseDown={handlePreserveFocus}
-          />
+        {useHeroPill ? (
+          <ChatInputLeadingSlot placement='pill' attach={attachButton} />
         ) : null}
         <div
           data-testid='chat-input-inline-field'
@@ -1351,6 +1355,7 @@ function InputRow({
               : 'px-1 pt-0.5'
           )}
         >
+          {useHeroPill ? null : <ChatInputLeadingSlot placement='field' />}
           {chips && chips.length > 0 && onRemoveChipAt ? (
             <ChipTray chips={chips} onRemoveAt={onRemoveChipAt} />
           ) : null}
@@ -1421,14 +1426,7 @@ function InputRow({
           )}
         >
           <div className='flex min-w-0 items-center gap-2'>
-            {!useHeroPill && hasAttachButton ? (
-              <ComposerAttachButton
-                isFileProcessing={isFileProcessing}
-                plusMenuOpen={plusMenuOpen}
-                onOpenChange={setPlusMenuOpen}
-                onMouseDown={handlePreserveFocus}
-              />
-            ) : null}
+            {useHeroPill ? null : attachButton}
           </div>
 
           <div className='flex shrink-0 items-center gap-2'>

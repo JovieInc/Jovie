@@ -4594,7 +4594,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
   --mf-text: var(--color-text-primary-token);
   --mf-text-secondary: var(--color-text-secondary-token);
   --mf-text-tertiary: var(--color-text-tertiary-token);
-  --mf-text-muted: var(--color-text-quaternary-token);
+  --mf-text-muted: var(--color-text-tertiary-token);
   --mf-hairline: var(--system-b-app-frame-seam);
 
   border-top: var(--space-px) solid var(--system-b-app-frame-seam);
@@ -6584,7 +6584,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
 }
 
 .system-b-claim-handle-domain[data-size="display"] {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-family: inherit;
   font-size: 28px;
   font-weight: 510;
@@ -6605,7 +6605,7 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 .system-b-claim-handle-input[data-size="hero"]::placeholder,
 .system-b-claim-handle-input[data-size="display"]::placeholder {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 .system-b-claim-handle-input[data-size="hero"] {
@@ -7028,7 +7028,7 @@ html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
 :where(.system-b-release-mode-subtitle),
 :where(.system-b-release-mode-metric-label),
 :where(.system-b-release-mode-overflow-copy) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-normal);
   letter-spacing: 0;
@@ -7434,7 +7434,7 @@ html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
 }
 
 :where(.system-b-release-operating-system-monitoring-kicker) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0;
@@ -7454,7 +7454,7 @@ html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
   width: var(--space-4);
   height: var(--space-4);
   flex-shrink: 0;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-release-operating-system-monitoring-list) {
@@ -7488,7 +7488,7 @@ html:not(.dark) .system-b-claim-handle-row :where(input, button, span) {
 }
 
 :where(.system-b-release-operating-system-monitoring-status) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 /* SYSTEM B HOME RELEASE OPERATING SYSTEM SHOWCASE PRIMITIVES END */
