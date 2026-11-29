@@ -1377,15 +1377,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/homepage/HomepageProfilePhone.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/homepage/HomepageSpecSections.tsx": [
       "ds-owner",
       "tokens",

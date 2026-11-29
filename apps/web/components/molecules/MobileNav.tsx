@@ -16,6 +16,7 @@ import { AnimatedIconSwap } from '@/components/atoms/AnimatedIconSwap';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { FOCUSABLE_SELECTOR } from '@/lib/a11y/modal-focus-boundary';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
 import { cn } from '@/lib/utils';
 
@@ -78,19 +79,13 @@ function buildNavLinks(
   return baseLinks;
 }
 
-const FOCUSABLE = [
-  'a[href]',
-  'button:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
-
 /** The toggle, then the panel's controls: the open menu's whole tab cycle. */
 export function menuFocusStops(
   toggle: HTMLElement | null,
   panel: HTMLElement | null
 ): HTMLElement[] {
   const inPanel = panel
-    ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE))
+    ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
     : [];
   return [...(toggle ? [toggle] : []), ...inPanel];
 }
