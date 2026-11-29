@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { PRODCERT_CLAIM_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
 import {
   assertCanaryResetSurfaceReady,
@@ -376,15 +377,26 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
+      // Stripe still reports this session open (its hosted UI can't be
+      // automated), and paid success needs a Stripe-complete session
+      // (JOV-6442): the truthful return is recovery with no paid claim. The
+      // complete-session render is unit-tested (checkout-session, page).
       await certStep('checkout', 'cone-checkout-success-truthful', async () => {
         await page.goto(
           `/billing/success?session_id=${successSession.sessionId}`,
           { waitUntil: 'domcontentloaded' }
         );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
-        });
-        return 'success return renders the real paid state';
+        await expect(page.getByTestId('checkout-success-recovery')).toBeVisible(
+          {
+            timeout: 30_000,
+          }
+        );
+        await expect(
+          page.getByText(/checkout session is still open/)
+        ).toBeVisible();
+        await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+        await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
+        return 'success return claims payment only when Stripe reports the session complete';
       });
 
       await certStep(
@@ -428,15 +440,19 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
       await certStep('onboarding', 'cone-activation-visible-path', async () => {
-        // The unlock surface names the paid plan and a visible next step.
-        await page.goto(
-          `/billing/success?session_id=${successSession.sessionId}`,
-          { waitUntil: 'domcontentloaded' }
-        );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
+        // Billing settings read the real entitlement and name the next step.
+        await page.goto(APP_ROUTES.SETTINGS_BILLING, {
+          waitUntil: 'domcontentloaded',
         });
-        return 'the paid promise has a visible activation path';
+        await expect(
+          page
+            .getByText(`${PRO_PLAN_DISPLAY_NAME} plan`, { exact: true })
+            .first()
+        ).toBeVisible({ timeout: 30_000 });
+        await expect(
+          page.getByRole('button', { name: /Manage in Stripe/ }).first()
+        ).toBeVisible();
+        return 'the paid plan shows as active with a visible next step';
       });
       await certStep('onboarding', 'cone-activation-no-dead-end', async () => {
         const body = await page.textContent('body');
