@@ -21,8 +21,8 @@ import {
   readLocalTree,
   readUpstreamTrees,
   resolveUpstreamHead,
-  same,
   SHA,
+  same,
 } from './trees.mjs';
 
 /**

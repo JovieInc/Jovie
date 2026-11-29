@@ -2288,6 +2288,7 @@ function runScriptsTypecheck() {
   // resolver changes can alter its diagnostics without touching a path filter.
   return shell('pnpm run typecheck:scripts');
 }
+
 export { GUARDRAIL_OPERATIONS_TESTS };
 
 /**

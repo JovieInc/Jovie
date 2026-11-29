@@ -405,6 +405,11 @@ jobs:
       - name: Enforce Agent Skill governance
         run: node scripts/skill-governance-guard.mjs
 
+      - name: Lint Agent Skills
+        env:
+          PR_DIFF_BASE: ${{ steps.pr-merge-base.outputs.sha }}
+        run: node scripts/skill-lint.mjs --base "$PR_DIFF_BASE"
+
       - name: Detect screenshot integrity changes
         id: screenshot-integrity
         env:

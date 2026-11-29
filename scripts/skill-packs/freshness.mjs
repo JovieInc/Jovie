@@ -42,8 +42,8 @@ import {
   readLocalTree,
   readUpstreamTrees,
   resolveUpstreamHead,
-  same,
   SHA,
+  same,
   writeTree,
 } from './trees.mjs';
 
@@ -127,8 +127,9 @@ function versionOf(tree, versionFile) {
 export async function updatePins(root, pack, newRef, newVersion) {
   const lockPath = resolve(root, 'skills-lock.json');
   if (pack.lockName && existsSync(lockPath)) {
-    const { computeSkillFolderHash } =
-      await import('../skill-governance-guard.mjs');
+    const { computeSkillFolderHash } = await import(
+      '../skill-governance-guard.mjs'
+    );
     const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
     const entry = lock.skills?.[pack.lockName];
     if (entry) {
