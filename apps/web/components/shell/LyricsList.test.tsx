@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricsList, type LyricsListLine } from './LyricsList';
 
 const SAMPLE_LINES: readonly LyricsListLine[] = [
@@ -72,5 +73,12 @@ describe('LyricsList', () => {
     expect(
       screen.getByRole('button', { name: 'Open editor' })
     ).toBeInTheDocument();
+  });
+});
+
+describe('LyricsList muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<LyricsList lines={SAMPLE_LINES} />);
+    expectTertiaryNotQuaternary();
   });
 });

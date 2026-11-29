@@ -14,7 +14,7 @@ const TONE_CLASSES: Record<ShellMetadataChipTone, string> = {
   soon: 'border-accent/40 bg-accent/10 text-accent-text/90',
   warning: 'border-warning/20 bg-warning/5 text-warning-text/90',
   danger: 'border-error/20 bg-error/5 text-primary-token',
-  muted: 'border-(--app-shell-border)/45 bg-transparent text-quaternary-token',
+  muted: 'border-(--app-shell-border)/45 bg-transparent text-tertiary-token',
 };
 
 export interface ShellMetadataChipProps {

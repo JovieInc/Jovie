@@ -386,8 +386,8 @@ describe('ChatInput', () => {
         <ChatInput {...baseProps} isLoading onFileAttach={vi.fn()} />
       )
     );
-
     expect(getByRole('button', { name: /Attachment options/i })).toBeEnabled();
+    expect(document.querySelector('[data-o-anchor]')).toBeNull();
   });
 
   it('does not lock the send control behind a spinner while generating', () => {
@@ -553,11 +553,7 @@ describe('ChatInput', () => {
       outline: 'none',
     });
 
-    for (const buttonName of [
-      /Attachment options/i,
-      /dictation unavailable/i,
-      /send message/i,
-    ]) {
+    for (const buttonName of [/Attachment options/i, /send message/i]) {
       expect(
         screen.getByRole('button', { name: buttonName }).className
       ).toMatch(/h-9 w-9/);
@@ -710,14 +706,11 @@ describe('ChatInput', () => {
     expect(inlineField.className).not.toContain('min-h-7');
   });
 
-  it('keeps a quiet disabled dictation control when speech input is unavailable', () => {
+  it('hides the dictation control when speech input has no working path (JOV-INV-046)', () => {
     fastRender(withProviders(<ChatInput {...baseProps} />));
 
-    const dictationButton = screen.getByRole('button', {
-      name: /dictation unavailable/i,
-    });
-
-    expect(dictationButton).toBeDisabled();
+    expect(screen.queryByTestId('dictation-toggle')).not.toBeInTheDocument();
+    expect(document.body.textContent ?? '').not.toMatch(/unavailable/i);
     expect(screen.getByRole('button', { name: /send message/i })).toBeEnabled();
   });
 
@@ -860,7 +853,7 @@ describe('ChatInput', () => {
     // Stale binaries cannot dictate through Web Speech either, so the mic
     // stays pressable only to explain how to dictate with the OS.
     const dictationButton = await screen.findByRole('button', {
-      name: /dictation unavailable · show how to dictate/i,
+      name: /show how to dictate/i,
     });
     expect(dictationButton).toBeEnabled();
 

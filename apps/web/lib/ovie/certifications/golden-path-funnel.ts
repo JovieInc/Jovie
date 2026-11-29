@@ -5,7 +5,10 @@ import {
   type ProdGoldenPathSurfaceId,
 } from './prod-golden-path-ledger';
 
-const MAX_RECEIPT_AGE_MS = 24 * 60 * 60 * 1000;
+// A receipt is current while its inputs are: the live build (commit) and,
+// when both sides name one, the live deployment (a redeploy of the same commit
+// can change its config). It never ages out with time (Tim, 2026-11-28: "a
+// certification shouldn't expire unless the code changes"; JOV-14402).
 
 // The artist starts at their own public profile. Landing and smartlinks are
 // additional certified entry points and follow the core journey in the view.
@@ -42,8 +45,7 @@ export function goldenPathFunnelView(
       receipt.sha !== liveSha ||
       (liveDeploymentId &&
         receipt.deploymentId &&
-        receipt.deploymentId !== liveDeploymentId) ||
-      age > MAX_RECEIPT_AGE_MS
+        receipt.deploymentId !== liveDeploymentId)
     ) {
       return { id, label, status: 'stale', evidenceUrl };
     }
@@ -78,7 +80,7 @@ export function goldenPathFunnelView(
   return {
     title: 'Golden Path',
     caption: liveSha
-      ? `Production ${liveSha.slice(0, 8)} · Verified stages have matching evidence from the last 24 hours`
+      ? `Production ${liveSha.slice(0, 8)} · Verified stages have evidence for this exact build`
       : 'Live production build unavailable',
     stages,
     bottleneckId: bottleneck?.id ?? null,

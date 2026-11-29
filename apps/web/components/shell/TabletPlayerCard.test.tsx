@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { TabletPlayerCard } from './TabletPlayerCard';
 
 const TRACK = {
@@ -90,5 +91,20 @@ describe('TabletPlayerCard', () => {
     expect(onPrevious).toHaveBeenCalledOnce();
     expect(onPlay).toHaveBeenCalledOnce();
     expect(onNext).toHaveBeenCalledOnce();
+  });
+});
+
+describe('TabletPlayerCard muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <TabletPlayerCard
+        track={TRACK}
+        isPlaying
+        currentTime={78}
+        duration={213}
+        onPlay={() => undefined}
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

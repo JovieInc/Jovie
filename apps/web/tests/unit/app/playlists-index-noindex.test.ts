@@ -1,6 +1,6 @@
 /**
  * Guard test: the /playlists index is an unlinked, music-only stub that only
- * renders a "Coming soon" empty state. Until it is either deleted or rebuilt
+ * renders an empty state. Until it is either deleted or rebuilt
  * as a generalized creator-collections hub, it must stay out of the search
  * index (O-10 orphan / S-04 should-not-have-shipped, JOV-7602).
  */
@@ -27,5 +27,16 @@ describe('/playlists index — noindex guard (JOV-7602)', () => {
     ]);
 
     expect(metadata.robots).toBe(NOINDEX_ROBOTS);
+  });
+
+  // TRU-05 (prod audit 2026-11-28): no "coming soon" promise on an empty page.
+  it('states plainly that nothing is published instead of promising more', async () => {
+    const { default: PlaylistsIndexPage } = await import(
+      '../../../app/(dynamic)/playlists/page'
+    );
+    // Serialize the element tree (props and text) without a DOM renderer.
+    const tree = JSON.stringify(await PlaylistsIndexPage());
+    expect(tree).not.toMatch(/coming soon|dropping soon/i);
+    expect(tree).toContain('No playlists published yet.');
   });
 });

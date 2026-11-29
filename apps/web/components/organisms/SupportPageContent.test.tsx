@@ -86,6 +86,19 @@ describe('SupportPageContent', () => {
     }
   });
 
+  it('puts the hero on the shared page column and holds its copy to the prose measure', () => {
+    render(<SupportPageContent />);
+
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: "We're here to help.",
+    });
+    const measure = heading.parentElement;
+    expect(measure).toHaveClass('max-w-prose-canonical');
+    expect(measure?.parentElement).toHaveClass('public-container');
+    expect(measure?.parentElement).not.toHaveClass('max-w-prose-canonical');
+  });
+
   it('routes self-serve to the canonical Help Center and keeps contact as the fallback', () => {
     render(<SupportPageContent />);
 

@@ -9,6 +9,7 @@ import { SettingsSection } from '@/components/features/dashboard/organisms/Setti
 import { RightDrawer } from '@/components/molecules/drawer/RightDrawer';
 import { useRailPreview } from '@/components/shell/useRailPreview';
 import { useBreakpointDown } from '@/hooks/useBreakpoint';
+import { AppShellContentPanel } from './AppShellContentPanel';
 import { AppShellFrame } from './AppShellFrame';
 import { Sidebar, SidebarProvider } from './sidebar';
 
@@ -51,6 +52,23 @@ export const LoadingPlaceholder: Story = {
 export const WithInspector: Story = {
   args: {
     rightPanel: <aside className='h-full w-80 p-3'>Entity details</aside>,
+  },
+};
+
+/** JOV-12565: a table surface reaches both main-pane edges; its first cell
+ * sits on the 12px seam under the header. Non-table content keeps the inset. */
+export const TableSurfaceFullBleed: Story = {
+  args: {
+    main: (
+      <AppShellContentPanel
+        frame='none'
+        contentPadding='none'
+        surfaceMode='table'
+      >
+        <div className='border-b border-subtle px-3 py-2'>Release title</div>
+        <div className='border-b border-subtle px-3 py-2'>Second row</div>
+      </AppShellContentPanel>
+    ),
   },
 };
 

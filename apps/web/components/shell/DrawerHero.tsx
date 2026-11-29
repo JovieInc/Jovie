@@ -192,7 +192,7 @@ function DrawerHeroTrailingSlot({
  *           <EntityHoverLink entity={lookupArtistEntity(release.artist)}>
  *             {release.artist}
  *           </EntityHoverLink>
- *           <span className='mx-1 text-quaternary-token'>·</span>
+ *           <span className='mx-1 text-tertiary-token'>·</span>
  *           {release.album}
  *         </>
  *       }
@@ -294,7 +294,7 @@ export function DrawerHero({
                     <button
                       type='button'
                       onClick={onMenu}
-                      className='h-6 w-6 rounded grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-1/70 transition-colors duration-subtle ease-subtle opacity-0 group-hover/drawer:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+                      className='h-6 w-6 rounded grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-1/70 transition-colors duration-subtle ease-subtle opacity-0 group-hover/drawer:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
                       aria-label={menuLabel}
                       aria-haspopup='menu'
                     >

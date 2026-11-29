@@ -1,0 +1,6 @@
+/* JOV-12565: primary table surfaces reach both main-pane edges. Only the
+   horizontal route inset is dropped; block inset, cell and toolbar spacing
+   stay. Keyed to the existing data-shell-surface-mode marker. */
+.routeInset:has([data-shell-surface-mode="table"]) {
+  padding-inline: 0;
+}

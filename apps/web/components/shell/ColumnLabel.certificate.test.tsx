@@ -22,7 +22,7 @@ describe('ColumnLabel certificate', () => {
     );
 
     const header = screen.getByRole('button', { name: 'Title' });
-    expect(header).toHaveClass('text-quaternary-token/85');
+    expect(header).toHaveClass('text-tertiary-token/85');
     await user.click(header);
     header.focus();
     await user.keyboard('{Enter}');

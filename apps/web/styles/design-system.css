@@ -189,11 +189,15 @@
   --system-b-app-frame-seam: var(--app-shell-frame-seam);
   --system-b-app-content-surface: var(--app-shell-content-surface);
   --system-b-accent-cyan: var(--geist-cyan-solid);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   --system-b-entity-chip-on-light-text: var(--system-b-chat-user-bubble-text);
   --system-b-chat-message-max-width: 78%;
   --system-b-chat-user-bubble-bg: var(--color-text-primary-token);
@@ -430,6 +434,12 @@
   padding-left: max(var(--page-pad), env(safe-area-inset-left));
   padding-right: max(var(--page-pad), env(safe-area-inset-right));
   padding-block: clamp(16px, 2vw, 24px);
+}
+
+/* Smart link footer: clears the iOS home indicator, with a --space-2 floor
+   where there is no safe area. */
+.smart-link-footer-inset {
+  padding-bottom: max(env(safe-area-inset-bottom), var(--space-2));
 }
 
 .public-profile-layout-frame--compact {
@@ -3868,11 +3878,15 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   background-color: var(--color-bg-base);
   color: var(--color-text-primary-token);
   color-scheme: dark;
@@ -4038,11 +4052,15 @@ html:not(.dark) .teleprompter-studio {
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
   --ds-marketing-eyebrow-color: #9da2ac;
   --public-shell-text: #f5f7fb;
 }

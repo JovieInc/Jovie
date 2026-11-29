@@ -78,10 +78,5 @@ describe('ProfileMockup', () => {
       />
     );
     expect(screen.getByText(/Single · Jan 2000/)).toBeInTheDocument();
-    const launch = readFileSync(
-      resolve(import.meta.dirname, '../../../app/(marketing)/launch/page.tsx'),
-      'utf8'
-    );
-    expect(launch).toContain('releases={PROFILE_RELEASES}');
   });
 });

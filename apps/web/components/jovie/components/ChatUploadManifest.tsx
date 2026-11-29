@@ -233,11 +233,11 @@ export function ChatUploadManifest({
     <div className='system-b-chat-upload-manifest'>
       {/* Header */}
       <div className='flex items-center gap-3 px-3.5 py-3'>
-        <span className='flex h-6 w-6 items-center justify-center rounded-lg bg-accent-purple-subtle'>
+        <span className='flex h-6 w-6 items-center justify-center'>
           {isUploading ? (
-            <Loader2 className='h-3.5 w-3.5 animate-spin text-accent-purple' />
+            <Loader2 className='h-3.5 w-3.5 animate-spin text-secondary-token' />
           ) : (
-            <Check className='h-3.5 w-3.5 text-accent-green' />
+            <Check className='h-3.5 w-3.5 text-success' />
           )}
         </span>
         <div className='min-w-0 flex-1'>

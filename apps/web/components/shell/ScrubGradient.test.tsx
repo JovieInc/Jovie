@@ -5,6 +5,7 @@ import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ScrubGradient } from './ScrubGradient';
 
 describe('ScrubGradient', () => {
@@ -157,5 +158,19 @@ describe('Ion accent polish (glm/lyrics-player)', () => {
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(errors).toEqual([]);
     expect(host.querySelector('title')?.textContent).toBe('Intro · 0:27');
+  });
+});
+
+describe('ScrubGradient muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <ScrubGradient
+        currentTime={10}
+        duration={100}
+        onSeek={vi.fn()}
+        cues={[{ at: 18, label: 'Chorus' }]}
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

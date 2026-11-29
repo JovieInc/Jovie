@@ -3,7 +3,7 @@
  *
  * Executes the real fallback surfaces under app/[username]/**:
  * - /[username]/not-found — profile-miss 404 content inside the public shell
- * - /[username]/[slug]/not-found — content 404 with a home link
+ * - /[username]/[slug]/not-found — the one public 404 with a home link
  * - /[username]/[slug]/error — client error boundary delegating to the
  *   shared public fallback with reset wired
  * - /[username]/error — profile-level boundary sharing the same fallback
@@ -116,10 +116,11 @@ describe('smart-link content not-found boundary (JOV-5778)', () => {
     render(createElement(SmartLinkNotFound));
 
     expect(screen.getByTestId('not-found')).toBeInTheDocument();
+    // The one public 404 (app/not-found.tsx) and its shared copy.
     expect(
-      screen.getByRole('heading', { name: 'Content Not Found' })
+      screen.getByRole('heading', { name: "We can't find that page." })
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go Home' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Go home' })).toHaveAttribute(
       'href',
       '/'
     );

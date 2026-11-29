@@ -34,6 +34,25 @@ export function getAudioChromeSnapshot(): AudioChromeSnapshot {
   return snapshot;
 }
 
+type PreChangeListener = (
+  prev: AudioChromeSnapshot,
+  next: AudioChromeSnapshot
+) => void;
+const preChangeListeners = new Set<PreChangeListener>();
+
+/**
+ * Called synchronously just before the snapshot changes, while the DOM still
+ * shows the old state. The O handoff reads the source rect here.
+ */
+export function subscribeAudioChromePreChange(
+  listener: PreChangeListener
+): () => void {
+  preChangeListeners.add(listener);
+  return () => {
+    preChangeListeners.delete(listener);
+  };
+}
+
 export function setAudioChromeSnapshot(next: AudioChromeSnapshot): void {
   if (
     snapshot.activeTrackId === next.activeTrackId &&
@@ -43,6 +62,7 @@ export function setAudioChromeSnapshot(next: AudioChromeSnapshot): void {
     return;
   }
 
+  for (const listener of preChangeListeners) listener(snapshot, next);
   snapshot = next;
   emitAudioChromeChange();
 }

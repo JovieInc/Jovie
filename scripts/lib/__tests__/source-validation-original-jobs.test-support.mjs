@@ -1,4 +1,10 @@
 import assert from 'node:assert/strict';
+import {
+  assertTrustedAntiSlopSteps,
+  BRAND_STEP,
+  DOCS_FIRST_STEP as DOCS_FIRST,
+} from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
 /** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
@@ -22,6 +28,7 @@ const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';
 const TWIN_TSC_RESTORE =
   'Restore web tsc incremental state for typecheck parity';
 const UNIT_FLAKY_UPLOAD = 'Preserve retried-then-passed unit tests';
+const PRODUCT_SCREENSHOTS = 'Pull product screenshots (Git LFS)';
 const UNIT_QUARANTINE = 'Load quarantined unit tests';
 const UNIT_WEB = 'Run web unit tests related to the exact PR diff';
 const BASE_PROOF =
@@ -243,7 +250,7 @@ function normalizeUnitJob(job, opts = {}) {
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
-    steps: job.steps.map(step => normalizeReuseStep(step, opts)),
+    steps: job.steps?.map(step => normalizeReuseStep(step, opts)),
   };
 }
 
@@ -253,10 +260,11 @@ function normalizeSourceJob(job, opts = {}) {
  */
 export function assertOriginalJobsRetained(current, baseline) {
   const linear = 'Require a Linear issue reference from trusted base';
-  const brand = 'Check brand spelling in PR text and commit messages';
+  const brand = BRAND_STEP;
   const owned = new Set([
     linear,
     brand,
+    DOCS_FIRST,
     MQ_PARITY_TOOLS,
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
@@ -264,18 +272,27 @@ export function assertOriginalJobsRetained(current, baseline) {
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
+    PRODUCT_SCREENSHOTS,
   ]);
   const strip = job => ({
     ...job,
-    steps: job.steps.filter(step => !owned.has(step.name)),
+    steps: job.steps?.filter(step => !owned.has(step.name)),
   });
+  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  const added = new Set(['cancel-superseded', 'visual']);
+  const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
-    Object.keys(current.jobs).filter(id => id !== 'cancel-superseded'),
-    Object.keys(baseline.jobs).filter(id => id !== 'cancel-superseded')
+    Object.keys(current.jobs).filter(keep),
+    Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (id === 'cancel-superseded') continue;
-    const actual = current.jobs[id];
+    // Added jobs are checked by the job list above. A called lane like visual
+    // has no steps of its own to compare.
+    if (added.has(id)) continue;
+    const actual =
+      id === 'ready'
+        ? normalizeReadyWidening(current.jobs[id], job, keep)
+        : current.jobs[id];
     const left =
       id === 'unit'
         ? normalizeUnitJob(actual, {
@@ -288,10 +305,11 @@ export function assertOriginalJobsRetained(current, baseline) {
       id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
-      const added = actual.steps.filter(step => step.name === name);
-      const kept = job.steps.filter(step => step.name === name);
+      const added = (actual.steps ?? []).filter(step => step.name === name);
+      const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
-        ((id === 'deterministic' && (name === linear || name === brand)) ||
+        ((id === 'deterministic' &&
+          (name === linear || name === brand || name === DOCS_FIRST)) ||
           (id === 'unit' &&
             (name === MQ_PARITY_TOOLS ||
               name === MQ_PARITY_SCOPE ||
@@ -299,11 +317,13 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === REMAINING_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
-              name === UNIT_FLAKY_UPLOAD))) &&
+              name === UNIT_FLAKY_UPLOAD)) ||
+          (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
       assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
-      if (!kept.length) continue;
+      // The LFS pull's include may widen; its exact value is asserted below.
+      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -411,27 +431,26 @@ export function assertOriginalJobsRetained(current, baseline) {
     assert.match(String(flaky.if), /steps\.reuse\.outputs\.reuse != 'true'/);
   }
 
+  const coverageSteps = current.jobs.coverage.steps;
+  const pull = coverageSteps.findIndex(s => s.name === PRODUCT_SCREENSHOTS);
+  if (pull !== -1) {
+    const build = coverageSteps[pull + 1];
+    assert.equal(build?.name, 'Build exact PR head');
+    assert.equal(coverageSteps[pull].uses, './.github/actions/lfs-pull');
+    assert.deepEqual(coverageSteps[pull].with, {
+      include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**',
+      cache: 'restore',
+    });
+    assert.equal(coverageSteps[pull].if, build?.if);
+  }
+
   const steps = current.jobs.deterministic.steps;
   const linearStep = steps.find(step => step.name === linear);
   assert.equal(linearStep.shell, 'bash');
   assert.match(linearStep.run, /linear-reference-requirement\.mjs/);
   assert.match(linearStep.env.LINEAR_API_KEY, /secrets\.LINEAR_API_KEY/);
   assert.equal(linearStep['continue-on-error'], undefined);
-  const brandStep = steps.find(step => step.name === brand);
-  assert.equal(brandStep.shell, 'bash');
-  assert.equal(brandStep.if, undefined);
-  assert.equal(brandStep['continue-on-error'], undefined);
-  assert.deepEqual(brandStep.env, {
-    PR_TITLE: '${{ github.event.pull_request.title }}',
-    PR_BODY: '${{ github.event.pull_request.body }}',
-    HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
-    BASE_BRANCH: '${{ github.base_ref }}',
-  });
-  assert.match(brandStep.run, /git archive "\$trusted_ref" scripts\/anti-slop/);
-  assert.match(
-    brandStep.run,
-    /node "\$guard_root\/scripts\/anti-slop\/brand-name-messages\.mjs" "\$trusted_ref" "\$HEAD_SHA"/
-  );
+  assertTrustedAntiSlopSteps(steps);
   assert.equal(
     current.jobs['cancel-superseded']['runs-on'],
     baseline.jobs.deterministic['runs-on']

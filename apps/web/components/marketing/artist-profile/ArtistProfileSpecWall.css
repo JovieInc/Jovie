@@ -79,7 +79,7 @@
   color: var(--color-accent-green);
 }
 .ap-spec-wall__tile-title--accent-teal {
-  color: var(--color-accent-teal);
+  color: var(--noir-ion-mint);
 }
 
 .ap-spec-wall__tile-body {
@@ -109,16 +109,6 @@
     var(--system-b-cinematic-black);
 }
 
-.ap-spec-wall__stage--popover {
-  background:
-    radial-gradient(
-      circle at 50% 15%,
-      color-mix(in oklab, var(--color-text-primary-token) 6%, transparent),
-      transparent 40%
-    ),
-    var(--system-b-cinematic-black);
-}
-
 .ap-spec-wall__stage--filter {
   background:
     radial-gradient(
@@ -137,29 +127,6 @@
 .ap-spec-wall__badge {
   box-shadow: 0 16px 28px
     color-mix(in oklab, var(--system-b-cinematic-black) 22%, transparent);
-}
-
-/* ---------- Mock popover ---------- */
-
-.ap-spec-wall__popover {
-  border-radius: 0.9rem;
-  box-shadow: 0 18px 40px
-    color-mix(in oklab, var(--system-b-cinematic-black) 22%, transparent);
-}
-
-.ap-spec-wall__popover-list {
-  border-radius: 0.8rem;
-}
-
-.ap-spec-wall__popover-item {
-  border-radius: 0.6rem;
-  border: 1px solid
-    color-mix(in oklab, var(--color-text-primary-token) 6%, transparent);
-  background: color-mix(
-    in oklab,
-    var(--color-text-primary-token) 3.5%,
-    transparent
-  );
 }
 
 /* ---------- Audience quality filter ---------- */

@@ -11,6 +11,11 @@
 
 // Cone probes and HTTP helpers live in prod-cert-probes.mjs (size baseline).
 import {
+  looksMark,
+  splitLooks,
+  statusFromChecks,
+} from './prod-cert-lenses.mjs';
+import {
   checkoutConeChecks,
   coneClaimChecks,
   coneLandingChecks,
@@ -53,13 +58,7 @@ export const SURFACES = Object.freeze({
 
 export const SURFACE_IDS = Object.keys(SURFACES);
 
-export function statusFromChecks(checks) {
-  if (checks.some(c => c.status === 'failed')) return 'failed';
-  if (checks.length === 0 || checks.some(c => c.status === 'blocked')) {
-    return 'blocked';
-  }
-  return 'passed';
-}
+export { statusFromChecks } from './prod-cert-lenses.mjs';
 
 /**
  * @param {{ surface: string, checks: any[], sha: any, deploymentId?: any, runUrl?: any, startedAt: any, endedAt: any, identity?: any, observations?: any[], consoleErrorCount?: number | null, networkErrorCount?: number | null, screenshot?: { format: string, dataUrl: string } | null, adminInventoryReadback?: { status: string, detail: string } | null }} input
@@ -81,8 +80,9 @@ export function buildReceipt({
 }) {
   const meta = SURFACES[surface];
   if (!meta) throw new Error(`unknown surface ${surface}`);
-  const status = statusFromChecks(checks);
-  const blockedReasons = checks
+  const { works, looks } = splitLooks(checks);
+  const status = statusFromChecks(works);
+  const blockedReasons = works
     .filter(c => c.status === 'blocked')
     .map(c => `${c.id}: ${c.summary}`);
   return {
@@ -96,10 +96,11 @@ export function buildReceipt({
     runUrl,
     screenIds: meta.screenIds,
     identity: identity ?? meta.identity,
-    checks: checks.map(c => ({
+    checks: works.map(c => ({
       ...c,
       summary: String(c.summary).slice(0, 1_500),
     })),
+    looks: looksMark(looks),
     blocker:
       status === 'blocked'
         ? (blockedReasons.join('; ') || 'No checks ran.').slice(0, 1_900)

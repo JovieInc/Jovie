@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   due: vi.fn(),
   publish: vi.fn(),
   execute: vi.fn(),
+  fill: vi.fn(),
   selectCalls: 0,
   releaseWhere: undefined as unknown,
 }));
@@ -32,6 +33,7 @@ vi.mock('@/lib/dsp-enrichment/apple-music-target', () => ({
 vi.mock('./queries', () => ({
   upsertRelease: h.upsertRelease,
   upsertProviderLink: h.upsertProviderLink,
+  fillMissingReleaseFields: h.fill,
 }));
 vi.mock('./slug', () => ({ generateUniqueSlug: h.slug }));
 vi.mock('@/lib/library/approval-status.server', () => ({
@@ -110,9 +112,74 @@ describe('importMissingAppleMusicReleases', () => {
     }));
     h.insertValues.mockResolvedValue(undefined);
     h.library.mockReturnValue([
-      { id: 'r1', title: 'Seaside Heights', upc: null },
+      {
+        id: 'r1',
+        title: 'Seaside Heights',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: new Date('2016-01-01T00:00:00Z'),
+        artworkUrl: 'https://img/seaside.jpg',
+      },
     ]);
     h.links.mockReturnValue([]);
+  });
+
+  it('fills a stub release that matches Apple by title and publishes it', async () => {
+    h.library.mockReturnValue([
+      {
+        id: 'stub',
+        title: 'All This Noise EP',
+        upc: null,
+        status: 'released',
+        deletedAt: null,
+        releaseDate: null,
+        artworkUrl: null,
+      },
+    ]);
+    // Apple lists two editions under this name; one stub row serves both.
+    h.albums.mockResolvedValue([
+      appleAlbum('1031580711', 'All This Noise EP'),
+      appleAlbum('1031580999', 'All This Noise EP'),
+    ]);
+
+    const result = await importMissingAppleMusicReleases(profileId);
+
+    expect(result).toMatchObject({
+      status: 'imported',
+      imported: [],
+      completed: ['All This Noise EP'],
+    });
+    expect(h.fill).toHaveBeenCalledTimes(1);
+    expect(h.upsertRelease).not.toHaveBeenCalled();
+    expect(h.fill).toHaveBeenCalledWith(
+      expect.objectContaining({
+        creatorProfileId: profileId,
+        releaseId: 'stub',
+        artworkUrl: 'https://img/1000x1000.jpg',
+        upc: '0859712345678',
+        label: 'TALUS',
+        releaseDate: new Date('2015-08-14T00:00:00Z'),
+      })
+    );
+    expect(h.upsertProviderLink).toHaveBeenCalledWith(
+      expect.objectContaining({
+        releaseId: 'stub',
+        providerId: 'apple_music',
+        metadata: { providerExternalId: '1031580711' },
+      })
+    );
+    expect(h.publish).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      releaseId: 'stub',
+    });
+  });
+
+  it('leaves a complete release alone', async () => {
+    h.albums.mockResolvedValue([appleAlbum('2', 'Seaside Heights - Single')]);
+    await importMissingAppleMusicReleases(profileId);
+    expect(h.fill).not.toHaveBeenCalled();
+    expect(h.publish).not.toHaveBeenCalled();
   });
 
   it('treats an Apple album already linked to a release as present', async () => {
@@ -245,6 +312,7 @@ describe('sweepAppleMusicCatalogCompletenessForCron', () => {
     expect(await sweepAppleMusicCatalogCompletenessForCron()).toEqual({
       profilesChecked: 0,
       releasesImported: 0,
+      releasesCompleted: 0,
       releasesPublished: 3,
       failed: 0,
     });

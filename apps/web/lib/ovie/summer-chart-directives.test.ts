@@ -55,6 +55,38 @@ describe('summer chart cards', () => {
     expect(card.facts[0]).toEqual({ label: 'MRR', value: '$0' });
   });
 
+  it('leads with MRR and its change against 30 days ago', () => {
+    const grown = buildRevenueChartCard(
+      {
+        isAvailable: true,
+        mrrUsd: 2500,
+        mrrUsd30dAgo: 1250,
+        activeSubscribers: 2,
+      },
+      now
+    );
+    expect(grown.hero).toEqual({
+      label: 'MRR',
+      value: '$2,500',
+      was: '$1,250',
+      delta: {
+        value: '+100%',
+        direction: 'up',
+        polarity: 'higher-is-better',
+        basis: 'vs 30 days ago',
+      },
+    });
+    const fromZero = buildRevenueChartCard(
+      { isAvailable: true, mrrUsd: 500, mrrUsd30dAgo: 0, activeSubscribers: 1 },
+      now
+    );
+    expect(fromZero.hero?.delta?.value).toBe('+$500');
+    expect(buildRevenueChartCard(null, now).hero).toEqual({
+      label: 'MRR',
+      value: 'Not measured',
+    });
+  });
+
   it('says not measured, never zero, when Stripe cannot be read', () => {
     const card = buildRevenueChartCard(null, now);
     expect(isSummerOpsCard(card)).toBe(true);

@@ -584,12 +584,12 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       })
     ).toHaveTextContent('Spotify');
     const status = within(spotifyRow as HTMLElement)
-      .getAllByText('Limit Reached')[0]
+      .getAllByText('Connected')[0]
       ?.closest('[tabindex="0"]');
     fireEvent.focus(status as HTMLElement);
     expect(
       await screen.findByText(
-        'Upgrade the monitoring limit to track this page.'
+        'Upgrade to track search rank for this page; the connection is unaffected.'
       )
     ).toBeInTheDocument();
     expect(
@@ -682,7 +682,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     const dspSignals = screen.getByTestId('presence-signal-list');
     expect(
       within(dspSignals).getByTestId('presence-signal-finding')
-    ).toHaveTextContent('Limit Reached');
+    ).toHaveTextContent('Search Tracking Off');
     expect(
       within(dspSignals).queryByTestId('presence-signal-blocker')
     ).not.toBeInTheDocument();
@@ -961,8 +961,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(
       screen.getByRole('heading', { name: 'Monitoring Details' })
     ).toBeVisible();
-    expect(screen.getByText(/Search checks are unavailable/)).toHaveTextContent(
-      'Connected. Search checks are unavailable; this connection is unaffected.'
+    expect(screen.getByText(/Search checks are not running/)).toHaveTextContent(
+      'Connected. Search checks are not running right now; this connection is unaffected.'
     );
     expect(
       within(screen.getByTestId('profiles-monitoring-details')).getByText('—')
@@ -1023,7 +1023,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           name: 'Connected',
         }) !== null
     );
-    expect(connectedRows).toHaveLength(dogfoodPlatforms.length);
+    // The locked Genius row is the artist's own page too (JOV-7140).
+    expect(connectedRows).toHaveLength(dogfoodPlatforms.length + 1);
     for (const label of dogfoodPlatforms) {
       expect(
         connectedRows.filter(
@@ -1034,7 +1035,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.getAllByText('Needs Qualification').length).toBeGreaterThan(
       0
     );
-    expect(screen.getAllByText('Limit Reached').length).toBeGreaterThan(0);
+    // JOV-7140: a plan quota never relabels a connection.
+    expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
   });
 
   it('uses the row action registry to open connection-specific details', async () => {
@@ -1077,7 +1079,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       within(rail).getByRole('heading', { name: 'Profile / Page' })
     ).toBeVisible();
     // Spotify is locked: status already leads Signals, so no stat card that
-    // would only read "Limit Reached / — / No change yet".
+    // would only read "Connected / — / No change yet".
     expect(
       screen.queryByTestId('profiles-rail-summary')
     ).not.toBeInTheDocument();
@@ -1090,7 +1092,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     );
     // JOV-6170: separated signal primitives replace the merged next-best-action.
     expect(screen.getByTestId('presence-signal-finding')).toHaveTextContent(
-      'Limit Reached'
+      'Search Tracking Off'
     );
     expect(screen.getByText('Signals')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
@@ -1359,7 +1361,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     // Status pill (a badge, not a control) keeps its 32px row minimum.
     const spotifyRow = rowAction.closest('tr');
     const status = within(spotifyRow as HTMLElement)
-      .getAllByText('Limit Reached')[0]
+      .getAllByText('Connected')[0]
       ?.closest('[tabindex="0"]');
     expect(status).toHaveClass('min-h-8');
 

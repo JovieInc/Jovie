@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
-
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ChatPinnedOpportunityHeader } from './ChatPinnedOpportunityHeader';
 
 const card: OpportunityInboxCardViewModel = {
@@ -47,5 +47,12 @@ describe('ChatPinnedOpportunityHeader PlainButton', () => {
     expect(unpin).toHaveAttribute('type', 'button');
     await user.click(unpin);
     expect(onUnpin).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ChatPinnedOpportunityHeader muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<ChatPinnedOpportunityHeader card={card} onUnpin={vi.fn()} />);
+    expectTertiaryNotQuaternary();
   });
 });

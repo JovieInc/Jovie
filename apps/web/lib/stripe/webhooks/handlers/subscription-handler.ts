@@ -35,6 +35,7 @@ import {
   canCompleteIdempotentPostEffects,
   runActiveSubscriptionPostEffects,
 } from '../post-activation';
+import { ownerNotFoundError } from '../reconciliation';
 import type {
   HandlerResult,
   SupportedEventType,
@@ -357,6 +358,15 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        customerId: customerId ?? null,
+        subscriptionId: subscription.id,
+        subscriptionStatus: subscription.status,
+        userId,
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade user on subscription deletion',
@@ -430,16 +440,24 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
     }
 
     if (!userId) {
+      // No metadata and no customer match: retrying cannot resolve it, so the
+      // route flags it (livemode) or closes it as a test-mode orphan.
       const errorMessage = this.getErrorMessageForEventType(eventType);
-      await captureCriticalError(
-        errorMessage,
-        new Error('Missing user ID in subscription'),
-        {
-          route: '/api/stripe/webhooks',
-          event: eventType,
-        }
-      );
-      throw new Error('Missing user ID in subscription');
+      if (subscription.livemode !== false) {
+        await captureCriticalError(
+          errorMessage,
+          new Error('Missing user ID in subscription'),
+          {
+            route: '/api/stripe/webhooks',
+            event: eventType,
+          }
+        );
+      }
+      throw ownerNotFoundError('Missing user ID in subscription', {
+        customerId: customerId ?? null,
+        subscriptionId: subscription.id,
+        subscriptionStatus: subscription.status ?? null,
+      });
     }
 
     return userId;
