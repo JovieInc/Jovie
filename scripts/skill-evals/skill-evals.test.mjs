@@ -112,10 +112,7 @@ test('pickModel takes the route model, or another the route lists', () => {
 });
 
 test('proxyLabel marks every non-Claude model as a proxy', () => {
-  assert.equal(
-    proxyLabel('vendor/glm-test'),
-    'GLM proxy, not a Claude result'
-  );
+  assert.equal(proxyLabel('vendor/glm-test'), 'GLM proxy, not a Claude result');
   assert.match(proxyLabel('vendor/deepseek-test'), /^DeepSeek proxy/);
   assert.match(proxyLabel('other-model'), /^other-model proxy/);
   assert.equal(proxyLabel('vendor/claude-test'), null);
