@@ -1,0 +1,19 @@
+{
+  "schema": "jovie.art-direction-public-header/v1",
+  "note": "Bespoke <header>/<nav> chrome in public pages outside PublicPageShell owners, recorded 2026-11-29 (seeded-break s01a). Only shrinks: delete an id in the same PR that moves the markup onto the shared chrome or a <div>.",
+  "ids": [
+    "bespoke-header:apps/web/app/(marketing)/blog/[slug]/loading.tsx#1",
+    "bespoke-header:apps/web/app/(marketing)/changelog/page.tsx#1",
+    "bespoke-header:apps/web/components/homepage/v3/ProductUi.tsx#1",
+    "bespoke-header:apps/web/components/homepage/v3/ProductUi.tsx#2",
+    "bespoke-header:apps/web/components/marketing/MarketingBentoSection.tsx#1",
+    "bespoke-nav:apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx#1",
+    "bespoke-nav:apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx#1",
+    "bespoke-nav:apps/web/app/(marketing)/changelog/[version]/page.tsx#1",
+    "bespoke-nav:apps/web/app/(marketing)/product/ProductExploreLinks.tsx#1",
+    "bespoke-nav:apps/web/app/(marketing)/renders/profile-admission/ProfileAdmissionFixtureClient.tsx#1",
+    "bespoke-nav:apps/web/components/homepage/HomepageEditorial.tsx#1",
+    "bespoke-nav:apps/web/components/marketing/changelog/CustomerChangelogArchive.tsx#1",
+    "bespoke-nav:apps/web/components/marketing/changelog/CustomerChangelogArchive.tsx#2"
+  ]
+}
