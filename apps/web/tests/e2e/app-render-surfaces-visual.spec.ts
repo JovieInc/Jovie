@@ -27,6 +27,10 @@ const SURFACES: Readonly<
     testId: 'metadata-agent-render-fixture',
     text: ['Take Me Over'],
   },
+  'referral-link': {
+    testId: 'referral-link-render-fixture',
+    text: ['Referral link', 'https://jov.ie/signup?ref=fixture-code'],
+  },
 };
 
 test('every app render surface has visual evidence', () => {
