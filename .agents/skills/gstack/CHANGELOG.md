@@ -1,5 +1,24 @@
 # Changelog
 
+## [Jovie fork] - 2026-11-29 — Review content from upstream v1.104.2.0
+> `/review` picks up upstream's sharper checklist and specialist lenses. VERSION stays 0.14.5.0 because this is a selective port, not an upgrade.
+
+Upstream source: garrytan/gstack tag `v1.104.2.0`, commit `778934c098f5d5c5e33931ed9c9ecee1807f9fe7`, read as text and ported by hand (JOV-14996).
+
+### Adopted
+
+- **Review checklist.** PR type is decided first, loosened acceptance counts under Enum Completeness, a sideways sweep checks sibling call sites and always rates data loss, trust-boundary bypass and uncapped spend as critical, plus CI strict-mode and pinning, repo conventions, timing-dependent tests, keyboard-count test loops, a severity glossary and new false-positive suppressions.
+- **Specialists.** Testing adds the coverage-diagram format, negative assertions, the four-question test-value gate and regression tests without red proof. Security adds four auth and session checks. Maintainability replaces "DRY violations" with duplicated behavior that has a demonstrated defect. Every specialist accepts the optional `test_stub` field.
+- **Simplification specialist (new, advisory).** Runs on diffs over 100 lines, never auto-applied and left out of the PR Quality Score.
+- **Prose fixes.** `/plan-ceo-review` explains its mode recommendation by what that mode does that the nearest other mode would not; design easing is ease-out to enter and exit.
+
+### Left out on purpose
+
+- Gate Integrity, approval classes, the state-machines and targeted specialists, and timing markers: each needs a new upstream helper binary.
+- Section-carved skill templates and their new generator placeholders, the start-script preamble, update checks, telemetry, Bun download, the Aside browser, gbrain wiring, second-model calls and global `~/.claude/skills/gstack` paths.
+- The upstream exploratory QA pass inside `/review` and links to upstream-only docs and skills (`/test-audit`, `test-value-bar.md`).
+- Upstream deleted `investigate` and `cso`; Jovie keeps its copies.
+
 ## [0.14.5.0] - 2026-03-31 — Ship Idempotency + Skill Prefix Fix
 > Re-running `/ship` after a failed push or PR creation no longer double-bumps your version or duplicates your changelog.
 > Prefix-mode installs also now expose the correct skill names instead of broken aliases.

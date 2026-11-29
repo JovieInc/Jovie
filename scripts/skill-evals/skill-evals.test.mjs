@@ -175,6 +175,18 @@ test('evaluateSkill compares runs with and without the skill', async () => {
       run: async () => ({ text: 'ok' }),
     });
     assert.equal(flat.verdict, 'no-lift');
+    const broken = await evaluateSkill({
+      root,
+      skill: 'a',
+      model: 'm',
+      run: async ({ prompt }) => {
+        if (prompt.includes('<skill>')) throw new Error('truncated');
+        return { text: 'ok' };
+      },
+    });
+    assert.equal(broken.verdict, 'error');
+    assert.deepEqual(broken.errors, ['t with: truncated']);
+    assert.equal(broken.results[0].without.pass, true);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

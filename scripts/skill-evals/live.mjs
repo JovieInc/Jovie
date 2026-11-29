@@ -112,8 +112,7 @@ export async function runRelay({ prompt, model, call = callRelay }) {
     content: prompt,
     schema: ANSWER_SCHEMA,
     schemaName: 'skill_eval_answer',
-    maxTokens: 4000,
-    timeoutMs: 120_000,
+    timeoutMs: 300_000,
   });
   let answer;
   try {
@@ -151,15 +150,25 @@ export async function evaluateSkill({
         task: task.prompt,
         skillText: variant === 'with' ? skillText : '',
       });
-      const out = await run({ prompt, model });
-      costUsd += out.costUsd ?? 0;
-      row[variant] = grade(out, task.expect ?? []);
+      try {
+        const out = await run({ prompt, model });
+        costUsd += out.costUsd ?? 0;
+        row[variant] = grade(out, task.expect ?? []);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        row[variant] = { pass: false, error: message };
+      }
     }
     results.push(row);
   }
   const rate = variant =>
     results.filter(r => r[variant].pass).length / results.length;
   const summary = { with: rate('with'), without: rate('without') };
+  const errors = results.flatMap(r =>
+    ['with', 'without']
+      .filter(variant => r[variant].error)
+      .map(variant => `${r.id} ${variant}: ${r[variant].error}`)
+  );
   return {
     schema: RECEIPT_SCHEMA,
     skill,
@@ -170,12 +179,15 @@ export async function evaluateSkill({
     costUsd,
     summary: { ...summary, lift: summary.with - summary.without },
     results,
+    errors,
     verdict:
-      summary.with < 1
-        ? 'failing'
-        : summary.with > summary.without
-          ? 'earns-its-place'
-          : 'no-lift',
+      errors.length > 0
+        ? 'error'
+        : summary.with < 1
+          ? 'failing'
+          : summary.with > summary.without
+            ? 'earns-its-place'
+            : 'no-lift',
   };
 }
 
@@ -231,8 +243,8 @@ async function main(argv) {
     const body = receipts.length === 1 ? receipts[0] : receipts;
     writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`);
   }
-  for (const { skill, summary, verdict, proxy } of receipts) {
-    const line = `${proxy ? `[${proxy}] ` : ''}${skill}: with ${summary.with}, without ${summary.without}, ${verdict}`;
+  for (const { skill, summary, verdict, proxy, errors } of receipts) {
+    const line = `${proxy ? `[${proxy}] ` : ''}${skill}: with ${summary.with}, without ${summary.without}, ${verdict}${errors.length ? ` (${errors.join('; ')})` : ''}`;
     if (verdict === 'earns-its-place') {
       console.log(`[skill-evals] ${line}`);
     } else {
