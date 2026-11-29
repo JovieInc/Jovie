@@ -3,6 +3,7 @@ import {
   METADATA_AGENT_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
+import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
@@ -30,6 +31,60 @@ async function prepareLibraryCatalog(page, timeout) {
   return {
     state: 'library-catalog-row-states',
     rows: LIBRARY_FIXTURE_TITLES,
+    presentationOnly: true,
+  };
+}
+
+const LIBRARY_WORK_TITLES = [
+  ...LIBRARY_FIXTURE_TITLES,
+  'Take Me Over Tee',
+  'Night Drive (Official Video)',
+];
+const LIBRARY_WORK_SELECTED = 'Take Me Over';
+
+/**
+ * Actual Work page over fixture assets: toolbar, every row kind, then the
+ * real inspector's Files tab for one release. Opening a row and a tab is
+ * presentation only; with no profile the surface makes no request or write.
+ */
+async function prepareLibraryWork(page, timeout) {
+  const fixture = visible(page.getByTestId('library-work-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  const surface = visible(fixture.getByTestId('library-surface'));
+  await surface.waitFor({ state: 'visible', timeout });
+  await visible(surface.getByTestId('library-stage-tabs')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  for (const title of LIBRARY_WORK_TITLES)
+    await visible(surface.getByText(title, { exact: true })).waitFor({
+      state: 'visible',
+      timeout,
+    });
+  await visible(
+    surface.getByText(LIBRARY_WORK_SELECTED, { exact: true })
+  ).click({ timeout });
+  const inspector = visible(
+    fixture.getByTestId('library-work-render-inspector')
+  );
+  await visible(
+    inspector
+      .getByTestId('library-asset-entity-header')
+      .filter({ hasText: LIBRARY_WORK_SELECTED })
+  ).waitFor({ state: 'visible', timeout });
+  await visible(
+    inspector.getByRole('tab', { name: 'Files', exact: true })
+  ).click({ timeout });
+  await visible(inspector.getByTestId('library-files-panel')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  if (await fixture.getByText(DEAD_END_COPY).count())
+    throw new Error('Work page rendered dead-end copy');
+  return {
+    state: 'library-work-files-inspector',
+    rows: LIBRARY_WORK_TITLES,
+    selectedWork: LIBRARY_WORK_SELECTED,
     presentationOnly: true,
   };
 }
@@ -86,6 +141,8 @@ async function preparePresenceConnections(page, timeout) {
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
+  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
+    return prepareLibraryWork(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
@@ -98,6 +155,13 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'library-catalog-row-states' &&
       LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.presentationOnly === true
+    );
+  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-work-files-inspector' &&
+      LIBRARY_WORK_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.selectedWork === LIBRARY_WORK_SELECTED &&
       observed.presentationOnly === true
     );
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
