@@ -15,7 +15,6 @@ import { metadata as integrationsMetadata } from '@/app/(marketing)/integrations
 import { metadata as pricingLayoutMetadata } from '@/app/(marketing)/pricing/layout';
 import { metadata as pricingMetadata } from '@/app/(marketing)/pricing/page';
 import { metadata as productMetadata } from '@/app/(marketing)/product/page';
-import { metadata as voiceMetadata } from '@/app/(marketing)/voice/page';
 import { APP_NAME } from '@/constants/app';
 import {
   applyRootTitleTemplate,
@@ -63,7 +62,6 @@ describe('marketing document titles', () => {
       applyRootTitleTemplate(changelogMetadata.title),
       applyRootTitleTemplate(productMetadata.title),
       applyRootTitleTemplate(apiVersioningMetadata.title),
-      applyRootTitleTemplate(voiceMetadata.title),
     ];
 
     expect(resolved).toEqual([
@@ -72,7 +70,6 @@ describe('marketing document titles', () => {
       'Changelog: product updates and new features | Jovie',
       'Product | Jovie',
       'API versioning and deprecation policy | Jovie',
-      'Voice cloning for creators | Jovie',
     ]);
     for (const title of resolved) {
       // No hyphen or em-dash brand suffix, and no Title Case page names.
@@ -114,7 +111,6 @@ describe('marketing document titles', () => {
       downloadMetadata.title,
       instantMerchMetadata.title,
       pricingLayoutMetadata.title,
-      voiceMetadata.title,
     ];
 
     for (const title of titles) {
