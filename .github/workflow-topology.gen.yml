@@ -1404,6 +1404,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 4
+  - name: Rendered UI Comment
+    path: .github/workflows/rendered-ui-comment.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_run
+    terminalReceipt: job:cleanup
+    jobCount: 2
   - name: Repository documentation shadow
     path: .github/workflows/repository-docs-shadow.yml
     active: true
@@ -1602,6 +1614,7 @@ nodes:
       - Fleet Rules Evidence
       - Lane Fix Relay
       - Merge Queue Green Enroll
+      - Rendered UI Comment
       - PR Visual Review
     triggeringStateTransition:
       - pull_request
@@ -2040,6 +2053,9 @@ edges:
     type: workflow_call
   - from: Test Coverage Audit
     to: Quality Gap Finder
+    type: workflow_run
+  - from: Source Validation
+    to: Rendered UI Comment
     type: workflow_run
   - from: Eve Pilot
     to: Safe PR Remediation
