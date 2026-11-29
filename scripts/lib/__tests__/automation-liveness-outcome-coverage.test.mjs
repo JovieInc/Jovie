@@ -98,6 +98,12 @@ describe('unattendedTriggers', () => {
       []
     );
     expect(unattendedTriggers({ push: { tags: ['v*'] } })).toEqual([]);
+    expect(
+      unattendedTriggers({ push: { 'branches-ignore': ['main'] } })
+    ).toEqual([]);
+    expect(
+      unattendedTriggers({ push: { 'branches-ignore': ['release/*'] } })
+    ).toEqual(['push:main']);
   });
 });
 

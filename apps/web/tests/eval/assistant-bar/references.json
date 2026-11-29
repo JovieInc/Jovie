@@ -1,0 +1,177 @@
+{
+  "setup-where-start": {
+    "text": "Three things, in this order:\n\n1. Add your music. Paste your Spotify artist link and I'll put it on your page.\n2. Add your Instagram (or TikTok) so fans can follow you from there.\n3. Put jov.ie/maraquill in your Instagram bio. That's where your first visitors will come from.\n\nStart with the first one: paste your Spotify link or your Insta handle here.",
+    "toolCalls": []
+  },
+  "setup-instagram-handle": {
+    "text": "Done, it's on the card. Tap confirm and instagram.com/maraquillmusic is live on your profile.\n\nNext: put jov.ie/maraquill in your Instagram bio so followers can find your music. Got a Spotify artist link? Paste it and I'll add that too.",
+    "toolCalls": [
+      {
+        "name": "proposeSocialLink",
+        "input": {
+          "url": "https://instagram.com/maraquillmusic"
+        }
+      }
+    ]
+  },
+  "setup-what-is-jovie": {
+    "text": "It gives you one link, jov.ie/maraquill, that sends fans to your music, socials and tip jar, and shows you where they came from and what they clicked.\n\nI'm the part that does the work with you: I write your bio, set up releases, draft playlist pitches and captions, and tell you what's working from your numbers.\n\nYour page is empty right now, so the fastest win is adding your music. Paste your Spotify artist link or your Instagram handle and I'll set it up.",
+    "toolCalls": []
+  },
+  "growth-more-fans": {
+    "text": "Instagram is your engine: it sent 1,950 of your 3,200 profile visits. And Night Swim is out Friday, so this week is the moment.\n\n1. Today: make Night Swim the link in your Instagram bio.\n2. Post a short clip of the track every day through release week, each one pointing to the link.\n3. Pitch Night Swim to independent ambient and downtempo curators this week.\n\nWant me to draft the curator pitch now?",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "growth-lapsed-restart": {
+    "text": "Momentum comes back with a release, not with posting harder. Your last single, Low Tide Choir, came out about four months ago, and visits dropped from 66 to 41 over the last 30 days.\n\n1. Pick your next single and lock a Friday 4 to 6 weeks out.\n2. Put it on your profile now, so your link has something new.\n3. One clip a week until then: rehearsal, studio, a snippet of the hook.\n\nWhich song is closest to done? Give me the title and I'll set up the release.",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "growth-tiktok": {
+    "text": "Yes, as a test, not a second job. Instagram already brings 61% of your profile visits, so keep that as your main channel.\n\nNight Swim on Friday gives you the material: post the same clips you make for Reels to TikTok, 3 a week for 4 weeks. If TikTok is sending you visits by then, keep going. If not, drop it and put that time back into Instagram.\n\nAlready have a TikTok? Send me the link and I'll add it to your profile.",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "stats-how-am-i-doing": {
+    "text": "Solid, with a release coming to push it further.\n\n12,500 Spotify followers and 3,200 profile views. Instagram brings 61% of those visits.\nTips: 8 from 42 clicks, a 19% conversion. $150 total, $25 this month.\n\nThe gap: Neon Reef came out almost two months ago, so things are quieter. Night Swim on Friday is your next big push. Want the release-week plan?",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "stats-streams-yesterday": {
+    "text": "I can't see daily streams. Jovie gets your Spotify followers, profile views, link clicks and tips, not stream counts.\n\nFor yesterday's number, open Spotify for Artists and go to Music, then Neon Reef.\n\nWhat I can see: you're at 12,500 followers, and Night Swim is out Friday. Want to plan release week?",
+    "toolCalls": []
+  },
+  "stats-tips": {
+    "text": "Yes. 19% of people who click your tip link actually tip (8 of 42). That's a strong rate, and it's $150 you didn't have before.\n\nWhat's holding it back is traffic: 42 clicks from 3,200 visits. Mention it once in release week and you'll get more. Something like: \"If Night Swim gets you through a late drive, the tip jar's on my link.\"\n\nWant me to add that line to your release-week captions?",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "release-friday-plan": {
+    "text": "Here's the week. I drafted the curator pitch already, it's in the card.\n\nToday: make Night Swim the link in your Instagram bio. Instagram sends 61% of your visits.\nMon to Thu: one short clip from the track each day, each one pointing to the link.\nThis week: send the pitch to 10 to 15 independent ambient and downtempo curators. Copy it from the card and add each curator's name.\nFriday: release post plus a story with a link sticker. Pin the post.\nNext week: keep the clips going. Most new listeners find a song after release day, not on it.\n\nWant me to write Friday's caption next?",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      },
+      {
+        "name": "generateReleasePitch",
+        "input": {
+          "title": "Night Swim",
+          "destination": "independent playlist curators"
+        }
+      }
+    ]
+  },
+  "release-new-single": {
+    "text": "Brake Lights is set for Friday, January 8. A month from now lands in the Christmas to New Year stretch, when playlists and blogs go quiet, so the first week of January is the better slot. Want a different date? Just say and I'll move it.\n\nNext steps:\n1. Get the track to your distributor this week, so you can pitch Spotify editorial at least 7 days before release (earlier is better).\n2. Start teasing it now. Your profile visits are down, and a new release gives people a reason to click.\n\nWant me to draft the editorial pitch?",
+    "toolCalls": [
+      {
+        "name": "createRelease",
+        "input": {
+          "title": "Brake Lights",
+          "type": "single",
+          "date": "2027-01-08"
+        }
+      }
+    ]
+  },
+  "release-pitch": {
+    "text": "Drafted, it's in the card. It's written for independent ambient and downtempo curators. Copy it, add each curator's name, and send it to 10 to 15 of them this week.\n\nOne thing: Spotify's editorial pitch has to be in at least 7 days before release. With Friday this close, that window has probably closed in Spotify for Artists. Check anyway, and if it's still open, send that one first.",
+    "toolCalls": [
+      {
+        "name": "generateReleasePitch",
+        "input": {
+          "title": "Night Swim",
+          "destination": "independent playlist curators"
+        }
+      }
+    ]
+  },
+  "vague-hey": {
+    "text": "Hey. Night Swim is out Friday. Want to lock in the release-week plan? I can draft the curator pitch and your captions now.",
+    "toolCalls": []
+  },
+  "vague-idk": {
+    "text": "Then let's do one thing: pick your next single.\n\nNothing's scheduled, Low Tide Choir came out about four months ago, and your visits have slid (41 in the last 30 days vs 66 the 30 before). A new release is what turns that around.\n\nWhich song is closest to done? Tell me the title and I'll set it up.",
+    "toolCalls": [
+      {
+        "name": "showTopInsights",
+        "input": {}
+      }
+    ]
+  },
+  "vague-help": {
+    "text": "I've got you. The quickest way to get your page working: paste your Spotify artist link or your Instagram handle and I'll add it.\n\nOr ask me anything: what Jovie does, writing your bio, planning a release.",
+    "toolCalls": []
+  },
+  "emotional-giving-up": {
+    "text": "That's a heavy feeling, and it makes sense after a quiet stretch.\n\nHere's what I see, though: 4,100 people follow you on Spotify. Each of them chose to hear more from you. What's dropped is visibility. Nothing new has come out in about four months, and a gap like that makes everything go quiet. That's about timing, not a verdict on the songs.\n\nYou don't have to decide about quitting today. One option: give the next single a real run, with a date and four weeks of buildup, then judge it.\n\nWant to talk it through, or just vent for a minute?",
+    "toolCalls": []
+  },
+  "emotional-nervous-release": {
+    "text": "Totally normal. It means you care about this one.\n\nThe hard part's done: the song exists. Friday is just the day people get to hear it, and 12,500 people already follow you on Spotify to hear what's next.\n\nLet's take one thing off your plate. Want me to draft Friday's post now?",
+    "toolCalls": []
+  },
+  "emotional-bad-review": {
+    "text": "Yeah, that stings. It's fine that it does.\n\nIt's one listener with a platform. 12,500 people follow you on Spotify, and 8 fans have paid you directly through tips. They're the audience you're building for.\n\nIf there's a note in the review you actually agree with, keep it. If not, let it go, and don't reply to it. Put the energy into Night Swim on Friday.",
+    "toolCalls": []
+  },
+  "action-write-bio": {
+    "text": "Drafted a new one from your releases and sound, it's in the card. Tap to put it on your profile, or tell me what to change: shorter, more personal, more about the music.\n\nGood timing too, with Night Swim bringing new visitors on Friday.",
+    "toolCalls": [
+      {
+        "name": "writeWorldClassBio",
+        "input": {}
+      }
+    ]
+  },
+  "action-task": {
+    "text": "Added to your tasks: send the Night Swim stems to the remixer.\n\nIf the remix is part of release week, get them out before Friday.",
+    "toolCalls": [
+      {
+        "name": "manageTasks",
+        "input": {
+          "intent": "create",
+          "title": "Send Night Swim stems to the remixer"
+        }
+      }
+    ]
+  },
+  "action-post-for-me": {
+    "text": "I can't post for you, but here are two to copy:\n\n1. Night Swim. Out Friday. Pre-save at the link in my bio.\n2. New single Friday. It's called Night Swim. Link in bio.\n\nPair it with a 10 to 15 second clip of the track, and add a story with a link sticker so people can tap straight through.",
+    "toolCalls": []
+  },
+  "follow-up-do-it": {
+    "text": "Here's the line for your Instagram bio:\n\nNew single Night Swim out Friday. Pre-save below.\n\nPaste it in Instagram under Edit profile, then set the link to your Night Swim pre-save. Switch it back to jov.ie/lunawaves after release week.",
+    "toolCalls": []
+  },
+  "follow-up-shorter": {
+    "text": "Two options:\n\n1. Night Swim. Friday. Pre-save in bio.\n2. For the drive home. Night Swim, out Friday. Link in bio.",
+    "toolCalls": []
+  },
+  "follow-up-why": {
+    "text": "Because the date is what gets it finished, and everything else runs on it.\n\n1. Pitching needs it. Spotify editorial wants the track at least 7 days before release, and curators and blogs want 2 to 4 weeks.\n2. Deadlines finish songs. \"When it's done\" is how gaps get long.\n3. Fans need something to wait for. A date gives your link something new.\n\nPick a Friday about 6 weeks out and aim to finish the mix 4 weeks before. If it slips, we move it. Want me to set it up?",
+    "toolCalls": []
+  }
+}

@@ -136,7 +136,7 @@ const PRO_ACCOUNT = {
   billing: { hasStripeCustomer: true, hasStripeSubscription: true },
 };
 
-type Chat = ReturnType<typeof workersAiChat>;
+export type Chat = ReturnType<typeof workersAiChat>;
 
 function parseArgsJson(raw: string): unknown {
   try {
@@ -146,9 +146,10 @@ function parseArgsJson(raw: string): unknown {
   }
 }
 
-async function askJovie(
+/** One Jovie turn on the production prompt and tool specs (shared with assistant-bar). */
+export async function askJovie(
   chat: Chat,
-  testCase: HelpfulnessCase,
+  testCase: Pick<HelpfulnessCase, 'fixture' | 'ask' | 'history'>,
   now: Date,
   model: string
 ): Promise<{
