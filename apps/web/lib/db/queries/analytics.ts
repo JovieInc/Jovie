@@ -681,7 +681,7 @@ export async function listConsentedSmsRecipientPhones(
     .filter((phone): phone is string => Boolean(phone));
 }
 
-export const hasConfirmedSubscriber = drizzleSql`exists (
+export const hasConfirmedSubscriber = () => drizzleSql`exists (
   select 1 from ${notificationSubscriptions}
   where ${notificationSubscriptions.creatorProfileId} = ${creatorProfiles.id}
     and ${notificationSubscriptions.confirmedAt} is not null

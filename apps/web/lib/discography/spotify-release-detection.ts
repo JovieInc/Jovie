@@ -47,7 +47,7 @@ export async function detectSpotifyReleases(now = new Date()) {
           )
         )
     ),
-    hasConfirmedSubscriber
+    hasConfirmedSubscriber()
   );
 
   const candidates = await db

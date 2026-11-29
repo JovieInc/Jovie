@@ -112,6 +112,13 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
   'apps/web/lib/discography/queries.ts',
+  // Spotify catalog ingestion and subscriber SQL (JOV-9886).
+  'apps/web/lib/db/queries/analytics.ts',
+  'apps/web/lib/discography/spotify-import-link-discovery.ts',
+  'apps/web/lib/discography/spotify-import.ts',
+  'apps/web/lib/discography/spotify-release-detection.ts',
+  'apps/web/lib/spotify.ts',
+  'apps/web/lib/spotify/catalog-batches.ts',
   'apps/web/lib/domain/write-registry.json',
   'apps/web/lib/entitlements/server.ts',
   // Server-side flag decisions: they return values and render nothing.
