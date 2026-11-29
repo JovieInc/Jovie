@@ -1781,6 +1781,7 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-pricing-section-body),
+:where(.system-b-pricing-trial-note),
 :where(.system-b-pricing-final-copy) {
   margin: var(--space-4) 0 0;
   color: color-mix(in oklab, var(--system-b-text-primary) 58%, transparent);

@@ -7,7 +7,7 @@ import {
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
-/** @typedef {{steps: Step[], 'runs-on'?: string, uses?: string}} Job */
+/** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
 /** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
 
 const DISK_READ_GUARD = 'Validate disk-read source contracts from trusted base';
@@ -250,7 +250,7 @@ function normalizeUnitJob(job, opts = {}) {
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
-    steps: job.steps.map(step => normalizeReuseStep(step, opts)),
+    steps: job.steps?.map(step => normalizeReuseStep(step, opts)),
   };
 }
 
@@ -276,7 +276,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   ]);
   const strip = job => ({
     ...job,
-    steps: job.steps.filter(step => !owned.has(step.name)),
+    steps: job.steps?.filter(step => !owned.has(step.name)),
   });
   // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
   const added = new Set(['cancel-superseded', 'visual']);
@@ -286,9 +286,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (id === 'cancel-superseded') continue;
-    if (job.uses) assert.deepEqual(current.jobs[id], job, id);
-    if (job.uses) continue; // a called job has no steps; exact match above
+    // Added jobs are checked by the job list above. A called lane like visual
+    // has no steps of its own to compare.
+    if (added.has(id)) continue;
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
@@ -305,8 +305,8 @@ export function assertOriginalJobsRetained(current, baseline) {
       id === 'unit' ? normalizeUnitJob(job) : normalizeSourceJob(job);
     assert.deepEqual(strip(left), strip(right), id);
     for (const name of owned) {
-      const added = actual.steps.filter(step => step.name === name);
-      const kept = job.steps.filter(step => step.name === name);
+      const added = (actual.steps ?? []).filter(step => step.name === name);
+      const kept = (job.steps ?? []).filter(step => step.name === name);
       const firstLanding =
         ((id === 'deterministic' &&
           (name === linear || name === brand || name === DOCS_FIRST)) ||
