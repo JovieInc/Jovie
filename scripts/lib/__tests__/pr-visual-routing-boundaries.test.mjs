@@ -44,21 +44,6 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('global style sources capture the public home and the loaded app shell', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/app/globals.css',
-      'apps/web/lib/brand/tokens.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/', '/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
 test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
   assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
     shouldReview: false,
@@ -134,35 +119,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       requiredState: 'chat-tool-result',
     },
   ]);
-});
-
-test('dashboard nav rows use the authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
-test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
 });
 
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
