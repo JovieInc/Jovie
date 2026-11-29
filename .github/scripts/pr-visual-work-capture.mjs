@@ -23,13 +23,20 @@ const NOT_PAINTED_BY_WORK =
 
 // Shared Work components LibrarySurface paints in the captured state.
 const WORK_COMPONENT_FILES = new Set([
+  // The Files tab Versions section: its component and stories here, and its
+  // row labels, stack read and the fixture's seeded stack further down.
+  'apps/web/components/features/library/LibraryFileVersions.stories.tsx',
+  'apps/web/components/features/library/LibraryFileVersions.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.stories.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.tsx',
   // These stories mount the real LibrarySurface that the Work fixture paints.
   'apps/web/components/features/library/LibraryInspector.stories.tsx',
   'apps/web/components/features/library/WorkInspector.stories.tsx',
+  'apps/web/components/features/library/library-file-versions.ts',
   'apps/web/components/features/library/resolve-library-status-glyph.ts',
+  'apps/web/lib/queries/useWorkVersionsQuery.ts',
   'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
+  'apps/web/lib/screen-cert/library-work-versions-fixture.ts',
 ]);
 
 // Work source that paints only in an inspector state the fixture does not
