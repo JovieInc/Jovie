@@ -287,15 +287,23 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       );
 
       // Both checkout attempts must reject a portal result before using it.
-      const startCanaryCheckout = async () =>
+      // The checkout route keys Stripe idempotency on user, price, source and
+      // a 5 minute bucket, so a second identical request replays the first
+      // session (already expired by the cancel walk). A per-walk runId
+      // correlation gives each walk its own key and its own session.
+      const walkNonce = `${Date.now().toString(36)}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}`;
+      const startCanaryCheckout = async (walk: 'cancel' | 'success') =>
         requireCanaryCheckout(
           await createCheckoutSession(page, priceId, {
             source: 'onboarding',
             returnTo: '/chat?from=onboarding',
+            runId: `canary-checkout-${walkNonce}-${walk}`,
           }),
           blockConeWalk
         );
-      const { sessionId } = await startCanaryCheckout();
+      const { sessionId } = await startCanaryCheckout('cancel');
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
@@ -324,7 +332,8 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         return 'cancel URL truthful; expired session granted no entitlement';
       });
       // The success walk needs a live session; create a fresh one.
-      const successSession = await startCanaryCheckout();
+      const successSession = await startCanaryCheckout('success');
+      expect(successSession.sessionId).not.toBe(sessionId);
 
       // Failure path: a documented attachable-but-declining fixture never
       // grants an entitlement either.
