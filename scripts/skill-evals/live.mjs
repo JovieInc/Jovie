@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Live skill evals with ablation (JOV-16167): run each task in a skill's case
-// file through the agent twice, with the skill and without it, and grade both
-// runs. A skill earns its place only if it passes and does better than no
+// file twice, with the skill's instructions and without them, and grade both
+// answers. A skill earns its place only if it passes and does better than no
 // skill; a skill that scores the same or worse is a candidate to cut.
 //
-// Runs Claude Code headless and read-only (Skill, Read, Glob, Grep only), in a
-// throwaway workspace: the repo is linked in, and for the ablation run every
-// copy of the skill is left out. Repo hooks and settings are left out too, so a
-// run reads and never installs or writes. It spends Claude usage, so it never
-// runs on a PR: on demand, or weekly from skill-evals-live.yml.
+// Calls go through the sanctioned eval route, routing.json caller `dev.evals`
+// (the Workers AI relay on Cloudflare credits, WORKERS_AI_TOKEN), never a
+// consumer subscription CLI (JOV-10091, scripts/subscription-cli-guard.mjs).
+// The model sees the task, plus the skill's SKILL.md in the "with" run, and
+// nothing else: no tools, files or memory. Whether an agent picks the right
+// skill is the routing eval's job (route.mjs), so skillInvoked rules are left
+// to it here. It spends relay credits, so it never runs on a PR: on demand, or
+// weekly from skill-evals-live.yml.
 //
 //   node scripts/skill-evals/live.mjs --skill copywriting [--out receipt.json]
 //   node scripts/skill-evals/live.mjs --all --max-runs 24 [--out receipt.json]
@@ -16,104 +19,57 @@
 // --all refuses to start when its runs (two per task) would pass --max-runs, so
 // a new task can never quietly grow the spend.
 //
-// Model: SKILL_EVAL_MODEL, default DEFAULT_MODEL, Claude Code's alias for the
-// newest Fable model, so the eval tracks the latest release without a pin.
-// The receipt records it.
-// Binary: SKILL_EVAL_CLAUDE_BIN, default `claude`.
+// Model: the dev.evals caller's first model; SKILL_EVAL_MODEL may pick another
+// model that caller lists. The receipt records the model and the cost.
+// api-budget: cloudflare-api 24/hr - weekly with/without skill ablation, at most 24 relay calls per run
 
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { spawnSync } from '../lib/child-process.mjs';
+import { callRelay, routeFor, usdFor } from '../output-quality/judge-core.mjs';
 import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { loadCases } from './route.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie-skill-eval-receipt/v1';
-export const DEFAULT_MODEL = 'fable';
-const COPIED_ROOTS = new Set(['.agents', '.claude']);
-// Hooks would run repo setup (installs, builds) inside an eval; settings carry
-// them and permission grants. Skills and rules stay.
-const LEFT_OUT = new Set([
-  '.claude/hooks',
-  '.claude/settings.json',
-  '.claude/settings.local.json',
-]);
-const READ_ONLY_TOOLS = ['Skill', 'Read', 'Glob', 'Grep'];
+export const ROUTE_ID = 'dev.evals';
+const ANSWER_SCHEMA = Object.freeze({
+  type: 'object',
+  properties: { answer: { type: 'string' } },
+  required: ['answer'],
+  additionalProperties: false,
+});
 
-/**
- * A workspace that links the repo in and, when `without` is set, leaves out
- * every copy of that skill. Returns its path; the caller removes it.
- * @param {{ root: string, without?: string[] }} options
- */
-export function makeWorkspace({ root, without = [] }) {
-  const dir = mkdtempSync(join(tmpdir(), 'skill-eval-'));
-  const dropped = new Set([
-    ...without.map(path => resolve(root, dirname(path))),
-    ...[...LEFT_OUT].map(path => resolve(root, path)),
-  ]);
-  for (const entry of readdirSync(root)) {
-    if (entry === '.git') continue;
-    const from = resolve(root, entry);
-    if (COPIED_ROOTS.has(entry)) {
-      cpSync(from, join(dir, entry), {
-        recursive: true,
-        verbatimSymlinks: true,
-        filter: source => !dropped.has(resolve(source)),
-      });
-    } else {
-      symlinkSync(from, join(dir, entry));
-    }
+/** The eval model: the route's first, or SKILL_EVAL_MODEL when the route lists it. */
+export function pickModel(env = process.env, route = routeFor(ROUTE_ID)) {
+  const wanted = env.SKILL_EVAL_MODEL?.trim();
+  if (!wanted) return route.model;
+  if (!route.models.includes(wanted)) {
+    throw new Error(
+      `SKILL_EVAL_MODEL ${wanted} is not a ${ROUTE_ID} model (${route.models.join(', ')})`
+    );
   }
-  return dir;
+  return wanted;
 }
 
-/** Final text and invoked skills from Claude Code stream-json output. */
-export function parseStream(stdout) {
-  const skills = [];
-  let text = '';
-  for (const line of String(stdout).split('\n')) {
-    if (!line.trim().startsWith('{')) continue;
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      continue;
-    }
-    if (event.type === 'result' && typeof event.result === 'string') {
-      text = event.result;
-    }
-    for (const part of event.message?.content ?? []) {
-      if (part.type === 'tool_use' && part.name === 'Skill') {
-        skills.push(String(part.input?.skill ?? part.input?.command ?? ''));
-      }
-    }
-  }
-  return { text, skills };
+/** The prompt for one run: the task, with the skill's instructions when given. */
+export function buildPrompt({ task, skillText }) {
+  const ask = `Answer the task. Reply as JSON {"answer": "..."}.\n\nTask:\n${task}`;
+  if (!skillText) return ask;
+  return `You have this skill loaded. Follow it where it applies.\n\n<skill>\n${skillText}\n</skill>\n\n${ask}`;
 }
 
 /**
- * Grade one run. skillInvoked only applies when the skill was available.
- * @param {{ text: string, skills: string[] }} run
+ * Grade one answer. skillInvoked rules belong to the routing eval and are
+ * skipped here.
+ * @param {{ text: string }} run
  * @param {Array<Record<string, any>>} expect
- * @param {{ skill: string, available: boolean }} context
  */
-export function grade(run, expect, { skill, available }) {
+export function grade(run, expect) {
   const checks = [];
   const lower = run.text.toLowerCase();
   for (const rule of expect) {
     if ('skillInvoked' in rule) {
-      if (!available) continue;
-      const used = run.skills.some(name => name.split(':').pop() === skill);
-      checks.push({ rule, ok: used === rule.skillInvoked });
+      continue;
     } else if ('includes' in rule) {
       checks.push({ rule, ok: lower.includes(rule.includes.toLowerCase()) });
     } else if ('excludes' in rule) {
@@ -127,62 +83,55 @@ export function grade(run, expect, { skill, available }) {
   return { pass: checks.length > 0 && checks.every(c => c.ok), checks };
 }
 
-/** Run Claude Code headless and read-only in a workspace. */
-export function runClaude({ cwd, prompt, model }) {
-  const result = spawnSync(
-    process.env.SKILL_EVAL_CLAUDE_BIN || 'claude',
-    [
-      '-p',
-      prompt,
-      '--model',
-      model,
-      '--output-format',
-      'stream-json',
-      '--verbose',
-      '--max-turns',
-      '12',
-      '--allowedTools',
-      READ_ONLY_TOOLS.join(','),
-    ],
-    { cwd, encoding: 'utf8', timeout: 10 * 60 * 1000 }
-  );
-  if (result.status !== 0) {
-    throw new Error(
-      `claude exited ${result.status}: ${String(result.stderr).slice(0, 400)}`
-    );
+/** One answer through the Workers AI relay. Throws on any relay failure. */
+export async function runRelay({ prompt, model, call = callRelay }) {
+  const { text, usage } = await call({
+    model,
+    content: prompt,
+    schema: ANSWER_SCHEMA,
+    schemaName: 'skill_eval_answer',
+    maxTokens: 4000,
+    timeoutMs: 120_000,
+  });
+  let answer;
+  try {
+    answer = JSON.parse(text).answer;
+  } catch {
+    answer = text;
   }
-  return parseStream(result.stdout);
+  return { text: String(answer ?? ''), costUsd: usdFor(usage) };
 }
 
 /**
  * Evaluate every task of one skill, with and without it.
- * @param {{ root?: string, skill: string, model?: string, run?: Function }} options
+ * @param {{ root?: string, skill: string, model: string, run?: Function }} options
  */
-export function evaluateSkill({
+export async function evaluateSkill({
   root = process.cwd(),
   skill,
-  model = DEFAULT_MODEL,
-  run = runClaude,
+  model,
+  run = runRelay,
 }) {
   const entry = loadCases({ root }).find(c => c.skill === skill);
   if (!entry) throw new Error(`no case file for ${skill}`);
   const tasks = entry.tasks ?? [];
   if (tasks.length === 0) throw new Error(`${entry.file}: no tasks to run`);
   const catalog = collectCatalogVisibleSkills({ root });
-  const paths = catalog.find(s => s.name === skill)?.paths;
-  if (!paths) throw new Error(`no catalog skill named ${skill}`);
+  const path = catalog.find(s => s.name === skill)?.paths?.[0];
+  if (!path) throw new Error(`no catalog skill named ${skill}`);
+  const skillText = readFileSync(resolve(root, path), 'utf8');
   const results = [];
+  let costUsd = 0;
   for (const task of tasks) {
     const row = { id: task.id };
     for (const variant of ['with', 'without']) {
-      const available = variant === 'with';
-      const cwd = makeWorkspace({ root, without: available ? [] : paths });
-      try {
-        const out = run({ cwd, prompt: task.prompt, model });
-        row[variant] = grade(out, task.expect ?? [], { skill, available });
-      } finally {
-        rmSync(cwd, { recursive: true, force: true });
-      }
+      const prompt = buildPrompt({
+        task: task.prompt,
+        skillText: variant === 'with' ? skillText : '',
+      });
+      const out = await run({ prompt, model });
+      costUsd += out.costUsd ?? 0;
+      row[variant] = grade(out, task.expect ?? []);
     }
     results.push(row);
   }
@@ -192,8 +141,10 @@ export function evaluateSkill({
   return {
     schema: RECEIPT_SCHEMA,
     skill,
+    route: ROUTE_ID,
     model,
     ranAt: new Date().toISOString(),
+    costUsd,
     summary: { ...summary, lift: summary.with - summary.without },
     results,
     verdict:
@@ -226,12 +177,12 @@ export function planRuns({ root = process.cwd(), maxRuns }) {
   return { skills: skills.map(entry => entry.skill), runs };
 }
 
-function main(argv) {
+async function main(argv) {
   const at = flag => {
     const index = argv.indexOf(flag);
     return index === -1 ? undefined : argv[index + 1];
   };
-  const model = process.env.SKILL_EVAL_MODEL || DEFAULT_MODEL;
+  const model = pickModel();
   let skills;
   if (argv.includes('--all')) {
     const plan = planRuns({ maxRuns: Number(at('--max-runs')) });
@@ -246,7 +197,10 @@ function main(argv) {
       'usage: live.mjs --skill <name> | --all --max-runs <n> [--out file]'
     );
   }
-  const receipts = skills.map(skill => evaluateSkill({ skill, model }));
+  const receipts = [];
+  for (const skill of skills) {
+    receipts.push(await evaluateSkill({ skill, model }));
+  }
   const out = at('--out');
   if (out) {
     mkdirSync(dirname(resolve(out)), { recursive: true });
@@ -267,4 +221,9 @@ function main(argv) {
 const invokedPath = process.argv[1]
   ? pathToFileURL(resolve(process.argv[1])).href
   : '';
-if (import.meta.url === invokedPath) main(process.argv.slice(2));
+if (import.meta.url === invokedPath) {
+  main(process.argv.slice(2)).catch(error => {
+    console.log(`::error title=skill evals::${error.message}`);
+    process.exitCode = 1;
+  });
+}

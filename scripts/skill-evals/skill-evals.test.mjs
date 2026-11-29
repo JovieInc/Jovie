@@ -1,21 +1,16 @@
 // Tests for skill routing evals and the live ablation runner.
 import assert from 'node:assert/strict';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  buildPrompt,
   evaluateSkill,
   grade,
-  makeWorkspace,
-  parseStream,
+  pickModel,
   planRuns,
+  runRelay,
 } from './live.mjs';
 import { recordCase } from './record.mjs';
 import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
@@ -84,58 +79,67 @@ test('loadCases rejects a case without a source', () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test('parseStream reads the result and Skill calls', () => {
-  const stdout = [
-    JSON.stringify({
-      type: 'assistant',
-      message: {
-        content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'a' } }],
-      },
-    }),
-    'not json',
-    JSON.stringify({ type: 'result', result: 'Done.' }),
-  ].join('\n');
-  assert.deepEqual(parseStream(stdout), { text: 'Done.', skills: ['a'] });
-});
-
-test('grade applies each rule and skips skillInvoked without the skill', () => {
-  const run = { text: 'A clear headline', skills: ['plugin:copywriting'] };
+test('grade applies each rule and leaves skillInvoked to the routing eval', () => {
+  const run = { text: 'A clear headline' };
   const expect = [
     { skillInvoked: true },
     { includes: 'headline' },
     { excludes: 'unlock' },
     { regex: '^a clear' },
   ];
-  const opts = { skill: 'copywriting', available: true };
-  assert.equal(grade(run, expect, opts).pass, true);
-  const off = grade({ text: 'x', skills: [] }, [{ skillInvoked: true }], {
-    skill: 'copywriting',
-    available: false,
-  });
+  assert.equal(grade(run, expect).pass, true);
+  const off = grade({ text: 'x' }, [{ skillInvoked: true }]);
   assert.equal(off.pass, false, 'a run with nothing checked does not pass');
-  assert.throws(() => grade(run, [{ nope: 1 }], opts), /unknown expectation/);
+  assert.throws(() => grade(run, [{ nope: 1 }]), /unknown expectation/);
 });
 
-test('makeWorkspace leaves out the ablated skill and repo hooks', () => {
-  const root = fixture({
-    '.claude/skills/a/SKILL.md': skill('a'),
-    '.claude/skills/b/SKILL.md': skill('b'),
-    '.claude/hooks/session-start.sh': 'pnpm install',
-    '.claude/settings.json': '{}',
-    'README.md': 'hi',
+test('buildPrompt adds the skill only to the with run', () => {
+  assert.doesNotMatch(buildPrompt({ task: 'go', skillText: '' }), /<skill>/);
+  const withSkill = buildPrompt({ task: 'go', skillText: 'Body' });
+  assert.match(withSkill, /<skill>\nBody\n<\/skill>/);
+  assert.match(withSkill, /Task:\ngo$/);
+});
+
+test('pickModel takes the route model, or another the route lists', () => {
+  const route = { model: 'm1', models: ['m1', 'm2'] };
+  assert.equal(pickModel({}, route), 'm1');
+  assert.equal(pickModel({ SKILL_EVAL_MODEL: 'm2' }, route), 'm2');
+  assert.throws(
+    () => pickModel({ SKILL_EVAL_MODEL: 'other' }, route),
+    /not a dev\.evals model/
+  );
+});
+
+test('runRelay reads the JSON answer and its cost', async () => {
+  const seen = [];
+  const call = async options => {
+    seen.push(options);
+    return { text: '{"answer":"ok"}', usage: { neurons: 1000 } };
+  };
+  const out = await runRelay({ prompt: 'p', model: 'm', call });
+  assert.equal(out.text, 'ok');
+  assert.equal(out.costUsd, 0.011);
+  assert.equal(seen[0].model, 'm');
+  assert.equal(seen[0].content, 'p');
+  const raw = await runRelay({
+    prompt: 'p',
+    model: 'm',
+    call: async () => ({ text: 'plain', usage: {} }),
   });
-  const dir = makeWorkspace({ root, without: ['.claude/skills/a/SKILL.md'] });
-  assert.equal(existsSync(join(dir, '.claude/skills/a')), false);
-  assert.equal(existsSync(join(dir, '.claude/skills/b/SKILL.md')), true);
-  assert.equal(existsSync(join(dir, 'README.md')), true);
-  // Repo hooks and settings never run inside an eval.
-  assert.equal(existsSync(join(dir, '.claude/hooks')), false);
-  assert.equal(existsSync(join(dir, '.claude/settings.json')), false);
-  rmSync(dir, { recursive: true, force: true });
-  rmSync(root, { recursive: true, force: true });
+  assert.equal(raw.text, 'plain');
+  await assert.rejects(
+    runRelay({
+      prompt: 'p',
+      model: 'm',
+      call: async () => {
+        throw new Error('relay 500');
+      },
+    }),
+    /relay 500/
+  );
 });
 
-test('evaluateSkill compares runs with and without the skill', () => {
+test('evaluateSkill compares runs with and without the skill', async () => {
   const root = fixture({
     '.claude/skills/a/SKILL.md': skill('a'),
     'scripts/skill-evals/cases/a.json': JSON.stringify({
@@ -145,14 +149,26 @@ test('evaluateSkill compares runs with and without the skill', () => {
       tasks: [{ id: 't', prompt: 'go', expect: [{ includes: 'ok' }] }],
     }),
   });
-  const run = ({ cwd }) => ({
-    text: existsSync(join(cwd, '.claude/skills/a')) ? 'ok' : 'meh',
-    skills: [],
+  const run = async ({ prompt }) => ({
+    text: prompt.includes('<skill>') ? 'ok' : 'meh',
+    costUsd: 0.5,
   });
-  const receipt = evaluateSkill({ root, skill: 'a', model: 'm', run });
-  rmSync(root, { recursive: true, force: true });
-  assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
-  assert.equal(receipt.verdict, 'earns-its-place');
+  try {
+    const receipt = await evaluateSkill({ root, skill: 'a', model: 'm', run });
+    assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
+    assert.equal(receipt.verdict, 'earns-its-place');
+    assert.equal(receipt.route, 'dev.evals');
+    assert.equal(receipt.costUsd, 1);
+    const flat = await evaluateSkill({
+      root,
+      skill: 'a',
+      model: 'm',
+      run: async () => ({ text: 'ok' }),
+    });
+    assert.equal(flat.verdict, 'no-lift');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('planRuns counts two runs per task and refuses past the cap', () => {

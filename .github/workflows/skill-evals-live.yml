@@ -1,27 +1,30 @@
 name: Skill evals (live)
 
 # With/without (ablation) evals for every skill that has tasks in
-# scripts/skill-evals/cases (JOV-16167). Each task runs Claude Code headless
-# and read-only twice, with the skill and without it. A skill that fails its
+# scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
+# eval route (routing.json caller dev.evals, the Workers AI relay), with the
+# skill's instructions and without them. A skill that fails its
 # tasks or does no better than no skill fails the run, and the job log names
 # it. node-runtime-freshness.yml calls this on its existing upstream-advisory
 # clock, Mondays only, so it adds no timer, and a red weekly run opens that
 # workflow's repair issue. Run it by hand from the Actions tab for a baseline.
 #
-# Spend: the paid Claude subscription (CLAUDE_CODE_OAUTH_TOKEN), never a
-# metered API key. live.mjs refuses to start when the planned runs pass
-# --max-runs, so a new task cannot quietly grow the spend.
-# Ship now: weekly, at most 24 Claude runs (12 tasks), on live.mjs's default
-# model unless vars.SKILL_EVAL_MODEL names another.
-# Re-evaluate when: the tasks need more than 24 runs, or a weekly run hits the
-# subscription rate limit.
+# Spend: Cloudflare Startup Program credits through the relay
+# (GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN, mapped to WORKERS_AI_TOKEN), never a
+# consumer subscription CLI (JOV-10091). live.mjs refuses to start when the
+# planned runs pass --max-runs, so a new task cannot quietly grow the spend,
+# and each receipt records its cost. A missing token fails the run.
+# Ship now: weekly, at most 24 relay calls (12 tasks), on the dev.evals model
+# unless vars.SKILL_EVAL_MODEL names another model that caller lists.
+# Re-evaluate when: the tasks need more than 24 calls, or a receipt costs more
+# than a cent.
 # Then: raise the cap on purpose here, or run evals only when a skill changes.
 
 on:
   workflow_dispatch:
     inputs:
       max_runs:
-        description: Most Claude runs this run may start (two per task)
+        description: Most relay calls this run may make (two per task)
         type: string
         default: '24'
   workflow_call:
@@ -31,7 +34,7 @@ on:
         type: string
         default: ''
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN:
+      WORKERS_AI_TOKEN:
         required: true
 
 permissions:
@@ -45,8 +48,8 @@ jobs:
   evals:
     name: Run each skill's tasks with and without it
     runs-on: ubuntu-24.04
-    # Up to 24 runs of a few minutes each; live.mjs stops any one run at 10.
-    timeout-minutes: 90
+    # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
+    timeout-minutes: 60
     steps:
       - name: Skip off the eval day
         id: day
@@ -73,14 +76,10 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Install Claude Code
-        if: ${{ steps.day.outputs.run == 'true' }}
-        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.332
-
       - name: Run skill evals
         if: ${{ steps.day.outputs.run == 'true' }}
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          WORKERS_AI_TOKEN: ${{ secrets.WORKERS_AI_TOKEN || secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           MAX_RUNS: ${{ inputs.max_runs || '24' }}
           SKILL_EVAL_MODEL: ${{ vars.SKILL_EVAL_MODEL }}
         run: >-

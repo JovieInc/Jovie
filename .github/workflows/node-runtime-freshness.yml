@@ -282,7 +282,7 @@ jobs:
     with:
       weekday: '1'
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
 
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
   # workflow's repair issue and the next green resolves it.
