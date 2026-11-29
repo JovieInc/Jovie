@@ -121,9 +121,9 @@ describe('selectMarketingModelCandidate from the registry', () => {
   it('never selects the generator family', () => {
     const { candidate, receipt } = selectMarketingModelWithReceipt({
       role: 'copy-compiler',
-      generatorModel: 'anthropic/claude-sonnet-5',
+      generatorModel: 'anthropic/claude-sonnet-5.5',
     });
-    expect(candidate?.id).toBe('openai/gpt-5.6-sol');
+    expect(candidate?.id).toBe('openai/gpt-6.1-sol');
     expect(receipt.rejected).toContainEqual({
       id: 'anthropic/claude-opus-5.5',
       reason: 'generator-family',

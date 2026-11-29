@@ -144,4 +144,24 @@ describe('PageToolbar slots', () => {
       'SlotToolbar.tsx: PageToolbar has 2 primary pill CTAs (maximum 1)',
     ]);
   });
+
+  it('counts the Add menu as the primary against the one-primary rule', () => {
+    const violation = `
+      export function Fixture() {
+        return (
+          <PageToolbar
+            actions={<PageToolbarPrimaryAction label='Import' />}
+            primaryAction={<PageToolbarAddMenu options={options} />}
+          />
+        );
+      }
+    `;
+    expect(
+      findPageToolbarPrimaryCtaViolations([
+        { path: 'AddMenuToolbar.tsx', source: violation },
+      ])
+    ).toEqual([
+      'AddMenuToolbar.tsx: PageToolbar has 2 primary pill CTAs (maximum 1)',
+    ]);
+  });
 });

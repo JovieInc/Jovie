@@ -34,6 +34,7 @@ import { publicReleaseEligibilitySqlPredicate } from '@/lib/profile/public-relea
 import { AUTOPILOT_CYCLE_DAYS } from '@/lib/release-to-revenue/autostart';
 import { resolveDesignPartnerConfig } from '@/lib/release-to-revenue/design-partner-config';
 import { RELEASE_TO_REVENUE_WORKFLOW_KIND } from '@/lib/release-to-revenue/types';
+import { checkPresenceRows } from './presence-truth';
 
 export interface AccountTruthFinding {
   readonly key: string;
@@ -339,6 +340,8 @@ export async function checkDesignPartnerAccountTruth(
     findings
   );
   checks.push('catalog-cycle');
+  await checkPresenceRows(partner.creatorProfileId, findings);
+  checks.push('presence-rows');
   return {
     ok: findings.length === 0,
     checkedAt: now.toISOString(),
