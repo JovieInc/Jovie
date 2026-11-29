@@ -11,10 +11,11 @@ export const DESKTOP_UPDATE_COPY = {
       `Downloading ${Math.round(percent)}%`,
   },
   modal: {
-    availableTitle: (version: string) => `Jovie ${version} Is Available`,
-    downloadingTitle: (version: string | null) =>
-      version ? `Downloading Jovie ${version}` : 'Downloading Update',
-    readyTitle: (version: string) => `Jovie ${version} Is Ready`,
+    // The build ID stays out of every heading; the panel's mark carries it as
+    // a tooltip. Staging IDs are long and the headline is the state.
+    availableTitle: 'Update Available',
+    downloadingTitle: 'Downloading Update',
+    readyTitle: 'Update Ready',
     errorTitle: 'Update Did Not Download',
     released: (date: string) => `Released ${date}`,
     downloadingDescription: 'Keep working. Jovie tells you when it is ready.',
@@ -30,7 +31,7 @@ export const DESKTOP_UPDATE_COPY = {
     restartAction: 'Restart To Update',
     retryAction: 'Try Again',
     laterAction: 'Later',
-    hideAction: 'Hide',
+    keepWorkingAction: 'Keep Working',
     progressLabel: 'Download Progress',
     manualDownloadAction: 'Download the latest version',
     transferred: (done: string, total: string) => `${done} of ${total}`,

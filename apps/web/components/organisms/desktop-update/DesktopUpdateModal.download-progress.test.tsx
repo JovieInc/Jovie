@@ -50,10 +50,20 @@ describe('Desktop update download feedback', () => {
     }
   );
 
+  it('keeps build details out of the download heading', () => {
+    renderDownload(0, 0);
+    expect(
+      screen.getByRole('heading', { name: 'Downloading Update' })
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
+    expect(screen.queryByText(/26[.]9[.]16/)).not.toBeInTheDocument();
+  });
+
   it('does not invent a speed before the updater measures one', () => {
     renderDownload(0, 0);
     expect(screen.getByText('0 B of 200 MB')).toBeInTheDocument();
     expect(screen.queryByText(/\/s$/)).not.toBeInTheDocument();
+    expect(screen.queryByText('0 B/s')).not.toBeInTheDocument();
   });
 
   it('keeps unknown totals indeterminate instead of inventing a percentage', () => {
@@ -75,7 +85,7 @@ describe('Desktop update download feedback', () => {
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
-  it('focuses Hide when the download begins and retains focus as progress changes', () => {
+  it('focuses Keep Working when the download begins and retains focus as progress changes', () => {
     const props = {
       open: true,
       notes: null,
@@ -92,11 +102,11 @@ describe('Desktop update download feedback', () => {
     rerender(
       <DesktopUpdateModalView {...props} state={downloadingUpdate(12)} />
     );
-    expect(screen.getByRole('button', { name: 'Hide' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Keep Working' })).toHaveFocus();
     rerender(
       <DesktopUpdateModalView {...props} state={downloadingUpdate(75)} />
     );
-    expect(screen.getByRole('button', { name: 'Hide' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Keep Working' })).toHaveFocus();
   });
 
   it('offers a manual download without replacing the active update', () => {

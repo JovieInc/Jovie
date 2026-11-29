@@ -90,7 +90,8 @@ describe('DesktopUpdateProvider', () => {
 
     act(() => emit(available('26.9.16')));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('Jovie 26.9.16 Is Available')).toBeInTheDocument();
+    expect(screen.getByText('Update Available')).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
     await waitFor(() =>
@@ -111,9 +112,8 @@ describe('DesktopUpdateProvider', () => {
 
     // The download phase carries no version; the modal keeps the accepted one.
     act(() => emit(downloadingUpdate(10)));
-    expect(
-      await screen.findByText('Downloading Jovie 26.9.17')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Downloading Update')).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.17')).toBeInTheDocument();
   });
 
   it('keeps a ready-prompt Later dismissed across a remount until a newer version', async () => {
@@ -132,9 +132,8 @@ describe('DesktopUpdateProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     act(() => emit(downloadingUpdate(50)));
     act(() => emit({ state: 'ready', version: '26.10.17' }));
-    expect(
-      await screen.findByText('Jovie 26.10.17 Is Ready')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Update Ready')).toBeInTheDocument();
+    expect(screen.getByTitle('26.10.17')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Later' }));
     await waitFor(() =>
@@ -163,7 +162,8 @@ describe('DesktopUpdateProvider', () => {
     act(() => emit({ state: 'checking' }));
     act(() => emit(available('26.10.18')));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText('Jovie 26.10.18 Is Available')).toBeInTheDocument();
+    expect(screen.getByText('Update Available')).toBeInTheDocument();
+    expect(screen.getByTitle('26.10.18')).toBeInTheDocument();
   });
 
   it('queues a passive update behind permission but permits explicit update recovery', async () => {
