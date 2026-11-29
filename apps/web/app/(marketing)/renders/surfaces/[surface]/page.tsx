@@ -7,6 +7,8 @@ import {
   isRenderFixtureEnabled,
   RENDER_FIXTURE_METADATA,
 } from '@/lib/render-fixture-policy';
+import { AppRenderSurface } from '@/lib/screen-cert/AppRenderSurface';
+import { isAppRenderSurfaceId } from '@/lib/screen-cert/app-render-surfaces';
 
 export const revalidate = false;
 export const metadata = RENDER_FIXTURE_METADATA;
@@ -27,6 +29,10 @@ export default async function MarketingSurfaceRenderPage({
   if (!isRenderFixtureEnabled()) notFound();
 
   const { surface } = await params;
+  if (isAppRenderSurfaceId(surface)) {
+    return <AppRenderSurface surfaceId={surface} />;
+  }
+
   const resolvedSearchParams = await searchParams;
   const hideChrome = getSearchParam(resolvedSearchParams.chrome) !== 'true';
   const width = Number.parseInt(

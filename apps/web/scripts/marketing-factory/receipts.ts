@@ -368,6 +368,46 @@ function verifyRetainedAttempts(
   return issues;
 }
 
+export function loadPriorChain(
+  runDir: string,
+  briefDigest: string,
+  fromStage: FactoryStage
+) {
+  const manifest = FactoryRunManifestSchema.parse(
+    readJson(join(runDir, 'run.json'))
+  );
+  if (manifest.briefDigest !== briefDigest) {
+    throw new Error(
+      '--from-stage: the brief changed since the last run; rerun from truth'
+    );
+  }
+  const fromIndex = FACTORY_STAGES.indexOf(fromStage);
+  const chain = manifest.chain.slice(0, fromIndex);
+  if (chain.length !== fromIndex) {
+    throw new Error(
+      `--from-stage ${fromStage}: earlier stages have not passed`
+    );
+  }
+  if (chain.some((link, index) => link.stage !== FACTORY_STAGES[index])) {
+    throw new Error(
+      '--from-stage: prior stage identities do not match the current spine order; rerun from truth'
+    );
+  }
+  const issues = verifyFactoryRun(runDir).filter(
+    issue =>
+      chain.some(link => issue.startsWith(`${link.stage}#`)) ||
+      issue.includes('capture-integrity:') ||
+      issue.startsWith('retained attempt') ||
+      issue.startsWith('history/')
+  );
+  if (issues.length > 0) {
+    throw new Error(
+      `--from-stage: prior receipts fail verify: ${issues.join('; ')}`
+    );
+  }
+  return { manifest: { ...manifest, chain }, chain };
+}
+
 /** Re-checks every receipt digest and rule in a run directory. Empty = valid. */
 export function verifyFactoryRun(
   runDir: string,

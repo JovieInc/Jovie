@@ -192,17 +192,17 @@ export function getConnectionStatus(
       needsAttention: false,
       sortPriority: 2,
       nextAction:
-        'Search checks are unavailable; this connection is unaffected.',
+        'Search checks are not running right now; this connection is unaffected.',
     };
   }
   if (!providerAvailable) {
     return {
-      label: 'Search Unavailable',
+      label: 'Not Checked',
       tone: 'neutral',
       needsAttention: false,
       sortPriority: 3,
       nextAction:
-        'Search checks are unavailable. You can still inspect the source page.',
+        'Search checks are not running right now. You can still inspect the source page.',
     };
   }
   if (isPresenceObservationStale(row.lastObservedAt)) {

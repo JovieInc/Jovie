@@ -26,6 +26,8 @@ export const CARRY_SCHEMA = 'jovie.golden-path-carry/v1';
 export const CERTIFIED_SCHEMA = 'jovie.prod-golden-path-certified/v1';
 export const WORKFLOW_PATH = '.github/workflows/postdeploy-probes.yml';
 const SHA = /^[0-9a-f]{40}$/u;
+/** Allowed gap between this clock and the one that stamped a pass (5 minutes). */
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
 
 // Entry points whose relative-import closure decides a certification.
 export const PRODUCER_ENTRIES = Object.freeze([
@@ -262,6 +264,17 @@ export function decideCarry({
       plan.recertify.push({
         surface,
         why: 'no pass to carry (never passed, or failed since)',
+      });
+      continue;
+    }
+    // A certification never expires on age (it lasts until the code changes),
+    // but a pass dated after now cannot have happened yet: a bad clock or a
+    // hand-edited ledger. Do not carry it.
+    const endedMs = Date.parse(exercisedPass(last).endedAt);
+    if (Number.isNaN(endedMs) || endedMs > nowMs + CLOCK_SKEW_MS) {
+      plan.recertify.push({
+        surface,
+        why: 'the last pass is dated in the future (or has no valid time)',
       });
       continue;
     }

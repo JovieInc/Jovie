@@ -155,6 +155,21 @@ export interface PersuasionPlan {
 
 const DAY_MS = 86_400_000;
 
+export function persuasionResearchFreshnessIssue(
+  researchedOn: string,
+  evaluationDate: string
+): string | null {
+  const researchedAt = Date.parse(researchedOn);
+  const asOf = Date.parse(evaluationDate);
+  if (
+    researchedAt <= asOf &&
+    asOf - researchedAt <= PERSUASION_RESEARCH_MAX_AGE_DAYS * DAY_MS
+  ) {
+    return null;
+  }
+  return `researchedAt ${researchedOn} must be on or before ${evaluationDate} and within ${PERSUASION_RESEARCH_MAX_AGE_DAYS} days of it`;
+}
+
 export function persuasionJobToken(value: string): string {
   return value
     .trim()
@@ -196,17 +211,11 @@ export function buildPersuasionPlan(input: {
     );
   }
 
-  const researchedAt = Date.parse(research.researchedAt);
-  const asOf = Date.parse(input.asOf);
-  if (
-    !(researchedAt <= asOf) ||
-    asOf - researchedAt > PERSUASION_RESEARCH_MAX_AGE_DAYS * DAY_MS
-  ) {
-    fail(
-      'research-fresh',
-      `researchedAt ${research.researchedAt} must be on or before asOf ${input.asOf} and within ${PERSUASION_RESEARCH_MAX_AGE_DAYS} days of it`
-    );
-  }
+  const freshnessIssue = persuasionResearchFreshnessIssue(
+    research.researchedAt,
+    input.asOf
+  );
+  if (freshnessIssue) fail('research-fresh', freshnessIssue);
 
   if (new Set(research.sources.map(source => source.kind)).size < 2) {
     fail(
