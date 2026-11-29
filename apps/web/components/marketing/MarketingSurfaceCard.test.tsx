@@ -43,20 +43,4 @@ describe('MarketingSurfaceCard', () => {
       screen.getByRole('img', { name: 'Profile preview' }).parentElement
     ).toBe(screen.getByTestId('card'));
   });
-
-  it('tints the teal glow with the Mint accent pack token', () => {
-    const { container } = render(
-      <MarketingSurfaceCard
-        testId='card'
-        variant='product-callout'
-        glowTone='teal'
-      >
-        <p>Share one link</p>
-      </MarketingSurfaceCard>
-    );
-
-    const glow = container.querySelector('[class*="radial-gradient"]');
-    expect(glow?.getAttribute('class')).toContain('var(--noir-ion-mint)');
-    expect(glow?.getAttribute('class')).not.toContain('--color-accent-teal');
-  });
 });

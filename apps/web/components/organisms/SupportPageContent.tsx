@@ -25,7 +25,7 @@ export function SupportPageContent() {
           <div className='max-w-prose-canonical'>
             <h1
               id='support-hero-heading'
-              className='system-b-marketing-route-title text-primary-token'
+              className='system-b-marketing-route-title text-balance text-primary-token'
             >
               {SUPPORT_PAGE_COPY.hero.title}
             </h1>
