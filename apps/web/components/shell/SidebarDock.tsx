@@ -15,9 +15,7 @@ import { banner } from '@/components/feedback/banner-store';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { WhatsNewEntry } from '@/lib/whats-new';
 
-// Every card shows only with something to say (an update, a release note or
-// an install prompt), so a quiet dock ships none of them. Each loads into a
-// slot that renders at once, so the card FLIP still sees it.
+// Cards load on demand into slots that render at once, for the card FLIP.
 const InstallBanner = dynamic(() =>
   import('./InstallBanner').then(mod => ({ default: mod.InstallBanner }))
 );

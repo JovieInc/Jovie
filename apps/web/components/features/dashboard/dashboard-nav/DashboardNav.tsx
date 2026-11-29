@@ -55,8 +55,7 @@ import {
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
 
-// Only the Pen rail renders the Chat row's recent-chats popover, so the
-// operator and admin shells don't ship it in their initial JS.
+// Only the Pen rail renders this popover, so other shells never ship it.
 const SidebarChatAction = dynamic(() =>
   import('./SidebarChatAction').then(mod => ({
     default: mod.SidebarChatAction,
