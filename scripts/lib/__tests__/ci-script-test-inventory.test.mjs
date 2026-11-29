@@ -158,6 +158,17 @@ describe('scripts test inventory guard', () => {
     }
   });
 
+  it('reads guard commands from lane modules that ci-fast-lanes imports', async () => {
+    const commands = await collectCiCommands(REPO_ROOT);
+    expect(
+      commands.some(
+        command =>
+          command.source === 'scripts/lib/product-source-guards.mjs' &&
+          command.text.includes('scripts/product/spec-check.test.mjs')
+      )
+    ).toBe(true);
+  });
+
   it('runs every scripts/ test file from some CI entry point', async () => {
     const { unrun } = await inventoryScriptTests(REPO_ROOT);
     const orphans = unrun.filter(file => !Object.hasOwn(EXCEPTIONS, file));

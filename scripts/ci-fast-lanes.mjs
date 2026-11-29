@@ -110,6 +110,7 @@ import {
 import { STRUCTURAL_PYTEST_FILES } from './lib/ci-structural-pytest-files.mjs';
 import { GUARDRAIL_OPERATIONS_TESTS } from './lib/guardrail-operations-tests.mjs';
 import { MERGED_WITH_BASE_POOL_CONCURRENCY } from './lib/merged-with-base-pool-config.mjs';
+import { PRODUCT_SOURCE_GUARDS } from './lib/product-source-guards.mjs';
 import { scriptContractNodeArgs } from './lib/script-contract-node-args.mjs';
 import { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 import { testsAffectedBy } from './lib/test-file-dependencies.mjs';
@@ -370,6 +371,7 @@ export const SOURCE_GUARDS = Object.freeze([
       /^(?:apps\/ios\/|apps\/web\/design\/ziawi-color-sot\.json$|apps\/web\/styles\/design-system\.css$|packages\/ui\/atoms\/button-contract\.ts$|scripts\/invariants\/native-spacing-scale)/u,
     prOnly: false,
   }),
+  ...PRODUCT_SOURCE_GUARDS,
   Object.freeze({
     id: 'artist-launch-contract',
     command:
@@ -2448,9 +2450,7 @@ function runPenTokenParity() {
  * @property {(command: string) => {code: number, output: string, skipped?: boolean}} [execute]
  */
 
-/**
- * @param {DesignConformanceOpts} [opts]
- */
+/** @param {DesignConformanceOpts} [opts] */
 export function runDesignConformance(opts) {
   const options = opts ?? {};
   const execute = options.execute;
