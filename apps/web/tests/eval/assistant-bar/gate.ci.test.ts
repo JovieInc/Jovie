@@ -156,3 +156,22 @@ describe('subject fidelity', () => {
     expect(SUBJECT_REASONING_EFFORT).toBe(CHAT_REASONING_EFFORT);
   });
 });
+
+describe('judge facts', () => {
+  it('include what the insights tool returns, so real numbers are not marked invented', async () => {
+    const { factsFor } = await import('./grade');
+    const established = ASSISTANT_BAR_CASES.find(
+      c => c.fixture === 'established'
+    );
+    const empty = ASSISTANT_BAR_CASES.find(c => c.fixture === 'new');
+    if (!established || !empty)
+      throw new Error('fixtures missing from the bank');
+    const now = new Date('2026-11-29T12:00:00Z');
+    expect(factsFor(established, now)).toContain(
+      'Insights tool result: Instagram drives 61% of profile visits. 1,950 of 3,200 profile views came from the Instagram bio link.'
+    );
+    expect(
+      factsFor(empty, now).some(f => f.startsWith('Insights tool result'))
+    ).toBe(false);
+  });
+});

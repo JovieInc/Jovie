@@ -16,6 +16,7 @@ import { resolve } from 'node:path';
 import { resolveWorkersAiConfig } from '../helpfulness/resolve-config';
 import {
   WORKERS_AI_CHEAP_JUDGE,
+  withCheapJudgeFallback,
   workersAiChat,
 } from '../helpfulness/workers-ai';
 import type { AssistantBarCase } from './fixtures/cases';
@@ -118,11 +119,18 @@ async function main() {
     const source = cases.get(failure.id);
     if (!source) continue;
     try {
-      const result = await chat({
-        model: WORKERS_AI_CHEAP_JUDGE,
-        messages: [{ role: 'user', content: paraphrasePrompt(source) }],
-        maxTokens: 400,
-      });
+      // Same fallback as the grader: the relay can refuse the primary judge.
+      const result = await withCheapJudgeFallback(
+        WORKERS_AI_CHEAP_JUDGE,
+        model =>
+          chat({
+            model,
+            messages: [{ role: 'user', content: paraphrasePrompt(source) }],
+            maxTokens: 400,
+          }),
+        fallback =>
+          process.stdout.write(`AB_MINE_FALLBACK ${failure.id}: ${fallback}\n`)
+      );
       const ask = usableParaphrase(source.ask, result.message.content ?? '');
       if (!ask) {
         process.stdout.write(

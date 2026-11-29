@@ -78,14 +78,21 @@ function coin(key: string): boolean {
 
 type Chat = ReturnType<typeof workersAiChat>;
 
+/** Judges that actually answered, so the summary never names one that didn't. */
+const judgesUsed = new Set<string>();
+
 async function ask(chat: Chat, model: string, prompt: string): Promise<string> {
-  const result = await withCheapJudgeFallback(model, m =>
-    chat({
+  const result = await withCheapJudgeFallback(model, m => {
+    const call = chat({
       model: m,
       messages: [{ role: 'user', content: prompt }],
       maxTokens: 16_000,
-    })
-  );
+    });
+    return call.then(r => {
+      judgesUsed.add(m);
+      return r;
+    });
+  });
   return result.message.content ?? '';
 }
 
@@ -149,9 +156,34 @@ async function mapLimit<T, R>(
   return out;
 }
 
+/**
+ * What the subject could truthfully say: the fixture's facts plus what its
+ * insights tool returns. Without the tool's evidence the judge marks real
+ * numbers (Instagram's share of visits) as invented.
+ */
+export function factsFor(c: AssistantBarCase, now: Date): readonly string[] {
+  const fixture = buildFixture(c.fixture, now);
+  const raw = (fixture.insights as { insights?: unknown } | null)?.insights;
+  const insights = Array.isArray(raw) ? raw : [];
+  return [
+    ...fixture.facts,
+    ...insights.flatMap(i => {
+      const { title, evidence } = (i ?? {}) as {
+        title?: unknown;
+        evidence?: unknown;
+      };
+      return typeof title === 'string'
+        ? [
+            `Insights tool result: ${title}. ${typeof evidence === 'string' ? evidence : ''}`.trim(),
+          ]
+        : [];
+    }),
+  ];
+}
+
 function contextFor(c: AssistantBarCase, now: Date): Omit<JudgeInput, 'reply'> {
   return {
-    facts: buildFixture(c.fixture, now).facts,
+    facts: factsFor(c, now),
     history: c.history ?? [],
     ask: c.ask,
     great: c.great,
@@ -282,7 +314,7 @@ async function main(): Promise<void> {
   );
   const summary = {
     version: ASSISTANT_BAR_VERSION,
-    judge: model,
+    judge: judgesUsed.size > 0 ? [...judgesUsed].join('+') : model,
     subject: head.model,
     referenceScore: Math.round(avg(referenceRows.map(r => r.score)) ?? 0),
     baseScore: receipt.baseScore,
