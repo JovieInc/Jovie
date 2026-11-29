@@ -15,10 +15,14 @@ name: Skill evals (live)
 # planned runs pass --max-runs, so a new task cannot quietly grow the spend,
 # and each receipt records its cost. A missing token fails the run.
 # Ship now: weekly, at most 24 relay calls (12 tasks), on the dev.evals model
-# unless vars.SKILL_EVAL_MODEL names another model that caller lists.
-# Re-evaluate when: the tasks need more than 24 calls, or a receipt costs more
-# than a cent.
-# Then: raise the cap on purpose here, or run evals only when a skill changes.
+# unless vars.SKILL_EVAL_MODEL names another model that caller lists. That
+# model is not Claude, so every receipt and log line is labeled as a proxy,
+# not a Claude result.
+# Re-evaluate when: an approved route runs a pinned latest Claude model on
+# credits already bought (such as the AI Gateway once its top-up lands), the
+# tasks need more than 24 calls, or a receipt costs more than a cent.
+# Then: move the run to that Claude route, raise the cap on purpose here, or
+# run evals only when a skill changes.
 
 on:
   workflow_dispatch:

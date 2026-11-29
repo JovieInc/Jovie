@@ -20,7 +20,11 @@
 // a new task can never quietly grow the spend.
 //
 // Model: the dev.evals caller's first model; SKILL_EVAL_MODEL may pick another
-// model that caller lists. The receipt records the model and the cost.
+// model that caller lists. The receipt records the model and the cost. Claude
+// agents are who use these skills, so a run on any other model is a proxy:
+// its receipt and every log line say so, and nobody should read it as a Claude
+// result. Move to a pinned latest Claude model once an approved route runs one
+// on credits already bought.
 // api-budget: cloudflare-api 24/hr - weekly with/without skill ablation, at most 24 relay calls per run
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,6 +53,17 @@ export function pickModel(env = process.env, route = routeFor(ROUTE_ID)) {
     );
   }
   return wanted;
+}
+
+/** How a receipt names its model: a Claude result, or a labeled proxy. */
+export function proxyLabel(model) {
+  if (/claude|anthropic/i.test(model)) return null;
+  const family = /glm/i.test(model)
+    ? 'GLM'
+    : /deepseek/i.test(model)
+      ? 'DeepSeek'
+      : model;
+  return `${family} proxy, not a Claude result`;
 }
 
 /** The prompt for one run: the task, with the skill's instructions when given. */
@@ -143,6 +158,7 @@ export async function evaluateSkill({
     skill,
     route: ROUTE_ID,
     model,
+    proxy: proxyLabel(model),
     ranAt: new Date().toISOString(),
     costUsd,
     summary: { ...summary, lift: summary.with - summary.without },
@@ -186,8 +202,9 @@ async function main(argv) {
   let skills;
   if (argv.includes('--all')) {
     const plan = planRuns({ maxRuns: Number(at('--max-runs')) });
+    const label = proxyLabel(model);
     console.log(
-      `[skill-evals] ${plan.runs} runs across ${plan.skills.length} skills on ${model}`
+      `[skill-evals] ${plan.runs} runs across ${plan.skills.length} skills on ${model}${label ? ` (${label})` : ''}`
     );
     skills = plan.skills;
   } else if (at('--skill')) {
@@ -207,8 +224,8 @@ async function main(argv) {
     const body = receipts.length === 1 ? receipts[0] : receipts;
     writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`);
   }
-  for (const { skill, summary, verdict } of receipts) {
-    const line = `${skill}: with ${summary.with}, without ${summary.without}, ${verdict}`;
+  for (const { skill, summary, verdict, proxy } of receipts) {
+    const line = `${proxy ? `[${proxy}] ` : ''}${skill}: with ${summary.with}, without ${summary.without}, ${verdict}`;
     if (verdict === 'earns-its-place') {
       console.log(`[skill-evals] ${line}`);
     } else {

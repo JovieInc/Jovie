@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import {
   buildPrompt,
   evaluateSkill,
+  proxyLabel,
   grade,
   pickModel,
   planRuns,
@@ -110,6 +111,16 @@ test('pickModel takes the route model, or another the route lists', () => {
   );
 });
 
+test('proxyLabel marks every non-Claude model as a proxy', () => {
+  assert.equal(
+    proxyLabel('vendor/glm-test'),
+    'GLM proxy, not a Claude result'
+  );
+  assert.match(proxyLabel('vendor/deepseek-test'), /^DeepSeek proxy/);
+  assert.match(proxyLabel('other-model'), /^other-model proxy/);
+  assert.equal(proxyLabel('vendor/claude-test'), null);
+});
+
 test('runRelay reads the JSON answer and its cost', async () => {
   const seen = [];
   const call = async options => {
@@ -159,6 +170,7 @@ test('evaluateSkill compares runs with and without the skill', async () => {
     assert.equal(receipt.verdict, 'earns-its-place');
     assert.equal(receipt.route, 'dev.evals');
     assert.equal(receipt.costUsd, 1);
+    assert.equal(receipt.proxy, 'm proxy, not a Claude result');
     const flat = await evaluateSkill({
       root,
       skill: 'a',
