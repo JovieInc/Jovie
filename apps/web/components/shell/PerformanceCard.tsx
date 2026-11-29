@@ -174,7 +174,7 @@ export function PerformanceCard({
           {headlineValue.toLocaleString()}
         </span>
         <span className='text-2xs text-tertiary-token'>{valueLabel}</span>
-        <span className='text-2xs text-quaternary-token tabular-nums'>
+        <span className='text-2xs text-tertiary-token tabular-nums'>
           · {dayLabel}
         </span>
         {hoverIdx === null && (

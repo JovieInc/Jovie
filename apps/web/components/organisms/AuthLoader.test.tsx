@@ -81,9 +81,9 @@ describe('AuthLoader', () => {
       expect(mark).toHaveAttribute('aria-hidden', 'true');
       expect(mark).toHaveAttribute('data-brand-mark-size', '24');
       expect(mark.querySelector('svg')).toHaveAttribute('height', '24');
-      expect(mark).toHaveClass('text-logo-muted', 'dark:text-quaternary-token');
+      expect(mark).toHaveClass('text-logo-muted', 'dark:text-tertiary-token');
       expect(BRAND_MARK_MUTED_CLASS).toBe(
-        'text-logo-muted dark:text-quaternary-token'
+        'text-logo-muted dark:text-tertiary-token'
       );
       // No color: no accent, spark or glow classes.
       expect(container.innerHTML).not.toMatch(

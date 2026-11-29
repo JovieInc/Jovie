@@ -132,15 +132,10 @@ test('an orphaned overlay makes the product not ready', () => {
     origin: 'https://jov.ie',
     at: new Date().toISOString(),
     routes: ['/app'],
-    pages: [
-      { route: '/app', identity: 'stranger', viewport: 'desktop', status: 200 },
-      {
-        route: '/app',
-        identity: 'signed-in',
-        viewport: 'desktop',
-        status: 200,
-      },
-    ],
+    pages: ['stranger', 'signed-in'].map(identity => ({
+      ...{ route: '/app', url: '/app', finalUrl: '/app', identity },
+      ...{ viewport: 'desktop', status: 200 },
+    })),
     overlayWalks: {
       walks: [{ route: '/app', identity: 'signed-in', steps: [] }],
     },
