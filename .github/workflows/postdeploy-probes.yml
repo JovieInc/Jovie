@@ -1011,12 +1011,19 @@ jobs:
           # receipt never reached the stage and every upload was refused.
           # Only this crawl run keeps images (the sign-in runs above do not):
           # its signed-in screenshots (COV-01), with email-like text and
-          # contact inputs masked in every capture.
+          # contact inputs masked in every capture. A landed build from
+          # before the screenshots writes no screens folder, and a guard path
+          # that matches nothing fails the shard as an inspection-error
+          # (runs 46219651224 to 46236892000), so the folder is staged only
+          # when the landed crawl takes pictures.
+          artifact_paths='product-crawl-receipt/*.json'
+          if [ -f scripts/product-crawl/screens.mjs ]; then
+            artifact_paths+=$'\nproduct-crawl-receipt/screens'
+          fi
           PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$dynamic_secrets_file" \
             PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \
             PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \
-            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json
-          product-crawl-receipt/screens' \
+            PLAYWRIGHT_ARTIFACT_PATHS="$artifact_paths" \
             node .github/scripts/guard-playwright-artifacts.mjs --run -- \
               node scripts/product-crawl/crawl.mjs --origin "$PRODUCTION_BASE_URL" \
                 --out product-crawl-receipt "${state_args[@]}"

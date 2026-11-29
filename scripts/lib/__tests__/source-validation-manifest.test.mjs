@@ -1,4 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { deriveSteps, WORKFLOW_PATH } from '../../preflight.mjs';
@@ -175,4 +184,89 @@ describe('Source Validation manifest parity', () => {
     );
     expect(gate?.heavy).not.toBe(true);
   });
+});
+
+it('hydrates the staged merge without checking out a deleted HEAD asset', () => {
+  const cwd = mkdtempSync(resolve(tmpdir(), 'jovie-lfs-merge-'));
+  try {
+    const env = {
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
+      ),
+      GIT_LFS_SKIP_SMUDGE: '1',
+    };
+    /** @param {...string} args */
+    const git = (...args) =>
+      execFileSync('git', args, { cwd, env, encoding: 'utf8' }).trim();
+    /** @param {string} name @param {string} contents */
+    const write = (name, contents) =>
+      writeFileSync(resolve(cwd, name), contents);
+    git('init', '-b', 'main');
+    git('config', 'user.name', 'Source Validation');
+    git('config', 'user.email', 'source-validation@invalid');
+    git('lfs', 'install', '--local', '--skip-smudge', '--skip-repo');
+    git('remote', 'add', 'origin', cwd);
+    write('.gitattributes', '*.bin filter=lfs -text\n');
+    write('deleted.bin', 'deleted on main');
+    write('updated.bin', 'old contents');
+    git('add', '.');
+    git('commit', '-m', 'initial');
+    git('branch', 'pr');
+    git('rm', 'deleted.bin');
+    write('updated.bin', 'updated on main');
+    write('added asset.bin', 'added on main');
+    git('add', '.');
+    git('commit', '-m', 'base assets changed');
+    git('switch', 'pr');
+    write('pr.txt', 'PR change');
+    git('add', 'pr.txt');
+    git('commit', '-m', 'pr change');
+    const head = git('rev-parse', 'HEAD');
+    git('merge', '--no-ff', '--no-commit', 'main');
+    expect(readFileSync(resolve(cwd, 'added asset.bin'), 'utf8')).toContain(
+      'version https://git-lfs.github.com/spec/v1'
+    );
+
+    const action =
+      /** @type {{runs: {steps: Array<{id: string, run: string}>}}} */ (
+        yamlLoad(read('.github/actions/lfs-pull/action.yml'))
+      );
+    const output = resolve(cwd, 'action-output');
+    /** @param {string} id */
+    const run = (id, ref = '') => {
+      const step = action.runs.steps.find(item => item.id === id);
+      if (!step) throw new Error(`Missing LFS action step ${id}`);
+      execFileSync('bash', ['-e', '-o', 'pipefail', '-c', step.run], {
+        stdio: 'inherit',
+        cwd,
+        env: {
+          ...env,
+          GITHUB_OUTPUT: output,
+          RUNNER_OS: 'Linux',
+          LFS_INCLUDE: '*.bin',
+          LFS_TOKEN: '',
+          LFS_REF: ref,
+        },
+      });
+    };
+    run('pointers');
+    const outputs = readFileSync(output, 'utf8');
+    const tree = git('write-tree');
+    expect(outputs).toContain(`ref=${tree}\n`);
+    expect(outputs).toContain('count=2\n');
+    run('pull', tree);
+    expect(readFileSync(output, 'utf8')).toContain('pulled=true\n');
+    expect(existsSync(resolve(cwd, 'deleted.bin'))).toBe(false);
+    expect(readFileSync(resolve(cwd, 'updated.bin'), 'utf8')).toBe(
+      'updated on main'
+    );
+    expect(readFileSync(resolve(cwd, 'added asset.bin'), 'utf8')).toBe(
+      'added on main'
+    );
+    expect(git('rev-parse', 'HEAD')).toBe(head);
+    expect(git('write-tree')).toBe(tree);
+    expect(git('diff', '--name-only')).toBe('');
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

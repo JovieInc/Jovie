@@ -155,7 +155,10 @@ describe('Lighthouse identity admission', () => {
         }
       );
       expect(result.status, result.stderr).toBe(0);
-      expect(readFileSync(output, 'utf8')).toBe('built=false\n');
+      // A crash is a lost baseline, not an expected skip: it says so.
+      expect(readFileSync(output, 'utf8')).toBe(
+        'built=false\nlost=the baseline build stopped unexpectedly\n'
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

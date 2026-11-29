@@ -7,6 +7,7 @@
     "gstack",
     "make-it-feel-better",
     "nightly-test-agent",
+    "skill-papercut",
     "throughput-diagnosis",
     "vercel-composition-patterns",
     "vercel-react-best-practices",
@@ -55,6 +56,7 @@
     "setup-deploy",
     "setup-gbrain",
     "ship",
+    "skill-papercut",
     "sync-gbrain",
     "throughput-diagnosis",
     "tool-discovery",
@@ -65,15 +67,15 @@
     "ai-sdk": {
       "source": "vercel-labs/ai",
       "sourceType": "github",
-      "skillPath": "skills/use-ai-sdk/SKILL.md",
-      "ref": "baee8388b935746407dd7091b2403b66c979a6d7",
-      "computedHash": "30c625c0033914291cfc40d4fbd8ddd9b57165a0ab1e798253b43fee1150c897"
+      "skillPath": "skills/ai-sdk/SKILL.md",
+      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
+      "computedHash": "6556f1349bec9d03f03d974da34ea7065b0012023d426d99333313056b1ea3c6"
     },
     "eve": {
       "source": "vercel/eve",
       "sourceType": "github",
       "skillPath": "skills/eve/SKILL.md",
-      "computedHash": "7fe39c2a6c1a624090b5c1e1d5c2557f1ea5abdddcd40a4cdacefb246147e30e"
+      "computedHash": "77caf5ce788e75500a8b792cca441f60b705d26a0903a929c0b728e93c070776"
     },
     "last30days": {
       "source": "mvanhorn/last30days-skill",
