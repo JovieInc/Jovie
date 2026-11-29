@@ -95,8 +95,12 @@ export default async function flowTeleprompter({
   await settle(400);
   await record.click();
   const response = await saved;
-  if (!response.ok())
-    throw new Error(`take save returned ${response.status()}`);
+  if (!response.ok()) {
+    const body = await response.text().catch(() => '');
+    throw new Error(
+      `take save returned ${response.status()} ${body.slice(0, 200)}`
+    );
+  }
   const { take } = await response.json();
   await settle(1500);
   await snap('take saved', { takeId: take.takeId });

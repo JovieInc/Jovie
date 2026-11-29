@@ -57,12 +57,30 @@ describe('presenceRowFindings', () => {
     expect(findings[0]?.evidence).toEqual({ platforms: ['genius'] });
   });
 
-  it('flags a platform with no brand icon', () => {
+  it('flags a platform with no brand icon, once', () => {
     const findings = presenceRowFindings(
-      [row({ platform: 'audius' })],
+      [row({ platform: 'mystery_store' }), row({ platform: 'mystery_store' })],
       'Tim White'
     );
-    expect(findings.map(f => f.key)).toEqual(['dogfood-presence-icon-missing']);
+    expect(findings.map(f => [f.key, f.evidence])).toEqual([
+      ['dogfood-presence-icon-missing', { platforms: ['mystery_store'] }],
+    ]);
+  });
+
+  it('passes platforms whose monogram is by design, and the new icons', () => {
+    const findings = presenceRowFindings(
+      [
+        'audius',
+        'kkbox',
+        'seven_digital',
+        'amazon',
+        'shazam',
+        'songkick',
+        'jovie',
+      ].map(platform => row({ platform })),
+      'Tim White'
+    );
+    expect(findings).toEqual([]);
   });
 
   it('flags a social row whose handle is a route word', () => {
@@ -109,7 +127,7 @@ describe('checkPresenceRows', () => {
         },
         {
           kind: 'dsp',
-          platform: 'audius',
+          platform: 'mystery_store',
           displayName: 'Tim White',
           handle: 'Tim White',
           url: 'https://example.invalid/timwhite',
@@ -136,7 +154,7 @@ describe('checkPresenceRows', () => {
     const findings: AccountTruthFinding[] = [];
     await checkPresenceRows('profile-1', findings);
     expect(findings.map(f => [f.key, f.evidence])).toEqual([
-      ['dogfood-presence-icon-missing', { platforms: ['audius'] }],
+      ['dogfood-presence-icon-missing', { platforms: ['mystery_store'] }],
       [
         'dogfood-presence-name-mismatch',
         { matches: [{ platform: 'deezer', name: 'Tim Whyte' }] },

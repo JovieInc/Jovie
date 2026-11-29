@@ -286,16 +286,18 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
-      // Both checkout attempts must reject a portal result before using it.
-      const startCanaryCheckout = async () =>
+      // Portal results are rejected; a per-walk runId avoids idempotent replay.
+      const walkNonce = `${Date.now().toString(36)}-${process.hrtime.bigint()}`;
+      const startCanaryCheckout = async (walk: 'cancel' | 'success') =>
         requireCanaryCheckout(
           await createCheckoutSession(page, priceId, {
             source: 'onboarding',
             returnTo: '/chat?from=onboarding',
+            runId: `canary-checkout-${walkNonce}-${walk}`,
           }),
           blockConeWalk
         );
-      const { sessionId } = await startCanaryCheckout();
+      const { sessionId } = await startCanaryCheckout('cancel');
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
@@ -323,11 +325,10 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         expect(status.isPro).toBe(false);
         return 'cancel URL truthful; expired session granted no entitlement';
       });
-      // The success walk needs a live session; create a fresh one.
-      const successSession = await startCanaryCheckout();
+      const successSession = await startCanaryCheckout('success'); // live one
+      expect(successSession.sessionId).not.toBe(sessionId);
 
-      // Failure path: a documented attachable-but-declining fixture never
-      // grants an entitlement either.
+      // Failure path: an attachable-but-declining fixture never grants either.
       await certStep('checkout', 'cone-checkout-failure-truthful', async () => {
         const failing = await stripeClient.paymentMethods.attach(
           'pm_card_chargeCustomerFail',

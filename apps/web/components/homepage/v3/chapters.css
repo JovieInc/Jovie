@@ -287,7 +287,9 @@
   grid-template-columns: 6fr 6fr;
   align-items: center;
   column-gap: 1.5rem;
-  padding: 7.5rem var(--hv3-side) 0;
+  /* The headline sits one --hv3-head-gap under the chapter's eyebrow, as in
+     every chapter; the copy column's own 7rem drop is part of it. */
+  padding: calc(var(--hv3-head-gap) - 7rem) var(--hv3-side) 0;
 }
 
 .hv3-split .hv3-statement {
@@ -320,12 +322,14 @@
   display: flex;
   justify-content: space-between;
   padding: 1rem 0;
-  border-top: 1px solid var(--hv3-b1);
+  background: var(--hv3-fade-rule) top / 100% 1px no-repeat;
   font-size: 0.875rem;
 }
 
 .hv3-rows > div:last-child {
-  border-bottom: 1px solid var(--hv3-b1);
+  background:
+    var(--hv3-fade-rule) top / 100% 1px no-repeat,
+    var(--hv3-fade-rule) bottom / 100% 1px no-repeat;
 }
 
 .hv3-rows dt {
@@ -358,7 +362,7 @@
 /* ── Releases ─────────────────────────────────────────────────────── */
 
 .hv3-centered {
-  padding-top: 10rem;
+  padding-top: var(--hv3-head-gap);
   text-align: center;
 }
 
@@ -423,7 +427,7 @@
 
 .hv3-captions > div {
   padding-top: 1.25rem;
-  border-top: 1px solid var(--hv3-b1);
+  background: var(--hv3-fade-rule) top / 100% 1px no-repeat;
 }
 
 .hv3-captions h3 {
@@ -470,7 +474,7 @@
   display: grid;
   gap: 0.375rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--hv3-b1);
+  background: var(--hv3-fade-rule) top / 100% 1px no-repeat;
 }
 
 .hv3-steps b {

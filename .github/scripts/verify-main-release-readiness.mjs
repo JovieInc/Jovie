@@ -3,6 +3,12 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  advisoryQueueFailures,
+  hasExactSuccessfulMergeGroupProof,
+  isSuccessfulPrReady,
+  PROVING_RUN_CONCLUSIONS,
+} from './merge-group-proof.mjs';
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const RESOLVE_MAIN_SCRIPT = fileURLToPath(
@@ -116,90 +122,14 @@ export function planGitHubRestHold({
   return { action: 'wait', waitMs: Math.max(0, retryAtMs - nowMs) };
 }
 
-export const MERGE_SUITE_SCOPE_FULL = 'full_web_units';
-export const MERGE_SUITE_SCOPE_ORDINARY = 'ordinary_admission';
-export const MERGE_SUITE_SCOPE_JOB_PREFIX = 'Merge Suite Scope / ';
-export const MERGE_SUITE_SCOPE_LEGACY = 'legacy_unscoped';
-
-/**
- * Job name that encodes the merge-group suite scope for main provenance.
- * @param {string} scope
- */
-export function mergeSuiteScopeJobName(scope) {
-  return `${MERGE_SUITE_SCOPE_JOB_PREFIX}${scope}`;
-}
-
-/**
- * Resolve the suite scope claimed by successful merge-group jobs.
- * Legacy runs with no scope job remain full-scope so current main skip stays valid.
- * @param {Array<{ name?: string, status?: string, conclusion?: string }>} jobs
- */
-export function resolveMergeSuiteScope(jobs) {
-  const successful = [];
-  let sawScopeJob = false;
-  for (const job of jobs ?? []) {
-    const name = String(job?.name ?? '');
-    if (!name.startsWith(MERGE_SUITE_SCOPE_JOB_PREFIX)) continue;
-    sawScopeJob = true;
-    if (job.status === 'completed' && job.conclusion === 'success') {
-      successful.push(name.slice(MERGE_SUITE_SCOPE_JOB_PREFIX.length));
-    }
-  }
-  if (successful.includes(MERGE_SUITE_SCOPE_FULL))
-    return MERGE_SUITE_SCOPE_FULL;
-  if (successful.includes(MERGE_SUITE_SCOPE_ORDINARY)) {
-    return MERGE_SUITE_SCOPE_ORDINARY;
-  }
-  if (sawScopeJob) return null;
-  return MERGE_SUITE_SCOPE_LEGACY;
-}
-
-const isSuccessfulPrReady = job =>
-  job.name === 'PR Ready' &&
-  job.status === 'completed' &&
-  job.conclusion === 'success';
-
-/**
- * Exact merge-group PR Ready proof that may authorize main to skip duplicate lanes.
- * Only full_web_units (or legacy unscoped runs) authorize that skip. An
- * ordinary_admission scope is intentional for a later shrink and must force main
- * to re-run the full unit/build contract.
- * @param {{
- *   sha: string,
- *   runs: Array<Record<string, unknown>>,
- *   jobsByRun: Map<number, Array<Record<string, unknown>>>,
- *   requiredScope?: string,
- * }} input
- */
-export function hasExactSuccessfulMergeGroupProof({
-  sha,
-  runs,
-  jobsByRun,
-  requiredScope = MERGE_SUITE_SCOPE_FULL,
-}) {
-  if (!SHA_PATTERN.test(sha)) return false;
-  return runs.some(run => {
-    if (
-      run.event !== 'merge_group' ||
-      run.head_sha !== sha ||
-      run.status !== 'completed' ||
-      run.conclusion !== 'success'
-    ) {
-      return false;
-    }
-
-    const runId = Number(run.id);
-    if (!Number.isFinite(runId)) return false;
-    const jobs = jobsByRun.get(runId) ?? [];
-    if (!jobs.some(isSuccessfulPrReady)) return false;
-
-    const scope = resolveMergeSuiteScope(jobs);
-    if (scope === MERGE_SUITE_SCOPE_LEGACY) {
-      return requiredScope === MERGE_SUITE_SCOPE_FULL;
-    }
-    return scope === requiredScope;
-  });
-}
+// Queue proof rules live in merge-group-proof.mjs; these exports stay for callers.
+export {
+  hasExactSuccessfulMergeGroupProof,
+  MERGE_SUITE_SCOPE_FULL,
+  MERGE_SUITE_SCOPE_ORDINARY,
+  mergeSuiteScopeJobName,
+  resolveMergeSuiteScope,
+} from './merge-group-proof.mjs';
 
 function requiredEnv(name) {
   const value = process.env[name]?.trim();
@@ -355,7 +285,7 @@ export async function findExactQueueProof({
       run.head_sha === sha &&
       run.event === 'merge_group' &&
       run.status === 'completed' &&
-      run.conclusion === 'success'
+      PROVING_RUN_CONCLUSIONS.has(String(run.conclusion))
   );
   const jobsByRun = new Map();
   for (const run of exactRuns) {
@@ -376,18 +306,21 @@ export async function findExactQueueProof({
     }
     jobsByRun.set(run.id, jobs.length >= total ? jobs : []);
   }
-  const proven = hasExactSuccessfulMergeGroupProof({
-    sha,
-    runs: exactRuns,
-    jobsByRun,
-  });
-  return {
-    proven,
-    runId:
-      exactRuns.find(run =>
-        (jobsByRun.get(run.id) ?? []).some(isSuccessfulPrReady)
-      )?.id ?? null,
-  };
+  const provingRun = exactRuns.find(run =>
+    hasExactSuccessfulMergeGroupProof({ sha, runs: [run], jobsByRun })
+  );
+  const proven = Boolean(provingRun);
+  const prReadyRun = exactRuns.find(run =>
+    (jobsByRun.get(run.id) ?? []).some(isSuccessfulPrReady)
+  );
+  const runId = (provingRun ?? prReadyRun)?.id ?? null;
+  const advisoryFailures = provingRun
+    ? advisoryQueueFailures(jobsByRun.get(provingRun.id))
+    : [];
+  // Only a proof with red advisory jobs carries the list.
+  return advisoryFailures.length
+    ? { proven, runId, advisoryFailures }
+    : { proven, runId };
 }
 
 function writeOutput(values, outputPath = process.env.GITHUB_OUTPUT) {
@@ -413,6 +346,15 @@ function writeSummary(lines) {
  * find an exact PR Ready job. Past the cap the result is rate_limit_hold
  * with queueProven false. That is not proof. Every other REST error fails
  * closed.
+ * @returns {Promise<{
+ *   isCurrent: boolean,
+ *   queueProven: boolean,
+ *   proofRunId: number | null,
+ *   currentMainSha: string,
+ *   disposition: string,
+ *   advisoryFailures?: string[],
+ *   detail?: string,
+ * }>}
  */
 export async function checkMainQueueProvenance({
   repository,
@@ -460,6 +402,9 @@ export async function checkMainQueueProvenance({
       isCurrent: true,
       queueProven: proof.proven,
       proofRunId: proof.runId,
+      ...(proof.advisoryFailures && {
+        advisoryFailures: proof.advisoryFailures,
+      }),
       currentMainSha,
       disposition: proof.proven ? 'proven' : 'unproven',
     };
@@ -529,6 +474,7 @@ export async function runMainQueueProvenance() {
     proof_run_id: result.proofRunId ?? '',
     current_main_sha: result.currentMainSha,
     provenance_disposition: result.disposition ?? '',
+    advisory_failures: JSON.stringify(result.advisoryFailures ?? []),
   });
   writeSummary([
     '### Main queue provenance',
@@ -539,11 +485,17 @@ export async function runMainQueueProvenance() {
     `- Exact successful merge-group PR Ready proof: \`${result.queueProven}\``,
     `- Proof run: \`${result.proofRunId ?? 'none'}\``,
     `- Disposition: \`${result.disposition ?? ''}\``,
+    `- Advisory queue jobs that failed: ${(result.advisoryFailures ?? []).join(', ') || 'none'}`,
   ]);
 
   const described = describeProvenance(result, sha);
   if (described.level === 'warning') console.error(described.line);
   else console.log(described.line);
+  for (const name of result.advisoryFailures ?? []) {
+    console.error(
+      `::warning::Advisory queue job "${name}" failed for ${sha}. Staging still ships; production holds on a red Storybook Surface Matrix.`
+    );
+  }
   return result;
 }
 

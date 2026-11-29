@@ -21,6 +21,15 @@
   --hv3-b1: var(--color-border-subtle);
   --hv3-b2: var(--color-border-default);
   --hv3-b3: var(--color-border-strong);
+  /* A separator that fades to black at both ends (Tim, 2026-11-28: "fade to
+     the abuss... smooth suble always"; "no grid lines ever"). */
+  --hv3-fade-rule: linear-gradient(
+    90deg,
+    transparent,
+    var(--hv3-b1) 30%,
+    var(--hv3-b1) 70%,
+    transparent
+  );
   /* The section's one accent, from the ZiaWI pack (ion, ultra, pulse).
      Light only: hairlines, rings and small points. */
   --hv3-accent: var(--color-accent);
@@ -41,6 +50,8 @@
   /* Stage zoom: the 1248px design frame scaled to the content box. 1 from
      1440 up; StageMotion sets the exact value below that. */
   --hv3-z: 1;
+  /* From a chapter's eyebrow to its headline, the same in every chapter. */
+  --hv3-head-gap: 10rem;
   /* The approved 1440 design frame of every stage: the content box. */
   --hv3-box: 78rem;
   /* The three-column caption grid of that box: 25rem columns, 1.5rem gaps. */
