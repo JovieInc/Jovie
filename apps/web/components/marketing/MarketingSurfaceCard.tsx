@@ -45,7 +45,7 @@ const GLOW_CLASS_NAMES: Record<MarketingGlowTone, string> = {
   violet:
     'bg-[radial-gradient(circle_at_top,rgba(129,140,248,0.24),transparent_58%)]',
   blue: 'bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.18),transparent_58%)]',
-  teal: 'bg-[radial-gradient(circle_at_top,color-mix(in_oklab,var(--color-accent-teal)_16%,transparent),transparent_58%)]',
+  teal: 'bg-[radial-gradient(circle_at_top,color-mix(in_oklab,var(--noir-ion-mint)_16%,transparent),transparent_58%)]',
   amber:
     'bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.18),transparent_58%)]',
   none: '',
