@@ -1,8 +1,8 @@
 name: Node Runtime Freshness
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. The same clock runs the model-family bump (Tim 2026-11-29: every model tracks the latest of its family): providers publish models outside the repo with no webhook, so it reads the public AI Gateway catalog, moves ops/registry/capacity.json and every hard-coded copy of a moved id, and opens one jovie-bot PR that merges only through the normal required checks.
-# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the models job when a provider-release event (webhook or queue insert) can run scripts/lanes/model_family_sync.py ci.
+# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer.
+# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract.
 # clock-class: upstream-advisory
 on:
   schedule:
@@ -179,76 +179,11 @@ jobs:
             --title "build(node): move production Node to ${TO}" \
             --body-file "$RUNNER_TEMP/body.md"
 
-  models:
-    # Every model tracks the latest of its family (JovieInc/ci canon/MODELS.md). A newer model in a family opens its
-    # own PR the day the Gateway lists it; a newer model that lists at a higher price is held and named in the PR.
-    name: Move model families to the latest
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Prime Node toolcache (no GitHub API manifest call)
-        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
-        uses: ./.github/actions/prime-node-toolcache
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: '.nvmrc'
-      - name: Apply the sync to this checkout
-        id: sync
-        run: |
-          set -euo pipefail
-          python3 scripts/lanes/model_family_sync.py ci --plan "$RUNNER_TEMP/model-plan.json"
-          node -e '
-            const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-            const out = [`status=${p.status}`, `branch=${p.branch || ""}`, `title=${(p.title || "").replace(/\n/g, " ")}`];
-            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
-            if (p.body) require("fs").writeFileSync(process.argv[2], p.body);
-          ' "$RUNNER_TEMP/model-plan.json" "$RUNNER_TEMP/model-body.md"
-      - name: Generate Jovie Bot token
-        id: app-token
-        if: steps.sync.outputs.status == 'ready'
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          app-id: ${{ vars.JOVIE_BOT_APP_ID }}
-          private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
-      - name: Open the model PR once
-        if: steps.sync.outputs.status == 'ready'
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          BRANCH: ${{ steps.sync.outputs.branch }}
-          TITLE: ${{ steps.sync.outputs.title }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          prs=$(node packages/api-client/cli.ts gh --priority repair -- api \
-            "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}&state=all&per_page=1" --jq 'length')
-          if [ "$prs" != "0" ]; then
-            echo "A PR from ${BRANCH} already carries this model move."
-            exit 0
-          fi
-          if ! git ls-remote --exit-code "$remote" "refs/heads/${BRANCH}" >/dev/null; then
-            git config user.name "jovie-bot[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git remote set-url origin "$remote"
-            git switch -c "$BRANCH"
-            git add -A
-            git commit -m "$TITLE" -m "Generated by node-runtime-freshness.yml (${RUN_URL})."
-            git push -u origin "$BRANCH"
-          fi
-          node packages/api-client/cli.ts gh --priority repair -- pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
-            --title "$TITLE" --body-file "$RUNNER_TEMP/model-body.md"
-
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
   # workflow's repair issue and the next green resolves it.
   report-outcome:
     name: Report outcome
-    needs: [apple-change, policy, bump, models]
+    needs: [apple-change, policy, bump]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

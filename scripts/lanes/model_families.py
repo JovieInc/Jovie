@@ -73,6 +73,13 @@ def version(family: dict, model_id: str) -> tuple | None:
     return tuple(int(p) for p in match.group(1).split(".")) if match else None
 
 
+def tier(family: dict, model_id: str) -> str | None:
+    """The id with its version taken out: claude-haiku-*, glm-*-flash, kimi-k*-pro. A family is one size tier (Tim,
+    2026-11-29: "dont confuse flash and glm"), so every member shares this and a move never crosses it."""
+    match = re.fullmatch(family["idPattern"], model_id)
+    return model_id[:match.start(1)] + "*" + model_id[match.end(1):] if match else None
+
+
 def parse_alias(alias: str) -> tuple[str, str]:
     key, _, selector = alias.partition("@")
     if not key or not key.count(":") == 1:
@@ -193,6 +200,8 @@ def move_aliases(capacity: dict, now: float) -> list[dict]:
             continue
         if (version(family, best["id"]) or ()) <= (version(family, family["latest"]) or ()):
             continue
+        if tier(family, best["id"]) != tier(family, family["latest"]):
+            continue  # another size tier (Flash vs full, Pro vs base) is never a successor; drift() names it
         moves.append({"type": "alias-move", "family": key, "from": family["latest"], "to": best["id"]})
         family["previous"] = family["latest"]
         family["latest"] = best["id"]
@@ -293,6 +302,9 @@ def drift(capacity: dict, models: dict) -> list[str]:
     by_id = {m.get("id"): m for m in models.get("models", [])}
     for key, family in section(capacity)["families"].items():
         latest = family["latest"]
+        tiers = {tier(family, m["id"]) for m in family["members"]} | {tier(family, latest)}
+        if len(tiers) > 1:
+            errors.append(f"{key}: members span size tiers {sorted(map(str, tiers))}; give each tier its own family")
         member = next((m for m in family["members"] if m["id"] == latest), None)
         if member is None or not _available(family, member):
             errors.append(f"{key}: latest {latest} is not available on {family['requiredPaths']}")

@@ -375,11 +375,11 @@
         ]
       },
       "moonshotai:kimi": {
-        "idPattern": "^kimi-k(\\d+(?:\\.\\d+)?)(?:-pro)?$",
         "gatewayPrefix": "moonshotai/",
         "requiredPaths": ["api"],
         "registryIds": [],
-        "latest": "kimi-k3.1-pro",
+        "idPattern": "^kimi-k(\\d+(?:\\.\\d+)?)$",
+        "latest": "kimi-k3",
         "members": [
           {
             "id": "kimi-k3",
@@ -389,7 +389,17 @@
               "in": 3.0,
               "out": 15.0
             }
-          },
+          }
+        ],
+        "note": "Base Kimi line; Pro is its own family (moonshotai:kimi-pro), so K3 never moves to K3.1 Pro."
+      },
+      "moonshotai:kimi-pro": {
+        "gatewayPrefix": "moonshotai/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "idPattern": "^kimi-k(\\d+(?:\\.\\d+)?)-pro$",
+        "latest": "kimi-k3.1-pro",
+        "members": [
           {
             "id": "kimi-k3.1-pro",
             "firstSeen": "2026-11-29T04:10:00Z",
@@ -399,8 +409,7 @@
               "out": 10.0
             }
           }
-        ],
-        "note": "K3.1 ships as Pro; the flagship line is one family."
+        ]
       },
       "spacexai:grok": {
         "idPattern": "^grok-(\\d+(?:\\.\\d+)?)$",
@@ -435,7 +444,7 @@
         "gatewayPrefix": "deepseek/",
         "requiredPaths": ["api"],
         "registryIds": [],
-        "latest": "deepseek-v4.1-flash",
+        "latest": "deepseek-v4-flash",
         "members": [
           {
             "id": "deepseek-v4-flash",
@@ -453,10 +462,18 @@
             "listPrice": {
               "in": 0.3,
               "out": 1.2
+            },
+            "hold": {
+              "reason": "price-higher",
+              "since": "2026-11-29T04:10:00Z",
+              "latestPrice": {
+                "in": 0.13,
+                "out": 0.26
+              }
             }
           }
         ],
-        "note": "v4.1-flash lists above v4-flash; it was adopted before this rule, and latest never moves back on price."
+        "note": "V4.1 Flash lists at $0.30/$1.20 per 1M tokens against V4 Flash at $0.13/$0.26, so it is held on price; the daily job moves Flash when the price stops being higher. Pro is its own family."
       },
       "deepseek:pro": {
         "idPattern": "^deepseek-v(\\d+(?:\\.\\d+)?)-pro$",

@@ -11,7 +11,7 @@ When the registry has been behind a provider list for more than 7 days, or unsyn
 `models/alarms/<day>` is written and the receipt says `alarm`; Summer reads gbrain and the automation registry row.
 
     model_family_sync.py run [--dry-run] [--repo PATH]    one sync now (the manual trigger)
-    model_family_sync.py ci --plan FILE [--gateway-file F]  the daily GitHub Actions job: apply in place, write the PR plan
+    model_family_sync.py ci --plan FILE [--gateway-file F]  one run in a CI checkout: apply in place, write the PR plan
 """
 from __future__ import annotations
 

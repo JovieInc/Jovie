@@ -213,6 +213,53 @@ class EveryProvider(unittest.TestCase):
             self.assertEqual(MF.resolve(json.loads((root / "ops/registry/capacity.json").read_text()), "anthropic:opus@latest"), "claude-opus-9")
 
 
+
+class SizeTiers(unittest.TestCase):
+    """Tim, 2026-11-29: "make sure you dont confuse flash and glm". Flash, Lite, Mini, Nano, Haiku, Pro and the rest
+    are separate lines; the daily job moves a family only within its own tier."""
+
+    TIER_WORDS = ["flash", "flashx", "lite", "mini", "nano", "pro", "air", "turbo", "fast", "code", "highspeed", "vision"]
+
+    def test_every_family_in_the_map_is_one_size_tier(self):
+        for key, family in MF.section(registry())["families"].items():
+            tiers = {MF.tier(family, m["id"]) for m in family["members"]} | {MF.tier(family, family["latest"])}
+            self.assertEqual(len(tiers), 1, f"{key} spans tiers {tiers}")
+        self.assertEqual(MF.drift(registry(), json.loads(MODELS_TEXT)), [])
+
+    def test_the_daily_job_never_moves_a_model_across_tiers(self):
+        reg = registry()
+        families = MF.section(reg)["families"]
+        api: dict[str, set] = {}
+        expected = {}
+        for key, family in families.items():
+            sig = MF.tier(family, family["latest"])
+            bumped = str(MF.version(family, family["latest"])[0] + 1)
+            same = sig.replace("*", bumped)
+            expected[key] = same
+            others = {sig.split("*")[0] + bumped}  # the tier word dropped (glm-*-flash -> glm-N)
+            others |= {same + "-" + word for word in self.TIER_WORDS}
+            others |= {sig.split("*")[0] + bumped + "-" + word + sig.split("*")[1] for word in self.TIER_WORDS}
+            api.setdefault(family.get("gatewayPrefix", "openai/"), set()).update({same} | (others - {same}))
+        subscription = set().union(*api.values())
+        evidence = {"api": None, "subscription": subscription, "apiByPrefix": api, "pricesByPrefix": {}}
+        MF.observe(reg, evidence, NOW)
+        moves = MF.move_aliases(reg, NOW)
+        for move in moves:
+            family = families[move["family"]]
+            self.assertEqual(MF.tier(family, move["to"]), MF.tier(family, move["from"]), move)
+        self.assertEqual({m["family"]: m["to"] for m in moves}, expected)
+        self.assertEqual([e for e in MF.drift(reg, json.loads(MODELS_TEXT)) if "size tiers" in e], [])
+
+    def test_a_family_pattern_that_spans_tiers_is_refused_and_named(self):
+        reg = registry()
+        families = MF.section(reg)["families"]
+        kimi, pro = families["moonshotai:kimi"], families.pop("moonshotai:kimi-pro")
+        kimi["idPattern"] = r"^kimi-k(\d+(?:\.\d+)?)(?:-pro)?$"
+        kimi["members"] += pro["members"]
+        self.assertEqual([m for m in MF.move_aliases(reg, NOW) if m["family"] == "moonshotai:kimi"], [])
+        self.assertTrue(any("moonshotai:kimi: members span size tiers" in e for e in MF.drift(reg, json.loads(MODELS_TEXT))))
+
+
 class Stale(unittest.TestCase):
     def test_overdue_sync_and_a_newer_id_stuck_past_seven_days_alarm(self):
         reg = registry()
