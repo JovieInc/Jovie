@@ -337,12 +337,16 @@ def gbrain_put(slug: str, title: str, body: str, run=None) -> tuple[bool, str | 
     return False, "gbrain read-back missing page body"
 
 
-def read_state(path: Path) -> dict:
+def read_state_schema(path: Path, schema: str) -> dict:
     try:
         state = json.loads(path.read_text())
-        return state if state.get("schema") == STATE_SCHEMA else {"schema": STATE_SCHEMA}
+        return state if state.get("schema") == schema else {"schema": schema}
     except (OSError, ValueError):
-        return {"schema": STATE_SCHEMA}
+        return {"schema": schema}
+
+
+def read_state(path: Path) -> dict:
+    return read_state_schema(path, STATE_SCHEMA)
 
 
 def write_state(path: Path, state: dict) -> None:

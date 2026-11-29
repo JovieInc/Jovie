@@ -86,7 +86,8 @@ jobs:
           printf '{"version":3}\n' > "$site/.vercel/output/config.json"
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > "$site/.vercel/project.json"
           vercel="$GITHUB_WORKSPACE/node_modules/.bin/vercel"
-          url="$(cd "$site" && "$vercel" deploy --prebuilt --prod --yes --scope "$VERCEL_ORG_ID")"
+          # Upload archive chunks to stay within Vercel's file upload quota.
+          url="$(cd "$site" && "$vercel" deploy --prebuilt --prod --archive=tgz --yes --scope "$VERCEL_ORG_ID")"
           echo "Storybook deployed: $url" >> "$GITHUB_STEP_SUMMARY"
 
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this

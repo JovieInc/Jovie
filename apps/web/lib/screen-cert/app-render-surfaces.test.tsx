@@ -9,6 +9,7 @@ const DEAD_END = /unavailable|not available|coming soon/i;
 describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('admits only the registered fixture ids', () => {
     expect(isAppRenderSurfaceId('library-catalog')).toBe(true);
+    expect(isAppRenderSurfaceId('library-work')).toBe(true);
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });

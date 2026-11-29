@@ -4,6 +4,7 @@ import { makeSignature } from 'better-auth/crypto';
 import { eq, or } from 'drizzle-orm';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { seedAdminMfaStepUpBestEffort } from '@/lib/admin/mfa-seed';
 import { auth } from '@/lib/auth/better-auth';
 import {
@@ -364,7 +365,7 @@ async function findDevTestAuthSession(
         betterAuthUserId: users.betterAuthUserId,
         email: users.email,
         fullName: users.name,
-        isAdmin: users.isAdmin,
+        isAdmin: effectiveIsAdmin,
         username: creatorProfiles.username,
         displayName: creatorProfiles.displayName,
       })

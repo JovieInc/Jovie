@@ -146,7 +146,9 @@ describe('onboarding tool artifacts', () => {
 
     expect(screen.getByText('Spotify search is having trouble')).toBeDefined();
     expect(
-      screen.getByText('Try again, or paste the Spotify artist link in chat.')
+      screen.getByText(
+        'Try again, or continue without Spotify and link it later.'
+      )
     ).toBeDefined();
     expect(screen.queryByText(/Request failed due/u)).toBeNull();
 

@@ -9,7 +9,7 @@ const { mockInvalidateAdminCache, mockInvalidateBanStatusCache } = vi.hoisted(
 
 vi.mock('server-only', () => ({}));
 
-vi.mock('@/lib/admin/roles', () => ({
+vi.mock('@/lib/admin/role-cache', () => ({
   invalidateAdminCache: mockInvalidateAdminCache,
 }));
 
