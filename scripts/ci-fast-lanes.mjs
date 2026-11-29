@@ -351,6 +351,16 @@ export const LANES_SELFTEST_CHANGED_TESTS_SCRIPT = [
 
 export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
+    // Product spec contract: every spec meets the bar for its status before
+    // engineering takes it (docs/product/specs/README.md).
+    id: 'product-spec-contract',
+    command:
+      'node scripts/product/spec-check.mjs && node --test scripts/product/spec-check.test.mjs',
+    inputs:
+      /^(?:docs\/product\/specs\/|scripts\/product\/spec-check|\.claude\/skills\/product-design-loop\/|scripts\/ci-fast-lanes\.mjs$)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
     id: 'capacity-forecast',
     command: [
       'capacity_python=python3',

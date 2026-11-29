@@ -258,6 +258,7 @@
     "ci:merge-queue:verify": "node scripts/ci-merge-queue-check.mjs verify",
     "ci:merge-queue:cancel-causes": "node scripts/merge-queue-cancel-causes.mjs",
     "ci:typecheck-gate-guard": "node scripts/ci-typecheck-gate-guard.mjs",
+    "spec:check": "node scripts/product/spec-check.mjs",
     "skill-governance:check": "node scripts/skill-governance-guard.mjs",
     "skill-governance:test": "node --test scripts/skill-governance-guard.test.mjs",
     "agent-web:test": "node --test scripts/agent-web-contract.test.mjs",
