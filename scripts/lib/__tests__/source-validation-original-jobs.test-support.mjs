@@ -7,7 +7,7 @@ import {
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
-/** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
+/** @typedef {{steps: Step[], 'runs-on'?: string, uses?: string}} Job */
 /** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
 
 const DISK_READ_GUARD = 'Validate disk-read source contracts from trusted base';
