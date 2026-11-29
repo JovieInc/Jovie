@@ -214,8 +214,10 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     // Golden Path runs in its own workflow (push to main and dispatch), so
     // a merge group never starts it (JOV-16161).
     expect(CI.jobs['ci-golden-path']).toBeUndefined();
-    const goldenPath = load(
-      readFileSync(resolve(ROOT, '.github/workflows/golden-path.yml'), 'utf8')
+    const goldenPath = /** @type {{ on: Record<string, unknown> }} */ (
+      load(
+        readFileSync(resolve(ROOT, '.github/workflows/golden-path.yml'), 'utf8')
+      )
     );
     expect(Object.keys(goldenPath.on).sort()).toEqual([
       'push',
