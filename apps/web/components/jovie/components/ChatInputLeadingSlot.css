@@ -1,0 +1,52 @@
+/*
+ * The O arriving in the page composer (S3). It cross-fades with the route
+ * change: opacity only, on the motion tokens, with no travel. Both duration
+ * tokens resolve to 0 under reduced motion, and the media query drops it too.
+ */
+.chat-input-o-glyph {
+  display: inline-flex;
+  animation: chat-input-o-in var(--duration-normal) var(--ease-subtle) both;
+}
+
+@keyframes chat-input-o-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-input-o-glyph {
+    animation: none;
+  }
+}
+
+/*
+ * Breath: the user sent a message and a reply is pending. One swell, 1.00 to
+ * 1.03 to 1.00, then the O is still. One iteration on the orbit token (2.6 s),
+ * scale only, so it can never loop or outlast the cap.
+ */
+.chat-input-o-glyph[data-breathing="true"] {
+  /* The arrival fade stays listed, unchanged, so it never restarts. */
+  animation:
+    chat-input-o-in var(--duration-normal) var(--ease-subtle) both,
+    chat-input-o-breath var(--duration-o-orbit) var(--ease-in-out) 1;
+}
+
+@keyframes chat-input-o-breath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-input-o-glyph[data-breathing="true"] {
+    animation: none;
+  }
+}

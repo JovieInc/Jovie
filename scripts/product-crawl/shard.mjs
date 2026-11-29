@@ -6,7 +6,7 @@ import { join } from 'node:path';
 // identities stay in one shard. merge-receipts.mjs combines the shard
 // receipts into the one receipt ready-gate.mjs judges.
 import { overlayWalkSummary } from './overlay-walk.mjs';
-import { productReady, rankFindings } from './ready-gate.mjs';
+import { productReady, rankFindings, routeCoverage } from './ready-gate.mjs';
 import { mergeProducerScopes } from './receipt-producer.mjs';
 import { mergeTrafficEvidence } from './traffic-evidence.mjs';
 
@@ -110,10 +110,21 @@ export function summaryLines(receipt, verdict) {
   const { pages, uncovered, routes } = receipt;
   const byKind = {};
   for (const f of verdict.findings) byKind[f.kind] = (byKind[f.kind] ?? 0) + 1;
+  // COV-02: a pass must not hide what the crawl never saw.
+  const cov = routeCoverage(receipt);
+  const gap = kind => cov.notCovered.filter(n => n.kind === kind).length;
+  const other = cov.notCovered.filter(
+    n => !['needs-admin', 'no-sample', 'redirected'].includes(n.kind)
+  ).length;
+  const shots = pages.filter(p => p.screenshot).length;
   return [
     `## Product crawl: ${verdict.ready ? 'ready' : 'not ready'}`,
     '',
     `${routes.length} page routes; ${pages.filter(p => p.identity === 'stranger').length} page observations as a stranger, ${pages.filter(p => p.identity === 'signed-in').length} signed in; ${uncovered.filter(u => !u.accepted).length} routes uncovered, ${uncovered.filter(u => u.accepted).length} reviewed exceptions; ${pages.filter(p => p.authGated).length} loads hit the sign-in wall.${receipt.shards > 1 ? ` Crawled in ${receipt.shards} parallel shards.` : ''}`,
+    '',
+    `Coverage: ${cov.covered.length} routes covered, ${cov.redirectedAsExpected.length} redirected as expected, ${cov.accepted.length} reviewed exceptions, ${cov.notCovered.length} not covered (${gap('needs-admin')} need an admin identity, ${gap('no-sample')} no sample, ${gap('redirected')} redirected elsewhere, ${other} other).`,
+    '',
+    `${shots} signed-in screenshots (desktop and phone) in the product-crawl-screens artifacts.`,
     '',
     overlayWalkSummary(
       receipt.overlayWalks ?? { walks: [], left: 0 },
@@ -130,6 +141,21 @@ export function summaryLines(receipt, verdict) {
         .join(', ') || 'none'
     }`,
     '',
+    ...(cov.notCovered.length
+      ? [
+          '',
+          `### Not covered (${cov.notCovered.length})`,
+          '',
+          '| route | kind | reason |',
+          '| --- | --- | --- |',
+          ...cov.notCovered
+            .slice(0, 80)
+            .map(
+              n =>
+                `| ${n.route} | ${n.kind} | ${n.reason.replaceAll('|', '/').replaceAll('\n', ' ')} |`
+            ),
+        ]
+      : []),
     ...Object.keys(byKind).flatMap(kind => {
       const rows = rankFindings(verdict.findings).filter(f => f.kind === kind);
       return [

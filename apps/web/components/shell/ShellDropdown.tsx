@@ -696,7 +696,7 @@ const ShellDropdownSubTrigger = forwardRef<
       {Icon ? <Icon className={ICON_CLASSES} strokeWidth={2.25} /> : null}
       <ItemBody label={label} description={description} />
       <ChevronRight
-        className='ml-auto h-3 w-3 shrink-0 text-quaternary-token group-data-[highlighted]:text-tertiary-token'
+        className='ml-auto h-3 w-3 shrink-0 text-tertiary-token group-data-[highlighted]:text-tertiary-token'
         strokeWidth={2.25}
       />
     </DropdownMenuPrimitive.SubTrigger>

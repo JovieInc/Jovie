@@ -89,6 +89,16 @@
   padding-bottom: 0.5rem;
 }
 
+/* The fan's release page leads the hero (Tim, 2026-11-14: "fix the image
+   framing"): it stands in the right column beside the headline, whole and
+   above the fold, so the support line and actions sit under the headline. */
+@media (min-width: 64rem) {
+  .hv3-hero__side {
+    grid-column: 1;
+    margin-top: 2rem;
+  }
+}
+
 .hv3-hero__side .hv3-lede {
   max-width: 27.5rem;
 }
@@ -106,7 +116,7 @@
 
 .hv3-stage--hero {
   position: absolute;
-  top: 28.125rem;
+  top: 37.5rem;
   right: calc(var(--hv3-side) / var(--hv3-z));
   left: calc(var(--hv3-side) / var(--hv3-z));
   height: 47.5rem;
@@ -192,18 +202,17 @@
   transform-origin: 0 0;
 }
 
-/* The release page sits on the third column of the box, its right edge on
-   the window's, lifted by shadow alone. It is the 390 phone scaled to the
-   column and runs past the window's foot far enough to show the first listen
-   rows under the title, fading out the way a page keeps going below the
-   fold. */
+/* The release page the fan opens leads: the whole 390 phone page, scaled to
+   45rem tall, its right edge on the window's and its top level with the
+   headline's (10.5rem from the hero's top, whatever the stage zoom), so the
+   cover, title and first listen rows are all in the opening screen. The
+   window it came from sits below the copy, behind it. */
 .hv3-lift--page {
-  top: 1.75rem;
-  left: calc(var(--hv3-col2) + 1.5rem);
-  width: var(--hv3-col1);
-  height: 44rem;
-  border-radius: calc(var(--radius-3xl) + var(--radius-sm));
-  mask-image: linear-gradient(var(--hv3-shade) 78%, transparent);
+  top: calc((10.5rem - 37.5rem) / var(--hv3-z) - 3.75rem);
+  right: 0;
+  width: calc(24.375rem * 0.8372);
+  height: 45rem;
+  border-radius: calc((var(--radius-3xl) + var(--radius-sm)) * 0.8372);
   transform: translateY(var(--hv3-par, 0px));
 }
 
@@ -211,10 +220,9 @@
   inset: 0 auto auto 0;
   width: 24.375rem;
   height: 53.75rem;
-  /* The lift's mask clips anything outside its box, so the page's edge is an
-     inner hairline that fades out with it. */
+  /* The page's edge is an inner hairline, over the lift's cast shadow. */
   box-shadow: inset 0 0 0 1px var(--hv3-b2);
-  transform: scale(1.0256);
+  transform: scale(0.8372);
   transform-origin: 0 0;
 }
 

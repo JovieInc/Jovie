@@ -21,7 +21,9 @@ import {
 import { processStripeWebhookEvent } from '@/lib/stripe/webhooks/process-event';
 import {
   isStripeReconciliationRequiredError,
+  isTestModeOrphanEvent,
   markStripeEventNeedsReconciliation,
+  markStripeEventTestModeOrphan,
   reconciledAtOnSuccess,
   reconciledStatusOnSuccess,
 } from '@/lib/stripe/webhooks/reconciliation';
@@ -51,6 +53,8 @@ export interface WebhookReplaySummary {
   failed: ReplayIssue[];
   /** Still cannot be applied (e.g. price not mapped yet); stays queued. */
   needsReconciliation: ReplayIssue[];
+  /** Test-mode events with no owner here, closed as processed with a reason. */
+  testModeOrphans: ReplayIssue[];
 }
 
 class ManualStripeReplayRequiredError extends Error {
@@ -62,11 +66,21 @@ class ManualStripeReplayRequiredError extends Error {
   }
 }
 
+export interface WebhookReplayOptions {
+  /** Only rows whose stored payload says livemode false (backlog tooling). */
+  readonly testModeOnly?: boolean;
+  readonly limit?: number;
+}
+
 /** Re-drive stored webhook events through the canonical idempotent processors. */
 export async function replayUnprocessedStripeWebhooks(
-  now = new Date()
+  now = new Date(),
+  options: WebhookReplayOptions = {}
 ): Promise<WebhookReplaySummary> {
   const stuckBefore = new Date(now.getTime() - WEBHOOK_REDRIVE_AFTER_MS);
+  const testModeFilter = options.testModeOnly
+    ? drizzleSql`${stripeWebhookEvents.payload} ->> 'livemode' = 'false'`
+    : undefined;
   const candidates = await withSystemIngestionSession(tx =>
     tx
       .select({
@@ -81,7 +95,8 @@ export async function replayUnprocessedStripeWebhooks(
         and(
           isNull(stripeWebhookEvents.processedAt),
           lt(stripeWebhookEvents.createdAt, stuckBefore),
-          claimable(now)
+          claimable(now),
+          testModeFilter
         )
       )
       .orderBy(
@@ -91,7 +106,7 @@ export async function replayUnprocessedStripeWebhooks(
         asc(stripeWebhookEvents.createdAt),
         asc(stripeWebhookEvents.id)
       )
-      .limit(WEBHOOK_REDRIVE_LIMIT)
+      .limit(options.limit ?? WEBHOOK_REDRIVE_LIMIT)
   );
 
   const summary: WebhookReplaySummary = {
@@ -99,6 +114,7 @@ export async function replayUnprocessedStripeWebhooks(
     blocked: [],
     failed: [],
     needsReconciliation: [],
+    testModeOrphans: [],
   };
 
   for (const candidate of candidates) {
@@ -129,8 +145,9 @@ async function replayOne(
 
   if (!claimed) return;
 
+  let event: Stripe.Event | null = null;
   try {
-    const event = parseStoredEvent(candidate);
+    event = parseStoredEvent(candidate);
     if (!event) {
       throw new Error('Stored webhook payload is not a valid Stripe event');
     }
@@ -169,6 +186,34 @@ async function replayOne(
     if (error instanceof ManualStripeReplayRequiredError) {
       summary.blocked.push(issue);
       return;
+    }
+
+    if (
+      isStripeReconciliationRequiredError(error) &&
+      event &&
+      isTestModeOrphanEvent(event, error)
+    ) {
+      // Never money: close it so it cannot fail every run (JOV-7558).
+      try {
+        await markStripeEventTestModeOrphan({
+          webhookRecordId: candidate.id,
+          stripeEventId: candidate.stripeEventId,
+          eventType: candidate.type,
+          route: '/api/cron/billing-reconciliation',
+          error,
+          leaseStartedAt: now,
+          now,
+        });
+        summary.testModeOrphans.push(issue);
+        return;
+      } catch (markError) {
+        issue.reason = `${reason}; test-mode orphan close failed: ${
+          markError instanceof Error ? markError.message : String(markError)
+        }`;
+        logger.warn('[billing-webhook-replay] stored event failed', issue);
+        summary.failed.push(issue);
+        return;
+      }
     }
 
     if (isStripeReconciliationRequiredError(error)) {

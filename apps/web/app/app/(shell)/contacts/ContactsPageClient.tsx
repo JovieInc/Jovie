@@ -1,17 +1,36 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import {
   PAGE_TOOLBAR_META_TEXT_CLASS,
   PageToolbar,
 } from '@/components/organisms/table';
 import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/AudienceWorkspaceSwitch';
-import { ContactsManager } from '@/features/dashboard/organisms/ContactsManager';
+import { ContactsTableSkeleton } from '@/features/dashboard/organisms/contacts-table/ContactsTableSkeleton';
 import { PageErrorState } from '@/features/feedback/PageErrorState';
 import { useContactsQuery } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import type { DashboardContact } from '@/types/contacts';
 
 const EMPTY_CONTACTS: DashboardContact[] = [];
+
+/**
+ * The contacts table in its own chunk and its own hydration pass. Hydrated
+ * inline, its first commit (skeleton rows, the measuring ref and layout
+ * effects, the right-rail registration) landed in the shell's one blocking
+ * hydration task, a 214-220 ms frozen frame on /app/contacts in the
+ * production crawl. Behind next/dynamic the server still renders the table,
+ * so a cold load shows the same HTML, and the client hydrates it in a later
+ * task. The skeleton only shows on a client navigation that beats the
+ * chunk, and it paints the table's own loading frame.
+ */
+const ContactsManager = dynamic(
+  () =>
+    import('@/features/dashboard/organisms/ContactsManager').then(mod => ({
+      default: mod.ContactsManager,
+    })),
+  { loading: () => <ContactsTableSkeleton /> }
+);
 
 export function ContactsPageClient({
   profileId,

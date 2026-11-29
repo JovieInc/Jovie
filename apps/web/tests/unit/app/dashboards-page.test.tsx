@@ -7,6 +7,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAppShellRouteContext: hoisted.load,
 }));
+vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/views/service.server', () => ({
   listDashboardsForOwner: hoisted.list,
 }));
@@ -39,7 +40,9 @@ describe('DashboardsPage', () => {
     ]);
     render(await DashboardsPage());
     expect(hoisted.list).toHaveBeenCalledWith('user-1');
-    expect(screen.getByRole('heading', { name: 'Dashboards' })).toBeVisible();
+    // The shell header names the page; the toolbar counts the dashboards.
+    expect(screen.queryByRole('heading', { name: 'Dashboards' })).toBeNull();
+    expect(screen.getByText('1 dashboard')).toBeInTheDocument();
     expect(screen.getByText('Weekly')).toBeInTheDocument();
   });
 

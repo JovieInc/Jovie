@@ -52,16 +52,28 @@ export default async function flowTeleprompter({
   await studio.waitFor({ state: 'visible', timeout: 20000 });
   const record = page.getByTestId('teleprompter-studio-record');
   await record.waitFor({ state: 'visible', timeout: 20000 });
-  await page.waitForFunction(
+  // The record button enables once the camera is live; the blocked panel
+  // means the browser refused it (permission or Permissions-Policy).
+  const ready = await page.waitForFunction(
     () => {
+      if (
+        document.querySelector(
+          '[data-testid="teleprompter-studio-camera-blocked"]'
+        )
+      )
+        return 'blocked';
       const button = document.querySelector(
         '[data-testid="teleprompter-studio-record"]'
       );
-      return button instanceof HTMLButtonElement && !button.disabled;
+      return button instanceof HTMLButtonElement && !button.disabled
+        ? 'live'
+        : false;
     },
     undefined,
     { timeout: 20000 }
   );
+  if ((await ready.jsonValue()) === 'blocked')
+    throw new Error('studio camera blocked on production');
   await snap('studio open, camera live', { profileFromDb: Boolean(profile) });
 
   const saved = page.waitForResponse(
@@ -70,9 +82,17 @@ export default async function flowTeleprompter({
       r.request().method() === 'POST',
     { timeout: 60000 }
   );
+  // A teardown after an earlier error must not reject this as an uncaught
+  // promise, or the walk dies before writing its evidence.
+  saved.catch(() => {});
   await record.click();
   await settle(3500);
   await snap('recording');
+  // The dock fades after a pause while recording and returns on pointer
+  // move, as a person's mouse would bring it back.
+  const box = await record.boundingBox();
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(400);
   await record.click();
   const response = await saved;
   if (!response.ok())

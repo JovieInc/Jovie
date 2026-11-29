@@ -195,3 +195,58 @@ test('merged receipts preserve the skipped overlay targets and partial cleanup s
   );
   assert.ok(verdict.reasons.includes('overlay walk cleanup is unconfirmed'));
 });
+
+test('the summary counts covered, redirected-as-expected and not-covered routes, so a pass cannot hide gaps', () => {
+  const at = (route, finalUrl, extra = {}) => ({
+    route,
+    url: route,
+    finalUrl,
+    identity: 'signed-in',
+    viewport: 'desktop',
+    status: 200,
+    ...extra,
+  });
+  const receipt = {
+    origin: 'https://jov.ie',
+    sha: 'abc',
+    at: '2026-11-14T20:00:00Z',
+    routes: [
+      '/',
+      '/app',
+      '/app/settings',
+      '/app/admin/costs',
+      '/app/chat/[id]',
+      '/app/threads',
+    ],
+    uncovered: [
+      {
+        route: '/app/chat/[id]',
+        kind: 'no-sample',
+        reason:
+          'not covered: no sample (signed-in /app/chats links no conversation)',
+      },
+    ],
+    pages: [
+      { ...at('/', '/'), identity: 'stranger' },
+      at('/app', '/app', { screenshot: 'screens/desktop-app-1.png' }),
+      at('/app/settings', '/app/settings/account'),
+      at('/app/admin/costs', '/app'),
+      at('/app/threads', '/app/library'),
+    ],
+  };
+  const lines = summaryLines(receipt, productReady(receipt)).join('\n');
+  assert.match(
+    lines,
+    /Coverage: 2 routes covered, 1 redirected as expected, 0 reviewed exceptions, 3 not covered \(1 need an admin identity, 1 no sample, 1 redirected elsewhere, 0 other\)\./
+  );
+  assert.match(lines, /1 signed-in screenshots/);
+  assert.match(lines, /### Not covered \(3\)/);
+  assert.match(
+    lines,
+    /\| \/app\/admin\/costs \| needs-admin \| not covered \(needs admin identity\): the test identity was sent to \/app \|/
+  );
+  assert.match(
+    lines,
+    /\| \/app\/threads \| redirected \| not covered: landed on \/app\/library \|/
+  );
+});

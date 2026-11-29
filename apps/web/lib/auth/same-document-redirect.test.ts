@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { isSameDocumentRedirect } from './same-document-redirect';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  isPostAuthHardNavigationPending,
+  isSameDocumentRedirect,
+  resetPostAuthHardNavigationForTests,
+  startPostAuthHardNavigation,
+} from './same-document-redirect';
 
 describe('isSameDocumentRedirect', () => {
   it('is true when pathname matches on the same origin', () => {
@@ -44,5 +49,24 @@ describe('isSameDocumentRedirect', () => {
   it('is false when the current href is missing or unparseable', () => {
     expect(isSameDocumentRedirect('/start', undefined)).toBe(false);
     expect(isSameDocumentRedirect('/start', 'not a url')).toBe(false);
+  });
+});
+
+describe('startPostAuthHardNavigation', () => {
+  afterEach(() => {
+    resetPostAuthHardNavigationForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it('marks the navigation pending and assigns the redirect once', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign, href: 'https://jov.ie/signin' });
+
+    expect(isPostAuthHardNavigationPending()).toBe(false);
+    startPostAuthHardNavigation('/app');
+
+    expect(isPostAuthHardNavigationPending()).toBe(true);
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('/app');
   });
 });

@@ -329,6 +329,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:certify
     jobCount: 2
+  - name: Conflict Sweep
+    path: .github/workflows/conflict-sweep.yml
+    active: true
+    category: remediation-dispatch
+    authoritativeProducer: Lane Fix Relay
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Controller Quota Replay
     path: .github/workflows/controller-quota-replay.yml
     active: true
@@ -1128,7 +1140,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 9
+    jobCount: 11
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false
@@ -1671,6 +1683,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:recertify
     jobCount: 2
+  - name: Sync staging canary webhook signer
+    path: .github/workflows/sync-staging-canary-signer.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:sync
+    jobCount: 1
   - name: Production Synthetic Monitoring
     path: .github/workflows/synthetic-monitoring.yml
     active: true

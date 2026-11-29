@@ -8,9 +8,7 @@ export const CANONICAL_SURFACE_IDS = [
   'dashboard-releases',
   'dashboard-audience',
   'dashboard-insights',
-  'dashboard-earnings',
   'settings-artist-profile',
-  'settings-links',
 ] as const;
 
 export type CanonicalSurfaceId = (typeof CANONICAL_SURFACE_IDS)[number];
@@ -187,14 +185,15 @@ export const CANONICAL_SURFACES = [
       },
     },
     label: 'Dashboard Audience',
-    liveRoutes: [APP_ROUTES.AUDIENCE],
+    liveRoutes: [APP_ROUTES.CONTACTS],
     reviewRoute: '/demo/audience',
-    sourceRoute: APP_ROUTES.AUDIENCE,
+    sourceRoute: APP_ROUTES.CONTACTS_AUDIENCE,
     sourceComponent: 'features/dashboard/organisms/DashboardAudienceWorkspace',
     demoRoute: '/demo/audience',
     fixtureSetId: 'dashboard-audience-demo',
     screenshotIds: ['dashboard-audience-desktop'],
-    routeOwner: 'app/app/(shell)/audience/page.tsx -> DashboardAudienceClient',
+    routeOwner:
+      'app/app/(shell)/contacts/page.tsx -> LazyDashboardAudienceClient',
     componentFamily: 'features/dashboard/organisms',
     description:
       'Canonical authenticated audience CRM workspace mirrored by the public /demo/audience route.',
@@ -222,48 +221,15 @@ export const CANONICAL_SURFACES = [
     liveRoutes: [APP_ROUTES.INSIGHTS],
     reviewRoute: '/demo/showcase/analytics',
     sourceRoute: APP_ROUTES.INSIGHTS,
-    sourceComponent: 'features/dashboard/insights/InsightsPanelView',
+    sourceComponent:
+      'features/dashboard/insights/InsightsPanel.tsx -> InsightsPanelView',
     demoRoute: '/demo/showcase/analytics',
     fixtureSetId: 'dashboard-insights-demo',
     screenshotIds: ['dashboard-analytics-desktop'],
-    routeOwner: 'app/app/(shell)/dashboard/insights/page.tsx -> InsightsPanel',
+    routeOwner: 'app/app/(shell)/insights/page.tsx -> InsightsPanel',
     componentFamily: 'features/dashboard/insights',
     description:
       'Canonical insights workspace rendered through the shared InsightsPanelView.',
-  },
-  {
-    id: 'dashboard-earnings',
-    outcomeMission: {
-      id: 'outcome:dashboard-earnings',
-      outcome: {
-        revision: 1,
-        persona: 'artist receiving support',
-        goal: 'Understand how fans can support you and verify where a test contribution goes.',
-        successCriteria: [
-          'The payment destination belongs to the artist',
-          'The test contribution and displayed status agree with provider state',
-          'The fan receives an accurate success or recoverable failure result',
-        ],
-        frictionBudget: {
-          maxDurationMs: 180000,
-          maxRetries: 1,
-        },
-      },
-    },
-    label: 'Dashboard Earnings',
-    liveRoutes: [APP_ROUTES.SETTINGS_PROFILE],
-    reviewRoute: '/demo/showcase/earnings',
-    sourceRoute: `${APP_ROUTES.SETTINGS_PROFILE}?tab=earn#pay`,
-    sourceComponent:
-      'features/dashboard/dashboard-pay/DashboardPay.tsx -> DashboardPay',
-    demoRoute: '/demo/showcase/earnings',
-    fixtureSetId: 'settings-earnings-demo',
-    screenshotIds: ['dashboard-earnings-desktop'],
-    routeOwner:
-      'app/app/(shell)/settings/profile/page.tsx -> ArtistProfileContent',
-    componentFamily: 'features/dashboard/dashboard-pay',
-    description:
-      'Canonical pay and earnings workspace rendered inside the profile settings route and mirrored by the demo showcase.',
   },
   {
     id: 'settings-artist-profile',
@@ -298,40 +264,6 @@ export const CANONICAL_SURFACES = [
     componentFamily: 'features/dashboard/organisms/settings-profile-section',
     description:
       'Canonical profile settings surface mirrored by the demo showcase route.',
-  },
-  {
-    id: 'settings-links',
-    outcomeMission: {
-      id: 'outcome:settings-links',
-      outcome: {
-        revision: 1,
-        persona: 'artist sharing destinations',
-        goal: 'Add a destination you want fans to find, verify it publicly, and remove it when it is no longer relevant.',
-        successCriteria: [
-          'The saved destination and label are correct',
-          'A visitor can reach the destination',
-          'Removal persists and does not remove unrelated links',
-        ],
-        frictionBudget: {
-          maxDurationMs: 180000,
-          maxRetries: 1,
-        },
-      },
-    },
-    label: 'Settings Links',
-    liveRoutes: [APP_ROUTES.SETTINGS_PROFILE],
-    reviewRoute: '/demo/showcase/links',
-    sourceRoute: `${APP_ROUTES.SETTINGS_PROFILE}?tab=links#preview`,
-    sourceComponent:
-      'features/dashboard/organisms/grouped-links/GroupedLinksManager.tsx -> GroupedLinksManager',
-    demoRoute: '/demo/showcase/links',
-    fixtureSetId: 'settings-links-demo',
-    screenshotIds: ['settings-links-desktop'],
-    routeOwner:
-      'app/app/(shell)/settings/profile/page.tsx -> ArtistProfileContent',
-    componentFamily: 'features/dashboard/organisms/grouped-links',
-    description:
-      'Canonical links manager workspace rendered from the profile settings route and mirrored by the demo showcase.',
   },
 ] as const satisfies readonly CanonicalSurfaceDefinition[];
 

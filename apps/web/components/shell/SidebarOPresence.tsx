@@ -6,17 +6,24 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/atoms/BrandLogo';
+import {
+  claimGesture,
+  isEditableFocused,
+  prefersReducedMotion,
+} from '@/components/organisms/o-presence/floating-composer';
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import './SidebarOPresence.css';
 
-// The stroke engine loads only when a track is loaded, so idle shells never pay
+// The stroke engine and the flip load only when a track is loaded, so idle shells never pay
 // for it. Until it arrives the button shows today's glyph, which is the same
 // circle (OStroke's rest pose matches it), so nothing shifts or flashes.
-const OStroke = dynamic(
+const SidebarONowPlayingMark = dynamic(
   () =>
-    import('@jovie/ui/brand/OStroke').then(mod => ({ default: mod.OStroke })),
+    import('./SidebarONowPlayingMark').then(mod => ({
+      default: mod.SidebarONowPlayingMark,
+    })),
   {
     loading: () => (
       <BrandLogo
@@ -45,6 +52,9 @@ export const SIDEBAR_O_UPDATE_MIN_MS = SIDEBAR_O_UPDATING_MIN_MS;
 /** An update holds this long after it shows, then fades. */
 export const SIDEBAR_O_SYNCED_HOLD_MS = 2400;
 
+/** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
+export const SIDEBAR_O_SETTLE_CAP_MS = 1000;
+
 export interface SidebarOUpdate {
   readonly id: number;
   readonly label: string;
@@ -56,11 +66,40 @@ export interface SidebarOPlayer {
   readonly title: string;
   readonly artist?: string | null;
   readonly isPlaying: boolean;
+  /** Cover art for the now-playing flip; absent means no flip. */
+  readonly artworkUrl?: string | null;
+  /** Bumps once per user-started track (never on auto-advance). */
+  readonly userStartSeq?: number;
   readonly onToggle: () => void;
   readonly onExpand: () => void;
 }
 
+/**
+ * The O as the floating composer's control (S4). On routes with no page
+ * composer the O is a button: it opens the composer, and closes it again.
+ */
+export interface SidebarOComposer {
+  readonly open: boolean;
+  /** DOM id of the composer plate, for `aria-controls`. */
+  readonly controlsId: string;
+  /** Bumps when a pointer open earned the Attend lean. */
+  readonly attendCount: number;
+  readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
+}
+
+/**
+ * The O leads the page composer (S3), so the sidebar keeps only a faint static
+ * ring. It is a button: it moves focus into that composer.
+ */
+export interface SidebarOPageComposer {
+  readonly onFocus: () => void;
+}
+
 export interface SidebarOPresenceProps {
+  /** The page composer holds the O: the sidebar shows its ring instead. */
+  readonly pageComposer?: SidebarOPageComposer;
+  /** Set on routes with no page composer: the O opens the floating one. */
+  readonly composer?: SidebarOComposer;
   /** While audio is loaded the O is the play/pause button, title beside it. */
   readonly player?: SidebarOPlayer;
   /** Another surface (the full player) is the transport: present but inert. */
@@ -83,6 +122,8 @@ export interface SidebarOPresenceProps {
  * and transform only, so revealing it never shifts anything.
  */
 export function SidebarOPresence({
+  pageComposer,
+  composer,
   player,
   inert = false,
   updating = false,
@@ -129,6 +170,66 @@ export function SidebarOPresence({
   const pose: OStrokePose = !player || inert ? 'circle' : playPose(player);
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
   useEffect(() => setDrawnPose(pose), [pose]);
+  // Attend: a 6 degree lean, rotate only, for one pointer open of the composer.
+  const attendCount = composer?.attendCount ?? 0;
+  const [attending, setAttending] = useState(false);
+  const seenAttend = useRef(attendCount);
+  useEffect(() => {
+    if (attendCount === seenAttend.current) return;
+    seenAttend.current = attendCount;
+    setAttending(true);
+  }, [attendCount]);
+  // Settle: a 2 degree counter-turn and overshoot, once, when a real update
+  // lands. It spends the shared gesture budget and never plays while the O is
+  // a player, mid-move (inert), under a typing caret, or under reduced motion.
+  const [settling, setSettling] = useState(false);
+  const settledId = useRef<number | undefined>(undefined);
+  const paintedId = painted?.id;
+  useEffect(() => {
+    if (!showUpdate || paintedId === undefined) return;
+    if (settledId.current === paintedId) return;
+    settledId.current = paintedId;
+    if (player || inert) return;
+    if (
+      claimGesture({
+        kind: 'settle',
+        origin: 'event',
+        now: Date.now(),
+        editableFocused: isEditableFocused(),
+        reducedMotion: prefersReducedMotion(),
+      })
+    )
+      setSettling(true);
+  }, [showUpdate, paintedId, player, inert]);
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setSettling(false), SIDEBAR_O_SETTLE_CAP_MS);
+    return () => clearTimeout(timer);
+  }, [settling]);
+  const glyph = (
+    <span
+      data-o-glyph=''
+      data-attending={attending ? 'true' : undefined}
+      data-settling={settling ? 'true' : undefined}
+      onAnimationEnd={event => {
+        if (event.target !== event.currentTarget) return;
+        if (event.animationName === 'sidebar-o-settle-out') setSettling(false);
+        else setAttending(false);
+      }}
+      className='sidebar-o-glyph flex items-center justify-center'
+    >
+      <BrandLogo
+        size='chrome'
+        tone='auto'
+        variant={variant}
+        rounded
+        aria-hidden
+      />
+    </span>
+  );
+  // The last user start this O already answered. Seeded from the current
+  // value so a remount mid-session never replays a flip.
+  const handledSeqRef = useRef(player?.userStartSeq ?? 0);
 
   return (
     <div
@@ -139,8 +240,6 @@ export function SidebarOPresence({
       data-state={player ? (inert ? 'reserved' : 'visible') : undefined}
       aria-hidden={inert || undefined}
       inert={inert || undefined}
-      // Perspective room: a later slice flips the O into artwork in place.
-      style={{ perspective: '600px' }}
       className='flex h-8 shrink-0 items-center gap-2 px-(--app-shell-sidebar-inset) py-1'
     >
       {player ? (
@@ -150,10 +249,53 @@ export function SidebarOPresence({
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
           data-sidebar-o-button=''
+          data-o-handoff-anchor='mini'
           onClick={player.onToggle}
           className='shrink-0'
         >
-          <OStroke pose={drawnPose} size={20} />
+          <SidebarONowPlayingMark
+            pose={drawnPose}
+            artworkUrl={player.artworkUrl ?? null}
+            userStartSeq={player.userStartSeq ?? 0}
+            sidebarActive={!inert}
+            handledSeqRef={handledSeqRef}
+          />
+        </Button>
+      ) : pageComposer ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label='Focus Composer'
+          data-sidebar-o-button=''
+          onClick={pageComposer.onFocus}
+          className='shrink-0'
+        >
+          <span
+            aria-hidden='true'
+            data-o-ring=''
+            className='sidebar-o-ring size-5 rounded-full ring-1 ring-sidebar-muted/40'
+          />
+        </Button>
+      ) : composer ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label={composer.open ? 'Close Composer' : 'Open Composer'}
+          aria-expanded={composer.open}
+          aria-controls={composer.controlsId}
+          data-sidebar-o-button=''
+          onClick={event =>
+            composer.onToggle(event.detail > 0 ? 'pointer' : 'keyboard')
+          }
+          onKeyDown={event => {
+            if (event.key === 'Escape' && composer.open)
+              composer.onToggle('keyboard');
+          }}
+          className='shrink-0'
+        >
+          {glyph}
         </Button>
       ) : (
         <Link
@@ -163,13 +305,7 @@ export function SidebarOPresence({
           data-sidebar-o-button=''
           className={buttonClass}
         >
-          <BrandLogo
-            size='chrome'
-            tone='auto'
-            variant={variant}
-            rounded
-            aria-hidden
-          />
+          {glyph}
         </Link>
       )}
       {player ? (

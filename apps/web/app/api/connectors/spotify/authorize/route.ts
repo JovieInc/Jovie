@@ -43,8 +43,10 @@ export async function GET(request: Request) {
     if (!userId)
       return NextResponse.redirect(`${url.origin}/sign-in`, { status: 302 });
 
+    // Both halves are needed: without the secret the callback cannot finish,
+    // so never send the user through consent for a flow that must fail.
     const clientId = env.SPOTIFY_CLIENT_ID;
-    if (!clientId) {
+    if (!clientId || !env.SPOTIFY_CLIENT_SECRET) {
       return redirectError(url.origin, returnTo, 'spotify_not_configured');
     }
 

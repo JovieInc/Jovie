@@ -120,3 +120,21 @@ describe('AudioPlayControl play glyph', () => {
     expect(source).not.toContain('translate-x-px');
   });
 });
+
+describe('AudioPlayButton handoff anchor', () => {
+  it('marks itself as the full player landing spot only when asked', () => {
+    const { rerender } = render(
+      <AudioPlayButton isPlaying={false} onClick={vi.fn()} />
+    );
+    expect(screen.getByRole('button', { name: 'Play' })).not.toHaveAttribute(
+      'data-o-handoff-anchor'
+    );
+    rerender(
+      <AudioPlayButton isPlaying={false} onClick={vi.fn()} handoffAnchor />
+    );
+    expect(screen.getByRole('button', { name: 'Play' })).toHaveAttribute(
+      'data-o-handoff-anchor',
+      'full'
+    );
+  });
+});

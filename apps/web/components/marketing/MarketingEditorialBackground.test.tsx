@@ -38,4 +38,18 @@ describe('MarketingEditorialBackground certificate', () => {
     ).not.toBeNull();
     await expectNoA11yViolations(container);
   });
+
+  it('paints the flow sweep with the Ion accent pack token, not a cyan hex', () => {
+    render(<MarketingEditorialBackground variant='flow' testId='bg' />);
+
+    const stops = Array.from(
+      screen
+        .getByTestId('bg')
+        .querySelectorAll('#marketing-editorial-background-sweep-flow stop')
+    );
+    expect(stops.length).toBeGreaterThan(0);
+    for (const stop of stops) {
+      expect(stop).toHaveAttribute('stop-color', 'var(--noir-ion-ion)');
+    }
+  });
 });

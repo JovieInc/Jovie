@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Sparkles } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ActivityHoverRow } from './ActivityHoverRow';
 
 describe('ActivityHoverRow', () => {
@@ -50,5 +51,18 @@ describe('ActivityHoverRow', () => {
     );
     fireEvent.click(screen.getByRole('button'));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ActivityHoverRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <ActivityHoverRow
+        icon={Sparkles}
+        label='Canvas regenerated'
+        meta='2m ago'
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

@@ -199,10 +199,10 @@ describe('public changelog page', () => {
     );
   });
 
-  it('renders exactly one footer CTA on the shared claim-profile intent', async () => {
+  it('renders no CTA band of its own (one canonical footer everywhere)', async () => {
     render(await ChangelogPage());
 
-    expect(screen.getAllByTestId('marketing-footer-cta')).toHaveLength(1);
-    expect(footerCtaProps).toEqual([{}]);
+    expect(screen.queryAllByTestId('marketing-footer-cta')).toHaveLength(0);
+    expect(footerCtaProps).toEqual([]);
   });
 });

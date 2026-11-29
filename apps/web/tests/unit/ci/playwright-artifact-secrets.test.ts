@@ -143,6 +143,8 @@ const imageAllowedJobs = new Set([
   'ci.yml:ci-visual-marketing-routes',
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
   'e2e-full-matrix.yml:e2e-full-matrix',
+  // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
+  'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
   'screenshots.yml:generate',
   'synthetic-monitoring.yml:synthetic-test',

@@ -25,9 +25,15 @@ export const MEASURE_LIMIT_REM = 48;
 export const GUIDANCE =
   'Use MarketingContainer or Container (the single .public-container width). The only override is bleed. Do not set a page max-width or container padding yourself.';
 
+/**
+ * Every top-level route group under apps/web/app (`(marketing)`, `(home)`,
+ * `(dynamic)`, `(auth)`, ...) is a public page root: the signed-in product
+ * lives under app/app, not in a group. Groups are found from the tree, so a
+ * new public group is scanned the day it lands.
+ */
+const APP_DIR = 'apps/web/app';
+const PUBLIC_ROUTE_GROUP = /^apps\/web\/app\/\([^/()]+\)\//;
 const ROOTS = [
-  'apps/web/app/(marketing)',
-  'apps/web/app/(home)',
   'apps/web/components/marketing',
   'apps/web/components/homepage',
   'apps/web/components/features/home',
@@ -300,7 +306,9 @@ export function listContainerSources(repoRoot = REPO_ROOT) {
       visit(join(absolute, entry));
     }
   };
-  for (const root of ROOTS) visit(join(repoRoot, root));
+  for (const root of [...publicRouteGroups(repoRoot), ...ROOTS]) {
+    visit(join(repoRoot, root));
+  }
   for (const extra of EXTRAS) {
     const absolute = join(repoRoot, extra);
     if (existsSync(absolute)) files.push(absolute);
@@ -310,12 +318,29 @@ export function listContainerSources(repoRoot = REPO_ROOT) {
     .sort();
 }
 
+/** Repo-relative roots of the public route groups in the working tree. */
+export function publicRouteGroups(repoRoot = REPO_ROOT) {
+  let entries;
+  try {
+    entries = readdirSync(join(repoRoot, APP_DIR), { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter(entry => entry.isDirectory())
+    .map(entry => `${APP_DIR}/${entry.name}`)
+    .filter(root => PUBLIC_ROUTE_GROUP.test(`${root}/`))
+    .sort();
+}
+
 /** Repo-relative path the container-width scan owns. */
 export function isContainerSource(relPath) {
   const path = relPath.split('\\').join('/');
   if (SKIP_FILE.test(path) || !/\.(?:tsx|ts|css)$/.test(path)) return false;
   return (
-    EXTRAS.includes(path) || ROOTS.some(root => path.startsWith(`${root}/`))
+    EXTRAS.includes(path) ||
+    PUBLIC_ROUTE_GROUP.test(path) ||
+    ROOTS.some(root => path.startsWith(`${root}/`))
   );
 }
 

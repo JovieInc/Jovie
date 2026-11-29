@@ -25,6 +25,7 @@ import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import { proposeMerchAction } from '@/lib/chat/tools/merch-propose';
 import { generateMerchDesigns } from '@/lib/merch/design-generation';
 import { buildMerchGenerationPrompt } from '@/lib/merch/generation-input';
+import { recommendMerchSource } from '@/lib/merch/phrase-wearability';
 import {
   getMerchSourceCandidates,
   isExplicitUserProvidedSource,
@@ -50,7 +51,7 @@ function sourceSelectionResult(
       candidates.length > 0
         ? 'Choose a confirmed catalog phrase before Jovie generates any artwork.'
         : 'Jovie could not find a confirmed catalog title. Add a title or provide a phrase you own before generating artwork.',
-    recommendation: candidates[0] ?? null,
+    recommendation: recommendMerchSource(candidates),
     candidates,
     visualRule:
       'No people, faces, portraits, models, human figures, or unverified artist likenesses.',
@@ -68,9 +69,10 @@ async function resolveVerifiedSource(params: {
 > {
   if (!params.source) {
     const candidates = await getMerchSourceCandidates(params.profileId);
-    // Act on the first clear intent: a confirmed catalog title is already
-    // recommended, so start generation instead of asking "want me to run it?".
-    const [recommended] = candidates;
+    // Act on the first clear intent: a confirmed catalog title that works on
+    // its own is already recommended, so start generation instead of asking
+    // "want me to run it?". Weak phrases are never the automatic pick.
+    const recommended = recommendMerchSource(candidates);
     if (recommended && !requiresAssetPreservingRender(recommended)) {
       return { source: recommended };
     }
