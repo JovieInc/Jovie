@@ -99,7 +99,7 @@ describe('getMarketingExportImage', () => {
       readonly height: number;
     }> = [
       { id: 'artist-spec-geo-insights-desktop', width: 720, height: 1690 },
-      { id: 'artist-spec-tracked-links-desktop', width: 1842, height: 952 },
+      { id: 'artist-spec-tracked-links-desktop', width: 1840, height: 948 },
       { id: 'artist-spec-sync-settings-desktop', width: 1442, height: 1120 },
       { id: 'release-tasks-desktop', width: 1624, height: 1428 },
       {
@@ -109,8 +109,8 @@ describe('getMarketingExportImage', () => {
       },
       {
         id: 'dashboard-release-sidebar-platforms-desktop',
-        width: 776,
-        height: 582,
+        width: 772,
+        height: 474,
       },
     ];
     for (const { id, width, height } of cases) {

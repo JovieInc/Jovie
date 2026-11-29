@@ -3,6 +3,7 @@
 // @coverage-via apps/web/tests/unit/components/table/ToolbarFilterSuggestions.test.tsx
 import { Button } from '@jovie/ui';
 import type { ReactNode } from 'react';
+import { PAGE_TOOLBAR_ACTION_BUTTON_CLASS } from '@/components/molecules/page-toolbar-classes';
 import { cn } from '@/lib/utils';
 
 export interface ToolbarFilterSuggestion {
@@ -60,7 +61,11 @@ export function ToolbarFilterSuggestions({
           tabIndex={hidden ? -1 : 0}
           onClick={suggestion.onSelect}
           aria-label={suggestion.ariaLabel}
-          className='shrink-0 whitespace-nowrap'
+          // Same 28px face and 2xs type as every other toolbar control.
+          className={cn(
+            PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
+            'shrink-0 whitespace-nowrap'
+          )}
         >
           {suggestion.label}
         </Button>

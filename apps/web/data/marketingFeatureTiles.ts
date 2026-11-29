@@ -36,13 +36,6 @@ export interface MarketingIconBadgeFeatureTile
   readonly badgeLabel: string;
 }
 
-export interface MarketingMockPopoverFeatureTile
-  extends MarketingFeatureTileBase {
-  readonly visual: 'mock-popover';
-  readonly popoverLabel: string;
-  readonly popoverItems: readonly string[];
-}
-
 export interface MarketingAudienceQualityFeatureTile
   extends MarketingFeatureTileBase {
   readonly visual: 'audience-quality-filter';
@@ -51,6 +44,5 @@ export interface MarketingAudienceQualityFeatureTile
 export type MarketingFeatureTile =
   | MarketingButtonChipFeatureTile
   | MarketingIconBadgeFeatureTile
-  | MarketingMockPopoverFeatureTile
   | MarketingAudienceQualityFeatureTile
   | MarketingScreenshotFeatureTile;

@@ -1,4 +1,3 @@
-// Split from pr-visual-capture-surfaces.mjs to stay under the size-500 guard.
 /** Prove the actual populated Contacts table and selected detail rail.
  * Uses the existing reserved screen-cert fixture served by the real app API;
  * this never intercepts a response or edits/saves a contact.

@@ -1,6 +1,5 @@
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
-
-export { prepareContactsCapture } from './pr-visual-capture-contacts.mjs';
+import { profileCaptureRoute } from './pr-visual-presence-route.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
@@ -11,6 +10,8 @@ const PUBLIC_CARD_CAPTURE_FILE =
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
+const BOOK_FILE =
+  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
@@ -77,6 +78,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
+  'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
@@ -427,6 +429,7 @@ export function routeChangedFiles(files) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (file === DASHBOARD_NAV_FILE)
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
@@ -438,7 +441,7 @@ export function routeChangedFiles(files) {
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
-      routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
+      routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
@@ -457,3 +460,5 @@ export function routeChangedFiles(files) {
     ...(missingCoverage.length ? { missingCoverage } : {}),
   };
 }
+
+export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
