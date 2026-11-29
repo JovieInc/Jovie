@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "ff39953168ab494c0cd5c61083ad578878700a4b138f829bcf13f339d150550b",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "8c926eb8fabded98d7de06bd335fcd1214b94963cdaf3230ba8a7b5ef6e0e9ae",
+  "at": "2026-11-29T02:48:00.399Z",
+  "ref": "Removed the tiled 1px background grid behind .ap-annotated-truth__product-stage (no grid lines rule, 2026-11-29). Background pattern only: no box, size, spacing or layout change. Checked by diff and the no-grid-lines guard; rendered check on the PR preview."
 }
