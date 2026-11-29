@@ -31,6 +31,7 @@ import {
   buildSpotifySkipTurn,
   historyShowsSpotifySkip,
   isNoneOfTheseEvent,
+  isTypedSpotifySkip,
 } from './spotify-skip-turn';
 import {
   isHandleConfirmIntent,
@@ -710,9 +711,11 @@ export async function decideFallbackTurn(
     ? parseWidgetEventFromMetadata(latest.metadata)
     : null;
 
-  // None of These skips Spotify → handle (JOV-14240).
-  if (isNoneOfTheseEvent(latestEvent)) {
-    const priorPicker = findLatestToolOutput(uiMessages, 'open_artist_picker');
+  // None of These or a typed skip at the picker → handle (JOV-14240, JOV-16140).
+  const priorPicker = findLatestToolOutput(uiMessages, 'open_artist_picker');
+  const typedSkip =
+    !state.spotifyArtistId && isTypedSpotifySkip(priorPicker, latest);
+  if (isNoneOfTheseEvent(latestEvent) || typedSkip) {
     const queryHint =
       typeof priorPicker?.query === 'string' ? priorPicker.query : '';
     return buildSpotifySkipTurn({

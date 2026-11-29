@@ -123,8 +123,8 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     // The generic DSP path names a resource kind, not a handle.
     expect(screen.queryByText('@artist')).not.toBeInTheDocument();
 
-    // The canonical name is the ROW TITLE, not just the unchanged subtitle:
-    // scope to the title cell (div.truncate.text-sm) inside each row.
+    // JOV-7140: the ROW TITLE names the identity and the canonical platform
+    // name lives in the subtitle; scope to the title cell inside each row.
     const subtitles = screen.getAllByTestId('presence-page-identity');
     const spotifySubtitle = subtitles.find(node =>
       node.textContent?.includes('Spotify')
@@ -133,7 +133,7 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     const spotifyRow = spotifySubtitle.closest('tr');
     if (!spotifyRow) throw new Error('Missing Spotify table row');
     expect(
-      within(spotifyRow as HTMLElement).getByText('Spotify', {
+      within(spotifyRow as HTMLElement).getByText(data.artist.name, {
         selector: 'div.truncate.text-sm',
       })
     ).toBeInTheDocument();
@@ -147,12 +147,78 @@ describe('ProfilesWorkspace platform labels and handles', () => {
     const lineRow = lineSubtitle.closest('tr');
     if (!lineRow) throw new Error('Missing LINE table row');
     expect(
-      within(lineRow as HTMLElement).getByText('LINE', {
+      within(lineRow as HTMLElement).getByText(data.artist.name, {
         selector: 'div.truncate.text-sm',
       })
     ).toBeInTheDocument();
     // Username-rooted platforms still infer the handle in the subtitle.
     expect(lineSubtitle).toHaveTextContent('LINE · @timwhite');
+  });
+
+  // Dogfood 2026-11-29 (JOV-7140): Tim's Presence list showed a generic link
+  // glyph on six DSP rows, Amazon Music's logo on Qobuz, "@artist" on NetEase,
+  // a nameless Genius row and "Limit Reached" on six correct profiles.
+  it('renders the dogfood Presence rows without generic glyphs, placeholders or quota statuses', () => {
+    const base = data.rows[1];
+    if (base.rowType !== 'surface') throw new Error('Missing DSP fixture');
+    const row = (
+      platform: string,
+      overrides: Partial<typeof base> = {}
+    ): typeof base => ({
+      ...base,
+      id: platform,
+      platform,
+      kind: 'dsp',
+      label: data.artist.name,
+      handle: null,
+      url: `https://example.com/${platform}/12345`,
+      monitoringState: 'active',
+      identityPhoto: undefined,
+      ...overrides,
+    });
+    const { container } = renderWorkspace({
+      ...data,
+      rows: [
+        row('genius', {
+          kind: 'authority',
+          label: 'Genius',
+          monitoringState: 'locked',
+        }),
+        row('audius', { handle: 'timwhite' }),
+        row('boomplay', { monitoringState: 'locked' }),
+        row('gaana'),
+        row('joox', { monitoringState: 'locked' }),
+        row('flo', { monitoringState: 'locked' }),
+        row('netease', {
+          handle: '@artist',
+          url: 'https://music.163.com/#/artist?id=12345',
+        }),
+        row('amazon_music', { monitoringState: 'locked' }),
+        row('yandex'),
+        row('qobuz', { monitoringState: 'locked' }),
+      ],
+    });
+
+    // No quota masquerading as a connection status.
+    expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
+    // No route word rendered as a handle; real handles stay.
+    expect(screen.queryByText('@artist')).not.toBeInTheDocument();
+    expect(screen.queryByText('artist')).not.toBeInTheDocument();
+    // Every row is titled with the identity, Genius included.
+    expect(
+      screen.getAllByText(data.artist.name, {
+        selector: 'div.truncate.text-sm',
+      })
+    ).toHaveLength(10);
+    // No generic link glyph anywhere in the list.
+    expect(container.innerHTML).not.toContain('M13.828 10.172');
+    // Unbranded services get their initial instead.
+    const monograms = screen
+      .getAllByTestId('presence-platform-monogram')
+      .map(node => node.textContent);
+    expect(monograms).toEqual(
+      expect.arrayContaining(['A', 'G', 'J', 'F', 'Y', 'Q'])
+    );
   });
 
   it('hides the rank columns while every row is a dash, and shows them once a rank exists', () => {

@@ -58,6 +58,13 @@ jobs:
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.validate.outputs.skip != 'true'
 
+      # Stories render served public art, some of it stored in Git LFS.
+      - name: Pull served images (Git LFS)
+        if: steps.validate.outputs.skip != 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+
       - name: Build static Storybook
         if: steps.validate.outputs.skip != 'true'
         working-directory: apps/web
@@ -79,5 +86,33 @@ jobs:
           printf '{"version":3}\n' > "$site/.vercel/output/config.json"
           printf '{"projectId":"%s","orgId":"%s"}\n' "$VERCEL_PROJECT_ID" "$VERCEL_ORG_ID" > "$site/.vercel/project.json"
           vercel="$GITHUB_WORKSPACE/node_modules/.bin/vercel"
-          url="$(cd "$site" && "$vercel" deploy --prebuilt --prod --yes --scope "$VERCEL_ORG_ID")"
+          # Upload archive chunks to stay within Vercel's file upload quota.
+          url="$(cd "$site" && "$vercel" deploy --prebuilt --prod --archive=tgz --yes --scope "$VERCEL_ORG_ID")"
           echo "Storybook deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [deploy]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

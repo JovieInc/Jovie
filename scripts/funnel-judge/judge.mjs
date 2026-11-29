@@ -18,9 +18,9 @@ import {
 } from './rubric.mjs';
 
 export const JUDGES = {
-  primary: { id: 'opus-5.5', model: 'claude-opus-5-5', focus: 'full' },
-  emotional: { id: 'fable-5.1', model: 'claude-fable-5-1', focus: 'emotional' },
-  coherence: { id: 'opus-5.5-coherence', model: 'claude-opus-5-5' },
+  primary: { id: 'opus-5.5', model: 'opus', focus: 'full' },
+  emotional: { id: 'fable-5.1', model: 'fable', focus: 'emotional' },
+  coherence: { id: 'opus-5.5-coherence', model: 'opus' },
 };
 
 /** CLI args (imageDir may list several directories): Read-only tools, no user/project settings or MCP, so repo hooks never run. */

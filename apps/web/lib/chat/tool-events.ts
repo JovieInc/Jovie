@@ -6,7 +6,13 @@ import {
 } from 'ai';
 import { z } from 'zod';
 import { normalizeToolFailureOutput } from './tool-errors';
+import { capPersistedToolOutput, extractSummary } from './tool-output-cap';
 import { getToolUiConfig } from './tool-ui-registry';
+
+export {
+  capPersistedToolOutput,
+  PERSISTED_TOOL_OUTPUT_MAX_BYTES,
+} from './tool-output-cap';
 
 export type PersistedToolState =
   | 'running'
@@ -132,20 +138,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return isRecord(value) ? value : undefined;
-}
-
-function extractSummary(value: unknown): string | undefined {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-
-  for (const key of ['summary', 'title', 'message', 'error']) {
-    if (typeof value[key] === 'string' && value[key].trim().length > 0) {
-      return value[key].trim();
-    }
-  }
-
-  return undefined;
 }
 
 function extractErrorMessage(value: unknown): string | undefined {
@@ -375,62 +367,6 @@ function dedupeEvents(events: PersistedToolEvent[]): PersistedToolEvent[] {
 }
 
 export const STALE_RUNNING_TOOL_EVENT_MS = 5 * 60 * 1000;
-
-/** Max serialized bytes for a persisted tool output payload. */
-export const PERSISTED_TOOL_OUTPUT_MAX_BYTES = 16 * 1024;
-
-function measureSerializedBytes(value: unknown): number {
-  try {
-    return new TextEncoder().encode(JSON.stringify(value)).byteLength;
-  } catch {
-    return Number.POSITIVE_INFINITY;
-  }
-}
-
-function pickRefetchableId(
-  output: Record<string, unknown>
-): string | undefined {
-  for (const key of [
-    'releaseId',
-    'generationId',
-    'id',
-    'merchCardId',
-    'conversationId',
-  ]) {
-    const value = output[key];
-    if (typeof value === 'string' && value.length > 0) {
-      return value;
-    }
-  }
-
-  return undefined;
-}
-
-export function capPersistedToolOutput(
-  output: Record<string, unknown> | undefined
-): Record<string, unknown> | undefined {
-  if (!output) {
-    return output;
-  }
-
-  if (measureSerializedBytes(output) <= PERSISTED_TOOL_OUTPUT_MAX_BYTES) {
-    return output;
-  }
-
-  const refetchableId = pickRefetchableId(output);
-  const summary =
-    extractSummary(output) ??
-    (typeof output.message === 'string' ? output.message : undefined) ??
-    'Tool output truncated for storage.';
-
-  return {
-    success: output.success,
-    truncated: true,
-    summary,
-    ...(refetchableId ? { refetchableId } : {}),
-    originalBytes: measureSerializedBytes(output),
-  };
-}
 
 const CLIENT_DISCONNECT_TOOL_ERROR =
   'This tool was interrupted when the chat disconnected. Retry when you are ready.';

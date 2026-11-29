@@ -2,11 +2,19 @@
 // release-integrity repair 2, founder decision 2026-10-21).
 //
 // A candidate whose range artifact (`jovie.release-range-risk/v1`) affects
-// a golden-path consequence, or is unknown, may be promoted only with successful, fresh,
+// a golden-path consequence, or is unknown, may be promoted only with successful,
 // exact-candidate evidence for BOTH the auth and billing journeys, produced by
 // a run that actually executed them. Never counted: dispatch success, skipped
 // tests, mocked providers, expired quarantine exclusions, exit-0 placeholders,
-// stale evidence, evidence for a different SHA.
+// future-dated evidence, evidence for a different SHA.
+//
+// Evidence is keyed by its inputs, not a clock (Tim, 2026-11-28: "a
+// certification shouldn't expire unless the code changes"). The dependency
+// key is the exact candidate SHA the journeys ran on: the whole tree, tests
+// and workflow included. A different candidate is different code and needs
+// its own run; the same candidate keeps its evidence however long it waits.
+// Every promotion re-judges the evidence under the current policy, and a
+// failed rerun on the same SHA still supersedes an earlier pass.
 //
 // Evidence schema `jovie.journey-evidence/v1`:
 //   { schema, journey: 'auth'|'billing', candidateSha, deploymentSha?,
@@ -22,11 +30,8 @@ export const EVIDENCE_SCHEMA = 'jovie.journey-evidence/v1';
 export const OVERRIDE_SCHEMA = 'jovie.promotion-recovery-override/v1';
 export const GATE_SCHEMA = 'jovie.promotion-journey-gate/v1';
 export const JOURNEY_POLICY_VERSION =
-  'jovie.promotion-journey-policy/2026-11-04.1';
+  'jovie.promotion-journey-policy/2026-11-28.1';
 export const REQUIRED_JOURNEYS = ['auth', 'billing'];
-/** Evidence older than this at decision time is stale. */
-export const DEFAULT_FRESHNESS_MS = 6 * 60 * 60 * 1000;
-export const MAX_FRESHNESS_MS = 24 * 60 * 60 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 export const OVERRIDE_TTL_MS = 60 * 60 * 1000;
 const EXECUTING_SOURCES = new Set(['playwright-run']);
@@ -122,7 +127,7 @@ export function journeysRequired(range) {
   );
 }
 
-function validateEvidence(ev, journey, range, nowMs, freshnessMs) {
+function validateEvidence(ev, journey, range, nowMs) {
   const r = [];
   if (!ev || typeof ev !== 'object') return ['evidence missing'];
   if (ev.schema !== EVIDENCE_SCHEMA) r.push('wrong evidence schema');
@@ -169,7 +174,6 @@ function validateEvidence(ev, journey, range, nowMs, freshnessMs) {
   if (Number.isNaN(done)) r.push('missing completion time');
   else if (done > nowMs + CLOCK_SKEW_MS)
     r.push('evidence completed in the future');
-  else if (nowMs - done > freshnessMs) r.push('evidence is stale');
   return r;
 }
 
@@ -188,6 +192,17 @@ export function validateOverride(override, candidateSha, nowMs) {
     r.push('override must be manual');
   const exp = Date.parse(override.expiresAt);
   if (Number.isNaN(exp) || exp < nowMs) r.push('override expired');
+  // OVERRIDE_TTL_MS (createRecoveryOverride) is the documented lifetime: a
+  // receipt is valid for one hour from creation, whatever a hand-written one
+  // claims. It cannot be created in the future either.
+  const created = Date.parse(override.createdAt);
+  if (Number.isNaN(created)) r.push('override needs a creation time');
+  else {
+    if (created > nowMs + CLOCK_SKEW_MS)
+      r.push('override created in the future');
+    if (!Number.isNaN(exp) && exp - created > OVERRIDE_TTL_MS)
+      r.push('override lifetime exceeds the 1 hour limit');
+  }
   return r;
 }
 
@@ -228,11 +243,9 @@ export function evaluatePromotion({
   range,
   evidence = [],
   now = new Date(),
-  freshnessMs = DEFAULT_FRESHNESS_MS,
   override = null,
 }) {
   const nowMs = now.getTime();
-  const window = Math.min(Math.max(freshnessMs, 1), MAX_FRESHNESS_MS);
   const candidateSha = range?.candidateSha ?? null;
   const base = {
     schema: GATE_SCHEMA,
@@ -272,7 +285,7 @@ export function evaluatePromotion({
       ? executions.filter(e => Date.parse(e.completedAt) === latest)
       : candidates;
     const results = current.map(e =>
-      validateEvidence(e, journey, range ?? {}, nowMs, window)
+      validateEvidence(e, journey, range ?? {}, nowMs)
     );
     // Equal timestamps have no trustworthy ordering: every tied execution
     // must agree. A green record cannot erase a contradictory failure.

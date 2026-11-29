@@ -1,8 +1,8 @@
 'use client';
 
 import { PlainButton } from '@jovie/ui';
-import { Play } from 'lucide-react';
 import { memo } from 'react';
+import { PlayIcon } from '@/components/atoms/PlayIcon';
 import { cn } from '@/lib/utils';
 import type { Cue, CueKind } from './cues.types';
 import { SHELL_CAPTION_CLASSNAME } from './shell-caption';
@@ -56,7 +56,7 @@ const CueRow = memo(function CueRow({
       <span className='relative w-9 shrink-0'>
         <span
           className={cn(
-            'absolute inset-0 grid place-items-start tabular-nums text-3xs text-quaternary-token',
+            'absolute inset-0 grid place-items-start tabular-nums text-3xs text-tertiary-token',
             onSeek &&
               'opacity-100 group-hover/cue:opacity-0 transition-opacity duration-subtle ease-subtle'
           )}
@@ -65,11 +65,7 @@ const CueRow = memo(function CueRow({
         </span>
         {onSeek && (
           <span className='absolute inset-0 grid place-items-center text-primary-token opacity-0 group-hover/cue:opacity-100 transition-opacity duration-subtle ease-subtle'>
-            <Play
-              className='h-3 w-3 translate-x-px'
-              strokeWidth={2.5}
-              fill='currentColor'
-            />
+            <PlayIcon size={12} strokeWidth={2.5} fill='currentColor' />
           </span>
         )}
       </span>

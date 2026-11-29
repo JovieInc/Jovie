@@ -1,6 +1,7 @@
 // Contracts for the merge-group Lighthouse launch gates in ci.yml: the
 // dashboard gate runs signed-in shell navigation without an identity secret;
 // the onboarding gate still admits on E2E_CLERK_USER_ID.
+
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
@@ -15,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { readCiWorkflowShellSource } from '../../../../../scripts/lib/__tests__/ci-workflow-shell-source.mjs';
 import { SUITES } from '../../../scripts/lighthouse-relative-gate.mjs';
 import {
   type LighthouseJob,
@@ -32,7 +34,7 @@ function stepNamed(job: LighthouseJob, name: string): LighthouseStep {
 
 describe('Lighthouse identity admission', () => {
   const workflow = load(
-    readFileSync(resolve(REPO_ROOT, '.github/workflows/ci.yml'), 'utf8')
+    readCiWorkflowShellSource(resolve(REPO_ROOT, '.github/workflows/ci.yml'))
   ) as { jobs: Record<string, LighthouseJob> };
 
   const PROBE_NAMES = {
@@ -153,7 +155,10 @@ describe('Lighthouse identity admission', () => {
         }
       );
       expect(result.status, result.stderr).toBe(0);
-      expect(readFileSync(output, 'utf8')).toBe('built=false\n');
+      // A crash is a lost baseline, not an expected skip: it says so.
+      expect(readFileSync(output, 'utf8')).toBe(
+        'built=false\nlost=the baseline build stopped unexpectedly\n'
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -210,6 +215,22 @@ describe('Lighthouse identity admission', () => {
       'utf8'
     );
     expect(script).toContain('pnpm --filter=@jovie/web run build');
+  });
+
+  it('dashboard: the base build gets its served art from Git LFS, not pointers', () => {
+    // Head comes from a downloaded build, so this job never pulls LFS; the
+    // base build's postbuild refused 58 pointers in apps/web/public (2026-11-29).
+    const script = readFileSync(
+      join(REPO_ROOT, '.github/scripts/lighthouse-build-baseline.sh'),
+      'utf8'
+    );
+    const checkout = script.indexOf(
+      'git checkout --quiet --detach "$base_sha"'
+    );
+    const pull = script.indexOf("git lfs pull --include 'apps/web/public/**'");
+    expect(checkout).toBeGreaterThan(-1);
+    expect(pull).toBeGreaterThan(checkout);
+    expect(pull).toBeLessThan(script.indexOf('run build', checkout));
   });
 
   it('dashboard: the baseline builds from a checkout with nothing untracked, then restores head', () => {
@@ -303,7 +324,7 @@ describe('Lighthouse identity admission', () => {
     // run_full_ci (from run_dashboard_lighthouse) gates every probe step, so a
     // PR touching only one of these must not skip the measurement and pass.
     const source = readFileSync(
-      join(REPO_ROOT, '.github/workflows/ci.yml'),
+      join(REPO_ROOT, '.github/scripts/detect-ci-path-changes.sh'),
       'utf8'
     );
     const match = source.match(/DASHBOARD_LIGHTHOUSE_PATTERN='([^']+)'/);

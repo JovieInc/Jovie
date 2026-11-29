@@ -61,3 +61,33 @@ export const DrawerTabs = ({
     {actions}
   </nav>
 );
+
+export const DrawerSection = ({
+  children,
+  title,
+  actions,
+  testId,
+}: {
+  children: React.ReactNode;
+  title?: string;
+  actions?: React.ReactNode;
+  testId?: string;
+}) => (
+  <section data-testid={testId}>
+    {title}
+    {actions}
+    {children}
+  </section>
+);
+
+export const StatTile = ({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string;
+}) => (
+  <p>
+    {label} {value}
+  </p>
+);

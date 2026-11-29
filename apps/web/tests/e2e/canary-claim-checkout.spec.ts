@@ -1,15 +1,20 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { PRODCERT_CLAIM_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
 import {
+  assertCanaryResetSurfaceReady,
+  CanaryResetRateLimitedError,
+  ClaimCanaryNotProvisionedError,
   canaryResetConfigured,
   resetClaimCanary,
 } from './helpers/canary-reset-client';
+import { ensureUserIsFree } from './helpers/ensure-user-is-free';
+import { requireCanaryCheckout } from './helpers/require-canary-checkout';
 import {
   createCheckoutSession,
   createSignedStripeWebhook,
   detachCustomerPaymentMethods,
-  ensureUserIsFree,
   expireRunOwnedTestCheckoutSession,
   getBillingStatus,
   getRequiredStripeTestContext,
@@ -69,6 +74,39 @@ recordCertCapabilities({
     'cone-activation-continue-without-rescue',
   ],
 });
+
+/**
+ * Sign the fixed claim-walk canary up through the real production
+ * email-code flow. Used once per environment, when the reset endpoint
+ * reports the account missing; every later run just resets it.
+ */
+async function provisionClaimCanary(page: Page): Promise<void> {
+  await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
+  const { submitButton } = await prepareProductionAuthEmailForm(
+    page,
+    PRODCERT_CLAIM_CANARY_EMAIL
+  );
+  const requestedAtMs = Date.now();
+  await submitButton.click();
+  const codeInput = page
+    .locator('form[data-auth-email-code-step="code"]')
+    .first()
+    .locator(
+      '[data-testid="otp-autofill-input"], input[name="code"], input[autocomplete="one-time-code"], input[inputmode="numeric"]'
+    )
+    .first();
+  await expect(codeInput).toBeVisible({ timeout: 15_000 });
+  const code = await waitForProductionAuthOtp({
+    email: PRODCERT_CLAIM_CANARY_EMAIL,
+    startedAtMs: requestedAtMs,
+  });
+  const signedIn = page.waitForURL(
+    url => !url.pathname.startsWith(APP_ROUTES.SIGNIN),
+    { timeout: 30_000 }
+  );
+  await codeInput.fill(code);
+  await signedIn;
+}
 
 test.describe('Canary claim checkout producer (Stripe test mode)', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -140,7 +178,44 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       );
     }
 
-    await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    // Fail fast with a named reason when the target surface cannot consume
+    // canary passage tokens (no Redis → fail-closed 401 on every reset —
+    // postdeploy run 45311864925). Still a visible red, never a skip.
+    try {
+      await assertCanaryResetSurfaceReady({ request: page.request, origin });
+    } catch (error) {
+      blockConeWalk(`Canary reset surface preflight failed: ${String(error)}`);
+      throw error;
+    }
+
+    try {
+      await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    } catch (error) {
+      if (error instanceof CanaryResetRateLimitedError) {
+        // Budget, not config: the shared canary-walk passage-grant window is
+        // the cross-run ceiling, and the reset window is PER RUN TAG — a
+        // single walk's retries can never be denied by another run's
+        // consumption (red 45366385483: the prior GLOBAL reset key was
+        // burned by every run and retry, so deploy storms exhausted any
+        // fixed size). Name the condition and fail — the walk never skips,
+        // but the red must say "hourly budget", not an opaque 429 (and
+        // never the opaque 401 the passage-budget denial masqueraded as,
+        // red 45350750159).
+        blockConeWalk(
+          'Canary reset budget exhausted (429): the hourly canary-walk passage-grant budget is shared across all runs and the reset budget is per run tag; retrying cannot help until the window clears'
+        );
+        throw error;
+      }
+      if (!(error instanceof ClaimCanaryNotProvisionedError)) throw error;
+      // First run in this environment: the canary has no account yet.
+      // Create it through the REAL email-code signup (the canary address is
+      // admitted and its code is read from the auth table, exactly like the
+      // per-run new user), then reset it into its pre-claim state. Durable:
+      // no person ever has to sign this account up by hand.
+      await provisionClaimCanary(page);
+      await page.context().clearCookies();
+      await resetClaimCanary({ request: page.request, origin, runTag: tag });
+    }
 
     try {
       // Real production sign-in as the fixed claim-walk canary (fresh OTP).
@@ -172,7 +247,13 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       await waitForProductionDashboardContent(page);
 
       // Payment authority ordering: BEFORE any payment the canary is free.
-      await ensureUserIsFree(page, stripeClient);
+      // The personaEmail sweep is load-bearing for the canary (JOV-8805
+      // class, red 45369972300): a previous walk whose teardown died — or
+      // whose reset 401/429'd — leaves the subscription active Stripe-side
+      // while the canary reset clears the local rows, and the next checkout
+      // is then answered with the already-subscribed billing-portal session
+      // (`bps_...`) instead of a checkout session.
+      await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
       await detachCustomerPaymentMethods(
         stripeClient,
         PRODCERT_CLAIM_CANARY_EMAIL
@@ -205,10 +286,16 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
-      const { sessionId } = await createCheckoutSession(page, priceId, {
-        source: 'onboarding',
-        returnTo: '/chat?from=onboarding',
-      });
+      // Both checkout attempts must reject a portal result before using it.
+      const startCanaryCheckout = async () =>
+        requireCanaryCheckout(
+          await createCheckoutSession(page, priceId, {
+            source: 'onboarding',
+            returnTo: '/chat?from=onboarding',
+          }),
+          blockConeWalk
+        );
+      const { sessionId } = await startCanaryCheckout();
 
       const session = await stripeClient.checkout.sessions.retrieve(sessionId);
       expect(session.livemode).toBe(false);
@@ -237,10 +324,7 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         return 'cancel URL truthful; expired session granted no entitlement';
       });
       // The success walk needs a live session; create a fresh one.
-      const successSession = await createCheckoutSession(page, priceId, {
-        source: 'onboarding',
-        returnTo: '/chat?from=onboarding',
-      });
+      const successSession = await startCanaryCheckout();
 
       // Failure path: a documented attachable-but-declining fixture never
       // grants an entitlement either.
@@ -293,15 +377,26 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
 
+      // Stripe still reports this session open (its hosted UI can't be
+      // automated), and paid success needs a Stripe-complete session
+      // (JOV-6442): the truthful return is recovery with no paid claim. The
+      // complete-session render is unit-tested (checkout-session, page).
       await certStep('checkout', 'cone-checkout-success-truthful', async () => {
         await page.goto(
           `/billing/success?session_id=${successSession.sessionId}`,
           { waitUntil: 'domcontentloaded' }
         );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
-        });
-        return 'success return renders the real paid state';
+        await expect(page.getByTestId('checkout-success-recovery')).toBeVisible(
+          {
+            timeout: 30_000,
+          }
+        );
+        await expect(
+          page.getByText(/checkout session is still open/)
+        ).toBeVisible();
+        await expect(page.getByTestId('checkout-success-paid')).toHaveCount(0);
+        await expect(page.getByText(/You're on .+: unlocked/)).toHaveCount(0);
+        return 'success return claims payment only when Stripe reports the session complete';
       });
 
       await certStep(
@@ -345,15 +440,19 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
         }
       );
       await certStep('onboarding', 'cone-activation-visible-path', async () => {
-        // The unlock surface names the paid plan and a visible next step.
-        await page.goto(
-          `/billing/success?session_id=${successSession.sessionId}`,
-          { waitUntil: 'domcontentloaded' }
-        );
-        await expect(page.getByText(/You're on .+: unlocked/)).toBeVisible({
-          timeout: 30_000,
+        // Billing settings read the real entitlement and name the next step.
+        await page.goto(APP_ROUTES.SETTINGS_BILLING, {
+          waitUntil: 'domcontentloaded',
         });
-        return 'the paid promise has a visible activation path';
+        await expect(
+          page
+            .getByText(`${PRO_PLAN_DISPLAY_NAME} plan`, { exact: true })
+            .first()
+        ).toBeVisible({ timeout: 30_000 });
+        await expect(
+          page.getByRole('button', { name: /Manage in Stripe/ }).first()
+        ).toBeVisible();
+        return 'the paid plan shows as active with a visible next step';
       });
       await certStep('onboarding', 'cone-activation-no-dead-end', async () => {
         const body = await page.textContent('body');
@@ -375,10 +474,12 @@ test.describe('Canary claim checkout producer (Stripe test mode)', () => {
       );
     } finally {
       // The canary returns to its exact pre-claim state: subscription
-      // canceled Stripe-side (with webhook), test payment methods detached,
-      // then the canary-reset endpoint unclaims the reserved handle.
+      // canceled Stripe-side (with the persona orphan sweep so no
+      // provider-only subscription survives the local reset), test payment
+      // methods detached, then the canary-reset endpoint unclaims the
+      // reserved handle.
       try {
-        await ensureUserIsFree(page, stripeClient);
+        await ensureUserIsFree(page, stripeClient, PRODCERT_CLAIM_CANARY_EMAIL);
       } finally {
         try {
           await detachCustomerPaymentMethods(

@@ -130,6 +130,7 @@ jobs:
             .github/scripts/staging-lane-carryover.mjs
             .github/scripts/staging-identity-read.sh
             scripts/lib/production-lane-range.mjs
+            scripts/lib/exact-github-listing.mjs
             scripts/lib/product-lane-classifier.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
@@ -196,7 +197,8 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - env: {AUTHORIZATION_RESULT: "${{ needs.authorize-staging.result }}", AUTHORIZATION_OUTCOME: "${{ needs.authorize-staging.outputs.outcome }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", RELEASE_RESULT: "${{ needs.staging-release.result }}", STAGING_ELIGIBLE: "${{ needs.staging-release.outputs.staging_eligible }}", STAGING_DEPLOYED: "${{ needs.staging-release.outputs.staging_deployed }}", STAGING_STATE: "${{ needs.staging-release.outputs.staging_state }}"}
+      - id: result
+        env: {AUTHORIZATION_RESULT: "${{ needs.authorize-staging.result }}", AUTHORIZATION_OUTCOME: "${{ needs.authorize-staging.outputs.outcome }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", RELEASE_RESULT: "${{ needs.staging-release.result }}", STAGING_ELIGIBLE: "${{ needs.staging-release.outputs.staging_eligible }}", STAGING_DEPLOYED: "${{ needs.staging-release.outputs.staging_deployed }}", STAGING_STATE: "${{ needs.staging-release.outputs.staging_state }}"}
         run: |
           set -euo pipefail
           if [ "$AUTHORIZATION_RESULT" != success ]; then echo "::error::Staging blocker: exact CI lineage authorization failed. Next: inspect the product-lane receipt. Proof: CI run ${{ github.event.workflow_run.id }}."; exit 1; fi
@@ -215,5 +217,42 @@ jobs:
             --arg controllerRunId '${{ github.run_id }}' --arg controllerRunAttempt '${{ github.run_attempt }}' \
             '{schema:"jovie-staging-completion/v1", terminal:true, repository:$repository, sha:$sha, outcome:$outcome, sourceCiRunId:$sourceCiRunId, sourceCiRunAttempt:$sourceCiRunAttempt, controllerRunId:$controllerRunId, controllerRunAttempt:$controllerRunAttempt}' > "$RUNNER_TEMP/staging-completion.json"
           echo "Staging generation $EXACT_SHA finished as $outcome ($STAGING_STATE)."
+          echo "outcome=$outcome" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: "staging-completion-${{ github.run_attempt }}", path: "${{ runner.temp }}/staging-completion.json", if-no-files-found: error, retention-days: 30}
+      # Merge-to-staging eval (JOV-16161): time every staged generation from merge to
+      # alias; over budget, or a deployed generation that cannot be timed, files
+      # one repair issue and the next timed run inside budget resolves it.
+      - if: ${{ always() }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+            scripts/staging-lead-time.mjs
+      - if: ${{ always() }}
+        uses: ./.github/actions/prime-node-toolcache
+      - if: ${{ always() }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: {node-version-file: .nvmrc}
+      - id: lead-time
+        if: ${{ always() }}
+        env: {GH_TOKEN: "${{ github.token }}", CONTROLLER_RUN_ID: "${{ github.run_id }}", EXACT_SHA: "${{ needs.authorize-staging.outputs.exact_sha || github.event.workflow_run.head_sha }}", STAGING_OUTCOME: "${{ steps.result.outputs.outcome }}", MERGED_AT: "${{ github.event.workflow_run.created_at }}", SAMPLE_PATH: "${{ runner.temp }}/staging-lead-time.json"}
+        run: node scripts/staging-lead-time.mjs
+      - if: ${{ always() && steps.lead-time.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "staging-lead-time-${{ github.run_attempt }}", path: "${{ runner.temp }}/staging-lead-time.json", if-no-files-found: warn, retention-days: 90}
+      - if: ${{ always() && github.event.workflow_run.head_branch == 'main' }}
+        uses: ./.github/actions/report-outcome
+        with:
+          conclusion: ${{ steps.lead-time.outputs.conclusion || 'failure' }}
+          fingerprint: merge-to-staging-budget
+          detail: ${{ steps.lead-time.outputs.detail || 'Merge-to-staging eval did not run.' }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'

@@ -216,16 +216,42 @@ export function MyComponent({ title, children, onAction }: MyComponentProps) {
 - Follow existing design tokens in `tailwind.config.ts`
 - Mobile-first responsive design
 
+### Card intent: no extra carding
+
+A card is any box that sets content apart with its own fill, border or shadow. The default is no card: content sits flat on its surface and is grouped by spacing, type and hairline dividers. A card is allowed only when the box says something true about the object inside it. The five allowed intents:
+
+1. `transient`: it appears and goes away (toast, popover, menu, dialog, hover preview, inline notice the user dismisses).
+2. `movable`: the user drags, reorders, pins or dismisses the object (kanban card, sortable row, draggable chip).
+3. `collection`: one of a set of peer objects the user browses or compares (carousel, gallery, grid of releases or artists, pricing tiers, opportunity cards).
+4. `selectable`: the whole box is one target that opens or selects one entity (option card, link card).
+5. `floating`: a live object layered over the page (chat composer, sticky player).
+
+Banned, whatever the reason:
+
+- Empty, loading and error states: always flat, no card, no fill, no border.
+- A card around a page section, settings group, form, single chart, single stat or single table just to give it structure.
+- A card inside a card, or inside a drawer, sheet or dialog body.
+- A card used as a heading or hierarchy device.
+
+The test: if removing the box loses nothing the user can do with, or understand about, the object, the box goes.
+
+Enforcement:
+
+- Card primitives (`Card`, `ContentSurfaceCard`, `DrawerSurfaceCard`) take an `intent` prop typed as `CardIntent` (the five intents above). Set it on every card you add or touch; it renders as `data-card-intent`.
+- `node scripts/invariants/card-intent-ratchet.mjs` (wired into `pnpm invariants:check`) counts card-primitive usages without an `intent` against `scripts/invariants/card-intent-ratchet.baseline.json`. The count may only go down: add an intent or remove the card, and run the script with `--write` to lock the lower floor. Never raise the baseline.
+- The same script fails if any empty, loading or error-state component (a file named `*Empty*`, `*Loading*`, `*Skeleton*`, `*Error*`, or a route `loading.tsx` / `error.tsx`) renders a card primitive, with or without an intent. Those states have no baseline: they are always flat.
+- Tests for empty, loading and error states assert flatness with `expectFlatState` from `apps/web/tests/utils/flat-state.ts`.
+
 ### Surface Elevation Rules (Card/Background Consistency)
 
 The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the shell-owned canvas tone. In dark mode it must stay distinct from both recessed wells (`bg-surface-0`) and shared cards (`bg-surface-1`).
 
 **Allowed patterns:**
-- Card on app-shell canvas parent → `bg-surface-1` for shared cards and panels
-- Recessed/"well" element inside the shell or a card → `bg-surface-0` (e.g., skeleton containers, empty states, input wells)
+- A card that passes the intent test above, on the app-shell canvas parent → `bg-surface-1`
+- Recessed/"well" element for an input or code block → `bg-surface-0`. Empty, loading and error states are never wells: they sit flat
 - Sticky shell chrome (toolbars, table headers, shell frame) → `bg-(--app-shell-content-surface)`
 - Card with elevation → `Card` component as-is (has `bg-surface-1 border border-subtle shadow-card`)
-- Nested card inside card → `bg-surface-0` for the inner element
+- A card inside a card is banned (see "Card intent"); the inner element is flat. A recessed well for an input is not a card
 - Table/workspace routes → consume the shell-owned canvas by default. A nested bordered `LINEAR_SURFACE.contentContainer` canvas is allowed only when the screen declares `canvasOwner: 'screen'` in the app-screen canvas manifest (`apps/web/data/appScreens/canvas.ts`); undeclared nested canvases are rejected by the canvas-ownership guardrail
 
 **Banned patterns (will cause invisible cards):**
@@ -236,6 +262,7 @@ The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the sh
 - `Card className='border-0 shadow-none'` — strips all elevation from a surface-1 card, making it invisible on surface-1 parent
 - `bg-surface-0/XX` (semi-transparent) — use solid `bg-surface-0` instead
 - Card-within-card nesting (e.g., `DrawerSurfaceCard variant='card'` inside another card) — use `variant='flat'` for inner elements
+- A card of any kind in an empty, loading or error state, or around a section, form, chart, stat or table to give it structure (see "Card intent")
 
 **Quick test:** If removing the element would cause no visual change, it's an elevation bug.
 
@@ -353,10 +380,14 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
   consume instances. Do not create route-local masters.
 - Founder review contains only canonical masters and intentional variants. Put
   receipts, duplicates, mappings, and process copy in operator artifacts.
-- Pen (+ZiaWI for color) is the publishable design SoT. Unmapped Pen nodes stay
-  proposal until source identity, save/readback, and persistence contracts
-  pass. Visual similarity is not source backing. Figma/Paper are never
-  publishable SoT; Figma MCP is an optional bridge only.
+- Figma is the canonical design canvas (remote MCP). Code tokens are the
+  source: `pnpm design:tokens-export` writes Figma variables to
+  `docs/design/figma/` (semantic palette only, see
+  `docs/design/FIGMA_VARIABLES.md`); never edit Figma variables by hand.
+  Figma frames come back into code 1:1, and CI compares the export with the
+  committed Figma variables snapshot. Unmapped Figma nodes stay proposal until
+  source identity, save/readback, and persistence contracts pass. Visual
+  similarity is not source backing. Paper is scratch/reference only.
 - Marketing pages share one spine and one type ramp: sections use
   `ArtistProfileSectionShell`, heroes use `.ap-section-container`, and type
   uses `.marketing-type-display` / `-section` / `-lede`.
@@ -384,6 +415,20 @@ to `variant='primary'`, so an omitted variant counts as primary. Filters,
 display controls, navigation, cancel, and overflow actions must use secondary,
 tertiary, ghost, or `PageToolbarActionButton` treatment.
 
+### Tables and lists (Linear parity)
+
+Measured against Linear's list (40-44px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
+
+- Row height: user-facing rows are at least 40px (`rowMode='compact'`, single line) and 44px (`list`) or taller for two-line content. `dense` (32px) is for admin/debug tools only. `table-density-contract.test.tsx` ratchets `dense`/`rowHeight={32}` call sites down to 0.
+- Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
+- Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
+- No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.
+- No empty columns: set `meta.hideWhenEmpty` (optionally `meta.hasValue`) and UnifiedTable hides the column while no loaded row has a value.
+- Data marks (meters, bars) keep at least 3:1 against the row in both themes; inactive marks stay visibly distinct from the background.
+- Every row has an identifying primary label (name, then email or handle, then a descriptor from existing fields). A bare "Visitor" is not a label.
+- No banner cards above tables. An empty, waiting or loading status draws nothing; a populated one is a flat one-line row (no border, fill or radius).
+- Table cells compose the kit in `organisms/table/cells` (`StatusCell`, `MeterCell`, `IdentityCell`, `RelativeTimeCell`). A surface-specific cell may map data to a kit cell but must not set its own typography, color or spacing.
+
 ### One Workspace Left Seam
 
 Authenticated workspace primitives use the canonical `px-3` seam for the
@@ -407,7 +452,8 @@ absent.
 - Homepage, pricing, about, brand, and other general marketing routes stay generic. Jovie is an identity product for any creator.
 - Do not write segment copy there: music, artist, musician, DJ, producer, label, founder, investor, fan, author, or a creator-type niche. “Creator” is the generic word.
 - Dedicated audience routes may use that language. The allowlist is `scripts/invariants/icp-language/config.json`.
-- The headline “Be found. Be understood.” is locked.
+- The company line “Be found. Be understood.” is locked. The homepage H1 is “Control how the world sees you.” (Tim, 2026-11-29).
+- The homepage is never an audience route (Tim, 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic”). Never exempt a homepage file, and never propose music- or segment-specific homepage copy, headline options included.
 - `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready check. Existing hits are a shrink-only baseline. See MKT-D16 in `docs/marketing/DESIGN_INVARIANTS.md`.
 
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
@@ -521,7 +567,7 @@ This is the subtraction principle applied specifically to container boundaries. 
 
 - Hover states must not move layout or shift components without a product reason.
 - Do **NOT** use `translate`, `scale`, lift-on-hover, or floating-card motion on buttons, cards, screenshots, auth surfaces, or marketing panels as a default polish move.
-- Press/click compression is opt-in and uses the shared `--scale-press` token (`0.98`) only when an action has no immediate visible response. Dropdowns, accordions, tabs, toggles, and rail controls already communicate their state change and must not scale. Shared controls must disable the transform under reduced motion.
+- Every clickable presses through the shared `press` utility (scale `--scale-press` and a slight darken on pointer down, spring release, darken only under reduced motion; disabled, static and busy never press). No ripple, no hardcoded press scale; see `motion.md` Press feedback.
 - Menus, panels, drawers, and sidebars may use intentional `translate`/`scale` motion for open/close because the movement communicates spatial state.
 - Prefer background-color, border-color, text-color, opacity, or shadow changes for hover feedback.
 - If motion is necessary because the UI is directly manipulating something spatial, it must be intentional and clearly tied to that interaction.
@@ -626,3 +672,9 @@ When building or iterating on the Artist Profiles landing page:
 - Honor the marketing registry's above-the-fold hero contract: do not use a
   full-height hero shell that pushes the first proof element below the fold.
   Keep the opening proof in the composition without decorative inset cards.
+- An affordance never outruns its contents. A disclosure caret, flyout trigger,
+  or count badge renders only when something is behind it: zero items render
+  nothing (or a plain label), one item renders a plain link, a count of 0 hides
+  its badge. Derive the caret from non-empty children by type, not a flag
+  (`apps/web/components/organisms/headerNavEntries.ts`). Enforced by the
+  shrink-only `scripts/invariants/art-direction/empty-affordance.mjs`.

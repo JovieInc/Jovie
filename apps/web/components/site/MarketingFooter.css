@@ -185,3 +185,18 @@
     margin-top: 3rem;
   }
 }
+
+/* Touch targets (outside audit F05, 2026-11-29): on touch and small screens
+   every footer link is a 44px row. The text stays the same size; the column
+   gap folds into the rows so the list keeps an even rhythm. */
+@media (pointer: coarse), (max-width: 47.9375rem) {
+  .marketing-footer-premium .mf-link,
+  .marketing-footer-premium .mf-legal-link {
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .marketing-footer-premium ul:has(> li > .mf-link) {
+    gap: 0;
+  }
+}

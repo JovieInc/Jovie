@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ChangelogRelease } from '@/lib/changelog-parser';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ChangelogTimeline } from './ChangelogTimeline';
 
 const RELEASES: readonly ChangelogRelease[] = [
@@ -207,5 +208,12 @@ describe('web-026 changelog story provenance', () => {
     );
     expect(storyAtReceipt).toContain('export const Web026Changelog');
     expect(sourceAtReceipt).toContain('export function ChangelogTimeline');
+  });
+});
+
+describe('ChangelogTimeline muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<ChangelogTimeline releases={RELEASES} />);
+    expectTertiaryNotQuaternary();
   });
 });

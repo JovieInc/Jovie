@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export interface AudioTrackSource {
   readonly id: string;
@@ -29,7 +29,7 @@ export interface ToggleTrackOptions {
   readonly queue?: readonly AudioTrackSource[];
 }
 
-interface PlaybackState {
+export interface PlaybackState {
   readonly activeTrackId: string | null;
   readonly isPlaying: boolean;
   readonly playbackStatus: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -53,6 +53,8 @@ interface PlaybackState {
   readonly queueIndex: number;
   readonly hasNext: boolean;
   readonly hasPrevious: boolean;
+  /** Bumps per user-started track, never on auto-advance or next/previous. */
+  readonly userStartSeq: number;
 }
 
 let _audio: HTMLAudioElement | null = null;
@@ -125,11 +127,9 @@ function getQueueTrackAt(index: number): AudioTrackSource | null {
   return _queue[index] ?? null;
 }
 
-let state: PlaybackState = {
+/** The fields that describe no loaded track (failure and stop share them). */
+const NO_TRACK = {
   activeTrackId: null,
-  isPlaying: false,
-  playbackStatus: 'idle',
-  lastErrorReason: null,
   currentTime: 0,
   duration: 0,
   trackTitle: null,
@@ -139,10 +139,18 @@ let state: PlaybackState = {
   hasLyrics: false,
   bpm: null,
   musicalKey: null,
+} as const;
+
+let state: PlaybackState = {
+  ...NO_TRACK,
+  isPlaying: false,
+  playbackStatus: 'idle',
+  lastErrorReason: null,
   queueLength: 0,
   queueIndex: -1,
   hasNext: false,
   hasPrevious: false,
+  userStartSeq: 0,
 };
 
 const listeners = new Set<() => void>();
@@ -326,25 +334,19 @@ function handlePlaybackFailure(
   _activeSource = null;
   clearPlaybackQueue();
   setState({
-    activeTrackId: null,
     isPlaying: false,
     playbackStatus: 'error',
     lastErrorReason: reason,
-    currentTime: 0,
-    duration: 0,
-    trackTitle: null,
-    releaseTitle: null,
-    artistName: null,
-    artworkUrl: null,
-    hasLyrics: false,
-    bpm: null,
-    musicalKey: null,
+    ...NO_TRACK,
     ...getQueueSnapshot(),
   });
   notifyPlaybackError(reason);
 }
 
-async function loadAndPlayTrack(track: AudioTrackSource): Promise<void> {
+async function loadAndPlayTrack(
+  track: AudioTrackSource,
+  userStarted = false
+): Promise<void> {
   const audio = getAudio();
   if (!audio) return;
 
@@ -374,6 +376,7 @@ async function loadAndPlayTrack(track: AudioTrackSource): Promise<void> {
     bpm: track.bpm ?? null,
     musicalKey: track.musicalKey ?? null,
     ...getQueueSnapshot(),
+    ...(userStarted ? { userStartSeq: state.userStartSeq + 1 } : {}),
   });
 
   try {
@@ -606,17 +609,17 @@ export function syncPlayingReleaseMetadata(release: PlayingReleasePatch): void {
   });
 }
 
-export function useTrackAudioPlayer() {
-  const [playbackState, setPlaybackState] = useState<PlaybackState>(state);
-
-  useEffect(() => {
-    const listener = () => setPlaybackState(state);
-    listeners.add(listener);
-    setPlaybackState(state);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
+export const getTrackAudioState = () => state;
+export const subscribeTrackAudio = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+export function useTrackAudioPlayer(watch = true) {
+  const playbackState = useSyncExternalStore(
+    watch ? subscribeTrackAudio : () => () => {},
+    getTrackAudioState,
+    getTrackAudioState
+  );
 
   const toggleTrack = useCallback(
     async (track: AudioTrackSource, options?: ToggleTrackOptions) => {
@@ -650,7 +653,7 @@ export function useTrackAudioPlayer() {
         clearPlaybackQueue();
       }
 
-      await loadAndPlayTrack(track);
+      await loadAndPlayTrack(track, true);
     },
     []
   );
@@ -682,19 +685,10 @@ export function useTrackAudioPlayer() {
     _activeSource = null;
     clearPlaybackQueue();
     setState({
-      activeTrackId: null,
       isPlaying: false,
       playbackStatus: 'idle',
       lastErrorReason: null,
-      currentTime: 0,
-      duration: 0,
-      trackTitle: null,
-      releaseTitle: null,
-      artistName: null,
-      artworkUrl: null,
-      hasLyrics: false,
-      bpm: null,
-      musicalKey: null,
+      ...NO_TRACK,
       ...getQueueSnapshot(),
     });
   }, []);

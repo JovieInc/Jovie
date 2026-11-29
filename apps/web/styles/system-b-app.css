@@ -801,30 +801,19 @@
 .system-b-entity-mention-span {
   display: inline;
   border-bottom: 1px solid
-    color-mix(in srgb, var(--jovie-entity-accent) 28%, transparent);
-  color: color-mix(
-    in srgb,
-    var(--jovie-entity-accent) 72%,
-    var(--color-text-primary-token) 28%
-  );
+    color-mix(in oklab, var(--jovie-entity-accent) 36%, transparent);
+  color: inherit;
   text-decoration: none;
-  transition:
-    border-color var(--system-b-duration-fast) var(--system-b-ease),
-    color var(--system-b-duration-fast) var(--system-b-ease);
+  transition: border-color var(--system-b-duration-fast) var(--system-b-ease);
 }
 
 :where(.system-b-entity-chip-trigger:hover) .system-b-entity-mention-span,
 :where(.system-b-entity-chip-trigger:focus-visible)
   .system-b-entity-mention-span {
   border-bottom-color: color-mix(
-    in srgb,
-    var(--jovie-entity-accent) 52%,
+    in oklab,
+    var(--jovie-entity-accent) 72%,
     transparent
-  );
-  color: color-mix(
-    in srgb,
-    var(--jovie-entity-accent) 82%,
-    var(--color-text-primary-token) 18%
   );
 }
 
@@ -902,7 +891,16 @@
 }
 
 :where(.system-b-table-row-height) {
-  height: 40px;
+  height: var(--table-row-height, 32px);
+}
+
+/* Table primary cell text: Linear's 13px. --text-app stays 12px for meta. */
+:root {
+  --table-primary-text-size: 0.8125rem;
+}
+
+.system-b-table-primary-text {
+  font-size: var(--table-primary-text-size);
 }
 
 :where(.system-b-table-column-small) {
@@ -1814,7 +1812,7 @@
 }
 
 :where(.system-b-calendar-day-number) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
 }
 
@@ -1840,13 +1838,13 @@
 }
 
 :where(.system-b-calendar-cell-event-rejected) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
   text-decoration-line: line-through;
 }
 
 :where(.system-b-calendar-overflow-count) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-warning-heading),
@@ -1860,7 +1858,7 @@
 
 :where(.system-b-calendar-loading-text),
 :where(.system-b-calendar-weekday) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-error-text) {
@@ -1885,7 +1883,7 @@
 }
 
 :where(.system-b-calendar-row-secondary) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-release-artwork) {
@@ -2004,7 +2002,7 @@
 }
 
 :where(.system-b-calendar-rejected-toggle) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-calendar-rejected-toggle:hover) {
@@ -2052,7 +2050,7 @@
   align-items: center;
   border-radius: var(--radius-md);
   padding-inline: var(--space-1-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   transition:
@@ -2127,7 +2125,7 @@
 }
 
 :where(.system-b-pill-search-kbd) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
 }
 
@@ -2179,7 +2177,7 @@
 
 :where(.system-b-pill-search-chip-or) {
   padding-inline: var(--space-0-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-3xs);
 }
 
@@ -2409,7 +2407,7 @@
 }
 
 :where(.system-b-shell-dropdown-filter-input::placeholder) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-shell-dropdown-filter-clear) {
@@ -2524,7 +2522,7 @@
   height: var(--space-3);
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(
@@ -2732,7 +2730,7 @@
 }
 
 :where(.system-b-opportunity-inbox-section-label) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
@@ -2771,7 +2769,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: 0.06em;
@@ -2779,7 +2777,7 @@
 }
 
 :where(.system-b-opportunity-inbox-card-dot) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-opportunity-inbox-card-title) {
@@ -2864,7 +2862,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   padding: var(--space-1-5) var(--space-3);
   transition:
@@ -3013,7 +3011,7 @@
   align-self: flex-start;
   border: none;
   background: transparent;
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-size: var(--text-2xs);
   font-weight: var(--font-weight-medium);
   padding: 0;
@@ -3055,7 +3053,7 @@
 }
 
 :where(.system-b-opportunity-inbox-report-breakdown-detail) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-opportunity-inbox-report-breakdown-delta) {
@@ -3716,7 +3714,7 @@
 
 :where(.system-b-chat-composer-primary-action:disabled) {
   background: var(--system-b-bg-surface-1);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
 }
 
@@ -3762,6 +3760,14 @@
     transparent var(--space-16),
     black var(--space-16)
   );
+}
+
+/* ONB-27: AuthShell in onboarding chat must clear the top-fade band above.
+   pinTranscriptToLatest scrolls [data-onboarding-auth-anchor] with block:start;
+   this margin matches the fade so Reserve/Claim h1 paints in the default Keep
+   viewport. Do not remove the fade globally — only pair anchor + margin. */
+:where([data-onboarding-auth-anchor]) {
+  scroll-margin-top: var(--space-16);
 }
 
 :where(.system-b-chat-prompt-rail-scroll) {
@@ -5345,133 +5351,143 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* Entity chip, greys first. Fill, border and label come from the surface's
+   own ink (currentColor), so one recipe reads in the composer, both bubbles
+   and a popover, light or dark. The group accent appears only as the kind
+   glyph, a 1px ring on the thumbnail and the edge on hover or while open. */
 .system-b-entity-chip {
   display: inline-flex;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: min(100%, 13.75rem);
   align-items: center;
   gap: var(--space-1-5);
+  border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
   border-radius: var(--radius-full);
+  background: color-mix(in oklab, currentColor 6%, transparent);
+  color: inherit;
+  font-weight: var(--font-weight-medium);
   user-select: none;
-  vertical-align: baseline;
+  vertical-align: middle;
 }
 
 .system-b-entity-chip[data-entity-variant="input"] {
-  flex-shrink: 0;
-  max-width: 220px;
-  height: 1.75rem;
+  flex: none;
+  height: var(--space-7);
+  padding-inline: var(--space-1-5) var(--space-2);
   cursor: default;
-  border: 1px solid
-    color-mix(in srgb, var(--jovie-entity-accent) 30%, transparent);
-  background: color-mix(in srgb, var(--jovie-entity-accent) 13%, transparent);
-  padding-inline: var(--space-2);
-  color: color-mix(in srgb, var(--jovie-entity-accent) 72%, white 28%);
   font-size: var(--text-app);
-  font-weight: var(--font-weight-medium);
-  line-height: 1;
+}
+
+.system-b-entity-chip[data-entity-variant="input"]:has(
+  .system-b-entity-chip-remove
+) {
+  padding-inline-end: var(--space-1);
 }
 
 .system-b-entity-chip[data-entity-variant="transcript"] {
-  max-width: 220px;
-  border: 1px solid
-    color-mix(in srgb, var(--jovie-entity-accent) 22%, transparent);
-  background: color-mix(in srgb, var(--jovie-entity-accent) 11%, transparent);
-  padding: var(--space-0-5) var(--space-1-5);
-  color: color-mix(in srgb, var(--jovie-entity-accent) 70%, white 30%);
-  line-height: 1.25rem;
+  height: var(--space-6);
+  margin-block: var(--space-0-5);
+  padding-inline: var(--space-1) var(--space-2);
 }
 
-/* The user bubble inverts with the theme (light bubble in dark mode, dark
-   bubble in light mode), so mix against the bubble itself, not white. */
-.system-b-entity-chip[data-entity-variant="transcript"][data-entity-tone="onLight"] {
-  border-color: color-mix(
-    in srgb,
-    var(--jovie-entity-accent) 30%,
-    var(--system-b-chat-user-bubble-bg, white)
-  );
-  background: color-mix(
-    in srgb,
-    var(--jovie-entity-accent) 10%,
-    var(--system-b-chat-user-bubble-bg, white)
-  );
-  color: var(
-    --system-b-entity-chip-on-light-text,
-    var(--color-text-primary-token)
-  );
-}
-
-.system-b-entity-chip-thumbnail {
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  object-fit: cover;
-}
-
-.system-b-entity-chip[data-entity-variant="input"]
-  .system-b-entity-chip-thumbnail {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-.system-b-entity-chip[data-entity-variant="transcript"]
-  .system-b-entity-chip-thumbnail {
-  width: var(--space-4);
-  height: var(--space-4);
-}
-
-.system-b-entity-chip-dot {
-  display: inline-block;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  background: var(--jovie-entity-accent);
-}
-
-.system-b-entity-chip[data-entity-variant="input"] .system-b-entity-chip-dot {
-  width: var(--space-1-5);
-  height: var(--space-1-5);
-}
-
-.system-b-entity-chip[data-entity-variant="transcript"]
-  .system-b-entity-chip-dot {
-  position: relative;
-  width: var(--space-4);
-  height: var(--space-4);
-  background: transparent;
-}
-
-.system-b-entity-chip[data-entity-variant="transcript"]
-  .system-b-entity-chip-dot::after {
-  position: absolute;
-  inset: var(--space-1);
-  border-radius: var(--radius-full);
-  background: var(--jovie-entity-accent);
-  content: "";
-}
-
-.system-b-entity-chip-remove {
+.system-b-entity-chip-media {
   display: inline-flex;
   width: var(--space-4);
   height: var(--space-4);
-  flex-shrink: 0;
+  flex: none;
   align-items: center;
   justify-content: center;
-  margin-right: calc(var(--space-0-5) * -1);
+  color: color-mix(in oklab, var(--jovie-entity-accent) 70%, currentColor);
+}
+
+.system-b-entity-chip-thumbnail {
+  width: var(--space-4);
+  height: var(--space-4);
   border-radius: var(--radius-full);
-  color: var(--color-text-tertiary-token);
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--jovie-entity-accent) 55%, transparent);
+  object-fit: cover;
+}
+
+/* Work artwork is square and uncropped; only people are circular. */
+.system-b-entity-chip[data-entity-group="work"]
+  .system-b-entity-chip-thumbnail {
+  border-radius: var(--radius-xs);
+  object-fit: contain;
+}
+
+.system-b-entity-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  line-height: var(--space-5);
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+.system-b-entity-chip-remove {
+  position: relative;
+  display: inline-flex;
+  width: var(--space-5);
+  height: var(--space-5);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  color: color-mix(in oklab, currentColor 70%, transparent);
   transition:
     background-color var(--system-b-duration-fast) var(--system-b-ease),
     color var(--system-b-duration-fast) var(--system-b-ease);
 }
 
-.system-b-entity-chip-remove:hover {
-  background: color-mix(in oklab, white 7%, transparent);
-  color: var(--color-text-primary-token);
+/* Invisible 44px target; the visible control stays 20px. */
+.system-b-entity-chip-remove::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--space-11);
+  height: var(--space-11);
+  content: "";
+  transform: translate(-50%, -50%);
 }
 
-.system-b-entity-chip-remove:focus,
-.system-b-entity-chip-remove:focus-visible {
+.system-b-entity-chip-remove:hover {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+  color: inherit;
+}
+
+.system-b-entity-chip-remove:focus {
   outline: none;
 }
 
 .system-b-entity-chip-remove:focus-visible {
-  box-shadow: 0 0 0 1px color-mix(in oklab, white 30%, transparent);
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+:where(.system-b-entity-chip-trigger) .system-b-entity-chip {
+  transition:
+    background-color var(--system-b-duration-fast) var(--system-b-ease),
+    border-color var(--system-b-duration-fast) var(--system-b-ease);
+}
+
+:where(.system-b-entity-chip-trigger:hover) .system-b-entity-chip,
+:where(.system-b-entity-chip-trigger[aria-expanded="true"])
+  .system-b-entity-chip {
+  border-color: color-mix(
+    in oklab,
+    var(--jovie-entity-accent) 45%,
+    transparent
+  );
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-b-entity-chip-remove,
+  :where(.system-b-entity-chip-trigger) .system-b-entity-chip {
+    transition: none;
+  }
 }
 
 .system-b-skill-chip {
@@ -5743,7 +5759,9 @@
 
 :where(.system-b-entity-chip-trigger) {
   display: inline-flex;
-  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
   margin: 0;
   padding: 0;
   border: 0;
@@ -5754,6 +5772,10 @@
   cursor: pointer;
   font: inherit;
   vertical-align: baseline;
+}
+
+:where(.system-b-entity-chip-trigger:has(.system-b-entity-chip)) {
+  vertical-align: middle;
 }
 
 :where(.system-b-entity-chip-trigger:focus) {
@@ -5984,7 +6006,7 @@
 
 :where(.system-b-entity-preview-eyebrow) {
   margin-bottom: var(--space-2);
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
   font-family: var(--font-display);
   font-size: var(--text-3xs);
   font-weight: var(--font-weight-semibold);

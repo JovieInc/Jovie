@@ -13,7 +13,6 @@
 
 .hv3-rule {
   padding: 1.25rem var(--hv3-side) 0;
-  border-top: 1px solid var(--hv3-b1);
 }
 
 /* A stage spans exactly the content box. Its own coordinates are the 1248px
@@ -67,7 +66,12 @@
    home-canonical-v3) is larger than the shared marketing title ramp. */
 .hv3-hero .marketing-hero-headline {
   color: var(--color-text-primary-token);
-  font-size: 7rem;
+  /* Fit "Control how the" (6.7em, Satoshi 500) in the 7fr column; a fixed
+     7rem wrapped to a hidden third line at 1440 (2026-11-29). */
+  font-size: clamp(4rem, calc((100cqi - 1.5rem) * 0.0845), 7rem);
+  /* Satoshi's "y" sits 0.18em under the box, past the shared 0.16em. */
+  max-block-size: calc(2 * 1lh + 0.22em);
+  padding-block-end: 0.22em;
 }
 
 .hv3-hero .marketing-hero-subtitle {
@@ -79,6 +83,8 @@
   position: relative;
   z-index: 3;
   display: grid;
+  /* The headline sizes from this box (cqi), so it always fits its column. */
+  container-type: inline-size;
   grid-template-columns: 7fr 5fr;
   align-items: end;
   column-gap: 1.5rem;
@@ -87,6 +93,16 @@
 
 .hv3-hero__side {
   padding-bottom: 0.5rem;
+}
+
+/* The fan's release page leads the hero (Tim, 2026-11-14: "fix the image
+   framing"): it stands in the right column beside the headline, whole and
+   above the fold, so the support line and actions sit under the headline. */
+@media (min-width: 64rem) {
+  .hv3-hero__side {
+    grid-column: 1;
+    margin-top: 2rem;
+  }
 }
 
 .hv3-hero__side .hv3-lede {
@@ -106,7 +122,7 @@
 
 .hv3-stage--hero {
   position: absolute;
-  top: 28.125rem;
+  top: 37.5rem;
   right: calc(var(--hv3-side) / var(--hv3-z));
   left: calc(var(--hv3-side) / var(--hv3-z));
   height: 47.5rem;
@@ -120,8 +136,7 @@
  * actions and opens onto the window's top edge, so it reads as light falling
  * on the product, not as a shape behind the copy. The window stands in front
  * of it; below the window it is spill. Everything else falls to black.
- * The wedge is clipped on ::before and blurred here, so its edges are soft
- * (a filter on the clipped element itself would leave them hard).
+ * The wedge is a faint tint (at most .08) with sharp edges: lean light, not fog.
  * Replaces the hero's rings, arc and glow blobs.
  */
 .hv3-keylight {
@@ -131,7 +146,6 @@
   /* container-width-allow: light geometry in the approved 1440 frame, not a page column */
   width: 34rem;
   height: 78rem;
-  filter: blur(1.75rem);
   pointer-events: none;
 }
 
@@ -142,9 +156,9 @@
   background: linear-gradient(
     180deg,
     transparent 15%,
-    color-mix(in srgb, var(--hv3-ion) 4%, transparent) 20%,
-    color-mix(in srgb, var(--hv3-ion) 11%, transparent) 27%,
-    color-mix(in srgb, var(--hv3-ion) 7%, transparent) 55%,
+    color-mix(in srgb, var(--hv3-accent) 3%, transparent) 20%,
+    color-mix(in srgb, var(--hv3-accent) 8%, transparent) 27%,
+    color-mix(in srgb, var(--hv3-accent) 5%, transparent) 55%,
     transparent 80%
   );
   clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
@@ -158,15 +172,9 @@
   background: linear-gradient(
     90deg,
     transparent,
-    color-mix(in srgb, var(--hv3-ion) 80%, transparent) 55%,
+    color-mix(in srgb, var(--hv3-accent) 80%, transparent) 55%,
     transparent
   );
-}
-
-/* The window's own corner glow answered the old arc; under a top key it
-   would be a second source. */
-.hv3-rig--hero .hv3-app::after {
-  content: none;
 }
 
 /* Top light on the window's surface, falling off down the list. */
@@ -200,18 +208,17 @@
   transform-origin: 0 0;
 }
 
-/* The release page sits on the third column of the box, its right edge on
-   the window's, lifted by shadow alone. It is the 390 phone scaled to the
-   column and runs past the window's foot far enough to show the first listen
-   rows under the title, fading out the way a page keeps going below the
-   fold. */
+/* The release page the fan opens leads: the whole 390 phone page, scaled to
+   45rem tall, its right edge on the window's and its top level with the
+   headline's (10.5rem from the hero's top, whatever the stage zoom), so the
+   cover, title and first listen rows are all in the opening screen. The
+   window it came from sits below the copy, behind it. */
 .hv3-lift--page {
-  top: 1.75rem;
-  left: calc(var(--hv3-col2) + 1.5rem);
-  width: var(--hv3-col1);
-  height: 44rem;
-  border-radius: calc(var(--radius-3xl) + var(--radius-sm));
-  mask-image: linear-gradient(var(--hv3-shade) 78%, transparent);
+  top: calc((10.5rem - 37.5rem) / var(--hv3-z) - 3.75rem);
+  right: 0;
+  width: calc(24.375rem * 0.8372);
+  height: 45rem;
+  border-radius: calc((var(--radius-3xl) + var(--radius-sm)) * 0.8372);
   transform: translateY(var(--hv3-par, 0px));
 }
 
@@ -219,10 +226,9 @@
   inset: 0 auto auto 0;
   width: 24.375rem;
   height: 53.75rem;
-  /* The lift's mask clips anything outside its box, so the page's edge is an
-     inner hairline that fades out with it. */
+  /* The page's edge is an inner hairline, over the lift's cast shadow. */
   box-shadow: inset 0 0 0 1px var(--hv3-b2);
-  transform: scale(1.0256);
+  transform: scale(0.8372);
   transform-origin: 0 0;
 }
 
@@ -233,16 +239,36 @@
   left: var(--hv3-side);
   z-index: 4;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* One entry per chapter, on one row. No rule above it: no grid lines. */
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   padding: 1.25rem 0 1.75rem;
-  border-top: 1px solid var(--hv3-b1);
   background: linear-gradient(transparent, var(--hv3-canvas) 30%);
   list-style: none;
 }
 
+/* The label stays small; its tap target is the 44px hit container. */
 .hv3-index a {
+  position: relative;
   display: inline-flex;
+  align-items: center;
   gap: 0.625rem;
+  width: fit-content;
+}
+
+.hv3-index a::before {
+  position: absolute;
+  top: 50%;
+  right: -0.5rem;
+  left: -0.5rem;
+  height: 2.75rem;
+  content: "";
+  transform: translateY(-50%);
+}
+
+.hv3-index a:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .hv3-index b {
@@ -268,11 +294,16 @@
   margin-left: -0.05em;
 }
 
-/* The copy sits high enough that the one-line "Found everywhere." clears
-   the "get updates" callout row beside the phone. */
+/* The copy sits high on the column, beside the top of the phone. */
 .hv3-split > .hv3-reveal {
   align-self: start;
   padding-top: 7rem;
+}
+
+.hv3-split .hv3-body,
+.hv3-captions p,
+.hv3-steps li > span:last-child {
+  text-wrap: pretty;
 }
 
 .hv3-split .hv3-body {
@@ -309,16 +340,10 @@
   height: 53.75rem;
 }
 
-.hv3-stage--profile > .hv3-orbit {
-  top: -0.625rem;
-  left: -2.625rem;
-}
-
 .hv3-stage--profile .hv3-bounce {
-  top: 47.5rem;
+  top: 52.5rem;
   left: -1.375rem;
   width: 43.75rem;
-  height: 10rem;
 }
 
 .hv3-rig--profile {
@@ -346,17 +371,11 @@
   margin-top: 1.5rem;
 }
 
-.hv3-stage--releases > .hv3-orbit {
-  top: 2.5rem;
-  left: calc(50% - 20.625rem);
-}
-
 .hv3-stage--releases .hv3-bounce {
   top: 46rem;
   left: 10.875rem;
   /* container-width-allow: stage geometry in the approved 1440 frame, not a page column */
   width: 56.25rem;
-  height: 11.25rem;
 }
 
 /* The catalog spans the first two caption columns and the release page the

@@ -51,7 +51,7 @@ export function OpportunityInboxEmptyState({
   const completedCount = steps.filter(step => step.complete).length;
 
   if (completedCount === steps.length) {
-    return <HomeSetupComplete steps={steps} />;
+    return <HomeSetupComplete />;
   }
 
   return (

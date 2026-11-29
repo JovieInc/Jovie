@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,6 +8,7 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // Per-chapter rendered-state and accessibility coverage. The page-level copy,
@@ -36,6 +39,34 @@ import {
 const COPY = HOMEPAGE_EDITORIAL_COPY;
 
 describe('HomepageEditorial chapters', () => {
+  it('keys the shared-file sections to the stylesheet accent map', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'components/homepage/v3/stage.css'),
+      'utf8'
+    );
+    const hero = render(<HomepageStoryHero />);
+    expect(hero.getByTestId('marketing-section-hero')).toHaveAttribute(
+      'data-accent',
+      'ion'
+    );
+    hero.unmount();
+    const releases = render(<HomepageReleasesChapter />);
+    expect(
+      releases.getByTestId('marketing-section-product-gallery')
+    ).toHaveAttribute('data-pen-section', 'releases');
+    expect(css).toMatch(
+      /\.hv3\[data-pen-section="releases"\]\s*\{\s*--hv3-accent:\s*var\(--color-accent-purple\)/
+    );
+    releases.unmount();
+    const profile = render(<HomepageProfileChapter />);
+    expect(
+      profile.getByTestId('marketing-section-feature-split')
+    ).toHaveAttribute('data-pen-section', 'profile');
+    expect(css).toMatch(
+      /\.hv3\[data-pen-section="profile"\]\s*\{\s*--hv3-accent:\s*var\(--color-accent-pink\)/
+    );
+  });
+
   it('renders the hero as one labelled section with the locked headline and two actions', async () => {
     const { container } = render(<HomepageStoryHero />);
 
@@ -63,7 +94,14 @@ describe('HomepageEditorial chapters', () => {
 
     const page = container.querySelector('.hv3-lift--page');
     expect(page).toHaveAttribute('aria-hidden', 'true');
-    expect(page?.querySelector('[data-hv3-anchor="htitle"]')).not.toBeNull();
+    // Tim 2026-11-29: real captures only. The window is Tim's releases and
+    // the page is his real release page, never a drawn replica.
+    expect(
+      container.querySelector('.hv3-window [data-real-capture="releases"]')
+    ).not.toBeNull();
+    expect(
+      page?.querySelector('[data-real-capture="releasePage"]')
+    ).not.toBeNull();
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')
     ).toBeNull();
@@ -82,7 +120,6 @@ describe('HomepageEditorial chapters', () => {
     ).toEqual([
       '#feature-split',
       '#product-gallery',
-      '#specs',
       `#${HOMEPAGE_INVITE_ANCHOR}`,
     ]);
 
@@ -117,8 +154,9 @@ describe('HomepageEditorial chapters', () => {
     expect(
       screen.getByRole('img', { name: COPY.releases.releasePageLabel })
     ).toBeInTheDocument();
-    // Three captions plus the mock release page's own title, all under the h2.
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    // Three captions under the h2; the imagery is real captures, not markup.
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(container.querySelectorAll('[data-real-capture]')).toHaveLength(2);
     await expectNoA11yViolations(container);
   });
 
@@ -138,6 +176,13 @@ describe('HomepageEditorial chapters', () => {
       'action',
       claim.href
     );
+    // The bar is the prefix, the handle field and the button. The hidden
+    // starter prompt sits bare in the form, with no box to take flex space
+    // (staging, 2026-11-29: an empty wrapper took a third of the bar).
+    const form = within(section).getByTestId('homepage-claim-entry');
+    const hidden = form.querySelector('input[type="hidden"]');
+    expect(hidden?.parentElement).toBe(form);
+    expect(form).toHaveTextContent('jov.ie/');
     // JOV-10127: native pattern rejects display-name handle= (Taylor Swift)
     // and must compile under unicodeSets(v) (Seer: unescaped `-` fails).
     const handleInput = within(section).getByRole('textbox', {
@@ -274,5 +319,15 @@ describe('HomepageEditorial chapters', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it('counts streaming services from the DSP registry, not a homepage fixture', () => {
+    render(<HomepageReleasesChapter />);
+    expect(
+      screen.getByText(
+        `from ${STREAMING_DSP_KEYS.length} supported streaming services.`,
+        { exact: false }
+      )
+    ).toBeInTheDocument();
   });
 });

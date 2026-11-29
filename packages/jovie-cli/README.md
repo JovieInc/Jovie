@@ -7,16 +7,18 @@ No login or API key is required.
 
 ## Install
 
-Requires Node.js 24.21 or newer (tested on 24 and 26; Node 22.13+ also runs,
-without proxy support). Install an exact public release globally from npm:
+Requires Node.js 24.22.3 or newer (tested on 24 and 26; Node 22.13+ also runs;
+behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Install the latest
+public release globally from npm:
 
 ```sh
-npm install --global @jovie/cli@26.9.16
+npm install --global @jovie/cli
 jovie --help
 jovie --version
 ```
 
-Or run without installing: `npx -y @jovie/cli@26.9.16 --help`.
+Or run without installing: `npx -y @jovie/cli --help`. To pin an exact release,
+append `@<version>` using the version that `npm view @jovie/cli version` prints.
 
 Use `npm view @jovie/cli version` to confirm registry availability before an
 automated install. A repository build is not proof that npm has the package.
@@ -33,6 +35,7 @@ automated install. A repository build is not proof that npm has the package.
 | `api openapi` | `GET /api/v1/openapi.json` |
 | `docs llms` | `GET /llms.txt` (`--full` for `/llms-full.txt`) |
 | `report bug\|feedback --title <text> --details <text>` | `POST /api/agents/feedback`; returns `reportId` |
+| `view publish --file <path> \| --spec <json> [--id <viewId>]` | Publish a `jovie.view.v1` spec through `/api/ovie/mcp` and print the share link; requires `JOVIE_OVIE_TOKEN` in the environment (never a flag), HTTPS only except loopback |
 | `mcp` | Serve the commands above as MCP tools over stdio |
 | `init` | Install `jovie/SKILL.md` into each installed agent (Claude, Codex, OpenClaw, Hermes) |
 | `skill` | Print the skill |
@@ -114,8 +117,13 @@ transport settings. Configure Node's proxy support in that application or pass
 { "mcpServers": { "jovie": { "command": "npx", "args": ["-y", "@jovie/cli", "mcp"] } } }
 ```
 
-Tools: `lookup_creator`, `create_profile`, `get_artist`, `get_artist_guide`, `get_openapi`,
-`get_docs`, `report_issue`, `report_feedback`. `server.json` describes the package for the MCP registry.
+Public tools: `resolve_music`, `lookup_creator`, `create_profile`, `get_artist`,
+`get_artist_guide`, `get_openapi`, `get_docs`, `claim_handle`,
+`answer_onboarding_question`, `get_qualification`, `build_profile`,
+`publish_profile`, `share_profile`, `start_upgrade`, `publish_view`,
+`report_issue`, `report_feedback`. Every tool carries a `title` and
+read-only/destructive hints. Fleet audit tools are listed only when
+`FLEET_AUDIT_READ_TOKEN` is set. `server.json` describes the package for the MCP registry.
 
 ### Repository agents
 

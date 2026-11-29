@@ -32,7 +32,7 @@ export const HOMEPAGE_LATEST_RELEASE = HOMEPAGE_CATALOG[0];
 /** Visible strings inside the live product UI on the homepage. */
 export const HOMEPAGE_PRODUCT_UI = {
   searchChats: 'Search chats',
-  inbox: 'Inbox',
+  inbox: 'Home',
   releases: 'Releases',
   releaseCount: '18',
   searchCommand: 'Search or run a command',
@@ -65,7 +65,7 @@ export const HOMEPAGE_PRODUCT_UI = {
     title: INSPECTED.title,
     artist: ARTIST.name,
     play: 'Play',
-    more: (count: number) => `+${count} more services`,
+    more: 'Plus every other service it’s on',
     madeWith: 'Made with Jovie',
   },
   palette: {
@@ -85,7 +85,7 @@ export const HOMEPAGE_PRODUCT_UI = {
       {
         icon: 'presence',
         label: 'Presence',
-        description: 'Monitor artist profiles and public pages.',
+        description: 'Monitor your profile and public pages.',
         shortcut: '⌘2',
       },
       {
@@ -120,90 +120,4 @@ export const HOMEPAGE_PRODUCT_UI = {
   },
   keys: { command: 'command' },
   escapeKey: 'Esc',
-} as const;
-
-/** 03 specs copy. Its numbers are not copy: they derive from their sources. */
-export const HOMEPAGE_SPECS_COPY = {
-  headline: 'The details.',
-  body: 'The numbers behind every page.',
-  meter: (listen: number, recognised: number) =>
-    `${listen} of ${recognised} recognized services are streaming`,
-  paletteCaption: {
-    lead: 'Everything is one keystroke away.',
-    body: 'Jump to a release, open your profile, or run a skill like drafting a pitch.',
-  },
-  inspectorCaption: {
-    lead: 'Every field, inspected.',
-    body: 'Date, type, tracks, duration, genres, label and UPC in one panel.',
-  },
-  upcCallout: 'upc',
-  services: {
-    label: 'Services',
-    listen: { title: 'Streaming services', detail: 'supported' },
-    recognised: {
-      title: 'Services recognized',
-      detail: 'streaming, video and metadata',
-    },
-  },
-  /** Sheet rows after Services: label, then up to three cells. */
-  rows: [
-    {
-      label: 'Identifiers',
-      cells: [
-        {
-          value: 'Per track',
-          title: 'ISRC',
-          detail: 'on recordings and tracks',
-        },
-        {
-          value: 'Per release',
-          title: 'UPC',
-          /** Resolved from the inspector's release (the same UPC on screen). */
-          detail: 'upc',
-          derived: true,
-        },
-      ],
-    },
-    {
-      label: 'Keyboard',
-      cells: [
-        {
-          value: '⌘K',
-          title: 'Command palette',
-          detail: 'releases, profile, skills',
-        },
-        {
-          value: '⌘1-3',
-          title: 'Go to',
-          detail: 'Profile, Presence, Connections',
-        },
-        { value: 'Esc', title: 'Close', detail: 'the command palette' },
-      ],
-    },
-    {
-      label: 'Developers',
-      cells: [
-        {
-          /** Resolved from the public API contract's active version. */
-          value: 'apiVersion',
-          title: 'Public API',
-          detail: 'apiSpec',
-          mono: true,
-          derived: true,
-        },
-        {
-          value: 'Per artist',
-          title: 'MCP server',
-          detail: '/api/mcp/{handle}',
-          mono: true,
-        },
-        {
-          value: '@jovie/cli',
-          title: 'Command line',
-          detail: 'published on npm',
-          mono: true,
-        },
-      ],
-    },
-  ],
 } as const;

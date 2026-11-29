@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import summerShadowInstructions, {
+import {
+  resolveSummerShadowInstructions,
   summerShadowInstructionsForMetadata,
 } from '../agent/instructions/summer-shadow';
 
@@ -31,25 +32,33 @@ describe('Summer shadow runtime identity', () => {
     expect(summerShadowInstructionsForMetadata(metadata)).toBeNull();
   });
 
-  it('resolves the same pack from Eve session metadata', () => {
-    const resolver = summerShadowInstructions.events['session.started'];
-    const result = resolver?.(undefined, {
+  it('resolves the same pack from Eve session metadata, once per session', async () => {
+    const keys: unknown[] = [];
+    const result = await resolveSummerShadowInstructions({
       channel: {
+        kind: 'channel:ovie-summer-shadow',
         metadata: {
           dispatchAuthority: 'none',
           identity: 'summer',
           source: 'ovie-summer-shadow',
         },
       },
-      messages: [],
+      memo: async (key, fn) => {
+        keys.push(key);
+        return fn({
+          idempotencyKey: 'k',
+          abortSignal: new AbortController().signal,
+        });
+      },
       session: {
         auth: { current: null, initiator: null },
         id: 'ses_shadow',
       },
-    });
+    } as never);
 
     expect(result).toMatchObject({
       content: expect.stringContaining('company operations identity'),
     });
+    expect(keys).toEqual([['summer-shadow', 'ses_shadow']]);
   });
 });

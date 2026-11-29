@@ -17,6 +17,7 @@ import { MarketingPageContractMarkers } from './MarketingPageContractMarkers';
 import {
   PUBLIC_SHELL_MAIN_DOCKED_CLASS,
   PUBLIC_SHELL_MAIN_OFFSET_CLASS,
+  PUBLIC_SHELL_MARKETING_CHROME_CLASS,
 } from './public-shell.constants';
 
 export interface PublicPageShellProps {
@@ -29,9 +30,20 @@ export interface PublicPageShellProps {
   readonly footerPenSection?: string;
   /** Decorative art behind the footer content (the homepage Orbit horizon). */
   readonly footerDecoration?: ReactNode;
-  /** Set false when the route owns its final CTA (the homepage). */
+  /**
+   * Footer CTA band. Off by default on the canonical marketing chrome: every
+   * public page shares one footer (the link columns and the legal row) and
+   * owns its own final CTA in the page body.
+   */
   readonly footerShowCta?: boolean;
+  /** Defaults to `expanded` on the canonical marketing chrome. */
   readonly footerVariant?: 'auto' | 'expanded' | 'minimal';
+  /**
+   * The one public frame: the canonical marketing header, the shared page
+   * column (`.marketing-chrome`) and the canonical footer. Every public page
+   * (marketing, legal, playlists, brand and their 404s) mounts it.
+   */
+  readonly canonicalMarketingHeader?: boolean;
   readonly headerVariant?: MarketingHeaderVariant;
   /** Overrides the per-page header brand config (icon-only vs lockup). */
   readonly headerBrand?: MarketingHeaderBrand;
@@ -69,6 +81,7 @@ export function PublicPageShell({
   footerDecoration,
   footerShowCta,
   footerVariant,
+  canonicalMarketingHeader = false,
   headerBrand,
   headerCta,
   headerHidePrimaryCta = false,
@@ -86,12 +99,19 @@ export function PublicPageShell({
   return (
     <div
       // JOV-INV-032: svh avoids iOS Safari 100vh chrome jumps on public web.
-      className={cn('flex min-h-svh flex-col', className)}
+      // Canonical marketing layouts share one header and one page column
+      // (the homepage v3 chrome); MarketingChrome.css owns those rules.
+      className={cn(
+        'flex min-h-svh flex-col',
+        canonicalMarketingHeader && PUBLIC_SHELL_MARKETING_CHROME_CLASS,
+        className
+      )}
       data-public-page-shell
       data-pen-contract={MARKETING_PEN_CONTRACT_IDS.shell.publicPage}
     >
       {skipToContent ? <SkipToContent /> : null}
       <MarketingHeader
+        canonicalMarketing={canonicalMarketingHeader}
         brand={headerBrand}
         chromeNav={chrome?.nav}
         logoSize={logoSize}
@@ -121,9 +141,11 @@ export function PublicPageShell({
         columns={chrome?.footerColumns}
         penSection={footerPenSection}
         decoration={footerDecoration}
-        showCta={footerShowCta}
+        showCta={footerShowCta ?? !canonicalMarketingHeader}
         legalLinks={chrome?.legalLinks}
-        variant={footerVariant}
+        variant={
+          footerVariant ?? (canonicalMarketingHeader ? 'expanded' : undefined)
+        }
       />
     </div>
   );

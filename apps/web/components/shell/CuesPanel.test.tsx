@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { CuesPanel } from './CuesPanel';
 import type { Cue } from './cues.types';
 
@@ -77,5 +80,22 @@ describe('CuesPanel', () => {
     );
     expect(screen.getAllByRole('button')[0]).toBeDisabled();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('CuesPanel play glyph', () => {
+  it('draws the play triangle through PlayIcon (JOV-12568)', () => {
+    const source = readFileSync(resolve(__dirname, './CuesPanel.tsx'), 'utf8');
+
+    expect(source).toContain('<PlayIcon');
+    expect(source).toContain("from '@/components/atoms/PlayIcon'");
+    expect(source).not.toContain('translate-x-px');
+  });
+});
+
+describe('CuesPanel muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<CuesPanel cues={SAMPLE_CUES} durationSec={213} />);
+    expectTertiaryNotQuaternary();
   });
 });

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "7bbc6022fac2af28a76ee2cacb6edbedac47745003c5a464ecba9c9f1fbf9f38",
-  "at": "2026-11-11T18:29:20.962Z",
-  "ref": "PR #25053: plan picker select moved to @jovie/ui HostDrawnSelect; its CSS rule now selects .system-b-pricing-mobile-selector > select instead of a class. Rendered DOM identical across Pro and Free states apart from the removed class attribute; computed styles under the full stylesheet match on every property jsdom computes."
+  "sha256": "9ded053fd2359a93fbdf4754454beb8d9109c23eb4410fb41faffaa53a0a4c00",
+  "at": "2026-11-29T04:53:07.000Z",
+  "ref": "Removed the tiled 1px background grid behind .ap-annotated-truth__product-stage (no grid lines rule, 2026-11-29), merged with main's pricing offer note under the hero CTAs. Background pattern only: no box, size, spacing or layout change. Checked by diff, the no-grid-lines guard and the CI /pricing desktop and mobile captures."
 }

@@ -58,6 +58,7 @@ export default async function LinksPage() {
     <WorkspacePage
       frame='none'
       contentPadding='none'
+      surfaceMode='table'
       data-testid='links-page'
       toolbar={
         <PageToolbar

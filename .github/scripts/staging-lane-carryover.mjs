@@ -1,12 +1,16 @@
 import {
   collectProductionGitRange,
   planProductionLaneRange,
+  resolveExactGreenEvidence,
   resolveHistoricalLaneEvidence,
+  resolveRangeWebEvidence,
 } from '../../scripts/lib/production-lane-range.mjs';
 
 // A coalesced main push can select only Mac/operations although an earlier,
 // merge-group-qualified Web change has never reached staging. Keep the sealed
 // current CI routing honest; stage the cumulative Web delta at current main.
+// Web evidence resolves exactly as production does: the exact anchor first,
+// then a later green tip only when the anchor has no passing receipt at all.
 export function resolveStagingCarryover({
   repository,
   expectedSha,
@@ -15,6 +19,7 @@ export function resolveStagingCarryover({
   identity,
   collectRange = collectProductionGitRange,
   resolveEvidence = resolveHistoricalLaneEvidence,
+  resolveGreen = resolveExactGreenEvidence,
 }) {
   if (
     repository !== 'JovieInc/Jovie' ||
@@ -42,17 +47,27 @@ export function resolveStagingCarryover({
   };
   if (identity.commitSha === expectedSha)
     return { ...base, outcome: 'not_applicable' };
+  const range = collectRange(identity.commitSha, expectedSha);
   const plan = planProductionLaneRange({
     deployedSha: identity.commitSha,
     currentSha: expectedSha,
-    ...collectRange(identity.commitSha, expectedSha),
+    ...range,
   });
   if (!plan.selectedLanes.includes('web'))
     return { ...base, outcome: 'not_applicable' };
-  const webEvidence = resolveEvidence({
+  const anchorIndex = range.commitsNewestFirst.findIndex(
+    commit => commit.sha === plan.webEvidenceSha
+  );
+  const { webEvidence } = resolveRangeWebEvidence({
     repository,
-    sha: plan.webEvidenceSha,
-    lane: 'web',
+    anchorSha: plan.webEvidenceSha,
+    currentSha: expectedSha,
+    laterTipShas: range.commitsNewestFirst
+      .slice(0, Math.max(anchorIndex, 0))
+      .map(commit => commit.sha),
+    resolveExactImpl: ({ sha, lane }) =>
+      resolveEvidence({ repository, sha, lane }),
+    resolveGreenImpl: ({ sha }) => resolveGreen({ repository, sha }),
   });
   return { ...base, outcome: 'proceed', webEvidence };
 }

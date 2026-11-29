@@ -4,13 +4,20 @@
  *
  *   node scripts/prod-cert.mjs [--origin https://jov.ie] [--steps steps.json]
  *     [--out receipts.json] [--post] [--file-issues]
+ *     [--surfaces "chat checkout"] [--carry carry-plan.json]
  *
  * Reads the served build, probes every golden-path surface on production,
  * folds in the browser steps from the post-deploy Playwright run, writes one
  * SHA-bound receipt per surface, posts them to the Ovie certification ledger
  * (CRON_SECRET) and files or closes one owned Linear issue per failing
  * surface (deduped by fingerprint). Exit 1 when any surface failed; blocked
- * surfaces are reported, not failed.
+ * surfaces are reported, not failed. Exit 3 (skipped-superseded) when
+ * production no longer serves EXPECTED_COMMIT_SHA: nothing is certified,
+ * posted or filed, and the workflow fails the step so it never reads green.
+ *
+ * JOV-14402: with --carry, only the plan's recertify steps run; every carried
+ * step gets a carried receipt for the served SHA naming the run it came from.
+ * --surfaces narrows the steps that run further.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -30,6 +37,15 @@ import {
   runProductionCertification,
   SURFACE_IDS,
 } from './lib/prod-cert.mjs';
+import {
+  carriedReceipts,
+  currentStandIns,
+  inLaunchOrder,
+  loadCarryPlan,
+  parseSurfaceList,
+  supersession,
+  surfacesToCertify,
+} from './lib/prod-cert-carry.mjs';
 import {
   coneScoreboard as buildConeScoreboard,
   formatConeScoreboardLine,
@@ -82,6 +98,75 @@ Run: ${runUrl ?? 'n/a'}`,
         fingerprint,
         labelKey: fingerprint,
         comment: `Production golden path passed for ${receipt.surface} on ${receipt.sha.slice(0, 8)}.`,
+        runId: process.env.GITHUB_RUN_ID,
+      });
+      results.push({
+        surface: receipt.surface,
+        action: 'close',
+        ok: result.ok,
+        reason: result.reason,
+      });
+    }
+  }
+  return results;
+}
+
+export function designFixFingerprint(surface) {
+  return `prod-looks-${surface}`;
+}
+
+/**
+ * The "does it look good" fix loop (DP-01): a surface whose production render
+ * drifts from its locked Pen frame gets one owned design-fix issue, upserted
+ * on every failing run and closed by the first run that matches. It never
+ * changes certification or the exit code; it follows a green ship up.
+ * @param {any[]} receipts
+ * @param {{ runUrl?: string | null, deps?: { upsert?: Function, close?: Function } }} [options]
+ */
+export async function fileDesignFixIssues(
+  receipts,
+  { runUrl, deps = {} } = {}
+) {
+  const upsert = deps.upsert ?? upsertLinearIssueByTitleFingerprint;
+  const close = deps.close ?? closeLinearIssueByFingerprint;
+  const results = [];
+  for (const receipt of receipts) {
+    const looks = receipt.looks;
+    if (!looks) continue;
+    const fingerprint = designFixFingerprint(receipt.surface);
+    if (looks.status === 'failed') {
+      const off = looks.checks.filter(c => c.status === 'failed');
+      const result = await upsert({
+        fingerprint,
+        labelKey: fingerprint,
+        title: `Production does not match Pen: ${receipt.surface}`,
+        description: `## Source
+Production golden-path certification, "looks good" lens, served build \`${receipt.sha}\`.
+
+## What differs
+${off.map(c => `- \`${c.id}\`: ${c.summary}`).join('\n')}
+
+## Why it matters
+Pen is the canonical design (docs/design-system/pen-workspace). A green step ships; its look is fixed right after, without blocking deploys.
+
+## Acceptance criteria or triage question
+Change the code so \`${receipt.surface}\` matches its locked Pen frame. The next production certification run that passes \`pen.matches-production\` closes this issue.
+
+Run: ${runUrl ?? 'n/a'}`,
+        priority: 2,
+        reopenTerminal: true,
+      });
+      results.push({
+        surface: receipt.surface,
+        action: 'upsert',
+        ok: result.ok,
+        reason: result.reason,
+      });
+    } else if (looks.status === 'passed') {
+      const result = await close({
+        fingerprint,
+        labelKey: fingerprint,
+        comment: `Production matches Pen for ${receipt.surface} on ${receipt.sha.slice(0, 8)}.`,
         runId: process.env.GITHUB_RUN_ID,
       });
       results.push({
@@ -188,6 +273,7 @@ export function loadCertSteps(path) {
 // receipts (readback included) stay in the --out file.
 export const EVIDENCE_ONLY_RECEIPT_KEYS = Object.freeze([
   'adminInventoryReadback',
+  'looks',
 ]);
 
 export function stripEvidenceOnlyKeys(
@@ -251,13 +337,21 @@ async function main() {
       out: { type: 'string', default: 'prod-cert-receipts.json' },
       post: { type: 'boolean', default: false },
       'file-issues': { type: 'boolean', default: false },
+      surfaces: { type: 'string' },
+      carry: { type: 'string' },
     },
   });
   const runUrl = process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
     : null;
   const steps = loadCertSteps(values.steps);
-  const { served, receipts } = await runProductionCertification({
+  const plan = loadCarryPlan(values.carry);
+  if (values.carry && !plan)
+    console.error(
+      'carry plan unreadable or malformed; certifying every requested step'
+    );
+  const surfaces = surfacesToCertify(plan, parseSurfaceList(values.surfaces));
+  const { served, receipts: certified } = await runProductionCertification({
     origin: values.origin,
     steps,
     authStatus: process.env.AUTH_SMOKE_STATUS || 'unknown',
@@ -270,7 +364,23 @@ async function main() {
         : null,
     // JOV-6920: the runner always certifies the full cone registry.
     coneCases: true,
+    surfaces,
   });
+  const superseded = supersession(process.env.EXPECTED_COMMIT_SHA, served);
+  if (superseded) {
+    writeFileSync(
+      values.out,
+      `${JSON.stringify({ servedSha: served.sha, superseded, receipts: [] }, null, 2)}\n`
+    );
+    console.log(
+      `skipped-superseded: production serves ${superseded.servedSha.slice(0, 8)}, this run was resolved for ${superseded.expectedSha.slice(0, 8)}; nothing certified, posted or filed`
+    );
+    process.exit(3);
+  }
+  const receipts = inLaunchOrder([
+    ...certified,
+    ...carriedReceipts(plan, { served, runUrl }),
+  ]);
   // JOV-6920 fixed-denominator cone scoreboard (31 cases; uncovered is
   // reported, never passed).
   const coneScoreboard = buildConeScoreboard(receipts);
@@ -287,6 +397,9 @@ async function main() {
     console.log(
       `${r.status.padEnd(7)} ${r.surface.padEnd(15)} ${r.sha.slice(0, 8)}  ${
         r.blocker ??
+        (
+          r.carriedFrom ? `carried from ${r.carriedFrom.sha.slice(0, 8)}` : null
+        ) ??
         r.checks
           .filter(c => c.status === 'failed')
           .map(c => c.id)
@@ -294,15 +407,20 @@ async function main() {
       }`
     );
   }
-  const verdict = certificationVerdict(receipts, { servedSha: served.sha });
+  // Steps already certified on this SHA are judged green, never re-posted.
+  const judged = inLaunchOrder([...receipts, ...currentStandIns(plan, served)]);
+  const verdict = certificationVerdict(judged, { servedSha: served.sha });
   console.log(
     verdict.certified
       ? `certified: all surfaces passed on ${served.sha}`
       : `not certified on ${served.sha}: ${verdict.notGreen.map(n => `${n.surface} (${n.why})`).join(', ')}`
   );
-  console.log(splitLine(verdictSplit(receipts, SURFACE_IDS)));
+  console.log(splitLine(verdictSplit(judged, SURFACE_IDS)));
   if (values['file-issues'] && remediationTriggersEnabled()) {
     console.log(JSON.stringify(await fileSurfaceIssues(receipts, { runUrl })));
+    console.log(
+      JSON.stringify(await fileDesignFixIssues(receipts, { runUrl }))
+    );
     console.log(
       JSON.stringify(
         await fileOverallIssue(verdict, { runUrl, scoreboard: coneScoreboard })
@@ -311,7 +429,7 @@ async function main() {
     // The one issue the fleet admits first: the topmost surface not green.
     console.log(
       JSON.stringify(
-        await fileBottleneckIssue(receipts, {
+        await fileBottleneckIssue(judged, {
           servedSha: served.sha,
           surfaceOrder: paidPathOrder(SURFACE_IDS),
           runUrl,

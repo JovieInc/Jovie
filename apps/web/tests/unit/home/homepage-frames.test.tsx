@@ -53,30 +53,14 @@ describe('homepage frames', { timeout: 60_000 }, () => {
   it('keeps every label, keycap and edge inside its frame', async () => {
     const strip = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
     const { container } = await renderHomePage();
-    // 02: the catalog sits on the left frame guide, so a label to its left
-    // would leave the page; the connector alone ties the row to its page.
+    // 02: real captures carry no labels or connectors laid over them, so
+    // nothing crosses the catalog or leaves the page.
     const releases = container.querySelector('.hv3-releases');
     expect(releases).not.toBeNull();
     expect(releases?.querySelector('[data-hv3-callout]')).toBeNull();
-    expect(
-      releases?.querySelector('[data-hv3-connector="rowR>title"]')
-    ).not.toBeNull();
-    const stage = strip('components/homepage/v3/stage.css');
-    expect(stage).toMatch(
-      /\.hv3-phone--release \.hv3-anchor--before\s*\{\s*left: -0\.75rem;/
-    );
-    // 03: the keycaps sit above the palette, and the palette is inset evenly.
-    const surfaces = strip('components/homepage/v3/surfaces.css');
-    expect(surfaces).toMatch(
-      /\.hv3-palette\s*\{[^}]*top: 8rem;\s*right: 3rem;\s*left: 3rem;/
-    );
-    expect(surfaces).toMatch(
-      /\.hv3-keys\s*\{[^}]*top: 1\.5rem;\s*right: 3rem;/
-    );
-    expect(surfaces).not.toMatch(/\.hv3-keys\s*\{[^}]*bottom:/);
-    expect(strip('components/homepage/v3/responsive.css')).not.toMatch(
-      /\.hv3-keys\s*\{[^}]*bottom:/
-    );
+    expect(releases?.querySelector('[data-hv3-connector]')).toBeNull();
+    // 03: no drawn palette or inspector; the specs chapter is the sheet.
+    expect(container.querySelector('.hv3-palette, .hv3-insp')).toBeNull();
     // US spelling throughout.
     expect(container.textContent).not.toMatch(/recognis/i);
     // 04: the email field spans the role chips; the scrolled nav is opaque.
@@ -84,8 +68,8 @@ describe('homepage frames', { timeout: 60_000 }, () => {
     expect(form).toMatch(
       /@media \(min-width: 48rem\)\s*\{\s*\.hv3-form > div\s*\{\s*width: fit-content;\s*max-width: 100%;\s*\}\s*\.hv3-form \[data-slot="inline-subscribe"\]\s*\{\s*width: 100%;/
     );
-    expect(form).toMatch(
-      /\.home-viewport \.header-nav--docked\s*\{\s*--marketing-dock-glass: var\(--noir-ion-shell\);/
+    expect(strip('components/site/MarketingChrome.css')).toMatch(
+      /\.marketing-chrome \.header-nav--docked\s*\{[^}]*--marketing-dock-glass: var\(--noir-ion-shell\);/
     );
   });
 });

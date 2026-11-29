@@ -5,6 +5,11 @@ const mocks = vi.hoisted(() => ({
   getCachedCurrentUser: vi.fn(),
   limit: vi.fn(),
   trackServerEvent: vi.fn(),
+  distribution: vi.fn(),
+}));
+
+vi.mock('@sentry/nextjs', () => ({
+  metrics: { distribution: mocks.distribution },
 }));
 
 vi.mock('server-only', () => ({}));
@@ -53,6 +58,7 @@ describe('POST /api/dashboard/first-ready', () => {
     });
     mocks.limit.mockReset().mockResolvedValue({ success: true });
     mocks.trackServerEvent.mockReset().mockResolvedValue(undefined);
+    mocks.distribution.mockReset();
   });
 
   it('rejects signed-out callers', async () => {
@@ -114,5 +120,38 @@ describe('POST /api/dashboard/first-ready', () => {
       outcome: 'dropped',
       cohort: 'unattributed',
     });
+  });
+
+  it('copies the sample to Sentry distributions by cohort, with no identifier', async () => {
+    await POST(post(VALID));
+    const attributes = {
+      cohort: 'customer',
+      outcome: 'reached',
+      new_account: true,
+    };
+    const options = { unit: 'millisecond', attributes };
+    const phaseKeys = [
+      'durationMs',
+      'serverMs',
+      'documentMs',
+      'bootMs',
+      'settleMs',
+    ] as const;
+    expect(mocks.distribution.mock.calls).toEqual(
+      phaseKeys.map(key => [
+        `first_dashboard_ready.${key.slice(0, -2)}`,
+        VALID[key],
+        options,
+      ])
+    );
+  });
+
+  it('still stores the sample when the metrics copy throws', async () => {
+    mocks.distribution.mockImplementation(() => {
+      throw new Error('metrics down');
+    });
+    const response = await POST(post(VALID));
+    expect(response.status).toBe(204);
+    expect(mocks.trackServerEvent).toHaveBeenCalledTimes(1);
   });
 });

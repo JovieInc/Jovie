@@ -17,6 +17,11 @@ import type { LogoVariant } from '@/components/atoms/Logo';
 import { LogoLink } from '@/components/atoms/LogoLink';
 import { AuthActions } from '@/components/molecules/AuthActions';
 import { MobileNav } from '@/components/molecules/MobileNav';
+import {
+  type HeaderFlyoutMenu,
+  type HeaderFlyoutMultiMenu,
+  toHeaderNavEntries,
+} from '@/components/organisms/headerNavEntries';
 import { MarketingSignInLink } from '@/components/organisms/MarketingSignInLink';
 import { LazyUserButton } from '@/components/organisms/user-button/user-button.lazy';
 import { APP_ROUTES } from '@/constants/routes';
@@ -32,11 +37,7 @@ import {
   getNavLinkVariantClass,
   shouldOpenFlyoutOnKey,
 } from './header-nav-variants';
-
-// Linear header structure: full-width header with centered ~1000px content
-// Linear uses ~224px margins on 1440px viewport = ~984px content width
-// maxWidth 1032px - 48px (24px padding each side) = 984px content
-// See globals.css for .nav-link-linear styles
+import { useMarketingNativePopover } from './use-marketing-native-popover';
 
 export interface HeaderNavProps {
   readonly sticky?: boolean;
@@ -60,6 +61,7 @@ export interface HeaderNavProps {
   readonly hidePublicCta?: boolean;
   readonly presentation?: 'default' | 'homepage-embedded' | 'marketing-glass';
   readonly flyoutMenus?: readonly HeaderFlyoutMenu[];
+  readonly marketingPathname?: string | null;
   readonly showContactLink?: boolean;
   readonly penContractId?: MarketingPenContractId;
   /**
@@ -120,17 +122,7 @@ export interface HeaderNavLinkItem {
   readonly treatment?: 'wordmark' | 'leading';
 }
 
-export interface HeaderFlyoutMenu {
-  readonly id: string;
-  readonly label: string;
-  readonly heading: string;
-  readonly links: ReadonlyArray<{
-    readonly href: string;
-    readonly label: string;
-    /** Omit for a compact list menu (label + arrow), e.g. Customers. */
-    readonly description?: string;
-  }>;
-}
+export type { HeaderFlyoutMenu };
 
 // One front-door CTA for headers rendered without an explicit publicCta.
 const DEFAULT_PUBLIC_CTA: HeaderNavCta =
@@ -244,17 +236,23 @@ function GlassAuthActions({
 }
 
 function HeaderNavLink({
+  current,
   className,
   href,
   label,
 }: Readonly<{
   className: string;
+  current?: boolean;
   href: string;
   label: string;
 }>) {
   if (href.startsWith('/') && !href.startsWith('#')) {
     return (
-      <Link href={href} className={className}>
+      <Link
+        href={href}
+        className={className}
+        aria-current={current ? 'page' : undefined}
+      >
         {label}
       </Link>
     );
@@ -267,37 +265,18 @@ function HeaderNavLink({
   );
 }
 
-function supportsNativePopover(): boolean {
-  return (
-    typeof HTMLElement !== 'undefined' &&
-    typeof HTMLElement.prototype.showPopover === 'function'
-  );
-}
-
 /** Native popover + anchor flyout; class toggle fallback when unsupported. */
 function MarketingGlassFlyout({
   menu,
   open,
+  pathname,
 }: Readonly<{
-  menu: HeaderFlyoutMenu;
+  menu: HeaderFlyoutMultiMenu;
+  pathname?: string | null;
   open: boolean;
 }>) {
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const { panelRef, nativePopover } = useMarketingNativePopover(open);
   const compact = menu.links.every(link => !link.description);
-  const nativePopover = supportsNativePopover();
-
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel || !nativePopover) {
-      return;
-    }
-
-    if (open && !panel.matches(':popover-open')) {
-      panel.showPopover();
-    } else if (!open && panel.matches(':popover-open')) {
-      panel.hidePopover();
-    }
-  }, [nativePopover, open]);
 
   return (
     <div
@@ -324,6 +303,7 @@ function MarketingGlassFlyout({
           {menu.links.map((link, index) => (
             <Link
               href={link.href}
+              aria-current={pathname === link.href ? 'page' : undefined}
               key={`${menu.id}-${link.label}`}
               className='marketing-glass-header__flyout-link focus-ring-themed'
             >
@@ -382,6 +362,7 @@ export function HeaderNav({
   hidePublicCta = false,
   presentation = 'default',
   flyoutMenus,
+  marketingPathname,
   showContactLink = true,
   penContractId,
   logoReveal = false,
@@ -395,7 +376,9 @@ export function HeaderNav({
   const isHomepagePresentation = presentation === 'homepage-embedded';
   const isDocked = isMarketingGlass || isHomepagePresentation;
   const { isScrolled, sentinelRef } = useDockScrolled(isDocked);
-  const resolvedFlyoutMenus = isMarketingGlass ? (flyoutMenus ?? []) : [];
+  const resolvedFlyoutEntries = isMarketingGlass
+    ? toHeaderNavEntries(flyoutMenus ?? [])
+    : [];
 
   const clearFlyoutCloseTimer = useCallback(() => {
     if (closeFlyoutTimerRef.current === null) {
@@ -518,7 +501,7 @@ export function HeaderNav({
   const hasDesktopNavLinks =
     !hideNav &&
     !hideDesktopNav &&
-    (!!navLinks?.length || resolvedFlyoutMenus.length > 0);
+    (!!navLinks?.length || resolvedFlyoutEntries.length > 0);
   const mobileLinks = mobileNavLinks ?? navLinks;
   const hasMobileNavLinks =
     !hideNav && !hideDesktopNav && !!mobileLinks?.length;
@@ -539,6 +522,7 @@ export function HeaderNav({
       <HeaderNavLink
         key={`${link.href}:${link.label}`}
         href={link.href}
+        current={marketingPathname === link.href}
         label={link.label}
         className={cn(
           navLinkClass,
@@ -552,7 +536,9 @@ export function HeaderNav({
     <div className={cn('max-lg:hidden items-center lg:flex', navGroupClass)}>
       {renderNavLinks(leadingMarketingLinks)}
       {isMarketingGlass
-        ? resolvedFlyoutMenus.map(menu => {
+        ? resolvedFlyoutEntries.map(entry => {
+            if (entry.kind === 'link') return renderNavLinks([entry]);
+            const { menu } = entry;
             const open = openFlyoutId === menu.id;
 
             return (
@@ -561,7 +547,11 @@ export function HeaderNav({
                   type='button'
                   className={cn(
                     navLinkClass,
-                    open && 'marketing-glass-header__nav-link--active'
+                    (open ||
+                      menu.links.some(
+                        link => link.href === marketingPathname
+                      )) &&
+                      'marketing-glass-header__nav-link--active'
                   )}
                   style={
                     {
@@ -583,7 +573,11 @@ export function HeaderNav({
                   {menu.label}
                   <ChevronDown aria-hidden='true' size={13} strokeWidth={1.8} />
                 </PlainButton>
-                <MarketingGlassFlyout menu={menu} open={open} />
+                <MarketingGlassFlyout
+                  menu={menu}
+                  open={open}
+                  pathname={marketingPathname}
+                />
               </div>
             );
           })
@@ -726,6 +720,9 @@ export function HeaderNav({
                 <div className='flex lg:hidden items-center'>
                   <MobileNav
                     navLinks={mobileLinks}
+                    groups={
+                      marketingPathname === undefined ? undefined : flyoutMenus
+                    }
                     includePublicLogin={includePublicLoginInMobileNav}
                     publicCtaHref={publicCta?.href}
                     publicCtaLabel={publicCta?.label}

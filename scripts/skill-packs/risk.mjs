@@ -1,0 +1,87 @@
+// Upstream delta risk scan for freshness.mjs: additions a bot must not land
+// in a third-party skill pack without a person or repair agent reviewing them.
+
+import { isBinary, same } from './trees.mjs';
+
+/**
+ * Additions to a third-party pack that a bot must not land on its own. Each
+ * hit holds the bump for review; the receipt names file, line and rule.
+ */
+export const RISK_RULES = Object.freeze([
+  {
+    id: 'pipe-to-shell',
+    re: /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b/i,
+  },
+  { id: 'remote-eval', re: /\beval\s*\(?\s*["'`$]?\(?\s*(curl|wget)\b/i },
+  { id: 'base64-exec', re: /base64\s+(-d|--decode)[^\n]*\|\s*(ba|z)?sh\b/i },
+  { id: 'rm-root', re: /\brm\s+-rf?\s+(\/|~|\$HOME)(\s|$)/ },
+  {
+    id: 'secret-read',
+    re: /(\.ssh\/id_|\.aws\/credentials|\.npmrc|\.netrc|GITHUB_TOKEN|ANTHROPIC_API_KEY|OPENAI_API_KEY)/,
+  },
+  {
+    id: 'override-instructions',
+    re: /\b(ignore|disregard)\s+(all\s+|any\s+)?(previous|prior|above|system)\s+(instructions|prompts?)\b/i,
+  },
+  {
+    id: 'skip-permissions',
+    re: /--dangerously-skip-permissions|bypassPermissions|--yolo\b/,
+  },
+  {
+    id: 'global-install',
+    re: /\b(npm|pnpm|bun)\s+(i|install|add)\s+(-g|--global)\b/,
+  },
+  // A skill that tells agents to ignore its own text and take instructions
+  // from a live CLI or URL moves its guidance outside our pin and review.
+  {
+    id: 'runtime-instructions',
+    re: /\b(do not|don't|never)\s+follow\b[^\n]*\binstructions\b[^\n]*\bthis file\b/i,
+  },
+]);
+
+/** Files a pack may not add at all (Uber blocks .mcp.json in skills too). */
+export const BLOCKED_NEW_FILES = Object.freeze([
+  /(^|\/)\.mcp\.json$/,
+  /(^|\/)\.claude\/settings(\.local)?\.json$/,
+  /(^|\/)\.codex\/(config\.toml|hooks\.json)$/,
+  /(^|\/)\.github\/workflows\//,
+]);
+
+/** Lines `theirs` adds over `base`, with 1-based line numbers in theirs. */
+export function addedLines(base, theirs) {
+  const before = new Set((base ?? '').split('\n'));
+  return theirs
+    .split('\n')
+    .map((text, index) => ({ line: index + 1, text }))
+    .filter(entry => !before.has(entry.text));
+}
+
+/** Risky additions in the upstream delta base -> theirs. */
+export function scanUpstreamDelta(baseTree, theirsTree) {
+  const risks = [];
+  for (const [rel, file] of theirsTree) {
+    const previous = baseTree.get(rel);
+    if (same(previous, file) && previous.mode === file.mode) continue;
+    if (!previous && BLOCKED_NEW_FILES.some(re => re.test(rel))) {
+      risks.push({ file: rel, rule: 'blocked-file' });
+      continue;
+    }
+    if (file.mode === '100755' && previous?.mode !== '100755') {
+      risks.push({ file: rel, rule: 'new-executable' });
+    }
+    if (isBinary(file.data)) {
+      risks.push({ file: rel, rule: 'binary-change' });
+      continue;
+    }
+    const added = addedLines(
+      previous ? previous.data.toString('utf8') : '',
+      file.data.toString('utf8')
+    );
+    for (const { line, text } of added) {
+      for (const rule of RISK_RULES) {
+        if (rule.re.test(text)) risks.push({ file: rel, line, rule: rule.id });
+      }
+    }
+  }
+  return risks;
+}

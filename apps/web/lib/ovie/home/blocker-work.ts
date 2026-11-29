@@ -10,13 +10,16 @@ import type { StoryFirstStageHighlight } from './story-first';
 
 const CHECKOUT_WORK =
   /checkout|billing|payment|stripe|pricing|entitlement|paywall/i;
-const ENTRY_WORK = /homepage|landing|entry/i;
+const ENTRY_WORK = /\b(?:homepage|landing|entry)\b/i;
 const ONBOARDING_WORK = /onboarding|sign.?up|sign.?in|\bauth|claim/i;
 const ACTIVATION_WORK = /activation|dashboard|first.?use/i;
 
 /** Words a shipping row's title uses when it works on a blocker step. */
 const BLOCKER_WORK: Readonly<Record<CompanyBlocker['step'], RegExp>> = {
-  public_profile: /profile/i,
+  // A bare "profile" also names dashboard queries and settings; only the
+  // public profile page's own words count.
+  public_profile:
+    /public.?profile|artist.?profile|profile (?:page|url|link|route|render)|\((?:public-)?profile\)/i,
   homepage_entry: ENTRY_WORK,
   onboarding_auth_claim: ONBOARDING_WORK,
   checkout_payment_entitlement: CHECKOUT_WORK,

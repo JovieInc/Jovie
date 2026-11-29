@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "81ffe4da6cf4f869dd5d627f2beeb5188a982b8088b3df6b63b429c5fb29fe66"
+    "bodySha256": "7df2fdeef629bff55276a3a0679911fee94c15c6bca68bb88b2b5fa182918aae"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -148,7 +148,7 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "4b84d3552a7aa3bb2709d3d64850bf7e8b368407f4b2c9a3bbf57a50ff4a496a"
+    "bodySha256": "1d7c86cddb665dac199b14ec1766af00fa9a0cad04918945a2e1939f151db3cb"
   },
   {
     "file": ".claude/rules/pen.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "4527aafa9cbd75617a5aa5b81d4dac1ec94f885680c7c8695b5447fc93c2c3c4"
+    "bodySha256": "ef53893570e35c0d64defe60929c347baea194fd0c31b22a3d9d6e5782ae1b85"
   }
 ]

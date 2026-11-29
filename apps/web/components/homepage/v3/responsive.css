@@ -1,30 +1,19 @@
 /* Homepage v3 below the approved 1440 frame: the 390 composition (phones and
    small tablets) and fluid display type in between. */
 
+/* Line limits (Tim, 2026-11-29: h1 and h2 at most 2 lines): each size keeps
+   the longest design line inside its column at the step's narrowest width. */
 @media (min-width: 64rem) and (max-width: 89.9375rem) {
-  .hv3-display,
-  .hv3-hero .marketing-hero-headline {
-    font-size: clamp(4rem, 7.78vw, 7rem);
-    line-height: 0.9;
+  /* The hero headline sizes from its column (chapters.css); other display
+     type keeps the viewport ramp. */
+  .hv3-display {
+    font-size: clamp(4rem, 6.6vw, 6.5rem);
+    line-height: 0.92;
   }
 
   .hv3-statement {
     font-size: clamp(3rem, 5vw, 4.5rem);
     line-height: 1;
-  }
-
-  .hv3-sheet__row {
-    grid-template-columns: minmax(7.5rem, 20.8vw) 1fr 1fr 1fr;
-  }
-
-  .hv3-num {
-    font-size: clamp(3.5rem, 6.1vw, 5.5rem);
-    line-height: 1;
-  }
-
-  .hv3-num--sm {
-    font-size: clamp(2rem, 3.33vw, 3rem);
-    line-height: 1.17;
   }
 }
 
@@ -44,14 +33,14 @@
 @media (max-width: 63.9375rem) {
   .hv3-display,
   .hv3-hero .marketing-hero-headline {
-    font-size: 3.25rem;
+    font-size: clamp(2.5rem, 13vw, 3.25rem);
     letter-spacing: -0.045em;
-    line-height: 3.125rem;
+    line-height: 0.96;
   }
 
   .hv3-statement {
-    font-size: 2.5rem;
-    line-height: 2.625rem;
+    font-size: clamp(1.75rem, 10.75vw, 2.5rem);
+    line-height: 1.05;
   }
 
   .hv3-lede,
@@ -100,11 +89,6 @@
     transform: var(--hv3-cam) scale(0.72);
   }
 
-  .hv3-app :is(.hv3-main__search, .hv3-rrow__y, .hv3-rrow__m),
-  .hv3-app .hv3-main__cols span:nth-child(3) {
-    visibility: hidden;
-  }
-
   /* The 390 crop shows the sidebar edge into the list: the beam lands there. */
   .hv3-keylight {
     top: -12rem;
@@ -124,8 +108,7 @@
   }
 
   .hv3-index {
-    grid-template-columns: repeat(2, 1fr);
-    row-gap: 0.5rem;
+    column-gap: 0.75rem;
   }
 
   /* Profile */
@@ -141,11 +124,6 @@
   .hv3-stage--profile {
     height: 40rem;
     margin-top: 1.5rem;
-  }
-
-  .hv3-stage--profile > .hv3-orbit {
-    top: 2.5rem;
-    left: -3.75rem;
   }
 
   .hv3-rig--profile {
@@ -181,11 +159,6 @@
     margin-top: 5rem;
   }
 
-  .hv3-stage--releases > .hv3-orbit {
-    top: 1.25rem;
-    left: -7.5rem;
-  }
-
   /* The release page alone, centred in the box: its centre sits
      (35rem + 10.48rem) x 0.8 into the rig. */
   .hv3-rig--releases {
@@ -202,7 +175,6 @@
   }
 
   .hv3-plate,
-  .hv3-connector,
   .hv3-stage--releases .hv3-callout {
     display: none;
   }
@@ -218,43 +190,6 @@
     row-gap: 1.25rem;
   }
 
-  /* Specs */
-  .hv3-specs__head {
-    grid-template-columns: 1fr;
-    row-gap: 1rem;
-    padding: 6rem var(--hv3-gutter) 2.5rem;
-  }
-
-  .hv3-sheet__row {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 1.75rem;
-    padding: 1.75rem 0 2rem;
-  }
-
-  .hv3-sheet__label,
-  .hv3-sheet__cell--meter {
-    grid-column: 1 / -1;
-  }
-
-  .hv3-num {
-    font-size: 3.5rem;
-    line-height: 3.5rem;
-  }
-
-  .hv3-num--sm {
-    font-size: 2.25rem;
-    line-height: 2.5rem;
-  }
-
-  .hv3-moments {
-    grid-template-columns: 1fr;
-    margin-top: 4rem;
-  }
-
-  .hv3-moment__stage {
-    height: 26.25rem;
-  }
-
   /* The palette keeps its width and runs off the card's right edge on a
      phone; the keycaps stay above it. */
   .hv3-palette {
@@ -262,29 +197,6 @@
     right: auto;
     left: 1.25rem;
     width: 35rem;
-  }
-
-  .hv3-keys {
-    top: 1.25rem;
-    right: 1.25rem;
-  }
-
-  .hv3-key {
-    width: 3.75rem;
-    height: 3.75rem;
-  }
-
-  .hv3-moment__cap {
-    padding: 1.25rem;
-    font-size: 0.9375rem;
-    line-height: 1.5rem;
-  }
-
-  .hv3-rig--moment {
-    top: 2.25rem;
-    left: 2.5rem;
-    transform: scale(0.8);
-    transform-origin: 0 0;
   }
 
   .hv3-invite__inner {
@@ -309,14 +221,13 @@
     --hv3-z: 0.87;
   }
 
-  .hv3-stage,
-  .hv3-moment__stage {
+  .hv3-stage {
     zoom: var(--hv3-z);
   }
 
-  /* zoom scales the stage's own offset too; keep it 450px below the top. */
+  /* zoom scales the stage's own offset too; keep it 600px below the top. */
   .hv3-stage--hero {
-    top: calc(28.125rem / var(--hv3-z));
+    top: calc(37.5rem / var(--hv3-z));
   }
 
   .hv3-hero {
@@ -341,11 +252,6 @@
 
   .hv3-centered {
     padding-top: 7.5rem;
-  }
-
-  .hv3-specs__head {
-    padding-top: 7.5rem;
-    padding-bottom: 3.75rem;
   }
 
   .hv3-invite__inner {

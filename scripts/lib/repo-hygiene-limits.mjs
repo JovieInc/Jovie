@@ -7,13 +7,12 @@ export const HYGIENE_LIMITS = Object.freeze({
   maxChangedBinaryBytes: 60 * MiB,
   maxChangedBinaryFiles: 120,
   maxSnapshotBytes: 12 * MiB,
-  // Raised 121 -> 133 (+10%, the documented per-raise cap) on 2026-11-15.
-  // origin/main sat at 119/121. The chat-history switcher refresh adds 14
-  // live toHaveScreenshot baselines, and five admin pngs no longer have a
-  // manifest consumer (pruned in the same change). Resulting tree: 128 files
-  // (~8.4 MiB of the unchanged 12 MiB byte budget). The prior raises are
-  // recorded in docs/ci/repository-health.md.
-  maxSnapshotFiles: 133,
+  // Raised 133 -> 146 (+10%, the documented per-raise cap) on 2026-11-28.
+  // origin/main sat at 129/133. desktop-app-screens.spec.ts adds 12 live
+  // toHaveScreenshot baselines (six signed-in app screens at 1512 and 1440,
+  // JOV-12411). Resulting tree: 141 files. The prior raises are recorded in
+  // docs/ci/repository-health.md.
+  maxSnapshotFiles: 146,
   // Raised 180 -> 198 MiB (+10%, the documented per-raise cap) under JOV-6635:
   // origin/main measured 178.14 MiB (99.0% of budget), blocking every PR that
   // adds tracked bytes. Measurements in docs/ci/repository-health.md.

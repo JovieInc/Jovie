@@ -3,12 +3,12 @@
   "schema": "pen-still-manifest/v1",
   "penFile": {
     "name": "Jovie Design Studio — canonical.lib.pen",
-    "note": "Design first (Tim, 2026-11-08). A frame whose penNodeId begins with pending has no Pen design yet and fails certification (pen.design-exists) until designed in Pen and given its real node id; agents never invent stills. Designed frames are exported at certification time by scripts/invariants/pen-golden-path.mjs with the headless Pen CLI (PEN_CLI_KEY + PEN_GOLDEN_PATH_FILE_URL), never stored by hand in git. Protected routes set auth: required and capture with an isolated synthetic canary storageState; signup-signin/request-access is parked while public open signup redirects /waitlist to /start."
+    "note": "Design first (Tim, 2026-11-08). A frame whose penNodeId begins with pending has no Pen design yet and fails certification (pen.design-exists) until designed in Pen and given its real node id; agents never invent stills. Designed frames are exported at certification time by scripts/invariants/pen-golden-path.mjs with the headless Pen CLI (PEN_CLI_KEY) from the Pen workspace committed in docs/design-system/pen-workspace (PEN_GOLDEN_PATH_FILE_URL only until it holds a .pen), never stored by hand in git. Protected routes set auth: required and capture with an isolated synthetic canary storageState; signup-signin/request-access is parked while public open signup redirects /waitlist to /start."
   },
   "frames": [
     {
       "sectionId": "landing/homepage",
-      "penNodeId": "pending-no-design",
+      "penNodeId": "cukwe",
       "stillPath": "docs/pen-stills/golden-path/landing.homepage.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
@@ -35,7 +35,7 @@
     },
     {
       "sectionId": "claim/claim",
-      "penNodeId": "pending-no-design",
+      "penNodeId": "MrTeG",
       "stillPath": "docs/pen-stills/golden-path/claim.claim.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",
@@ -91,7 +91,7 @@
     },
     {
       "sectionId": "checkout/billing-success",
-      "penNodeId": "pending-no-design",
+      "penNodeId": "Ugndh",
       "stillPath": "docs/pen-stills/golden-path/checkout.billing-success.dark.1440.png",
       "viewport": 1440,
       "mode": "dark",

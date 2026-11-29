@@ -15,6 +15,14 @@ describe('StatTile', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('treats zero as a measured value, not a missing one', async () => {
+    const { container } = render(<StatTile label='Link Clicks' value='0' />);
+    const value = screen.getByTestId('stat-tile-value');
+    expect(value).toHaveAttribute('data-state', 'value');
+    expect(value).toHaveTextContent('0');
+    await expectNoA11yViolations(container);
+  });
+
   it.each([
     ['null value', { label: 'Streams', value: null }],
     ['empty value', { label: 'Streams', value: '' }],

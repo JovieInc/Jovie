@@ -2369,6 +2369,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/cron/chat-outcome-judge/route.ts",
+      "kind": "handler",
+      "route": "/api/cron/chat-outcome-judge",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts",
       "kind": "handler",
       "route": "/api/cron/cleanup-dogfood-accounts",
@@ -3681,6 +3689,22 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/internal/test-accounts/release/route.ts",
+      "kind": "handler",
+      "route": "/api/internal/test-accounts/release",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/internal/test-accounts/route.ts",
+      "kind": "handler",
+      "route": "/api/internal/test-accounts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/investors/respond/route.ts",
       "kind": "handler",
       "route": "/api/investors/respond",
@@ -3829,6 +3853,14 @@
       "kind": "handler",
       "route": "/api/library/share-drops",
       "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/library/versions/route.ts",
+      "kind": "handler",
+      "route": "/api/library/versions",
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -4884,7 +4916,7 @@
       "source": "apps/web/app/api/teleprompter/takes/upload-token/route.ts",
       "kind": "handler",
       "route": "/api/teleprompter/takes/upload-token",
-      "methods": ["POST"],
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -5005,6 +5037,14 @@
       "kind": "handler",
       "route": "/api/version",
       "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/views/[token]/save/route.ts",
+      "kind": "handler",
+      "route": "/api/views/[token]/save",
+      "methods": ["POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -6810,6 +6850,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/(shell)/dashboards/page.tsx",
+      "kind": "page",
+      "route": "/app/dashboards",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/(shell)/earnings/page.tsx",
       "kind": "page",
       "route": "/app/earnings",
@@ -7130,6 +7178,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/book-preview/page.tsx",
+      "kind": "page",
+      "route": "/app/book-preview",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/money/page.tsx",
       "kind": "page",
       "route": "/app/money",
@@ -7300,6 +7356,14 @@
       "source": "apps/web/app/demo/audience/page.tsx",
       "kind": "page",
       "route": "/demo/audience",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/demo/book-landing/page.tsx",
+      "kind": "page",
+      "route": "/demo/book-landing",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
@@ -7866,6 +7930,14 @@
       "source": "apps/web/app/unavailable/page.tsx",
       "kind": "page",
       "route": "/unavailable",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/v/[token]/page.tsx",
+      "kind": "page",
+      "route": "/v/[token]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

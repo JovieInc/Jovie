@@ -26,6 +26,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { plannerContractGroupIsWired } from './trusted-test-planner-snapshot.mjs';
 
+// Lane modules that ci-fast-lanes imports its guard commands from.
+const LANE_MODULES = ['scripts/lib/product-source-guards.mjs'];
+
 export const SCRIPT_TEST_PATTERN = /\.test\.(?:mjs|ts)$/;
 const SKIPPED_DIRS = new Set(['node_modules', 'fixtures', '.cache']);
 const TEST_TOKEN =
@@ -181,6 +184,14 @@ export async function collectCiCommands(repoRoot, options = {}) {
   const laneSource = 'scripts/ci-fast-lanes.mjs';
   const laneText = readFileSync(join(repoRoot, laneSource), 'utf8');
   const sources = [{ source: laneSource, text: laneText }];
+  for (const source of LANE_MODULES) {
+    const specifier = `./${source.slice('scripts/'.length)}`;
+    if (!laneText.includes(`from '${specifier}'`)) continue;
+    sources.push({
+      source,
+      text: readFileSync(join(repoRoot, source), 'utf8'),
+    });
+  }
   if (plannerContractGroupIsWired(laneText)) {
     const source = 'scripts/lib/test-planner-contract-tests.mjs';
     sources.push({
@@ -188,6 +199,14 @@ export async function collectCiCommands(repoRoot, options = {}) {
       text: readFileSync(join(repoRoot, source), 'utf8'),
     });
   }
+  // runGuardrails reads its node:test list from this module (it keeps
+  // ci-fast-lanes.mjs under its size ratchet), so its entries are lane commands.
+  const guardrailSource = 'scripts/lib/guardrail-operations-tests.mjs';
+  if (existsSync(join(repoRoot, guardrailSource)))
+    sources.push({
+      source: guardrailSource,
+      text: readFileSync(join(repoRoot, guardrailSource), 'utf8'),
+    });
   /** @type {CiCommand[]} */
   const seeds = sources.flatMap(({ source, text }) =>
     text

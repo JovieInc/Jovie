@@ -16,7 +16,7 @@ export interface InboxAttentionLinkProps {
   readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
-/** The rail's Inbox bell, used when the header does not own the inbox. */
+/** The rail's Home bell, used when the header does not own Home. */
 export function InboxAttentionLink({
   label,
   itemId,
@@ -48,7 +48,9 @@ export function InboxAttentionLink({
         <span
           role='status'
           aria-label={`${pendingCount} pending items`}
-          className='absolute -right-0.5 -top-0.5 flex min-w-3.5 h-3.5 items-center justify-center rounded-full bg-accent tabular-nums text-(length:--app-shell-sidebar-badge-font-size) font-bold text-(--color-bg-base)'
+          data-inbox-count
+          // A count is not a status: neutral, with a hairline (Pen rail).
+          className='absolute -right-0.5 -top-0.5 flex min-w-3.5 h-3.5 items-center justify-center rounded-full bg-surface-2 ring-1 ring-inset ring-(--color-border-subtle) tabular-nums text-(length:--app-shell-sidebar-badge-font-size) font-medium text-secondary-token'
         >
           {Math.min(pendingCount, 99)}
         </span>

@@ -12,66 +12,9 @@
  * `docs/data-lifecycle-audit-jov-6056.md`.
  */
 
-export const DELETION_MECHANISMS = [
-  /** Explicitly deleted/anonymized by POST /api/account/delete. */
-  'account-delete-route',
-  /** Removed by a foreign-key cascade when its parent row is deleted. */
-  'fk-cascade',
-  /** Deleted by the /api/cron/data-retention job after the retention window. */
-  'retention-cron',
-  /** Row carries an expiry column consumed by a cleanup job. */
-  'expires-at',
-  /** Copy held by a third-party vendor under its own deletion API/DPA. */
-  'vendor',
-  /** No automated deletion today — documented gap tracked in the audit doc. */
-  'unmanaged',
-] as const;
+import type { DataClass } from './data-class-types';
 
-export type DeletionMechanism = (typeof DELETION_MECHANISMS)[number];
-
-export const EXPORT_CHANNELS = [
-  /** Included in GET /api/account/export. */
-  'account-export',
-  /** Available via admin/CSV export only. */
-  'admin-export',
-  /** Not exported anywhere today. */
-  'none',
-] as const;
-
-export type ExportChannel = (typeof EXPORT_CHANNELS)[number];
-
-export const DATA_CLASSIFICATIONS = [
-  'personal-data',
-  'credentials',
-  'payment',
-  'communications',
-  'telemetry',
-  'compliance',
-] as const;
-
-export type DataClassification = (typeof DATA_CLASSIFICATIONS)[number];
-
-export interface DataClass {
-  /** Stable kebab-case identifier. */
-  id: string;
-  title: string;
-  /** Why this data exists. */
-  purpose: string;
-  /** Owning surface, e.g. 'app/account', 'ops/email', 'ops/finance'. */
-  owner: string;
-  classification: DataClassification;
-  /** Physical pg table names that hold this class of data. */
-  tables: string[];
-  /** How long data is kept and by what mechanism, in words. */
-  retention: string;
-  /** How deletion propagates. */
-  deletion: DeletionMechanism[];
-  /** Where the data shows up in exports. */
-  export: ExportChannel[];
-  /** Third-party vendors that receive a copy (Stripe, Clerk, Resend, …). */
-  vendors?: string[];
-  notes?: string;
-}
+export * from './data-class-types';
 
 /**
  * The registry. Adding a sensitive store means adding or extending an entry
@@ -110,6 +53,46 @@ export const DATA_CLASSES: DataClass[] = [
     notes:
       'users row is anonymized (name/email/Stripe ids nulled, status banned, ' +
       'deletedAt set) rather than hard-deleted; the row acts as the erasure fence.',
+  },
+  {
+    id: 'test-account-leases',
+    title: 'Agent test-account leases',
+    purpose:
+      'Record which agent run leased which production test account, and ' +
+      'until when, so the scheduled cleanup removes only expired leased ' +
+      'accounts.',
+    owner: 'ops/test-accounts',
+    classification: 'compliance',
+    tables: ['test_account_leases'],
+    retention:
+      'Open leases until they expire (at most seven days), then the cleanup ' +
+      'job removes the account and closes the lease. Closed leases stay as ' +
+      'the audit record of what the job removed.',
+    deletion: ['expires-at'],
+    export: ['none'],
+    notes:
+      'Addresses are server-minted synthetic prodcert addresses, never a ' +
+      "customer's; only a sha256 of the release token is stored.",
+  },
+  {
+    id: 'test-account-grants',
+    title: 'Time-boxed grants on production test fixtures',
+    purpose:
+      'Record which agent run gave a production test fixture admin, a ' +
+      'time-boxed plan or seeded rows, and until when, so the scheduled cleanup ' +
+      'ends each grant.',
+    owner: 'ops/test-accounts',
+    classification: 'compliance',
+    tables: ['test_account_grants'],
+    retention:
+      'Open grants until they end (at most seven days), then the cleanup ' +
+      'job clears the role, plan or seeded rows and closes the grant. Closed ' +
+      'grants stay as the audit record.',
+    deletion: ['expires-at'],
+    export: ['none'],
+    notes:
+      'Addresses are the fixed internal fixture addresses in the grant ' +
+      "service's spec, never a customer's.",
   },
   {
     id: 'creator-profile',
@@ -198,6 +181,20 @@ export const DATA_CLASSES: DataClass[] = [
     notes:
       'pre_save_tokens are explicitly deleted by the account-delete route. ' +
       'Vendor-held copies (issued OAuth grants) revoke via the provider.',
+  },
+  {
+    id: 'dashboard-views',
+    title: 'Shared dashboard views',
+    purpose:
+      'Views agents or users publish (title, block spec with inline data) and ' +
+      'the opaque share token that opens them at /v/[token].',
+    owner: 'app/views',
+    classification: 'credentials',
+    tables: ['dashboard_views', 'dashboard_view_versions'],
+    retention:
+      'Until the owner deletes or revokes the view; versions live with the view.',
+    deletion: ['fk-cascade'],
+    export: ['none'],
   },
   {
     id: 'audience-members',
@@ -361,6 +358,7 @@ export const DATA_CLASSES: DataClass[] = [
       'webhook_events',
       'creator_email_quotas',
       'creator_sending_reputation',
+      'release_email_monthly_usage',
     ],
     retention:
       'Suppressions persist until expiry (CAN-SPAM/GDPR suppression duty); ' +

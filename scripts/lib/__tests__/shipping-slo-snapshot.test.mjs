@@ -76,7 +76,15 @@ it('refreshes the snapshot family using main history and preserves the SLO basel
     const collectedAt = new Date().toISOString();
     writeFileSync(
       resolve(dir, 'raw.json'),
-      JSON.stringify({ collectedAt, runs: {}, mergedPrs: [], stages: {} })
+      JSON.stringify({
+        collectedAt,
+        runs: {},
+        mergedPrs: [],
+        stages: {},
+        manualJumpReceipts: [
+          { observedAt: collectedAt, jumps: [{ entryId: 'entry-1' }] },
+        ],
+      })
     );
     run(process.execPath, [
       'scripts/shipping-slo-report.mjs',
@@ -90,6 +98,13 @@ it('refreshes the snapshot family using main history and preserves the SLO basel
       );
     expect(read('review-escapes').mergedPrs).toBe(1);
     expect(read('shipping-slo').escapes.mergedPrs).toBe(1);
+    expect(read('shipping-slo').manualQueueJumps).toEqual({
+      manual_queue_jumps_per_hour: 1,
+      peakHourlyCount24h: 1,
+    });
+    expect(read('shipping-slo').regressions).toContain(
+      'manual_queue_jumps_per_hour'
+    );
     const generatedAt = read('shipping-slo').at;
     expect(Date.parse(generatedAt)).toBeGreaterThanOrEqual(
       Date.parse(collectedAt)

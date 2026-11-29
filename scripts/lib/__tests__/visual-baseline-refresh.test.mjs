@@ -309,8 +309,10 @@ describe('visual baseline refresh (JOV-12638)', () => {
       'electron-titlebar-geometry.spec.ts',
       'desktop-shell-certification.spec.ts',
       'admin-visual-regression.spec.ts',
+      'desktop-app-screens.spec.ts',
       'storybook-elevation.spec.ts',
       'storybook-chat-history-switcher.spec.ts',
+      'storybook-audience-table.spec.ts',
     ]);
     for (const entry of entries) {
       expect(

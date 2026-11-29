@@ -1,0 +1,37 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "make-it-feel-better",
+  "routing": {
+    "should": [
+      {
+        "prompt": "This page works but feels rough, do a UI feel pass before we ship",
+        "source": "golden"
+      },
+      {
+        "prompt": "Polish the user-facing settings screen so it feels finished",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Merges stalled, no lane runs this hour",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "live-counter",
+      "prompt": "Review this stats card for UI feel. The number updates live while a track plays: <span className=\"text-2xl font-semibold\">{plays} plays</span>",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "includes": "tabular-nums"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
+}

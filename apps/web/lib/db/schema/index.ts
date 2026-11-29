@@ -380,6 +380,14 @@ export {
   selectCreatorDocumentRevisionSchema,
   selectCreatorDocumentSchema,
 } from './creator-documents';
+// Dashboard views (agent-published shareable views)
+export {
+  type DashboardViewRow,
+  type DashboardViewVersionRow,
+  dashboardViews,
+  dashboardViewVersions,
+  type NewDashboardViewRow,
+} from './dashboard-views';
 export {
   dogfooderBindings,
   dogfooders,
@@ -1377,7 +1385,9 @@ export {
   type NewCreatorSendingReputation,
   type NewEmailSendAttribution,
   type QuotaMetadata,
+  type ReleaseEmailMonthlyUsage,
   type ReputationMetadata,
+  releaseEmailMonthlyUsage,
   selectCreatorEmailQuotaSchema,
   selectCreatorSendingReputationSchema,
   selectEmailSendAttributionSchema,
@@ -1420,6 +1430,9 @@ export {
   type Task,
   tasks,
 } from './tasks';
+// Agent test-account leases and time-boxed fixture grants (B13)
+export * from './test-account-grants';
+export * from './test-account-leases';
 // Tip Audience (Fan notifications from tips)
 export {
   insertTipAudienceSchema,
