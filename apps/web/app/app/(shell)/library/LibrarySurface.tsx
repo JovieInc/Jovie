@@ -4,8 +4,6 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -37,7 +35,6 @@ import {
   Music2,
   Pause,
   PlayCircle,
-  Plus,
   RefreshCw,
   Table2,
   Video,
@@ -112,7 +109,6 @@ import {
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
   PAGE_TOOLBAR_END_GROUP_CLASS,
   PAGE_TOOLBAR_ICON_CLASS,
   PAGE_TOOLBAR_META_TEXT_CLASS,
@@ -187,6 +183,7 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { LibraryImportMenu, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -1359,72 +1356,6 @@ function GridDensityToggle({
   );
 }
 
-function LibraryImportMenu({
-  canSyncSpotify,
-  isSyncingSpotify,
-  onSyncSpotify,
-  youtubeConnected,
-  isImportingYouTube,
-  youtubeImportDisabled = false,
-  onImportYouTube,
-}: {
-  readonly canSyncSpotify: boolean;
-  readonly isSyncingSpotify: boolean;
-  readonly onSyncSpotify: () => void;
-  readonly youtubeConnected: boolean;
-  readonly isImportingYouTube: boolean;
-  readonly youtubeImportDisabled?: boolean;
-  readonly onImportYouTube?: () => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type='button'
-          size='sm'
-          disabled={isImportingYouTube || isSyncingSpotify}
-        >
-          <Plus className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
-          {isImportingYouTube ? 'Importing…' : 'Add'}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='end'
-        side='bottom'
-        sideOffset={6}
-        aria-label='Add Or Import'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
-      >
-        {onImportYouTube ? (
-          <DropdownMenuItem
-            disabled={youtubeImportDisabled}
-            onSelect={() => onImportYouTube()}
-          >
-            {youtubeConnected ? 'Import YouTube' : 'Connect YouTube'}
-          </DropdownMenuItem>
-        ) : null}
-        {canSyncSpotify ? (
-          <DropdownMenuItem
-            onSelect={() => onSyncSpotify()}
-            disabled={isSyncingSpotify}
-          >
-            {isSyncingSpotify ? 'Syncing…' : 'Sync from Spotify'}
-          </DropdownMenuItem>
-        ) : null}
-        {onImportYouTube || canSyncSpotify ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem asChild>
-          {/* Viewport prefetch of this dynamic route is two RSC requests on
-              every Work visit and pushes the shell persistence budget over
-              its cap. */}
-          <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-            YouTube Ledger
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function LibraryToolbar({
   stage,
   onStage,
@@ -1988,23 +1919,6 @@ function LibraryFirstAction({
         aria-hidden='true'
       />
       {isSyncing ? 'Syncing...' : 'Sync from Spotify'}
-    </Button>
-  );
-}
-
-function YouTubeLedgerLink() {
-  return (
-    <Button
-      asChild
-      variant='ghost'
-      size='sm'
-      className={PAGE_TOOLBAR_ACTION_BUTTON_CLASS}
-    >
-      {/* Viewport prefetch of this dynamic route is two RSC requests on every
-          Work visit and pushes the shell persistence budget over its cap. */}
-      <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-        YouTube Ledger
-      </Link>
     </Button>
   );
 }

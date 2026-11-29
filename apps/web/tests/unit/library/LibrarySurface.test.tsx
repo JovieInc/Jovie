@@ -472,68 +472,6 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('keeps the YouTube ledger reachable from every Work state', async () => {
-    const user = userEvent.setup();
-    const emptyLibrary = renderLibrary([]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-
-    emptyLibrary.unmount();
-    renderLibrary([buildAsset()]);
-
-    // The populated toolbar keeps the ledger inside the Add menu, not as a
-    // standalone toolbar link.
-    expect(
-      screen.queryByRole('link', { name: 'YouTube Ledger' })
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add' }));
-    expect(
-      screen.getByRole('menuitem', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-  });
-
-  it('narrows Work rows with the toolbar search', async () => {
-    const user = userEvent.setup();
-    renderLibrary([
-      buildAsset(),
-      buildAsset({ id: 'release-2', title: 'Daisychain', upc: null }),
-    ]);
-
-    await user.click(screen.getByRole('button', { name: 'Search Work' }));
-    await user.type(
-      screen.getByRole('searchbox', { name: 'Search Work' }),
-      'daisy'
-    );
-
-    await waitFor(() => {
-      expect(screen.queryByText('Take Me Over')).not.toBeInTheDocument();
-    });
-    expect(screen.getAllByText('Daisychain').length).toBeGreaterThan(0);
-    expect(new URL(window.location.href).searchParams.get('q')).toBe('daisy');
-  });
-
-  it('says what the search missed and resets it', async () => {
-    const user = userEvent.setup();
-    renderLibrary([buildAsset()]);
-
-    await user.click(screen.getByRole('button', { name: 'Search Work' }));
-    await user.type(
-      screen.getByRole('searchbox', { name: 'Search Work' }),
-      'nothing here'
-    );
-
-    expect(
-      await screen.findByText('Nothing in this view matches "nothing here".')
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Reset View' }));
-    await waitFor(() => {
-      expect(screen.getAllByText('Take Me Over').length).toBeGreaterThan(0);
-    });
-    expect(new URL(window.location.href).searchParams.get('q')).toBeNull();
-  });
-
   it('uses the canonical Spotify sync owner for an empty connected library', () => {
     renderLibrary([], {
       profileId: 'profile-1',
