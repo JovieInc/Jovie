@@ -430,6 +430,7 @@ describe('Neon endpoint admission', () => {
       '.github/workflows/visual-regression.yml',
       '.github/workflows/e2e-full-matrix.yml',
       '.github/workflows/nightly-tests.yml',
+      '.github/workflows/golden-path.yml',
     ].map(path => readFileSync(resolve(repoRoot, path), 'utf8'));
 
     const creatorCount = workflows.reduce(
