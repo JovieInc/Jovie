@@ -311,6 +311,9 @@ else
   echo "run_golden_path=false" >> "$GITHUB_OUTPUT"
 fi
 
+# No UI file changed: skip the paid golden-path model review (empty = review runs)
+echo "$CHANGED_FILES" | grep -q -E '^(apps/web/(app|components|styles|public)/|apps/web/.*\.(css|scss|tsx)$|packages/ui/)' || echo "golden_path_no_ui_diff=true" >> "$GITHUB_OUTPUT"
+
 # Drizzle paths
 DRIZZLE_PATTERN='^(apps/web/drizzle/|apps/web/lib/db/|apps/web/drizzle\.config\.ts|drizzle\.kit\.(m?js|ts))'
 if echo "$CHANGED_FILES" | grep -q -E "$DRIZZLE_PATTERN"; then

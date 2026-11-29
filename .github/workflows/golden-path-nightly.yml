@@ -2,17 +2,16 @@ name: Golden Path Nightly
 # clock-class: skip-if-unchanged
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
-# necessary-trust-boundary: A hosted schedule dispatches the existing real-auth + Stripe test-mode Golden Path lane in golden-path.yml on main (actions: write only) and exits; golden-path.yml's Golden Path Report job files or resolves the fingerprinted Linear issue when that run finishes. It holds no Stripe, auth, database or deploy credentials.
-# removal-trigger: Remove when Production Controller or golden-path.yml runs the real-auth Golden Path lane on its own clock.
+# necessary-trust-boundary: A hosted schedule dispatches the existing manual real-auth + Stripe test-mode Golden Path lane in ci.yml on main (actions: write only) and exits; ci.yml's Golden Path Report job files or resolves the fingerprinted Linear issue when that run finishes. It holds no Stripe, auth, database or deploy credentials.
+# removal-trigger: Remove when Production Controller or ci.yml runs the real-auth Golden Path lane on its own clock.
 #
 # JOV-6920: the revenue gate must return to RED automatically. The Golden Path
 # lane (signup -> claim -> live profile + checkout -> verified payment ->
-# entitlement -> refund) runs on main pushes and workflow_dispatch of
-# golden-path.yml, so without this clock a regression stays invisible on a day
-# with no merges.
+# entitlement -> refund) only runs on workflow_dispatch of ci.yml, so without
+# this clock a regression stays invisible until someone dispatches it by hand.
 #
 # Event-driven (JOV-INV-042): this workflow never waits on the dispatched run.
-# The dispatched golden-path.yml run reports its own Golden Path result from the
+# The dispatched ci.yml run reports its own Golden Path result from the
 # `ci-golden-path-report` job, and acquisition eligibility reads that job.
 
 on:
@@ -58,7 +57,7 @@ jobs:
           # Acquisition eligibility needs Golden Path proof under 48 h old, so
           # a green run on an unchanged head counts only while under 24 h old.
           fresh_after="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
-          last_green="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/workflows/golden-path.yml/runs?branch=main&status=completed&created=>=$fresh_after&per_page=20" \
+          last_green="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/workflows/ci.yml/runs?event=workflow_dispatch&branch=main&status=completed&created=>=$fresh_after&per_page=20" \
             --jq '.workflow_runs[].id' | while read -r run; do
               conclusion="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/runs/$run/jobs?per_page=100" \
                 --jq '[.jobs[] | select(.name == "Golden Path (manual)" and .conclusion != null and .conclusion != "skipped")][0].conclusion // empty')"
@@ -80,9 +79,9 @@ jobs:
         run: |
           set -euo pipefail
           source scripts/lib/gh-retry.sh
-          # golden-path.yml's Golden Path Report job reports the result when
-          # the run finishes; nothing here waits on it.
-          gh_retry workflow run golden-path.yml --repo "$REPO" --ref main
+          # ci.yml's Golden Path Report job reports the result when the run
+          # finishes; nothing here waits on it.
+          gh_retry workflow run ci.yml --repo "$REPO" --ref main
 
       - name: File Linear issue when the dispatch fails
         if: ${{ failure() && steps.skip.outputs.skip != 'true' }}

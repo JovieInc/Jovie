@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '../../..');
 const workflow =
   /** @type {{jobs: Record<string, {steps: {id?: string, run: string}[]}>}} */ (
-    load(readFileSync(join(root, '.github/workflows/golden-path.yml'), 'utf8'))
+    load(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'))
   );
 const profile = workflow.jobs['ci-golden-path'].steps.find(
   step => step.id === 'canonical_profile'

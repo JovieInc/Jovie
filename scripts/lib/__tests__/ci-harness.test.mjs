@@ -272,6 +272,7 @@ describe('ci-harness manifest', () => {
       'ci-a11y',
       'ci-a11y-authed',
       'ci-e2e-smoke',
+      'ci-golden-path',
       'ci-admin-smoke',
       'ci-e2e-migrate',
       'ci-e2e-tests',

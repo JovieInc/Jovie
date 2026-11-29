@@ -41,13 +41,13 @@
     },
     {
       "id": "ci-golden-path-neon",
-      "workflow": ".github/workflows/golden-path.yml",
+      "workflow": ".github/workflows/ci.yml",
       "job": "ci-golden-path",
       "kind": "neon-branch",
       "ephemeral": true,
       "admission": {
-        "policy": "event-driven (main push) or manual-dispatch",
-        "reason": "Ephemeral branch for the golden-path launch-gate lane (JOV-3758), which runs on every main push and on dispatch.",
+        "policy": "manual-dispatch",
+        "reason": "Fallback ephemeral branch for the manually dispatched golden-path launch-gate lane (JOV-3758) when the shared neon-db producer is unavailable.",
         "evidencePurpose": "Full signup-to-checkout journey proof against an isolated database with real Clerk.",
         "owner": "ci-risk-classifier / release engineering",
         "surface": "ephemeral Neon branch golden-path-<run_id>-<attempt> (isolated database only)",

@@ -21,8 +21,8 @@ export const ACQUISITION_ELIGIBILITY_CONTRACT =
 export const CONE_WORKFLOWS = {
   /** Includes the canonical artist profile certificate (JOV-6920). */
   revenuePath: 'm2-revenue-path-canary.yml',
-  // Golden Path job (signup to refund) of the latest main golden-path.yml run.
-  goldenPath: 'golden-path.yml#Golden Path (manual)',
+  // Golden Path job (signup to refund) of the latest main ci.yml push/dispatch run.
+  goldenPath: 'ci.yml#Golden Path (manual)',
   buyerEval: 'buyer-eval-gate.yml', // green only when buyer-eval/gate.mjs passes
 } as const;
 

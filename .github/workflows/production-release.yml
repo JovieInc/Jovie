@@ -1631,9 +1631,7 @@ jobs:
           fi
           base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
-          # Golden Path runs beside main CI (golden-path.yml, JOV-16161). When the range
-          # needs journeys and its run is still in flight, wait up to 15 minutes for it.
-          node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900
+          node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence"
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
           if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then

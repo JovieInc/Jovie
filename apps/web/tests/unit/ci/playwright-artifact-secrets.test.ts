@@ -117,11 +117,10 @@ const producerStageExempt = new Set([
 ]);
 // Jobs that must keep the receipt even if their uploads move elsewhere.
 const producerStageRequired = [
-  ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
+  ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-golden-path ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
     .split(' ')
     .map(job => `ci.yml:${job}`),
   'e2e-full-matrix.yml:e2e-full-matrix',
-  'golden-path.yml:ci-golden-path',
   'nightly-tests.yml:e2e-tests',
   'nightly-testing-agent.yml:deterministic',
   'nightly-testing-agent.yml:report',
@@ -134,6 +133,7 @@ const producerStageRequired = [
 ];
 const imageAllowedJobs = new Set([
   'ci.yml:ci-fast-remaining-shards',
+  'ci.yml:ci-golden-path',
   'ci.yml:ci-lighthouse-pr',
   // Failing-width screenshots of the public profile fixture renders.
   'ci.yml:ci-profile-viewport-sweep',
@@ -143,7 +143,6 @@ const imageAllowedJobs = new Set([
   'ci.yml:ci-visual-marketing-routes',
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
   'e2e-full-matrix.yml:e2e-full-matrix',
-  'golden-path.yml:ci-golden-path',
   // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
   'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
@@ -158,13 +157,13 @@ const markdownAllowedJobs = new Set([
   'ci.yml:ci-e2e-smoke',
   'ci.yml:ci-e2e-tests',
   'ci.yml:ci-fast-remaining-shards',
+  'ci.yml:ci-golden-path',
   'ci.yml:ci-smoke-required',
   'ci.yml:ci-storybook-surfaces',
   'ci.yml:ci-visual-snapshot-homepage',
   'ci.yml:ci-visual-marketing-dom',
   'ci.yml:ci-visual-marketing-routes',
   'e2e-full-matrix.yml:e2e-full-matrix',
-  'golden-path.yml:ci-golden-path',
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'production-controller.yml:ci-post-deploy-auth-smoke',
@@ -1055,13 +1054,15 @@ describe('Playwright artifact secret boundary', () => {
         'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
       );
     }
-    const goldenSource = readFileSync(join(workflowsRoot, 'golden-path.yml'));
-    const lane = jobBlock(String(goldenSource), 'ci-golden-path');
-    const failed = stepBlock(lane, 'Upload Playwright Artifacts on Failure');
-    expect(failed).toContain('!apps/web/test-results/**/*.png');
-    expect(failed).not.toMatch(/allow-images:\s*['"]?true/);
+    const golden = jobBlock(source, 'ci-golden-path');
+    const failureUpload = stepBlock(
+      golden,
+      'Upload Playwright Artifacts on Failure'
+    );
+    expect(failureUpload).toContain('!apps/web/test-results/**/*.png');
+    expect(failureUpload).not.toMatch(/allow-images:\s*['"]?true/);
     const visualUpload = stepBlock(
-      lane,
+      golden,
       'Upload golden-path visual review evidence'
     );
     expect(visualUpload).toContain("allow-images: 'true'");

@@ -7,14 +7,14 @@ Production meanwhile sat on one build while main advanced. Two doctor incident k
 doctor's Tracker and routed by Summer's detector loop:
 
   * `production-deploy:release-evidence-red:<job>` (Urgent, P0): a release-evidence job is red on two or more
-    consecutive completed main push Golden Path runs. The issue names the job, the failing specs read from the newest
+    consecutive completed main push CI runs. The issue names the job, the failing specs read from the newest
     failing job log, and the first bad SHA (the oldest run of the red streak), so a code-capable owner can act.
   * `production-deploy:build-stale` (High, P1): https://jov.ie/api/version has served the same buildId for more
     than 2h while main has advanced past it.
 
 Both clear themselves when the condition clears (the next green evidence run; a new production build).
 
-api-budget: github-user-core 48/hr - doctor tick every 5 min: the 1 main push Golden Path runs read and the 1 main commit read go through If-None-Match (JOV-13142: a 304-confirmed read is free, so a quiet main costs ~0 of the fixed reads; the first read after a change pays the 200), jobs of new completed runs (about 1 per tick, cached by run id), and 1 job-log read per new failing job once a streak is an incident
+api-budget: github-user-core 48/hr - doctor tick every 5 min: the 1 main push CI runs read and the 1 main commit read go through If-None-Match (JOV-13142: a 304-confirmed read is free, so a quiet main costs ~0 of the fixed reads; the first read after a change pays the 200), jobs of new completed runs (about 1 per tick, cached by run id), and 1 job-log read per new failing job once a streak is an incident
 """
 from __future__ import annotations
 
@@ -28,12 +28,9 @@ from atomic_state import atomic_write_text
 from pr_events import conditional_page  # JOV-13142: the canonical If-None-Match read (304 = free)
 
 REPO = "JovieInc/Jovie"
-# The jobs whose result is release evidence: the Production Controller's journey gate
+# The CI jobs whose result is release evidence: the Production Controller's journey gate
 # (scripts/lib/promotion-journey-evidence.mjs, REQUIRED_JOURNEYS auth + billing) reads the Playwright
 # journeys that run in `Golden Path (manual)`; scripts/lib/merge-queue-guard.mjs lists the same job.
-# Since JOV-16161 that job runs in its own workflow (golden-path.yml) on every main push, beside CI
-# instead of inside it, so a merge reaches staging without waiting on it.
-EVIDENCE_WORKFLOW = "golden-path.yml"
 RELEASE_EVIDENCE_JOBS = {"Golden Path (manual)": "golden-path"}
 RED_STREAK = 2
 RUNS_READ = 8
@@ -151,7 +148,7 @@ def build_staleness(previous: dict, build_id: str | None, main_sha: str | None, 
 
 
 def sample(state_dir: Path, now: float, run=None, version=read_version) -> tuple[dict | None, str | None]:
-    """Main push Golden Path evidence jobs plus the live build; cached for 5 min. Completed runs' jobs never change."""
+    """Main push CI evidence jobs plus the live build; cached for 5 min. Completed runs' jobs never change."""
     path = Path(state_dir) / STATE_FILE
     try:
         cached = json.loads(path.read_text())
@@ -176,7 +173,7 @@ def sample(state_dir: Path, now: float, run=None, version=read_version) -> tuple
     out = {"observedAt": now, "evidenceReadAt": cached.get("evidenceReadAt"), "firstObservedAt": cached.get("firstObservedAt") or now,
            "streaks": {}, "build": cached.get("build") or {}, "jobsCache": {}}
     try:
-        runs = (conditional(f"repos/{REPO}/actions/workflows/{EVIDENCE_WORKFLOW}/runs?branch=main&event=push&status=completed"
+        runs = (conditional(f"repos/{REPO}/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed"
                             f"&per_page={RUNS_READ}") or {}).get("workflow_runs") or []
 
         attempts = {r["id"]: r.get("run_attempt") or 1 for r in runs}
@@ -237,14 +234,14 @@ def judge(sample_: dict | None, now: float) -> dict[str, str]:
     # Never read since the sampler started (cold start or lost state) counts from its first observation.
     read_at = sample_.get("evidenceReadAt") or sample_.get("firstObservedAt")
     if isinstance(read_at, (int, float)) and now - read_at > READ_STALE_S:
-        alerts["release-evidence-stale"] = (f"main Golden Path release evidence was last read {int((now - read_at) // 60)} min ago "
+        alerts["release-evidence-stale"] = (f"main CI release evidence was last read {int((now - read_at) // 60)} min ago "
                                             f"(limit {READ_STALE_S // 60}); a red Golden Path would go unnoticed")
     names = {slug: name for name, slug in RELEASE_EVIDENCE_JOBS.items()}
     for slug, streak in sorted((sample_.get("streaks") or {}).items()):
         if streak.get("count", 0) >= RED_STREAK:
             specs = ", ".join(streak.get("specs") or []) or "see the job log"
             alerts[f"production-deploy:release-evidence-red:{slug}"] = (
-                f"release-evidence job `{names.get(slug, slug)}` red on {streak['count']} consecutive main push Golden Path runs; "
+                f"release-evidence job `{names.get(slug, slug)}` red on {streak['count']} consecutive main push CI runs; "
                 f"first bad SHA {str(streak.get('firstBadSha'))[:12]} ({streak.get('firstBadAt')}); failing: {specs}; "
                 f"latest {streak.get('newestJobUrl')}. Production promotion is blocked at the journey gate until it is green.")
     build = sample_.get("build") or {}

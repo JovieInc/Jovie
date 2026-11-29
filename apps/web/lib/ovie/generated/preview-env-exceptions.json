@@ -29,7 +29,7 @@
     {
       "id": "ci-golden-path-neon",
       "kind": "neon-branch",
-      "policy": "event-driven (main push) or manual-dispatch",
+      "policy": "manual-dispatch",
       "owner": "ci-risk-classifier / release engineering",
       "surface": "ephemeral Neon branch golden-path-<run_id>-<attempt> (isolated database only)",
       "evidencePurpose": "Full signup-to-checkout journey proof against an isolated database with real Clerk.",

@@ -24,7 +24,7 @@ const workflow = file =>
 const nightly = workflow('golden-path-nightly.yml');
 const dispatchJob = nightly.jobs['golden-path'];
 const stepNamed = (job, name) => job.steps.find(step => step.name === name);
-const reportJob = workflow('golden-path.yml').jobs['ci-golden-path-report'];
+const reportJob = workflow('ci.yml').jobs['ci-golden-path-report'];
 
 let scratch = '';
 afterEach(() => {
@@ -56,13 +56,13 @@ function runStep(step, env = {}) {
 }
 
 describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
-  it('dispatches golden-path.yml once and never waits on the run', () => {
+  it('dispatches ci.yml once and never waits on the run', () => {
     const { result, calls } = runStep(
       stepNamed(dispatchJob, 'Dispatch the Golden Path lane')
     );
     expect(result.status, result.stderr).toBe(0);
     expect(calls).toEqual([
-      'workflow run golden-path.yml --repo JovieInc/Jovie --ref main',
+      'workflow run ci.yml --repo JovieInc/Jovie --ref main',
     ]);
     expect(dispatchJob['timeout-minutes']).toBeLessThanOrEqual(10);
     for (const step of dispatchJob.steps) {
@@ -70,21 +70,23 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
     }
   });
 
-  it('runs the journey on its own, outside main CI', () => {
-    const golden = workflow('golden-path.yml').jobs['ci-golden-path'];
-    expect(golden.needs).toBeUndefined();
-    expect(golden.if).toContain("github.event_name == 'workflow_dispatch'");
-    expect(golden.if).toContain("github.ref == 'refs/heads/main'");
-    expect(workflow('ci.yml').jobs['ci-golden-path']).toBeUndefined();
+  it('runs the manual journey without the unrelated public build or risk classifier', () => {
+    const golden = workflow('ci.yml').jobs['ci-golden-path'];
+    expect(golden.needs).not.toContain('ci-build-public');
+    expect(golden.needs).not.toContain('ci-risk-classifier');
+    expect(golden.if).not.toContain('ci-build-public');
+    expect(golden.if).toContain("needs.ci-path-changes.result == 'success'");
+    expect(golden.if).toContain("needs.neon-db.result == 'success'");
+    expect(golden.if).toContain("needs.neon-db.result == 'failure'");
     expect(
       golden.steps.some(s => s.name === 'Build real-Clerk golden-path artifact')
     ).toBe(true);
   });
 
-  it('reports from every main run once the Golden Path job ends', () => {
+  it('reports from the dispatched ci.yml run once the Golden Path job ends', () => {
     expect(reportJob.needs).toEqual(['ci-golden-path']);
     expect(reportJob.if).toContain('always()');
-    expect(reportJob.if).not.toContain('github.event_name');
+    expect(reportJob.if).toContain("github.event_name == 'workflow_dispatch'");
     expect(reportJob.if).toContain("github.ref == 'refs/heads/main'");
     const step = reportJob.steps.at(-1);
     expect(step.env.GOLDEN_PATH_RESULT).toBe(
