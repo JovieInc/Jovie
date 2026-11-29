@@ -2,10 +2,15 @@
 // Local-only advisory review runner; never a CI or branch-protection gate.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  fallbackConfig,
+  gatewayCredential,
+  workRoot,
+} from './warden-credentials.mjs';
 import {
   configuredSkills,
   emit,
@@ -21,7 +26,6 @@ import { parseReviewResult, RESULT_FORMAT } from './warden-result.mjs';
 import { readTriage } from './warden-triage.mjs';
 
 const here = import.meta.dirname;
-
 // Node owns the timer on Linux and macOS: no timeout/gtimeout dependency.
 async function run(command, args, env, seconds) {
   return new Promise(resolveRun => {
@@ -97,7 +101,7 @@ async function run(command, args, env, seconds) {
           if (stream === child.stderr)
             tail = (tail + chunk.toString()).slice(-4096);
           if (
-            /auth_failed|authentication_error|invalid x-api-key|credit balance|insufficient.?credit|rate.?limit|Pi model not found/i.test(
+            /auth_failed|authentication_error|invalid x-api-key|unauthori[sz]ed|invalid.?token|token.?pass|credit balance|insufficient.?credit|rate.?limit|Pi model not found/i.test(
               tail
             )
           )
@@ -237,18 +241,26 @@ export async function main(mode = process.argv[2], env = process.env) {
   console.log(
     `[warden] free first pass: ${verdict.reason}; selected for local review.`
   );
-  if (!env.WARDEN_ANTHROPIC_API_KEY) {
+  const gateway = gatewayCredential(env);
+  const fallback = !gateway.token && Boolean(env.WARDEN_ANTHROPIC_API_KEY);
+  if (!gateway.token && !fallback) {
     console.error(
-      '[warden] no WARDEN_ANTHROPIC_API_KEY; local review unavailable (advisory). Setup: docs/PR_FLOW.md'
+      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; the hook fetches one through a signed-in Vercel CLI, and none was found. Local review unavailable (advisory). Setup: docs/PR_FLOW.md`
     );
     finish('unavailable', { reason: 'missing credential' });
     return 0;
   }
+  if (fallback)
+    console.log(
+      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; the hook fetches one through a signed-in Vercel CLI, and none was found. Falling back to Claude Haiku 5.5 on WARDEN_ANTHROPIC_API_KEY.`
+    );
   const skills = configuredSkills();
   const policy = reusePolicy(skills, env);
-  if (!policy.allowed) observation.identityComplete = false;
+  // A fallback run uses a different model than warden.toml pins, which the
+  // input identity cannot see, so it is never reused and never reuses.
+  if (!policy.allowed || fallback) observation.identityComplete = false;
   const prior =
-    identityError || !policy.allowed
+    identityError || !policy.allowed || fallback
       ? null
       : priorResult(dir, identity, skills);
   if (prior) {
@@ -289,6 +301,11 @@ export async function main(mode = process.argv[2], env = process.env) {
     'jovie-warden/pi-agent'
   );
   const childEnv = { ...env };
+  // Warden only copies WARDEN_* keys when the plain name is unset, so set the
+  // gateway credential explicitly; an inherited AI_GATEWAY_API_KEY never wins.
+  if (gateway.token) childEnv.AI_GATEWAY_API_KEY = gateway.token;
+  else delete childEnv.AI_GATEWAY_API_KEY;
+  let configPath = null;
   try {
     mkdirSync(agentDir, { recursive: true });
     copyFileSync(
@@ -296,10 +313,21 @@ export async function main(mode = process.argv[2], env = process.env) {
       join(agentDir, 'models.json')
     );
     childEnv.PI_CODING_AGENT_DIR = agentDir;
+    if (fallback) {
+      configPath = join(agentDir, 'warden-haiku-fallback.toml');
+      writeFileSync(
+        configPath,
+        fallbackConfig(readFileSync(join(workRoot(), 'warden.toml'), 'utf8'))
+      );
+    }
   } catch {
     console.error(
       '[warden] could not prepare isolated pi model configuration.'
     );
+    if (fallback) {
+      finish('unavailable', { reason: 'fallback configuration failed' });
+      return 0;
+    }
   }
   const reviewStartedAt = new Date().toISOString();
   const args = [
@@ -313,6 +341,7 @@ export async function main(mode = process.argv[2], env = process.env) {
           'warden',
         ]),
     ...(mode === 'staged' ? ['--staged'] : []),
+    ...(configPath ? ['--config-path', configPath] : []),
     '--json',
   ];
   const result = await run(cli || npm, args, childEnv, seconds);
@@ -339,10 +368,11 @@ export async function main(mode = process.argv[2], env = process.env) {
         digest: hash(result.output),
         runId: proof.runId,
       };
-      observation.reuseEligible = policy.allowed;
-      observation.reuseReason =
-        policy.reason ||
-        'Complete supported JSONL result bound to full input/context/policy/model configuration';
+      observation.reuseEligible = policy.allowed && !fallback;
+      observation.reuseReason = fallback
+        ? 'Haiku fallback run; model differs from warden.toml, so never reused'
+        : policy.reason ||
+          'Complete supported JSONL result bound to full input/context/policy/model configuration';
     }
   }
   delete result.output;
@@ -388,7 +418,7 @@ export async function main(mode = process.argv[2], env = process.env) {
     console.error('[warden] review interrupted; continuing (advisory).');
   else if (result.outcome === 'provider-error')
     console.error(
-      '[warden] provider/model error; no findings conclusion. API may have rejected WARDEN_ANTHROPIC_API_KEY.'
+      `[warden] provider/model error; no findings conclusion. ${fallback ? 'API may have rejected WARDEN_ANTHROPIC_API_KEY.' : `AI Gateway may have rejected the ${gateway.source}, or Token Pass credit may be used up.`}`
     );
   if (!['completed', 'timeout', 'interrupted'].includes(result.outcome)) {
     console.error(

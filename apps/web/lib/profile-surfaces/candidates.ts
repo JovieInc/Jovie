@@ -1,18 +1,23 @@
+import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import {
   canonicalizeSurfaceUrl,
   type ProfileQualificationStatus,
   type ProfileSurfaceKind,
 } from './contracts';
 
-const DSP_PLATFORMS = new Set([
-  'amazon_music',
-  'apple_music',
-  'bandcamp',
-  'deezer',
-  'soundcloud',
-  'spotify',
-  'tidal',
-  'youtube_music',
+// Every streaming/store provider the catalog knows is a DSP. A hand-kept
+// eight-entry list classified NetEase, Yandex, JOOX and the rest as social
+// profiles, so "/artist?id=…" read as the handle "@artist" (JOV-7140).
+// Video/social providers in the catalog map stay social.
+const NON_DSP_PROVIDER_KEYS = new Set<string>(['youtube', 'tiktok']);
+const DSP_PLATFORMS = new Set<string>([
+  ...Object.keys(PROVIDER_CONFIG).filter(
+    key => !NON_DSP_PROVIDER_KEYS.has(key)
+  ),
+  // Link-detection ids that name the same services as catalog keys.
+  'tencent_music',
+  'jiosaavn',
+  'netease_music',
 ]);
 
 const AUTHORITY_PLATFORMS = new Set([

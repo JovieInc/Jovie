@@ -34,6 +34,7 @@
     "codeql.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},
     "company-guards.yml": {"runsPerMergedPr":8.2,"triggers":["merge_group:checks_requested","pull_request:labeled","pull_request:opened","pull_request:reopened","pull_request:synchronize","pull_request:unlabeled","push"]},
     "component-certificate.yml": {"runsPerMergedPr":2.827,"triggers":["workflow_dispatch","workflow_run:CI","workflow_run:Mutation Diff","workflow_run:Visual & A11y Tests"]},
+    "conflict-sweep.yml": {"runsPerMergedPr":1,"triggers":["push","workflow_dispatch"]},
     "controller-quota-replay.yml": {"runsPerMergedPr":1.7,"triggers":["workflow_run:Production Controller","workflow_run:Staging Controller"]},
     "cost-anomaly-gate.yml": {"runsPerMergedPr":0.8,"triggers":["repository_dispatch:clock_cost_anomaly_gate","schedule","workflow_dispatch"]},
     "crawl-content-fixture.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
