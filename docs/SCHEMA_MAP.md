@@ -79,7 +79,7 @@ not evidence of parity or permission to drop historical rows.
 |-------------|--------|---------------|
 | `email-engagement.ts` | `emailEngagement`, `campaignSequences`, `campaignEnrollments` | `campaignEnrollments.creatorProfileId` → `creatorProfiles` |
 | `suppression.ts` | `emailSuppressions`, `webhookEvents`, `notificationDeliveryLog`, `unsubscribeTokens`, `categorySubscriptions` | `emailSuppressions` keyed by email address |
-| `sender.ts` | `creatorEmailQuotas`, `creatorSendingReputation`, `emailSendAttribution` | `creatorEmailQuotas.creatorProfileId` → `creatorProfiles` |
+| `sender.ts` | `creatorEmailQuotas`, `creatorSendingReputation`, `emailSendAttribution`, `releaseEmailMonthlyUsage` | `creatorEmailQuotas.creatorProfileId` → `creatorProfiles`; `releaseEmailMonthlyUsage.creatorProfileId` → `creatorProfiles` (PK with `periodMonth`) |
 | `inbox.ts` | `emailThreads`, `inboundEmails`, `outboundReplies` | `emailThreads.creatorProfileId` → `creatorProfiles` |
 
 ### Links & Social
