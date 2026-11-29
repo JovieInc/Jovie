@@ -101,6 +101,9 @@ export const NON_RENDERING_FILES = new Set([
   // Read-only daily dogfood probe; its route suite and unit tests prove it.
   'apps/web/lib/dogfood/account-truth.ts',
   'apps/web/lib/dogfood/presence-truth.ts',
+  // Email-signature icon key list and URL builder; the PNGs it names are
+  // checked by tests/unit/lib/email-signature/social-icons.test.ts.
+  'apps/web/lib/email-signature/social-icons.ts',
   // Canonical-surface, design-taste and screenshot registries: data read by
   // the catalog check and scripts; no route renders them (signed-in audit
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
