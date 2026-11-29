@@ -1,3 +1,5 @@
+import { profileCaptureRoute } from './pr-visual-presence-route.mjs';
+
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
@@ -7,6 +9,8 @@ const PUBLIC_CARD_CAPTURE_FILE =
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
+const BOOK_FILE =
+  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
@@ -73,6 +77,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
+  'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
@@ -422,6 +427,7 @@ export function routeChangedFiles(files) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (file === DASHBOARD_NAV_FILE)
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
@@ -433,7 +439,7 @@ export function routeChangedFiles(files) {
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
-      routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
+      routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
@@ -453,42 +459,4 @@ export function routeChangedFiles(files) {
   };
 }
 
-/** Prove the actual populated Contacts table and selected detail rail.
- * Uses the existing reserved screen-cert fixture served by the real app API;
- * this never intercepts a response or edits/saves a contact.
- */
-export async function prepareContactsCapture(page, { timeout = 30_000 } = {}) {
-  const visible = locator => locator.filter({ visible: true }).first();
-  await visible(page.getByTestId('contacts-workspace')).waitFor({
-    state: 'visible',
-    timeout,
-  });
-  const table = visible(page.getByTestId('contacts-table'));
-  await table.waitFor({ state: 'visible', timeout });
-  await visible(
-    table
-      .getByTestId('contacts-toolbar-count')
-      .filter({ hasText: /^[1-9]\d* contacts?$/ })
-  ).waitFor({ state: 'visible', timeout });
-  const row = table
-    .getByRole('row')
-    .filter({ has: page.getByRole('cell') })
-    .first();
-  const identity = row
-    .locator('[data-table-person-cell] .system-b-table-primary-text')
-    .first();
-  await identity.waitFor({ state: 'visible', timeout });
-  const selectedContact = (await identity.innerText()).trim();
-  if (!selectedContact)
-    throw new Error(
-      'Contacts coverage unavailable: populated contact identity missing'
-    );
-  await row.click({ timeout });
-  const header = visible(page.getByTestId('contact-detail-entity-header'));
-  await header.waitFor({ state: 'visible', timeout });
-  await header
-    .getByText(selectedContact, { exact: true })
-    .first()
-    .waitFor({ state: 'visible', timeout });
-  return { state: 'contacts-selected-detail', selectedContact };
-}
+export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';

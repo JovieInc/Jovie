@@ -16,3 +16,22 @@ describe('PR visual capture routing for brand glyph data (JOV-7140)', () => {
     });
   });
 });
+
+describe('PR visual capture routing for Presence (JOV-7140)', () => {
+  it('routes Presence workspace and surface logic to the Presence fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/profiles/ProfilesWorkspace.tsx',
+        'apps/web/lib/profile-surfaces/workspace.ts',
+        'apps/web/lib/screen-cert/PresenceProfilesRenderFixture.tsx',
+      ]).routes
+    ).toEqual(['/renders/surfaces/presence-connections']);
+  });
+
+  it('keeps public profile files on the public profile capture', () => {
+    expect(
+      routeChangedFiles(['apps/web/components/profile/ProfileHeader.tsx'])
+        .routes
+    ).toEqual(['/demo/showcase/public-profile']);
+  });
+});
