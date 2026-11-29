@@ -157,3 +157,12 @@ describe('AudioBar transport axis (JOV-12568)', () => {
     expect(source).not.toContain('justify-center min-h-11');
   });
 });
+
+describe('AudioBar handoff anchor', () => {
+  it('makes its play button the one landing spot of the O handoff', () => {
+    const { container } = renderBar();
+    const anchors = container.querySelectorAll('[data-o-handoff-anchor]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toHaveAccessibleName('Play (space)');
+  });
+});

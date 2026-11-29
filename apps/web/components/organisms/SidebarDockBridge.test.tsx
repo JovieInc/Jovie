@@ -40,6 +40,7 @@ vi.mock('./audio-chrome-state', () => ({
   }),
   useMediaCanvasTransport: () => null,
   requestFullAudioPlayer: expandPlayer,
+  subscribeAudioChromePreChange: () => () => {},
 }));
 vi.mock('@/lib/desktop/electron-bridge', () => ({
   isElectronRuntime: () => false,
