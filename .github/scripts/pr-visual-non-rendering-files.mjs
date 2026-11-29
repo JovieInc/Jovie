@@ -222,4 +222,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/onboarding-script/engine.ts',
   'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
   'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
+  // renders them until the Files tab reads versions in a later change.
+  'apps/web/lib/db/schema/library-version-stacks.ts',
 ]);
