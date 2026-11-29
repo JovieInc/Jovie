@@ -75,6 +75,26 @@ export const DATA_CLASSES: DataClass[] = [
       "customer's; only a sha256 of the release token is stored.",
   },
   {
+    id: 'test-account-grants',
+    title: 'Time-boxed grants on production test fixtures',
+    purpose:
+      'Record which agent run gave a production test fixture admin, a ' +
+      'time-boxed plan or seeded rows, and until when, so the scheduled cleanup ' +
+      'ends each grant.',
+    owner: 'ops/test-accounts',
+    classification: 'compliance',
+    tables: ['test_account_grants'],
+    retention:
+      'Open grants until they end (at most seven days), then the cleanup ' +
+      'job clears the role, plan or seeded rows and closes the grant. Closed ' +
+      'grants stay as the audit record.',
+    deletion: ['expires-at'],
+    export: ['none'],
+    notes:
+      'Addresses are the fixed internal fixture addresses in the grant ' +
+      "service's spec, never a customer's.",
+  },
+  {
     id: 'creator-profile',
     title: 'Creator profiles and claims',
     purpose:
