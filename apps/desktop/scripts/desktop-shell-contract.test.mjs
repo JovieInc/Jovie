@@ -309,7 +309,9 @@ test('desktop window enters the authenticated chat shell instead of the web root
 });
 
 test('desktop polls build-info and reloads idle app windows on deploy drift', async () => {
-  const mainSource = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
+  const mainSource =
+    (await readFile(join(desktopRoot, 'src/main.ts'), 'utf8')) +
+    (await readFile(join(desktopRoot, 'src/hud-build-reload.ts'), 'utf8'));
 
   for (const symbol of [
     'HUD_BUILD_INFO_POLL_INTERVAL_MS',

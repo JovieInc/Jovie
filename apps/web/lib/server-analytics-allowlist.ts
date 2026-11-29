@@ -279,6 +279,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     ],
   },
   {
+    path: 'lib/notifications/release-events.ts',
+    invocations: 1,
+    events: ['release_notifications_queued'],
+  },
+  {
     path: 'lib/entitlements/demand-signal.ts',
     invocations: 1,
     events: ['entitlement_denial'],

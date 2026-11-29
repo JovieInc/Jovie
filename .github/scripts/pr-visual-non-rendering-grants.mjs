@@ -1,6 +1,6 @@
 // Time-boxed fixture grants (B13): the grant service, its command and the
 // read-time admin expiry threaded through server-only auth and billing reads.
-// Split from pr-visual-capture-surfaces.mjs to stay under the size-500 guard.
+// Split from pr-visual-non-rendering-files.mjs to stay under the size-500 guard.
 export const TEST_ACCOUNT_GRANT_FILES = [
   'apps/web/app/api/cron/billing-reconciliation/route.ts',
   'apps/web/app/api/dashboard/retargeting/ad-creative/route.tsx',

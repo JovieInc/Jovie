@@ -1,5 +1,5 @@
 {
-  "id": "c467d3fd-320c-409b-97af-402bdd2b881a",
+  "id": "6db8f029-a46b-41f1-ba72-292e2b57bfb1",
   "prevId": "8eaca22e-bb76-4158-94f6-10b76a291529",
   "version": "7",
   "dialect": "postgresql",
@@ -35185,6 +35185,90 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.release_email_monthly_usage": {
+      "name": "release_email_monthly_usage",
+      "schema": "",
+      "columns": {
+        "creator_profile_id": {
+          "name": "creator_profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_month": {
+          "name": "period_month",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included_sent": {
+          "name": "included_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "overage_count": {
+          "name": "overage_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "release_email_monthly_usage_creator_fk": {
+          "name": "release_email_monthly_usage_creator_fk",
+          "tableFrom": "release_email_monthly_usage",
+          "tableTo": "creator_profiles",
+          "columnsFrom": [
+            "creator_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "release_email_monthly_usage_creator_profile_id_period_month_pk": {
+          "name": "release_email_monthly_usage_creator_profile_id_period_month_pk",
+          "columns": [
+            "creator_profile_id",
+            "period_month"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "release_email_monthly_usage_counts_check": {
+          "name": "release_email_monthly_usage_counts_check",
+          "value": "\"release_email_monthly_usage\".\"included_sent\" >= 0 AND \"release_email_monthly_usage\".\"overage_count\" >= 0"
+        },
+        "release_email_monthly_usage_period_check": {
+          "name": "release_email_monthly_usage_period_check",
+          "value": "\"release_email_monthly_usage\".\"period_month\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.release_merge_events": {
       "name": "release_merge_events",
       "schema": "",
@@ -39728,113 +39812,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.test_account_grants": {
-      "name": "test_account_grants",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owner": {
-          "name": "owner",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "run_id": {
-          "name": "run_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "test_account_grants_open_unique": {
-          "name": "test_account_grants_open_unique",
-          "columns": [
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "revoked_at IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "test_account_grants_open_expiry_idx": {
-          "name": "test_account_grants_open_expiry_idx",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "revoked_at IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "test_account_grants_expiry_check": {
-          "name": "test_account_grants_expiry_check",
-          "value": "\"test_account_grants\".\"expires_at\" >= \"test_account_grants\".\"created_at\""
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.test_account_leases": {
       "name": "test_account_leases",
       "schema": "",
@@ -41394,12 +41371,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "admin_expires_at": {
-          "name": "admin_expires_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
         },
         "is_pro": {
           "name": "is_pro",
