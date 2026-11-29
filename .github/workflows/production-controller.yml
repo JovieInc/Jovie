@@ -672,16 +672,6 @@ jobs:
               echo "::error::Product-lane release receipt failed exact-run validation."
               exit 1
             }
-            # Main may reuse a queue run whose only red jobs were advisory, so
-            # staging ships; a red Storybook Surface Matrix still holds production.
-            storybook_red="$(jq -r '
-              [(.queueAdvisoryFailures // [])[] | select(startswith("Storybook Surface Matrix"))]
-              | join(", ")
-            ' "$receipt_dir/release.json")"
-            if [ -n "$storybook_red" ]; then
-              echo "::error::Production holds: $storybook_red failed in the merge queue for $EXPECTED_SHA. Staging has it; a later clean merge releases the range."
-              exit 1
-            fi
 
             # A release wave can collapse several rapid main pushes. Anchor to
             # the exact deployment currently serving the canonical alias, prove

@@ -277,7 +277,6 @@ jobs:
       is_current: ${{ steps.verified.outputs.is_current || steps.neutral.outputs.is_current }}
       queue_proven: ${{ steps.verified.outputs.queue_proven || steps.neutral.outputs.queue_proven }}
       proof_run_id: ${{ steps.verified.outputs.proof_run_id || steps.neutral.outputs.proof_run_id }}
-      advisory_failures: ${{ steps.verified.outputs.advisory_failures || '[]' }}
     steps:
       - name: Emit neutral provenance for non-main events
         id: neutral
@@ -301,28 +300,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node .github/scripts/verify-main-release-readiness.mjs
-      # The queue's proof now holds when only advisory jobs failed
-      # (.github/scripts/merge-group-proof.mjs). Each advisory lane still
-      # reports: red files one repair issue, the next clean proof resolves it.
-      - name: Report the Storybook Surface Matrix queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
-        uses: ./.github/actions/report-outcome
-        with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Storybook Surface Matrix') && 'failure' || 'success' }}
-          fingerprint: merge-queue-advisory-storybook
-          detail: "Storybook Surface Matrix failed in the merge queue for ${{ github.sha }}; staging shipped, production holds until a clean run."
-          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
-          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-      - name: Report the Lighthouse dashboard queue lane
-        if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.verified.outputs.queue_proven == 'true' }}
-        uses: ./.github/actions/report-outcome
-        with:
-          conclusion: ${{ contains(steps.verified.outputs.advisory_failures, 'Lighthouse (dashboard gate)') && 'failure' || 'success' }}
-          fingerprint: merge-queue-advisory-lighthouse-dashboard
-          detail: "Lighthouse (dashboard gate) failed in the merge queue for ${{ github.sha }}; staging shipped anyway."
-          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
-          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
-          setup-node: 'false'
 
   # Manual diagnostics retain the secretless routing observer, but no automated
   # CI event consumes its output while fixed unit capacity is quarantined.
@@ -7290,7 +7267,7 @@ jobs:
             echo "| Migration Guard | $MIGRATION_RESULT |"
             echo "| Database Certification (isolated Neon) | $DATABASE_CERTIFICATION_RESULT |"
             echo
-            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1). They do not block staging; a red Storybook still holds production (production-controller) and production-controller lighthouse-ci owns Lighthouse."
+            echo "Storybook Surface Matrix and MG Lighthouse run off this fan-in (Wave 1); they still fail-close prod via provenance/Main Release Ready and production-controller lighthouse-ci."
             echo "Only risk-selected database changes provision expiring Neon; preview/A11y evidence remains explicit opt-in or post-merge."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -8278,7 +8255,6 @@ jobs:
           GH_API_HOLD_BUDGET_SECONDS: '3900'
           EVIDENCE_MODE: ${{ steps.ready.outputs.evidence_mode }}
           PROOF_RUN_ID: ${{ needs.main-queue-provenance.outputs.proof_run_id }}
-          ADVISORY_FAILURES: ${{ needs.main-queue-provenance.outputs.advisory_failures || '[]' }}
         run: |
           set -euo pipefail
           gh_api() { bash .github/scripts/gh-api-hold.sh api "$@"; }
@@ -8302,11 +8278,8 @@ jobs:
           jq -e --arg sha "$GITHUB_SHA" --arg run "$source_run_id" '
             .provenance.sha == $sha and .provenance.runId == $run and .aggregatePassed == true
           ' "$root/source/final.json" >/dev/null
-          # queueAdvisoryFailures: advisory merge-group jobs that failed on a
-          # queue-proven head. Staging ships; production-controller holds on Storybook.
           jq --arg admission_run "$source_run_id" --arg main_run "$GITHUB_RUN_ID" --arg source_artifact "$artifact_id" \
-            --argjson advisory "$ADVISORY_FAILURES" \
-            '. + {queueAdvisoryFailures: $advisory, releaseRouting: {admissionRunId: $admission_run, sourceMainRunId: $main_run, sourceArtifactId: $source_artifact}}' \
+            '. + {releaseRouting: {admissionRunId: $admission_run, sourceMainRunId: $main_run, sourceArtifactId: $source_artifact}}' \
             "$root/source/final.json" > "$root/release.json"
       - name: Preserve sealed product-lane release routing
         if: ${{ steps.ready.outputs.release_authorized == 'true' }}
