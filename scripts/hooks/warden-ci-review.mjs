@@ -107,6 +107,11 @@ export function findingsOf(output) {
     );
 }
 
+/**
+ * @param {{ range?: { base: string, head: string, from: string }, reviewModel?: string,
+ *   proof?: { findingCount: number, complete: boolean, runtimeReportedCostUsd?: number | null },
+ *   findings?: any[], problem?: string, skipped?: string }} input
+ */
 export function report({
   range,
   reviewModel,
@@ -275,6 +280,7 @@ export function main(env = process.env) {
     join(import.meta.dirname, 'warden-pi-models.json'),
     join(agentDir, 'models.json')
   );
+  /** @type {NodeJS.ProcessEnv} */
   const childEnv = {
     ...env,
     AI_GATEWAY_API_KEY: gateway.token,
@@ -294,7 +300,8 @@ export function main(env = process.env) {
   const proof = result.stdout ? parseReviewResult(result.stdout, skills) : null;
   if (!proof || ![0, 1].includes(result.status)) {
     const why =
-      result.error?.code === 'ETIMEDOUT'
+      /** @type {NodeJS.ErrnoException | undefined} */ (result.error)?.code ===
+      'ETIMEDOUT'
         ? 'the review timed out'
         : `Warden exited ${result.status ?? result.signal} without a complete result`;
     const tail = clean((result.stderr || '').split('\n').slice(-5).join(' '));
