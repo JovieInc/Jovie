@@ -7,10 +7,26 @@
       "source": "garrytan/gstack",
       "upstreamPath": "",
       "localPaths": [".agents/skills/gstack"],
-      "ref": "7ea6ead9fa88ba439002a6dc1d7409649b45e9f5",
-      "upstreamVersion": "0.14.5.0",
+      "track": {
+        "tags": "^v\\d+(\\.\\d+){3}$"
+      },
+      "scope": {
+        "include": [
+          "review/checklist.md",
+          "review/TODOS-format.md",
+          "review/specialists/*.md"
+        ],
+        "exclude": [
+          "review/specialists/state-machines.md",
+          "review/specialists/targeted.md"
+        ]
+      },
+      "ref": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
+      "upstreamVersion": "1.104.2.0",
       "versionFile": "VERSION",
-      "note": "Jovie fork: our edits live on top of upstream v0.14.5.0 and are kept by the merge."
+      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Only the scope is tracked: the review checklist and specialists, as prose. Everything else upstream is machinery Jovie does not run (browse daemon, telemetry, setup, gstack-* bins), generated from our own templates, or both. Left out on purpose: state-machines.md and targeted.md drive gstack bins we do not ship, and upstream's design-checklist.md and greptile-triage.md now come from its design catalog and review-bot bins. Tracks release tags, not HEAD.",
+      "previousRef": "7ea6ead9fa88ba439002a6dc1d7409649b45e9f5",
+      "resolvedAt": "2026-11-29"
     },
     {
       "name": "ai-sdk",

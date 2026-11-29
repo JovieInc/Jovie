@@ -34,7 +34,11 @@ function pushesMain(push) {
   if (push === null || push === undefined) return true;
   if (typeof push !== 'object') return true;
   const branches = list(push.branches);
-  if (branches.length === 0) return list(push.tags).length === 0;
+  if (branches.length === 0) {
+    // `branches-ignore: [main]` is a branch-only push, never a post-merge run.
+    if (list(push['branches-ignore']).includes('main')) return false;
+    return list(push.tags).length === 0;
+  }
   return branches.some(b => b === 'main' || b === '**' || b === '*');
 }
 

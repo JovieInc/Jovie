@@ -102,3 +102,35 @@ describe('marketing surfaces draw no grid lines', () => {
     ).toEqual([]);
   });
 });
+
+describe('homepage separators fade to black', () => {
+  const read = (file: string) =>
+    stripComments(
+      readFileSync(join(ROOT, 'components/homepage/v3', file), 'utf8')
+    );
+
+  it('draws no solid hairline across a chapter list', () => {
+    expect(read('chapters.css')).not.toMatch(
+      /border-(?:top|bottom)\s*:\s*1px\s+solid/
+    );
+  });
+
+  it('lets the sparse releases capture fall off into black past its rows', () => {
+    const cinema = read('cinema.css');
+    for (const frame of [
+      '.hv3-rig--hero .hv3-window',
+      '.hv3-releases .hv3-plate',
+    ])
+      expect(cinema).toMatch(
+        new RegExp(
+          `${frame.replace(/[.-]/g, '\\$&')}\\s*\\{[^}]*mask-image:\\s*linear-gradient\\(180deg,\\s*black\\s+\\d+%,\\s*transparent\\s+\\d+%\\)`
+        )
+      );
+  });
+
+  it('defines the separator as a line that is transparent at both ends', () => {
+    expect(read('stage.css')).toMatch(
+      /--hv3-fade-rule\s*:\s*linear-gradient\(\s*90deg,\s*transparent,[^;]*transparent\s*\);/
+    );
+  });
+});

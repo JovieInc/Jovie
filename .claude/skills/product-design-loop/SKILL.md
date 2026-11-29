@@ -1,13 +1,13 @@
 ---
 name: product-design-loop
 description: |
-  Turns product inputs (Tim's asks, customer feedback, competitor moves,
+  Use when turning product inputs (Tim's asks, customer feedback, competitor moves,
   analytics and telemetry) into a spec that fresh-context reviewers have
   pressure-tested, benchmarked against competitors and given an architecture
   review, before engineering builds it. Writes docs/product/specs/<slug>.md,
   gates it with scripts/product/spec-check.mjs, and scores its own predictions
-  so the loop improves itself. Use when an ask, feedback or a competitor
-  move needs a reviewed spec before anyone builds it.
+  so the loop improves itself. Use when a product ask, feedback theme or
+  Linear issue needs a reviewed spec before anyone builds it.
 argument-hint: "[Linear issue, theme, or ask] [--unattended]"
 author: jovie-agentos
 metadata:
