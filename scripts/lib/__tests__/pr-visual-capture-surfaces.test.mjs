@@ -236,7 +236,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
-    expect(workflow.on.pull_request.paths).toContain(`apps/${folder}/**`);
+    expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
     expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');
