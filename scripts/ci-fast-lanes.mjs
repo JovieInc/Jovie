@@ -1533,6 +1533,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/sentry-autofix-recurrence-retry.test.mjs', // JOV-6813 marker-503 retry.
   'scripts/lib/__tests__/product-lane-docs-only.test.mjs',
   'scripts/lib/__tests__/structural-asserted-docs.test.mjs',
+  'scripts/lib/__tests__/ci-copy-gate-base.test.mjs',
 ]);
 export const SCRIPT_CONTRACT_VITEST_COMMAND = `pnpm exec vitest --root scripts --config vitest.config.mts run ${SCRIPT_CONTRACT_VITEST_TESTS.map(
   test => test.replace(/(^| )scripts\//gu, '$1')
@@ -1860,8 +1861,10 @@ export function typecheckEnvironment(cwd = REPO_ROOT) {
     : process.env;
 }
 
-/** @param {readonly string[]} patterns */
-export function changedFiles(patterns = [], cwd = REPO_ROOT) {
+// The base every changed-file lane diffs against. The copy gate must judge
+// added lines against this same base: on a push to main, origin/main is HEAD,
+// so diffing against it hides the change set (and its deletions) entirely.
+export function changedFilesBase(cwd = REPO_ROOT) {
   const event = process.env.GITHUB_EVENT_NAME || '';
   let diffBase = 'HEAD^1';
   if (event === 'pull_request') {
@@ -1879,6 +1882,13 @@ export function changedFiles(patterns = [], cwd = REPO_ROOT) {
   } else if (process.env.TURBO_SCM_BASE) {
     diffBase = process.env.TURBO_SCM_BASE;
   }
+  return diffBase;
+}
+
+/** @param {readonly string[]} patterns */
+export function changedFiles(patterns = [], cwd = REPO_ROOT) {
+  const event = process.env.GITHUB_EVENT_NAME || '';
+  const diffBase = changedFilesBase(cwd);
 
   // A PR diff starts at its merge base; main-only updates are not PR changes.
   // Combined-head and push checks retain their exact two-tree comparison.
@@ -2034,11 +2044,7 @@ export function runCopyGate(cwd = REPO_ROOT) {
       skipped: true,
     };
   }
-  const base = process.env.GITHUB_BASE_REF || 'main';
-  const diffBase =
-    argv('git', ['rev-parse', '--verify', `origin/${base}`], { cwd }).code === 0
-      ? `origin/${base}`
-      : process.env.TURBO_SCM_BASE || 'HEAD^1';
+  const diffBase = changedFilesBase(cwd);
   return argv(
     'pnpm',
     [
