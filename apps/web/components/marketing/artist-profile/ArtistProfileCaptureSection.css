@@ -16,24 +16,22 @@
 .ap-capture-loop__proof {
   position: relative;
   width: calc(100% + max(0px, 50vw - 50%));
+  display: flex;
+  align-items: center;
   min-height: 34rem;
   padding-block: clamp(var(--space-10), 7vw, var(--space-20));
   padding-left: clamp(var(--space-5), 4vw, var(--space-16));
-  background:
-    radial-gradient(
-      circle at 28% 50%,
-      color-mix(in oklab, var(--color-accent-teal) 12%, transparent),
-      transparent 46%
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--color-text-primary-token) 2.5%, transparent),
-      transparent 72%
-    );
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--color-text-primary-token) 2.5%, transparent),
+    transparent 72%
+  );
 }
 
-.ap-capture-loop__proof > * {
-  width: min(100%, 48rem);
+/* The capture is 716x824 at 2x DPR: show it at its 1x width, never larger. */
+.ap-capture-loop__shot {
+  width: min(100%, 22.375rem);
+  height: auto;
 }
 
 .ap-capture-loop__proof::before {

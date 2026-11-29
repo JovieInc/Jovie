@@ -33,49 +33,9 @@
       "reason": "Hand-built profile phone (BrandLogo, SocialIcon, HOMEPAGE_FEATURED_ARTIST copy) imitating the public profile instead of capturing or rendering ProfileCompactSurface."
     },
     {
-      "route": "/launch",
-      "file": "components/features/home/ProfileMockup.tsx",
-      "reason": "ProfileMockup hand-builds a public profile in JSX and CSS rather than rendering the production profile surface or a registry capture."
-    },
-    {
-      "route": "/launch",
-      "file": "components/features/home/AiDemo.tsx",
-      "reason": "AiDemo is a scripted fake chat with canned replies; it never calls the product's chat surface."
-    },
-    {
-      "route": "/launch",
-      "file": "app/(marketing)/launch/page.tsx",
-      "reason": "MockBar draws a fake browser address bar around the launch visuals; the page chrome is invented, not captured."
-    },
-    {
       "route": "/voice",
       "file": "components/features/landing/VoiceDemoVisual.tsx",
       "reason": "VoiceDemoVisual is a hand-built voice UI imitation with no capture or production component behind it."
-    },
-    {
-      "route": "/artist-profile",
-      "file": "components/marketing/artist-profile/ArtistProfileCaptureSection.tsx",
-      "reason": "Capture section draws an 'Illustrative opt-in' fan capture card in JSX (ArtistProfileCaptureVisual) instead of a captured screen."
-    },
-    {
-      "route": "/artist-profiles",
-      "file": "components/marketing/artist-profile/ArtistProfileCaptureSection.tsx",
-      "reason": "Capture section draws an 'Illustrative opt-in' fan capture card in JSX (ArtistProfileCaptureVisual) instead of a captured screen."
-    },
-    {
-      "route": "/artist-notifications",
-      "file": "components/marketing/artist-profile/ArtistProfileCaptureSection.tsx",
-      "reason": "Capture section draws an 'Illustrative opt-in' fan capture card in JSX (ArtistProfileCaptureVisual) instead of a captured screen."
-    },
-    {
-      "route": "/solutions/[audience]",
-      "file": "components/marketing/artist-profile/ArtistProfileCaptureSection.tsx",
-      "reason": "Capture section draws an 'Illustrative opt-in' fan capture card in JSX (ArtistProfileCaptureVisual) instead of a captured screen."
-    },
-    {
-      "route": "/artist-notifications",
-      "file": "components/marketing/artist-profile/ArtistProfileSpecWall.tsx",
-      "reason": "MockPopoverVisual draws a fake popover menu for the 'mock-popover' spec tile instead of a captured menu."
     }
   ]
 }

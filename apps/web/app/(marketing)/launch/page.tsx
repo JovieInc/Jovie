@@ -5,32 +5,23 @@ import {
   Check,
   Contact,
   FileText,
-  ListMusic,
-  Mail,
   Music2,
   Play,
   QrCode,
   Radio,
   Sparkles,
   Ticket,
-  UserRound,
   X,
 } from 'lucide-react';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
+import { MarketingPhoneImage } from '@/components/marketing/MarketingPhoneImage';
+import { MarketingScreenshot } from '@/components/marketing/MarketingScreenshot';
 import { APP_NAME, BASE_URL, LEGAL_ENTITY_NAME } from '@/constants/app';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
-import { AiDemo } from '@/features/home/AiDemo';
 import { AuthRedirectHandler } from '@/features/home/AuthRedirectHandler';
-import { ProfileMockup } from '@/features/home/ProfileMockup';
-import { TIM_WHITE_PROFILE } from '@/features/home/tim-white';
-import {
-  formatCatalogRelease,
-  HOMEPAGE_PROFILE_PREVIEW_CATALOG,
-} from '@/features/home/tim-white-catalog';
 import {
   buildOrganizationSchema,
   buildSoftwareSchema,
@@ -195,47 +186,17 @@ const PROFILE_FEATURES = [
   { label: '1.4', title: 'Custom domains' },
 ] as const;
 
-const MONTH_YEAR = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const LONG_DATE = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** The same catalog the profile card shows, newest first, dated from now. */
-const RELEASE_BADGES = ['Smart Link', 'Smart Link', 'Pro'] as const;
-const RELEASES = HOMEPAGE_PROFILE_PREVIEW_CATALOG.map((release, index) => ({
-  title: release.title,
-  type: release.releaseType,
-  artworkUrl: release.artworkUrl,
-  date: MONTH_YEAR.format(new Date(release.releaseDate)),
-  badge: RELEASE_BADGES[index] ?? 'Pro',
-  active: index === 0,
-}));
-const LEAD_RELEASE = HOMEPAGE_PROFILE_PREVIEW_CATALOG[0];
-/** Formatted on the server so the client card hydrates the same text. */
-const PROFILE_RELEASES =
-  HOMEPAGE_PROFILE_PREVIEW_CATALOG.map(formatCatalogRelease);
-const LEAD_RELEASE_SLUG = LEAD_RELEASE.title.toLowerCase().replaceAll(' ', '-');
-
-const RELEASE_FIELDS = [
-  {
-    label: 'Smart Link',
-    value: `jov.ie/tim/${LEAD_RELEASE_SLUG}`,
-    isLink: true,
-  },
-  { label: 'Tracklist', value: `1. ${LEAD_RELEASE.title}`, isLink: false },
-  {
-    label: 'Matched Platforms',
-    value: 'Spotify, Apple Music, YouTube Music, Tidal, Amazon Music, Deezer',
-    isLink: false,
-  },
-] as const;
+/**
+ * Product visuals on this page are screenshot-catalog captures of real app
+ * routes (route, viewport and commit recorded in the catalog manifest), never
+ * hand-built imitations of the app. Guarded by
+ * tests/unit/marketing/truthful-product-visuals.test.ts.
+ */
+const LAUNCH_CAPTURES = {
+  profile: 'template-profile-live-mobile',
+  smartLinks: 'dashboard-release-sidebar-platforms-desktop',
+  audience: 'dashboard-audience-desktop',
+} as const;
 
 const DEEPLINKS = [
   {
@@ -301,47 +262,6 @@ const AI_FEATURES = [
   icon: LucideIcon;
 }>;
 
-const AUDIENCE_NAV = [
-  { label: 'Releases', icon: ListMusic, active: false },
-  { label: 'Audience', icon: BarChart3, active: true },
-  { label: 'Threads', icon: Mail, active: false },
-] as const satisfies ReadonlyArray<{
-  label: string;
-  icon: LucideIcon;
-  active: boolean;
-}>;
-
-const AUDIENCE_ROWS = [
-  {
-    visitor: 'alex.rivera@gmail.com',
-    intent: 'High',
-    status: 'Returning',
-    source: 'Instagram',
-    action: `Played ${LEAD_RELEASE.title}`,
-  },
-  {
-    visitor: 'jordan_beats',
-    intent: 'High',
-    status: 'New',
-    source: 'Twitter',
-    action: 'Subscribed',
-  },
-  {
-    visitor: 'maya.k@outlook.com',
-    intent: 'Low',
-    status: 'New',
-    source: 'Direct',
-    action: 'Viewed profile',
-  },
-  {
-    visitor: 'chris_soundwave',
-    intent: 'High',
-    status: 'Returning',
-    source: 'Spotify',
-    action: 'Paid $5',
-  },
-] as const;
-
 const COMPARISON = [
   {
     label: 'Static Link Stack',
@@ -368,17 +288,6 @@ const COMPARISON = [
   icon: LucideIcon;
   items: readonly string[];
 }>;
-
-function MockBar({ url }: Readonly<{ url: string }>) {
-  return (
-    <div className='system-b-launch-browser-bar'>
-      <span aria-hidden='true' />
-      <span aria-hidden='true' />
-      <span aria-hidden='true' />
-      <span>{url}</span>
-    </div>
-  );
-}
 
 function SectionIntro({
   headingId,
@@ -488,11 +397,12 @@ export default function LaunchPage() {
                 className='system-b-launch-profile-stage'
                 data-testid='launch-profile-stage'
               >
-                <ProfileMockup
-                  name={TIM_WHITE_PROFILE.name}
-                  handle='tim'
-                  avatarUrl={TIM_WHITE_PROFILE.avatarSrc}
-                  releases={PROFILE_RELEASES}
+                <MarketingPhoneImage
+                  scenarioId={LAUNCH_CAPTURES.profile}
+                  altOverride='A Jovie artist profile: name, handle, Get Updates, and the featured release with a Listen now button.'
+                  sizes='(min-width: 1024px) 390px, 80vw'
+                  priority
+                  className='h-auto w-full max-w-sm'
                 />
               </div>
             </div>
@@ -576,67 +486,13 @@ export default function LaunchPage() {
                 title='Every release, every platform, one link.'
                 body='Connect Spotify once. Jovie creates and maintains matched release links across the major DSPs.'
               />
-              <div className='system-b-launch-browser-frame'>
-                <MockBar url='app.jov.ie / Releases' />
-                <div className='system-b-launch-release-callout'>
-                  <Sparkles aria-hidden='true' />
-                  <div>
-                    <strong>We auto-created all 21 smart links for you.</strong>
-                    <p>
-                      Five are active on your free plan. Upgrade to unlock the
-                      rest when the catalog is ready.
-                    </p>
-                  </div>
-                  <span>
-                    <Check aria-hidden='true' />
-                    Connected
-                  </span>
-                </div>
-                <div className='system-b-launch-release-layout'>
-                  <div className='system-b-launch-release-list'>
-                    {RELEASES.map(release => (
-                      <article
-                        key={release.title}
-                        className='system-b-launch-release-row'
-                        data-active={release.active}
-                      >
-                        <Image
-                          src={release.artworkUrl}
-                          alt=''
-                          width={40}
-                          height={40}
-                          className='system-b-launch-art rounded-md object-cover'
-                        />
-                        <div>
-                          <strong>{release.title}</strong>
-                          <p>
-                            <span>{release.type}</span>
-                            {release.date}
-                            <em data-plan={release.badge}>{release.badge}</em>
-                          </p>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                  <aside className='system-b-launch-release-detail'>
-                    <div className='system-b-launch-tabs'>
-                      <span data-active='true'>Catalog</span>
-                      <span>Links</span>
-                      <span>Details</span>
-                    </div>
-                    <h3 className='text-balance'>{LEAD_RELEASE.title}</h3>
-                    <p>
-                      {LEAD_RELEASE.releaseType} /{' '}
-                      {LONG_DATE.format(new Date(LEAD_RELEASE.releaseDate))}
-                    </p>
-                    {RELEASE_FIELDS.map(field => (
-                      <div key={field.label} className='system-b-launch-field'>
-                        <span>{field.label}</span>
-                        <strong data-link={field.isLink}>{field.value}</strong>
-                      </div>
-                    ))}
-                  </aside>
-                </div>
+              <div className='min-w-0'>
+                <MarketingScreenshot
+                  scenarioId={LAUNCH_CAPTURES.smartLinks}
+                  altOverride='The Links tab of a release in Jovie, listing Spotify, Apple Music, YouTube Music, Amazon Music and Tidal.'
+                  sizes='(min-width: 900px) 640px, 100vw'
+                  testId='launch-smart-links-capture'
+                />
               </div>
             </div>
           </MarketingContainer>
@@ -683,17 +539,12 @@ export default function LaunchPage() {
           {...launchStamp('feature-split', 'editorial', 'ai')}
         >
           <MarketingContainer width='page'>
-            <div className='system-b-launch-two-column'>
-              <SectionIntro
-                headingId='ai-heading'
-                eyebrow='AI'
-                title='AI that knows your music.'
-                body='The assistant works from real catalog, streaming, link, and audience context instead of generic prompt filler.'
-              />
-              <div className='system-b-launch-ai-demo'>
-                <AiDemo />
-              </div>
-            </div>
+            <SectionIntro
+              headingId='ai-heading'
+              eyebrow='AI'
+              title='AI that knows your music.'
+              body='The assistant works from real catalog, streaming, link, and audience context instead of generic prompt filler.'
+            />
             <div className='system-b-launch-feature-grid'>
               {AI_FEATURES.map(item => {
                 const Icon = item.icon;
@@ -722,89 +573,13 @@ export default function LaunchPage() {
                 title='Know every fan by name.'
                 body='Jovie scores every interaction, keeps source attribution visible, and makes export or follow-up a first-class workflow.'
               />
-              <div className='system-b-launch-browser-frame'>
-                <MockBar url='app.jov.ie / Audience' />
-                <div className='system-b-launch-audience-layout'>
-                  <aside className='system-b-launch-audience-rail'>
-                    <div className='system-b-launch-audience-person'>
-                      <UserRound aria-hidden='true' />
-                      <strong>Tim White</strong>
-                    </div>
-                    {AUDIENCE_NAV.map(item => {
-                      const Icon = item.icon;
-                      return (
-                        <span key={item.label} data-active={item.active}>
-                          <Icon aria-hidden='true' />
-                          {item.label}
-                        </span>
-                      );
-                    })}
-                  </aside>
-                  <section
-                    className='system-b-launch-audience-main'
-                    aria-label='Audience Table'
-                    // biome-ignore lint/a11y/noNoninteractiveTabindex: horizontal audience table needs a keyboard entry point for native scrolling
-                    tabIndex={0}
-                  >
-                    <div className='system-b-launch-toolbar'>
-                      <h3 className='text-balance'>Audience</h3>
-                      <div>
-                        <span>Filter</span>
-                        <span>Display</span>
-                        <span>Export</span>
-                      </div>
-                    </div>
-                    <div className='system-b-launch-metrics'>
-                      {[
-                        ['Views', '2,847', ''],
-                        ['Visitors', '1,392', '48.9% of views'],
-                        ['Subscribers', '214', '15.4% conversion'],
-                      ].map(([label, value, sub]) => (
-                        <div key={label}>
-                          <span>{label}</span>
-                          <strong>{value}</strong>
-                          {sub ? <em>{sub}</em> : null}
-                        </div>
-                      ))}
-                    </div>
-                    <table className='system-b-launch-table'>
-                      <thead>
-                        <tr>
-                          {[
-                            'Visitor',
-                            'Engagement',
-                            'Status',
-                            'Source',
-                            'Last action',
-                          ].map(heading => (
-                            <th
-                              key={heading}
-                              scope='col'
-                              className='line-clamp-1'
-                            >
-                              {heading}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {AUDIENCE_ROWS.map(row => (
-                          <tr key={row.visitor}>
-                            <td>{row.visitor}</td>
-                            <td>
-                              <span data-tone={row.intent}>{row.intent}</span>
-                            </td>
-                            <td>
-                              <span data-tone={row.status}>{row.status}</span>
-                            </td>
-                            <td>{row.source}</td>
-                            <td>{row.action}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </section>
-                </div>
+              <div className='min-w-0'>
+                <MarketingScreenshot
+                  scenarioId={LAUNCH_CAPTURES.audience}
+                  altOverride='The Jovie audience table: each fan by email or handle with location, engagement state and when they were last seen, beside the audience funnel.'
+                  sizes='(min-width: 900px) 640px, 100vw'
+                  testId='launch-audience-capture'
+                />
               </div>
             </div>
           </MarketingContainer>

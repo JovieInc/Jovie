@@ -4,7 +4,7 @@ import type {
   ArtistProfileLandingCopy,
 } from '@/data/artistProfileCopy';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
-import { ArtistProfileCaptureVisual } from '../MarketingStoryPrimitives';
+import { MarketingPhoneImage } from '../MarketingPhoneImage';
 import { ArtistProfileSectionHeader } from './ArtistProfileSectionHeader';
 import { ArtistProfileSectionShell } from './ArtistProfileSectionShell';
 import './ArtistProfileCaptureSection.css';
@@ -14,6 +14,27 @@ interface ArtistProfileCaptureSectionProps {
   readonly capture:
     | ArtistProfileCaptureVisualCopy
     | ArtistProfileLandingCopy['capture'];
+}
+
+/**
+ * The fan opt-in as it ships: a screenshot-catalog capture of the subscribe
+ * sheet on a real profile (route, viewport and commit recorded in the catalog
+ * manifest), not an opt-in card drawn in JSX.
+ */
+export const ARTIST_PROFILE_CAPTURE_SCENARIO_ID =
+  'profile-state-capture-mobile';
+const CAPTURE_ALT =
+  'The Get updates sheet on a Jovie profile: an email field, Submit, Switch to SMS and Not now.';
+
+function CaptureProof({ className }: Readonly<{ className?: string }>) {
+  return (
+    <MarketingPhoneImage
+      scenarioId={ARTIST_PROFILE_CAPTURE_SCENARIO_ID}
+      altOverride={CAPTURE_ALT}
+      sizes='(min-width: 1024px) 358px, 80vw'
+      className={className}
+    />
+  );
 }
 
 function isEditorialCapture(
@@ -46,7 +67,9 @@ export function ArtistProfileCaptureSection({
             bodyClassName='mx-auto max-w-136'
           />
 
-          <ArtistProfileCaptureVisual capture={capture} className='mt-10' />
+          <div className='mt-10 flex justify-center'>
+            <CaptureProof className='ap-capture-loop__shot' />
+          </div>
         </div>
       </ArtistProfileSectionShell>
     );
@@ -77,13 +100,9 @@ export function ArtistProfileCaptureSection({
           className='ap-capture-loop__visual relative'
           data-testid='artist-profile-capture-demo'
         >
-          <figcaption className='mb-4 text-sm text-secondary-token'>
-            Illustrative opt-in · no message is sent
-          </figcaption>
-          <ArtistProfileCaptureVisual
-            capture={capture}
-            className='ap-capture-loop__proof'
-          />
+          <div className='ap-capture-loop__proof'>
+            <CaptureProof className='ap-capture-loop__shot' />
+          </div>
         </figure>
       </div>
     </ArtistProfileSectionShell>
