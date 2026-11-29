@@ -42,6 +42,7 @@
       "scripts/run-deterministic-promptfoo-evals.sh",
       "scripts/run-golden-eval-set-ci.sh",
       "tests/eval/assistant-bar/gate.ci.test.ts",
+      "tests/eval/assistant-bar/mine.ci.test.ts",
       "tests/eval/golden/golden-eval-set.ci.test.ts",
       "tests/eval/helpfulness/fail-themes.ci.test.ts",
       "tests/eval/helpfulness/failure-delta.ci.test.ts",
