@@ -41,14 +41,13 @@ describe('Resend transport send budget', () => {
     // Mirrors the SDK: an aborted fetch resolves as a generic error.
     send.mockImplementation(
       (_req: unknown, opts: { signal: AbortSignal }) =>
-        new Promise(resolve =>
-          opts.signal.addEventListener('abort', () =>
+        new Promise(resolve => {
+          opts.signal.onabort = () =>
             resolve({
               data: null,
               error: { message: 'Unable to fetch data.' },
-            })
-          )
-        )
+            });
+        })
     );
     const { resendTransport, RESEND_SEND_TIMEOUT_MS } = await import(
       '@/lib/email/gateway/resend-transport'
