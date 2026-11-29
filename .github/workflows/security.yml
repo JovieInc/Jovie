@@ -348,7 +348,39 @@ jobs:
           severity: 'CRITICAL,HIGH,MEDIUM'
           ignore-unfixed: true
 
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check the installation quota before uploading Trivy SARIF
+        # JOV-12256: the scan succeeded, but the upload hit the same
+        # exhausted installation quota as OSV. Reuse its deferral policy.
+        id: trivy_upload_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # GET /rate_limit does not spend the bucket it reports.
+          GH_API_HOLD_BUDGET_SECONDS: 90
+          GH_API_HOLD_TOKEN_CAP_SECONDS: 90
+        run: |
+          set -euo pipefail
+          hold_script=".github/scripts/gh-api-hold.sh"
+          if [[ ! -f "$hold_script" ]]; then
+            echo "::error::Missing ${hold_script} - cannot gate the Trivy SARIF upload"
+            exit 1
+          fi
+          # GET /rate_limit never spends the bucket it reports, so the read
+          # answers even while the bucket is empty. A read failure does not
+          # defer: the upload is then attempted and stays fail-closed.
+          if ! quota="$(bash "$hold_script" api rate_limit --jq '{remaining: .resources.core.remaining, reset: .resources.core.reset, limit: .resources.core.limit}')"; then
+            echo "::warning::github-quota-deferred gate could not read the rate limit; attempting the Trivy SARIF upload"
+            echo "defer=false" >>"${GITHUB_OUTPUT:-/dev/null}"
+            exit 0
+          fi
+          printf '%s' "$quota" | node scripts/security/sarif-upload-gate.mjs --label trivy
       - name: Upload Trivy scan results to GitHub Security tab
+        if: steps.trivy_upload_gate.outputs.defer != 'true' && success()
         uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           sarif_file: 'trivy-results.sarif'
