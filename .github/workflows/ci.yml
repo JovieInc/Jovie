@@ -1040,8 +1040,7 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Run secret scan
         env:
           # Keep Git-valid but shell-significant branch characters out of the

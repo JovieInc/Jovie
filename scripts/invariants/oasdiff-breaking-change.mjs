@@ -27,7 +27,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { downloadReleaseAsset } from '../lib/github-release-asset.mjs';
+import { downloadCachedReleaseAsset } from '../lib/github-release-asset.mjs';
 
 export const OASDIFF_SCHEMA = 'jovie.oasdiff-breaking-change/v1';
 
@@ -174,12 +174,18 @@ export function ensureOasdiffBinary(options = {}) {
   const cacheDir =
     options.cacheDir ??
     process.env.OASDIFF_CACHE_DIR ??
-    join(tmpdir(), 'jovie-oasdiff');
+    (process.env.PINNED_RELEASE_CACHE_DIR
+      ? mkdtempSync(join(tmpdir(), 'jovie-oasdiff-'))
+      : join(tmpdir(), 'jovie-oasdiff'));
   const binary = join(cacheDir, `oasdiff-${OASDIFF_VERSION}`);
-  if (existsSync(binary)) return { code: 0, binary };
-  const fetcher = options.fetchTarball ?? defaultFetchTarball;
-  const fetched = fetcher(OASDIFF_TARBALL_URL);
-  if (!fetched.ok)
+  if (!process.env.PINNED_RELEASE_CACHE_DIR && existsSync(binary))
+    return { code: 0, binary };
+  const fetched = downloadCachedReleaseAsset(
+    OASDIFF_TARBALL_URL,
+    OASDIFF_TARBALL_SHA256,
+    options.fetchTarball
+  );
+  if (fetched.ok === false)
     return {
       code: 1,
       error: `oasdiff ${OASDIFF_VERSION} download failed: ${fetched.error}`,
@@ -212,14 +218,6 @@ export function ensureOasdiffBinary(options = {}) {
   if (result.status !== 0)
     return { code: 1, error: 'oasdiff binary staging failed' };
   return { code: 0, binary };
-}
-
-// The shared helper fails on HTTP errors (a 504 page is never hashed as a
-// fake sha mismatch, #24564), downloads to a file instead of stdout (a retry
-// cannot append duplicate bytes), backs off, and falls back to the
-// authenticated releases API. The sha256 pin above still decides.
-function defaultFetchTarball(url) {
-  return downloadReleaseAsset(url);
 }
 
 /**
