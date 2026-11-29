@@ -1671,6 +1671,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:recertify
     jobCount: 2
+  - name: Sync staging canary webhook signer
+    path: .github/workflows/sync-staging-canary-signer.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:sync
+    jobCount: 1
   - name: Production Synthetic Monitoring
     path: .github/workflows/synthetic-monitoring.yml
     active: true
