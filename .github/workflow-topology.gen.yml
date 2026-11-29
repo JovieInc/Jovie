@@ -339,8 +339,8 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
-    terminalReceipt: job:conflict-sweep
-    jobCount: 1
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Controller Quota Replay
     path: .github/workflows/controller-quota-replay.yml
     active: true

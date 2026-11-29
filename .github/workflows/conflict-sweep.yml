@@ -45,7 +45,7 @@ jobs:
             .github/actions/prime-node-toolcache
             scripts/lanes
             scripts/apiclient
-            packages/api-client/providers.json
+            packages/api-client
             scripts/lib/github-rate-limit.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -80,7 +80,7 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           export GIT_AUTHOR_NAME="$BOT" GIT_COMMITTER_NAME="$BOT"
           export GIT_AUTHOR_EMAIL="$BOT@users.noreply.github.com" GIT_COMMITTER_EMAIL="$BOT@users.noreply.github.com"
-          gh pr list --repo "$GITHUB_REPOSITORY" --state open --base main --limit 300 \
+          node packages/api-client/cli.ts gh --priority repair -- pr list --repo "$GITHUB_REPOSITORY" --state open --base main --limit 300 \
             --json number,headRefName,headRefOid,isDraft,isCrossRepository,labels,baseRefName > "$RUNNER_TEMP/prs.json"
           mapfile -t refs < <(jq -r '.[] | select((.isDraft or .isCrossRepository) | not)
             | "+refs/pull/\(.number)/head:refs/remotes/pr/\(.number)"' "$RUNNER_TEMP/prs.json")
@@ -96,4 +96,29 @@ jobs:
         if: always()
         run: git config --local --unset-all http.https://github.com/.extraheader || true
 
-  # JOV-8931: the lane host has no inbound webhook. This job runs on the gem
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [conflict-sweep]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
