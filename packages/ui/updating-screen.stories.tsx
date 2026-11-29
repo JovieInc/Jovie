@@ -40,6 +40,20 @@ export const Loading: Story = {
 export const Partial: Story = {
   args: { progress: 64, details: '128 MB of 200 MB' },
 };
+export const Available: Story = {
+  args: {
+    state: 'available',
+    title: 'Update Available',
+    description: 'Released Nov 28',
+    markTitle: '26.11.28-staging.4512+3afce55e',
+    actions: (
+      <>
+        <Button variant='ghost'>Later</Button>
+        <Button variant='primary'>Download</Button>
+      </>
+    ),
+  },
+};
 export const Ready: Story = {
   args: {
     state: 'ready',

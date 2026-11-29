@@ -154,6 +154,11 @@ export function resolveMergeSuiteScope(jobs) {
   return MERGE_SUITE_SCOPE_LEGACY;
 }
 
+const isSuccessfulPrReady = job =>
+  job.name === 'PR Ready' &&
+  job.status === 'completed' &&
+  job.conclusion === 'success';
+
 /**
  * Exact merge-group PR Ready proof that may authorize main to skip duplicate lanes.
  * Only full_web_units (or legacy unscoped runs) authorize that skip. An
@@ -173,7 +178,6 @@ export function hasExactSuccessfulMergeGroupProof({
   requiredScope = MERGE_SUITE_SCOPE_FULL,
 }) {
   if (!SHA_PATTERN.test(sha)) return false;
-
   return runs.some(run => {
     if (
       run.event !== 'merge_group' ||
@@ -187,13 +191,7 @@ export function hasExactSuccessfulMergeGroupProof({
     const runId = Number(run.id);
     if (!Number.isFinite(runId)) return false;
     const jobs = jobsByRun.get(runId) ?? [];
-    const prReady = jobs.some(
-      job =>
-        job.name === 'PR Ready' &&
-        job.status === 'completed' &&
-        job.conclusion === 'success'
-    );
-    if (!prReady) return false;
+    if (!jobs.some(isSuccessfulPrReady)) return false;
 
     const scope = resolveMergeSuiteScope(jobs);
     if (scope === MERGE_SUITE_SCOPE_LEGACY) {
@@ -360,17 +358,24 @@ export async function findExactQueueProof({
       run.conclusion === 'success'
   );
   const jobsByRun = new Map();
-
   for (const run of exactRuns) {
     // Run 38869365703 failed this jobs list on an installation 403 whose
     // reset was outside a 90s budget. The shared deadline can wait that out.
-    const jobsPayload = await githubApi(
-      `/repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`,
-      rest
-    );
-    jobsByRun.set(run.id, jobsPayload.jobs ?? []);
+    // Merge-group CI lists over 100 jobs. A partial list could hide the scope
+    // job and read as legacy proof, so it counts as no jobs at all.
+    const jobs = [];
+    let total = 0;
+    for (let page = 1; page <= 10; page += 1) {
+      const { jobs: batch = [], total_count: count = 0 } = await githubApi(
+        `/repos/${repository}/actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`,
+        rest
+      );
+      total = Number(count);
+      jobs.push(...batch);
+      if (batch.length < 100 || jobs.length >= total) break;
+    }
+    jobsByRun.set(run.id, jobs.length >= total ? jobs : []);
   }
-
   const proven = hasExactSuccessfulMergeGroupProof({
     sha,
     runs: exactRuns,
@@ -380,12 +385,7 @@ export async function findExactQueueProof({
     proven,
     runId:
       exactRuns.find(run =>
-        (jobsByRun.get(run.id) ?? []).some(
-          job =>
-            job.name === 'PR Ready' &&
-            job.status === 'completed' &&
-            job.conclusion === 'success'
-        )
+        (jobsByRun.get(run.id) ?? []).some(isSuccessfulPrReady)
       )?.id ?? null,
   };
 }

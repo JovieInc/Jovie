@@ -70,3 +70,15 @@ test('the dashboards list captures its own signed-in page', () => {
     { file: neighbor, reason: 'unsupported-surface' },
   ]);
 });
+
+test('the marketing-page content record captures the public home', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/content-records/marketing-page.ts']),
+    {
+      shouldReview: true,
+      routes: ['/'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});

@@ -4,7 +4,10 @@ import { Button, HostDrawnInput } from '@jovie/ui';
 import { AlertCircle, AtSign, Loader2, Search } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useId, useState } from 'react';
-import { NONE_OF_THESE_CTA_LABEL } from '@/lib/chat/onboarding-script/widget-events';
+import {
+  CONTINUE_WITHOUT_SPOTIFY_COPY,
+  NONE_OF_THESE_CTA_LABEL,
+} from '@/lib/chat/onboarding-script/widget-events';
 import type { SpotifyArtistResult } from '@/lib/contracts/api';
 import {
   assessArtistPickerMatch,
@@ -296,6 +299,10 @@ export function OnboardingSpotifyArtistPickerCard({
 
   const results = artistSearch.results;
   const hasQuery = query.trim().length > 0;
+  // The way past the picker stays open when Spotify fails or finds nothing,
+  // so a Spotify outage never strands a sign-up (JOV-16140).
+  const showSkip =
+    results.length > 0 || Boolean(artistSearch.error) || hasQuery;
   const isSearching =
     selectedId === null &&
     (artistSearch.state === 'loading' || artistSearch.isPending);
@@ -435,7 +442,7 @@ export function OnboardingSpotifyArtistPickerCard({
           />
         ))}
 
-        {!isSearching && results.length > 0 && onNoneOfThese ? (
+        {!isSearching && onNoneOfThese && showSkip ? (
           <Button
             type='button'
             variant='ghost'
@@ -447,7 +454,9 @@ export function OnboardingSpotifyArtistPickerCard({
             className='w-full'
             data-testid='onboarding-artist-none-of-these'
           >
-            {NONE_OF_THESE_CTA_LABEL}
+            {results.length > 0
+              ? NONE_OF_THESE_CTA_LABEL
+              : CONTINUE_WITHOUT_SPOTIFY_COPY}
           </Button>
         ) : null}
       </div>

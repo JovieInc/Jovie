@@ -455,6 +455,30 @@ describe('decideFallbackTurn', () => {
     ).toBe(false);
   });
 
+  it('advances to handle when skip is typed at the open picker, as when Spotify search is down (JOV-16140)', async () => {
+    const turn = await decide([
+      user('hey'),
+      assistant('Pick your artist below.', [
+        {
+          toolName: 'searchSpotifyArtist',
+          output: { action: 'open_artist_picker', query: 'Night Owls' },
+        },
+      ]),
+      user('skip'),
+    ]);
+    expect(turn.guardedStep).toBe('handle');
+    expect(turn.toolEvents[0]?.output.action).toBe('spotify_skipped');
+    expect(turn.toolEvents[0]?.output.query).toBe('Night Owls');
+  });
+
+  it('treats skip as an artist search when no picker is open yet', async () => {
+    const turn = await decide([user('hey'), user('skip')]);
+    expect(turn.guardedStep).not.toBe('handle');
+    expect(
+      turn.toolEvents.some(event => event.output.action === 'spotify_skipped')
+    ).toBe(false);
+  });
+
   it('points back at the card once a terminal decision exists', async () => {
     const turn = await decide([
       user('hey'),

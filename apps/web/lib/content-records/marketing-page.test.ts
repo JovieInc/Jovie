@@ -24,7 +24,7 @@ function cleanSpec(): MarketingPageSpec {
   const hero = spec.sections[0];
   if (hero?.section !== 'hero') throw new Error('hero first');
   hero.copy.subhead =
-    'Your profile, every release, and a link to each place the music is streaming.';
+    'Claim your name. Jovie makes you easy to reach, for people and for agents.';
   return spec;
 }
 
@@ -50,21 +50,20 @@ describe('marketing-page content kind', () => {
     ]);
   });
 
-  it('accepts the code default: the music line is permitted on / only', () => {
-    // Tim 2026-11-03: music language is scoped to the root route, so the
-    // default validates, and so does a slot that uses the audience terms.
+  it('treats / as a general page: audience language in a slot is refused', () => {
+    // Tim 2026-11-29: the homepage is ICP agnostic. The code default
+    // validates; a published slot with an audience term does not.
     expect(errorsOf(DEFAULT_HOME_SPEC)).toEqual([]);
     const spec = cleanSpec();
     const hero = spec.sections[0];
     if (hero?.section !== 'hero') throw new Error('hero first');
     hero.copy.subhead = 'Move your music forward, one release at a time.';
-    expect(errorsOf(spec)).toEqual([]);
+    expect(errorsOf(spec).join(' ')).toMatch(/"music" is audience language/);
   });
 
   it('keeps the ICP term list the source guard enforces for general pages', () => {
-    // No general page key is registered yet (GENERAL_PAGE_KEYS is empty), so
-    // the rule has no reachable key. The shared term list must still carry
-    // "music", so the next general key inherits MKT-D16 rather than losing it.
+    // `home` is a general page key, so the content record shares the term
+    // list the source guard enforces; it must keep carrying "music".
     expect(icpLanguage.terms).toContain('music');
   });
 
@@ -83,7 +82,7 @@ describe('marketing-page content kind', () => {
     spec.sections[0]!.copy.headline = 'A new headline';
     expect(errorsOf(spec).join(' ')).toMatch(/headline/);
     expect(JSON.stringify(DEFAULT_HOME_SPEC.sections[0])).not.toMatch(
-      /move your music forward/
+      /control how the world sees you/i
     );
   });
 
