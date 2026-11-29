@@ -132,10 +132,22 @@ page.on('response', async r => {
     `claim ${r.status()} ${body.slice(0, 400)}`
   );
 });
+// Uploads go straight to Vercel Blob, so its failures count as the app's.
+const watched = u =>
+  u.origin === ORIGIN ||
+  /(^|\.)(vercel\.com|vercel-storage\.com)$/u.test(u.host);
 page.on('response', r => {
-  if (r.status() >= 400 && new URL(r.url()).origin === ORIGIN)
+  const u = new URL(r.url());
+  if (r.status() >= 400 && watched(u))
     (consoleNotes[current] ??= []).push(
-      `http ${r.status()} ${new URL(r.url()).pathname}`
+      `http ${r.status()} ${u.host}${u.pathname}`
+    );
+});
+page.on('requestfailed', r => {
+  const u = new URL(r.url());
+  if (watched(u))
+    (consoleNotes[current] ??= []).push(
+      `failed ${u.host}${u.pathname} ${r.failure()?.errorText ?? ''}`
     );
 });
 
@@ -190,6 +202,11 @@ try {
     failure = String(e.stack ?? e).slice(0, 2000);
     process.stderr.write(`walk failure: ${failure}\n`);
     await snap('failure state').catch(() => {});
+    // Agents can't always download artifacts, so the browser's errors and
+    // failed requests go to the job log too.
+    process.stderr.write(
+      `walk notes: ${JSON.stringify(consoleNotes).slice(0, 4000)}\n`
+    );
   }
 }
 await settle(1000);
