@@ -233,8 +233,6 @@ const NON_RENDERING_FILES = new Set([
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
-// The Dashboards list renders its toolbar and flat empty state in the
-// creator-ready session; a failed list read stays visible in the toolbar.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
@@ -337,6 +335,24 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
   'apps/web/lib/brand/tokens.ts',
 ]);
 
+// Exact shipped files, each certified on the one signed-in page it renders.
+const EXACT_CAPTURE_ROUTES = [
+  [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
+  [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
+  [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
+  [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/tasks/task-presentation.ts',
+    ]),
+    EXTERNAL_TASK_CAPTURE_ROUTE,
+  ],
+  [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
+  [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+];
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -358,8 +374,9 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    if (DASHBOARDS_CAPTURE_FILES.has(file)) {
-      routes.add(DASHBOARDS_CAPTURE_ROUTE);
+    const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
+    if (exact) {
+      routes.add(exact[1]);
       continue;
     }
     // Global style sources paint every surface: the public home and the
@@ -367,10 +384,6 @@ export function routeChangedFiles(files) {
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
       routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-      continue;
-    }
-    if (ACCOUNT_CAPTURE_FILES.has(file)) {
-      routes.add(ACCOUNT_CAPTURE_ROUTE);
       continue;
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
@@ -385,40 +398,9 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
-    if (RECORDING_TASK_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TASK_CAPTURE_ROUTE);
-      continue;
-    }
-    if (RECORDING_HOST_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_HOST_CAPTURE_ROUTE);
-      continue;
-    }
-    if (RECORDING_TAKES_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
-      continue;
-    }
-    if (
-      file ===
-      'apps/web/components/features/dashboard/tasks/task-presentation.ts'
-    ) {
-      routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
-      continue;
-    }
-    if (LIBRARY_CATALOG_CAPTURE_FILES.has(file)) {
-      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
-      continue;
-    }
-    if (METADATA_AGENT_CAPTURE_FILES.has(file)) {
-      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
-      continue;
-    }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
-      continue;
-    }
-    if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
-      routes.add(RELEASE_ASSIGNEE_CAPTURE_ROUTE);
       continue;
     }
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
