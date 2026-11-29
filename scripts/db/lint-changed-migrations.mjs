@@ -83,7 +83,7 @@ export function assertSha256(bytes, expected) {
 }
 
 /**
- * @param {{ download?: typeof downloadReleaseAsset, arch?: string, platform?: string }} [options]
+ * @param {{ download?: typeof downloadReleaseAsset, arch?: string, platform?: string, releaseCacheDir?: string }} [options]
  */
 export async function installSquawk(options = {}) {
   const platform = options.platform ?? process.platform;
@@ -101,7 +101,8 @@ export async function installSquawk(options = {}) {
   const fetched = downloadCachedReleaseAsset(
     url,
     SQUAWK_SHA256[arch],
-    options.download
+    options.download,
+    options.releaseCacheDir
   );
   if (fetched.ok === false) {
     throw new Error(
@@ -154,6 +155,7 @@ export function readMigrationDiff(repoRoot, base, head, run = spawnSync) {
  *   squawkBin?: string,
  *   run?: RunCommand,
  *   download?: typeof downloadReleaseAsset,
+ *   releaseCacheDir?: string,
  *   platform?: string,
  *   arch?: string,
  *   stdio?: 'inherit' | 'pipe',
@@ -177,6 +179,7 @@ export async function lintChangedMigrations(options) {
     process.env.SQUAWK_BIN ??
     (await installSquawk({
       download: options.download,
+      releaseCacheDir: options.releaseCacheDir,
       platform: options.platform,
       arch: options.arch,
     }));
@@ -204,6 +207,7 @@ async function main() {
   const result = await lintChangedMigrations({
     repoRoot,
     base: baseFromArgv(process.argv.slice(2)),
+    releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR,
   });
   if (!result.invoked) {
     console.log(

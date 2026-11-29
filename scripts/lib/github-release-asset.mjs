@@ -58,7 +58,7 @@ export function downloadCachedReleaseAsset(
   url,
   sha256,
   download = downloadReleaseAsset,
-  cacheDir = process.env.PINNED_RELEASE_CACHE_DIR
+  cacheDir = undefined
 ) {
   if (!cacheDir) return download(url);
   const cached = join(cacheDir, sha256);

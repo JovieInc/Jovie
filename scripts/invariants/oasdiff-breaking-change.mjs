@@ -174,16 +174,17 @@ export function ensureOasdiffBinary(options = {}) {
   const cacheDir =
     options.cacheDir ??
     process.env.OASDIFF_CACHE_DIR ??
-    (process.env.PINNED_RELEASE_CACHE_DIR
+    (options.releaseCacheDir
       ? mkdtempSync(join(tmpdir(), 'jovie-oasdiff-'))
       : join(tmpdir(), 'jovie-oasdiff'));
   const binary = join(cacheDir, `oasdiff-${OASDIFF_VERSION}`);
-  if (!process.env.PINNED_RELEASE_CACHE_DIR && existsSync(binary))
+  if (!options.releaseCacheDir && existsSync(binary))
     return { code: 0, binary };
   const fetched = downloadCachedReleaseAsset(
     OASDIFF_TARBALL_URL,
     OASDIFF_TARBALL_SHA256,
-    options.fetchTarball
+    options.fetchTarball,
+    options.releaseCacheDir
   );
   if (fetched.ok === false)
     return {
@@ -384,6 +385,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     eventName: process.env.GITHUB_EVENT_NAME,
     body: pull.body,
     baseRef: `origin/${baseBranch}`,
+    ensureBinary: () =>
+      ensureOasdiffBinary({
+        releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR,
+      }),
   });
   process.stdout.write(`${result.reason}\n`);
   process.exitCode = result.code;

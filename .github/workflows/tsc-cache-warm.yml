@@ -116,8 +116,9 @@ jobs:
           if node --input-type=module -e '
             import { installSquawk } from "./scripts/db/lint-changed-migrations.mjs";
             import { ensureOasdiffBinary } from "./scripts/invariants/oasdiff-breaking-change.mjs";
-            await installSquawk();
-            const oasdiff = ensureOasdiffBinary();
+            const options = { releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR };
+            await installSquawk(options);
+            const oasdiff = ensureOasdiffBinary(options);
             if (oasdiff.code !== 0) throw new Error(oasdiff.error);
           '; then
             echo "filled=true" >> "$GITHUB_OUTPUT"
