@@ -96,6 +96,8 @@ export const NON_RENDERING_FILES = new Set([
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
+  // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',

@@ -340,8 +340,8 @@ describe('liveVisualJudges', () => {
   });
 
   it.each([
-    [PRODUCER, 'openai/gpt-5.6-luna'],
-    ['openai/gpt-5.6-sol', 'anthropic/claude-sonnet-5'],
+    [PRODUCER, 'openai/gpt-6-luna'],
+    ['openai/gpt-6.1-sol', 'anthropic/claude-sonnet-5.5'],
   ])(
     'never seats the %s producer family as an escalation judge',
     async (producer, cheap) => {
@@ -379,12 +379,12 @@ describe('liveVisualJudges', () => {
     const pair = await liveVisualJudges(
       fixtureTransport(),
       PRODUCER,
-      new Set(['openai/gpt-5.6-luna']),
+      new Set(['openai/gpt-6-luna']),
       loader
     );
 
-    expect(pair.cheap.id).not.toBe('openai/gpt-5.6-luna');
-    expect(pair.flagship.id).not.toBe('openai/gpt-5.6-luna');
+    expect(pair.cheap.id).not.toBe('openai/gpt-6-luna');
+    expect(pair.flagship.id).not.toBe('openai/gpt-6-luna');
   });
 });
 
@@ -399,7 +399,7 @@ describe('providers.reviewVisual', () => {
       })
     ).resolves.toMatchObject({
       status: 'reviewed',
-      judgeModel: 'fixture:openai/gpt-5.6-luna',
+      judgeModel: 'fixture:openai/gpt-6-luna',
       verdict: 'pass',
     });
   });
