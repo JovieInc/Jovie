@@ -27,8 +27,11 @@ on:
         required: false
         default: '1'
   push:
-    branches-ignore: [main]
+    # Bot-only refs (backup/archive/stash/merge queue) never run workflows.
+    branches-ignore:
+      [main, 'backup/**', 'archive/**', 'stash/**', 'gh-readonly-queue/**']
     paths:
+      - apps/web/prompts/system/**
       - apps/web/lib/chat/system-prompt.ts
       - apps/web/lib/chat/prompts/**
       - apps/web/lib/chat/skills/**
