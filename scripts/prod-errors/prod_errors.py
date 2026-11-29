@@ -77,6 +77,10 @@ GOLDEN = [
     ("public-profile", r"\[username\]|public[-_ ]?profile|/r/|smart[-_ ]?link|/listen|track|release|alias|handle"),
     ("navigation", r"navigation|middleware|not[-_ ]?found|layout|router"),
 ]
+# Drizzle includes the SELECT projection in failed-query titles and stack traces.
+# Quoted column names are query context rather than evidence of a product flow or config error.
+FAILED_QUERY_PROJECTION = re.compile(
+    r'(failed query:\s*select)\s+"\w+"(?:\s*,\s*"\w+")*', re.I)
 HUMAN_GATE = re.compile(
     r"no such price|stripe_[a-z_]*(price|key|secret)|missing (env|environment)|env var|"
     r"secret|api key|invalid api key|webhook secret|drop table|truncate|delete from|price_[A-Za-z0-9]{6,}",
@@ -146,7 +150,8 @@ def load_env(path: str | None) -> None:
 
 
 def golden_flow(issue: dict) -> str | None:
-    hay = " ".join(str(issue.get(k) or "") for k in ("title", "culprit", "transaction", "url"))
+    title = FAILED_QUERY_PROJECTION.sub(r"\1", str(issue.get("title") or ""))
+    hay = " ".join([title, *(str(issue.get(k) or "") for k in ("culprit", "transaction", "url"))])
     hay += " " + " ".join(f"{t.get('key')}={t.get('value')}" for t in issue.get("tags") or [] if isinstance(t, dict))
     for flow, rx in GOLDEN:
         if re.search(rx, hay, re.I):
@@ -155,7 +160,8 @@ def golden_flow(issue: dict) -> str | None:
 
 
 def human_gate(issue: dict, trace: str = "") -> str | None:
-    m = HUMAN_GATE.search(f"{issue.get('title', '')} {issue.get('culprit', '')} {trace}")
+    context = f"{issue.get('title', '')} {issue.get('culprit', '')} {trace}"
+    m = HUMAN_GATE.search(FAILED_QUERY_PROJECTION.sub(r"\1", context))
     if not m:
         return None
     text = m.group(0).lower()
