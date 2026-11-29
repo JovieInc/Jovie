@@ -286,12 +286,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (id === 'cancel-superseded') continue;
     // A called-workflow job (uses:, no steps) must match main exactly.
-    if (!job.steps) {
-      assert.deepEqual(current.jobs[id], job, id);
-      continue;
-    }
+    if (!job.steps) assert.deepEqual(current.jobs[id], job, id);
+    if (id === 'cancel-superseded' || !job.steps) continue;
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
