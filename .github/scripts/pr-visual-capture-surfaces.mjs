@@ -16,7 +16,6 @@ export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
 export const TOUR_DATES_CAPTURE_ROUTE = '/app/tour-dates';
-export const AUDIENCE_CAPTURE_ROUTE = '/app/audience';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 const CONTACTS_CAPTURE_FILE =
@@ -247,6 +246,8 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 ]);
 
 // Signed-in workspace pages whose own surface the creator-ready session opens.
+// /app/audience redirects into the Contacts workspace, so audience monograms
+// capture through the populated Contacts producer.
 const SIGNED_IN_PAGE_CAPTURE_FILES = new Map([
   [
     'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesManager.tsx',
@@ -254,7 +255,7 @@ const SIGNED_IN_PAGE_CAPTURE_FILES = new Map([
   ],
   [
     'apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/initials.ts',
-    AUDIENCE_CAPTURE_ROUTE,
+    CONTACTS_CAPTURE_ROUTE,
   ],
 ]);
 

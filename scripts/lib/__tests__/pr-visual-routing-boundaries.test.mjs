@@ -392,7 +392,7 @@ test('tour dates and audience avatar fills capture their own signed-in pages', (
     ]),
     {
       shouldReview: true,
-      routes: ['/app/audience', '/app/tour-dates'],
+      routes: ['/app/contacts', '/app/tour-dates'],
       reason: 'ui-change',
       review_status: 'advisory',
     }
