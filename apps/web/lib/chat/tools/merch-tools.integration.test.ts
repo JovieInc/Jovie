@@ -145,6 +145,7 @@ describe('merch chat tools converge on the canonical pipeline (JOV-4743)', () =>
         ...VERIFIED_SOURCE,
         sourceText: 'Other Song',
         merchScore: 1,
+        wearability: 'hero',
         whyItWorks: 'confirmed catalog title',
       },
     ]);

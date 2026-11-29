@@ -9,6 +9,8 @@ import {
   type HeaderNavCta,
 } from '@/components/organisms/HeaderNav';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
+// After HeaderNav (and LogoLink) styles, before the header overrides.
+import './MarketingChrome.css';
 import './MarketingHeader.css';
 import { APP_ROUTES } from '@/constants/routes';
 import {

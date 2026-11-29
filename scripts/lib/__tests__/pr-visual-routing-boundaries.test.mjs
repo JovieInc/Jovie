@@ -160,6 +160,15 @@ test('the first-dashboard beacon handler is not a rendered surface', () => {
   );
 });
 
+test('the golden-path evidence ingest route is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
 test('non-rendering inputs cannot hide unsupported admin or native surfaces', () => {
   const unsupported = [
     'apps/web/app/(admin)/page.tsx',

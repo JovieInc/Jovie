@@ -52,6 +52,8 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
+  'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
@@ -116,6 +118,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -136,6 +143,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
@@ -193,6 +201,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
@@ -254,6 +268,8 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+const DASHBOARD_NAV_ROW_FILE =
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -352,6 +368,11 @@ export function routeChangedFiles(files) {
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
       routes.add(RELEASE_ASSIGNEE_CAPTURE_ROUTE);
+      continue;
+    }
+    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
+    if (DASHBOARD_NAV_ROW_FILE.test(file)) {
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
