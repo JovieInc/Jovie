@@ -136,6 +136,20 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
+test('dashboard nav rows use the authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -185,6 +199,15 @@ test('the first-dashboard beacon handler is not a rendered surface', () => {
     routeChangedFiles([
       'apps/web/app/api/dashboard/first-ready/route.test.ts',
       'apps/web/app/api/dashboard/first-ready/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('the golden-path evidence ingest route is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
     ]).reason,
     'no-ui-change'
   );
