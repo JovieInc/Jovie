@@ -253,10 +253,18 @@ GitHub owns queue membership, combined-head checks, and merge ordering. A
 one-shot `gh pr merge --auto --match-head-commit` request is not a queue receipt;
 read `mergeQueueEntry` before claiming admission.
 
-Never dequeue to re-prioritize; label `compounding` and let green-enroll re-route.
-A queued `compounding` PR with a non-compounding entry ahead of it is dequeued and
-re-enqueued with `jump` by Merge Queue Green Enroll (receipt `relabel-jump`), under
-the same caps as a fresh enqueue: `MAX_JUMPED`, `JUMP_MAX_BUILD_S`, `JUMP_BATCH_S`.
+Green Enroll appends entries through native admission. Keep the queue in FIFO
+order, including PRs labeled `compounding`. Green Enroll warns and saves a
+receipt when a newer entry from another actor is ahead of an older entry.
+Shipping SLO deduplicates those receipts by native entry ID and reports
+`manual_queue_jumps_per_hour` and the peak hourly count over the last 24 hours.
+Any positive count alarms. These counts cover jumps visible to Green Enroll
+when it samples the queue.
+
+Ship now: keep HEADGREEN at the approved four concurrent builds and all
+admission at the tail. Re-evaluate when there are two clean Shipping SLO cycles.
+Then compare merges per hour and cancelled merge-group CI run share against the
+pre-change window before proposing another concurrency change.
 
 `drain-pr-queue.sh` remains a guarded manual maintenance tool. Its legacy
 source-admission and rebase path has no automatic caller. Hard-gate labels block
@@ -513,10 +521,8 @@ Flip: `gh variable set RUNNER_CONTROL_PLANE --body '["self-hosted","Linux","X64"
 ### Marketing priority
 
 Apply `priority:marketing` to a marketing-page PR and its ready Linear issue.
-Green Enroll considers labeled PRs first in reconciliation and uses the existing
-bounded jump and relabel-jump path. Marketing and `compounding` entries share
-`MAX_JUMPED`, `JUMP_MAX_BUILD_S` and `JUMP_BATCH_S`; an active build or cap can
-defer a jump. The label never clears a hold or substitutes for current-head checks.
+Green Enroll considers labeled PRs first in reconciliation and appends them to
+the queue. The label never clears a hold or substitutes for current-head checks.
 
 Symphony admits ready labeled Backlog issues through the existing bounded
 priority replacement and protects them from low-priority displacement. Signed
@@ -525,7 +531,3 @@ precedes other eligible work. Removing the label restores ordinary ordering.
 The mesh board still orders stuck-PR repairs before detector issues and goals;
 it does not interpret arbitrary task text as a priority grant. Existing admission
 timestamps and Green Enroll decision receipts measure the effect.
-
-Ship now: reuse the existing priority paths. Re-evaluate when marketing is
-cleared or jump-reset receipts show lost throughput. Then remove the label or
-adjust the existing bounded policy with measured evidence, retaining every gate.
