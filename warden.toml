@@ -1,21 +1,28 @@
-# Warden Configuration — LOCAL ONLY in this repo.
+# Warden Configuration — advisory only in this repo, never a merge gate.
 #
-# Sentry Warden runs AI code review on the developer machine: the husky hooks
+# Sentry Warden runs AI code review through its CLI: the husky hooks
 # (scripts/hooks/warden-local-review.sh) run `warden --staged` before commit
-# and `warden` (branch vs default branch) before push.
+# and `warden` (branch vs default branch) before push. Cloud agents' containers
+# can't reach Token Pass, so .github/workflows/agent-commit-review.yml runs the
+# same CLI review on their pushes; it always ends green and posts only a job
+# summary and annotations (company guard ai-review-boundary).
 #
-# Triggers are typed `local` on purpose: they match local CLI runs only and
-# NEVER match GitHub events, so Warden cannot become a PR status check,
+# Triggers are typed `local` on purpose: they match CLI runs only and NEVER
+# match GitHub events, so Warden cannot become a PR status check,
 # branch-protection rule, or merge gate here. Do not add a `pull_request`
-# trigger or a `.github/workflows/warden.yml` in this repo.
+# trigger, the Warden GitHub Action, or a `.github/workflows/warden.yml`.
 #
-# Model: Claude Haiku 5.5 for every call (agent and auxiliary), paid by the
-# Anthropic API credits that come with the Claude plan. Set
-# WARDEN_ANTHROPIC_API_KEY in your environment (never ANTHROPIC_API_KEY, and
-# never commit keys); without it the hook skips the review. The model id is
-# newer than Warden's built-in catalog, so the hook supplies
-# scripts/hooks/warden-pi-models.json. Both models are pinned here on purpose:
-# an unpinned auxiliary model falls back to pi's default (an Opus model).
+# Model: GLM 5.3 Flash through Vercel AI Gateway for every call (agent and
+# auxiliary), paid from the team's prepaid Token Pass credit. Picked in a
+# Nov 2026 bench against Kimi K3.1 Pro and GLM 5.3: it caught every seeded
+# bug, raised no false alarms on clean diffs, and costs about a tenth of Kimi.
+# The hook authenticates with a short-lived Vercel OIDC token for the Jovie
+# project, which it fetches and refreshes itself through a signed-in Vercel
+# CLI (WARDEN_AI_GATEWAY_API_KEY overrides it); never commit tokens or keys. Without a Token Pass credential, a
+# WARDEN_ANTHROPIC_API_KEY falls back to Claude Haiku 5.5 (the hook swaps the
+# pins below in a derived copy of this file). Both models are pinned here on
+# purpose: an unpinned auxiliary model falls back to pi's default (an Opus
+# model).
 
 version = 1
 
@@ -31,10 +38,10 @@ reportOn = "medium"
 defaultBranch = "main"
 
 [defaults.agent]
-model = "anthropic/claude-haiku-5-5"
+model = "vercel-ai-gateway/zai/glm-5.3-flash"
 
 [defaults.auxiliary]
-model = "anthropic/claude-haiku-5-5"
+model = "vercel-ai-gateway/zai/glm-5.3-flash"
 effort = "low"
 
 [[skills]]

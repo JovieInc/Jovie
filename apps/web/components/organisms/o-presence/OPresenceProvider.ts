@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import {
   createContext,
   createElement,
@@ -10,6 +9,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -20,7 +20,7 @@ import {
   selectNowPlaying,
   useTrackAudioSnapshot,
 } from '../release-sidebar/useTrackAudioSnapshot';
-import { claimAttend, hasPageComposerRoute } from './floating-composer';
+import { claimAttend } from './floating-composer';
 import {
   IDLE_O_INPUTS,
   type OState,
@@ -53,6 +53,10 @@ export interface OFloatingComposer {
 
 export interface OPresenceValue {
   readonly state: OState;
+  /** Id of the one mounted page composer that leads with the O, if any. */
+  readonly pageComposerId: string | null;
+  /** Moves focus into the page composer (the sidebar ring's action). */
+  readonly focusPageComposer: () => void;
   /** Set while a track is loaded; the sidebar O reads its label from here. */
   readonly nowPlaying: ONowPlaying | null;
   readonly floating: OFloatingComposer;
@@ -68,27 +72,51 @@ const NO_FLOATING: OFloatingComposer = {
   close: () => {},
 };
 
+const NO_FOCUS = () => {};
+
 const IDLE: OPresenceValue = {
   state: resolveOState(IDLE_O_INPUTS),
+  pageComposerId: null,
+  focusPageComposer: NO_FOCUS,
   nowPlaying: null,
   floating: NO_FLOATING,
 };
 
 const OPresenceContext = createContext<OPresenceValue | null>(null);
+/** A mounted page composer announces itself here; the id is its slot key. */
+type RegisterPageComposer = (id: string, focus: () => void) => () => void;
+const OPageComposerRegistry = createContext<RegisterPageComposer>(
+  () => () => {}
+);
+
+interface PageComposerEntry {
+  readonly id: string;
+  readonly focus: () => void;
+}
 type DraftValue = readonly [string, (next: string) => void];
 // The draft has its own context so a keystroke re-renders only the composer.
 const OFloatingDraftContext = createContext<DraftValue>(['', () => {}]);
 
 /**
- * Gathers the shell's facts once and resolves the O's state. It reads playback
- * through the narrow snapshot (never `currentTime`), so progress ticks do not
- * re-render it. Slices 5 to 7 add their inputs here.
+ * Mount once, above both the sidebar and the page (AuthShell). A nested
+ * provider (the sidebar bridge in isolation) defers to the outer one, so there
+ * is only ever one store.
  */
 export function OPresenceProvider({
   children,
 }: {
   readonly children: ReactNode;
 }) {
+  if (useContext(OPresenceContext)) return children;
+  return createElement(OPresenceStore, null, children);
+}
+
+/**
+ * Gathers the shell's facts once and resolves the O's state. It reads playback
+ * through the narrow snapshot (never `currentTime`), so progress ticks do not
+ * re-render it. Slices 5 to 7 add their inputs here.
+ */
+function OPresenceStore({ children }: { readonly children: ReactNode }) {
   const track = useTrackAudioSnapshot(selectNowPlaying);
   const chrome = useAudioChromeSnapshot();
   const canvas = useMediaCanvasTransport();
@@ -98,8 +126,21 @@ export function OPresenceProvider({
     chrome.fullPlayerVisible && chrome.activeTrackId === track.activeTrackId;
   const hasCanvas = canvas !== null;
 
-  const pathname = usePathname();
-  const pageComposer = hasPageComposerRoute(pathname);
+  // The real signal: a page composer is mounted (it registered itself). The
+  // first to register leads with the O; a second one never gets a second O.
+  const [pageComposers, setPageComposers] = useState<
+    readonly PageComposerEntry[]
+  >([]);
+  const registerPageComposer = useCallback<RegisterPageComposer>(
+    (id, focus) => {
+      setPageComposers(list => [...list, { id, focus }]);
+      return () => setPageComposers(list => list.filter(e => e.id !== id));
+    },
+    []
+  );
+  const lead = pageComposers[0] ?? null;
+  const focusPageComposer = lead?.focus ?? NO_FOCUS;
+  const pageComposer = lead !== null;
   const plateId = useId();
   const [requested, setRequested] = useState(false);
   const [attendCount, setAttendCount] = useState(0);
@@ -145,9 +186,12 @@ export function OPresenceProvider({
       fullPlayerOpen,
       audioActive,
       isPlaying: track.isPlaying,
+      hasPageComposer: pageComposer,
       floatingComposerOpen: open,
     };
     return {
+      pageComposerId: lead?.id ?? null,
+      focusPageComposer,
       floating: {
         available: !pageComposer,
         open,
@@ -178,6 +222,8 @@ export function OPresenceProvider({
     track.artistName,
     open,
     pageComposer,
+    lead?.id,
+    focusPageComposer,
     hasDraft,
     attendCount,
     plateId,
@@ -191,11 +237,25 @@ export function OPresenceProvider({
     OPresenceContext.Provider,
     { value },
     createElement(
-      OFloatingDraftContext.Provider,
-      { value: draftValue },
-      children
+      OPageComposerRegistry.Provider,
+      { value: registerPageComposer },
+      createElement(
+        OFloatingDraftContext.Provider,
+        { value: draftValue },
+        children
+      )
     )
   );
+}
+
+/** Register a mounted page composer; unregisters on unmount. */
+export function useRegisterPageComposer(id: string, focus: () => void): void {
+  const register = useContext(OPageComposerRegistry);
+  const focusRef = useRef(focus);
+  useEffect(() => {
+    focusRef.current = focus;
+  });
+  useEffect(() => register(id, () => focusRef.current()), [register, id]);
 }
 
 /** The floating composer's draft: lives here so it outlives open and close. */

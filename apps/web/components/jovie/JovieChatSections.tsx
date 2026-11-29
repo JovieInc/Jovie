@@ -3,6 +3,7 @@
 import { Button } from '@jovie/ui';
 import type { Virtualizer } from '@tanstack/react-virtual';
 import { memo, type ReactNode, type RefCallback } from 'react';
+import { PageComposerHost } from '@/components/organisms/o-presence/PageComposerHost';
 import { useDesktopChatWorkState } from '@/lib/desktop/chat-work-state';
 import { composerPlaceholderForChatMode } from './chat-composer-copy';
 import {
@@ -179,11 +180,15 @@ export function ChatComposerSurface({
         </div>
       ) : null}
 
-      <ChatInput
-        {...chatInputProps}
-        placeholder={composerPlaceholderForChatMode(chatMode)}
-        variant={showThreadView ? 'compact' : 'hero'}
-      />
+      <PageComposerHost
+        replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
+      >
+        <ChatInput
+          {...chatInputProps}
+          placeholder={composerPlaceholderForChatMode(chatMode)}
+          variant={showThreadView ? 'compact' : 'hero'}
+        />
+      </PageComposerHost>
     </div>
   );
 }

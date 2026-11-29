@@ -82,9 +82,17 @@ export default async function flowTeleprompter({
       r.request().method() === 'POST',
     { timeout: 60000 }
   );
+  // A teardown after an earlier error must not reject this as an uncaught
+  // promise, or the walk dies before writing its evidence.
+  saved.catch(() => {});
   await record.click();
   await settle(3500);
   await snap('recording');
+  // The dock fades after a pause while recording and returns on pointer
+  // move, as a person's mouse would bring it back.
+  const box = await record.boundingBox();
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await settle(400);
   await record.click();
   const response = await saved;
   if (!response.ok())

@@ -55,8 +55,8 @@ describe('root not-found System B source tokens', () => {
     expect(source).not.toMatch(rawVisualUtilityPattern);
     expect(source).not.toMatch(negativeTrackingPattern);
     expect(source).not.toContain('style={{');
-    expect(source).toContain("variant='minimal'");
-    expect(source).toContain('system-b-root-not-found-main');
+    expect(source).toContain('canonicalMarketingHeader');
+    expect(source).not.toContain("variant='minimal'");
     expect(source).toContain('NotFoundPageContent');
     expect(source).toContain("variant='generic'");
   });
@@ -76,7 +76,6 @@ describe('root not-found System B source tokens', () => {
       'Shared System B public-page theme bridge'
     );
     expect(publicThemeCss).toContain('.system-b-marketing {');
-    expect(block).toContain('var(--system-b-header-height)');
     expect(block).toContain('var(--system-b-text-primary)');
     expect(block).toContain('var(--system-b-primary-bg)');
     expect(block).toContain('var(--system-b-primary-fg)');

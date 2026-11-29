@@ -471,7 +471,7 @@ def main(argv=None) -> int:
     import model_pool_guard  # noqa: PLC0415
     violations = model_pool_guard.scan(root, None if (root / "scripts/lanes/model-pools.json").is_file() else load())
     if not violations:
-        print("model-pools: every Anthropic route is on an allowed pool (Claude subscription or Hyperagent)")
+        print("model-pools: every Anthropic route is on an allowed pool (Claude subscription, Hyperagent or the monthly API credit)")
         return 0
     print(f"model-pools: {len(violations)} violation(s). Anthropic models run only on the Claude subscription "
           "or Hyperagent, never the Vercel AI Gateway or a metered API key (scripts/lanes/model-pools.json).",

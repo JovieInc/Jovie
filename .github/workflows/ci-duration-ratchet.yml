@@ -25,6 +25,7 @@ on:
       - 'scripts/skill-governance-guard.mjs'
       - 'scripts/hooks/**'
       - 'scripts/dev-loop-latency.mjs'
+      - '.github/workflows/ci-duration-ratchet.yml'
       - 'apps/web/scripts/next-proxy-guard.mjs'
   workflow_dispatch:
 

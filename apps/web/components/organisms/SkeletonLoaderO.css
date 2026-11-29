@@ -1,0 +1,31 @@
+/*
+ * The skeleton's loader O fades in by opacity only, on the motion tokens. Its
+ * box is laid out from the first frame, so showing it never moves anything.
+ * The tokens resolve to nothing under reduced motion, and the query below
+ * drops the fade as well.
+ */
+.skeleton-loader-o {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.skeleton-loader-o[data-state="visible"] {
+  opacity: 1;
+}
+
+/* "Still loading" arrives only once the O has stopped. */
+.skeleton-loader-o-note {
+  opacity: 0;
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+
+.skeleton-loader-o[data-still="true"] .skeleton-loader-o-note {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-loader-o,
+  .skeleton-loader-o-note {
+    transition: none;
+  }
+}

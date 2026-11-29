@@ -4908,7 +4908,7 @@
       "source": "apps/web/app/api/teleprompter/takes/upload-token/route.ts",
       "kind": "handler",
       "route": "/api/teleprompter/takes/upload-token",
-      "methods": ["POST"],
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -7170,6 +7170,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/book-preview/page.tsx",
+      "kind": "page",
+      "route": "/app/book-preview",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/money/page.tsx",
       "kind": "page",
       "route": "/app/money",
@@ -7340,6 +7348,14 @@
       "source": "apps/web/app/demo/audience/page.tsx",
       "kind": "page",
       "route": "/demo/audience",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/demo/book-landing/page.tsx",
+      "kind": "page",
+      "route": "/demo/book-landing",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

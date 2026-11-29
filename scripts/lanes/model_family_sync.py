@@ -11,6 +11,7 @@ When the registry has been behind a provider list for more than 7 days, or unsyn
 `models/alarms/<day>` is written and the receipt says `alarm`; Summer reads gbrain and the automation registry row.
 
     model_family_sync.py run [--dry-run] [--repo PATH]    one sync now (the manual trigger)
+    model_family_sync.py ci --plan FILE [--gateway-file F]  one run in a CI checkout: apply in place, write the PR plan
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from atomic_state import atomic_write_text  # noqa: E402
 import model_families as MF  # noqa: E402
+import model_moves as MOVES  # noqa: E402
 
 INTERVAL_S = 24 * 3600
 RETRY_S = 1800
@@ -64,7 +66,7 @@ def affected_tasks(moves: list[dict], task_registry: dict) -> list[str]:
 def decision(moves: list[dict], events: list[dict], tasks: list[str], stamp: str) -> dict:
     moved = ", ".join(f"{m['family']} {m['from']} -> {m['to']}" for m in moves)
     return {
-        "title": f"OpenAI model families moved to latest available ({stamp[:10]})", "area": "models", "date": stamp[:10],
+        "title": f"Model families moved to latest available ({stamp[:10]})", "area": "models", "date": stamp[:10],
         "chosen": "Move the family aliases",
         "options": [{"name": "Move the family aliases", "summary": "latest available on the subscription seats and the API (standing preference)"},
                     {"name": "Hold the old ids", "summary": "keep the previous ids until an eval says otherwise"}],
@@ -75,20 +77,38 @@ def decision(moves: list[dict], events: list[dict], tasks: list[str], stamp: str
         "evidence": [f"{e['family']}: {e['id']} first seen {stamp} on {', '.join(e['paths'])}" for e in events]}
 
 
-def pr_body(moves: list[dict], events: list[dict], tasks: list[str]) -> str:
+def _event_line(e: dict) -> str:
+    if e["type"] == "price-hold":
+        return f"- `{e['id']}` ({e['family']}) held: lists at {e.get('price')} per M tokens, above `{e['latest']}` at {e.get('latestPrice')}"
+    if e["type"] == "price-hold-cleared":
+        return f"- `{e['id']}` ({e['family']}) price hold cleared"
+    if e["type"] == "path-added":
+        return f"- `{e['id']}` ({e['family']}) now on {e['path']}"
+    return f"- `{e['id']}` ({e['family']}) on {', '.join(e.get('paths', []))}"
+
+
+def pr_body(moves: list[dict], events: list[dict], tasks: list[str], rewritten: list[str] | None = None) -> str:
     rows = "\n".join(f"- `{m['family']}`: `{m['from']}` -> `{m['to']}`" for m in moves) or "- no alias move; availability recorded only"
-    new = "\n".join(f"- `{e['id']}` ({e['family']}) on {', '.join(e['paths'])}" for e in events) or "- none"
+    new = "\n".join(_event_line(e) for e in events) or "- none"
     gated = "\n".join(f"- `{t}`" for t in tasks) or "- none"
+    files = "\n".join(f"- `{f}`" for f in (rewritten or [])) or "- none"
     return f"""## Summary
-Daily model-family sync (scripts/lanes/model_family_sync.py). Moves family aliases to the latest id available on every required path.
+Daily model-family sync (scripts/lanes/model_families.py). Every model tracks the latest of its family (JovieInc/ci canon/MODELS.md):
+each family alias moves to the newest id available on every required path, unless that id lists at a higher price.
 
 {rows}
 
-New ids recorded as available:
+Provider changes recorded:
 {new}
 
+Hard-coded copies of a moved id rewritten to the new latest:
+{files}
+
 ## Gate
-Tasks in ops/models/task-registry.json that run an old id are not changed here and stay gated by the summer-config decision core (#311) and eval v3:
+This PR merges on green like any other. After it lands, a measured loss beyond noise or a higher cost per success rolls the
+family back with `python3 scripts/lanes/model_families.py judge FAMILY --eval FILE --write` (or `rollback`), which holds that id.
+Tasks in ops/models/task-registry.json that run an old id move through the summer-config decision core (#311), which adopts a
+same-family successor unless it is worse beyond noise:
 {gated}
 
 ## Verification
@@ -98,9 +118,38 @@ Tasks in ops/models/task-registry.json that run an old id are not changed here a
 Evidence: provider lists read by the sync job (Gateway catalog, Codex catalog); no spend, no key.
 """
 
-
 def _git(args: list[str], cwd: Path, run) -> subprocess.CompletedProcess:
     return run(["git", *args], cwd=str(cwd), capture_output=True, text=True, timeout=300)
+
+
+def prepare(root: Path, evidence: dict, now: float, run=subprocess.run) -> dict:
+    """Apply one sync to the checkout at `root` in place: the two maps, the changelog, the canon render and every
+    hard-coded copy of a moved id. Returns the branch, title and body for the one PR, or `no-change`."""
+    stamp = MF._now_iso(now)
+    capacity_text = (root / "ops/registry/capacity.json").read_text()
+    models_text = (root / "scripts/backlog-orchestrator/config/model-registry.json").read_text()
+    result = MF.sync(capacity_text, models_text, evidence, now)
+    if not (result["events"] or result["moves"]):
+        return {"status": "no-change", "alarms": result["alarms"]}
+    digest = "-".join(sorted(m["to"] for m in result["moves"])) or "avail-" + "-".join(sorted({e["id"] for e in result["events"]}))
+    branch = f"bot/model-families-{digest}"[:100]
+    atomic_write_text(root / "ops/registry/capacity.json", result["capacityText"])
+    atomic_write_text(root / "scripts/backlog-orchestrator/config/model-registry.json", result["modelsText"])
+    log = root / CHANGELOG
+    log.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(log, (log.read_text() if log.exists() else "") + changelog_lines(result["moves"], result["events"], stamp))
+    rewritten = []
+    if result["moves"]:
+        listed = run(["git", "ls-files"], cwd=str(root), capture_output=True, text=True, timeout=120)
+        files = listed.stdout.splitlines() if getattr(listed, "returncode", 1) == 0 else []
+        rewritten = MOVES.rewrite_references(root, files, json.loads(result["capacityText"]), result["moves"])
+    run(["node", "scripts/capacity-registry.mjs", "canon", "--write"], cwd=str(root), capture_output=True, text=True, timeout=120)
+    tasks = affected_tasks(result["moves"], _read(root / "ops/models/task-registry.json"))
+    title = "chore(models): " + (", ".join(f"{m['family'].split(':')[1]} -> {m['to']}" for m in result["moves"]) or "record new model ids")
+    return {"status": "ready", "branch": branch, "title": title[:100], "moves": result["moves"], "events": result["events"],
+            "tasks": tasks, "rewritten": rewritten, "alarms": result["alarms"],
+            "body": pr_body(result["moves"], result["events"], tasks, rewritten) + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+            "decision": decision(result["moves"], result["events"], tasks, stamp)}
 
 
 def open_pr(repo: Path, evidence: dict, now: float, run=subprocess.run, gh=None) -> dict:
@@ -115,36 +164,21 @@ def open_pr(repo: Path, evidence: dict, now: float, run=subprocess.run, gh=None)
     if made.returncode != 0:
         return {"status": "worktree-failed", "error": made.stderr[-200:]}
     try:
-        capacity_text = (wt / "ops/registry/capacity.json").read_text()
-        models_text = (wt / "scripts/backlog-orchestrator/config/model-registry.json").read_text()
-        result = MF.sync(capacity_text, models_text, evidence, now)
-        if not (result["events"] or result["moves"]):
-            return {"status": "no-change"}
-        digest = "-".join(sorted(m["to"] for m in result["moves"])) or "avail-" + "-".join(sorted(e["id"] for e in result["events"]))
-        branch = f"bot/model-families-{digest}"[:100]
+        prepared = prepare(wt, evidence, now, run=run)
+        if prepared["status"] != "ready":
+            return prepared
+        branch, title = prepared["branch"], prepared["title"]
         remote = _git(["ls-remote", "--heads", "origin", branch], repo, run)
         if branch in remote.stdout:
             return {"status": "pr-exists", "branch": branch}
-        atomic_write_text(wt / "ops/registry/capacity.json", result["capacityText"])
-        atomic_write_text(wt / "scripts/backlog-orchestrator/config/model-registry.json", result["modelsText"])
-        log = wt / CHANGELOG
-        log.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_text(log, (log.read_text() if log.exists() else "") + changelog_lines(result["moves"], result["events"], stamp))
-        import subprocess as _sp  # noqa: PLC0415
-        for cmd in (["node", "scripts/capacity-registry.mjs", "canon", "--write"],):
-            _sp.run(cmd, cwd=str(wt), capture_output=True, text=True, timeout=120)
-        tasks = affected_tasks(result["moves"], _read(wt / "ops/models/task-registry.json"))
-        title = "chore(models): " + (", ".join(f"{m['family'].split(':')[1]} -> {m['to']}" for m in result["moves"]) or "record new model ids")
         steps = [["checkout", "-b", branch], ["add", "-A"], ["commit", "-m", f"{title}\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"],
                  ["push", "-u", "origin", branch]]
         for step in steps:
             done = _git(step, wt, run)
             if done.returncode != 0:
                 return {"status": "git-failed", "step": step[0], "error": done.stderr[-200:]}
-        body = pr_body(result["moves"], result["events"], tasks) + "\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
-        pr = gh(["pr", "create", "--base", "main", "--head", branch, "--title", title[:100], "--body", body], priority="report")
-        return {"status": "pr-opened", "branch": branch, "moves": result["moves"], "events": result["events"], "tasks": tasks,
-                "decision": decision(result["moves"], result["events"], tasks, stamp), "pr": getattr(pr, "stdout", str(pr))[-200:]}
+        pr = gh(["pr", "create", "--base", "main", "--head", branch, "--title", title[:100], "--body", prepared["body"]], priority="report")
+        return {**prepared, "status": "pr-opened", "pr": getattr(pr, "stdout", str(pr))[-200:]}
     finally:
         _git(["worktree", "remove", "--force", str(wt)], repo, run)
 
@@ -169,7 +203,8 @@ def tick(state_dir: Path, repo: Path, run=subprocess.run, now: float | None = No
     except Exception as error:  # a dead source gives no evidence and removes nothing
         gateway = None
         state["gatewayError"] = type(error).__name__
-    evidence = MF.collect(gateway, codex if codex is not None else MF.read_codex())
+    prefixes = MF.gateway_prefixes(json.loads((repo / "ops/registry/capacity.json").read_text())) if (repo / "ops/registry/capacity.json").exists() else None
+    evidence = MF.collect(gateway, codex if codex is not None else MF.read_codex(), prefixes)
     out = (open_pr_fn or open_pr)(repo, evidence, now, run=run)
     registry = json.loads((repo / "ops/registry/capacity.json").read_text()) if (repo / "ops/registry/capacity.json").exists() else {}
     alarms = MF.stale(registry, now) if registry else []
@@ -199,7 +234,24 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--repo", type=Path, default=HERE.parents[1])
     r.add_argument("--state", type=Path, default=Path.home() / ".local/state/jovie-model-sync")
     r.add_argument("--dry-run", action="store_true")
+    c = sub.add_parser("ci", help="apply one sync to this checkout in place and write the PR plan (the GitHub Actions bump job)")
+    c.add_argument("--repo", type=Path, default=HERE.parents[1])
+    c.add_argument("--plan", type=Path, required=True, help="where to write {status, branch, title, body, ...}")
+    c.add_argument("--gateway-file", type=Path, help="read a saved Gateway catalog instead of fetching")
     args = parser.parse_args(argv)
+    if args.cmd == "ci":
+        try:
+            gateway = json.loads(args.gateway_file.read_text()) if args.gateway_file else MF.fetch_gateway()
+        except Exception as error:  # nothing fails silently: no catalog is a red run, never a quiet no-change
+            print(json.dumps({"status": "gateway-failed", "error": type(error).__name__}), file=sys.stderr)
+            return 2
+        prefixes = MF.gateway_prefixes(json.loads((args.repo / "ops/registry/capacity.json").read_text()))
+        evidence = MF.collect(gateway, MF.read_codex(), prefixes)  # no Codex cache on a runner: subscription paths stay as recorded
+        plan = prepare(args.repo, evidence, time.time())
+        plan.pop("decision", None)
+        atomic_write_text(args.plan, json.dumps(plan, indent=2, sort_keys=True))
+        print(json.dumps({k: plan.get(k) for k in ("status", "branch", "title", "rewritten")}, indent=2))
+        return 0
     if args.dry_run:
         return MF.main(["sync"])
     state_file = args.state / STATE_FILE

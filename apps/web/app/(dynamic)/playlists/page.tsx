@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { joviePlaylists } from '@/lib/db/schema/playlists';
@@ -49,7 +50,7 @@ export default async function PlaylistsIndexPage() {
   const playlists = await getPublishedPlaylists();
 
   return (
-    <div className='mx-auto max-w-6xl px-4 py-16'>
+    <MarketingContainer width='page' className='py-16'>
       <h1 className='text-5xl font-medium leading-none tracking-[-1.056px] text-(--color-text-tooltip)'>
         Playlists
       </h1>
@@ -61,6 +62,6 @@ export default async function PlaylistsIndexPage() {
         playlists={playlists}
         emptyMessage='No playlists published yet.'
       />
-    </div>
+    </MarketingContainer>
   );
 }

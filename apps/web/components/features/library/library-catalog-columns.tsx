@@ -179,42 +179,6 @@ export const LibraryCatalogProvidersCell = memo(
   }
 );
 
-/**
- * Placeholder for catalog metrics the production schema does not carry yet
- * (BPM, musical key, energy, rating). Fixed-size em-dash so the dense row
- * never shifts when real values land. Hidden metric columns leave no compact
- * form behind: a run of dashes beside the title says nothing.
- */
-export type LibraryCatalogMetric = 'bpm' | 'key' | 'energy' | 'rating';
-
-const LIBRARY_CATALOG_METRIC_LABELS: Record<LibraryCatalogMetric, string> = {
-  bpm: 'BPM',
-  key: 'Key',
-  energy: 'Energy',
-  rating: 'Rating',
-};
-
-export const LibraryCatalogMetricCell = memo(function LibraryCatalogMetricCell({
-  asset,
-  metric,
-}: {
-  readonly asset: LibraryReleaseAsset;
-  readonly metric: LibraryCatalogMetric;
-}) {
-  const label = LIBRARY_CATALOG_METRIC_LABELS[metric];
-  return (
-    <span
-      role='img'
-      aria-label={`${label}: Not Available`}
-      title={`${label} is not available for this item yet`}
-      data-testid={`library-catalog-${metric}-${asset.id}`}
-      className='system-b-library-meta-text block text-right text-quaternary-token'
-    >
-      &mdash;
-    </span>
-  );
-});
-
 export const LibraryCatalogLengthCell = memo(function LibraryCatalogLengthCell({
   asset,
 }: {
@@ -228,7 +192,7 @@ export const LibraryCatalogLengthCell = memo(function LibraryCatalogLengthCell({
       {asset.totalDurationMs ? (
         formatLibraryDuration(asset.totalDurationMs)
       ) : (
-        <span role='img' aria-label='Length: Not Available'>
+        <span role='img' aria-label='Length: Not Set'>
           &mdash;
         </span>
       )}
@@ -246,8 +210,8 @@ const CATALOG_WAVEFORM_HEIGHT = 24;
  * Peaks derive deterministically from the asset's waveform seed — the same
  * production source as the card scrub waveform. Decorative: row click already
  * opens the asset, so no seek interaction here. If media QA has not verified a
- * playable preview, keep the reserved cell and show an honest unavailable
- * marker instead of a synthetic waveform.
+ * playable preview, keep the reserved cell and show an honest empty marker
+ * instead of a synthetic waveform.
  */
 export const LibraryCatalogWaveformCell = memo(
   function LibraryCatalogWaveformCell({
@@ -276,8 +240,8 @@ export const LibraryCatalogWaveformCell = memo(
           ? { 'aria-hidden': true }
           : {
               role: 'img',
-              'aria-label': 'Audio preview unavailable',
-              title: 'Audio preview unavailable',
+              'aria-label': 'No verified audio preview yet',
+              title: 'No verified audio preview yet',
             })}
         className='flex h-6 w-40 items-center text-quaternary-token'
       >
@@ -337,8 +301,9 @@ const libraryCatalogColumnHelper = createColumnHelper<LibraryReleaseAsset>();
 
 /**
  * Dense Tracks-catalog column set for the Library Table view mode:
- * status · artwork · title · artist · type · BPM · key · energy · rating ·
- * length · waveform · DSP providers. The row-level action menu column is
+ * status · artwork · title · artist · type · length · waveform · DSP
+ * providers. BPM, key, energy and rating have no production source, so they
+ * are not offered as columns (JOV-INV-046). The row-level action menu column is
  * appended by the caller (it needs the surface's entity-action context).
  */
 export const LIBRARY_CATALOG_TABLE_COLUMNS = [
@@ -414,62 +379,6 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
     meta: { className: 'pl-2 pr-3', priority: 6, minWidth: 112 },
   }),
   libraryCatalogColumnHelper.display({
-    id: 'bpm',
-    header: 'BPM',
-    cell: ({ row }) => (
-      <LibraryCatalogMetricCell asset={row.original} metric='bpm' />
-    ),
-    size: 72,
-    minSize: 64,
-    meta: {
-      className: 'px-2',
-      priority: 4,
-      minWidth: 72,
-    },
-  }),
-  libraryCatalogColumnHelper.display({
-    id: 'key',
-    header: 'Key',
-    cell: ({ row }) => (
-      <LibraryCatalogMetricCell asset={row.original} metric='key' />
-    ),
-    size: 72,
-    minSize: 64,
-    meta: {
-      className: 'px-2',
-      priority: 4,
-      minWidth: 72,
-    },
-  }),
-  libraryCatalogColumnHelper.display({
-    id: 'energy',
-    header: 'Energy',
-    cell: ({ row }) => (
-      <LibraryCatalogMetricCell asset={row.original} metric='energy' />
-    ),
-    size: 80,
-    minSize: 72,
-    meta: {
-      className: 'px-2',
-      priority: 3,
-      minWidth: 80,
-    },
-  }),
-  libraryCatalogColumnHelper.display({
-    id: 'rating',
-    header: 'Rating',
-    cell: ({ row }) => (
-      <LibraryCatalogMetricCell asset={row.original} metric='rating' />
-    ),
-    size: 88,
-    minSize: 80,
-    meta: {
-      className: 'px-2',
-      priority: 3,
-      minWidth: 88,
-    },
-  }),
-  libraryCatalogColumnHelper.display({
     id: 'length',
     header: 'Length',
     cell: ({ row }) => <LibraryCatalogLengthCell asset={row.original} />,
@@ -507,8 +416,5 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
 /** Keep the default scan useful; technical fields stay an explicit choice. */
 export const LIBRARY_CATALOG_DEFAULT_COLUMNS =
   LIBRARY_CATALOG_TABLE_COLUMNS.filter(
-    column =>
-      !['bpm', 'key', 'energy', 'rating', 'waveform', 'providers'].includes(
-        column.id ?? ''
-      )
+    column => !['waveform', 'providers'].includes(column.id ?? '')
   );

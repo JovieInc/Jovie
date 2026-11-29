@@ -6,6 +6,12 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
+  assertCaptureResponse,
+  assertNotFoundSurface,
+  isExpectedNotFoundConsoleError,
+  isNotFoundCaptureRoute,
+} from './pr-visual-capture-not-found.mjs';
+import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
@@ -156,7 +162,15 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       page.on('console', message => {
-        if (message.type() === 'error')
+        if (
+          message.type() === 'error' &&
+          !isExpectedNotFoundConsoleError(
+            route,
+            message.text(),
+            message.location()?.url,
+            baseUrl
+          )
+        )
           runtimeFailures.push({
             type: 'console-error',
             message: message.text(),
@@ -208,8 +222,7 @@ try {
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
-      if (!response || !response.ok())
-        throw new Error(`HTTP ${response?.status() ?? 'unknown'}`);
+      assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
       if (route.startsWith('/app/')) {
@@ -242,7 +255,11 @@ try {
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      if (!pageText || /\b404\b|content not found/i.test(pageText))
+      if (isNotFoundCaptureRoute(route)) {
+        await assertNotFoundSurface(page);
+        result.assertion.expectedOutcome =
+          'An unknown path renders the not-found page with HTTP 404.';
+      } else if (!pageText || /\b404\b|content not found/i.test(pageText))
         throw new Error('Captured route did not render a meaningful surface');
       await assertAuthenticatedShell(page, route);
       if (

@@ -8,6 +8,8 @@ import {
 import { WHATS_NEW_PATH } from '@/lib/whats-new';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { renderWithQueryClient as render } from '@/tests/utils/test-utils';
+import { OPresenceProvider } from './o-presence/OPresenceProvider';
+import { PageComposerHost } from './o-presence/PageComposerHost';
 import { SidebarDockBridge } from './SidebarDockBridge';
 
 const mocks = vi.hoisted(() => ({
@@ -38,6 +40,7 @@ vi.mock('./audio-chrome-state', () => ({
   }),
   useMediaCanvasTransport: () => null,
   requestFullAudioPlayer: expandPlayer,
+  subscribeAudioChromePreChange: () => () => {},
 }));
 vi.mock('@/lib/desktop/electron-bridge', () => ({
   isElectronRuntime: () => false,
@@ -324,4 +327,21 @@ it('never flips the O on auto-advance: a new track with the same user start stay
   expect(document.querySelector('.sidebar-o-flip-art')).toBeNull();
   mocks.track.artworkUrl = null;
   mocks.track.userStartSeq = 0;
+});
+
+describe('SidebarDockBridge with a page composer on the route', () => {
+  it('hands the O to the page composer and keeps only the focus ring in the sidebar', () => {
+    render(
+      <OPresenceProvider>
+        <SidebarDockBridge {...props} />
+        <PageComposerHost>
+          <span />
+        </PageComposerHost>
+      </OPresenceProvider>
+    );
+    expect(
+      screen.getByRole('button', { name: 'Focus Composer' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Composer' })).toBeNull();
+  });
 });

@@ -123,11 +123,14 @@ function generatedActionReferences(root, relativeWorkflow, source) {
     // generated contract deliberately has neither.
     if (document.has('defaults') || job.has('defaults')) return valid;
     const anchors = new Map();
+    // A job that calls a reusable workflow (`uses:`) has no steps of its own.
     const allSteps = new Map(
-      [...jobs].map(([id, entry]) => [
-        id,
-        contractSteps(contractChildren(entry).get('steps'), anchors),
-      ])
+      [...jobs]
+        .filter(([, entry]) => !contractChildren(entry).has('uses'))
+        .map(([id, entry]) => [
+          id,
+          contractSteps(contractChildren(entry).get('steps'), anchors),
+        ])
     );
     const steps = allSteps.get('unit');
     const field = (step, key) =>

@@ -1,0 +1,8 @@
+/*
+ * While the handoff ghost travels, the real marks at both ends are hidden by
+ * opacity (not visibility), so a focused control keeps focus and the layout
+ * never changes. The ghost itself moves by transform and opacity only.
+ */
+[data-o-handoff-hidden] {
+  opacity: 0;
+}

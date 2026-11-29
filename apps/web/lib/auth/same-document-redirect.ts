@@ -23,3 +23,31 @@ export function isSameDocumentRedirect(
     return false;
   }
 }
+
+/**
+ * One post-auth navigation per sign-in. The email-code form hard-navigates to
+ * its redirect the moment the session is finalized; the same session change
+ * also re-runs AuthenticatedAuthEntryGuard, which used to `router.replace` to
+ * the signed-in destination on top of it. Two navigations raced: the URL
+ * flipped to /app on the soft one, then the hard one landed and cut off
+ * whatever the visitor (or the production smoke) did next ("navigation to
+ * /app/chat is interrupted by another navigation to /app").
+ *
+ * The form marks the hard navigation it starts; the guard yields to it.
+ * The mark lives for this document only, which the navigation replaces.
+ */
+let postAuthHardNavigationTarget: string | null = null;
+
+export function startPostAuthHardNavigation(redirectUrl: string): void {
+  postAuthHardNavigationTarget = redirectUrl;
+  globalThis.location?.assign(redirectUrl);
+}
+
+export function isPostAuthHardNavigationPending(): boolean {
+  return postAuthHardNavigationTarget !== null;
+}
+
+/** Test seam: forget a mark left by an earlier case in the same module. */
+export function resetPostAuthHardNavigationForTests(): void {
+  postAuthHardNavigationTarget = null;
+}

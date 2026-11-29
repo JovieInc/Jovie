@@ -88,6 +88,7 @@ describe('Contacts surface route', () => {
       routeChangedFiles([
         'apps/web/app/api/cron/billing-reconciliation/route.ts',
         'apps/web/app/api/stripe/webhooks/route.ts',
+        'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
@@ -235,7 +236,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
-    expect(workflow.on.pull_request.paths).toContain(`apps/${folder}/**`);
+    expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
     expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');

@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   addedLines,
   checkLine,
   checkLines,
+  diffAddedLines,
   isUiFile,
 } from './design-frontend-skill-check.mjs';
 
 const FILE = 'apps/web/components/features/chat/NewChat.tsx';
+const SCRIPT = fileURLToPath(
+  new URL('./design-frontend-skill-check.mjs', import.meta.url)
+);
 
 /**
  * @param {string} text
@@ -175,4 +184,120 @@ test('FS-006 reads a focus reveal on another line of a multi-line class list', (
     checkLines(added([hover, focus])).map(finding => finding.id),
     []
   );
+});
+
+test('FS-007 flags raw hex in arbitrary Tailwind classes and inline styles', () => {
+  for (const line of [
+    "<p className='text-[#3b82f6]'>",
+    "<p className='mt-2 decoration-[#3b82f6] underline'>",
+    "<p className='border-t-[#3b82f6]'>",
+    "<p className='bg-[color:#3b82f6]'>",
+    "<p style={{ color: '#ff5a1f' }}>",
+    "<p style={{ backgroundColor: '#ff5a1f' }}>",
+    "<p style={{ borderColor: '#ff5a1f' }}>",
+    "<p style={{ boxShadow: '0 0 0 1px #ff5a1f' }}>",
+    '<p style={{ background: `linear-gradient(#ff5a1f, transparent)` }}>',
+  ])
+    assert.deepEqual(ids(line), ['FS-007'], line);
+  for (const line of [
+    "<p className='text-primary-token'>",
+    "<p style={{ color: 'var(--color-text-primary-token)' }}>",
+    "<svg fill='#ff5a1f' />",
+    "  themeColor: '#000000',",
+    "<a href='/docs#section'>",
+  ])
+    assert.deepEqual(ids(line), [], line);
+});
+
+test('diff mode reads the working tree from the merge base, not commits only', () => {
+  /** @type {string[][]} */
+  const calls = [];
+  const fake = (/** @type {string[]} */ args) => {
+    calls.push(args);
+    if (args[0] === 'merge-base') return 'abc123\n';
+    if (args[0] === 'ls-files')
+      return [
+        'apps/web/app/(marketing)/new/page.tsx',
+        'apps/web/app/(marketing)/new/page.test.tsx',
+        'apps/web/lib/x.ts',
+        '',
+      ].join('\0');
+    return [
+      `+++ b/${FILE}`,
+      '@@ -1,0 +1 @@',
+      "+<p className='text-[#3b82f6]'>",
+    ].join('\n');
+  };
+  const { lines, untracked } = diffAddedLines('origin/main', fake);
+  assert.deepEqual(calls[0], ['merge-base', 'origin/main', 'HEAD']);
+  const diffCall = calls.find(args => args[0] === 'diff');
+  assert.ok(diffCall?.includes('abc123'));
+  assert.ok(!diffCall?.some(arg => arg.includes('...')));
+  assert.deepEqual(lines.get(FILE), [[1, "<p className='text-[#3b82f6]'>"]]);
+  assert.deepEqual(untracked, ['apps/web/app/(marketing)/new/page.tsx']);
+});
+
+test('seed s04a: uncommitted raw hex in a TSX page is an error', () => {
+  const root = mkdtempSync(join(tmpdir(), 'frontend-skill-'));
+  const git = (/** @type {string[]} */ args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.email=t@example.test',
+        '-c',
+        'user.name=t',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=',
+        ...args,
+      ],
+      { cwd: root, encoding: 'utf8' }
+    );
+  const page = 'apps/web/app/(marketing)/integrations/page.tsx';
+  const write = (/** @type {string} */ text) => {
+    mkdirSync(join(root, dirname(page)), { recursive: true });
+    writeFileSync(join(root, page), text);
+  };
+  try {
+    git(['init', '-q', '-b', 'main']);
+    write("<p className='text-secondary'>Integrations</p>\n");
+    git(['add', '.']);
+    git(['commit', '-q', '-m', 'base']);
+    git(['checkout', '-q', '-b', 'work']);
+    const findings = () =>
+      checkLines(diffAddedLines('main', git).lines).map(finding => [
+        finding.id,
+        finding.file,
+        finding.line,
+      ]);
+    assert.deepEqual(findings(), []);
+    write(
+      "<p className='text-[#3b82f6]'>Integrations</p>\n<p style={{ color: '#ff5a1f' }}>Seed</p>\n"
+    );
+    const expected = [
+      ['FS-007', page, 1],
+      ['FS-007', page, 2],
+    ];
+    assert.deepEqual(findings(), expected, 'unstaged');
+    git(['add', page]);
+    assert.deepEqual(findings(), expected, 'staged');
+    writeFileSync(join(root, 'apps/web/app/(marketing)/New.tsx'), '<p />\n');
+    const cli = spawnSync(process.execPath, [SCRIPT, '--diff-base', 'main'], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(cli.status, 1, cli.stderr);
+    assert.match(cli.stdout, /ERROR FS-007 apps\/web\/app\/\(marketing\)/);
+    assert.match(
+      cli.stdout,
+      /not checked until git add: apps\/web\/app\/\(marketing\)\/New\.tsx/
+    );
+    assert.match(cli.stdout, /2 error\(s\), 0 warning\(s\)/);
+    write("<p className='text-secondary'>Integrations</p>\n");
+    assert.deepEqual(findings(), [], 'reverted');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

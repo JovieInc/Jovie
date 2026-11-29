@@ -1,0 +1,36 @@
+{
+  "schema": "jovie.truthful-visuals-baseline/v1",
+  "note": "Shrink-only. Delete an entry when its visual is replaced by a registry capture or a production component. Never add one.",
+  "entries": [
+    {
+      "route": "/",
+      "file": "components/homepage/v3/ProductUi.tsx",
+      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Draws the app sidebar, releases table and inspector by hand."
+    },
+    {
+      "route": "/",
+      "file": "components/homepage/v3/Surfaces.tsx",
+      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. ReleasePage and CommandPaletteCard imitate app screens; the release page lists 5 services (RELEASE_PAGE_SERVICES) where the product has 3."
+    },
+    {
+      "route": "/",
+      "file": "components/homepage/v3/SpecsChapter.tsx",
+      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Composes the hand-built release page and palette into the specs chapter."
+    },
+    {
+      "route": "/",
+      "file": "components/homepage/HomepageEditorial.tsx",
+      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Mounts the hand-built product mockups under the 3D camera."
+    },
+    {
+      "route": "/",
+      "file": "components/homepage/HomepageSpecSections.tsx",
+      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Mounts the hand-built chapters on the homepage."
+    },
+    {
+      "route": "/",
+      "file": "components/homepage/HomepageProfilePhone.tsx",
+      "reason": "Hand-built profile phone (BrandLogo, SocialIcon, HOMEPAGE_FEATURED_ARTIST copy) imitating the public profile instead of capturing or rendering ProfileCompactSurface."
+    }
+  ]
+}
