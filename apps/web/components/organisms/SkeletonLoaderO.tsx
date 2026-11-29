@@ -43,17 +43,20 @@ export function SkeletonLoaderO({
     };
   }, []);
 
+  // One effect owns both timers, so the O never waits on its own state: it
+  // shows after the delay and stops three turns after that.
   useEffect(() => {
     if (!owned) return;
-    const timer = setTimeout(() => setVisible(true), SKELETON_O_DELAY_MS);
-    return () => clearTimeout(timer);
+    const show = setTimeout(() => setVisible(true), SKELETON_O_DELAY_MS);
+    const stop = setTimeout(
+      () => setStill(true),
+      SKELETON_O_DELAY_MS + SKELETON_O_TURNS_MS
+    );
+    return () => {
+      clearTimeout(show);
+      clearTimeout(stop);
+    };
   }, [owned]);
-
-  useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => setStill(true), SKELETON_O_TURNS_MS);
-    return () => clearTimeout(timer);
-  }, [visible]);
 
   if (!owned) return null;
   return (
