@@ -1,0 +1,29 @@
+{
+  "name": "jovie-cli",
+  "version": "26.11.6",
+  "description": "Alias for @jovie/cli: runs the jovie command.",
+  "license": "Apache-2.0",
+  "homepage": "https://jov.ie/cli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JovieInc/Jovie.git",
+    "directory": "packages/npm-aliases/jovie-cli"
+  },
+  "type": "module",
+  "bin": {
+    "jovie-cli": "bin.mjs"
+  },
+  "files": [
+    "bin.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "dependencies": {
+    "@jovie/cli": ">=26.11.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
