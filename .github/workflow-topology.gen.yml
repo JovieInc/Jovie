@@ -1041,7 +1041,7 @@ nodes:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 5
   - name: Publish @jovie/cli to npm
     path: .github/workflows/npm-publish.yml
     active: true

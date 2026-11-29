@@ -108,6 +108,7 @@ import {
   classifyCiRepoLanes,
 } from './lib/ci-repo-lanes.mjs';
 import { STRUCTURAL_PYTEST_FILES } from './lib/ci-structural-pytest-files.mjs';
+import { GUARDRAIL_OPERATIONS_TESTS } from './lib/guardrail-operations-tests.mjs';
 import { MERGED_WITH_BASE_POOL_CONCURRENCY } from './lib/merged-with-base-pool-config.mjs';
 import { scriptContractNodeArgs } from './lib/script-contract-node-args.mjs';
 import { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
@@ -2287,31 +2288,8 @@ function runScriptsTypecheck() {
   // resolver changes can alter its diagnostics without touching a path filter.
   return shell('pnpm run typecheck:scripts');
 }
-export const GUARDRAIL_OPERATIONS_TESTS = Object.freeze([
-  'scripts/cleanup-stale-dev.test.mjs',
-  'scripts/desktop-release-guard.test.mjs',
-  'scripts/desktop-installed-apps-audit.test.mjs',
-  'scripts/artifact-freshness-reconcile.test.mjs',
-  'scripts/lib/artifact-freshness-certified.test.mjs',
-  'scripts/lib/artifact-freshness-graph.test.mjs',
-  'scripts/lib/artifact-freshness-stamp.test.mjs',
-  'scripts/lib/publication-observation.test.mjs',
-  'scripts/dev-web-fast.test.mjs',
-  'scripts/ios-guardrail-rollout-audit.test.mjs',
-  'scripts/swift-arch/guard.test.mjs',
-  'scripts/version-fanout-guard.test.mjs',
-  'scripts/version-stamp.test.mjs',
-  'scripts/agent/preflight.test.mjs',
-  'scripts/agent/pen-save-receipt.test.mjs',
-  'scripts/agent/pen-live-canvas-persist.test.mjs',
-  'scripts/agent/pen-cold-readback.test.mjs',
-  'scripts/agent/pen-par/pen-par.test.mjs',
-  'scripts/agent/pen-instance-drift.test.mjs',
-  'scripts/skill-governance-guard.test.mjs',
-  'scripts/skill-catalog.test.mjs',
-  'scripts/agent-web-contract.test.mjs',
-  'scripts/dev-loop-contract.test.mjs',
-]);
+
+export { GUARDRAIL_OPERATIONS_TESTS };
 
 /**
  * Guardrails mode for a diff: "full" (product lane on), "inputs" (only repo
