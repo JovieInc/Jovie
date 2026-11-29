@@ -3553,10 +3553,9 @@ export function LibrarySurface({
   );
 
   // Quick-apply suggestions surfaced next to the filter button (hover/focus
-  // revealed). Each suggestion reuses a real, live filtering mechanism —
-  // the "Type" suggestion switches the view preset, "Status"/"Approval"
-  // add a FilterPill to the same pill-search state the header's Search
-  // Library input writes to — so a click is never a decorative no-op.
+  // revealed). Each suggestion reuses a real, live filtering mechanism: the
+  // "Type" suggestion switches the view preset, and "Status"/"Approval" add a
+  // FilterPill that shows as a removable chip. A click is never a no-op.
   const suggestedFilters = useMemo<ToolbarFilterSuggestion[]>(() => {
     const suggestions: ToolbarFilterSuggestion[] = [];
 
