@@ -310,6 +310,13 @@ that section's history is kept.
   anonymous `/start` then send visitors back to the `/waitlist` role form.
 - **Then:** once the reopened funnel is stable, delete the flag.
 
+### Homepage headline (founder decision, 2026-11-29)
+
+Tim White picked "Control how the world sees you." on the homepage hero pick
+page on 2026-11-29 01:10 UTC, after asking that the homepage stay ICP agnostic
+and be run through the YC agent. The hero locks it in
+`apps/web/components/homepage/HomepageEditorialHero.tsx`.
+
 ---
 
 ## Anti-Goals
@@ -337,6 +344,7 @@ Do not optimize for:
 
 | Date | Change | Source |
 |---|---|---|
+| 2026-11-29 | Homepage headline "Control how the world sees you." | Tim White (chat) |
 | 2026-11-09 | Public signup reopens; FEATURE_PUBLIC_SIGNUP_CLOSED=true is the kill switch. | Tim White |
 | 2026-10-21 | Ovie is one no-scroll Home plus a collapsed Tools group. | Tim White |
 | 2026-10-20 | Jovie and Ovie mirror one shell and IA; Ovie Home is a living canvas. | Tim White |
