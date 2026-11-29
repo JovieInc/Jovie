@@ -7,10 +7,10 @@ import { test } from 'node:test';
 import {
   buildPrompt,
   evaluateSkill,
-  proxyLabel,
   grade,
   pickModel,
   planRuns,
+  proxyLabel,
   runRelay,
 } from './live.mjs';
 import { recordCase } from './record.mjs';
