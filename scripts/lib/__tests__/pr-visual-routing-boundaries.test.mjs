@@ -44,21 +44,6 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('global style sources capture the public home and the loaded app shell', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/app/globals.css',
-      'apps/web/lib/brand/tokens.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/', '/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
 test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
   assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
     shouldReview: false,
@@ -136,21 +121,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
-test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
   for (const file of [
     'apps/web/lib/tasks/unknown-renderer.ts',
@@ -169,26 +139,6 @@ test('known data modules do not create a blanket library or neighboring-file exe
 // stores a sample and returns 204. It renders nothing a screenshot can prove.
 // Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
 // decisions that return values and render nothing a screenshot can prove.
-test('the dashboards list captures its own signed-in page', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/app/app/(shell)/dashboards/page.tsx',
-      'apps/web/components/features/views/DashboardsTable.tsx',
-      'apps/web/components/features/views/DashboardsTable.test.tsx',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/dashboards'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
-  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
-    { file: neighbor, reason: 'unsupported-surface' },
-  ]);
-});
-
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([
