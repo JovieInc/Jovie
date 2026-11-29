@@ -62,7 +62,7 @@ function readJsxOpeningTag(source: string, start: number): string | null {
 
 function getAttributeExpression(
   openingTag: string,
-  attribute: 'start' | 'end'
+  attribute: 'start' | 'end' | 'view' | 'actions' | 'primaryAction'
 ): string | null {
   const match = new RegExp(`\\b${attribute}\\s*=\\s*\\{`).exec(openingTag);
   if (!match) return null;
