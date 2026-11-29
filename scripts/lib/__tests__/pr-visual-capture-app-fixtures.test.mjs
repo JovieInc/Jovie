@@ -7,6 +7,7 @@ import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-captur
 
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
+const REFERRAL = '/renders/surfaces/referral-link';
 const WORK = '/renders/surfaces/library-work';
 
 function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
@@ -67,6 +68,24 @@ describe('app render fixture producers', () => {
         METADATA
       )
     ).rejects.toThrow('dead-end copy');
+  });
+
+  it('requires the loaded and reserved referral rows and no payout claim', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), REFERRAL);
+    expect(observed).toEqual({
+      state: 'referral-link-loaded-and-reserved',
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(REFERRAL, observed)).toBe(true);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'referral-link-loading' }),
+        REFERRAL
+      )
+    ).rejects.toThrow('Missing referral-link-loading');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ present: ['earn'] }), REFERRAL)
+    ).rejects.toThrow('promised a payout');
   });
 
   it('requires every Work row and the opened Files inspector', async () => {

@@ -8,6 +8,7 @@ export const APP_RENDER_SURFACE_IDS = [
   'library-catalog',
   'library-work',
   'metadata-agent',
+  'referral-link',
   'presence-connections',
 ] as const;
 

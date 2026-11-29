@@ -18,6 +18,11 @@ const MetadataAgentRenderFixture = dynamic(() =>
   )
 );
 
+const ReferralLinkRenderFixture = dynamic(() =>
+  import('./ReferralLinkRenderFixture').then(
+    mod => mod.ReferralLinkRenderFixture
+  )
+);
 const PresenceProfilesRenderFixture = dynamic(() =>
   import('./PresenceProfilesRenderFixture').then(
     mod => mod.PresenceProfilesRenderFixture
@@ -30,9 +35,7 @@ export function AppRenderSurface({
   if (surfaceId === 'presence-connections')
     return <PresenceProfilesRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
-  return surfaceId === 'library-catalog' ? (
-    <LibraryCatalogRenderFixture />
-  ) : (
-    <MetadataAgentRenderFixture />
-  );
+  if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
+  if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  return <ReferralLinkRenderFixture />;
 }

@@ -41,6 +41,10 @@ const SURFACES: Readonly<
     testId: 'presence-connections-render-fixture',
     text: ['Tim White'],
   },
+  'referral-link': {
+    testId: 'referral-link-render-fixture',
+    text: ['Referral link', 'https://jov.ie/signup?ref=fixture-code'],
+  },
 };
 
 test('every app render surface has visual evidence', () => {

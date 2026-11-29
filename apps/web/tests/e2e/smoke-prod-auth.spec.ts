@@ -11,6 +11,7 @@ import {
   test,
 } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { buildProtectedAuthRedirectUrl } from '@/lib/auth/build-auth-route-url';
 import {
   mintPassageToken,
   PASSAGE_TOKEN_HEADER,
@@ -1048,17 +1049,14 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     if (performanceAuthStatePath) {
       await page.context().storageState({ path: performanceAuthStatePath });
     }
-    // The chat cert test reuses this session (serial same-worker); it never
-    // re-signs-in — a second OTP would invalidate the first.
+    // The returning-creator checks reuse this session without another OTP.
     signedInStatePath = join(tmpdir(), `prodcert-signed-in-${runTag()}.json`);
     await page.context().storageState({ path: signedInStatePath });
   });
 
   // JOV-9625 outcome rework: the chat certification is its own serial test
-  // that reuses the signed-in session saved by the sign-in test above — a
-  // chat turn must never be a dependency of establishing the authenticated
-  // exact-build state (the exact-build perf lane greps only the sign-in
-  // test). The cert stays truthful: it still fails on terminal/quota states.
+  // so the exact-build perf lane can run the returning-creator sign-in
+  // without waiting for a chat turn from the separate chat-health identity.
   test('chat cert: first reply is a real assistant reply', async ({
     browser,
   }, testInfo) => {
@@ -1074,10 +1072,15 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     });
     const page = await context.newPage();
     await primeOriginBoundVercelBypass(context, expectedOrigin);
-    await page.goto(APP_ROUTES.SIGNIN, {
-      waitUntil: 'domcontentloaded',
-      timeout: SMOKE_TIMEOUTS.NAVIGATION,
-    });
+    // Let the OTP form navigate directly to Chat. A separate goto after
+    // seeing Home's URL can race a still-pending post-auth navigation.
+    await page.goto(
+      buildProtectedAuthRedirectUrl(APP_ROUTES.SIGNIN, APP_ROUTES.CHAT),
+      {
+        waitUntil: 'domcontentloaded',
+        timeout: SMOKE_TIMEOUTS.NAVIGATION,
+      }
+    );
     const { submitButton } = await prepareProductionAuthEmailForm(
       page,
       PRODCERT_CHAT_HEALTH_CANARY_EMAIL
@@ -1095,71 +1098,51 @@ test.describe('Production Auth Smoke @production-smoke', () => {
       startedAtMs: otpRequestedAtMs,
     });
     await chatCodeInput.fill(chatHealthCode);
-    await page.waitForURL(
-      url => url.origin === expectedOrigin && url.pathname.startsWith('/app'),
-      { timeout: 30_000 }
-    );
-    // JOV-10150: /app's inbox composer has no attach toolbar. Navigate to chat
-    // and settle any needsOnboarding redirect before asserting its contracts.
-    await page.goto(APP_ROUTES.CHAT, {
-      waitUntil: 'domcontentloaded',
-      timeout: SMOKE_TIMEOUTS.NAVIGATION,
-    });
-    assertExactNavigationUrl(page.url(), expectedOrigin, 'Chat navigation');
-    await waitForHydration(page);
     const telemetry = createSurfaceTelemetry(page);
-    // JOV-9367: onboarding has no attach handlers. Both surfaces POST /api/chat
-    // and render chat-message-reply; only full chat owes the attach contracts.
-    const settledChatSurface = await Promise.race([
-      page
-        .getByTestId('onboarding-chat')
-        .waitFor({ state: 'visible', timeout: SMOKE_TIMEOUTS.NAVIGATION })
-        .then(() => 'onboarding' as const),
-      page
-        .getByRole('button', { name: 'Attachment options' })
-        .waitFor({ state: 'visible', timeout: SMOKE_TIMEOUTS.NAVIGATION })
-        .then(() => 'full-chat' as const),
-    ]).catch(() => 'full-chat' as const);
-    const onOnboardingChat = settledChatSurface === 'onboarding';
+    const pathname = () => new URL(page.url()).pathname;
+    const otpPath = pathname();
+    const onboarding = page.getByTestId('onboarding-chat');
+    const attach = page.getByRole('button', { name: 'Attachment options' });
     const composer = page.getByRole('textbox', { name: /chat message input/i });
-    await certStep(
+    const landing = await certStep(
       'chat',
       'composer-ready',
       async () => {
+        // A needsOnboarding redirect can settle after the shell starts
+        // rendering. Match the route and its visible surface together.
+        await expect
+          .poll(
+            async () => {
+              const route = pathname();
+              const surface =
+                route === APP_ROUTES.START && (await onboarding.isVisible())
+                  ? 'onboarding'
+                  : route === APP_ROUTES.CHAT && (await attach.isVisible())
+                    ? 'full-chat'
+                    : 'waiting';
+              return `${surface} ${route}`;
+            },
+            {
+              message: `Expected the chat surface after OTP (initial route ${otpPath})`,
+              timeout: SMOKE_TIMEOUTS.NAVIGATION,
+            }
+          )
+          .toMatch(/^(full-chat|onboarding) /u);
+        const route = assertExactNavigationUrl(
+          page.url(),
+          expectedOrigin,
+          'Chat landing'
+        ).pathname;
+        expect([APP_ROUTES.CHAT, APP_ROUTES.START]).toContain(route);
         await expect(composer).toBeVisible({
           timeout: SMOKE_TIMEOUTS.VISIBILITY,
         });
         await expect(composer).toBeEditable();
-        if (onOnboardingChat) {
-          // Fresh-user onboarding composer: this surface's promise is the
-          // editable chat input on /start (lib/qa/product-promises.ts
-          // 'onboarding-chat'); it intentionally has no attach toolbar.
-          return 'onboarding chat composer visible and editable';
+        if (route === APP_ROUTES.START) {
+          return { route, surface: 'onboarding' };
         }
 
-        // JOV-10150: a missing publishable profile redirects the shell to /start
-        // inside Suspense. Origin equality alone cannot prove the full-chat
-        // screen, so name a wrong landing before checking its attach toolbar.
-        const chatCertPath = new URL(page.url()).pathname;
-        if (chatCertPath !== APP_ROUTES.CHAT) {
-          throw new Error(
-            `chat cert landed on ${chatCertPath}, not the registered ${APP_ROUTES.CHAT} screen — ` +
-              'the chat-health canary session never rendered the chat surface. ' +
-              'A /start landing means the canary has no publishable profile ' +
-              '(needsOnboarding redirect): apply the canary seed with ' +
-              '`cd apps/web && npx tsx --import ../../scripts/ops/canary-seed/shim-preload.mjs ' +
-              '../../scripts/ops/canary-seed/seed-returning-canary.ts --apply` ' +
-              '(CHAT_HEALTH_CANARY_SEED, apps/web/lib/synthetic/returning-canary-seed-spec.ts).'
-          );
-        }
-
-        // JOV-9625 outcome cert: the two local toolbar contracts, measured on
-        // the composer's own attach toolbar — press feedback (button state
-        // flips) and the local selector opening (palette becomes visible).
-        const attach = page.getByRole('button', { name: 'Attachment options' });
-        await expect(attach).toBeVisible({
-          timeout: SMOKE_TIMEOUTS.VISIBILITY,
-        });
+        // Full chat owes both local attach-toolbar contracts.
         const pressStart = Date.now();
         await attach.click();
         await expect(attach).toHaveAttribute('aria-expanded', 'true', {
@@ -1190,10 +1173,12 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         await expect(attach).toHaveAttribute('aria-expanded', 'false', {
           timeout: 5_000,
         });
-        return 'chat composer visible and editable; attach toolbar opened locally';
+        return { route, surface: 'full-chat' };
       },
-      summary => summary
+      ({ route, surface }) =>
+        `OTP route ${otpPath}; ${surface} composer ready on ${route}`
     );
+    const onOnboardingChat = landing.route === APP_ROUTES.START;
 
     // The onboarding chat requires Turnstile on a first message; the same
     // canary passage-token scheme the signup cert uses verifies it in test
@@ -1248,6 +1233,22 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     const replyLocator = onOnboardingChat
       ? page.getByTestId('chat-message-reply').last()
       : page.getByTestId('chat-message-reply').first();
+    let chatPostSeen = false;
+    let chatPostStatus: number | undefined;
+    function isChatPost(request: { method(): string; url(): string }) {
+      const url = new URL(request.url());
+      return (
+        request.method() === 'POST' &&
+        url.origin === expectedOrigin &&
+        url.pathname === '/api/chat'
+      );
+    }
+    page.on('request', request => {
+      if (isChatPost(request)) chatPostSeen = true;
+    });
+    page.on('response', response => {
+      if (isChatPost(response.request())) chatPostStatus = response.status();
+    });
     try {
       await certStep(
         'chat',
@@ -1291,14 +1292,23 @@ test.describe('Production Auth Smoke @production-smoke', () => {
           });
           await composer.fill(probe);
           const sentAt = Date.now();
-          const chatResponse = page.waitForResponse(
-            candidate =>
-              candidate.request().method() === 'POST' &&
-              new URL(candidate.url()).pathname === '/api/chat',
-            { timeout: 60_000 }
+          const sendPath = pathname();
+          expect(sendPath, 'Chat route immediately before Send').toBe(
+            landing.route
           );
-          await page.getByRole('button', { name: /send message/i }).click();
-          const response = await chatResponse;
+          const [response] = await Promise.all([
+            page.waitForResponse(candidate => isChatPost(candidate.request()), {
+              timeout: 60_000,
+            }),
+            page.getByRole('button', { name: /send message/i }).click(),
+          ]).catch(error => {
+            throw new Error(
+              `Chat Send failed: OTP ${otpPath}; landed on ${landing.surface} ${landing.route}; ` +
+                `Send at ${sendPath}, failed at ${pathname()}; ` +
+                `POST observed: ${chatPostSeen}; response status: ${chatPostStatus ?? 'none'}`,
+              { cause: error }
+            );
+          });
           const responseDiagnostic = await assertChatResponseOk(response);
           // The weekly-AI-quota path returns HTTP 200 with the limit text
           // streamed as an assistant message, so a rendered reply element
@@ -1367,10 +1377,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
             value: replyMs,
             unit: 'ms',
           });
-          return { echoMs, replyMs };
+          return { echoMs, replyMs, sendPath };
         },
-        ({ echoMs, replyMs }) =>
-          `assistant replied; message echo ${echoMs}ms, first reply ${replyMs}ms`
+        ({ echoMs, replyMs, sendPath }) =>
+          `assistant replied; Send on ${sendPath}; POST /api/chat returned ${chatPostStatus}; ` +
+          `message echo ${echoMs}ms, first reply ${replyMs}ms`
       );
     } finally {
       // Sweep by synthetic title even before the conversation URL is adopted.

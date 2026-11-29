@@ -1,3 +1,9 @@
+import {
+  APP_FIXTURE_SHARED_FILES,
+  LIBRARY_CATALOG_CAPTURE_FILES,
+  METADATA_AGENT_CAPTURE_FILES,
+  REFERRAL_LINK_CAPTURE_FILES,
+} from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import {
@@ -36,6 +42,7 @@ export const RECORDING_TAKES_CAPTURE_ROUTE =
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
+export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -119,21 +126,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
-// App components the capture renders with explicit fixture state through
-// /renders/surfaces/[surface] (lib/screen-cert/app-render-surfaces.ts).
-const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
-  'apps/web/components/features/library/library-catalog-columns.tsx',
-  'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
-]);
-const METADATA_AGENT_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
-  'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
-]);
-const APP_FIXTURE_SHARED_FILES = new Set([
-  'apps/web/lib/screen-cert/AppRenderSurface.tsx',
-  'apps/web/lib/screen-cert/app-render-surfaces.ts',
-]);
-
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -184,6 +176,7 @@ const EXACT_CAPTURE_ROUTES = [
   ],
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
+  [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 
@@ -247,6 +240,7 @@ export function routeChangedFiles(files) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       continue;
     }
