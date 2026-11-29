@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const aliasDir = (name: string) =>
-  fileURLToPath(new URL(`../../npm-aliases/${name}`, import.meta.url));
+  fileURLToPath(new URL(`../npm-aliases/${name}`, import.meta.url));
 const cliPackage = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 );

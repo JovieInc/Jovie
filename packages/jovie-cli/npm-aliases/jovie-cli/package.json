@@ -1,5 +1,5 @@
 {
-  "name": "jovie",
+  "name": "jovie-cli",
   "version": "26.11.6",
   "description": "Alias for @jovie/cli: runs the jovie command.",
   "license": "Apache-2.0",
@@ -7,11 +7,11 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/JovieInc/Jovie.git",
-    "directory": "packages/npm-aliases/jovie"
+    "directory": "packages/jovie-cli/npm-aliases/jovie-cli"
   },
   "type": "module",
   "bin": {
-    "jovie": "bin.mjs"
+    "jovie-cli": "bin.mjs"
   },
   "files": [
     "bin.mjs",
