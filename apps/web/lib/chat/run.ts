@@ -73,6 +73,7 @@ import {
 } from '@/lib/chat/writing-pilot';
 import {
   CHAT_MODEL_LIGHT,
+  CHAT_REASONING_EFFORT,
   resolveRotatedChatModel,
 } from '@/lib/constants/ai-models';
 import type { getEntitlements as GetEntitlements } from '@/lib/entitlements/registry';
@@ -81,9 +82,6 @@ import type { EveIdentityId } from '@/lib/ovie/identity';
 import { OvieProgramError } from '@/lib/ovie/program';
 
 type EntitlementsForPlan = ReturnType<typeof GetEntitlements>;
-
-/** Reasoning effort for the user-facing chat stream (latency sensitive). */
-export const CHAT_REASONING_EFFORT = 'low' as const;
 
 /**
  * Regex patterns for messages that can be handled by the lightweight model.
