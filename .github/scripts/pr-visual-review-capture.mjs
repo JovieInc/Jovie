@@ -226,8 +226,9 @@ try {
           );
       }
       actions.push(`navigate:${route}`);
+      const waitUntil = billingRecovery ? 'domcontentloaded' : 'networkidle';
       const response = await page.goto(url, {
-        waitUntil: requiresAuth ? 'domcontentloaded' : 'networkidle',
+        waitUntil: route.startsWith('/app/') ? 'domcontentloaded' : waitUntil,
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
