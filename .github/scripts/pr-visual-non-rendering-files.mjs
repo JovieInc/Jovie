@@ -68,6 +68,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/same-document-redirect.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
+  // Server turn execution and model constants; the assistant-bar A/B
+  // eval proves reply quality, a chat screenshot cannot.
+  'apps/web/lib/chat/run.ts',
+  'apps/web/lib/constants/ai-models.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',

@@ -184,6 +184,8 @@ export function workersAiChat(config: WorkersAiConfig) {
     readonly messages: readonly WaiMessage[];
     readonly tools?: readonly WaiTool[];
     readonly maxTokens?: number;
+    /** Matches production's streamText `reasoning` (lib/constants/ai-models). */
+    readonly reasoningEffort?: 'low' | 'medium' | 'high';
   }): Promise<WaiResult> {
     await pace(input.model);
     const response = await clientFor(input.model).request({
@@ -198,6 +200,9 @@ export function workersAiChat(config: WorkersAiConfig) {
           ? { tools: input.tools, tool_choice: 'auto' }
           : {}),
         max_tokens: input.maxTokens ?? 4096,
+        ...(input.reasoningEffort
+          ? { reasoning_effort: input.reasoningEffort }
+          : {}),
       },
       maxAttempts: 3,
       // Reasoning models take tens of seconds per turn.
