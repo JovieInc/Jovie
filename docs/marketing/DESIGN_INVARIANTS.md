@@ -361,9 +361,10 @@ another task supplies no design requirement or action authority here.
 ## MKT-D18 — One boxed width, one full-bleed override
 
 - **Scope:** every marketing and public page: header, hero, sections, card
-  rails, and footer (`app/(marketing)`, `app/(home)`, `components/marketing`,
-  `components/homepage`, `components/site`, the marketing feature folders,
-  and `HeaderNav`).
+  rails, and footer (every top-level public route group under `app/`, such
+  as `app/(marketing)`, `app/(home)`, `app/(dynamic)` and `app/(auth)`, plus
+  `components/marketing`, `components/homepage`, `components/site`, the
+  marketing feature folders, and `HeaderNav`).
 - **Requirement:** one boxed content width and one full-bleed override, nothing
   else. The box is `.public-container`: `--ds-public-content-max` (1298px) with
   the `--ds-public-gutter` steps (24, 32, 40px). Reach it through
