@@ -102,17 +102,18 @@ jobs:
       # Staging Controller completion (or dispatch time) is when the run became due.
       DOGFOOD_DUE_AT: ${{ github.event.workflow_run.updated_at || '' }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          ref: ${{ env.DOGFOOD_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Require a same-repository PR for secret-backed checkout
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: |
           echo "::error::Claim checkout requires Stripe test and Neon credentials, which are unavailable to fork PRs."
           exit 1
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.DOGFOOD_SHA }}
-          fetch-depth: 1
-          persist-credentials: false
 
       - name: Record job start
         run: |
