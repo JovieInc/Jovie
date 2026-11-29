@@ -1,0 +1,27 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "find-skills",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Find a skill on skills.sh for Playwright testing",
+        "source": "golden"
+      },
+      {
+        "prompt": "Audit our installed agent skills and plugins",
+        "source": "golden"
+      },
+      {
+        "prompt": "Is there a GitHub repository with a reusable agent workflow for changelogs we could add?",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Write the copy for the pricing page",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

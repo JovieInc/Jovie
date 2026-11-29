@@ -107,11 +107,17 @@ export function lintSkill({ name, text }) {
   return found;
 }
 
-/** Pack name for a vendored skill: upstream owns its shape, not us. */
-function vendoredPack(paths, packs) {
+/**
+ * Pack name when the linted SKILL.md is a pack's copy, byte for byte. A Jovie
+ * file that only shares a name with a pack skill (an override) is ours.
+ */
+function vendoredPack(root, paths, text, packs) {
   for (const pack of packs) {
     for (const local of pack.localPaths ?? []) {
-      if (paths.some(path => path.startsWith(`${local}/`))) return pack.name;
+      const copy = paths.find(path => path.startsWith(`${local}/`));
+      if (!copy) continue;
+      if (copy === paths[0]) return pack.name;
+      if (readFileSync(resolve(root, copy), 'utf8') === text) return pack.name;
     }
   }
   return null;
@@ -128,7 +134,7 @@ export function lintCatalog({ root = process.cwd() } = {}) {
     const text = readFileSync(resolve(root, path), 'utf8');
     const found = lintSkill({ name: basename(dirname(path)), text });
     if (!Object.keys(found).length) continue;
-    const vendored = vendoredPack(skill.paths, packs);
+    const vendored = vendoredPack(root, skill.paths, text, packs);
     report[skill.name] = { path, ...(vendored ? { vendored } : {}), ...found };
   }
   return report;
