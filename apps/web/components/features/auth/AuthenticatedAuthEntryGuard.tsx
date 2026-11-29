@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { getClientAuthenticatedAuthEntryRedirect } from '@/lib/auth/access-route-redirect';
 import { hasClientAuthSession } from '@/lib/auth/auth-session-cookies';
+import { isPostAuthHardNavigationPending } from '@/lib/auth/same-document-redirect';
 
 interface AuthenticatedAuthEntryGuardProps {
   readonly children: ReactNode;
@@ -58,6 +59,9 @@ export function AuthenticatedAuthEntryGuard({
 
       if (sessionSignedIn) {
         setIsRedirecting(true);
+        // The sign-in form already started a hard navigation for this
+        // session; a second, soft one raced it (see same-document-redirect).
+        if (isPostAuthHardNavigationPending()) return;
         router.replace(getClientAuthenticatedAuthEntryRedirect(searchParams));
         return;
       }
