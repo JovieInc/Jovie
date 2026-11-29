@@ -310,7 +310,7 @@ export function wrapsChildrenInPageFrame(source: string): boolean {
       /^(?:props\.)?children$/.test(node.expression.getText(sf))
     ) {
       const tokens: string[] = [];
-      for (let up = node.parent; up; up = up.parent) {
+      for (let up: ts.Node | undefined = node.parent; up; up = up.parent) {
         if (ts.isJsxElement(up)) tokens.push(...tokensOf(up.openingElement));
         if (ts.isFunctionLike(up)) break;
       }
