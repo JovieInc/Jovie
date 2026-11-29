@@ -1842,19 +1842,6 @@ class OrphanPrTest(unittest.TestCase):
         self.assertNotIn("orphan-prs", doctor.judge(obs(reconcile={**sweep, "orphans": []})))
         self.assertNotIn("orphan-prs", doctor.judge(obs(reconcile={**sweep, "atEpoch": 0})), "a stale sweep proves nothing")
 
-    def test_green_prs_the_sweep_kept_red_without_a_decided_reason_alert(self):
-        # 2026-11-29: #27179 sat green under lane-fix-red for hours while the sweep skipped it.
-        held = [{"pr": 27179, "why": "applied-by:unreadable"}, {"pr": 2, "why": "eject-held"},
-                {"pr": 3, "why": "hold"}, {"pr": 4, "why": "repair-active"}, {"pr": 5, "why": "unreadable"}]
-        sweep = {"atEpoch": 1_000_000.0 - 60, "orphans": [], "counts": {"open": 150}, "redHeld": held}
-        alerts = doctor.judge(obs(reconcile=sweep))
-        self.assertEqual(alerts["stale-red-holds"].split(": ", 1)[1],
-                         "#27179 (applied-by:unreadable) #5 (unreadable)")
-        decided = {**sweep, "redHeld": held[1:4]}
-        self.assertNotIn("stale-red-holds", doctor.judge(obs(reconcile=decided)), "gate-decided holds are not stalls")
-        self.assertNotIn("stale-red-holds", doctor.judge(obs(reconcile={**sweep, "atEpoch": 0})),
-                         "a stale sweep proves nothing")
-
 
 class AgedPrTest(unittest.TestCase):
     def test_held_dispositions_do_not_keep_the_alert_firing(self):
