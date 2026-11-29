@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import PricingPage from '@/app/(marketing)/pricing/page';
 import { MarketingPricingPlans } from '@/components/features/pricing/MarketingPricingPlans';
 import { getVisibleMarketingPricingPlans } from '@/data/marketingPricingPlans';
+import { claims } from '@/lib/billing/offer';
 import {
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
   FORBIDDEN_PUBLIC_PRICING_PAGE_MARKERS,
@@ -72,6 +73,25 @@ describe('PricingRecipeBody', () => {
     ]);
     expect(items[1]?.item?.offers?.availability).toBe(
       'https://schema.org/InStock'
+    );
+  });
+
+  it('states the live trial on /pricing from the offer source', () => {
+    const expected = claims([
+      'trial.summary',
+      'trial.no_card',
+      'trial.ends_to_free',
+    ]);
+    expect(expected).toMatch(/14-day/);
+    render(
+      <PricingRecipeBody
+        requestAccessCopy={expectedRequestAccessCopy}
+        plans={<div>Plans</div>}
+        comparisonChart={<div>Comparison</div>}
+      />
+    );
+    expect(screen.getByTestId('pricing-trial-note')).toHaveTextContent(
+      expected
     );
   });
 

@@ -6,6 +6,7 @@ import {
   MarketingPageShell,
 } from '@/components/marketing';
 import { APP_ROUTES } from '@/constants/routes';
+import { claims } from '@/lib/billing/offer';
 import {
   ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
   getPublicPriceClaim,
@@ -38,6 +39,12 @@ export function PricingRecipeBody({
   const freeClaim = getPublicPriceClaim('free');
   const proClaim = getPublicPriceClaim('pro');
   const proMonthlyPrice = formatMonthlyPrice(proClaim);
+  // Rendered from the single offer source. Empty when the trial is off.
+  const trialCopy = claims([
+    'trial.summary',
+    'trial.no_card',
+    'trial.ends_to_free',
+  ]);
 
   return (
     <MarketingPageShell className='system-b-pricing-page'>
@@ -71,6 +78,14 @@ export function PricingRecipeBody({
           data-marketing-variant='tier-cards-neutral'
         >
           <MarketingContainer width='page'>
+            {trialCopy ? (
+              <p
+                className='system-b-pricing-trial-note'
+                data-testid='pricing-trial-note'
+              >
+                {trialCopy}
+              </p>
+            ) : null}
             <div className='system-b-pricing-plans'>{plans}</div>
             {auditOffer}
           </MarketingContainer>

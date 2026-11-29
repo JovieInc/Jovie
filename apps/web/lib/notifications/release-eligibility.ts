@@ -16,6 +16,7 @@ export type ProfileNotificationReadiness =
   | 'spotify_required'
   | 'catalog_import_pending'
   | 'waiting_for_release'
+  | 'upgrade_required'
   | 'live'
   | 'trial_exhausted'
   | 'conflict_blocked';
@@ -84,8 +85,9 @@ export function getProfileNotificationReadiness(
     return 'trial_exhausted';
   }
 
+  // Release emails are a Pro capability: Free sees an upgrade state.
   if (!input.canSendNotifications) {
-    return 'waiting_for_release';
+    return 'upgrade_required';
   }
 
   if (!input.hasEligibleRelease) {
