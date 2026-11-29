@@ -83,21 +83,23 @@ export interface WebBuildReloadWindowState {
   readonly hasUnsentInput: boolean;
   readonly workStateSafe: boolean;
   readonly systemIdleSeconds: number;
+  /** The person just switched back to this window; nothing is in flight. */
+  readonly justFocused?: boolean;
 }
 
 /**
  * Every surface requires fresh idle work evidence. Eligible HUD/hidden windows
- * can then reload immediately; visible app windows require sustained idle.
+ * can then reload immediately. A visible app window reloads when the person
+ * switches back to it, or after sustained keyboard/mouse idle, focused or not,
+ * so a full-screen window that always holds focus still picks up new builds.
  * Routes without a work owner stay unknown and cannot reload unattended.
  */
 export function shouldReloadWindowForWebBuild(
   input: WebBuildReloadWindowState
 ): boolean {
   if (!input.workStateSafe || input.audible || input.hasUnsentInput) return false;
-  if (input.isHud || !input.visible) return true;
-  return (
-    !input.focused && input.systemIdleSeconds >= WEB_BUILD_RELOAD_IDLE_SECONDS
-  );
+  if (input.isHud || !input.visible || input.justFocused) return true;
+  return input.systemIdleSeconds >= WEB_BUILD_RELOAD_IDLE_SECONDS;
 }
 
 /**

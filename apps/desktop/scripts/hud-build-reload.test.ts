@@ -96,9 +96,25 @@ const idleWindow = {
 
 test('app windows reload for a new web build only when nobody is using them', () => {
   expect(shouldReloadWindowForWebBuild(idleWindow)).toBe(true);
+  // A full-screen window always holds focus; sustained idle still reloads it.
   expect(shouldReloadWindowForWebBuild({ ...idleWindow, focused: true })).toBe(
-    false
+    true
   );
+  expect(
+    shouldReloadWindowForWebBuild({
+      ...idleWindow,
+      focused: true,
+      systemIdleSeconds: 0,
+    })
+  ).toBe(false);
+  expect(
+    shouldReloadWindowForWebBuild({
+      ...idleWindow,
+      focused: true,
+      systemIdleSeconds: 0,
+      justFocused: true,
+    })
+  ).toBe(true);
   expect(
     shouldReloadWindowForWebBuild({
       ...idleWindow,
@@ -126,6 +142,13 @@ test('web build reload never drops unsent text or interrupts audio', () => {
     ).toBe(false);
     expect(
       shouldReloadWindowForWebBuild({ ...idleWindow, isHud: true, ...guard })
+    ).toBe(false);
+    expect(
+      shouldReloadWindowForWebBuild({
+        ...idleWindow,
+        justFocused: true,
+        ...guard,
+      })
     ).toBe(false);
   }
   expect(

@@ -1876,7 +1876,9 @@ function anyWindowAudible(): boolean {
   );
 }
 
-async function reloadIdleWindowsForWebBuildChange(): Promise<void> {
+async function reloadIdleWindowsForWebBuildChange(
+  justFocusedId?: number
+): Promise<void> {
   const liveIds = new Set<number>();
   for (const win of BrowserWindow.getAllWindows()) {
     if (!isWebBuildReloadWindow(win)) continue;
@@ -1895,6 +1897,7 @@ async function reloadIdleWindowsForWebBuildChange(): Promise<void> {
       hasUnsentInput: false, // Included in the request-time work probe.
       workStateSafe,
       systemIdleSeconds: powerMonitor.getSystemIdleTime(),
+      justFocused: id === justFocusedId,
     });
     if (reload && !win.isDestroyed()) {
       webBuildReloadPending.delete(id);
@@ -2955,6 +2958,13 @@ function scheduleHudBuildAutoReload(): void {
   interval.unref?.();
   powerMonitor.on('resume', () => {
     requestAutomaticWebBuildCheck();
+  });
+  // Switching back to a window with a newer web build waiting reloads it then,
+  // so a reviewer never judges the old build. Work-state guards still apply.
+  app.on('browser-window-focus', (_event, win) => {
+    if (win.isDestroyed()) return;
+    if (!webBuildReloadPending.has(win.webContents.id)) return;
+    void reloadIdleWindowsForWebBuildChange(win.webContents.id);
   });
 }
 
