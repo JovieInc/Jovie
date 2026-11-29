@@ -21,8 +21,9 @@ judge as the metric once it exists; until then this is the closest signal to
    `scripts/buyer-eval/homepage-pair.mjs` shows each persona both pages in
    one request and asks: would you click the main call to action and start
    signing up? A/B order alternates across samples so position bias cancels.
-4. The rule in `decidePair` (`homepage-pair-policy.mjs`) turns the samples into a verdict, and the
-   challenger becomes the new champion whatever the verdict.
+4. The rule in `decidePair` (`homepage-pair-policy.mjs`) turns the samples
+   into a verdict, and the challenger becomes the new champion whatever the
+   verdict.
 
 The prediction is landing to `cta_click`, not payment. Golden Path still
 proves the paid step in Stripe test mode.

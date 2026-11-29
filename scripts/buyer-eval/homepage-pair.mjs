@@ -169,6 +169,18 @@ function pairContent({ base, head, encode = readJpeg }) {
 /**
  * Score head against base. `call` is the relay transport (injected in tests).
  * Never throws for a judge failure: failures are recorded and the rule holds.
+ * @param {{
+ *   base: any,
+ *   head: any,
+ *   archetypes?: readonly any[],
+ *   policy?: import('./homepage-pair-policy.mjs').PairPolicy,
+ *   maxUsd?: number,
+ *   call?: any,
+ *   encode?: any,
+ *   route?: any,
+ *   aa?: boolean,
+ * }} options
+ * @returns {Promise<Record<string, any>>} the receipt
  */
 export async function runPair({
   base,

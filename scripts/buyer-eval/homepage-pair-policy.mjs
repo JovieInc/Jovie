@@ -6,7 +6,24 @@
 
 import { OBJECTION_CATEGORIES } from './rubric.mjs';
 
-/** Promotion policy, versioned in code. Changing it is a reviewed PR. */
+/**
+ * @typedef {object} PairPolicy
+ * @property {string} version
+ * @property {number} samplesPerPersona
+ * @property {number} minCoherentPerPersona
+ * @property {number} minDelta
+ * @property {number} minPersonasAgreeing
+ * @property {number} blockerVotes
+ * @property {number} controlMaxP
+ * @property {number} maxUsd
+ * @property {number} concurrency
+ * @property {number} maxTextChars
+ */
+
+/**
+ * Promotion policy, versioned in code. Changing it is a reviewed PR.
+ * @type {Readonly<PairPolicy>}
+ */
 export const PAIR_POLICY = Object.freeze({
   version: 'homepage-pair-v1',
   samplesPerPersona: 4,
