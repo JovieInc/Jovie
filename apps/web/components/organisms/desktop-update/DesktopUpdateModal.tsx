@@ -36,7 +36,7 @@ export interface DesktopUpdateModalViewProps {
   readonly onLater: () => void;
 }
 
-const COPY = DESKTOP_UPDATE_COPY.modal;
+const copy = DESKTOP_UPDATE_COPY.modal;
 
 // Moves focus to the panel's one focused action as it mounts, so Return
 // confirms it. Dialog opening is the explicit user action.
@@ -70,14 +70,14 @@ function downloadDetails(
   // updater has measured one. Nothing is invented before then.
   const size =
     state.totalBytes > 0
-      ? COPY.transferred(
+      ? copy.transferred(
           formatDownloadSize(state.transferredBytes),
           formatDownloadSize(state.totalBytes)
         )
       : null;
   const speed =
     state.bytesPerSecond > 0
-      ? COPY.speed(formatDownloadSize(state.bytesPerSecond))
+      ? copy.speed(formatDownloadSize(state.bytesPerSecond))
       : null;
   if (!size && !speed) return null;
   return (
@@ -118,7 +118,7 @@ function ReleaseNotes({
       ) : notes && (notes.summary || notes.items.length) ? (
         <div className='space-y-2'>
           <h3 className='text-balance text-2xs font-medium tracking-wide text-tertiary-token'>
-            {COPY.notesHeading}
+            {copy.notesHeading}
           </h3>
           {notes.summary ? (
             <p className='text-app leading-relaxed text-secondary-token'>
@@ -140,7 +140,7 @@ function ReleaseNotes({
           rel='noreferrer'
           className='block text-center text-app text-secondary-token underline underline-offset-2 hover:text-primary-token'
         >
-          {COPY.notesFallbackLabel}
+          {copy.notesFallbackLabel}
         </a>
       )}
     </DialogBody>
@@ -165,9 +165,9 @@ export function DesktopUpdateModalView({
   onLater,
 }: DesktopUpdateModalViewProps) {
   const shownVersion =
-    (state.state === 'available' || state.state === 'ready'
+    state.state === 'available' || state.state === 'ready'
       ? state.version
-      : version) ?? undefined;
+      : version;
 
   if (state.state === 'downloading') {
     return (
@@ -177,27 +177,27 @@ export function DesktopUpdateModalView({
           markTitle={shownVersion}
           title={
             <DialogTitle className='text-center'>
-              {COPY.downloadingTitle}
+              {copy.downloadingTitle}
             </DialogTitle>
           }
           description={
             <DialogDescription className='text-center'>
-              {COPY.downloadingDescription}
+              {copy.downloadingDescription}
             </DialogDescription>
           }
           progress={state.totalBytes > 0 ? state.percent : undefined}
-          progressLabel={COPY.progressLabel}
+          progressLabel={copy.progressLabel}
           details={downloadDetails(state)}
           actions={
             <>
               <Button variant='ghost' asChild>
                 <a href={APP_ROUTES.DOWNLOAD} target='_blank' rel='noreferrer'>
-                  {COPY.manualDownloadAction}
+                  {copy.manualDownloadAction}
                 </a>
               </Button>
               {/* Hiding never cancels the download; focus stays here. */}
               <Button variant='primary' onClick={onLater} ref={focusOnMount}>
-                {COPY.keepWorkingAction}
+                {copy.keepWorkingAction}
               </Button>
             </>
           }
@@ -209,30 +209,30 @@ export function DesktopUpdateModalView({
   // One primary action per screen: each state contributes at most one.
   const primary =
     state.state === 'available'
-      ? { label: COPY.downloadAction, onClick: onDownload }
+      ? { label: copy.downloadAction, onClick: onDownload }
       : state.state === 'ready'
-        ? { label: COPY.restartAction, onClick: onInstall }
+        ? { label: copy.restartAction, onClick: onInstall }
         : state.retryable
-          ? { label: COPY.retryAction, onClick: onRetry }
+          ? { label: copy.retryAction, onClick: onRetry }
           : null;
 
   const title =
     state.state === 'available'
-      ? COPY.availableTitle
+      ? copy.availableTitle
       : state.state === 'ready'
-        ? COPY.readyTitle
-        : COPY.errorTitle;
+        ? copy.readyTitle
+        : copy.errorTitle;
 
   const description =
     state.state === 'available'
       ? state.releaseDate
-        ? COPY.released(formatReleaseDate(state.releaseDate))
+        ? copy.released(formatReleaseDate(state.releaseDate))
         : null
       : state.state === 'ready'
-        ? COPY.readyDescription
+        ? copy.readyDescription
         : state.retryable
-          ? COPY.errorDescription
-          : COPY.errorFinalDescription;
+          ? copy.errorDescription
+          : copy.errorFinalDescription;
 
   return (
     <Dialog open={open} onClose={onLater} size='sm'>
@@ -248,11 +248,11 @@ export function DesktopUpdateModalView({
             </DialogDescription>
           ) : null
         }
-        progressLabel={COPY.progressLabel}
+        progressLabel={copy.progressLabel}
         actions={
           <>
             <Button variant='ghost' onClick={onLater}>
-              {COPY.laterAction}
+              {copy.laterAction}
             </Button>
             {primary ? (
               // Focus the one primary action so Return confirms it.

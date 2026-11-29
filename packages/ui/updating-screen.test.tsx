@@ -14,7 +14,11 @@ const copy = {
 describe('UpdatingScreen', () => {
   it('shows real progress beside one still brand mark', () => {
     const { container } = render(
-      <UpdatingScreen {...copy} progress={35} markTitle='26.11.28-staging.4512' />
+      <UpdatingScreen
+        {...copy}
+        progress={35}
+        markTitle='26.11.28-staging.4512'
+      />
     );
     expect(
       screen.getByRole('heading', { name: copy.title })

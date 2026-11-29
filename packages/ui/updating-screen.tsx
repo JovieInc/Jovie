@@ -17,7 +17,7 @@ export interface UpdatingScreenProps {
   /** Measured transfer size, speed, or a truthful phase label. */
   readonly details?: ReactNode;
   /** Exact build ID as hover text on the mark, so it stays out of the headline. */
-  readonly markTitle?: string;
+  readonly markTitle?: string | null;
   /** Extra content above the actions, such as release notes. */
   readonly children?: ReactNode;
   /** Native updater actions or a manual-download fallback, owned by the caller. */
@@ -25,6 +25,14 @@ export interface UpdatingScreenProps {
   readonly layout?: 'page' | 'embedded';
   readonly className?: string;
 }
+
+// Only the progress line moves while downloading; the O stays still.
+const MARK_STATE = {
+  available: 'idle',
+  updating: 'idle',
+  ready: 'success',
+  error: 'error',
+} as const;
 
 /**
  * Shared update presentation, not an updater: callers own lifecycle and actions.
@@ -49,6 +57,7 @@ export function UpdatingScreen({
       ? Math.min(100, Math.max(0, progress))
       : undefined;
   const updating = state === 'updating';
+  const markState = MARK_STATE[state];
   const percentLabel =
     updating && percent !== undefined ? `${Math.round(percent)}%` : null;
 
@@ -68,19 +77,10 @@ export function UpdatingScreen({
         <span
           aria-hidden='true'
           data-slot='updating-screen-mark'
-          title={markTitle}
+          title={markTitle ?? undefined}
           className='inline-flex size-8 items-center justify-center text-secondary-token opacity-35'
         >
-          <JovieO
-            size={32}
-            state={
-              state === 'ready'
-                ? 'success'
-                : state === 'error'
-                  ? 'error'
-                  : 'idle'
-            }
-          />
+          <JovieO size={32} state={markState} />
         </span>
 
         <div
@@ -110,7 +110,7 @@ export function UpdatingScreen({
             <ProgressBar
               value={percent}
               aria-label={progressLabel}
-              className='w-30'
+              className='w-32'
               trackClassName='h-px rounded-none bg-(--color-border-strong)'
               fillClassName='rounded-none bg-(--color-text-secondary-token)'
             />
