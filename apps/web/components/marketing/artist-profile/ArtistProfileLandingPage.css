@@ -1786,6 +1786,10 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   line-height: 1.65;
 }
 
+:where(.system-b-pricing-trial-note) {
+  margin-block: 0 var(--space-4);
+}
+
 :where(.system-b-pricing-final) {
   border-bottom: 0;
   text-align: center;

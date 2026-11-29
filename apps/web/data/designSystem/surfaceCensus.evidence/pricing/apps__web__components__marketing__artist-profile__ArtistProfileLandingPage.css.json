@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "9ded053fd2359a93fbdf4754454beb8d9109c23eb4410fb41faffaa53a0a4c00",
-  "at": "2026-11-29T04:53:07.000Z",
-  "ref": "Removed the tiled 1px background grid behind .ap-annotated-truth__product-stage (no grid lines rule, 2026-11-29), merged with main's pricing offer note under the hero CTAs. Background pattern only: no box, size, spacing or layout change. Checked by diff, the no-grid-lines guard and the CI /pricing desktop and mobile captures."
+  "sha256": "bedc31e356b0005da1a7262e12f9940f7713f92d17cb636251a22d906a6ca05f",
+  "at": "2026-11-29T16:31:26.857Z",
+  "ref": "JOV-14428: Chromium confirmed plan grid spacing and viewport fit at desktop and mobile widths under both theme settings. Mobile plan selection updates the comparison. Evidence: https://linear.app/jovie/issue/JOV-14428/ds-swarm-pricing-pricing#comment-61b40d9e"
 }
