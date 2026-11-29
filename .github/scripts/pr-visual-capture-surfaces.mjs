@@ -19,6 +19,12 @@ export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
+// The public sign-in page renders every apps/web/components/features/auth/
+// component a signed-out visitor sees (form, guard, branding). Capturing it
+// signed out proves the form still renders after an auth-flow change.
+export const SIGNIN_CAPTURE_ROUTE = '/signin';
+const SIGNIN_CAPTURE_FILE =
+  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
 const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
 // Changes to the session boundary can leave a public route perfectly healthy
@@ -84,6 +90,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  // Post-auth navigation bookkeeping (window.location); no markup. Its
+  // callers in components/features/auth/ are captured on /signin.
+  'apps/web/lib/auth/same-document-redirect.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   'apps/web/lib/chat/system-prompt.ts',
@@ -357,7 +366,8 @@ export function routeChangedFiles(files) {
         reason: 'missing-state-producer',
         requiredState,
       });
-    } else if (file === DASHBOARD_NAV_FILE)
+    } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
+    else if (file === DASHBOARD_NAV_FILE)
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
