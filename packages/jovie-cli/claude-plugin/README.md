@@ -22,4 +22,4 @@ The skill in `skills/jovie/SKILL.md` is the one `@jovie/cli` prints with
 `node packages/jovie-cli/dist/cli.js skill > packages/jovie-cli/claude-plugin/skills/jovie/SKILL.md`.
 A test in `packages/jovie-cli` fails while the two differ.
 
-This directory is licensed under [Apache-2.0](LICENSE), as is `@jovie/cli`.
+This directory is licensed under [Apache-2.0](../LICENSE), as is `@jovie/cli`.
