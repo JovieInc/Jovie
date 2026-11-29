@@ -37,6 +37,78 @@ export function resolveUpstreamHead(source) {
 }
 
 /**
+ * Newest stable release tag of a public GitHub repo, via git ls-remote: the
+ * highest tag whose name matches `pattern`, compared part by part as numbers,
+ * peeled to its commit. Packs whose default branch runs ahead of releases
+ * track this instead of HEAD.
+ */
+export function resolveUpstreamTag(source, pattern) {
+  const out = git(['ls-remote', '--tags', `https://github.com/${source}.git`], {
+    timeout: 60_000,
+  }).toString();
+  return newestTag(out, pattern, source);
+}
+
+/** Pure part of resolveUpstreamTag, over `git ls-remote --tags` output. */
+export function newestTag(listing, pattern, source = 'upstream') {
+  const match = new RegExp(pattern);
+  const commits = new Map();
+  for (const line of listing.split('\n').filter(Boolean)) {
+    const [sha, ref] = line.split(/\s+/);
+    const name = ref.replace(/^refs\/tags\//, '');
+    const peeled = name.endsWith('^{}');
+    const tag = peeled ? name.slice(0, -3) : name;
+    if (!match.test(tag) || !SHA.test(sha)) continue;
+    // An annotated tag lists its own object first and the commit as ^{}.
+    if (peeled || !commits.has(tag)) commits.set(tag, sha);
+  }
+  const parts = tag => tag.match(/\d+/g).map(Number);
+  const newest = [...commits.keys()].sort((a, b) => {
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+      if ((x[i] ?? 0) !== (y[i] ?? 0)) return (y[i] ?? 0) - (x[i] ?? 0);
+    }
+    return 0;
+  })[0];
+  if (!newest) throw new Error(`${source}: no tag matches ${pattern}`);
+  return { sha: commits.get(newest), tag: newest };
+}
+
+/** `*` and `?` stay inside one path segment; `**` spans segments. */
+function globToRegExp(glob) {
+  let out = '';
+  for (let i = 0; i < glob.length; i += 1) {
+    const char = glob[i];
+    if (char === '*' && glob[i + 1] === '*') {
+      const slash = glob[i + 2] === '/';
+      out += slash ? '(?:.*/)?' : '.*';
+      i += slash ? 2 : 1;
+    } else if (char === '*') out += '[^/]*';
+    else if (char === '?') out += '[^/]';
+    else out += char.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${out}$`);
+}
+
+/**
+ * A pack's `scope` narrows which upstream files we track: `include` globs
+ * (default everything) minus `exclude` globs. Files outside it are neither
+ * merged nor risk-scanned; our copy of them is left alone.
+ */
+export function inScope(scope) {
+  if (!scope) return () => true;
+  const include = (scope.include ?? ['**']).map(globToRegExp);
+  const exclude = (scope.exclude ?? []).map(globToRegExp);
+  return rel =>
+    include.some(re => re.test(rel)) && !exclude.some(re => re.test(rel));
+}
+
+export function scopeTree(tree, scope) {
+  const keep = inScope(scope);
+  return new Map([...tree].filter(([rel]) => keep(rel)));
+}
+
+/**
  * Read `path` of `source` at each commit into memory: rel -> {mode, data}.
  * One shallow fetch per commit into a scratch repo; nothing is checked out.
  */

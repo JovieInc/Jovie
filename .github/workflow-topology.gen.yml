@@ -115,6 +115,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Assistant-bar A/B
+    path: .github/workflows/assistant-bar-eval.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:ab
+    jobCount: 1
   - name: Assistants scheduled check
     path: .github/workflows/assistants-scheduled-check.yml
     active: true
