@@ -24,15 +24,13 @@ const protectedBranches = new Set(['main', 'development']);
 
 describe('Neon endpoint admission', () => {
   it('extracts run IDs only from owned ephemeral branch shapes', () => {
-    expect(workflowRunIdForBranch('visual-regression-29202024696')).toBe(
-      '29202024696'
-    );
-    expect(workflowRunIdForBranch('ci-neon-run-29202024722-1')).toBe(
-      '29202024722'
-    );
-    expect(workflowRunIdForBranch('feature-name-29202024722-1')).toBe(
-      '29202024722'
-    );
+    for (const [branch, runId] of [
+      ['visual-regression-29202024696', '29202024696'],
+      ['ci-neon-run-29202024722-1', '29202024722'],
+      ['feature-name-29202024722-1', '29202024722'],
+    ]) {
+      expect(workflowRunIdForBranch(branch)).toBe(runId);
+    }
     expect(sanitizeLegacyHeadBranch('Gem/Prescope--13826')).toBe(
       'gem-prescope-13826'
     );
