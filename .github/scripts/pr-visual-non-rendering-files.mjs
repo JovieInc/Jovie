@@ -205,6 +205,10 @@ export const NON_RENDERING_FILES = new Set([
   // Work Files panel attach-elsewhere helpers: pure functions moved out of
   // LibraryFilesPanel.tsx, which renders their result and carries the capture.
   'apps/web/components/features/library/library-attach-elsewhere.ts',
+  // Add Version rules and its browser upload (hash, length, blob, POST): the
+  // LibraryAddVersion row renders their result and carries the Work capture.
+  'apps/web/components/features/library/library-add-version-upload.ts',
+  'apps/web/components/features/library/library-add-version.ts',
   // Merch phrase choice: wearability scoring, catalog source candidates and the
   // chat tool that picks one. No component; the shirt mockups are attached to
   // the PR as evidence instead.

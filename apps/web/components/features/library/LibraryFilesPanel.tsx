@@ -517,6 +517,7 @@ export function LibraryFilesPanel({
       <LibraryFileVersions
         workRef={workRefForAsset(asset)}
         tabIndex={disabledTabIndex}
+        disabled={disabled}
       />
       {dropOverlay}
     </div>

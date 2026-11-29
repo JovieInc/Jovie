@@ -271,6 +271,36 @@ describe('LibraryFilesPanel', () => {
     }
   });
 
+  it('offers Add Version under the stack and turns it off with the panel', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(JSON.stringify(LIBRARY_WORK_FIXTURE_VERSIONS), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+    );
+    try {
+      const work = asset({ id: LIBRARY_WORK_FIXTURE_RELEASE_ID });
+      const client = new QueryClient();
+      const { rerender } = render(
+        <QueryClientProvider client={client}>
+          <LibraryFilesPanel asset={work} downloads={[]} />
+        </QueryClientProvider>
+      );
+      const row = await screen.findByTestId('library-add-version-row');
+      expect(screen.getByTestId('library-file-versions')).toContainElement(row);
+      expect(row).toBeEnabled();
+      rerender(
+        <QueryClientProvider client={client}>
+          <LibraryFilesPanel asset={work} downloads={[]} disabled />
+        </QueryClientProvider>
+      );
+      expect(screen.getByTestId('library-add-version-row')).toBeDisabled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it('makes no versions request for a work without a uuid', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     try {

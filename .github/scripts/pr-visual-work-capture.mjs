@@ -24,7 +24,10 @@ const NOT_PAINTED_BY_WORK =
 // Shared Work components LibrarySurface paints in the captured state.
 const WORK_COMPONENT_FILES = new Set([
   // The Files tab Versions section: its component and stories here, and its
-  // row labels, stack read and the fixture's seeded stack further down.
+  // row labels, stack read and the fixture's seeded stack further down. The
+  // Add Version row paints at the foot of that section.
+  'apps/web/components/features/library/LibraryAddVersion.stories.tsx',
+  'apps/web/components/features/library/LibraryAddVersion.tsx',
   'apps/web/components/features/library/LibraryFileVersions.stories.tsx',
   'apps/web/components/features/library/LibraryFileVersions.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.stories.tsx',

@@ -114,6 +114,20 @@ describe('LibraryFileVersions', () => {
   it.each([
     ['a legacy-only work', jsonResponse(view([], 'legacy'))],
     ['an empty stack', jsonResponse(view([], 'empty'))],
+  ])('shows only the Add Version row for %s', async (_label, response) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(response);
+    const { client } = renderWithClient(
+      <LibraryFileVersions workRef={WORK_REF} />
+    );
+    await settled(client);
+    const section = await screen.findByTestId('library-file-versions');
+    expect(section.querySelector('ul')).toBeNull();
+    expect(screen.getByTestId('library-add-version-row')).toHaveTextContent(
+      'Add Version'
+    );
+  });
+
+  it.each([
     ['a failed read', jsonResponse({ error: 'Release not found' }, 404)],
     ['an unexpected payload', jsonResponse({ nope: true })],
   ])('renders nothing for %s', async (_label, response) => {
@@ -170,6 +184,7 @@ describe('LibraryFileVersions', () => {
       'v2 · Mix'
     );
     expect(screen.queryByTestId('library-file-versions-toggle')).toBeNull();
+    expect(screen.getByTestId('library-add-version-row')).toBeInTheDocument();
   });
 
   it('collapses to the newest three versions behind Show All', async () => {
