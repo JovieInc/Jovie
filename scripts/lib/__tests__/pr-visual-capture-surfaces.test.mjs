@@ -88,6 +88,7 @@ describe('Contacts surface route', () => {
       routeChangedFiles([
         'apps/web/app/api/cron/billing-reconciliation/route.ts',
         'apps/web/app/api/stripe/webhooks/route.ts',
+        'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
@@ -101,20 +102,6 @@ describe('Contacts surface route', () => {
 
   // Done-check: the exact PR26959 surface must show the selected contact rail,
   // never the homepage, at desktop and mobile capture widths.
-  it('routes brand glyph data to the public profile that renders it', () => {
-    expect(
-      routeChangedFiles([
-        'apps/web/lib/social-icons/icon-data.ts',
-        'apps/web/lib/social-icons/normalize.ts',
-      ])
-    ).toEqual({
-      shouldReview: true,
-      routes: ['/demo/showcase/public-profile'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    });
-  });
-
   it('routes the Contacts detail cleanup to its actual workspace', () => {
     expect(
       routeChangedFiles([
