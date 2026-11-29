@@ -29,11 +29,21 @@ describe('PR visual review workflow', () => {
     );
   });
 
-  it('runs the lane on changes to its own workflow and scripts', () => {
+  it('runs on every PR as a job PR Ready needs, with no path filter to skip it', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
+    const caller = readFileSync(
+      resolve(repoRoot, '.github/workflows/source-validation.yml'),
+      'utf8'
+    );
 
-    expect(workflow).toContain("- '.github/workflows/pr-visual-review.yml'");
-    expect(workflow).toContain("- '.github/scripts/pr-visual-*.mjs'");
+    expect(workflow).toMatch(/^on:\n {2}workflow_call:\n/m);
+    expect(workflow).not.toMatch(/^ {4}paths:/m);
+    expect(caller).toMatch(
+      /\n {2}visual:\n {4}name: Rendered UI \(phone \+ desktop\)\n[\s\S]*?uses: \.\/\.github\/workflows\/pr-visual-review\.yml\n/
+    );
+    expect(caller).toMatch(
+      /needs: \[deterministic, security, migration, coverage, unit, a11y, visual\]/
+    );
   });
 
   it('retires automatic paid model review and keeps capture plus uploads (JOV-6232)', () => {
@@ -53,7 +63,8 @@ describe('PR visual review workflow', () => {
       /pr-visual-review\.mjs review|reviewWithConfiguredBackends|reviewWithBackend/
     );
     expect(workflow.match(/^  [a-z][a-z_-]*:$/gm)).toEqual([
-      '  pull_request:',
+      '  workflow_call:',
+      '  reuse:',
       '  capture:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
@@ -117,7 +128,7 @@ describe('PR visual review workflow', () => {
           workflow
         );
       expect(checksOutPrHead).toBe(true);
-      expect(onBlock).toMatch(/^ {2}pull_request:$/m);
+      expect(onBlock).toMatch(/^ {2}workflow_call:$/m);
       expect(onBlock).not.toMatch(/pull_request_target|workflow_run/);
       expect(workflow).not.toMatch(/^\s*(pull_request_target|workflow_run):/m);
     });
@@ -154,9 +165,12 @@ describe('PR visual review workflow', () => {
   });
 
   it('captures homepage stills when locked homepage copy changes (JOV-5960)', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const surfaces = readFileSync(
+      resolve(repoRoot, '.github/scripts/pr-visual-capture-surfaces.mjs'),
+      'utf8'
+    );
 
-    expect(workflow).toContain("- 'apps/web/data/homepage*.ts'");
+    expect(surfaces).toContain('|^apps\\/web\\/data\\/homepage\\w*\\.ts$/;');
   });
 
   it('lets the exact-route capture guard scan Playwright error-context.md instead of filing it as unknown-binary', () => {

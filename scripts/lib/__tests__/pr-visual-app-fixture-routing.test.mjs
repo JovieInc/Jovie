@@ -41,6 +41,7 @@ describe('app render fixture routing', () => {
       '/renders/surfaces/connectors',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/metadata-agent',
+      '/renders/surfaces/presence-connections',
     ]);
   });
 
