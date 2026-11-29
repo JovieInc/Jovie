@@ -1,6 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
+import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -83,6 +84,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
+  ...TEST_ACCOUNT_GRANT_FILES,
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
