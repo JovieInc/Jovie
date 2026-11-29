@@ -14,6 +14,7 @@
   "workflows": {
     "actionlint.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "actions-cache-gc.yml": {"runsPerMergedPr":0.9,"triggers":["push","workflow_dispatch"]},
+    "agent-commit-review.yml": {"runsPerMergedPr":3,"triggers":["push"]},
     "agent-harness-health-report.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "artifact-freshness.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch","workflow_run:desktop-release"]},
     "assistants-scheduled-check.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},

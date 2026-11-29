@@ -1,0 +1,104 @@
+name: Agent Commit Review
+
+# Advisory Warden review for commits that cloud agents push. Their containers
+# have no Vercel sign-in, so the local commit hook cannot reach Token Pass
+# there; this job runs the same review (warden.toml, GLM 5.3 Flash through
+# Vercel AI Gateway) on each agent push instead.
+#
+# It reviews only the commits the push added, and posts findings to the job
+# summary and as inline annotations on the diff. The job always ends green,
+# and its name is on no required or counted list, so it can never hold a PR
+# back from going ready or merging (company guard ai-review-boundary).
+#
+# Credential: a short-lived Vercel OIDC token for the Jovie project, pulled
+# with the existing VERCEL_TOKEN secret, masked and never written to the
+# workspace. No AI Gateway key exists for this.
+
+on:
+  push:
+    branches:
+      - 'claude/**'
+      - 'codex/**'
+      - 'cursor/**'
+      - 'glm/**'
+      - 'evr/**'
+      - 'ha/**'
+      - 'flash/**'
+      - 'compounding/**'
+      - 'devin/**'
+      - 'hyperagent/**'
+      - 'grok/**'
+
+permissions: {}
+
+concurrency:
+  group: agent-commit-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Warden review (advisory)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout pushed head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 200
+
+      - name: Checkout main for the fork point
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          fetch-depth: 200
+          path: .warden-main
+
+      - name: Link main history
+        run: |
+          git fetch --no-tags --quiet ./.warden-main +HEAD:refs/remotes/origin/main
+          rm -rf .warden-main
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Vercel OIDC sign-in
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_bpNDbti6srVLYPKdmQLu4UgT
+          VERCEL_PROJECT_ID: prj_HPZm5iGtARQ2qef6g2xtjgFIGDVY
+        run: |
+          set -uo pipefail
+          umask 077
+          pulled="$RUNNER_TEMP/vercel-oidc.env"
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "::warning::VERCEL_TOKEN is not available; the review step reports why."
+            exit 0
+          fi
+          npx --yes vercel@56.3.2 env pull "$pulled" --yes --environment=development > /dev/null 2> "$RUNNER_TEMP/vercel-pull.err" ||
+            echo "::warning::vercel env pull did not succeed; the review step reports why."
+          token=$(sed -n 's/^VERCEL_OIDC_TOKEN="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$pulled" 2>/dev/null | head -1)
+          rm -f "$pulled" "$RUNNER_TEMP/vercel-pull.err"
+          if [ -n "$token" ]; then
+            echo "::add-mask::$token"
+            printf 'VERCEL_OIDC_TOKEN="%s"\n' "$token" > "$RUNNER_TEMP/warden-oidc.env"
+          fi
+
+      - name: Review pushed commits
+        env:
+          WARDEN_CI_BEFORE: ${{ github.event.before }}
+          WARDEN_CI_AFTER: ${{ github.sha }}
+          WARDEN_VERCEL_ENV_FILE: ${{ runner.temp }}/warden-oidc.env
+          WARDEN_AI_GATEWAY_API_KEY: ''
+          VERCEL_OIDC_TOKEN: ''
+        run: |
+          node scripts/hooks/warden-ci-review.mjs || echo "::error::Warden review runner crashed (exit $?)."
+          rm -f "$RUNNER_TEMP/warden-oidc.env"
