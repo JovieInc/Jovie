@@ -710,7 +710,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-release-callout > svg) {
   width: var(--space-5);
   height: var(--space-5);
-  color: color-mix(in oklab, var(--system-b-accent-cyan) 80%, transparent);
+  color: color-mix(in oklab, var(--noir-ion-ion) 80%, transparent);
 }
 
 :where(.system-b-launch-release-callout strong) {
@@ -786,7 +786,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-art[data-tone="live"]) {
   background: color-mix(
     in oklab,
-    var(--geist-cyan-solid) 26%,
+    var(--noir-ion-ion) 26%,
     var(--system-b-bg-surface-1)
   );
 }
@@ -925,7 +925,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   background: color-mix(in oklab, var(--system-b-text-primary) 7%, transparent);
   color: color-mix(
     in oklab,
-    var(--system-b-accent-cyan) 76%,
+    var(--noir-ion-ion) 76%,
     var(--system-b-text-primary)
   );
 }
@@ -992,7 +992,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
   border-radius: var(--radius-full);
   color: color-mix(
     in oklab,
-    var(--system-b-accent-cyan) 70%,
+    var(--noir-ion-ion) 70%,
     var(--system-b-text-primary)
   );
 }
@@ -1125,7 +1125,7 @@ body:has(.system-b-launch-page) .marketing-glass-header__cta:focus-visible {
 :where(.system-b-launch-table td span[data-tone="New"]) {
   color: color-mix(
     in oklab,
-    var(--system-b-accent-cyan) 74%,
+    var(--noir-ion-ion) 74%,
     var(--system-b-text-primary)
   );
 }
@@ -1751,7 +1751,7 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   height: var(--space-4);
   color: color-mix(
     in oklab,
-    var(--system-b-accent-cyan) 66%,
+    var(--noir-ion-ion) 66%,
     var(--system-b-text-primary)
   );
 }
@@ -1847,14 +1847,10 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
 }
 
 :where(.system-b-pricing-switch[data-state="checked"]) {
-  border-color: color-mix(
-    in oklab,
-    var(--system-b-accent-cyan) 38%,
-    transparent
-  );
+  border-color: color-mix(in oklab, var(--noir-ion-ion) 38%, transparent);
   background: color-mix(
     in oklab,
-    var(--system-b-accent-cyan) 16%,
+    var(--noir-ion-ion) 16%,
     var(--system-b-bg-surface-2)
   );
 }
@@ -2185,50 +2181,21 @@ body:has(.system-b-pricing-page) .marketing-glass-header__cta:focus-visible {
   color: var(--system-b-text-primary);
 }
 
-body:has(.system-b-brand-page) .marketing-glass-header__cta {
-  min-height: var(--space-8);
-  border: 1px solid
-    color-mix(in oklab, var(--system-b-text-primary) 16%, transparent);
-  border-radius: var(--system-b-radius-pill);
-  background: color-mix(in oklab, var(--system-b-text-primary) 6%, transparent);
-  color: var(--system-b-text-primary);
-  box-shadow: none;
-  transition:
-    background-color var(--system-b-duration-fast) var(--system-b-ease),
-    border-color var(--system-b-duration-fast) var(--system-b-ease);
-}
-
-body:has(.system-b-brand-page) .marketing-glass-header__cta:hover,
-body:has(.system-b-brand-page) .marketing-glass-header__cta:focus-visible {
-  border-color: color-mix(
-    in oklab,
-    var(--system-b-text-primary) 24%,
-    transparent
-  );
-  background: color-mix(
-    in oklab,
-    var(--system-b-text-primary) 10%,
-    transparent
-  );
-}
-
 :where(.system-b-brand-hero) {
   display: flex;
   min-height: calc(72svh - var(--system-b-header-height));
   align-items: center;
   border-bottom: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
-  padding-block: calc(var(--system-b-header-height) + var(--space-8))
-    var(--space-8);
-  padding-inline: var(--space-6);
+  /* The shell's <main> already clears the docked header; the grid sits on
+     the shared page column (.public-container). */
+  padding-block: var(--space-8);
 }
 
 :where(.system-b-brand-hero-grid) {
   display: grid;
-  width: min(100%, var(--ds-public-content-max));
   align-items: center;
   gap: var(--space-12);
-  margin-inline: auto;
 }
 
 @media (min-width: 768px) {
@@ -2430,16 +2397,16 @@ body:has(.system-b-brand-page) .marketing-glass-header__cta:focus-visible {
   }
 }
 
+/* Sections sit on the shared page column (.public-container): block
+   padding only, so the copy edge is the container edge. */
 :where(.system-b-brand-section),
 :where(.system-b-brand-final) {
   display: grid;
-  width: min(100%, var(--ds-public-content-max));
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12);
-  margin-inline: auto;
   border-bottom: 1px solid
     color-mix(in oklab, var(--system-b-text-primary) 8%, transparent);
-  padding: var(--space-20) var(--space-6);
+  padding-block: var(--space-20);
 }
 
 :where(.system-b-brand-section--first) {
@@ -2451,7 +2418,7 @@ body:has(.system-b-brand-page) .marketing-glass-header__cta:focus-visible {
   :where(.system-b-brand-final) {
     grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
     gap: var(--space-16);
-    padding: calc(var(--space-24) + var(--space-4)) var(--space-8);
+    padding-block: calc(var(--space-24) + var(--space-4));
   }
 
   :where(.system-b-brand-section--first) {
@@ -2631,7 +2598,6 @@ body:has(.system-b-brand-page) .marketing-glass-header__cta:focus-visible {
 @media (max-width: 767px) {
   :where(.system-b-brand-hero) {
     min-height: auto;
-    padding-inline: var(--space-6);
   }
 
   :where(.system-b-brand-title) {
@@ -2779,27 +2745,6 @@ body:has(.system-b-brand-page) .marketing-glass-header__cta:focus-visible {
        never sits against the nav. */
     padding-block-start: var(--space-12);
   }
-}
-
-/* ============================================
-   SYSTEM B MARKETING NOT-FOUND PRIMITIVES
-   ============================================ */
-
-:where(.system-b-marketing-not-found) {
-  min-height: calc(100vh - var(--space-16) * 2);
-}
-
-:where(.system-b-marketing-not-found-code) {
-  display: block;
-  color: var(--color-text-quaternary-token);
-  font-size: clamp(
-    calc(var(--space-24) + var(--space-6)),
-    16vw,
-    calc(var(--space-24) + var(--space-16))
-  );
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-normal);
-  line-height: 1;
 }
 
 /* Plans sit closer to the hero than other sections. Declared last so it wins

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "7e862d496535ca8b6b5ed1558ace2c4a7c0c9c778cb88318aa2529a2fcc7a937",
-  "at": "2026-11-28T20:43:48.148Z",
-  "ref": "Shared marketing chrome (.marketing-chrome): homepage v3 header and 78rem/6rem column on every marketing page; artist hero/sections and card sections on the column. Verified by vitest (public-shell-inheritance chrome invariant, PublicPageShell, MarketingHeader lockup, homepage contract/frames, card, artist-profile suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "7177cda0ffe8dfacf36acc92947205755ce08aa8a9d578240982d6bb3b9ce58a",
+  "at": "2026-11-29T01:27:37.530Z",
+  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
 }

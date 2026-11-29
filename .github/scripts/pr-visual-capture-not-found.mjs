@@ -15,6 +15,8 @@ export const PROFILE_NOT_FOUND_CAPTURE_ROUTE =
 const BOTH = [NOT_FOUND_CAPTURE_ROUTE, PROFILE_NOT_FOUND_CAPTURE_ROUTE];
 const NOT_FOUND_ROUTES_BY_FILE = new Map([
   ['apps/web/app/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
+  // Re-exports app/not-found.tsx, so the root capture renders it exactly.
+  ['apps/web/app/[username]/[slug]/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
   ['apps/web/app/[username]/not-found.tsx', [PROFILE_NOT_FOUND_CAPTURE_ROUTE]],
   // Shared by both boundaries.
   ['apps/web/components/site/NotFoundPageContent.tsx', BOTH],

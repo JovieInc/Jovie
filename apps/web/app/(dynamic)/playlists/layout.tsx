@@ -13,7 +13,7 @@ export default async function PlaylistsLayout({
     <PublicPageShell
       chrome={chrome}
       className='system-b-marketing dark overflow-x-clip bg-base text-primary-token'
-      logoSize='xs'
+      canonicalMarketingHeader
     >
       {children}
       <MarketingEnhancements />

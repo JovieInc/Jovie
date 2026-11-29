@@ -40,6 +40,7 @@ test('PR #27148 files route to the rendered 404 page, not missing coverage', () 
 
 for (const [file, routes] of [
   ['apps/web/app/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
+  ['apps/web/app/[username]/[slug]/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
   ['apps/web/app/[username]/not-found.tsx', [PROFILE_NOT_FOUND_CAPTURE_ROUTE]],
   ['apps/web/lib/seo/not-found-metadata.ts', BOTH],
   ['apps/web/lib/routing/not-found-copy.ts', BOTH],
@@ -66,6 +67,13 @@ test('the root route cannot collide with a showcase surface', () => {
   for (const [name, value] of Object.entries(surfaces))
     if (name.endsWith('_CAPTURE_ROUTE') && typeof value === 'string')
       assert.notEqual(value.split('?')[0], NOT_FOUND_CAPTURE_ROUTE, name);
+});
+
+test('the smart-link boundary is the root 404 the root capture renders', () => {
+  assert.match(
+    readSource('apps/web/app/[username]/[slug]/not-found.tsx'),
+    /^export \{ default \} from '\.\.\/\.\.\/not-found';$/m
+  );
 });
 
 test('the profile route is a handle no account can own', () => {
