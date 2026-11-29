@@ -260,23 +260,26 @@ jobs:
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
 
-      # A push that changes no UI file skips the paid model review (JOV-5489).
-      # The file list comes from the push event; a dispatch, an empty list or a
-      # list GitHub may have cut short runs the review.
+      # Skip paid review only when a complete push file list proves there is
+      # no UI change (JOV-5489). Missing file lists, empty lists, large pushes
+      # and dispatches still get reviewed.
       - name: Detect UI changes for the paid visual review
         id: ui_diff
         if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' }}
         run: |
           set -euo pipefail
           no_ui_diff=false
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            commits="$(jq '.commits | length' "$GITHUB_EVENT_PATH")"
-            if [ "$commits" -gt 0 ] && [ "$commits" -lt 20 ]; then
-              changed="$(jq -r '.commits[] | (.added + .modified + .removed)[]' "$GITHUB_EVENT_PATH")"
-              if ! printf '%s\n' "$changed" | grep -q -E '^(apps/web/(app|components|styles|public)/|apps/web/.*\.(css|scss|tsx)$|packages/ui/)'; then
-                no_ui_diff=true
-              fi
-            fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && jq -se '
+            length == 1 and (.[0].commits |
+              type == "array" and length > 0 and length < 20 and
+              (map(.added, .modified, .removed) |
+                all(type == "array") and
+                (add |
+                  length > 0 and all(type == "string" and length > 0) and
+                  (any(test("^(apps/web/(app|components|styles|public)/|apps/web/.*[.](css|scss|tsx)$|packages/ui/)")) | not)))
+            )
+          ' "$GITHUB_EVENT_PATH" > /dev/null; then
+            no_ui_diff=true
           fi
           echo "no_ui_diff=$no_ui_diff" >> "$GITHUB_OUTPUT"
 
