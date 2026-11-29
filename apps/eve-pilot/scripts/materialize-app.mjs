@@ -128,11 +128,11 @@ export function materializeApp(identity, destination, source = pilot) {
     'agent/agent.ts',
     `import { defineAgent } from 'eve';
 import { assertRuntimeEnvironment } from './lib/application-boundary';
-import { EVE_PILOT_COMPACTION_THRESHOLD_PERCENT } from './lib/context-budget';
+import { EVE_PILOT_COMPACTION_THRESHOLD } from './lib/context-budget';
 assertRuntimeEnvironment();
 export default defineAgent({
   model: 'zai/glm-5.3-flash',
-  compaction: { thresholdPercent: EVE_PILOT_COMPACTION_THRESHOLD_PERCENT },
+  compaction: { threshold: EVE_PILOT_COMPACTION_THRESHOLD },
 });\n`
   );
   // Health status comes from a verified signed receipt, never a hardcoded

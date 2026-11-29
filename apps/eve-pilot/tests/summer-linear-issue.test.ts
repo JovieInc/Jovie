@@ -174,26 +174,21 @@ describe('openLinearIssueWithReadback', () => {
 });
 
 describe('linear_issue tool session availability', () => {
-  it.each(['session.started', 'turn.started'] as const)(
-    'exposes the tool at %s only for Summer-identity sessions',
-    async lifecycle => {
-      const { default: definition, linearIssueTool } = await import(
-        '../agent/tools/linear_issue'
-      );
-      const resolver = definition.events[lifecycle]!;
-      const context = (attributes: Record<string, string>) =>
-        ({
-          session: { id: 'ses_test', auth: { current: { attributes } } },
-          channel: {},
-          messages: [],
-        }) as Parameters<typeof resolver>[1];
-      expect(await resolver({}, context({ identity: 'summer' }))).toBe(
-        linearIssueTool
-      );
-      expect(await resolver({}, context({ identity: 'jovie' }))).toBeNull();
-      expect(await resolver({}, context({}))).toBeNull();
-    }
-  );
+  it('exposes the tool only for Summer-identity sessions', async () => {
+    const { linearIssueTool, linearIssueToolForSession } =
+      await import('../agent/tools/linear_issue');
+    const context = (attributes: Record<string, string>) =>
+      ({
+        session: { id: 'ses_test', auth: { current: { attributes } } },
+      }) as never;
+    expect(linearIssueToolForSession(context({ identity: 'summer' }))).toBe(
+      linearIssueTool
+    );
+    expect(
+      linearIssueToolForSession(context({ identity: 'jovie' }))
+    ).toBeNull();
+    expect(linearIssueToolForSession(context({}))).toBeNull();
+  });
 });
 
 describe('linear coordination capability boundary', () => {
