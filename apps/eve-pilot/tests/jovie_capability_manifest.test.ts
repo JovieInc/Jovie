@@ -28,8 +28,9 @@ describe('jovie capability manifest tool', () => {
 
 describe('native conversation tool availability', () => {
   it('omits every remaining tool for conversation auth, preserving commercial capability', async () => {
-    const { manifestTool, manifestToolForSession } =
-      await import('../agent/tools/jovie_capability_manifest');
+    const { manifestTool, manifestToolForSession } = await import(
+      '../agent/tools/jovie_capability_manifest'
+    );
     const context = (attributes: Record<string, string>) =>
       ({
         session: { id: 'ses_test', auth: { current: { attributes } } },

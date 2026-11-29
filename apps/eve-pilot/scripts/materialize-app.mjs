@@ -83,6 +83,9 @@ const jovie = [
 // Eve 0.70 reserves `task_cancel` and `task_wait` for built-in task tools;
 // the compiler rejects an authored file at either path, even a disableTool
 // stub, so neither is listed here.
+// Eve 1.x replaced `load_skill` with the catalog tool `eve__skill`, which
+// comes only with skills, and added the default `edit_file`, so the stub
+// list disables `edit_file` instead.
 export const disabledTools = [
   'agent',
   'bash',
@@ -90,7 +93,7 @@ export const disabledTools = [
   'write_file',
   'web_fetch',
   'web_search',
-  'load_skill',
+  'edit_file',
 ];
 
 /** A one-time, explicit source export. Never reads runtime state or overwrites a destination. */

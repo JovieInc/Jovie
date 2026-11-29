@@ -175,8 +175,9 @@ describe('openLinearIssueWithReadback', () => {
 
 describe('linear_issue tool session availability', () => {
   it('exposes the tool only for Summer-identity sessions', async () => {
-    const { linearIssueTool, linearIssueToolForSession } =
-      await import('../agent/tools/linear_issue');
+    const { linearIssueTool, linearIssueToolForSession } = await import(
+      '../agent/tools/linear_issue'
+    );
     const context = (attributes: Record<string, string>) =>
       ({
         session: { id: 'ses_test', auth: { current: { attributes } } },
