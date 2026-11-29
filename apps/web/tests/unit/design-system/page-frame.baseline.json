@@ -1,0 +1,11 @@
+{
+  "note": "Page-frame structural guard (seeded-break s08b, prod audit 2026-11-28; recorded 2026-11-29). Components in apps/web/components that wrap {children} in a page width cap plus horizontal padding outside the canonical page shells (AppShellContentPanel, PageShell, PublicPageShell, Container, MarketingContainer), whatever their name. The list only shrinks: delete an entry in the SAME PR that moves the component onto a canonical shell.",
+  "pageFramePaths": [
+    "components/features/demo/DemoTimWhiteProfileSurface.tsx",
+    "components/features/onboarding/OnboardingExperienceShell.tsx",
+    "components/features/profile/views/ProfileIntentPage.tsx",
+    "components/organisms/StandaloneProductPage.tsx",
+    "components/organisms/public-surface/PublicSurfaceStage.tsx",
+    "components/shell/ThreadView.tsx"
+  ]
+}

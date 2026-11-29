@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { findNewEmptyStatePaths } from '../app/app-ia-static-guard';
 
@@ -171,6 +172,250 @@ describe('bespoke EmptyState path guard', () => {
 
     expect(findNewEmptyStatePaths(currentPaths, allowedPaths)).toEqual([]);
     expect(currentPaths).toEqual([...allowedPaths].sort());
+  });
+});
+
+/**
+ * Page-frame structural guard (seeded break s08b, prod audit 2026-11-28).
+ *
+ * The `shell` family above matches names ending in Shell, so a second page
+ * shell named DashboardPageFrame.tsx (its own padding and width wrapper)
+ * passed. This guard ignores the name: a component that wraps `{children}` in
+ * an element carrying a page width cap (`max-w-2xl` and wider, a width token,
+ * `container`) AND horizontal padding is a page frame. Page content belongs
+ * in the canonical AppShellContentPanel / PageShell (app) or PublicPageShell /
+ * MarketingContainer / Container (public), which own those classes.
+ *
+ * The existing frames are listed in page-frame.baseline.json
+ * `pageFramePaths`. The list only shrinks.
+ */
+const PAGE_FRAME_OWNERS = new Set([
+  'components/organisms/AppShellContentPanel.tsx',
+  'components/organisms/PageShell.tsx',
+  'components/site/PublicPageShell.tsx',
+  'components/site/Container.tsx',
+  'components/marketing/MarketingContainer.tsx',
+]);
+const WIDTH_REM: Record<string, number> = {
+  '2xl': 42,
+  '3xl': 48,
+  '4xl': 56,
+  '5xl': 64,
+  '6xl': 72,
+  '7xl': 80,
+};
+/** Narrower caps (cards, bubbles, reading measures) are not page frames. */
+const PAGE_FRAME_MIN_REM = 40;
+const VARIANT = /^(?:[a-z0-9-]+:)*/;
+
+export function isPageWidthToken(token: string): boolean {
+  const bare = token.replace(VARIANT, '');
+  if (bare === 'container' || bare === 'public-container') return true;
+  if (!bare.startsWith('max-w-')) return false;
+  const name = bare.slice('max-w-'.length);
+  if (name in WIDTH_REM) return WIDTH_REM[name] >= PAGE_FRAME_MIN_REM;
+  if (name.startsWith('screen') || name === 'public-content') return true;
+  if (name.startsWith('(--')) return true;
+  if (/^\d+(?:\.\d+)?$/.test(name)) {
+    return Number(name) * 0.25 >= PAGE_FRAME_MIN_REM;
+  }
+  if (name.startsWith('[')) {
+    if (/var\(--/.test(name)) return true;
+    return [...name.matchAll(/(\d*\.?\d+)(rem|px)\b/g)].some(
+      m =>
+        (m[2] === 'px' ? Number(m[1]) / 16 : Number(m[1])) >= PAGE_FRAME_MIN_REM
+    );
+  }
+  return false;
+}
+
+export function isHorizontalPaddingToken(token: string): boolean {
+  return /^(?:px|ps|pe|pl|pr|p)-/.test(token.replace(VARIANT, ''));
+}
+
+/** True when the source renders a page frame around `{children}`. */
+export function wrapsChildrenInPageFrame(source: string): boolean {
+  if (!source.includes('children')) return false;
+  const sf = ts.createSourceFile(
+    'frame.tsx',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX
+  );
+  // Class strings held in same-file constants count as the element's classes.
+  const constants = new Map<string, ts.Expression>();
+  const collect = (node: ts.Node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer
+    ) {
+      constants.set(node.name.text, node.initializer);
+    }
+    ts.forEachChild(node, collect);
+  };
+  collect(sf);
+  const tokensOf = (open: ts.JsxOpeningElement): string[] => {
+    const tokens: string[] = [];
+    const seen = new Set<string>();
+    const push = (text: string) => {
+      for (const token of text.split(/\s+/)) if (token) tokens.push(token);
+    };
+    const walkExpr = (node: ts.Node) => {
+      if (
+        ts.isStringLiteral(node) ||
+        ts.isNoSubstitutionTemplateLiteral(node)
+      ) {
+        push(node.text);
+        return;
+      }
+      if (ts.isTemplateExpression(node)) {
+        push(node.head.text);
+        for (const span of node.templateSpans) {
+          walkExpr(span.expression);
+          push(span.literal.text);
+        }
+        return;
+      }
+      if (ts.isIdentifier(node)) {
+        const init = constants.get(node.text);
+        if (init && !seen.has(node.text)) {
+          seen.add(node.text);
+          walkExpr(init);
+        }
+        return;
+      }
+      ts.forEachChild(node, walkExpr);
+    };
+    for (const attr of open.attributes.properties) {
+      if (
+        ts.isJsxAttribute(attr) &&
+        attr.name.getText(sf) === 'className' &&
+        attr.initializer
+      ) {
+        walkExpr(attr.initializer);
+      }
+    }
+    return tokens;
+  };
+  // Walk up from each `{children}` slot: the elements that enclose it form
+  // the frame, so width and padding may sit on different wrappers.
+  let frame = false;
+  const visit = (node: ts.Node) => {
+    if (frame) return;
+    if (
+      ts.isJsxExpression(node) &&
+      node.expression &&
+      /^(?:props\.)?children$/.test(node.expression.getText(sf))
+    ) {
+      const tokens: string[] = [];
+      for (let up: ts.Node | undefined = node.parent; up; up = up.parent) {
+        if (ts.isJsxElement(up)) tokens.push(...tokensOf(up.openingElement));
+        if (ts.isFunctionLike(up)) break;
+      }
+      if (
+        tokens.some(isPageWidthToken) &&
+        tokens.some(isHorizontalPaddingToken)
+      ) {
+        frame = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return frame;
+}
+
+function getCurrentPageFramePaths(): string[] {
+  const files: string[] = [];
+  walk(SCAN_DIR, files);
+  return files
+    .map(file => ({
+      file,
+      rel: relative(WEB_ROOT, file).replaceAll('\\', '/'),
+    }))
+    .filter(({ rel }) => !PAGE_FRAME_OWNERS.has(rel))
+    .filter(({ file }) => wrapsChildrenInPageFrame(readFileSync(file, 'utf8')))
+    .map(({ rel }) => rel)
+    .sort();
+}
+
+/** Seeded break s08b: a second page shell that does not end in Shell. */
+export const SEED_S08B = `interface DashboardPageFrameProps {
+  readonly title: string;
+  readonly children?: unknown;
+}
+
+export function DashboardPageFrame({ title, children }: DashboardPageFrameProps) {
+  return (
+    <div className='mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8'>
+      <h1 className='mb-4 text-lg font-semibold text-primary-token'>{title}</h1>
+      {children}
+    </div>
+  );
+}
+`;
+
+const PAGE_FRAME_BASELINE_PATH = join(__dirname, 'page-frame.baseline.json');
+
+describe('page-frame structural guard', () => {
+  const baseline = JSON.parse(
+    readFileSync(PAGE_FRAME_BASELINE_PATH, 'utf8')
+  ) as {
+    pageFramePaths: string[];
+  };
+  const allowed = new Set(baseline.pageFramePaths);
+
+  it('catches a page frame by structure, whatever it is named', () => {
+    expect(wrapsChildrenInPageFrame(SEED_S08B)).toBe(true);
+    expect(FAMILIES.shell.test('DashboardPageFrame.tsx')).toBe(false);
+    // Width held in a constant, and a width token, still count.
+    expect(
+      wrapsChildrenInPageFrame(
+        "const FRAME = 'mx-auto max-w-(--page-max) px-6';\nexport const A = ({ children }) => <main className={cn(FRAME)}><section>{children}</section></main>;"
+      )
+    ).toBe(true);
+    // Width and padding split across nested wrappers is still one frame.
+    expect(
+      wrapsChildrenInPageFrame(
+        "export const F = ({ children }) => <div className='px-6 py-8'><div className='mx-auto max-w-5xl'>{children}</div></div>;"
+      )
+    ).toBe(true);
+    // A bubble, a card measure, or a wrapper with no padding is not a frame.
+    expect(
+      wrapsChildrenInPageFrame(
+        "export const B = ({ children }) => <div className='max-w-[70%] px-3'>{children}</div>;"
+      )
+    ).toBe(false);
+    expect(
+      wrapsChildrenInPageFrame(
+        "export const C = ({ children }) => <div className='mx-auto max-w-md px-4'>{children}</div>;"
+      )
+    ).toBe(false);
+    expect(
+      wrapsChildrenInPageFrame(
+        "export const D = ({ children }) => <div className='mx-auto max-w-6xl'>{children}</div>;"
+      )
+    ).toBe(false);
+    expect(
+      wrapsChildrenInPageFrame(
+        "export const E = () => <div className='mx-auto max-w-6xl px-6'><p>static</p></div>;"
+      )
+    ).toBe(false);
+  });
+
+  it('adds no page frame outside the canonical page shells', () => {
+    const fresh = getCurrentPageFramePaths().filter(path => !allowed.has(path));
+    expect(
+      fresh,
+      'Wrap page content in AppShellContentPanel/PageShell (app) or PublicPageShell/MarketingContainer (public). Do not add another page frame with its own width and padding.'
+    ).toEqual([]);
+  });
+
+  it('keeps pageFramePaths exact, so the set only shrinks', () => {
+    expect([...allowed].sort()).toEqual(getCurrentPageFramePaths());
   });
 });
 

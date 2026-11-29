@@ -1,0 +1,10 @@
+{
+  "note": "One not-found design (seeded-break s05, prod audit 2026-11-28). Every app/**/not-found.tsx renders NotFoundPageContent from components/site/NotFoundPageContent.tsx or re-exports a not-found route that does. These routes still render a bespoke 404 and were recorded on 2026-11-29. The list only shrinks: delete an entry in the SAME PR that moves the route onto NotFoundPageContent.",
+  "bespokeNotFoundRoutes": [
+    "app/(marketing)/not-found.tsx",
+    "app/[username]/[slug]/not-found.tsx",
+    "app/app/not-found.tsx",
+    "app/drop/[token]/not-found.tsx",
+    "app/p/[token]/not-found.tsx"
+  ]
+}
