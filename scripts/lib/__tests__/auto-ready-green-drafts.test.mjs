@@ -471,6 +471,22 @@ describe('green-source shell controller (fake gh)', () => {
     MISSED_COHORT: '0',
     DRY_RUN: '0',
   };
+  it('waits for lazily computed mergeability before judging a green draft', () => {
+    const unknown = { mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' };
+    const clean = { mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN' };
+    const settled = runController([listed(unknown)], {
+      ...ready,
+      STATE_AFTER_FIRST_READ: JSON.stringify(clean),
+    });
+    expect(settled.stdout).toContain('marked #20874 ready');
+    const never = runController([listed(unknown)], {
+      ...ready,
+      MERGEABLE_SETTLE_DELAYS: '0 0',
+    });
+    expect(never.stdout).toContain('UNKNOWN; leaving PR unchanged');
+    expect(never.calls.some(call => call.startsWith('pr ready'))).toBe(false);
+  });
+
   it('a parked draft stays draft despite successful checks', () => {
     const body = 'Still working.\n<!-- jovie-auto-ready: park -->';
     const result = runController([listed({ body })], ready);
