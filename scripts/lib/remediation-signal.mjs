@@ -55,8 +55,7 @@ export function remediationTitle(fingerprint) {
 // Source-workflow and Label lines that the resolver parses.
 const DONE_MEANS =
   '\n## Done means\n- This failure repairs itself next time: an automatic check plus repair, not only a fix for this run.\n- A test induces this failure and shows the repair runs. It fails without the repair and passes with it.\n- If no repair is possible without new spend or credentials, say so in one line here and stop.';
-
-// A leading newline stands for the blank line before each section.
+// A leading newline below stands for the blank line before each section.
 export function describeRemediation({ fingerprint, source, runUrl, detail }) {
   return [
     `Source-workflow: ${source}`,
