@@ -23,28 +23,6 @@ import {
 } from './sidebar-header-icon-button';
 import { Tooltip } from './Tooltip';
 
-/**
- * The rail Home bell's accessible name. A qualified bell is never bare "Home"
- * beside the Home nav row.
- */
-function formatHomeAttentionLabel(
-  state: string | undefined,
-  pendingCount: number | null | undefined,
-  qualified: boolean
-): string {
-  const detail =
-    state === 'available' &&
-    typeof pendingCount === 'number' &&
-    pendingCount > 0
-      ? formatInboxPendingWorkLabel(pendingCount)
-      : state === 'empty'
-        ? 'all caught up'
-        : qualified
-          ? 'notifications'
-          : null;
-  return detail ? `Home — ${detail}` : 'Home';
-}
-
 function normalizeNavigationPathname(pathname: string): string {
   return pathname === '/' ? pathname : pathname.replace(/\/$/, '');
 }
@@ -88,11 +66,13 @@ export function SidebarInboxLink({
     availability?.state === 'available' &&
     typeof pendingCount === 'number' &&
     pendingCount > 0;
-  const label = formatHomeAttentionLabel(
-    availability?.state,
-    pendingCount,
-    qualified
-  );
+  const label = pending
+    ? `Home — ${formatInboxPendingWorkLabel(pendingCount)}`
+    : availability?.state === 'empty'
+      ? 'Home — all caught up'
+      : qualified
+        ? 'Home: notifications'
+        : 'Home';
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;

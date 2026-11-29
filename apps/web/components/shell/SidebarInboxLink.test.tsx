@@ -279,7 +279,7 @@ it('qualifies the bell alongside Home without marking zero pending items as unre
     />
   );
   expect(
-    screen.getByRole('link', { name: 'Home — notifications' })
+    screen.getByRole('link', { name: 'Home: notifications' })
   ).toHaveAttribute('href', APP_ROUTES.DASHBOARD);
   expect(container.querySelector('[data-inbox-unread]')).toBeNull();
 });
