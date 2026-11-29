@@ -4,7 +4,12 @@
  * a 1440px dark-theme desktop browser applies them. Pure: text in, rules out.
  */
 
-/** The viewport every check evaluates (the audit's desktop width). */
+/** @typedef {{ width: number, height: number, colorScheme: string, rootFontPx: number }} ReviewEnv */
+
+/**
+ * The viewport every check evaluates (the audit's desktop width).
+ * @type {Readonly<ReviewEnv>}
+ */
 export const DEFAULT_ENV = Object.freeze({
   width: 1440,
   height: 900,

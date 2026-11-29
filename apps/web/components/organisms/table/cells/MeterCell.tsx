@@ -13,8 +13,9 @@ export interface MeterCellProps {
 const HEIGHTS = ['h-1.5', 'h-2', 'h-2.5', 'h-3', 'h-3.5', 'h-4'] as const;
 
 /**
- * Step meter. Active bars use the success text token (3:1+ on the row in both
- * themes); inactive bars are a visible quaternary tint, never the surface.
+ * Step meter. Neutral by the colour rules: active bars use the secondary text
+ * token (3:1+ on the row in both themes) and inactive bars a faint tertiary
+ * tint, never the surface. A level is not a success state, so it is not green.
  */
 export function MeterCell({
   value,
@@ -39,7 +40,7 @@ export function MeterCell({
           className={cn(
             'w-0.5 rounded-sm',
             HEIGHTS[i],
-            i < lit ? 'bg-success-text' : 'bg-quaternary-token/40'
+            i < lit ? 'bg-secondary-token' : 'bg-tertiary-token/30'
           )}
           aria-hidden='true'
         />

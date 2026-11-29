@@ -17,6 +17,7 @@ import { MarketingPageContractMarkers } from './MarketingPageContractMarkers';
 import {
   PUBLIC_SHELL_MAIN_DOCKED_CLASS,
   PUBLIC_SHELL_MAIN_OFFSET_CLASS,
+  PUBLIC_SHELL_MARKETING_CHROME_CLASS,
 } from './public-shell.constants';
 
 export interface PublicPageShellProps {
@@ -89,7 +90,13 @@ export function PublicPageShell({
   return (
     <div
       // JOV-INV-032: svh avoids iOS Safari 100vh chrome jumps on public web.
-      className={cn('flex min-h-svh flex-col', className)}
+      // Canonical marketing layouts share one header and one page column
+      // (the homepage v3 chrome); MarketingChrome.css owns those rules.
+      className={cn(
+        'flex min-h-svh flex-col',
+        canonicalMarketingHeader && PUBLIC_SHELL_MARKETING_CHROME_CLASS,
+        className
+      )}
       data-public-page-shell
       data-pen-contract={MARKETING_PEN_CONTRACT_IDS.shell.publicPage}
     >

@@ -48,7 +48,10 @@ import {
   CI_SHELL_STEP,
   readCiWorkflowShellSource,
 } from './ci-workflow-shell-source.mjs';
-import { assertNoopPathOutputs } from './fixtures/merge-group-noop-paths.mjs';
+import {
+  assertNoopFinalReceipt,
+  assertNoopPathOutputs,
+} from './fixtures/merge-group-noop-paths.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -1939,7 +1942,7 @@ describe('merge_group workflow contract', () => {
     );
   });
 
-  it('materializes a release-consumable intake receipt for equal-tree no-op groups', () => {
+  it('seals a final release receipt for equal-tree no-op groups', () => {
     // Node resolves module URLs through macOS's /var symlink. Match that
     // canonical path so the copied classifiers recognize their CLI entrypoint.
     const root = realpathSync(
@@ -1990,6 +1993,20 @@ describe('merge_group workflow contract', () => {
         step => step.name === 'Preserve intake product-lane receipt'
       );
       expect(upload.if).not.toContain('is_noop_merge_group');
+      const finalJob = getJobBlock(CI_WORKFLOW, 'ci-product-lane-receipt');
+      expect(finalJob).not.toContain('is_noop_merge_group');
+      expect(finalJob).toContain(
+        'name: product-lane-final-${{ github.sha }}-${{ github.run_attempt }}'
+      );
+      expect(finalJob).toContain(
+        'path: ${{ runner.temp }}/product-lane-receipt/final.*'
+      );
+      assertNoopFinalReceipt(
+        REPO_ROOT,
+        root,
+        receipt,
+        getStepRunScript(finalJob, 'Join exact lane results')
+      );
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {

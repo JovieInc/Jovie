@@ -55,6 +55,33 @@
   }
 }
 
+/* Attend: the O leans 6 degrees toward the composer and back. Rotate only,
+   one pointer open per play. Out runs on the slower token. */
+.sidebar-o-glyph[data-attending="true"] {
+  animation: sidebar-o-attend
+    calc(var(--duration-normal) + var(--duration-slow)) linear both;
+}
+
+@keyframes sidebar-o-attend {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: var(--ease-out);
+  }
+  40% {
+    transform: rotate(6deg);
+    animation-timing-function: var(--ease-in-out);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-o-glyph[data-attending="true"] {
+    animation: none;
+  }
+}
+
 /*
  * Now-playing flip (S5). Two faces on a card: the O, and the rounded-square
  * art frame on the back. Only `transform` and `opacity` move; the frame's

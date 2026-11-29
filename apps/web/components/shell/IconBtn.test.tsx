@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Play } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { IconBtn } from './IconBtn';
 
 function renderBtn(props: Partial<Parameters<typeof IconBtn>[0]> = {}) {
@@ -69,4 +70,11 @@ describe('IconBtn shape (JOV-12568)', () => {
       expect(button.className).not.toContain('border-radius');
     }
   );
+});
+
+describe('IconBtn muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    renderBtn();
+    expectTertiaryNotQuaternary();
+  });
 });

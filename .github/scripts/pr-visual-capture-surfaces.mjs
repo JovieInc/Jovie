@@ -49,9 +49,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/connectors/google/authorize/route.ts',
   'apps/web/app/api/connectors/spotify/authorize/route.ts',
   'apps/web/app/api/connectors/youtube/authorize/route.ts',
+  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
+  'apps/web/app/api/cron/billing-reconciliation/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
+  'apps/web/app/api/stripe/webhooks/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
@@ -85,6 +88,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
@@ -115,6 +119,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -135,9 +144,16 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
+  'apps/web/lib/stripe/customer-sync/types.ts',
+  'apps/web/lib/stripe/customer-sync/update-status.ts',
+  'apps/web/lib/stripe/webhooks/base-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
+  'apps/web/lib/stripe/webhooks/reconciliation.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',
@@ -186,6 +202,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
 ]);
 
 // Exact shipped components and their state dependencies; unknown neighbors
@@ -265,6 +287,11 @@ function isAuthenticatedChatUiChange(file) {
   return true;
 }
 
+const GLOBAL_STYLE_SOURCE_FILES = new Set([
+  'apps/web/app/globals.css',
+  'apps/web/lib/brand/tokens.ts',
+]);
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -286,6 +313,13 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    // Global style sources paint every surface: the public home and the
+    // loaded app shell cover both themes' marketing and product chrome.
+    if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+      continue;
+    }
     if (BOOK_LANDING_CAPTURE_FILE.test(file)) {
       routes.add(BOOK_LANDING_CAPTURE_ROUTE);
       continue;

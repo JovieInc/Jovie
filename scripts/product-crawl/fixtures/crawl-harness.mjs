@@ -39,7 +39,9 @@ const mkCtx = options => {
       return {
         on() {}, url() { return current; },
         async goto(target) {
-          current = target;
+          // A non-admin is sent from an admin page to /app (admin/layout.tsx).
+          current = fixture === 'admin-bounce' && new URL(target).pathname.startsWith('/app/admin')
+            ? '${origin}/app' : target;
           appendFileSync('loads.jsonl', JSON.stringify({ target, ...options }) + '\\n');
           const request = { url: () => target, resourceType: () => 'document' };
           listeners.request?.(request);
@@ -56,6 +58,13 @@ const mkCtx = options => {
           return { status: () => status };
         },
         async waitForTimeout() {},
+        getByText(text) { return { mask: 'text', text: String(text) }; },
+        locator(selector) { return { mask: 'locator', selector }; },
+        async screenshot(options) {
+          appendFileSync('screenshots.jsonl', JSON.stringify({ path: options.path, url: current,
+            masks: (options.mask ?? []).length, fullPage: !!options.fullPage }) + '\\n');
+          appendFileSync(options.path, 'png');
+        },
         async evaluate() {
           return { cls: 0.01, lcp: 900, longest: 50,
             text: 'Welcome to Jovie.', overflow: false,

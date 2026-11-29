@@ -83,6 +83,20 @@ describe('Contacts surface route', () => {
     expect(
       routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
+    // Stripe webhook and billing reconciliation server code (JOV-14727).
+    expect(
+      routeChangedFiles([
+        'apps/web/app/api/cron/billing-reconciliation/route.ts',
+        'apps/web/app/api/stripe/webhooks/route.ts',
+        'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/stripe/customer-sync/types.ts',
+        'apps/web/lib/stripe/customer-sync/update-status.ts',
+        'apps/web/lib/stripe/webhooks/base-handler.ts',
+        'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
+        'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
+        'apps/web/lib/stripe/webhooks/reconciliation.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
   });
 
   // Done-check: the exact PR26959 surface must show the selected contact rail,

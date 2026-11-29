@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import {
   DSP_GLYPH_ON_BRAND_TEXT_CLASS,
   type DspAvatarItem,
@@ -394,5 +395,12 @@ describe('DspAvatarStack', () => {
     expect(
       screen.getByRole('button', { name: /^View DSP Distribution Details/i })
     ).toHaveAttribute('type', 'button');
+  });
+});
+
+describe('DspAvatarStack muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<DspAvatarStack dsps={ITEMS} />);
+    expectTertiaryNotQuaternary();
   });
 });
