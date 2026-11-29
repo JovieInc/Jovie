@@ -413,9 +413,34 @@ describe('MCP hostile input boundary', () => {
     expect(tools.some(tool => /^(fleet|work|defect)_/.test(tool.name))).toBe(
       false
     );
+    expect(tools.some(tool => tool.name.startsWith('audit_'))).toBe(false);
     expect(
       tools.find(tool => tool.name === 'report_issue')?.annotations
         .idempotentHint
     ).toBe(false);
+  });
+  it('lists operator audit tools only with their read token', async () => {
+    const reply = await handleMcpMessage(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      { ...context(), operatorToken: 'read-secret' }
+    );
+    const names = (
+      reply?.result as { tools: Array<{ name: string }> }
+    ).tools.map(tool => tool.name);
+    expect(names).toContain('audit_who');
+    expect(names).toContain('audit_summary');
+  });
+  it('gives every public tool a human title', async () => {
+    const reply = await handleMcpMessage(
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      context()
+    );
+    const tools = (
+      reply?.result as { tools: Array<{ name: string; title?: string }> }
+    ).tools;
+    for (const tool of tools) expect(tool.title).toMatch(/^[A-Z][a-z]/);
+    expect(tools.find(tool => tool.name === 'resolve_music')?.title).toBe(
+      'Resolve music'
+    );
   });
 });

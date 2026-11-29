@@ -316,6 +316,80 @@ export function customPropertyIds(text, file, allowedHex = []) {
   return [...ids];
 }
 
+/**
+ * A full-strength accent stop: a named pack accent var or a pack hex, with no
+ * faint alpha and no color-mix. `--noir-ion-canvas`, `--noir-ion-shell` and
+ * the other noir-ion surfaces are neutrals, so only the accent names count.
+ */
+const ACCENT_VAR =
+  /var\(--(?:color-accent-(?:blue|green|orange|pink|purple|red|teal)|noir-ion-(?:aqua|flare|gold|ion|mint|orange|pulse|red|ultra))\)/;
+const FAINT_ALPHA =
+  /\balpha\b|\/\s*0?\.?(?:0\d?|1[0-2]?)\)|,\s*0?\.(?:0\d?|1[0-2]?)\)/;
+
+function isStrongAccent(stop, packHex) {
+  if (/color-mix/.test(stop) || FAINT_ALPHA.test(stop)) return false;
+  if (ACCENT_VAR.test(stop)) return true;
+  return [...stop.matchAll(/#[0-9a-fA-F]{6}\b/g)].some(m =>
+    packHex.has(m[0].toLowerCase())
+  );
+}
+
+/** Top-level comma-separated arguments of every `name(` call in `value`. */
+function callArgs(value, name) {
+  const calls = [];
+  for (const m of value.matchAll(name)) {
+    let depth = 0;
+    let arg = '';
+    const args = [];
+    for (let i = m.index + m[0].length; i < value.length; i++) {
+      const ch = value[i];
+      if (ch === '(') depth++;
+      if (ch === ')') {
+        if (depth === 0) break;
+        depth--;
+      }
+      if (ch === ',' && depth === 0) {
+        args.push(arg.trim());
+        arg = '';
+        continue;
+      }
+      arg += ch;
+    }
+    args.push(arg.trim());
+    calls.push(args);
+  }
+  return calls;
+}
+
+const FILL_GRADIENT = /(?:repeating-)?(?:linear|conic)-gradient\(/g;
+/** A 0-4px wide or tall box is a line or an edge, not a fill. */
+const THIN_BOX =
+  /(?:^|[;\s])(?:height|width|block-size|inline-size)\s*:\s*(?:0?\.\d+|[0-4])px\b/;
+
+/**
+ * (g) A linear or conic gradient with a full-strength accent stop paints the
+ * box it fills (`::before { background: linear-gradient(180deg,
+ * var(--color-accent-orange) 0%, transparent 100%) }`), even with one accent.
+ * A radial gradient centred on one accent is a glow, and a blurred or 0-4px
+ * box is a glow or an edge, and gradient-clipped text is not a box; those
+ * pass. A faint (alpha .12 or less) or color-mix stop is a tint, not paint.
+ */
+export function accentGradientFill(rule, backgrounds, allowedHex = []) {
+  if (
+    THIN_BOX.test(rule.body) ||
+    /filter\s*:\s*blur\(/.test(rule.body) ||
+    /background-clip\s*:\s*text/.test(rule.body)
+  ) {
+    return false;
+  }
+  const packHex = new Set(allowedHex.map(hex => hex.toLowerCase()));
+  return backgrounds.some(value =>
+    callArgs(value, FILL_GRADIENT).some(args =>
+      args.some(stop => isStrongAccent(stop, packHex))
+    )
+  );
+}
+
 export function cssIds(text, file, { tokenSource, allowedHex = [] }) {
   const ids = new Set();
   if (!tokenSource) {
@@ -362,6 +436,8 @@ export function cssIds(text, file, { tokenSource, allowedHex = [] }) {
         break;
       }
     }
+    if (accentGradientFill(rule, bg, allowedHex))
+      ids.add(`solid-accent-fill:${file}:${rule.selector.slice(0, 60)}`);
   }
   return [...ids];
 }
