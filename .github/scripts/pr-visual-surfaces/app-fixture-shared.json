@@ -1,0 +1,11 @@
+{
+  "why": "The shared app render fixture; every fixture-rendered surface proves it.",
+  "routes": [
+    "/renders/surfaces/library-catalog",
+    "/renders/surfaces/metadata-agent"
+  ],
+  "files": [
+    "apps/web/lib/screen-cert/AppRenderSurface.tsx",
+    "apps/web/lib/screen-cert/app-render-surfaces.ts"
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "why": "Global style sources paint every surface: the public home and the loaded app shell cover both themes' marketing and product chrome.",
+  "routes": ["/", "/app/chat"],
+  "files": ["apps/web/app/globals.css", "apps/web/lib/brand/tokens.ts"]
+}

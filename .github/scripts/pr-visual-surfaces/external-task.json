@@ -1,0 +1,5 @@
+{
+  "why": "Task presentation for external agents, on the tasks page in its external-agent state.",
+  "routes": ["/app/tasks?capture=external-agent"],
+  "files": ["apps/web/components/features/dashboard/tasks/task-presentation.ts"]
+}

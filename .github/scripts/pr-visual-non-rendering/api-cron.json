@@ -1,0 +1,14 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/app/api/cron/billing-reconciliation/route.ts",
+    "apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts",
+    "apps/web/app/api/cron/cleanup-idempotency-keys/route.ts",
+    "apps/web/app/api/cron/frequent/route.ts",
+    "apps/web/app/api/cron/process-workflow-runs/route.ts"
+  ],
+  "notes": {
+    "apps/web/app/api/cron/billing-reconciliation/route.ts": "Stripe webhook and billing reconciliation server code; no UI (JOV-14727).",
+    "apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts": "Test-account lease service, its cron-bearer routes and the scheduled cleanup job: HTTP and SQL only, certified by their PGlite proof tests."
+  }
+}

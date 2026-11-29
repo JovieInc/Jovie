@@ -1,0 +1,17 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/actions/execution-ledger.server.ts",
+    "apps/web/lib/actions/fleet/dispatcher.ts",
+    "apps/web/lib/actions/fleet/worker-identity.ts",
+    "apps/web/lib/actions/owner/dispatcher.ts",
+    "apps/web/lib/actions/owner/http.ts",
+    "apps/web/lib/actions/owner/model.ts",
+    "apps/web/lib/actions/owner/retention.ts",
+    "apps/web/lib/actions/owner/tasks.ts",
+    "apps/web/lib/actions/task-agents/authority.server.ts",
+    "apps/web/lib/actions/task-agents/discovery.ts",
+    "apps/web/lib/actions/task-agents/http.ts",
+    "apps/web/lib/actions/task-agents/operations.server.ts"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "why": "Products B and C change this shared tasks fixture together with their real UI, so it proves all three task captures.",
+  "routes": [
+    "/app/tasks",
+    "/app/tasks?capture=external-agent",
+    "/app/tasks?capture=recording-prepared"
+  ],
+  "files": [
+    "apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts"
+  ]
+}

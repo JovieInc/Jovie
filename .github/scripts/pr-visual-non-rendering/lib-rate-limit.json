@@ -1,0 +1,12 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/rate-limit/agent-profile-config.ts",
+    "apps/web/lib/rate-limit/agent-profile-limiters.ts",
+    "apps/web/lib/rate-limit/ai-egress.ts",
+    "apps/web/lib/rate-limit/config.ts",
+    "apps/web/lib/rate-limit/index.ts",
+    "apps/web/lib/rate-limit/limiters.ts",
+    "apps/web/lib/rate-limit/outage-policy.ts"
+  ]
+}

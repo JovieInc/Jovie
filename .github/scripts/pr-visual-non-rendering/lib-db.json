@@ -1,0 +1,17 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/db/client/connection.ts",
+    "apps/web/lib/db/client/schema-db.ts",
+    "apps/web/lib/db/client/types.ts",
+    "apps/web/lib/db/creator-documents/task-recording.ts",
+    "apps/web/lib/db/fleet-task-scope.ts",
+    "apps/web/lib/db/schema/action-executions.ts",
+    "apps/web/lib/db/schema/api-keys.ts",
+    "apps/web/lib/db/schema/enums.ts",
+    "apps/web/lib/db/schema/index.ts",
+    "apps/web/lib/db/schema/profile-creation-attributions.ts",
+    "apps/web/lib/db/schema/tasks.ts",
+    "apps/web/lib/db/schema/test-account-leases.ts"
+  ]
+}

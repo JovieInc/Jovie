@@ -1,0 +1,7 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": ["apps/web/lib/agent-os/design-taste-jury/benchmarks.ts"],
+  "notes": {
+    "apps/web/lib/agent-os/design-taste-jury/benchmarks.ts": "Canonical-surface, design-taste and screenshot registries: data read by the catalog check and scripts; no route renders them (signed-in audit TRU-01). check-screenshot-catalog.ts and their unit tests prove them."
+  }
+}

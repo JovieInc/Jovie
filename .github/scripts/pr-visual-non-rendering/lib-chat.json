@@ -1,0 +1,14 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/chat/request-validation.ts",
+    "apps/web/lib/chat/system-prompt.ts",
+    "apps/web/lib/chat/tool-schemas.ts",
+    "apps/web/lib/chat/tools/merch-tools.ts",
+    "apps/web/lib/chat/tools/tasks.ts",
+    "apps/web/lib/chat/types.ts"
+  ],
+  "notes": {
+    "apps/web/lib/chat/tools/merch-tools.ts": "Merch phrase choice: wearability scoring, catalog source candidates and the chat tool that picks one. No component; the shirt mockups are attached to the PR as evidence instead."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": ["apps/web/lib/utils/email.ts"],
+  "notes": {
+    "apps/web/lib/utils/email.ts": "Address normalization and send-block predicates; no component, copy or formatting for display (JOV-13012)."
+  }
+}

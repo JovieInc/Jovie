@@ -1,0 +1,7 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/app/api/v1/actions/[actionId]/invoke/route.ts",
+    "apps/web/app/api/v1/actions/route.ts"
+  ]
+}

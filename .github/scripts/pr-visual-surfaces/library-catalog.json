@@ -1,0 +1,8 @@
+{
+  "why": "App component rendered with explicit fixture state through /renders/surfaces/[surface] (lib/screen-cert/app-render-surfaces.ts).",
+  "routes": ["/renders/surfaces/library-catalog"],
+  "files": [
+    "apps/web/components/features/library/library-catalog-columns.tsx",
+    "apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx"
+  ]
+}

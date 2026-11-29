@@ -1,0 +1,12 @@
+{
+  "why": "The signed-in tasks page and the query layer it reads.",
+  "routes": ["/app/tasks"],
+  "files": [
+    "apps/web/app/app/(shell)/tasks/TasksRoute.tsx",
+    "apps/web/lib/queries/keys.ts",
+    "apps/web/lib/queries/task-mutation-cache.ts",
+    "apps/web/lib/queries/task-readback.ts",
+    "apps/web/lib/queries/useTaskMutations.ts",
+    "apps/web/lib/queries/useTasksQuery.ts"
+  ]
+}

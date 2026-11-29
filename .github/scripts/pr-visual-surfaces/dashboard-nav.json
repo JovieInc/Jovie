@@ -1,0 +1,7 @@
+{
+  "why": "DashboardNav chrome is visible in the existing loaded /app/chat shell.",
+  "routes": ["/app/chat"],
+  "files": [
+    "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "why": "The shared dashboards workspace page and its table.",
+  "routes": ["/app/dashboards"],
+  "files": [
+    "apps/web/app/app/(shell)/dashboards/page.tsx",
+    "apps/web/components/features/views/DashboardsTable.stories.tsx",
+    "apps/web/components/features/views/DashboardsTable.tsx"
+  ]
+}
