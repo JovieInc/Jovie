@@ -54,7 +54,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     secondaryHref: TIM_WHITE_PROFILE.publicProfilePath,
     note: 'two fields · we email when your spot opens',
     // Names what the real captures show: the releases list and The Deep End.
-    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the ${HOMEPAGE_CAPTURED_RELEASE} release page`,
+    windowLabel: `Jovie for Mac: ${featuredArtistPossessive(HOMEPAGE_FEATURED_ARTIST)} Releases list, beside the release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
   },
   /** Chapter index (mono, lowercase, as approved). */
   chapters: ['profile', 'releases', 'waitlist'],
@@ -72,7 +72,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     headline: 'Every release, ready on day one.',
     body: 'Your catalog comes in once. Each release gets its own page with listen links for every service, and your profile always leads with the newest one.',
     catalogLabel: `${featuredArtistPossessiveTitle(HOMEPAGE_FEATURED_ARTIST)} release catalog in Jovie`,
-    releasePageLabel: `The ${HOMEPAGE_CAPTURED_RELEASE} release page`,
+    releasePageLabel: `The release page for ${HOMEPAGE_CAPTURED_RELEASE}`,
     captions: {
       page: {
         title: 'One page per release.',

@@ -14,15 +14,17 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { MANIFEST_PATH, updatePins } from './freshness.mjs';
+import { formatManifest, MANIFEST_PATH, updatePins } from './freshness.mjs';
 import { addedLines } from './risk.mjs';
 import {
   isBinary,
   readLocalTree,
   readUpstreamTrees,
   resolveUpstreamHead,
+  resolveUpstreamTag,
   SHA,
   same,
+  scopeTree,
 } from './trees.mjs';
 
 /**
@@ -35,6 +37,7 @@ import {
  *   head?: string,
  *   allowDrop?: boolean,
  *   resolveHead?: (source: string) => string,
+ *   resolveTag?: (source: string, pattern: string) => {sha: string, tag: string},
  *   readTrees?: Function,
  *   now?: Date,
  * }} options
@@ -45,6 +48,7 @@ export async function recordResolution({
   head,
   allowDrop = false,
   resolveHead = resolveUpstreamHead,
+  resolveTag = resolveUpstreamTag,
   readTrees = readUpstreamTrees,
   now = new Date(),
 }) {
@@ -52,7 +56,11 @@ export async function recordResolution({
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const pack = manifest.packs.find(candidate => candidate.name === name);
   if (!pack) throw new Error(`no pack named ${name} in ${MANIFEST_PATH}`);
-  const target = head ?? resolveHead(pack.source);
+  const target =
+    head ??
+    (pack.track?.tags
+      ? resolveTag(pack.source, pack.track.tags).sha
+      : resolveHead(pack.source));
   if (!SHA.test(target))
     throw new Error(`upstream head for ${name} is not a 40-hex sha: ${target}`);
   if (target === pack.ref) return { name, ref: target, changed: false };
@@ -66,8 +74,10 @@ export async function recordResolution({
   }
   // A resolution must actually carry upstream: every line upstream added
   // since our base has to be in our copy, unless the resolver drops it on
-  // purpose (--allow-drop) and says why in the PR.
-  if (!allowDrop) {
+  // purpose (--allow-drop) and says why in the PR. Only the pack's tracked
+  // scope counts. The upstream VERSION is read either way, for the pin.
+  let toVersion;
+  {
     const scratch = mkdtempSync(join(tmpdir(), 'skill-packs-'));
     try {
       const trees = readTrees(
@@ -79,11 +89,16 @@ export async function recordResolution({
           [pack.ref]: pack.basePath ?? pack.upstreamPath,
         }
       );
-      const missing = missingUpstreamLines(
-        trees[pack.ref],
-        copies[0],
-        trees[target]
-      );
+      const versionFile =
+        pack.versionFile && trees[target].get(pack.versionFile);
+      toVersion = versionFile?.data.toString('utf8').trim();
+      const missing = allowDrop
+        ? []
+        : missingUpstreamLines(
+            scopeTree(trees[pack.ref], pack.scope),
+            copies[0],
+            scopeTree(trees[target], pack.scope)
+          );
       if (missing.length) {
         throw new Error(
           `${name}: the copy is missing ${missing.length} upstream line(s), first ${missing[0].file}:${missing[0].line} "${missing[0].text.slice(0, 80)}". Merge them, or pass --allow-drop and explain in the PR`
@@ -94,11 +109,11 @@ export async function recordResolution({
     }
   }
   const from = pack.ref;
-  await updatePins(root, pack, target);
+  await updatePins(root, pack, target, toVersion);
   delete pack.basePath;
   delete pack.hold;
   pack.resolvedAt = now.toISOString().slice(0, 10);
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(manifestPath, formatManifest(manifest));
   return { name, from, ref: target, changed: true };
 }
 

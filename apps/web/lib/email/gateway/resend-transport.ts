@@ -17,6 +17,13 @@ export interface EmailTransport {
   send(email: PreparedEmail): Promise<TransportResult>;
 }
 
+/**
+ * A Resend call that hangs must not hold a sign-in until the function itself
+ * times out. Past this budget the send reports a failure, so the caller shows
+ * its retry copy and Sentry gets the error (degrade, not die).
+ */
+export const RESEND_SEND_TIMEOUT_MS = 8_000;
+
 let client: Resend | null = null;
 
 function getClient(): Resend {
@@ -46,15 +53,25 @@ export const resendTransport: EmailTransport = {
         })),
       }),
     };
+    const signal = AbortSignal.timeout(RESEND_SEND_TIMEOUT_MS);
+    const timedOut = (): TransportResult => ({
+      ok: false,
+      error: `Resend send timed out after ${RESEND_SEND_TIMEOUT_MS}ms`,
+    });
     try {
-      const response = email.idempotencyKey
-        ? await getClient().emails.send(request, {
-            idempotencyKey: email.idempotencyKey,
-          })
-        : await getClient().emails.send(request);
-      if (response.error) return { ok: false, error: response.error.message };
+      const response = await getClient().emails.send(request, {
+        signal,
+        ...(email.idempotencyKey && { idempotencyKey: email.idempotencyKey }),
+      });
+      if (response.error) {
+        // The SDK turns an aborted fetch into a generic "Unable to fetch" error.
+        return signal.aborted
+          ? timedOut()
+          : { ok: false, error: response.error.message };
+      }
       return { ok: true, messageId: response.data?.id ?? null };
     } catch (error) {
+      if (signal.aborted) return timedOut();
       return {
         ok: false,
         error: error instanceof Error ? error.message : 'Unknown Resend error',
