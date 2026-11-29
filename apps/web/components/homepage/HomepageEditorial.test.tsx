@@ -8,6 +8,7 @@ import {
   HOMEPAGE_INVITE_ANCHOR,
 } from '@/data/homepageEditorialCopy';
 import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
+import { STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // Per-chapter rendered-state and accessibility coverage. The page-level copy,
@@ -318,5 +319,15 @@ describe('HomepageEditorial chapters', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it('counts streaming services from the DSP registry, not a homepage fixture', () => {
+    render(<HomepageReleasesChapter />);
+    expect(
+      screen.getByText(
+        `from ${STREAMING_DSP_KEYS.length} supported streaming services.`,
+        { exact: false }
+      )
+    ).toBeInTheDocument();
   });
 });

@@ -93,4 +93,12 @@ describe('HomepageSpecSections', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     await expectNoA11yViolations(container);
   });
+
+  it('renders no drawn app shell: no fixture palette or mock product UI', () => {
+    const { container } = render(
+      <HomepageSpecSections sections={DEFAULT_HOME_SPEC.sections} />
+    );
+    expect(container.querySelector('[data-hv3-palette]')).toBeNull();
+    expect(container.querySelector('[data-hv3-query]')).toBeNull();
+  });
 });
