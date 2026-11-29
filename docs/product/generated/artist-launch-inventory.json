@@ -7345,6 +7345,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/demo/book-landing/page.tsx",
+      "kind": "page",
+      "route": "/demo/book-landing",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/demo/dropdowns/page.tsx",
       "kind": "page",
       "route": "/demo/dropdowns",

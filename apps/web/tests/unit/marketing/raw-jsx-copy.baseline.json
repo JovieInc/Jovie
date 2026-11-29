@@ -3,7 +3,7 @@
   "mode": "warn",
   "issue": "JOV-8607",
   "tighten": "auto",
-  "count": 62,
+  "count": 61,
   "violations": [
     "apps/web/components/marketing/CliLandingPage.tsx :: raw-jsx :: Install",
     "apps/web/components/marketing/CliLandingPage.tsx :: raw-jsx :: Install globally, or run it with npx from any agent. The CLI is anonymous.",
@@ -20,7 +20,6 @@
     "apps/web/components/marketing/MarketingSnapRail.tsx :: raw-jsx :: Next",
     "apps/web/components/marketing/ProductScreenshotFrame.tsx :: raw-jsx :: Preview unavailable",
     "apps/web/components/marketing/artist-notifications/ArtistNotificationsHero.tsx :: raw-jsx :: line ? (",
-    "apps/web/components/marketing/artist-profile/ArtistProfileCaptureSection.tsx :: raw-jsx :: Illustrative opt-in · no message is sent",
     "apps/web/components/marketing/artist-profile/ArtistProfileHowItWorks.tsx :: raw-jsx :: Set up your profile",
     "apps/web/components/marketing/artist-profile/ArtistProfileModeSwitcher.tsx :: raw-jsx-attr :: Profile Modes",
     "apps/web/components/marketing/artist-profile/ArtistProfileMonetizationSection.tsx :: raw-jsx :: Get paid.",
