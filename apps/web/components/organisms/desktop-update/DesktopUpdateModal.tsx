@@ -1,10 +1,10 @@
 'use client';
 
-import { Button, LoadingSkeleton, ProgressBar } from '@jovie/ui';
+import { Button, LoadingSkeleton, UpdatingScreen } from '@jovie/ui';
 import { type ReactNode, useEffect, useState } from 'react';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import {
   Dialog,
+  DialogBody,
   DialogDescription,
   DialogTitle,
 } from '@/components/organisms/Dialog';
@@ -63,120 +63,29 @@ function formatReleaseDate(iso: string): string {
       });
 }
 
-/**
- * The Mac splash composition (apps/desktop buildDesktopShellHtml and the boot
- * splash): one muted 32px O on the canvas, a centered title and line of copy,
- * one hairline of progress, and pill actions. The build ID never reaches the
- * headline; the O carries it as a tooltip.
- */
-function SplashPanel({
-  version,
-  title,
-  description,
-  children,
-  actions,
-}: {
-  readonly version: string | null;
-  readonly title: string;
-  readonly description: string | null;
-  readonly children?: ReactNode;
-  readonly actions: ReactNode;
-}) {
-  return (
-    <div
-      data-slot='desktop-update-splash'
-      className='flex flex-col items-center gap-4 px-2 pt-4 pb-2 text-center'
-    >
-      <span
-        className='inline-flex'
-        title={version ?? undefined}
-        data-update-version={version ?? undefined}
-      >
-        <BrandLogo size='splash' tone='muted' aria-hidden />
-      </span>
-      {/* State changes are announced; progress numbers stay outside. */}
-      <div
-        role='status'
-        aria-live='polite'
-        aria-atomic='true'
-        className='grid w-full justify-items-center gap-2'
-      >
-        <DialogTitle className='text-base font-semibold tracking-tight text-balance'>
-          {title}
-        </DialogTitle>
-        {description ? (
-          <DialogDescription className='max-w-xs text-app leading-relaxed text-secondary-token text-pretty'>
-            {description}
-          </DialogDescription>
-        ) : null}
-      </div>
-      {children}
-      <div className='flex min-h-9 w-full flex-wrap items-center justify-center gap-2.5 pt-2'>
-        {actions}
-      </div>
-    </div>
-  );
-}
-
-function DownloadReadout({
-  state,
-}: {
-  readonly state: Extract<ActionableState, { state: 'downloading' }>;
-}) {
-  const known = state.totalBytes > 0;
-  const percent = known
-    ? Math.min(100, Math.max(0, Math.round(state.percent)))
-    : undefined;
-  const parts: ReactNode[] = [];
-  if (known) {
-    parts.push(
-      <span key='size' className='tabular-nums'>
-        {COPY.transferred(
+function downloadDetails(
+  state: Extract<ActionableState, { state: 'downloading' }>
+): ReactNode {
+  // Only measured numbers: size once the total is known, speed once the
+  // updater has measured one. Nothing is invented before then.
+  const size =
+    state.totalBytes > 0
+      ? COPY.transferred(
           formatDownloadSize(state.transferredBytes),
           formatDownloadSize(state.totalBytes)
-        )}
-      </span>
-    );
-  }
-  // Speed only once the updater has measured one; never a placeholder.
-  if (state.bytesPerSecond > 0) {
-    parts.push(
-      <span key='speed' className='tabular-nums'>
-        {COPY.speed(formatDownloadSize(state.bytesPerSecond))}
-      </span>
-    );
-  }
-  if (percent !== undefined) {
-    parts.push(
-      <span key='percent' className='tabular-nums'>
-        {`${percent}%`}
-      </span>
-    );
-  }
-
+        )
+      : null;
+  const speed =
+    state.bytesPerSecond > 0
+      ? COPY.speed(formatDownloadSize(state.bytesPerSecond))
+      : null;
+  if (!size && !speed) return null;
   return (
-    <div className='grid w-full justify-items-center gap-3 pt-2'>
-      {/* The splash's one grey hairline; the measured share fills it. */}
-      <ProgressBar
-        value={percent}
-        aria-label={COPY.progressLabel}
-        className='w-40'
-        trackClassName='h-px rounded-none bg-(--color-border-strong)'
-        fillClassName='rounded-none bg-(--color-text-secondary-token)'
-      />
-      <div className='flex min-h-4 flex-wrap items-center justify-center gap-x-2 text-2xs text-tertiary-token'>
-        {parts.flatMap((part, index) =>
-          index === 0
-            ? [part]
-            : [
-                <span key={`dot-${index}`} aria-hidden='true'>
-                  ·
-                </span>,
-                part,
-              ]
-        )}
-      </div>
-    </div>
+    <>
+      {size ? <span className='tabular-nums'>{size}</span> : null}
+      {size && speed ? <span aria-hidden='true'>·</span> : null}
+      {speed ? <span className='tabular-nums'>{speed}</span> : null}
+    </>
   );
 }
 
@@ -190,15 +99,15 @@ function ReleaseNotes({
   readonly loading: boolean;
 }) {
   return (
-    <div
+    <DialogBody
       data-testid='desktop-update-notes'
-      // JOV-9023: settled content sizes the region; only the loading
-      // skeleton reserves the fixed height so the panel does not resize
-      // while notes arrive.
+      // JOV-9023: settled content sizes the body; only the loading skeleton
+      // reserves the fixed scroll region so the panel does not resize while
+      // notes arrive.
       className={
         loading
-          ? 'h-48 w-full overflow-y-auto text-left'
-          : 'max-h-48 w-full overflow-y-auto text-left'
+          ? 'mt-0 h-48 w-full overflow-y-auto text-left'
+          : 'mt-0 max-h-48 w-full overflow-y-auto text-left'
       }
       tabIndex={0}
     >
@@ -225,21 +134,25 @@ function ReleaseNotes({
           ) : null}
         </div>
       ) : (
-        <p className='text-center'>
-          <a
-            href={state.notesUrl}
-            target='_blank'
-            rel='noreferrer'
-            className='text-app text-secondary-token underline underline-offset-2 hover:text-primary-token'
-          >
-            {COPY.notesFallbackLabel}
-          </a>
-        </p>
+        <a
+          href={state.notesUrl}
+          target='_blank'
+          rel='noreferrer'
+          className='block text-center text-app text-secondary-token underline underline-offset-2 hover:text-primary-token'
+        >
+          {COPY.notesFallbackLabel}
+        </a>
       )}
-    </div>
+    </DialogBody>
   );
 }
 
+/**
+ * The Mac splash composition, through the shared UpdatingScreen: one still,
+ * muted O, a centered title and line of copy, one hairline of progress and
+ * the actions. The build ID never reaches the headline; the O carries it as
+ * a tooltip.
+ */
 export function DesktopUpdateModalView({
   open,
   state,
@@ -252,38 +165,43 @@ export function DesktopUpdateModalView({
   onLater,
 }: DesktopUpdateModalViewProps) {
   const shownVersion =
-    state.state === 'available' || state.state === 'ready'
+    (state.state === 'available' || state.state === 'ready'
       ? state.version
-      : version;
+      : version) ?? undefined;
 
   if (state.state === 'downloading') {
     return (
-      <Dialog open={open} onClose={onLater} size='sm' className='bg-base'>
-        <SplashPanel
-          version={shownVersion}
-          title={COPY.downloadingTitle}
-          description={COPY.downloadingDescription}
+      <Dialog open={open} onClose={onLater} size='sm'>
+        <UpdatingScreen
+          layout='embedded'
+          markTitle={shownVersion}
+          title={
+            <DialogTitle className='text-center'>
+              {COPY.downloadingTitle}
+            </DialogTitle>
+          }
+          description={
+            <DialogDescription className='text-center'>
+              {COPY.downloadingDescription}
+            </DialogDescription>
+          }
+          progress={state.totalBytes > 0 ? state.percent : undefined}
+          progressLabel={COPY.progressLabel}
+          details={downloadDetails(state)}
           actions={
             <>
-              <Button variant='ghost' size='sm' asChild>
+              <Button variant='ghost' asChild>
                 <a href={APP_ROUTES.DOWNLOAD} target='_blank' rel='noreferrer'>
                   {COPY.manualDownloadAction}
                 </a>
               </Button>
               {/* Hiding never cancels the download; focus stays here. */}
-              <Button
-                variant='primary'
-                size='sm'
-                onClick={onLater}
-                ref={focusOnMount}
-              >
+              <Button variant='primary' onClick={onLater} ref={focusOnMount}>
                 {COPY.keepWorkingAction}
               </Button>
             </>
           }
-        >
-          <DownloadReadout state={state} />
-        </SplashPanel>
+        />
       </Dialog>
     );
   }
@@ -317,21 +235,29 @@ export function DesktopUpdateModalView({
           : COPY.errorFinalDescription;
 
   return (
-    <Dialog open={open} onClose={onLater} size='sm' className='bg-base'>
-      <SplashPanel
-        version={shownVersion}
-        title={title}
-        description={description}
+    <Dialog open={open} onClose={onLater} size='sm'>
+      <UpdatingScreen
+        layout='embedded'
+        state={state.state}
+        markTitle={shownVersion}
+        title={<DialogTitle className='text-center'>{title}</DialogTitle>}
+        description={
+          description ? (
+            <DialogDescription className='text-center'>
+              {description}
+            </DialogDescription>
+          ) : null
+        }
+        progressLabel={COPY.progressLabel}
         actions={
           <>
-            <Button variant='ghost' size='sm' onClick={onLater}>
+            <Button variant='ghost' onClick={onLater}>
               {COPY.laterAction}
             </Button>
             {primary ? (
               // Focus the one primary action so Return confirms it.
               <Button
                 variant='primary'
-                size='sm'
                 onClick={primary.onClick}
                 ref={focusOnMount}
               >
@@ -344,7 +270,7 @@ export function DesktopUpdateModalView({
         {state.state === 'available' ? (
           <ReleaseNotes state={state} notes={notes} loading={loading} />
         ) : null}
-      </SplashPanel>
+      </UpdatingScreen>
     </Dialog>
   );
 }

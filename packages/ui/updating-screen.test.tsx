@@ -12,8 +12,10 @@ const copy = {
 };
 
 describe('UpdatingScreen', () => {
-  it('shows real progress alongside the canonical brand mark', () => {
-    const { container } = render(<UpdatingScreen {...copy} progress={35} />);
+  it('shows real progress beside one still brand mark', () => {
+    const { container } = render(
+      <UpdatingScreen {...copy} progress={35} markTitle='26.11.28-staging.4512' />
+    );
     expect(
       screen.getByRole('heading', { name: copy.title })
     ).toBeInTheDocument();
@@ -21,7 +23,21 @@ describe('UpdatingScreen', () => {
       screen.getByRole('progressbar', { name: copy.progressLabel })
     ).toHaveAttribute('aria-valuenow', '35');
     expect(screen.getByText('35%')).toBeInTheDocument();
-    expect(container.querySelector('[data-jo-state="loading"]')).not.toBeNull();
+    // The hairline carries the motion; the O stays still, as on the boot splash.
+    expect(container.querySelector('[data-jo-state="idle"]')).not.toBeNull();
+    expect(container.querySelector('[data-jo-state="loading"]')).toBeNull();
+    expect(screen.getByTitle('26.11.28-staging.4512')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: /26[.]11[.]28/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('joins the percent and measured details into one readout', () => {
+    render(
+      <UpdatingScreen {...copy} progress={17} details='36 MB of 215 MB' />
+    );
+    expect(screen.getByText('17%')).toBeInTheDocument();
+    expect(screen.getByText('36 MB of 215 MB')).toBeInTheDocument();
   });
 
   it.each([undefined, Number.NaN, Number.POSITIVE_INFINITY])(

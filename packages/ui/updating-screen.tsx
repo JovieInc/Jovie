@@ -12,9 +12,14 @@ export interface UpdatingScreenProps {
   readonly progressLabel: string;
   /** Real updater progress only. Omit when the total is unknown. */
   readonly progress?: number;
-  readonly state?: 'updating' | 'ready' | 'error';
+  /** 'available' offers an update before any download, so nothing moves. */
+  readonly state?: 'available' | 'updating' | 'ready' | 'error';
   /** Measured transfer size, speed, or a truthful phase label. */
   readonly details?: ReactNode;
+  /** Exact build ID as hover text on the mark, so it stays out of the headline. */
+  readonly markTitle?: string;
+  /** Extra content above the actions, such as release notes. */
+  readonly children?: ReactNode;
   /** Native updater actions or a manual-download fallback, owned by the caller. */
   readonly actions?: ReactNode;
   readonly layout?: 'page' | 'embedded';
@@ -23,7 +28,8 @@ export interface UpdatingScreenProps {
 
 /**
  * Shared update presentation, not an updater: callers own lifecycle and actions.
- * JovieO and ProgressBar own brand geometry, motion and progress semantics.
+ * Composed like the Mac boot splash: one muted 32px O, one hairline progress
+ * line and one quiet readout. Only the line moves while a download runs.
  */
 export function UpdatingScreen({
   title,
@@ -32,6 +38,8 @@ export function UpdatingScreen({
   progress,
   state = 'updating',
   details,
+  markTitle,
+  children,
   actions,
   layout = 'page',
   className,
@@ -41,6 +49,8 @@ export function UpdatingScreen({
       ? Math.min(100, Math.max(0, progress))
       : undefined;
   const updating = state === 'updating';
+  const percentLabel =
+    updating && percent !== undefined ? `${Math.round(percent)}%` : null;
 
   return (
     <div
@@ -50,28 +60,34 @@ export function UpdatingScreen({
         'flex w-full flex-col items-center justify-center text-center text-primary-token',
         layout === 'page'
           ? 'min-h-svh bg-surface-0 px-6 py-16'
-          : 'min-h-80 px-2 py-8',
+          : 'px-2 pt-4 pb-2',
         className
       )}
     >
-      <div className='flex w-full max-w-sm flex-col items-center'>
-        <div
+      <div className='flex w-full max-w-sm flex-col items-center gap-4'>
+        <span
           aria-hidden='true'
-          className='mb-8 flex size-12 items-center justify-center'
+          data-slot='updating-screen-mark'
+          title={markTitle}
+          className='inline-flex size-8 items-center justify-center text-secondary-token opacity-35'
         >
           <JovieO
-            size={48}
+            size={32}
             state={
-              updating ? 'loading' : state === 'ready' ? 'success' : 'error'
+              state === 'ready'
+                ? 'success'
+                : state === 'error'
+                  ? 'error'
+                  : 'idle'
             }
           />
-        </div>
+        </span>
 
         <div
           role='status'
           aria-live='polite'
           aria-atomic='true'
-          className='w-full space-y-2'
+          className='flex w-full flex-col items-center gap-1.5'
         >
           {typeof title === 'string' ? (
             <h1 className='text-base font-semibold tracking-tight text-balance'>
@@ -81,7 +97,7 @@ export function UpdatingScreen({
             title
           )}
           {typeof description === 'string' ? (
-            <p className='text-sm leading-relaxed text-secondary-token text-pretty'>
+            <p className='max-w-xs text-app leading-relaxed text-secondary-token text-pretty'>
               {description}
             </p>
           ) : (
@@ -89,27 +105,28 @@ export function UpdatingScreen({
           )}
         </div>
 
-        <div className='mt-8 w-full max-w-xs space-y-3'>
-          <div className='min-h-1.5'>
-            {updating ? (
-              <ProgressBar
-                value={percent}
-                aria-label={progressLabel}
-                trackClassName='bg-(--color-border-strong)'
-              />
-            ) : null}
+        {updating ? (
+          <div className='flex w-full flex-col items-center gap-2 pt-1'>
+            <ProgressBar
+              value={percent}
+              aria-label={progressLabel}
+              className='w-30'
+              trackClassName='h-px rounded-none bg-(--color-border-strong)'
+              fillClassName='rounded-none bg-(--color-text-secondary-token)'
+            />
+            <div className='flex min-h-4 flex-wrap items-center justify-center gap-x-1.5 text-2xs tabular-nums text-tertiary-token'>
+              {percentLabel ? <span>{percentLabel}</span> : null}
+              {percentLabel && details ? (
+                <span aria-hidden='true'>·</span>
+              ) : null}
+              {details}
+            </div>
           </div>
-          <div className='min-h-5 text-sm font-medium tabular-nums text-primary-token'>
-            {updating && percent !== undefined
-              ? `${Math.round(percent)}%`
-              : null}
-          </div>
-          <div className='min-h-5 text-xs tabular-nums text-secondary-token'>
-            {details}
-          </div>
-        </div>
+        ) : null}
 
-        <div className='mt-6 flex min-h-11 w-full flex-wrap items-center justify-center gap-3'>
+        {children}
+
+        <div className='flex min-h-9 w-full flex-wrap items-center justify-center gap-2.5 pt-2'>
           {actions}
         </div>
       </div>
