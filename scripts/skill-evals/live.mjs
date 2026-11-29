@@ -16,7 +16,9 @@
 // --all refuses to start when its runs (two per task) would pass --max-runs, so
 // a new task can never quietly grow the spend.
 //
-// Model: SKILL_EVAL_MODEL, default DEFAULT_MODEL. The receipt records it.
+// Model: SKILL_EVAL_MODEL, default DEFAULT_MODEL, Claude Code's alias for the
+// newest Fable model, so the eval tracks the latest release without a pin.
+// The receipt records it.
 // Binary: SKILL_EVAL_CLAUDE_BIN, default `claude`.
 
 import {
@@ -36,7 +38,7 @@ import { collectCatalogVisibleSkills } from '../skill-catalog.mjs';
 import { loadCases } from './route.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie-skill-eval-receipt/v1';
-export const DEFAULT_MODEL = 'claude-fable-5-2';
+export const DEFAULT_MODEL = 'fable';
 const COPIED_ROOTS = new Set(['.agents', '.claude']);
 // Hooks would run repo setup (installs, builds) inside an eval; settings carry
 // them and permission grants. Skills and rules stay.
