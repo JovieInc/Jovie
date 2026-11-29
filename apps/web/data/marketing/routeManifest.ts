@@ -705,12 +705,11 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
       status: 'unverified',
       source: 'apps/web/app/(marketing)/voice/page.tsx',
       notes:
-        'Voice cloning is not built, so /voice redirects to / until it ships. VoicePageContent is kept to restore the page then.',
+        'Voice cloning is not built, so /voice redirects to / until it ships (JOV-16148). VoicePageContent is kept to restore the page then. The entry stays active as a single-hop recovery so the marketing capture still proves the redirect lands on the homepage.',
     },
-    status: 'deprecated',
+    status: 'active',
     specVersion: '1.0.0',
     url: '/voice',
-    aliasOf: '/',
     noindex: true,
     healthCheck: {
       path: '/voice',

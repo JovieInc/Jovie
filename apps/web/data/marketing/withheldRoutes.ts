@@ -14,14 +14,17 @@ export interface WithheldMarketingRoute {
   readonly returnsWhen: string;
   /** Linear-friendly note for the tracking issue. */
   readonly note: string;
+  /** Set when the route redirects instead of serving its own page. */
+  readonly redirectsTo?: string;
 }
 
 export const WITHHELD_MARKETING_ROUTES: readonly WithheldMarketingRoute[] = [
   {
     route: '/voice',
-    reason: 'Demo cannot play a voice sample and has no voice UI capture.',
-    returnsWhen: 'a real voice sample or voice UI capture exists',
-    note: 'Restore /voice to nav, footer, and sitemap when real voice evidence ships.',
+    reason: 'Voice cloning is not built, so the page redirects home.',
+    returnsWhen: 'voice cloning ships with a real voice sample or UI capture',
+    note: 'Restore the /voice page, nav, footer, and sitemap when voice cloning ships (JOV-16148).',
+    redirectsTo: '/',
   },
   {
     route: '/card',

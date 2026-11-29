@@ -170,6 +170,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  // SEO certify debt baseline: read only by the seo-certify script and its
+  // sweep test, which prove it; no route renders it.
+  'apps/web/lib/seo/seo-certify-baseline.json',
   // Server env schema: validation only, renders nothing.
   'apps/web/lib/env-server-schema.ts',
   'apps/web/lib/screenshots/registry.ts',

@@ -45,28 +45,24 @@ describe('marketing route health contract', () => {
       expected: 'page',
     });
   });
-  // /new is the retired homepage-v2 alias; /voice waits for voice cloning.
-  it.each(['/new', '/voice'])(
-    'keeps %s bound to the homepage redirect',
-    url => {
-      const alias = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === url);
-      expect(alias).toMatchObject({
-        status: 'deprecated',
-        noindex: true,
-        aliasOf: '/',
-        renderedSections: [],
-        bindingEvidence: { status: 'unverified' },
-      });
-      expect(getMarketingRouteHealthTarget(alias!)).toMatchObject({
-        path: url,
-        expected: 'redirect',
-        allowedFinalPaths: ['/'],
-      });
-      expect(
-        MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.some(target => target.url === url)
-      ).toBe(false);
-    }
-  );
+  it('keeps /new bound to the homepage redirect', () => {
+    const alias = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/new');
+    expect(alias).toMatchObject({
+      status: 'deprecated',
+      noindex: true,
+      aliasOf: '/',
+      renderedSections: [],
+      bindingEvidence: { status: 'unverified' },
+    });
+    expect(getMarketingRouteHealthTarget(alias!)).toMatchObject({
+      path: '/new',
+      expected: 'redirect',
+      allowedFinalPaths: ['/'],
+    });
+    expect(
+      MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.some(target => target.url === '/new')
+    ).toBe(false);
+  });
 
   it('has one concrete target per manifest entry', () => {
     expect(MARKETING_ROUTE_HEALTH_TARGETS).toHaveLength(
@@ -406,14 +402,19 @@ describe('marketing route health contract', () => {
         ...expectedGlobs,
         '(marketing)/demo/video/page.tsx',
         '(marketing)/demovideo/page.tsx',
+        '(marketing)/voice/page.tsx', // home until voice cloning ships
       ].sort()
     );
-    for (const path of ['/demo/video', '/demovideo']) {
+    for (const [path, expectedPath] of [
+      ['/demo/video', '/product'],
+      ['/demovideo', '/product'],
+      ['/voice', '/'],
+    ]) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === path)
       ).toMatchObject({
         fixturePath: path,
-        expectedPath: '/product',
+        expectedPath,
         sourcePath: `apps/web/app/(marketing)${path}/page.tsx`,
       });
     }
