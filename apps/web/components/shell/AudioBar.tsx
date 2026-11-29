@@ -252,7 +252,7 @@ export function AudioBar({
             />
           </div>
           {waveformOn && trackFacts ? (
-            <div className='pb-1 text-center text-3xs tabular-nums text-quaternary-token'>
+            <div className='pb-1 text-center text-3xs tabular-nums text-tertiary-token'>
               {trackFacts}
             </div>
           ) : null}

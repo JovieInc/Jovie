@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { fileDesignFixIssues } from '../../prod-cert.mjs';
+import { buildReceipt } from '../prod-cert.mjs';
+
+describe('two lenses: Pen drift never blocks, it files a design fix', () => {
+  const at = '2026-11-28T00:00:00.000Z';
+  const mk = (id, status) => ({
+    id,
+    status,
+    startedAt: at,
+    endedAt: at,
+    summary: `${id} ${status}`,
+  });
+  it('keeps a working surface passed while its Pen match fails', () => {
+    const receipt = buildReceipt({
+      surface: 'landing',
+      checks: [
+        mk('landing-renders', 'passed'),
+        mk('pen.design-exists', 'passed'),
+        mk('pen.matches-production', 'failed'),
+      ],
+      sha: 'a'.repeat(40),
+      startedAt: at,
+      endedAt: at,
+    });
+    expect(receipt.status).toBe('passed');
+    expect(receipt.checks.map(c => c.id)).toEqual(['landing-renders']);
+    expect(receipt.looks.status).toBe('failed');
+  });
+  it('upserts one design-fix issue on drift and closes it on a match', async () => {
+    const calls = [];
+    const deps = {
+      upsert: async a => {
+        calls.push(['upsert', a.fingerprint, a.title]);
+        return { ok: true };
+      },
+      close: async a => {
+        calls.push(['close', a.fingerprint]);
+        return { ok: true };
+      },
+    };
+    const sha = 'b'.repeat(40);
+    await fileDesignFixIssues(
+      [
+        {
+          surface: 'chat',
+          sha,
+          looks: {
+            status: 'failed',
+            checks: [mk('pen.matches-production', 'failed')],
+          },
+        },
+        {
+          surface: 'landing',
+          sha,
+          looks: {
+            status: 'passed',
+            checks: [mk('pen.matches-production', 'passed')],
+          },
+        },
+        { surface: 'claim', sha, looks: null },
+      ],
+      { deps }
+    );
+    expect(calls).toEqual([
+      ['upsert', 'prod-looks-chat', 'Production does not match Pen: chat'],
+      ['close', 'prod-looks-landing'],
+    ]);
+  });
+});

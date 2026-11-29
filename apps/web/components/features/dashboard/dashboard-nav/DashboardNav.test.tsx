@@ -307,11 +307,10 @@ describe('DashboardNav route warming', () => {
     expect(
       pending.getByRole('status', { name: '3 pending items' })
     ).toHaveTextContent('3');
-    // text-background emits no CSS (no --color-background token); the badge
-    // count must use the base-color token on its accent fill.
+    // A count is not a status: neutral surface and text, never an accent fill.
     expect(
       pending.getByRole('status', { name: '3 pending items' })
-    ).toHaveClass('bg-accent', 'text-(--color-bg-base)');
+    ).toHaveClass('bg-surface-2', 'text-secondary-token');
     pending.unmount();
 
     const updateOnly = renderDashboardNav({

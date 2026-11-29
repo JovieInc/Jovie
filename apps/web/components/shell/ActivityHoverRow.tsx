@@ -67,7 +67,7 @@ export function ActivityHoverRow({
       <Icon
         className={cn(
           'h-3.5 w-3.5 shrink-0',
-          iconAccent ? 'text-accent-text/85' : 'text-quaternary-token'
+          iconAccent ? 'text-accent-text/85' : 'text-tertiary-token'
         )}
         strokeWidth={2.25}
       />
@@ -78,7 +78,7 @@ export function ActivityHoverRow({
           className='h-1.5 w-1.5 rounded-full bg-accent/80 anim-calm-breath'
         />
       )}
-      <span className='text-3xs tracking-normal text-quaternary-token group-hover/act:text-tertiary-token transition-colors duration-subtle ease-subtle'>
+      <span className='text-3xs tracking-normal text-tertiary-token group-hover/act:text-tertiary-token transition-colors duration-subtle ease-subtle'>
         {meta}
       </span>
     </PlainButton>

@@ -234,6 +234,12 @@ export interface UpdateBillingStatusResult {
   /** Canonical app `users.id`, present whenever an existing user was resolved. */
   appUserId?: string;
   error?: string;
+  /**
+   * The lookup completed and no user matches the event's identity. Unlike a
+   * transient lookup failure, retrying cannot succeed, so webhook callers
+   * must flag or dispose of the event instead of leaving it pending.
+   */
+  userNotFound?: boolean;
   skipped?: boolean;
   skipReason?: BillingSkipReason;
   reason?: string;

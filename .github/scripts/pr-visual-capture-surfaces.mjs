@@ -45,9 +45,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/connectors/google/authorize/route.ts',
   'apps/web/app/api/connectors/spotify/authorize/route.ts',
   'apps/web/app/api/connectors/youtube/authorize/route.ts',
+  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
+  'apps/web/app/api/cron/billing-reconciliation/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
+  'apps/web/app/api/stripe/webhooks/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
@@ -81,11 +84,26 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/better-auth.ts',
   'apps/web/lib/auth/profile-access.ts',
   'apps/web/lib/auth/rate-limit-rules.ts',
+  'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   'apps/web/lib/chat/system-prompt.ts',
   'apps/web/lib/chat/tool-schemas.ts',
   'apps/web/lib/chat/tools/tasks.ts',
   'apps/web/lib/chat/types.ts',
+  // Test-account lease service, its cron-bearer routes and the scheduled
+  // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
+  'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
+  'apps/web/app/api/cron/frequent/route.ts',
+  'apps/web/app/api/internal/test-accounts/release/route.ts',
+  'apps/web/app/api/internal/test-accounts/route.ts',
+  'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
+  'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
+  'apps/web/lib/accounts/test-account-lease-access.ts',
+  'apps/web/lib/accounts/test-account-lease-client.ts',
+  'apps/web/lib/accounts/test-account-lease.ts',
+  'apps/web/lib/cron/outreach-batch-size.ts',
+  'apps/web/lib/db/schema/test-account-leases.ts',
+  'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
   'apps/web/lib/db/client/types.ts',
@@ -120,6 +138,12 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
+  'apps/web/lib/stripe/customer-sync/types.ts',
+  'apps/web/lib/stripe/customer-sync/update-status.ts',
+  'apps/web/lib/stripe/webhooks/base-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
+  'apps/web/lib/stripe/webhooks/reconciliation.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',
@@ -250,6 +274,11 @@ function isAuthenticatedChatUiChange(file) {
   return true;
 }
 
+const GLOBAL_STYLE_SOURCE_FILES = new Set([
+  'apps/web/app/globals.css',
+  'apps/web/lib/brand/tokens.ts',
+]);
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -271,6 +300,13 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    // Global style sources paint every surface: the public home and the
+    // loaded app shell cover both themes' marketing and product chrome.
+    if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+      continue;
+    }
     if (ACCOUNT_CAPTURE_FILES.has(file)) {
       routes.add(ACCOUNT_CAPTURE_ROUTE);
       continue;

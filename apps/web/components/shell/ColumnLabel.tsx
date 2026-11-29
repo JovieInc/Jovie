@@ -79,7 +79,7 @@ export function ColumnLabel<F extends string>({
         align === 'right' && 'flex-row-reverse',
         active
           ? 'text-accent-text/90'
-          : 'text-quaternary-token/85 hover:text-secondary-token',
+          : 'text-tertiary-token/85 hover:text-secondary-token',
         className
       )}
     >

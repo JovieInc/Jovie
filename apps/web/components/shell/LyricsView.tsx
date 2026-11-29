@@ -134,7 +134,7 @@ export function LyricsView({
           <div className='max-w-md w-full px-6 py-8 text-center'>
             <div className='mx-auto h-10 w-10 grid place-items-center mb-4'>
               <Mic2
-                className='h-4 w-4 text-quaternary-token'
+                className='h-4 w-4 text-tertiary-token'
                 strokeWidth={2.25}
               />
             </div>
