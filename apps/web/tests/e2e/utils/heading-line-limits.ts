@@ -26,9 +26,8 @@ export interface MeasuredLines {
 }
 
 /**
- * Count the rendered lines of every h1, h2, h3 and eyebrow under `root`.
- * Lines are the distinct rows of the text's client rects: a row starts when a
- * glyph run sits more than half a line below the previous row's top.
+ * Count the rendered lines of every h1, h2, h3 and eyebrow under `root`: a row
+ * starts when a glyph run sits over half a line below the previous row's top.
  */
 export async function measureLineLimits(
   page: Page,
@@ -42,12 +41,7 @@ export async function measureLineLimits(
         element.matches(eyebrow)
           ? 'eyebrow'
           : (element.tagName.toLowerCase() as 'h1' | 'h2' | 'h3');
-      const results: {
-        role: keyof typeof limits;
-        text: string;
-        lines: number;
-        limit: number;
-      }[] = [];
+      const results: MeasuredLines[] = [];
       for (const element of scope.querySelectorAll(`h1, h2, h3, ${eyebrow}`)) {
         const style = getComputedStyle(element);
         const box = element.getBoundingClientRect();

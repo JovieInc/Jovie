@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test';
 
 /**
- * The homepage product stages carry `data-dom-certification='ignore'`, so the
- * route DOM detectors skip them (outside audit V02, 2026-11-29). This is the
- * rendered check that covers them instead: no stage image may paint over the
- * copy beside it (audit F02 was an annotation crossing a paragraph), and no
- * headline may be clipped (audit F01 was a hero line cut off at 320px).
+ * Homepage stages carry `data-dom-certification='ignore'`, so route DOM checks
+ * skip them (audit V02, 2026-11-29). This covers them instead: no stage image
+ * paints over copy (F02) and no headline is clipped (F01).
  */
 export interface StageCollision {
   readonly section: string;
@@ -57,11 +55,7 @@ export async function measureStageCollisions(page: Page): Promise<StageReport> {
       );
     };
 
-    const collisions: {
-      section: string;
-      text: string;
-      overlap: number;
-    }[] = [];
+    const collisions: StageCollision[] = [];
     const sections = Array.from(document.querySelectorAll('main section'));
     let stages = 0;
     for (const section of sections) {
