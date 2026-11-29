@@ -1,6 +1,13 @@
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
-import { profileCaptureRoute } from './pr-visual-presence-route.mjs';
+import {
+  PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
+  profileCaptureRoute,
+} from './pr-visual-presence-route.mjs';
+import {
+  LIBRARY_WORK_CAPTURE_ROUTE,
+  workCaptureRouting,
+} from './pr-visual-work-capture.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
@@ -211,6 +218,17 @@ export function routeChangedFiles(files) {
       routes.add(exact[1]);
       continue;
     }
+    const work = workCaptureRouting(file);
+    if (work) {
+      routes.add(work.route);
+      if (work.requiredState)
+        missingCoverage.push({
+          file,
+          reason: 'missing-state-producer',
+          requiredState: work.requiredState,
+        });
+      continue;
+    }
     // Global style sources paint every surface: the public home and the
     // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
@@ -232,7 +250,9 @@ export function routeChangedFiles(files) {
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       continue;
     }
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.

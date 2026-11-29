@@ -470,7 +470,8 @@
                 "in": 0.13,
                 "out": 0.26
               }
-            }
+            },
+            "workersAi": "@cf/deepseek-ai/deepseek-v4.1-flash-1017"
           }
         ],
         "note": "V4.1 Flash lists at $0.30/$1.20 per 1M tokens against V4 Flash at $0.13/$0.26, so it is held on price; the daily job moves Flash when the price stops being higher. Pro is its own family."
@@ -494,6 +495,128 @@
         ]
       }
     },
+    "retired": [
+      {
+        "id": "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/nvidia/nemotron-3-120b-a12b",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/deepseek-ai/deepseek-v4-pro-0813",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/deepseek-ai/deepseek-v4-flash-0731",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/qwen/qwq-32b",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/qwen/qwen3-30b-a3b-fp8",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/moonshotai/kimi-k2.6",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/moonshotai/kimi-k2.7-code",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/zai-org/glm-5.2",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/zai-org/glm-5.3-flash",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/meta-llama/llama-2-7b-chat-hf-lora",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/google/gemma-2b-it-lora",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/google/gemma-7b-it-lora",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/meta/llama-3.1-8b-instruct-fp8",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/meta/llama-3.2-1b-instruct",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/meta/llama-3.2-3b-instruct",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/myshell-ai/melotts",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/stabilityai/stable-diffusion-xl-base-1.0",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/runwayml/stable-diffusion-v1-5-inpainting",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/bytedance/stable-diffusion-xl-lightning",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/lykon/dreamshaper-8-lcm",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/openai/whisper-tiny-en",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/llava-hf/llava-1.5-7b-hf",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      },
+      {
+        "id": "@cf/google/embeddinggemma-300m",
+        "provider": "workers-ai",
+        "retiredOn": "2026-11-20"
+      }
+    ],
     "maxPriceRise": 0.0
   },
   "pricing": {

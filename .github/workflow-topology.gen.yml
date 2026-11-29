@@ -1730,6 +1730,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:smoke
     jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
+    jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml
     active: true

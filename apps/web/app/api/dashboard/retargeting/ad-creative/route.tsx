@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { ImageResponse } from 'next/og';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { users } from '@/lib/db/schema/auth';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -335,7 +336,7 @@ export async function GET(req: NextRequest) {
           username: creatorProfiles.username,
           displayName: creatorProfiles.displayName,
           avatarUrl: creatorProfiles.avatarUrl,
-          isAdmin: users.isAdmin,
+          isAdmin: effectiveIsAdmin,
         })
         .from(creatorProfiles)
         .innerJoin(users, eq(users.id, creatorProfiles.userId))
