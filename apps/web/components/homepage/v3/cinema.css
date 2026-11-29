@@ -111,3 +111,19 @@
     transform: translate3d(0, 6rem, 0) scale(0.96);
   }
 }
+
+/* ── Falloff ──────────────────────────────────────────────────────── */
+
+/* The releases capture is Tim's real catalog: three rows, then empty list
+   down to the player. The empty half read as an unfinished app, so the frame
+   falls off into the black just past the last row (Tim, 2026-11-29: "fade to
+   the abuss... smooth suble always"). The rows end at 26% of the capture's
+   height: 35% of the hero window, 25% of the chapter plate. Percentages hold
+   under the stages' scale transforms. */
+.hv3-rig--hero .hv3-window {
+  mask-image: linear-gradient(180deg, black 42%, transparent 80%);
+}
+
+.hv3-releases .hv3-plate {
+  mask-image: linear-gradient(180deg, black 32%, transparent 66%);
+}
