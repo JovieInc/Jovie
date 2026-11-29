@@ -1,58 +1,67 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { store, mockDel, mockGet, mockHead, mockList, mockPut } = vi.hoisted(
-  () => {
-    const store = new Map<
-      string,
-      { body: string; uploadedAt: Date; size: number }
-    >();
-    // A fixed, ticking clock for uploads so list order never depends on
-    // the real time.
-    let uploadClock = Date.UTC(2026, 10, 7, 23, 0, 0);
-    const streamOf = (body: string) =>
-      new Response(body).body as ReadableStream<Uint8Array>;
-    return {
-      store,
-      mockPut: vi.fn(async (pathname: string, body: string) => {
-        store.set(pathname, {
-          body,
-          uploadedAt: new Date((uploadClock += 1000)),
-          size: body.length,
-        });
-        return { pathname };
-      }),
-      mockGet: vi.fn(async (pathname: string) => {
-        const entry = store.get(pathname);
-        if (!entry) return null;
-        return {
-          statusCode: 200,
-          stream: streamOf(entry.body),
-          headers: new Headers(),
-          blob: { contentType: 'application/json', etag: 'etag', pathname },
-        };
-      }),
-      mockHead: vi.fn(async (pathname: string) => {
-        const entry = store.get(pathname);
-        if (!entry) throw new Error('not found');
-        return { pathname, size: entry.size, uploadedAt: entry.uploadedAt };
-      }),
-      mockList: vi.fn(async ({ prefix }: { prefix: string }) => ({
-        blobs: [...store.entries()]
-          .filter(([pathname]) => pathname.startsWith(prefix))
-          .map(([pathname, entry]) => ({
-            pathname,
-            uploadedAt: entry.uploadedAt,
-          })),
-        hasMore: false,
-      })),
-      mockDel: vi.fn(async (pathnames: string[]) => {
-        for (const pathname of pathnames) store.delete(pathname);
-      }),
-    };
-  }
-);
+const {
+  store,
+  BlobNotFoundError,
+  mockDel,
+  mockGet,
+  mockHead,
+  mockList,
+  mockPut,
+} = vi.hoisted(() => {
+  class BlobNotFoundError extends Error {}
+  const store = new Map<
+    string,
+    { body: string; uploadedAt: Date; size: number }
+  >();
+  // A fixed, ticking clock for uploads so list order never depends on
+  // the real time.
+  let uploadClock = Date.UTC(2026, 10, 7, 23, 0, 0);
+  const streamOf = (body: string) =>
+    new Response(body).body as ReadableStream<Uint8Array>;
+  return {
+    store,
+    BlobNotFoundError,
+    mockPut: vi.fn(async (pathname: string, body: string) => {
+      store.set(pathname, {
+        body,
+        uploadedAt: new Date((uploadClock += 1000)),
+        size: body.length,
+      });
+      return { pathname };
+    }),
+    mockGet: vi.fn(async (pathname: string) => {
+      const entry = store.get(pathname);
+      if (!entry) return null;
+      return {
+        statusCode: 200,
+        stream: streamOf(entry.body),
+        headers: new Headers(),
+        blob: { contentType: 'application/json', etag: 'etag', pathname },
+      };
+    }),
+    mockHead: vi.fn(async (pathname: string) => {
+      const entry = store.get(pathname);
+      if (!entry) throw new BlobNotFoundError('not found');
+      return { pathname, size: entry.size, uploadedAt: entry.uploadedAt };
+    }),
+    mockList: vi.fn(async ({ prefix }: { prefix: string }) => ({
+      blobs: [...store.entries()]
+        .filter(([pathname]) => pathname.startsWith(prefix))
+        .map(([pathname, entry]) => ({
+          pathname,
+          uploadedAt: entry.uploadedAt,
+        })),
+      hasMore: false,
+    })),
+    mockDel: vi.fn(async (pathnames: string[]) => {
+      for (const pathname of pathnames) store.delete(pathname);
+    }),
+  };
+});
 
 vi.mock('@vercel/blob', () => ({
+  BlobNotFoundError,
   del: mockDel,
   get: mockGet,
   head: mockHead,
@@ -212,5 +221,21 @@ describe('teleprompter take storage', () => {
       {}
     );
     expect(store.size).toBe(0);
+  });
+
+  it('saves a first take when the store refuses a download of a missing sidecar', async () => {
+    mockGet.mockRejectedValueOnce(
+      new Error('Vercel Blob: Failed to fetch blob: 403 Forbidden')
+    );
+    const record = await saveTeleprompterTake(OWNER, input);
+    expect(record.kept).toBe(false);
+  });
+
+  it('names the storage step when the sidecar write fails', async () => {
+    mockPut.mockRejectedValueOnce(new Error('store unavailable'));
+    await expect(saveTeleprompterTake(OWNER, input)).rejects.toMatchObject({
+      code: 'take-record-write-failed',
+      status: 500,
+    });
   });
 });
