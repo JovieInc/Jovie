@@ -49,6 +49,10 @@ export function markdownSummary(report) {
       `(target +8%) · trend ${t.growthTrend ?? 'unknown'}`,
     `**Queue ejection rate:** ${report.metrics.mergeQueue?.ejectionRate === null || report.metrics.mergeQueue?.ejectionRate === undefined ? 'n/a' : (report.metrics.mergeQueue.ejectionRate * 100).toFixed(1) + '%'}`
   );
+  const jumps = report.gistSlo?.manualQueueJumps;
+  lines.push(
+    `**Observed manual queue jumps:** ${jumps?.manual_queue_jumps_per_hour ?? 'n/a'} in the last hour · ${jumps?.peakHourlyCount24h ?? 'n/a'} peak hourly count in the last 24h (target 0)`
+  );
   const cr = report.metrics.ciRounds;
   if (cr?.prs)
     lines.push(
@@ -71,7 +75,7 @@ export function markdownSummary(report) {
   );
   const regs = report.evaluation?.regressions ?? [];
   if (regs.length) {
-    lines.push('', '### Regressions (>20%)');
+    lines.push('', '### Regressions');
     for (const r of regs)
       lines.push(
         `- \`${r.key}\`: baseline ${r.baseline} → observed ${r.observed} (${r.changeFraction === null ? 'n/a' : `${(r.changeFraction * 100).toFixed(0)}%`})`
