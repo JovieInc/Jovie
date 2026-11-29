@@ -346,6 +346,15 @@ function writeSummary(lines) {
  * find an exact PR Ready job. Past the cap the result is rate_limit_hold
  * with queueProven false. That is not proof. Every other REST error fails
  * closed.
+ * @returns {Promise<{
+ *   isCurrent: boolean,
+ *   queueProven: boolean,
+ *   proofRunId: number | null,
+ *   currentMainSha: string,
+ *   disposition: string,
+ *   advisoryFailures?: string[],
+ *   detail?: string,
+ * }>}
  */
 export async function checkMainQueueProvenance({
   repository,
