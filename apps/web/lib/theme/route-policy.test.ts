@@ -50,6 +50,11 @@ describe('theme route policy with THEME_SWITCHING on', () => {
     expect(isThemeRoute(pathname)).toBe(true);
   });
 
+  it('enables billing success without enabling neighboring billing routes', () => {
+    expect(isThemeRoute('/billing/success')).toBe(true);
+    expect(isThemeRoute('/billing/cancel')).toBe(false);
+  });
+
   it('covers every active public route in the marketing manifest', () => {
     const activeManifestPaths = MARKETING_ROUTE_MANIFEST.filter(
       entry => entry.status === 'active'

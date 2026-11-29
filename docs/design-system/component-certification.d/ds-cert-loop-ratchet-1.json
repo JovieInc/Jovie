@@ -3042,15 +3042,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "packages/ui/atoms/button.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "packages/ui/atoms/card.tsx": [
       "ds-owner",
       "tokens",

@@ -8,7 +8,7 @@ import { StandaloneProductPage } from '@/components/organisms/StandaloneProductP
  */
 export default function BillingSuccessLoading() {
   return (
-    <StandaloneProductPage width='lg'>
+    <StandaloneProductPage width='lg' className='min-h-0 bg-transparent'>
       <div className='overflow-hidden'>
         <ContentSectionHeaderSkeleton
           titleWidth='w-56'

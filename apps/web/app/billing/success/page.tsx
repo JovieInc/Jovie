@@ -242,7 +242,7 @@ export default function CheckoutSuccessPage() {
   return (
     <StandaloneProductPage
       width='lg'
-      className='relative'
+      className='relative min-h-0 bg-transparent'
       contentClassName='relative z-10'
     >
       <ContentSurfaceCard
@@ -327,7 +327,7 @@ export default function CheckoutSuccessPage() {
             {view.kind === 'recovery' ? (
               <>
                 {openCheckoutUrl ? (
-                  <Button asChild size='lg'>
+                  <Button asChild className='min-h-11 w-full sm:w-auto'>
                     <a
                       href={openCheckoutUrl}
                       data-testid='checkout-resume-open-session'
@@ -336,26 +336,45 @@ export default function CheckoutSuccessPage() {
                     </a>
                   </Button>
                 ) : null}
-                {checkoutSessionId ? (
+                {checkoutSessionId && !openCheckoutUrl ? (
                   <Button
                     type='button'
-                    size='lg'
-                    variant={openCheckoutUrl ? 'secondary' : 'primary'}
+                    className='min-h-11 w-full sm:w-auto'
                     onClick={retry}
                     data-testid='checkout-check-again'
                   >
                     Check Again
                   </Button>
                 ) : null}
-                <Button asChild variant='secondary' size='lg'>
-                  <Link href={APP_ROUTES.BILLING}>View Billing</Link>
-                </Button>
-                <Button asChild variant='secondary' size='lg'>
-                  <Link href={APP_ROUTES.SUPPORT}>Contact support</Link>
-                </Button>
-                <Button asChild variant='ghost' size='sm'>
-                  <Link href={APP_ROUTES.HOME}>Go home</Link>
-                </Button>
+                {!checkoutSessionId ? (
+                  <Button asChild className='min-h-11 w-full sm:w-auto'>
+                    <Link href={APP_ROUTES.BILLING}>View Billing</Link>
+                  </Button>
+                ) : null}
+                <div className='flex flex-wrap justify-center gap-x-2'>
+                  {openCheckoutUrl ? (
+                    <Button
+                      type='button'
+                      variant='tertiary'
+                      className='min-h-11'
+                      onClick={retry}
+                      data-testid='checkout-check-again'
+                    >
+                      Check Again
+                    </Button>
+                  ) : null}
+                  {checkoutSessionId ? (
+                    <Button asChild variant='tertiary' className='min-h-11'>
+                      <Link href={APP_ROUTES.BILLING}>View Billing</Link>
+                    </Button>
+                  ) : null}
+                  <Button asChild variant='tertiary' className='min-h-11'>
+                    <Link href={APP_ROUTES.SUPPORT}>Contact support</Link>
+                  </Button>
+                  <Button asChild variant='ghost' className='min-h-11'>
+                    <Link href={APP_ROUTES.HOME}>Go home</Link>
+                  </Button>
+                </div>
               </>
             ) : view.kind === 'success' ? (
               <>
