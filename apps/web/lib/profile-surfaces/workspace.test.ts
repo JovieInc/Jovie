@@ -89,7 +89,7 @@ describe('connections workspace helpers', () => {
   it.each([
     ['active', 'Connected', 'success', false, 'connection is unaffected'],
     ['paused', 'Paused', 'neutral', false, 'Review monitoring settings'],
-    ['locked', 'Limit Reached', 'warning', true, 'Upgrade'],
+    ['locked', 'Connected', 'success', false, 'connection is unaffected'],
     ['unavailable', 'Unavailable', 'neutral', true, 'Review the source URL'],
   ] as const)(
     'preserves %s monitoring state during a search outage (JOV-9021)',
@@ -247,9 +247,10 @@ describe('connections workspace helpers', () => {
 
     expect(
       sortProfileWorkspaceRows([active, locked, conflicting]).map(row => row.id)
-    ).toEqual(['conflicting', 'locked', 'spotify']);
+    ).toEqual(['conflicting', 'spotify', 'locked']);
     expect(getConnectionStatus(conflicting).label).toBe('Needs Review');
-    expect(getConnectionStatus(locked).label).toBe('Limit Reached');
+    // JOV-7140: a plan quota never relabels a qualified connection.
+    expect(getConnectionStatus(locked).label).toBe('Connected');
   });
 
   it('pins the editable Jovie profile above external profiles needing attention', () => {
@@ -303,7 +304,7 @@ describe('connections workspace helpers', () => {
         limited,
         notConnected,
       ]).map(row => row.id)
-    ).toEqual(['gmail', 'limited', 'measured', 'unmeasured']);
+    ).toEqual(['gmail', 'measured', 'limited', 'unmeasured']);
   });
 
   it('derives actions from the resolved connection state', () => {

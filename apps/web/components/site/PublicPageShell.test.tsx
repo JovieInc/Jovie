@@ -242,13 +242,40 @@ describe('PublicPageShell', () => {
     );
     unmount();
 
-    // The brand portal keeps its own shell and does not take the chrome.
-    const brand = render(
-      <PublicPageShell headerVariant='homepage'>body</PublicPageShell>
+    // A non-canonical shell (a profile or share surface) does not take it.
+    const other = render(
+      <PublicPageShell headerVariant='minimal'>body</PublicPageShell>
     );
-    expect(brand.container.firstElementChild).not.toHaveClass(
+    expect(other.container.firstElementChild).not.toHaveClass(
       PUBLIC_SHELL_MARKETING_CHROME_CLASS
     );
+  });
+
+  it('gives every canonical page the one footer: expanded, no CTA band', () => {
+    // A path that is not on the page-owns-final-CTA list (prod reviewer,
+    // 2026-11-29: /integrations, /playlists, /legal/* and /solutions/artists
+    // rendered a 20th footer link, the CTA band).
+    pathnameRef.current = '/integrations';
+    const canonical = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    const footer = canonical.getByTestId('marketing-footer');
+    expect(footer).toHaveAttribute('data-footer-variant', 'expanded');
+    expect(canonical.queryByTestId('marketing-footer-cta')).toBeNull();
+    canonical.unmount();
+
+    // On a legal path the auto variant would be minimal; the canonical frame
+    // keeps the expanded footer.
+    pathnameRef.current = '/legal/terms';
+    const legal = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    expect(legal.getByTestId('marketing-footer')).toHaveAttribute(
+      'data-footer-variant',
+      'expanded'
+    );
+    legal.unmount();
+    pathnameRef.current = '/';
   });
 
   it('renders the skip-to-content link by default and can disable it', () => {

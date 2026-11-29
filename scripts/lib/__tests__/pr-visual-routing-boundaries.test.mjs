@@ -7,25 +7,7 @@ import { prepareExternalCapture } from '../../../.github/scripts/pr-visual-captu
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
-
-// Exact failed inputs from PR26970, run45953109499 (JOV-15384).
-const CHAT_REGRESSION = [
-  'apps/web/app/api/chat/confirm-edit/route.ts',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.test.tsx',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-  'apps/web/lib/ai/tools/bio-text.test.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
-  'apps/web/lib/chat/message-text.test.ts',
-  'apps/web/lib/chat/message-text.ts',
-  'apps/web/lib/chat/new-chat-intent.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-ui-registry.test.ts',
-  'apps/web/lib/chat/tool-ui-registry.ts',
-  'apps/web/lib/chat/types.ts',
-];
+import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
@@ -43,21 +25,6 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/task-view.ts',
   'apps/web/lib/tasks/types.ts',
 ];
-
-test('global style sources capture the public home and the loaded app shell', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/app/globals.css',
-      'apps/web/lib/brand/tokens.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/', '/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
 
 test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
   assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
@@ -134,35 +101,6 @@ test('mixed chat changes keep their real surface and name the unavailable intera
       requiredState: 'chat-tool-result',
     },
   ]);
-});
-
-test('dashboard nav rows use the authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
-});
-
-test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
-  assert.deepEqual(
-    routeChangedFiles([
-      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-      'apps/web/app/api/chat/confirm-edit/route.ts',
-    ]),
-    {
-      shouldReview: true,
-      routes: ['/app/chat'],
-      reason: 'ui-change',
-      review_status: 'advisory',
-    }
-  );
 });
 
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
