@@ -4,6 +4,8 @@ export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
+const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
+const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
@@ -21,6 +23,12 @@ const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
+// Operator surfaces (admin, console, ops) have no deterministic capture. Match
+// the word as a path segment, a file-name part ("admin-panel.tsx") or a
+// CamelCase word ("AdminTable.tsx", "DevConsole.tsx"), never as letters inside
+// another word: "ProfileDesktopSurface.tsx" contains "ops" and is not one.
+const OPERATOR_SURFACE_FILE =
+  /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 // Changes to the session boundary can leave a public route perfectly healthy
 // while making every authenticated surface unusable. Keep this deliberately
 // narrow: these are the files that establish the app-shell session and route
@@ -343,11 +351,13 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
+    else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
+      routes.add(PUBLIC_BRAND_CAPTURE_ROUTE);
     else if (CONTACTS_CAPTURE_FILE.test(file))
       routes.add(CONTACTS_CAPTURE_ROUTE);
     else if (AUTHENTICATED_SHELL_CAPTURE_FILE.test(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (NATIVE_UI_FILE.test(file) || /admin|console|ops/i.test(file))
+    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (/dynamic|profile|username|artist/i.test(file))
       routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
