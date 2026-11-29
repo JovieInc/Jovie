@@ -432,7 +432,12 @@ describe('SidebarOPresence while the page composer holds the O', () => {
     const { container } = render(
       <SidebarOPresence
         pageComposer={{ onFocus }}
-        composer={{ open: false, controlsId: 'plate', onToggle }}
+        composer={{
+          open: false,
+          controlsId: 'plate',
+          attendCount: 0,
+          onToggle,
+        }}
       />
     );
     const ring = screen.getByRole('button', { name: 'Focus Composer' });

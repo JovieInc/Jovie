@@ -50,7 +50,6 @@ export function useOHandoff(): void {
     };
   }, [handoff]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per snapshot change
   useLayoutEffect(() => {
     handoff.commit();
   }, [handoff, snapshot]);
