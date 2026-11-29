@@ -43,7 +43,7 @@ export function getArtistSearchFailureCopy(error: string | null): {
   ) {
     return {
       title: 'Spotify search is having trouble',
-      body: 'Try again, or paste the Spotify artist link in chat.',
+      body: 'Try again, or continue without Spotify and link it later.',
     };
   }
 

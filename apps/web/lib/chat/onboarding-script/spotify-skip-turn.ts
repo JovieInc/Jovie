@@ -1,4 +1,5 @@
 import 'server-only';
+import type { UIMessage } from 'ai';
 import { renderLine, type ScriptLine, type ScriptStepId } from './script';
 import {
   ONBOARDING_WIDGET_EVENTS,
@@ -25,6 +26,24 @@ export function historyShowsSpotifySkip(
   noneOfTheseEvent: unknown
 ): boolean {
   return Boolean(skippedTool || noneOfTheseEvent);
+}
+
+const TYPED_SPOTIFY_SKIP =
+  /^\s*(?:skip|skip (?:it|this|spotify)|continue without spotify|no spotify|not on spotify|i'?m not on spotify|none of these)\s*[.!]*\s*$/i;
+
+/**
+ * True when the visitor typed a skip at an open artist picker instead of
+ * tapping it, so a failed Spotify search never strands them (JOV-16140).
+ */
+export function isTypedSpotifySkip(
+  openPicker: unknown,
+  message: UIMessage | undefined
+): boolean {
+  if (!openPicker || !message) return false;
+  const text = message.parts
+    .map(part => (part.type === 'text' ? part.text : ''))
+    .join('');
+  return TYPED_SPOTIFY_SKIP.test(text);
 }
 
 /** Advance past Spotify into the handle card after an explicit skip. */
