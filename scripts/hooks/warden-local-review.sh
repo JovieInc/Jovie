@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Local Sentry Warden AI review (advisory gate-ladder rung).
 #
-# Warden is LOCAL-ONLY in this repo: it must never be wired as a PR status
-# check, branch-protection rule, or merge gate. If the CLI or its model
+# Warden is advisory in this repo: it must never be wired as a PR status
+# check, branch-protection rule, or merge gate. (Cloud agents' pushes get the
+# same review from the always-green agent-commit-review workflow.) If the CLI or its model
 # credentials are missing, warn and let the commit/push proceed — a missing
 # local tool must never be the only way to merge.
 #
