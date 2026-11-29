@@ -21,6 +21,31 @@ vi.mock('@/hooks/useIsAuthenticated', () => ({
 }));
 
 describe('MobileNav', () => {
+  it('keeps Tab on the open menu and wraps back to the toggle', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <MobileNav navLinks={[{ href: '/pricing', label: 'Pricing' }]} />
+        <a href='https://example.com/behind'>Behind the scrim</a>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const panel = screen.getByRole('navigation', { name: 'Mobile Navigation' });
+    const close = screen.getByRole('button', { name: 'Close menu' });
+    const stops = [close, ...within(panel).getAllByRole('link')];
+    stops.at(-1)?.focus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(stops[1]).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(stops.at(-1)).toHaveFocus();
+    expect(
+      screen.getByRole('link', { name: 'Behind the scrim' })
+    ).not.toHaveFocus();
+  });
+
   it('focuses the first marketing destination and identifies the current page', async () => {
     const user = userEvent.setup();
     render(

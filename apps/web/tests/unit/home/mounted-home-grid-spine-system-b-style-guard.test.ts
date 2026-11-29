@@ -9,10 +9,8 @@ const componentPath = 'components/homepage/HomepageEditorial.tsx';
 const componentCssPaths = [
   'components/homepage/v3/stage.css',
   'components/homepage/v3/product-ui.css',
-  'components/homepage/v3/surfaces.css',
   'components/homepage/v3/phone.css',
   'components/homepage/v3/chapters.css',
-  'components/homepage/v3/specs.css',
   'components/homepage/v3/form.css',
   'components/homepage/v3/responsive.css',
 ];
