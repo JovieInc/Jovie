@@ -65,7 +65,7 @@ export function SidebarHeaderActions({
           {penRail ? null : <HeaderSearchSurfaceFromContext compact />}
         </RailStagedContent>
       ) : null}
-      {isDesktop && !(penRail && isPreview) ? null : (
+      {isDesktop ? null : (
         <RailStagedContent
           hidden={
             !pinned && !isPreview && !isMobile && headerOwnsCollapsedToggle

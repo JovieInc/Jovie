@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -51,9 +52,16 @@ import {
   isNavigationItemActive,
   isNavigationItemHighlighted,
 } from './navigation-state';
-import { SidebarChatAction } from './SidebarChatAction';
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
+
+// Only the Pen rail renders the Chat row's recent-chats popover, so the
+// operator and admin shells don't ship it in their initial JS.
+const SidebarChatAction = dynamic(() =>
+  import('./SidebarChatAction').then(mod => ({
+    default: mod.SidebarChatAction,
+  }))
+);
 
 /** Rail Home bell name — never bare "Home" beside the Home nav row. */
 function homeAttentionLabel(

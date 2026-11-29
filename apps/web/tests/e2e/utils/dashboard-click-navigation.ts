@@ -45,9 +45,31 @@ async function describeTopElement(
       );
       if (!top) return 'nothing at link center';
       if (top === link || link.contains(top)) return 'link itself';
-      const id = top.id ? `#${top.id}` : '';
-      const testId = top.getAttribute('data-testid');
-      return `${top.tagName.toLowerCase()}${id}${testId ? `[data-testid=${testId}]` : ''}`;
+      const describe = (node: Element) => {
+        const id = node.id ? `#${node.id}` : '';
+        const marks = ['data-testid', 'data-slot', 'data-sidebar', 'role']
+          .map(name => {
+            const value = node.getAttribute(name);
+            return value ? `[${name}=${value}]` : '';
+          })
+          .join('');
+        const className =
+          typeof node.className === 'string' && node.className
+            ? `.${node.className.trim().split(/\s+/).slice(0, 4).join('.')}`
+            : '';
+        return `${node.tagName.toLowerCase()}${id}${marks}${className}`;
+      };
+      // Name the covering element and its nearest marked ancestors, so a
+      // failure says which surface sits on the link, not just "div".
+      const chain: string[] = [];
+      for (
+        let node: Element | null = top;
+        node && chain.length < 4;
+        node = node.parentElement
+      )
+        chain.push(describe(node));
+      const rect = top.getBoundingClientRect();
+      return `${chain.join(' < ')} @${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}`;
     }, selector)
     .catch(() => undefined);
 }

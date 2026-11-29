@@ -444,12 +444,14 @@ describe('DashboardNav route warming', () => {
   });
 });
 
-it('keeps Home alongside the three workspace destinations on the Pen rail', () => {
+it('keeps Home alongside the three workspace destinations on the Pen rail', async () => {
   renderDashboardNav({
     renderFn: render,
     headerOwnsInbox: true,
     penRail: true,
   });
+  // The Chat row loads with the Pen rail, not with the shared shell.
+  await screen.findByRole('link', { name: 'Chat' });
   expect(
     screen
       .getAllByRole('link')
