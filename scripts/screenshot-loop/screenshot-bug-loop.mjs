@@ -35,7 +35,7 @@
  *   SCREENSHOT_LOOP_STATE_DIR— ledger dir (default ~/.jovie/screenshot-loop)
  *   SCREENSHOT_LOOP_DISABLED — "1" halts intake without filing
  *   ANTHROPIC_API_KEY        — enables the primary vision provider
- *   AUX_VISION_MODEL         — primary model id (default claude-haiku-4-5)
+ *   AUX_VISION_MODEL         — primary model id (default claude-haiku-5-5)
  *   AI_GATEWAY_API_KEY       — enables the Vercel AI Gateway fallback
  *   GATEWAY_VISION_MODEL     — fallback model id (default openai/gpt-5-mini)
  */
@@ -206,7 +206,7 @@ export function anthropicProvider(env = process.env) {
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify({
-            model: env.AUX_VISION_MODEL ?? 'claude-haiku-4-5',
+            model: env.AUX_VISION_MODEL ?? 'claude-haiku-5-5',
             max_tokens: 512,
             messages: [
               {

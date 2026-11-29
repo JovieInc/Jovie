@@ -1511,7 +1511,15 @@ jobs:
             echo "::error::Could not resolve exact main at the finalization boundary."
             exit 1
           fi
+          # lineage-semantic: forward-only. A newer main can preserve this
+          # generation only after both ancestry and exact runtime are proven.
           if [ "$boundary_sha" != "$EXPECTED_SHA" ]; then
+            if ! bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api \
+              "repos/${{ github.repository }}/compare/$EXPECTED_SHA...$boundary_sha" |
+              jq -e '.status == "ahead" and .behind_by == 0' >/dev/null; then
+              echo "::error::Could not prove that finalization main $boundary_sha descends from $EXPECTED_SHA."
+              exit 1
+            fi
             if [ "$RELEASE_LANE" = not_applicable ]; then
               echo "::notice::Not-applicable lineage $EXPECTED_SHA finalized without production mutation."
             elif [ "$RUN_WEB" = true ] &&

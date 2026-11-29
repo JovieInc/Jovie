@@ -406,6 +406,8 @@ jobs:
           node-version-file: '.nvmrc'
       - name: Verify workflow references
         run: node scripts/verify-workflow-references.mjs
+      - name: Verify artifact lineage comparison semantics
+        run: node scripts/lineage-comparison-guard.mjs
       - name: Compare workspace manifest and lockfile specifiers
         run: node scripts/lockfile-specifier-preflight.mjs
 
