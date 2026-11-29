@@ -142,6 +142,8 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  // Server env schema: validation only, renders nothing.
+  'apps/web/lib/env-server-schema.ts',
   'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
