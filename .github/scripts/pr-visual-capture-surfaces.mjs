@@ -72,6 +72,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
+  'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
