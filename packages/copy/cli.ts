@@ -18,8 +18,8 @@ import {
 } from './extract';
 import { type CopyTier, gateCopy } from './judge';
 import { lintCopy } from './lint';
+import { HAND_WRITTEN_OFFER_CLAIM } from './offer-claim';
 import type { CopyRegister } from './rules';
-import { HAND_WRITTEN_OFFER_CLAIM } from './rules';
 import { routedTransport } from './transport';
 
 // Customer-facing paths and the register their text speaks in. Unlisted paths

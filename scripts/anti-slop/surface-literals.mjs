@@ -18,7 +18,7 @@ import {
   surfaceRegisterFor,
 } from '../../packages/copy/extract.ts';
 import { lintCopy } from '../../packages/copy/lint.ts';
-import { HAND_WRITTEN_OFFER_CLAIM } from '../../packages/copy/rules.ts';
+import { HAND_WRITTEN_OFFER_CLAIM } from '../../packages/copy/offer-claim.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, '../..');
