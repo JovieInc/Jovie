@@ -1,0 +1,1 @@
+ALTER TABLE "creator_profiles" ADD COLUMN "spotify_release_sync_attempted_at" timestamp with time zone;

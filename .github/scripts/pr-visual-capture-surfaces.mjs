@@ -287,6 +287,10 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
+    else if (
+      file === 'apps/web/components/features/demo/mock-dashboard-data.ts'
+    )
+      routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
     // DSP image routing decides how profile art is sized and served.
     else if (
       /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(

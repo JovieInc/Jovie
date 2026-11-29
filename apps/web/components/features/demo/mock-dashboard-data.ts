@@ -39,6 +39,7 @@ const DEFAULT_DEMO_PROFILE: CreatorProfile = {
   appleMusicUrl: DEFAULT_PERSONA.appleMusicUrl,
   youtubeUrl: DEFAULT_PERSONA.youtubeUrl,
   spotifyId: DEFAULT_PERSONA.spotifyArtistId,
+  spotifyReleaseSyncAttemptedAt: null,
   appleMusicId: DEFAULT_PERSONA.appleMusicArtistId,
   youtubeMusicId: DEFAULT_PERSONA.youtubeMusicArtistId,
   deezerId: DEFAULT_PERSONA.deezerArtistId,

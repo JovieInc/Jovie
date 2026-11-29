@@ -4,15 +4,7 @@
  * Runs every 30 minutes. Orchestrates sub-jobs that need sub-hourly frequency.
  * One cold start + one DB connection serves all jobs.
  *
- * Representative sub-jobs (docs/CRON_REGISTRY.md is the complete registry):
- * - DB warm ping (keeps Neon awake) and campaigns: every invocation
- * - Pixel forwarding retry: every other invocation (hourly)
- * - Schedule + send release notifications: every invocation
- * - Redis write/read operability canary: hourly
- * - Daily acquisition-canary receipt freshness alarm: hourly
- * - Summer company-state reconciliation: every invocation
- * - Proof stats (public counts) refresh + freshness withdrawal: hourly
- * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
+ * See docs/CRON_REGISTRY.md for the list of sub-jobs.
  *
  * Each sub-job runs in an independent try-catch so one failure
  * doesn't block the others.
@@ -45,6 +37,7 @@ import {
   leadPipelineSettings,
   leads,
 } from '@/lib/db/schema/leads';
+import { detectSpotifyReleases } from '@/lib/discography/spotify-release-detection';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
 import { captureError } from '@/lib/error-tracking';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
@@ -244,6 +237,12 @@ export async function GET(request: Request) {
           const pixelResult = await processPendingEvents();
           return pixelResult as unknown as Record<string, unknown>;
         })
+      : { success: true, skipped: true };
+
+  // Discover releases before the scheduler reads the current release window.
+  results.spotifyReleaseDetection =
+    Date.now() - startTime < 25_000
+      ? await runSubJob('spotifyReleaseDetection', detectSpotifyReleases)
       : { success: true, skipped: true };
 
   // 4. Schedule release notifications — every invocation (15 min)

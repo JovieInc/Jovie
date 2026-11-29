@@ -115,9 +115,7 @@ export const creatorProfiles = pgTable(
   'creator_profiles',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    // @deprecated — ownership now tracked via userProfileClaims join table.
-    // Kept for backward compatibility during migration. Will be removed once
-    // all consumers are migrated to use userProfileClaims/activeProfileId.
+    // @deprecated — use userProfileClaims and activeProfileId for ownership.
     userId: uuid('user_id').references(() => users.id, {
       onDelete: 'set null',
     }),
@@ -140,22 +138,25 @@ export const creatorProfiles = pgTable(
     appleMusicUrl: text('apple_music_url'),
     youtubeUrl: text('youtube_url'),
     spotifyId: text('spotify_id'),
-    // Additional DSP IDs for cross-platform matching
+    spotifyReleaseSyncAttemptedAt: timestamp(
+      'spotify_release_sync_attempted_at',
+      {
+        withTimezone: true,
+      }
+    ),
     appleMusicId: text('apple_music_id'),
     youtubeMusicId: text('youtube_music_id'),
     deezerId: text('deezer_id'),
     tidalId: text('tidal_id'),
     soundcloudId: text('soundcloud_id'),
     musicbrainzId: text('musicbrainz_id'), // MusicBrainz MBID
-    // Tour date integration
     bandsintownArtistName: text('bandsintown_artist_name'), // For Bandsintown sync
     bandsintownApiKey: text('bandsintown_api_key'), // Encrypted user-provided API key
     isPublic: boolean('is_public').default(true),
     isVerified: boolean('is_verified').default(false),
     isFeatured: boolean('is_featured').default(false),
     marketingOptOut: boolean('marketing_opt_out').default(false),
-    // @deprecated — claimed status now derived from userProfileClaims.
-    // Kept for backward compatibility during migration.
+    // @deprecated — use userProfileClaims for ownership.
     isClaimed: boolean('is_claimed').default(false),
     claimToken: text('claim_token'),
     claimedAt: timestamp('claimed_at'),
@@ -175,7 +176,6 @@ export const creatorProfiles = pgTable(
     onboardingCompletedAt: timestamp('onboarding_completed_at'),
     settings: jsonb('settings').$type<Record<string, unknown>>().default({}),
     theme: jsonb('theme').$type<Record<string, unknown>>().default({}),
-    // Notification preferences for granular control
     notificationPreferences: jsonb('notification_preferences')
       .$type<NotificationPreferences>()
       .default({

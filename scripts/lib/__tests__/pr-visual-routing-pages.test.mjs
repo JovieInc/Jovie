@@ -82,3 +82,17 @@ test('the marketing-page content record captures the public home', () => {
     }
   );
 });
+
+test('routes the demo profile fixture while Spotify cron and query code remain server-only', () => {
+  const result = routeChangedFiles([
+    'apps/web/components/features/demo/mock-dashboard-data.ts',
+    'apps/web/lib/db/queries/analytics.ts',
+    'apps/web/lib/discography/spotify-import-link-discovery.ts',
+    'apps/web/lib/discography/spotify-import.ts',
+    'apps/web/lib/discography/spotify-release-detection.ts',
+    'apps/web/lib/spotify.ts',
+    'apps/web/lib/spotify/catalog-batches.ts',
+  ]);
+  assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.missingCoverage, undefined);
+});
