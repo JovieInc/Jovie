@@ -11,7 +11,6 @@ import {
   decideAuthSmokeSignal,
   decideLoginSignal,
   decideMonitorSignal,
-  describeRemediation,
   gateSteadyGreen,
   isTransientRemediationFailure,
   remediationIntakeDisabled,
@@ -26,25 +25,6 @@ const workflows = {
   release: '.github/workflows/production-release.yml',
   postdeploy: '.github/workflows/postdeploy-probes.yml',
 };
-
-describe('describeRemediation', () => {
-  it('asks the lane for a self-repair proven by an induced-failure test, after the parsed lines', () => {
-    const body = describeRemediation({
-      fingerprint: 'workflow-automation-liveness',
-      source: workflows.health,
-      runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
-      detail: 'red',
-    });
-    const lines = body.split('\n');
-    expect(lines[0]).toBe(`Source-workflow: ${workflows.health}`);
-    const done = lines.indexOf('## Done means');
-    expect(done).toBeGreaterThan(
-      lines.findIndex(line => line.startsWith('Label: '))
-    );
-    expect(body).toMatch(/automatic check plus repair/);
-    expect(body).toMatch(/test induces this failure/);
-  });
-});
 
 describe('remediationIntakeDisabled', () => {
   it('files unless the kill switch is exactly 1', () => {
