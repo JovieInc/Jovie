@@ -506,6 +506,17 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
+    // Every product visual on a public marketing page is a capture of a real
+    // app route (with recorded provenance) or a production component. Hand-built
+    // imitations of the app are shrink-only in truthful-visuals/baseline.json.
+    id: 'marketing-truthful-visuals',
+    command:
+      'pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/marketing/truthful-product-visuals.test.ts',
+    inputs:
+      /^apps\/web\/(?:app\/\((?:marketing|home)\)\/|app\/layout\.tsx$|components\/|data\/|content\/|public\/product-(?:screenshots|shots)\/|screenshot-catalog\/|lib\/screenshots\/|scripts\/product-shots\/|tests\/unit\/marketing\/truthful-)/u,
+    prOnly: true,
+  }),
+  Object.freeze({
     // Art-direction ratchets (one accent, hue, plates, surface media, hero
     // scroll, shadow vision judges). prOnly: merge groups run the same
     // checks via web unit tests. Any component diff runs it (empty affordance).

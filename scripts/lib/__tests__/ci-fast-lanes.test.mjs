@@ -2333,6 +2333,7 @@ describe('source-read guard selection', () => {
         'privacy-compliance',
         'merge-group-unit-guards',
         'static-revalidate-policy',
+        'marketing-truthful-visuals',
         'art-direction',
         'icp-language',
         'anti-slop',
@@ -2361,6 +2362,7 @@ describe('source-read guard selection', () => {
       [
         'merge-group-unit-guards',
         'static-revalidate-policy',
+        'marketing-truthful-visuals',
         'art-direction',
         'anti-slop',
       ],
