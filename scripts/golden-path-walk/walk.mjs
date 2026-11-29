@@ -188,6 +188,7 @@ try {
 } catch (e) {
   if (String(e.message) !== 'STOP') {
     failure = String(e.stack ?? e).slice(0, 2000);
+    process.stderr.write(`walk failure: ${failure}\n`);
     await snap('failure state').catch(() => {});
   }
 }

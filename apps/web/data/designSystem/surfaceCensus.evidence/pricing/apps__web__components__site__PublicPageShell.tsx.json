@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "c37d00f8aaec64e42fb1eedcad3762c55c899bbcb410d025dbdd14000f0c4293",
-  "at": "2026-11-25T06:06:52.954Z",
-  "ref": "JOV-13068 signed-out Chromium marketing-header-interaction.spec.ts, header and full pricing footer at 1440 and 390"
+  "sha256": "7e862d496535ca8b6b5ed1558ace2c4a7c0c9c778cb88318aa2529a2fcc7a937",
+  "at": "2026-11-28T20:43:48.148Z",
+  "ref": "Shared marketing chrome (.marketing-chrome): homepage v3 header and 78rem/6rem column on every marketing page; artist hero/sections and card sections on the column. Verified by vitest (public-shell-inheritance chrome invariant, PublicPageShell, MarketingHeader lockup, homepage contract/frames, card, artist-profile suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
 }

@@ -544,6 +544,11 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       waitFor: '[data-testid="demo-showcase-analytics"]',
       playerTimestamp: '2:06',
     },
+  ]),
+  // Demo-only showcases: no signed-in route renders DashboardPay or
+  // GroupedLinksManager, so these stay internal and never reach investor
+  // exports (signed-in audit TRU-01).
+  ...defineScenarios('dashboard', ADMIN_ONLY, [
     {
       id: 'dashboard-earnings-desktop',
       title: 'Earnings Overview',
@@ -559,8 +564,6 @@ export const SCREENSHOT_SCENARIOS: readonly ScreenshotScenario[] = [
       route: '/demo/showcase/settings',
       waitFor: '[data-testid="demo-showcase-settings"]',
     },
-  ]),
-  ...defineScenarios('settings', ADMIN_AND_INVESTOR, [
     {
       id: 'settings-links-desktop',
       title: 'Links Manager',

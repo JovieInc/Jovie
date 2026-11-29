@@ -115,6 +115,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -135,6 +140,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
