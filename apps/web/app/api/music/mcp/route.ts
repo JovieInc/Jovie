@@ -4,15 +4,22 @@ import { createMusicMcpServer } from '@/lib/agent-acquisition/music-mcp';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import {
+  createRateLimiter,
   createRateLimitHeaders,
   getClientIP,
   publicArtistApiLimiter,
+  type RateLimiter,
 } from '@/lib/rate-limit';
+import {
+  aiPlatformEgress,
+  MUSIC_MCP_AI_EGRESS_CONFIG,
+} from '@/lib/rate-limit/ai-egress';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const MUSIC_BODY_TIMEOUT_MS = 5_000;
+let aiEgressLimiter: RateLimiter | undefined;
 
 function originAllowed(request: Request) {
   const origin = request.headers.get('origin');
@@ -22,7 +29,15 @@ function originAllowed(request: Request) {
 /** Anonymous public reads. No write flag, write limiter or owner session. */
 export async function POST(request: Request) {
   if (!originAllowed(request)) return new Response(null, { status: 403 });
-  const limit = await publicArtistApiLimiter.limit(getClientIP(request));
+  // AI platforms call from shared egress ranges, so they get one platform-wide
+  // budget instead of a per-IP bucket that all of their users would share.
+  const ip = getClientIP(request);
+  const platform = aiPlatformEgress(ip);
+  const limit = platform
+    ? await (aiEgressLimiter ??= createRateLimiter(MUSIC_MCP_AI_EGRESS_CONFIG, {
+        requireRedis: true,
+      })).limit(platform)
+    : await publicArtistApiLimiter.limit(ip);
   if (!limit.success)
     return Response.json(
       {

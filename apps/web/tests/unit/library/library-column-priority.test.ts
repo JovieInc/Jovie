@@ -7,6 +7,15 @@ import {
 } from '@/components/organisms/table/column-priority';
 
 describe('library column priority', () => {
+  it('offers no catalog column that can never hold data (DE-04, JOV-INV-046)', () => {
+    // BPM, key, energy and rating have no production source; a column of
+    // permanent dashes is a dead end, so the picker must not offer them.
+    const ids = LIBRARY_CATALOG_TABLE_COLUMNS.map(column => column.id);
+    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
+      expect(ids).not.toContain(metric);
+    }
+  });
+
   it('drops the squeezed list columns when a detail panel narrows the table', () => {
     const layout = resolveColumnPriorityLayout(
       columnPrioritySpecsFromDefs(LIBRARY_TABLE_COLUMNS),
@@ -63,9 +72,6 @@ describe('library column priority', () => {
           | undefined
       )?.compact;
 
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(compactFor(metric)).toBeUndefined();
-    }
     for (const id of ['artist', 'type', 'providers', 'length']) {
       expect(compactFor(id)).toBeUndefined();
     }

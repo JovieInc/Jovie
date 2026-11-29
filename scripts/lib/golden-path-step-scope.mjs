@@ -12,6 +12,11 @@
  *   each page;
  * - every file under the step's routes (its API routes and route folders),
  *   and the import closure of the code there;
+ * - every API route a step's reachable code fetches by URL: the string
+ *   literals `/api/...` in the step's files are matched to the route files
+ *   under apps/web/app/api (dynamic segments match any value), and the code
+ *   under each matched route, with its imports, joins the scope. This runs to
+ *   a fixed point, so a route that fetches another route pulls it in too;
  * - a global set that every step depends on: package manifests and the
  *   lockfile, Next and build config, proxy and instrumentation, the env
  *   schema, database migrations, non-UI workspace packages and the
@@ -149,6 +154,71 @@ function routeCode(root, prefix) {
     .sort();
 }
 
+const API_DIR = 'apps/web/app/api';
+const API_ROUTE = /(?:^|\/)route\.(?:tsx?|jsx?|mjs|cjs)$/u;
+/** An `/api/...` URL in source text, `${...}` holes included, query left off. */
+const API_LITERAL = /\/api\/(?:\$\{[^}]*\}|[\w/\-.~:@!$&*+,;=%[\]])*/gu;
+
+/**
+ * Every route handler under apps/web/app/api with the URL segments it
+ * serves. Route groups `(x)` add no segment.
+ * @param {string} root
+ */
+export function apiRoutes(root) {
+  const base = join(root, API_DIR);
+  if (!existsSync(base) || !statSync(base).isDirectory()) return [];
+  return readdirSync(base, { recursive: true, encoding: 'utf8' })
+    .filter(rel => API_ROUTE.test(rel) && !TEST.test(rel))
+    .sort()
+    .map(rel => ({
+      file: `${API_DIR}/${rel}`,
+      dir: `${API_DIR}/${dirname(rel)}`.replace(/\/\.$/u, ''),
+      segments: dirname(rel)
+        .split('/')
+        .filter(part => part && part !== '.' && !/^\(.*\)$/u.test(part)),
+    }));
+}
+
+/**
+ * The URL patterns written as string literals in `text`: segments with a
+ * `${...}` hole are wildcards, and a literal that ends in `/` and is then
+ * concatenated is a prefix.
+ * @param {string} text
+ * @returns {{ segments: string[], prefix: boolean }[]}
+ */
+export function apiLiterals(text) {
+  const out = [];
+  for (const match of text.matchAll(API_LITERAL)) {
+    const literal = match[0];
+    const parts = literal.split('/').slice(2);
+    const slash = parts.at(-1) === '';
+    const segments = parts
+      .filter(part => part !== '')
+      .map(part => (part.includes('${') ? '*' : part));
+    // A bare `/api/` is a path guard (`startsWith('/api/')`), not a request.
+    if (segments.length === 0) continue;
+    // `'/api/x/' + id` builds a URL under /api/x/. A trailing-slash literal
+    // that is not concatenated is a guard or a prefix list, not a request.
+    const rest = text.slice(match.index + literal.length);
+    const concatenated = /^['"`]\s*\+/u.test(rest);
+    if (slash && !concatenated) continue;
+    out.push({ segments, prefix: slash });
+  }
+  return out;
+}
+
+/** Does a URL pattern from source reach the route's URL segments? */
+function reaches({ segments, prefix }, route) {
+  for (let i = 0; i < segments.length; i++) {
+    const want = route[i];
+    if (want === undefined) return false;
+    if (/^\[\[?\.\.\./u.test(want)) return true; // catch-all takes the rest
+    if (segments[i] === '*' || /^\[.*\]$/u.test(want)) continue;
+    if (segments[i] !== want) return false;
+  }
+  return prefix || segments.length === route.length;
+}
+
 /** A page's entries plus the route files (loading, error, og image) above it. */
 function pageEntries(root, page) {
   const entries = new Set(routeEntries(root, page));
@@ -183,7 +253,32 @@ export function stepScope(root, surface, { config } = {}) {
     ),
     ...step.routes.flatMap(prefix => routeCode(root, prefix)),
   ];
-  const closure = importClosure(root, [...new Set(entries)]);
+  const routes = apiRoutes(root);
+  const taken = new Set();
+  const texts = new Map();
+  let closure = importClosure(root, [...new Set(entries)]);
+  // Add the routes the reachable files fetch by URL, then what those routes
+  // import and fetch, until nothing new is reached.
+  for (;;) {
+    const literals = [];
+    for (const file of closure.files) {
+      if (!CODE.test(file)) continue;
+      if (!texts.has(file))
+        texts.set(file, readFileSync(join(root, file), 'utf8'));
+      literals.push(...apiLiterals(texts.get(file)));
+    }
+    const fresh = routes.filter(
+      route =>
+        !taken.has(route.dir) &&
+        literals.some(literal => reaches(literal, route.segments))
+    );
+    if (!fresh.length) break;
+    for (const route of fresh) {
+      taken.add(route.dir);
+      entries.push(...routeCode(root, route.dir));
+    }
+    closure = importClosure(root, [...new Set(entries)]);
+  }
   return {
     surface,
     files: closure.files,

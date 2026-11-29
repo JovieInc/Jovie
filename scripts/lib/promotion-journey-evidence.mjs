@@ -192,6 +192,17 @@ export function validateOverride(override, candidateSha, nowMs) {
     r.push('override must be manual');
   const exp = Date.parse(override.expiresAt);
   if (Number.isNaN(exp) || exp < nowMs) r.push('override expired');
+  // OVERRIDE_TTL_MS (createRecoveryOverride) is the documented lifetime: a
+  // receipt is valid for one hour from creation, whatever a hand-written one
+  // claims. It cannot be created in the future either.
+  const created = Date.parse(override.createdAt);
+  if (Number.isNaN(created)) r.push('override needs a creation time');
+  else {
+    if (created > nowMs + CLOCK_SKEW_MS)
+      r.push('override created in the future');
+    if (!Number.isNaN(exp) && exp - created > OVERRIDE_TTL_MS)
+      r.push('override lifetime exceeds the 1 hour limit');
+  }
   return r;
 }
 

@@ -29,7 +29,11 @@ function configuredEnv(extraEnv = {}) {
   const cache = mkdtempSync(join(tmpdir(), 'jovie-warden-cache-'));
   temporaryDirectories.push(cache);
   return {
-    WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+    WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real',
+    WARDEN_ANTHROPIC_API_KEY: '',
+    VERCEL_OIDC_TOKEN: '',
+    AI_GATEWAY_API_KEY: '',
+    WARDEN_VERCEL_ENV_FILE: join(cache, 'missing.env.local'),
     WARDEN_TRIAGE: 'off',
     WARDEN_PUSH_REVIEW: 'on',
     XDG_CACHE_HOME: cache,
@@ -65,7 +69,7 @@ function fixture(
   git(['add', path]);
   const env = configuredEnv({
     WARDEN_TRIAGE: 'on',
-    WARDEN_ANTHROPIC_API_KEY: '',
+    WARDEN_AI_GATEWAY_API_KEY: '',
   });
   const invoke = (extra = {}, bin = '') =>
     spawnSync('bash', [script, 'staged'], {
@@ -94,7 +98,7 @@ describe('local review observations through the real hook', () => {
     const result = f.invoke();
     assert.equal(result.status, 0);
     assert.match(result.stdout, /free first pass: only docs/);
-    assert.doesNotMatch(result.stderr, /no WARDEN_ANTHROPIC_API_KEY/);
+    assert.doesNotMatch(result.stderr, /no Token Pass credential/);
     const observation = f.observation();
     assert.equal(observation.outcome, 'skipped');
     assert.equal(observation.commandAttempted, false);
@@ -169,7 +173,7 @@ describe('local review observations through the real hook', () => {
       const bin = makeStub('warden', body);
       const result = f.invoke(
         {
-          WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+          WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real',
           WARDEN_LOCAL_REVIEW: 'strict',
         },
         bin
@@ -194,7 +198,7 @@ describe('local review observations through the real hook', () => {
     writeFileSync(invalidDir, 'not a directory');
     const env = {
       WARDEN_OBSERVATION_DIR: invalidDir,
-      WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+      WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real',
     };
     assert.equal(
       f.invoke({ ...env, WARDEN_LOCAL_REVIEW: 'strict' }, bin).status,
@@ -211,14 +215,14 @@ describe('local review observations through the real hook', () => {
     const f = fixture();
     const interrupted = makeStub('warden', 'kill -INT $$');
     assert.equal(
-      f.invoke({ WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real' }, interrupted)
+      f.invoke({ WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real' }, interrupted)
         .status,
       0
     );
     assert.equal(f.observation().outcome, 'interrupted');
     const mutated = makeStub('warden', 'echo changed-context > context.txt');
     assert.equal(
-      f.invoke({ WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real' }, mutated)
+      f.invoke({ WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real' }, mutated)
         .status,
       0
     );
@@ -263,7 +267,7 @@ describe('conservative exact-input structured result reuse', () => {
       `cat "${payload}"\necho invoked >> "${marker}"\nexit 1`
     );
     const env = {
-      WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+      WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real',
       WARDEN_LOCAL_REVIEW: 'strict',
     };
     assert.equal(f.invoke(env, bin).status, 1);
@@ -322,7 +326,7 @@ describe('conservative exact-input structured result reuse', () => {
       writeFileSync(payload, output);
       for (let attempt = 0; attempt < 2; attempt++) {
         const result = f.invoke(
-          { WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real' },
+          { WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real' },
           bin
         );
         assert.doesNotMatch(result.stdout, /reusing completed JSONL/);
@@ -341,7 +345,7 @@ describe('effective policy and structured proof audit regressions', () => {
       '[[skills]]\nname = "security-review"\n[[skills]]\nname = "code-review"\n'
     );
     const bin = makeStub('npm', `echo '${structuredResult().trim()}'`);
-    const env = { WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real' };
+    const env = { WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real' };
     f.invoke(env, bin);
     const original = f.observation();
     assert.equal(original.reuseEligible, true);

@@ -153,13 +153,19 @@ export function getConnectionStatus(
         'This identity was rejected and is retained as negative evidence.',
     };
   }
+  // A plan's monitoring quota is not a connection state. A qualified page
+  // over the quota is still the artist's own connected profile; the quota
+  // is carried by the monitoring and rank cells (lock affordance), the
+  // upgrade action and the inspector, never by relabeling the connection
+  // "Limit Reached" (JOV-7140 dogfood: six correct profiles read as broken).
   if (row.monitoringState === 'locked') {
     return {
-      label: 'Limit Reached',
-      tone: 'warning',
-      needsAttention: true,
-      sortPriority: 1,
-      nextAction: 'Upgrade the monitoring limit to track this page.',
+      label: 'Connected',
+      tone: 'success',
+      needsAttention: false,
+      sortPriority: 2,
+      nextAction:
+        'Upgrade to track search rank for this page; the connection is unaffected.',
     };
   }
   // Preserve source and monitoring actions independently of search health.
@@ -192,17 +198,17 @@ export function getConnectionStatus(
       needsAttention: false,
       sortPriority: 2,
       nextAction:
-        'Search checks are unavailable; this connection is unaffected.',
+        'Search checks are not running right now; this connection is unaffected.',
     };
   }
   if (!providerAvailable) {
     return {
-      label: 'Search Unavailable',
+      label: 'Not Checked',
       tone: 'neutral',
       needsAttention: false,
       sortPriority: 3,
       nextAction:
-        'Search checks are unavailable. You can still inspect the source page.',
+        'Search checks are not running right now. You can still inspect the source page.',
     };
   }
   if (isPresenceObservationStale(row.lastObservedAt)) {
@@ -411,6 +417,23 @@ export function getPresenceSignals(
       label: status.label,
       detail: status.nextAction,
       sortOrder: 3,
+    });
+  }
+
+  // JOV-7140: the plan quota is a finding about monitoring, kept beside the
+  // Connected state instead of replacing it.
+  if (
+    row.rowType === 'surface' &&
+    row.monitoringState === 'locked' &&
+    row.qualificationStatus === 'qualified'
+  ) {
+    signals.push({
+      kind: 'finding',
+      tone: 'warning',
+      label: 'Search Tracking Off',
+      detail:
+        'Your plan limit covers other pages first. Upgrade to track this one.',
+      sortOrder: 1,
     });
   }
 

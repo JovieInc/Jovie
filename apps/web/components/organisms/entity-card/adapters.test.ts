@@ -108,7 +108,7 @@ describe('releaseToEntityCard', () => {
     expect(model.cta).toEqual({ label: 'Listen', href: '/tim/midnight' });
   });
 
-  it('marks a future release Scheduled with a Notify CTA (no href)', () => {
+  it('marks a future release Upcoming with a working Notify CTA (DE-04)', () => {
     const model = releaseToEntityCard(
       {
         title: 'Acid Test',
@@ -118,10 +118,12 @@ describe('releaseToEntityCard', () => {
       },
       { handle: 'tim', now }
     );
-    expect(model.eyebrow).toBe('Coming Soon');
+    expect(model.eyebrow).toBe('Upcoming');
     expect(model.meta).toBe('EP · 2026');
     expect(model.status).toEqual({ label: 'Scheduled', tone: 'scheduled' });
-    expect(model.cta).toEqual({ label: 'Notify Me', href: null });
+    // The scheduled release page carries the notify sign-up, so the CTA
+    // leads there instead of rendering an inert label.
+    expect(model.cta).toEqual({ label: 'Notify Me', href: '/tim/acid' });
   });
 
   it('supports the video kind', () => {
