@@ -1,6 +1,6 @@
 {
   "schema": "jovie.model-pools/v1",
-  "about": "The one table of the fleet's model pools: every provider the lanes use, the quota or credit behind it, and where its reset or expiry is read from. Two rules live here. (1) Tim, 2026-11-11: Anthropic models (Fable, Opus, Sonnet, Haiku, any claude-*) run only on the Claude subscription that is already paid for, or on Hyperagent; never the Vercel AI Gateway or a metered API key. (2) Among available routes of one capability class, the pool whose unused allowance is lost first takes the run. Read by scripts/lanes/model_pools.py: `check` is the CI guard, `command_guard` and `refusal` are the runtime checks, `balanced` is the selector, `utilization` is the per-pool summary. Product chat has its own fail-closed allowlist (apps/web/lib/ai/sdk.ts, JOV-7119). Summer carries the same Anthropic rule in JovieInc/summer-config apps/summer/agent/lib/model-pools.ts.",
+  "about": "The one table of the fleet's model pools: every provider the lanes use, the quota or credit behind it, and where its reset or expiry is read from. Two rules live here. (1) Tim, 2026-11-11: Anthropic models (Fable, Opus, Sonnet, Haiku, any claude-*) run only on the Claude subscription that is already paid for, or on Hyperagent; never the Vercel AI Gateway or a metered API key. Tim, 2026-11-29: the monthly Claude Platform API credit may run Opus too, reached through workload identity federation with no key and under its caller's own spend guard (pool anthropic-api-credits; first caller: Summer's planner shadow). (2) Among available routes of one capability class, the pool whose unused allowance is lost first takes the run. Read by scripts/lanes/model_pools.py: `check` is the CI guard, `command_guard` and `refusal` are the runtime checks, `balanced` is the selector, `utilization` is the per-pool summary. Product chat has its own fail-closed allowlist (apps/web/lib/ai/sdk.ts, JOV-7119). Summer carries the same Anthropic rule in JovieInc/summer-config apps/summer/agent/lib/model-pools.ts.",
   "anthropic": {
     "idPattern": "(?i)(?<![a-z])(claude|fable|opus|sonnet|haiku|anthropic)(?![a-z])",
     "tiers": ["fable", "opus", "sonnet", "haiku"],
@@ -44,6 +44,18 @@
       "quota": "Given credits (Founding 500) with a daily run cap (HYPERAGENT_RUNS_PER_DAY)",
       "registryProvider": "hyperagent",
       "modelEnv": ["HYPERAGENT_MODEL"]
+    },
+    "anthropic-api-credits": {
+      "anthropic": "allowed",
+      "label": "Claude Platform API monthly credit (workload identity federation, no key)",
+      "signals": [],
+      "executors": [],
+      "quota": "Monthly Claude Platform API credit; the org's Console spend limit ($200 a month) is the outer stop",
+      "expiry": {
+        "source": "none",
+        "note": "The credit resets monthly; no reader exists for its balance, so no expiry is recorded."
+      },
+      "note": "No lane runs here yet. Summer's planner shadow (JovieInc/summer-config apps/summer/agent/lib/planner-opus-shadow.ts) is the first caller. A metered API key stays on the forbidden anthropic-api pool."
     },
     "codex-subscription": {
       "anthropic": "forbidden",

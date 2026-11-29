@@ -338,6 +338,7 @@ export const DATA_CLASSES: DataClass[] = [
       'webhook_events',
       'creator_email_quotas',
       'creator_sending_reputation',
+      'release_email_monthly_usage',
     ],
     retention:
       'Suppressions persist until expiry (CAN-SPAM/GDPR suppression duty); ' +

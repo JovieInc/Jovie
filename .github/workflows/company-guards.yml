@@ -48,11 +48,14 @@ jobs:
           ref: ${{ steps.pin.outputs.sha }}
           path: .company-ci
           persist-credentials: false
-      - name: Materialize size baseline
+      - name: Materialize guard baselines
+        # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
+        # live under scripts/company-guards/ (size-500, and model-pin from JovieInc/ci canon/MODELS.md).
         run: |
           set -euo pipefail
           mkdir -p .company-guards
           cp scripts/company-guards/size-baseline.json .company-guards/size-baseline.json
+          cp scripts/company-guards/model-pin-baseline.json .company-guards/model-pin-baseline.json
       - name: Fetch diff base for size-500
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
