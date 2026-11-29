@@ -1,7 +1,7 @@
 ---
 name: product-design-loop
 description: |
-  Turns product inputs (Tim's asks, customer feedback, competitor moves,
+  Use when turning product inputs (Tim's asks, customer feedback, competitor moves,
   analytics and telemetry) into a spec that fresh-context reviewers have
   pressure-tested, benchmarked against competitors and given an architecture
   review, before engineering builds it. Writes docs/product/specs/<slug>.md,
