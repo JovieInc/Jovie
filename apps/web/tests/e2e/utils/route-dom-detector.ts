@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { inspectBlankMedia } from './route-dom-blank-media';
+import { inspectControlGroups } from './route-dom-control-groups';
 import { inspectMarketingOutcomeDom } from './route-dom-outcome-dom';
 
 export {
@@ -29,8 +30,7 @@ export type RouteDomFindingKind =
   | 'container-width-sheet'
   | 'unreachable-content'
   | 'raw-control'
-  // Marketing taste invariants (ui.md, DESIGN_INVARIANTS.md). Ratcheted by
-  // route-dom-marketing-baseline.json until existing routes are fixed.
+  // Marketing taste invariants (ui.md), ratcheted by the marketing baseline.
   | 'nested-decorative-surface'
   | 'stranded-text'
   | 'heading-hierarchy-inversion'
@@ -42,16 +42,15 @@ export type RouteDomFindingKind =
   | 'blank-media'
   | 'axis-mixing'
   | 'overlay-on-proof'
-  | 'layout-shift';
+  | 'layout-shift'
+  | 'control-group-misfit';
 
 /**
- * Outcome detectors added after the 2026-11-07 homepage shipped a blank
- * product image, placeholder profile copy, mixed text axes and a cookie banner
- * over proof. `blocking` kinds fail on any finding (strict zero) on marketing
- * routes. `calibrating` kinds are ratcheted through the taste baseline until
- * scripts/invariants/marketing-critic/calibrate.mjs shows precision >= 0.9
- * (Wilson lower bound) over enough labeled routes; promoting one is a one-line
- * change here plus its calibration evidence. Never advisory.
+ * Outcome detectors (2026-11-07 homepage: blank product image, placeholder
+ * copy, mixed axes, cookie banner over proof). `blocking` kinds fail on any
+ * finding on marketing routes; `calibrating` kinds ratchet through the taste
+ * baseline until marketing-critic/calibrate.mjs shows precision >= 0.9 (Wilson
+ * lower bound). Promoting one is a one-line change plus its evidence.
  */
 export const OUTCOME_DETECTOR_MODES: Readonly<
   Record<
@@ -876,9 +875,10 @@ export async function inspectRouteDom(
       : [];
   const blankMedia =
     options.surface === 'marketing' ? await inspectBlankMedia(page) : [];
+  const controlGroups = await inspectControlGroups(page);
   return {
     ...dom,
-    findings: [...dom.findings, ...outcomeDom, ...blankMedia],
+    findings: [...dom.findings, ...outcomeDom, ...blankMedia, ...controlGroups],
     ariaSnapshot,
     inspectedAt: new Date().toISOString(),
   };

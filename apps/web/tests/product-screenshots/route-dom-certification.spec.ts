@@ -47,10 +47,11 @@ import {
   updateTasteBaseline,
   writeSnapshot,
 } from './route-dom-certification-support';
+import { registerControlGroupFixtures } from './route-dom-control-group-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
-// Deliberate red: rejects overlap, text dumps, duplicate heroes, semantic duplicates, narrow sheets, clipped content, raw controls, and low image-aware contrast behind glyphs and header controls.
+// Deliberate red: rejects overlap, text dumps, duplicate heroes, semantic duplicates, narrow sheets, clipped content, raw controls, misfit field-and-submit bars, and low image-aware contrast behind glyphs and header controls.
 
 test.describe.configure({ retries: 0 });
 
@@ -296,6 +297,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
   });
 
   registerBlankMediaFixtures();
+  registerControlGroupFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -816,15 +818,11 @@ test('certifies every marketing route and public-profile open state', async ({
           ).toBeVisible();
           await prepareProfileState(page, state);
           // ProfileUnifiedDrawer.tsx cross-fades drawer views via Framer Motion
-          // AnimatePresence (mode="wait": the outgoing view exits over 120ms,
-          // then the incoming one enters over another 120ms) — a JS-driven
-          // opacity animation the library runs unconditionally, not a CSS
-          // transition/animation, so page.emulateMedia({reducedMotion: 'reduce'})
-          // above has no effect on it. 150ms could still land mid cross-fade,
-          // which for a state with brand-accent-colored content (e.g. the
-          // selected-amount pill on Pay) blends its real background toward the
-          // drawer's own dark surface and reads as a false low-contrast finding.
-          // Clear both phases with margin.
+          // AnimatePresence (mode="wait": exit 120ms, then enter 120ms), a
+          // JS-driven opacity animation that reducedMotion: 'reduce' does not
+          // stop. 150ms could land mid cross-fade, blending brand-accent
+          // content (e.g. the Pay amount pill) toward the drawer surface into
+          // a false low-contrast finding. Clear both phases with margin.
           await page.waitForTimeout(400);
 
           phase = 'route DOM inspection';
