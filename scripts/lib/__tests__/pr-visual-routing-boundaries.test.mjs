@@ -154,6 +154,26 @@ test('known data modules do not create a blanket library or neighboring-file exe
 // stores a sample and returns 204. It renders nothing a screenshot can prove.
 // Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
 // decisions that return values and render nothing a screenshot can prove.
+test('the dashboards list captures its own signed-in page', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/dashboards/page.tsx',
+      'apps/web/components/features/views/DashboardsTable.tsx',
+      'apps/web/components/features/views/DashboardsTable.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/dashboards'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('server-side flag decision modules are not a rendered surface', () => {
   assert.deepEqual(
     routeChangedFiles([

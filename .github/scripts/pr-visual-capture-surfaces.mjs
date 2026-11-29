@@ -9,6 +9,7 @@ export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
+export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
 export const RECORDING_TASK_CAPTURE_ROUTE =
   '/app/tasks?capture=recording-prepared';
 export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
@@ -196,6 +197,12 @@ const NON_RENDERING_FILES = new Set([
 
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
+// The Dashboards list renders its toolbar and flat empty state in the
+// creator-ready session; a failed list read stays visible in the toolbar.
+const DASHBOARDS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/dashboards/page.tsx',
+  'apps/web/components/features/views/DashboardsTable.tsx',
+]);
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
@@ -292,6 +299,10 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    if (DASHBOARDS_CAPTURE_FILES.has(file)) {
+      routes.add(DASHBOARDS_CAPTURE_ROUTE);
+      continue;
+    }
     if (ACCOUNT_CAPTURE_FILES.has(file)) {
       routes.add(ACCOUNT_CAPTURE_ROUTE);
       continue;
