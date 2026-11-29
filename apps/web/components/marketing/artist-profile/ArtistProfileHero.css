@@ -39,10 +39,7 @@
 .ap-hero__stage-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(var(--system-b-app-frame-seam) 1px, transparent 1px),
-    linear-gradient(90deg, var(--system-b-app-frame-seam) 1px, transparent 1px);
-  background-size: 4rem 4rem;
+  /* No grid lines (Tim, 2026-11-29): the stage is plain surface. */
   mask-image: linear-gradient(to bottom, transparent, black 30%, black);
   opacity: 0.34;
 }

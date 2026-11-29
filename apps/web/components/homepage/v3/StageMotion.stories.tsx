@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import type { ReactNode } from 'react';
 import { StageMotion } from './StageMotion';
-import { Callout } from './Surfaces';
 import './stage.css';
 
 function SnapStage({
@@ -21,7 +20,7 @@ function SnapStage({
           data-hv3-anchor='story-upc'
         />
       </span>
-      <Callout anchor='story-upc' label={label} />
+      <span style={{ position: 'absolute', left: 80, top: 130 }}>{label}</span>
       {children}
     </div>
   );

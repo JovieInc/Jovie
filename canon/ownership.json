@@ -102,6 +102,7 @@
     {"id": "workflow:private-data-guard", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/private-data-guard.yml", "note": "Calls JovieInc/ci private-data-guard on every PR to keep private paths and internal hostnames out of this public repo."},
     {"id": "workflow:pr-conflict-handler", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/pr-conflict-handler.yml"},
     {"id": "workflow:pr-fleet-rules", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-fleet-rules.yml"},
+    {"id": "workflow:rendered-ui-comment", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/rendered-ui-comment.yml", "note": "Trusted poster that puts the Rendered UI phone and desktop captures inline on each UI PR; runs no PR code."},
     {"id": "workflow:pr-preparation-canary", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pr-preparation-canary.yml"},
     {"id": "workflow:public-app-certification", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/public-app-certification.yml"},
     {"id": "workflow:pen-draft", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/pen-draft.yml"},

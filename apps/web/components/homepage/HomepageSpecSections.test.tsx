@@ -40,7 +40,7 @@ describe('HomepageSpecSections', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Move your music forward.',
+        name: 'Control how the world sees you.',
       })
     ).toBeTruthy();
     expect(screen.getByText('Spec subhead.')).toBeTruthy();

@@ -85,7 +85,7 @@ export const HOMEPAGE_PRODUCT_UI = {
       {
         icon: 'presence',
         label: 'Presence',
-        description: 'Monitor artist profiles and public pages.',
+        description: 'Monitor your profile and public pages.',
         shortcut: '⌘2',
       },
       {
@@ -192,7 +192,7 @@ export const HOMEPAGE_SPECS_COPY = {
           derived: true,
         },
         {
-          value: 'Per artist',
+          value: 'Per profile',
           title: 'MCP server',
           detail: '/api/mcp/{handle}',
           mono: true,

@@ -1174,8 +1174,15 @@
     {
       "idx": 167,
       "version": "7",
-      "when": 1795937972729,
-      "tag": "0188_spotify_release_sync_attempt",
+      "when": 1795935752023,
+      "tag": "0188_work_version_stacks",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1795941402001,
+      "tag": "0189_spotify_release_sync_attempt",
       "breakpoints": true
     }
   ]
