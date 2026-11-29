@@ -85,7 +85,7 @@ describe('Desktop update download feedback', () => {
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 
-  it('focuses Keep Working when the download begins and retains focus as progress changes', () => {
+  it('focuses Continue Working when the download begins and retains focus as progress changes', () => {
     const props = {
       open: true,
       notes: null,
@@ -102,11 +102,15 @@ describe('Desktop update download feedback', () => {
     rerender(
       <DesktopUpdateModalView {...props} state={downloadingUpdate(12)} />
     );
-    expect(screen.getByRole('button', { name: 'Keep Working' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Continue Working' })
+    ).toHaveFocus();
     rerender(
       <DesktopUpdateModalView {...props} state={downloadingUpdate(75)} />
     );
-    expect(screen.getByRole('button', { name: 'Keep Working' })).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: 'Continue Working' })
+    ).toHaveFocus();
   });
 
   it('offers a manual download without replacing the active update', () => {

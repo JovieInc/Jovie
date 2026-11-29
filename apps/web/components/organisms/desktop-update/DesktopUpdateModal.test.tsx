@@ -99,7 +99,7 @@ describe('DesktopUpdateModalView', () => {
     expect(screen.getByText('84 MB of 200 MB')).toHaveClass('tabular-nums');
     expect(screen.getByText('12 MB/s')).toHaveClass('tabular-nums');
     expect(
-      screen.getByRole('button', { name: 'Keep Working' })
+      screen.getByRole('button', { name: 'Continue Working' })
     ).toBeInTheDocument();
     expect(props.onDownload).not.toHaveBeenCalled();
   });

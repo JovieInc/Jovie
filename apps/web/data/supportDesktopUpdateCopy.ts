@@ -31,7 +31,7 @@ export const DESKTOP_UPDATE_COPY = {
     restartAction: 'Restart To Update',
     retryAction: 'Try Again',
     laterAction: 'Later',
-    keepWorkingAction: 'Keep Working',
+    continueWorkingAction: 'Continue Working',
     progressLabel: 'Download Progress',
     manualDownloadAction: 'Download the latest version',
     transferred: (done: string, total: string) => `${done} of ${total}`,

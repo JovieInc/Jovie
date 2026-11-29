@@ -32,7 +32,7 @@ export interface DesktopUpdateModalViewProps {
   readonly onDownload: () => void;
   readonly onInstall: () => void;
   readonly onRetry: () => void;
-  /** "Later", "Keep Working" and Esc all land here. */
+  /** "Later", "Continue Working" and Esc all land here. */
   readonly onLater: () => void;
 }
 
@@ -197,7 +197,7 @@ export function DesktopUpdateModalView({
               </Button>
               {/* Hiding never cancels the download; focus stays here. */}
               <Button variant='primary' onClick={onLater} ref={focusOnMount}>
-                {copy.keepWorkingAction}
+                {copy.continueWorkingAction}
               </Button>
             </>
           }
