@@ -458,7 +458,9 @@
   object-position: left top;
 }
 
-/* The template profile centers its identity: crop the sides evenly. */
-.hv3-capture.imagery-stage__img[data-real-capture="profile"] {
-  object-position: center top;
+/* Keep the captured controls visible in the Releases and Profile chapters. */
+.hv3-releases .hv3-capture.imagery-stage__img,
+.hv3-profile .hv3-capture.imagery-stage__img {
+  object-fit: contain;
+  object-position: center;
 }
