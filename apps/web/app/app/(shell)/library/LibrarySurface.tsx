@@ -192,6 +192,7 @@ import {
   LIBRARY_TABLE_SKELETON_CONFIG,
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
+import * as MediaViewer from './LibraryMediaViewer';
 import { LibraryTakeActions, libraryWorkView } from './LibraryTakeActions';
 import {
   attachLibraryProductGraph,
@@ -2389,9 +2390,13 @@ function AssetDrawer({
               layout='grid'
               className='px-3 pt-3'
               thumbnail={
-                <div className='size-14 shrink-0 overflow-hidden'>
+                <MediaViewer.LibraryMediaOpenButton
+                  asset={current}
+                  tabIndex={closedTabIndex}
+                  className='size-14 shrink-0 overflow-hidden'
+                >
                   <LibraryMediaThumbnail asset={current} size='drawer' />
-                </div>
+                </MediaViewer.LibraryMediaOpenButton>
               }
               title={current.title}
               subtitle={current.artist}
@@ -3022,6 +3027,7 @@ export function LibrarySurface({
 
   const selectedAsset =
     visibleAssets.find(asset => asset.id === selectedId) ?? null;
+  const mediaViewer = MediaViewer.useLibraryMediaViewer(visibleAssets);
   const activePreviewAsset =
     effectiveAssets.find(asset => asset.id === playbackState.activeTrackId) ??
     null;
@@ -3646,34 +3652,36 @@ export function LibrarySurface({
 
   const assetDrawerPanel = useMemo(
     () => (
-      <AssetDrawer
-        asset={selectedAsset}
-        open={drawerOpen}
-        onClose={closeAssetDrawer}
-        activePreviewId={activePreviewId}
-        playingPreviewId={playingPreviewId}
-        onTogglePreview={handleTogglePreview}
-        onAudioUploaded={handleAudioUploaded}
-        onArtworkUploaded={handleArtworkUploaded}
-        getContextMenuItems={getContextMenuItems}
-        profileId={profileId}
-        approvalSavingIds={approvalSavingIds}
-        artistHandle={artistHandle}
-        shareCandidates={effectiveAssets.filter(
-          item => getLibraryItemKind(item) === 'release'
-        )}
-        workLaunches={workLaunches}
-        merchProducts={effectiveAssets.flatMap(asset =>
-          getLibraryItemKind(asset) === 'merch' &&
-          asset.source?.provider === 'merch'
-            ? [{ id: asset.source.canonicalId, title: asset.title }]
-            : []
-        )}
-        relationships={relationships}
-        postReleaseBundle={postReleaseBundle}
-        onApprovalStatusChange={handleApprovalStatusChange}
-        onShareChange={handleShareChange}
-      />
+      <MediaViewer.LibraryMediaViewerScope value={mediaViewer.open}>
+        <AssetDrawer
+          asset={selectedAsset}
+          open={drawerOpen}
+          onClose={closeAssetDrawer}
+          activePreviewId={activePreviewId}
+          playingPreviewId={playingPreviewId}
+          onTogglePreview={handleTogglePreview}
+          onAudioUploaded={handleAudioUploaded}
+          onArtworkUploaded={handleArtworkUploaded}
+          getContextMenuItems={getContextMenuItems}
+          profileId={profileId}
+          approvalSavingIds={approvalSavingIds}
+          artistHandle={artistHandle}
+          shareCandidates={effectiveAssets.filter(
+            item => getLibraryItemKind(item) === 'release'
+          )}
+          workLaunches={workLaunches}
+          merchProducts={effectiveAssets.flatMap(asset =>
+            getLibraryItemKind(asset) === 'merch' &&
+            asset.source?.provider === 'merch'
+              ? [{ id: asset.source.canonicalId, title: asset.title }]
+              : []
+          )}
+          relationships={relationships}
+          postReleaseBundle={postReleaseBundle}
+          onApprovalStatusChange={handleApprovalStatusChange}
+          onShareChange={handleShareChange}
+        />
+      </MediaViewer.LibraryMediaViewerScope>
     ),
     [
       activePreviewId,
@@ -3688,6 +3696,7 @@ export function LibrarySurface({
       handleAudioUploaded,
       handleShareChange,
       handleTogglePreview,
+      mediaViewer.open,
       playingPreviewId,
       postReleaseBundle,
       profileId,
@@ -3749,6 +3758,7 @@ export function LibrarySurface({
       }
     >
       <NavigationDestinationReady destination='library' />
+      {mediaViewer.dialog}
       <div
         id='library-catalog-panel'
         role='tabpanel'
