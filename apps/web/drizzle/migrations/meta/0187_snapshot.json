@@ -1,5 +1,5 @@
 {
-  "id": "0ade2141-99af-4157-a315-c6a53a0c3bce",
+  "id": "b9f32082-fb30-4b3e-926e-2602edcab179",
   "prevId": "6db8f029-a46b-41f1-ba72-292e2b57bfb1",
   "version": "7",
   "dialect": "postgresql",
@@ -3463,470 +3463,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.asset_version_events": {
-      "name": "asset_version_events",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stack_id": {
-          "name": "stack_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_id": {
-          "name": "version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "event_type": {
-          "name": "event_type",
-          "type": "asset_version_event_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "actor_user_id": {
-          "name": "actor_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "payload": {
-          "name": "payload",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "asset_version_events_stack_created_idx": {
-          "name": "asset_version_events_stack_created_idx",
-          "columns": [
-            {
-              "expression": "stack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "asset_version_events_actor_user_id_users_id_fk": {
-          "name": "asset_version_events_actor_user_id_users_id_fk",
-          "tableFrom": "asset_version_events",
-          "tableTo": "users",
-          "columnsFrom": [
-            "actor_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "asset_version_events_stack_owner_fk": {
-          "name": "asset_version_events_stack_owner_fk",
-          "tableFrom": "asset_version_events",
-          "tableTo": "version_stacks",
-          "columnsFrom": [
-            "creator_profile_id",
-            "stack_id"
-          ],
-          "columnsTo": [
-            "creator_profile_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "asset_version_events_version_same_stack_fk": {
-          "name": "asset_version_events_version_same_stack_fk",
-          "tableFrom": "asset_version_events",
-          "tableTo": "asset_versions",
-          "columnsFrom": [
-            "stack_id",
-            "version_id"
-          ],
-          "columnsTo": [
-            "stack_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.asset_versions": {
-      "name": "asset_versions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stack_id": {
-          "name": "stack_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_number": {
-          "name": "version_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role": {
-          "name": "role",
-          "type": "asset_version_role",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stem_label": {
-          "name": "stem_label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "parent_version_id": {
-          "name": "parent_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "origin": {
-          "name": "origin",
-          "type": "asset_version_origin",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "checksum_sha256": {
-          "name": "checksum_sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_key": {
-          "name": "storage_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_url": {
-          "name": "storage_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mime_type": {
-          "name": "mime_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "size_bytes": {
-          "name": "size_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "duration_ms": {
-          "name": "duration_ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "loudness_lufs": {
-          "name": "loudness_lufs",
-          "type": "numeric(5, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "peaks_ref": {
-          "name": "peaks_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "consent_evidence": {
-          "name": "consent_evidence",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "license_evidence": {
-          "name": "license_evidence",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "author_user_id": {
-          "name": "author_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "asset_versions_stack_version_unique": {
-          "name": "asset_versions_stack_version_unique",
-          "columns": [
-            {
-              "expression": "stack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "version_number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asset_versions_stack_id_unique": {
-          "name": "asset_versions_stack_id_unique",
-          "columns": [
-            {
-              "expression": "stack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asset_versions_storage_key_unique": {
-          "name": "asset_versions_storage_key_unique",
-          "columns": [
-            {
-              "expression": "storage_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asset_versions_stack_parent_idx": {
-          "name": "asset_versions_stack_parent_idx",
-          "columns": [
-            {
-              "expression": "stack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "parent_version_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asset_versions_stack_checksum_idx": {
-          "name": "asset_versions_stack_checksum_idx",
-          "columns": [
-            {
-              "expression": "stack_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "checksum_sha256",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asset_versions_profile_created_idx": {
-          "name": "asset_versions_profile_created_idx",
-          "columns": [
-            {
-              "expression": "creator_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "asset_versions_author_user_id_users_id_fk": {
-          "name": "asset_versions_author_user_id_users_id_fk",
-          "tableFrom": "asset_versions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "author_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "asset_versions_stack_owner_fk": {
-          "name": "asset_versions_stack_owner_fk",
-          "tableFrom": "asset_versions",
-          "tableTo": "version_stacks",
-          "columnsFrom": [
-            "creator_profile_id",
-            "stack_id"
-          ],
-          "columnsTo": [
-            "creator_profile_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "asset_versions_parent_same_stack_fk": {
-          "name": "asset_versions_parent_same_stack_fk",
-          "tableFrom": "asset_versions",
-          "tableTo": "asset_versions",
-          "columnsFrom": [
-            "stack_id",
-            "parent_version_id"
-          ],
-          "columnsTo": [
-            "stack_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "asset_versions_version_check": {
-          "name": "asset_versions_version_check",
-          "value": "\"asset_versions\".\"version_number\" > 0"
-        },
-        "asset_versions_checksum_check": {
-          "name": "asset_versions_checksum_check",
-          "value": "\"asset_versions\".\"checksum_sha256\" ~ '^[0-9a-f]{64}$'"
-        },
-        "asset_versions_size_check": {
-          "name": "asset_versions_size_check",
-          "value": "\"asset_versions\".\"size_bytes\" > 0"
-        },
-        "asset_versions_duration_check": {
-          "name": "asset_versions_duration_check",
-          "value": "\"asset_versions\".\"duration_ms\" IS NULL OR \"asset_versions\".\"duration_ms\" > 0"
-        },
-        "asset_versions_stem_label_check": {
-          "name": "asset_versions_stem_label_check",
-          "value": "(\"asset_versions\".\"role\" = 'stem') = (\"asset_versions\".\"stem_label\" IS NOT NULL) AND (\"asset_versions\".\"stem_label\" IS NULL OR char_length(\"asset_versions\".\"stem_label\") BETWEEN 1 AND 64)"
-        },
-        "asset_versions_parent_check": {
-          "name": "asset_versions_parent_check",
-          "value": "\"asset_versions\".\"parent_version_id\" IS NULL OR \"asset_versions\".\"parent_version_id\" <> \"asset_versions\".\"id\""
-        }
-      },
-      "isRLSEnabled": true
     },
     "public.audience_actions": {
       "name": "audience_actions",
@@ -40276,6 +39812,113 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.test_account_grants": {
+      "name": "test_account_grants",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owner": {
+          "name": "owner",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "test_account_grants_open_unique": {
+          "name": "test_account_grants_open_unique",
+          "columns": [
+            {
+              "expression": "kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "revoked_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "test_account_grants_open_expiry_idx": {
+          "name": "test_account_grants_open_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "revoked_at IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "test_account_grants_expiry_check": {
+          "name": "test_account_grants_expiry_check",
+          "value": "\"test_account_grants\".\"expires_at\" >= \"test_account_grants\".\"created_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.test_account_leases": {
       "name": "test_account_leases",
       "schema": "",
@@ -41836,6 +41479,12 @@
           "notNull": true,
           "default": false
         },
+        "admin_expires_at": {
+          "name": "admin_expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
         "is_pro": {
           "name": "is_pro",
           "type": "boolean",
@@ -42062,196 +41711,6 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
-    },
-    "public.version_stacks": {
-      "name": "version_stacks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "creator_profile_id": {
-          "name": "creator_profile_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "work_type": {
-          "name": "work_type",
-          "type": "library_entity_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "work_id": {
-          "name": "work_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "master_version_id": {
-          "name": "master_version_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "master_release_id": {
-          "name": "master_release_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "master_marked_by": {
-          "name": "master_marked_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "master_marked_at": {
-          "name": "master_marked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "version_stacks_work_unique": {
-          "name": "version_stacks_work_unique",
-          "columns": [
-            {
-              "expression": "creator_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "work_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "work_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "version_stacks_profile_id_unique": {
-          "name": "version_stacks_profile_id_unique",
-          "columns": [
-            {
-              "expression": "creator_profile_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "version_stacks_creator_profile_id_creator_profiles_id_fk": {
-          "name": "version_stacks_creator_profile_id_creator_profiles_id_fk",
-          "tableFrom": "version_stacks",
-          "tableTo": "creator_profiles",
-          "columnsFrom": [
-            "creator_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "version_stacks_master_release_id_discog_releases_id_fk": {
-          "name": "version_stacks_master_release_id_discog_releases_id_fk",
-          "tableFrom": "version_stacks",
-          "tableTo": "discog_releases",
-          "columnsFrom": [
-            "master_release_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "version_stacks_master_marked_by_users_id_fk": {
-          "name": "version_stacks_master_marked_by_users_id_fk",
-          "tableFrom": "version_stacks",
-          "tableTo": "users",
-          "columnsFrom": [
-            "master_marked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "version_stacks_master_version_fk": {
-          "name": "version_stacks_master_version_fk",
-          "tableFrom": "version_stacks",
-          "tableTo": "asset_versions",
-          "columnsFrom": [
-            "id",
-            "master_version_id"
-          ],
-          "columnsTo": [
-            "stack_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "version_stacks_work_type_check": {
-          "name": "version_stacks_work_type_check",
-          "value": "\"version_stacks\".\"work_type\" IN ('release', 'recording')"
-        },
-        "version_stacks_master_scope_check": {
-          "name": "version_stacks_master_scope_check",
-          "value": "\"version_stacks\".\"master_version_id\" IS NULL OR (\"version_stacks\".\"master_marked_at\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": true
     },
     "public.webhook_deliveries": {
       "name": "webhook_deliveries",
@@ -44863,38 +44322,6 @@
         "orchestra",
         "choir",
         "character",
-        "other"
-      ]
-    },
-    "public.asset_version_event_type": {
-      "name": "asset_version_event_type",
-      "schema": "public",
-      "values": [
-        "master_marked"
-      ]
-    },
-    "public.asset_version_origin": {
-      "name": "asset_version_origin",
-      "schema": "public",
-      "values": [
-        "recorded",
-        "generated",
-        "reference"
-      ]
-    },
-    "public.asset_version_role": {
-      "name": "asset_version_role",
-      "schema": "public",
-      "values": [
-        "master",
-        "mix",
-        "stem",
-        "instrumental",
-        "acapella",
-        "edit",
-        "artwork",
-        "video",
-        "document",
         "other"
       ]
     },

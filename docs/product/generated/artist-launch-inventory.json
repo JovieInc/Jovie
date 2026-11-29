@@ -7178,6 +7178,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/book-preview/page.tsx",
+      "kind": "page",
+      "route": "/app/book-preview",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/money/page.tsx",
       "kind": "page",
       "route": "/app/money",
