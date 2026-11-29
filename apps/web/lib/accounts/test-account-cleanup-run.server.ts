@@ -9,12 +9,19 @@ import {
   type DogfoodTmpCleanupReport,
   runDogfoodTmpCleanup,
 } from './dogfood-tmp-cleanup';
+import {
+  type RevokeEndedTestAccountGrantsReport,
+  revokeEndedTestAccountGrants,
+} from './test-account-grant-revoke';
 
 /**
  * The scheduled test-account cleanup (`frequent` cron sub-job, four slots a day).
  *
  *   - Applies family `leased`: agent test accounts whose lease expired or was
  *     released. The only family the schedule deletes.
+ *   - Ends test-fixture grants whose time is up (B13): clears a time-boxed
+ *     admin role, ends a granted plan and removes seeded rows. It never
+ *     deletes a fixture account.
  *   - Counts the older families (founder `+dogfood-tmp`, per-run prodcert)
  *     read only. Accounts made before leases existed are deleted only after
  *     Tim has seen that list (2026-11-28), through a lease, never by hand.
@@ -43,6 +50,7 @@ export interface ScheduledTestAccountCleanupDeps {
 
 export interface ScheduledTestAccountCleanupResult {
   readonly leased: DogfoodTmpCleanupReport;
+  readonly grants: RevokeEndedTestAccountGrantsReport;
   readonly legacy: Record<
     'dogfood-tmp' | 'prodcert-run',
     Pick<
@@ -81,6 +89,9 @@ export async function runScheduledTestAccountCleanup(
       now,
       afterRemoval: deps.afterRemoval,
     });
+    const grants = await deps.db.atomic(tx =>
+      revokeEndedTestAccountGrants(tx, now)
+    );
     const legacy = {} as ScheduledTestAccountCleanupResult['legacy'];
     for (const family of ['dogfood-tmp', 'prodcert-run'] as const) {
       const report = await runDogfoodTmpCleanup(deps.db, {
@@ -95,7 +106,7 @@ export async function runScheduledTestAccountCleanup(
         skippedUploads: report.skippedUploads,
       };
     }
-    const result = { leased, legacy };
+    const result = { leased, grants, legacy };
     console.info(
       '[test-account-cleanup] run',
       JSON.stringify({
@@ -106,6 +117,7 @@ export async function runScheduledTestAccountCleanup(
         skippedBilling: leased.skippedBilling,
         skippedUploads: leased.skippedUploads,
         sample: leased.sample,
+        grantsEnded: grants.byKind,
         legacyAwaitingReview: legacy,
       })
     );
@@ -221,9 +233,10 @@ export async function testAccountCleanupCronJob<T>(
 ): Promise<T | { success: true; skipped: true }> {
   if (!isTestAccountCleanupSlot(now)) return { success: true, skipped: true };
   return run('testAccountCleanup', async () => {
-    const { leased, legacy } = await sweep();
+    const { leased, grants, legacy } = await sweep();
     return {
       removed: leased.removed,
+      grantsEnded: grants.revoked,
       matched: leased.matched,
       leasesClosed: leased.leasesClosed ?? 0,
       skippedBilling: leased.skippedBilling,

@@ -11,6 +11,7 @@
 import 'server-only';
 
 import { and, eq, isNotNull, or } from 'drizzle-orm';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import type { DbOrTransaction } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { socialLinks } from '@/lib/db/schema/links';
@@ -218,7 +219,7 @@ export async function getUserByIdentity(
       id: users.id,
       clerkId: users.clerkId,
       email: users.email,
-      isAdmin: users.isAdmin,
+      isAdmin: effectiveIsAdmin,
       isPro: users.isPro,
       userStatus: users.userStatus,
       deletedAt: users.deletedAt,
@@ -236,7 +237,7 @@ export async function getUserByIdentity(
       id: users.id,
       clerkId: users.clerkId,
       email: users.email,
-      isAdmin: users.isAdmin,
+      isAdmin: effectiveIsAdmin,
       isPro: users.isPro,
       userStatus: users.userStatus,
       deletedAt: users.deletedAt,

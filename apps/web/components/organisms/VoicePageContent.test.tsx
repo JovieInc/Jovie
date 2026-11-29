@@ -93,7 +93,7 @@ describe('VoicePageContent source contract', () => {
     expect(container.innerHTML).not.toContain('marketing-hero%2F');
   });
 
-  it('binds the route and Storybook to the one shared body', () => {
+  it('keeps /voice redirected and Storybook on the parked body', () => {
     const routeSource = readFileSync(
       resolve(process.cwd(), 'app/(marketing)/voice/page.tsx'),
       'utf8'
@@ -103,11 +103,12 @@ describe('VoicePageContent source contract', () => {
       'utf8'
     );
 
-    expect(routeSource).toContain(
-      "import { VoicePageContent } from '@/components/organisms/VoicePageContent';"
+    // Voice cloning is not built, so /voice redirects home and this body is
+    // parked for the Storybook proof until the route mounts it again.
+    expect(routeSource).toContain('redirect(APP_ROUTES.HOME);');
+    expect(routeSource).not.toContain(
+      "from '@/components/organisms/VoicePageContent'"
     );
-    expect(routeSource).toContain('return <VoicePageContent />;');
-    expect(routeSource).toContain('robots: NOINDEX_ROBOTS');
     expect(routeSource).toContain('export const revalidate = false');
     expect(voiceMeta.component).toBe(VoicePageContent);
     expect(voiceMeta.parameters.pen).toEqual({
