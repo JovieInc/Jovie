@@ -146,15 +146,17 @@ test('refuses an off-lineage staging base instead of substituting an arbitrary r
   });
   assert.throws(() => resolveStagingCarryover(f), /does not terminate/);
 });
-test('historical CI failure or missing receipt stays fail-closed', () => {
+test('zero passing anchor receipts carry on the green tip; else fail closed', () => {
   const f = fixture();
-  f.resolveEvidence = () => {
-    throw new Error('no exact passing Web receipt');
-  };
-  assert.throws(
-    () => resolveStagingCarryover(f),
-    /no exact passing Web receipt/
-  );
+  const missing = `expected one exact passing web receipt for ${web}; found 0`;
+  f.resolveEvidence = () => assert.fail(missing);
+  f.resolveGreen = ({ sha }) => ({ sha, selectedLanes: ['mac'] });
+  const { webEvidence } = resolveStagingCarryover(f);
+  assert.equal(webEvidence.sha + webEvidence.carryoverAnchorSha, current + web);
+  f.resolveGreen = () => assert.fail('no green tip');
+  assert.throws(() => resolveStagingCarryover(f), { message: missing });
+  f.resolveEvidence = () => assert.fail('Web admission failed');
+  assert.throws(() => resolveStagingCarryover(f), /Web admission failed/);
 });
 test('not_applicable checkout materializes the carryover import closure', () => {
   const workflow = readFileSync(
@@ -176,26 +178,20 @@ test('not_applicable checkout materializes the carryover import closure', () => 
       mkdirSync(resolve(target, '..'), { recursive: true });
       writeFileSync(target, readFileSync(path));
     }
-    const loaded = spawnSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        "await import('./.github/scripts/staging-lane-carryover.mjs')",
-      ],
-      { cwd: root, encoding: 'utf8' }
-    );
+    const load = () =>
+      spawnSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          "await import('./.github/scripts/staging-lane-carryover.mjs')",
+        ],
+        { cwd: root, encoding: 'utf8' }
+      );
+    const loaded = load();
     assert.equal(loaded.status, 0, loaded.stderr);
     rmSync(join(root, 'scripts/lib/product-lane-classifier.mjs'));
-    const incomplete = spawnSync(
-      process.execPath,
-      [
-        '--input-type=module',
-        '-e',
-        "await import('./.github/scripts/staging-lane-carryover.mjs')",
-      ],
-      { cwd: root, encoding: 'utf8' }
-    );
+    const incomplete = load();
     assert.notEqual(incomplete.status, 0);
     assert.match(incomplete.stderr, /ERR_MODULE_NOT_FOUND/);
     assert.match(incomplete.stderr, /product-lane-classifier\.mjs/);
@@ -508,6 +504,7 @@ else{const row=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/routes.json'
         runAttempt: 1,
         artifactId,
         artifactName: `product-lane-final-${webSha}-1`,
+        source: 'historical-exact-ci-receipt',
       });
       assert.equal(lineage.carryover.stagingSha, stagedSha);
     }
