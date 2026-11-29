@@ -78,8 +78,11 @@ function buildNavLinks(
   return baseLinks;
 }
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = [
+  'a[href]',
+  'button:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
 /** The toggle, then the panel's controls: the open menu's whole tab cycle. */
 export function menuFocusStops(

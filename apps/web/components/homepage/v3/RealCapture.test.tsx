@@ -16,7 +16,7 @@ vi.mock('next/image', () => ({
 describe('RealCapture', () => {
   it('lists only real catalog exports, with no face on the profile', () => {
     for (const capture of Object.values(HOMEPAGE_REAL_CAPTURES)) {
-      expect(capture.src).toMatch(/^\/product-screenshots\/[\w-]+\.png$/);
+      expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
       expect(capture.alt.length).toBeGreaterThan(0);
     }
     expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');

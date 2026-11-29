@@ -1,11 +1,12 @@
 import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { cn } from '@/lib/utils';
 
 /**
  * Real captures of the app for the homepage (Tim, 2026-11-29: "lets make sure
  * the maketing pages has truthful screenshots please. the one yo showed me has
- * a mde up interface"). Each file is a public export of the screenshot
- * catalog (`lib/screenshots/registry.ts`): the real app, captured by the
+ * a mde up interface"). Each image resolves from the screenshot catalog
+ * (`lib/screenshots/registry.ts`, `getMarketingExportImage`): the real app, captured by the
  * screenshot workflow on main, on Tim's own account and releases. No drawn
  * replica of the product appears on `/`.
  *
@@ -15,25 +16,30 @@ import { cn } from '@/lib/utils';
  * Captures with fixture stats (click counts) or invented releases stay off
  * the homepage.
  */
+const capture = (scenario: string, alt: string) => {
+  const image = getMarketingExportImage(scenario);
+  return {
+    scenario,
+    src: image.publicUrl,
+    width: image.width,
+    height: image.height,
+    alt,
+  };
+};
+
 export const HOMEPAGE_REAL_CAPTURES = {
-  releases: {
-    src: '/product-screenshots/releases-dashboard-full.png',
-    width: 2880,
-    height: 1800,
-    alt: 'Jovie on desktop: Tim White’s releases, each live everywhere it streams.',
-  },
-  releasePage: {
-    src: '/product-screenshots/release-deep-end-phone.png',
-    width: 780,
-    height: 1688,
-    alt: 'The release page for The Deep End on a phone, with every place to listen.',
-  },
-  profile: {
-    src: '/product-screenshots/template-profile-live-phone.png',
-    width: 780,
-    height: 1264,
-    alt: 'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.',
-  },
+  releases: capture(
+    'dashboard-releases-desktop',
+    'Jovie on desktop: Tim White’s releases, each live everywhere it streams.'
+  ),
+  releasePage: capture(
+    'release-presave-mobile',
+    'The release page for The Deep End on a phone, with every place to listen.'
+  ),
+  profile: capture(
+    'template-profile-live-mobile',
+    'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.'
+  ),
 } as const;
 
 export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;

@@ -2267,6 +2267,12 @@
       "long-content": "ProductUi has no runtime text input: every string is fixed marketing copy in data/homepageProductUi.ts, reviewed at the approved 1440 and 390 frames, so no caller or record can lengthen it.",
       "offline": "ProductUi makes no request and holds no live data, so being offline changes nothing it renders; the detector matched the image loading attribute."
     },
+    "apps/web/components/homepage/v3/RealCapture.tsx": {
+      "empty": "RealCapture renders one image chosen by a typed id from the fixed HOMEPAGE_REAL_CAPTURES map; every id resolves through getMarketingExportImage, which throws for an unknown or unexported scenario, so there is no empty capture to render.",
+      "partial": "A capture's src, size and alt come together from the screenshot catalog and the map; the only optional props are sizes, priority, decorative and className, which are rendering flags, so no capture can be partially present.",
+      "long-content": "RealCapture renders no text: the alt text is fixed copy in the map and the pixels are a cropped image (object-fit cover), so no caller or record can lengthen what it lays out.",
+      "rtl-overflow": "RealCapture is one absolutely filled image with no text or directional layout; the capture's own chrome reads as captured, so there is nothing to mirror."
+    },
     "apps/web/components/homepage/v3/SpecsChapter.tsx": {
       "empty": "SpecsChapter's meter and sheet rows come from the DSP registry and code-owned HOMEPAGE_SPECS_COPY, which are never empty; the chapter takes no props.",
       "partial": "SpecsChapter takes no props and has no copy slots; its cells are code-owned copy whose optional mono and derived fields are formatting flags, and derived facts read from code constants that are always present.",
