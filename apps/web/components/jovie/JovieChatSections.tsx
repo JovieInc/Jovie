@@ -180,7 +180,9 @@ export function ChatComposerSurface({
         </div>
       ) : null}
 
-      <PageComposerHost>
+      <PageComposerHost
+        replyPending={chatInputProps.isLoading || chatInputProps.isSubmitting}
+      >
         <ChatInput
           {...chatInputProps}
           placeholder={composerPlaceholderForChatMode(chatMode)}

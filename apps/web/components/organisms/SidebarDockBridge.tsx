@@ -26,6 +26,7 @@ import {
   OPresenceProvider,
   useOPresence,
 } from './o-presence/OPresenceProvider';
+import { useOHandoff } from './o-presence/useOHandoff';
 import {
   selectNowPlaying,
   useTrackAudioActions,
@@ -96,6 +97,7 @@ function SidebarDockBridgeInner({
   readonly oHref?: string;
   readonly variant?: BrandVariant;
 }) {
+  useOHandoff();
   const publishStatus = usePublishSidebarDockStatus();
   const updateControl = useDesktopUpdateState();
   const { update: oUpdate, clear: clearOUpdate } = useOUpdates();

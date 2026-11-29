@@ -229,6 +229,11 @@ describe('SidebarOPresence', () => {
     expect(status).toHaveTextContent('Updating');
   });
 
+  it('keeps Settle off until a real update lands (it lives in its own file)', () => {
+    render(<SidebarOPresence />);
+    expect(document.querySelector('[data-settling]')).toBeNull();
+  });
+
   it('draws exactly one O glyph', () => {
     const { container } = render(<SidebarOPresence variant='ov' />);
     expect(container.querySelectorAll('[data-brand-variant]')).toHaveLength(1);
@@ -448,5 +453,15 @@ describe('SidebarOPresence while the page composer holds the O', () => {
     fireEvent.click(ring);
     expect(onFocus).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
+  });
+});
+
+describe('SidebarOPresence handoff anchor', () => {
+  it('marks the mini play button as the handoff source, and only while playing audio', () => {
+    const { rerender } = render(<SidebarOPresence />);
+    expect(document.querySelector('[data-o-handoff-anchor]')).toBeNull();
+    rerender(<SidebarOPresence player={player} />);
+    const anchor = document.querySelector('[data-o-handoff-anchor="mini"]');
+    expect(anchor).toHaveAccessibleName('Pause Never Say A Word');
   });
 });
