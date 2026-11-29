@@ -237,7 +237,9 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     const { HOMEPAGE_REAL_CAPTURES } = await import(
       '@/components/homepage/v3/RealCapture'
     );
-    const allowed = Object.values(HOMEPAGE_REAL_CAPTURES).map(c => c.src);
+    const allowed = Object.values(HOMEPAGE_REAL_CAPTURES).map(c =>
+      c.src.replace(/\?v=\w+$/, '')
+    );
     expect(artist.name).toBe('Tim White');
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
