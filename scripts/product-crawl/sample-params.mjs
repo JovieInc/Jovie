@@ -9,11 +9,13 @@
 //    profile and shop, a release page, a playlist page, signed-in lists).
 // Nothing is made up: a route with no sample is reported with the reason.
 import { uncoveredEntry } from './accepted-uncovered.mjs';
+import { ADMIN_BOUNCE, isAdminRoute } from './redirect-aliases.mjs';
 
 const WEB = 'apps/web';
 
 // Every dynamic page route the crawl can sample, and what the receipt says
-// when it finds none. signedIn: the value is read from a signed-in page.
+// when it finds none. signedIn: the value is read from a signed-in page;
+// from: that page (SIGNED_IN_DISCOVERY), so a bounce off it is named.
 export const SAMPLE_SOURCES = Object.freeze({
   '/[username]/[...slug]': {
     missing:
@@ -74,7 +76,9 @@ export const SAMPLE_SOURCES = Object.freeze({
   '/out/[id]': { missing: 'no wrapped link on the crawl handle profile' },
   '/app/chat/[id]': {
     signedIn: true,
-    missing: 'signed-in /app/chat links no conversation for the crawl account',
+    from: '/app/chats',
+    missing:
+      'signed-in /app/chats and /app/chat link no conversation for the crawl account',
   },
   '/app/releases/[releaseId]/tasks': {
     signedIn: true,
@@ -96,22 +100,27 @@ export const SAMPLE_SOURCES = Object.freeze({
   },
   '/app/admin/agent-runs/[id]': {
     signedIn: true,
+    from: '/app/admin/agent-runs',
     missing: 'signed-in /app/admin/agent-runs links no run',
   },
   '/app/admin/lists/[id]': {
     signedIn: true,
+    from: '/app/admin/lists',
     missing: 'signed-in /app/admin/lists links no list',
   },
   '/app/admin/lists/views/[viewId]': {
     signedIn: true,
+    from: '/app/admin/lists',
     missing: 'signed-in /app/admin/lists links no saved view',
   },
   '/app/admin/wiki/[...slug]': {
     signedIn: true,
+    from: '/app/admin/wiki',
     missing: 'signed-in /app/admin/wiki links no page',
   },
   '/hud/wiki/[...slug]': {
     signedIn: true,
+    from: '/app/admin/wiki',
     missing: 'signed-in /app/admin/wiki links no page',
   },
 });
@@ -121,6 +130,7 @@ export const SAMPLE_SOURCES = Object.freeze({
 export const strangerDiscovery = handle => [`/${handle}`, `/${handle}/shop`];
 export const SIGNED_IN_DISCOVERY = Object.freeze([
   '/app/releases',
+  '/app/chats',
   '/app/chat',
   '/app/admin/agent-runs',
   '/app/admin/lists',
@@ -442,12 +452,15 @@ export const followUps = samples =>
  * When /sitemap.xml could not be read, a route sampled from it is reported
  * with that problem and never as a reviewed exception, so a failed fetch
  * can't pass the gate in place of a page the sitemap would have listed.
- * @param {{ signedIn: boolean, sitemapProblem?: string | null }} opts
+ * discovery: where each signed-in discovery page landed, so an admin list
+ * that sent the test identity away reads as needing an admin identity.
+ * @param {{ signedIn: boolean, sitemapProblem?: string | null,
+ *   discovery?: Record<string, string | null> }} opts
  */
 export function coverRoute(
   route,
   samples,
-  { signedIn, sitemapProblem = null }
+  { signedIn, sitemapProblem = null, discovery = {} }
 ) {
   const s = samples.get(route);
   if (s) return { target: s.target, source: s.source };
@@ -459,10 +472,17 @@ export function coverRoute(
         reason: `/sitemap.xml could not be read (${sitemapProblem}), so this route was not sampled`,
       },
     };
-  const reason = !known
-    ? 'needs sample data for its parameters'
+  const landed = known?.from ? discovery[known.from] : null;
+  const bounced = isAdminRoute(route) && landed === ADMIN_BOUNCE;
+  const signedOut =
+    'its value is read from a signed-in page, and this crawl had no session';
+  const admin = `not covered (needs admin identity): ${known?.from} sent the crawl identity to ${landed}, so no id was read`;
+  const [reason, kind] = !known
+    ? ['needs sample data for its parameters']
     : known.signedIn && !signedIn
-      ? 'its value is read from a signed-in page, and this crawl had no session'
-      : known.missing;
-  return { uncovered: uncoveredEntry(route, reason) };
+      ? [signedOut]
+      : bounced
+        ? [admin, 'needs-admin']
+        : [`not covered: no sample (${known.missing})`, 'no-sample'];
+  return { uncovered: uncoveredEntry(route, reason, kind) };
 }

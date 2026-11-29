@@ -10,7 +10,8 @@ import {
   skipSignedIn,
   uncoveredEntry,
 } from './accepted-uncovered.mjs';
-import { productReady } from './ready-gate.mjs';
+import { productReady, routeCoverage } from './ready-gate.mjs';
+import { aliasLandings } from './redirect-aliases.mjs';
 import {
   coverRoute,
   followUps,
@@ -19,6 +20,7 @@ import {
   playlistTags,
   repoSamples,
   SAMPLE_SOURCES,
+  SIGNED_IN_DISCOVERY,
   sitemapPaths,
 } from './sample-params.mjs';
 
@@ -271,12 +273,18 @@ test('a sample beats an exception; an exception is accepted; else the reason sho
 
 test('with production data every route is crawled or a reviewed exception', () => {
   const s = pickSamples({ routes, handle: 'tim', hosts, repo, ...production });
-  const loaded = id => r => ({
-    route: r,
-    identity: id,
-    viewport: 'desktop',
-    status: 200,
-  });
+  // Loads land where production sends them: a reviewed alias on its
+  // target, every other page in place (an admin-capable session here).
+  const loaded =
+    id =>
+    (r, target = r) => ({
+      route: r,
+      url: target,
+      finalUrl: [...aliasLandings(r)][0] ?? target,
+      identity: id,
+      viewport: 'desktop',
+      status: 200,
+    });
   const pages = [];
   const uncovered = [];
   for (const r of routes) {
@@ -285,8 +293,8 @@ test('with production data every route is crawled or a reviewed exception', () =
       : coverRoute(r, s, { signedIn: true });
     if (c.uncovered) uncovered.push(c.uncovered);
     else {
-      pages.push(loaded('stranger')(r));
-      if (!skipSignedIn(r)) pages.push(loaded('signed-in')(r));
+      pages.push(loaded('stranger')(r, c.target));
+      if (!skipSignedIn(r)) pages.push(loaded('signed-in')(r, c.target));
     }
     if (skipSignedIn(r)) uncovered.push(uncoveredEntry(r, 'skipped'));
   }
@@ -302,7 +310,17 @@ test('with production data every route is crawled or a reviewed exception', () =
     uncovered,
   };
   const now = Date.parse('2026-11-08T03:00:00Z');
-  assert.deepEqual(productReady(receipt, { now }).reasons, []);
+  // The only gaps are admin pages no loaded page linked: never a pass.
+  assert.deepEqual(productReady(receipt, { now }).reasons, [
+    '2 page routes not crawled',
+  ]);
+  assert.deepEqual(
+    routeCoverage(receipt).notCovered.map(n => [n.route, n.kind]),
+    [
+      ['/app/admin/agent-runs/[id]', 'no-sample'],
+      ['/app/admin/lists/views/[viewId]', 'no-sample'],
+    ]
+  );
   // Without the reviewed list, the same crawl is not ready.
   const unreviewed = uncovered.map(({ accepted, ...u }) => u);
   const r = productReady({ ...receipt, uncovered: unreviewed }, { now });
@@ -351,5 +369,53 @@ test('a sitemap that could not be read is named, never passed as reviewed', () =
   assert.equal(
     coverRoute('/out/[id]', new Map(), opts).uncovered?.accepted,
     true
+  );
+});
+
+test('the signed-in chat list is read for a real conversation id', () => {
+  assert.ok(SIGNED_IN_DISCOVERY.includes('/app/chats'));
+  const s = pickSamples({
+    routes,
+    handle: 'tim',
+    hosts,
+    repo,
+    pages: [{ url: '/app/chats', paths: [`${origin}/app/chat/conv-9`] }],
+  });
+  assert.deepEqual(s.get('/app/chat/[id]'), {
+    target: '/app/chat/conv-9',
+    source: 'link on /app/chats',
+  });
+});
+
+test('a dynamic route with no sample is not covered, and an admin one is never a reviewed pass', () => {
+  for (const r of [
+    '/app/admin/agent-runs/[id]',
+    '/app/admin/lists/[id]',
+    '/app/admin/lists/views/[viewId]',
+    '/app/admin/wiki/[...slug]',
+    '/hud/wiki/[...slug]',
+  ])
+    assert.equal(Object.hasOwn(ACCEPTED_UNCOVERED, r), false, r);
+  const none = new Map();
+  assert.deepEqual(
+    coverRoute('/app/chat/[id]', none, { signedIn: true }).uncovered,
+    {
+      route: '/app/chat/[id]',
+      kind: 'no-sample',
+      reason: `not covered: no sample (${SAMPLE_SOURCES['/app/chat/[id]'].missing})`,
+    }
+  );
+  // The discovery page itself bounced the non-admin identity to /app.
+  assert.deepEqual(
+    coverRoute('/app/admin/lists/[id]', none, {
+      signedIn: true,
+      discovery: { '/app/admin/lists': '/app' },
+    }).uncovered,
+    {
+      route: '/app/admin/lists/[id]',
+      kind: 'needs-admin',
+      reason:
+        'not covered (needs admin identity): /app/admin/lists sent the crawl identity to /app, so no id was read',
+    }
   );
 });
