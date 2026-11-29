@@ -1143,7 +1143,7 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/4'
         run: pnpm --filter @jovie/ovie test
       - name: Restore pinned validation tool releases
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '4/4'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-validation-releases

@@ -45,7 +45,9 @@ export function withValidationReleaseCaches(baseline) {
     assert.ok(index >= 0);
     steps.splice(index, 0, {
       name: restoreName,
-      if: consumer.if,
+      if: beforeId
+        ? "steps.reuse.outputs.reuse != 'true' && matrix.shard == '4/4'"
+        : consumer.if,
       uses: 'actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9',
       with: {
         path: cachePath,
