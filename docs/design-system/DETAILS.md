@@ -953,8 +953,9 @@ sidebar icons, 44px app header everywhere (single token, no separate
 "compact" variant). Selected nav row uses the neutral Accent active tint
 above with primary-token text — no ion/blue background, no border.
 Today/Earlier day headers are sentence case, no letterspacing, 11px medium,
-quiet color. Account footer is a single compact 32px row: 20px avatar, name
-only, no workspace subtitle line.
+quiet color. The 2026-11-27 lock (`VgcZb/uMNmm`) gives App and Settings one
+44px Header, Chat or Back to App, and Search rows, and one 60px account and
+playback footer whose 44px row puts the account mark and 28px artwork at x32.
 
 ### App Shell Frame
 

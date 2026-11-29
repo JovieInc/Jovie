@@ -125,6 +125,22 @@ test('mixed chat changes keep their real surface and name the unavailable intera
   ]);
 });
 
+test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+      'apps/web/app/api/chat/confirm-edit/route.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('known data modules do not create a blanket library or neighboring-file exemption', () => {
   for (const file of [
     'apps/web/lib/tasks/unknown-renderer.ts',

@@ -1983,9 +1983,17 @@
       "partial": "Its one required provider is its only data and every DSP_PROVIDER_IDS entry has a registry name and colour (DspProviderIcon.test.tsx checks this); a provider without a dedicated logo falls back to SocialIcon, the NonStreamingProvider story.",
       "long-content": "Its only text is the provider's fixed registry name, never caller text; AllProviders shows every name, the longest included."
     },
+    "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx": {
+      "permission-denied": "The navigation renders routes for an already-authorized workspace. It owns no permission-denied action or data; the detector matched role='status' on the empty-history announcement."
+    },
     "apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx": {
       "offline": "InboxAttentionLink never fetches or mutates; it renders the pending count its owner passes, and with no connection that count stays unloaded, which the Partial story shows.",
       "permission-denied": "InboxAttentionLink links to the signed-in Inbox that every account can open and has no gated action; a viewer who cannot reach the dashboard never sees the app rail."
+    },
+    "apps/web/components/features/dashboard/dashboard-nav/SidebarChatAction.tsx": {
+      "long-content": "Its own label is the fixed word Chat; the recent-chats list is a caller-owned node, so long titles belong to that list's stories, not this row.",
+      "offline": "The row never fetches: Chat is a plain link to /app/chat and the recent-chats list arrives as a prop, so an offline navigation fails in the router, outside this row.",
+      "rtl-overflow": "The row is an icon plus the fixed word Chat with no caller text, so nothing in it can overflow in a right-to-left document."
     },
     "apps/web/components/features/dashboard/organisms/DashboardHeader.tsx": {
       "empty": "Every caller passes at least one breadcrumb: useAuthRouteConfig always builds one from the pathname and SettingsSection passes its title, so the header never renders without a title. It owns no collection; the detector matched the items-center class."

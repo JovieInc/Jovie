@@ -137,6 +137,11 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+// The props type that switches its chrome shows in the same shell.
+const DASHBOARD_NAV_FILES = new Set([
+  DASHBOARD_NAV_FILE,
+  'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+]);
 const DASHBOARD_NAV_ROW_FILE =
   /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
@@ -268,7 +273,7 @@ export function routeChangedFiles(files) {
         requiredState,
       });
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
-    else if (file === DASHBOARD_NAV_FILE)
+    else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
