@@ -71,10 +71,10 @@ jobs:
           trusted="$RUNNER_TEMP/warden-trusted"
           mkdir -p "$trusted"
           if git cat-file -e origin/main:scripts/hooks/warden-ci-review.mjs 2>/dev/null; then
-            git archive origin/main scripts/hooks warden.toml | tar -x -C "$trusted"
+            git archive origin/main scripts/hooks scripts/lib warden.toml | tar -x -C "$trusted"
           else
             echo "::notice::main has no CI review runner yet; using this push's copy once."
-            git archive HEAD scripts/hooks warden.toml | tar -x -C "$trusted"
+            git archive HEAD scripts/hooks scripts/lib warden.toml | tar -x -C "$trusted"
           fi
 
       - name: Prime Node toolcache (no GitHub API manifest call)
