@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricRow } from './LyricRow';
 
 const baseProps = {
@@ -88,5 +89,12 @@ describe('LyricRow contrast (JOV-8873)', () => {
     const button = screen.getByText('You were humming a tune I forgot');
     expect(button).toHaveClass('text-secondary-token');
     expect(button).not.toHaveClass('opacity-60');
+  });
+});
+
+describe('LyricRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<LyricRow {...baseProps} editing />);
+    expectTertiaryNotQuaternary();
   });
 });

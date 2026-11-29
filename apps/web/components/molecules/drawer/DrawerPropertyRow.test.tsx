@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { DrawerPropertyRow } from './DrawerPropertyRow';
 
 describe('DrawerPropertyRow', () => {
@@ -64,6 +65,13 @@ describe('DrawerPropertyRow definition list semantics (JOV-8873)', () => {
     rerender(<DrawerPropertyRow label='Status' value='Ready' />);
     expect(screen.getByText('Status').tagName).toBe('SPAN');
     expect(screen.getByText('Ready').tagName).toBe('SPAN');
+  });
+});
+
+describe('DrawerPropertyRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<DrawerPropertyRow label='Status' value='Ready' />);
+    expectTertiaryNotQuaternary();
   });
 });
 

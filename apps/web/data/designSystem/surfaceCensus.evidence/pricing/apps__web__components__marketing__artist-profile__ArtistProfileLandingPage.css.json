@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "7bbc6022fac2af28a76ee2cacb6edbedac47745003c5a464ecba9c9f1fbf9f38",
-  "at": "2026-11-11T18:29:20.962Z",
-  "ref": "PR #25053: plan picker select moved to @jovie/ui HostDrawnSelect; its CSS rule now selects .system-b-pricing-mobile-selector > select instead of a class. Rendered DOM identical across Pro and Free states apart from the removed class attribute; computed styles under the full stylesheet match on every property jsdom computes."
+  "sha256": "12911b6b5866358238619fc93b41805bf23365b91c51006170abee99b0318fd1",
+  "at": "2026-11-28T20:43:48.148Z",
+  "ref": "Shared marketing chrome (.marketing-chrome): homepage v3 header and 78rem/6rem column on every marketing page; artist hero/sections and card sections on the column. Verified by vitest (public-shell-inheritance chrome invariant, PublicPageShell, MarketingHeader lockup, homepage contract/frames, card, artist-profile suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
 }

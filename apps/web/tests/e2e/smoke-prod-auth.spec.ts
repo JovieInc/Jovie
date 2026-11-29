@@ -56,10 +56,19 @@ import {
   waitForProductionOnboardingLanding,
 } from './utils/production-auth-interaction';
 import {
+  PRODUCTION_AUTH_DASHBOARD_TABS,
+  productionNavigationLocation,
+  waitForProductionNavigation,
+} from './utils/production-auth-navigation';
+import {
   newProdcertUserEmail,
   waitForProductionAuthOtp,
 } from './utils/production-auth-otp';
-import { SMOKE_TIMEOUTS, waitForHydration } from './utils/smoke-test-utils';
+import {
+  chatComposerInputLocator,
+  SMOKE_TIMEOUTS,
+  waitForHydration,
+} from './utils/smoke-test-utils';
 
 /**
  * Production Auth Smoke Tests
@@ -824,22 +833,9 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     telemetry.record('public-profile');
     await telemetry.capture(page, 'public-profile');
 
-    const tabs = [
-      {
-        navigationPath: APP_ROUTES.AUDIENCE,
-        readyPath: APP_ROUTES.AUDIENCE,
-      },
-      {
-        navigationPath: APP_ROUTES.RELEASES,
-        readyPath: APP_ROUTES.LIBRARY,
-        // /app/releases aliases to the releases matrix. The asset catalog's
-        // library-surface is not mounted for ?view=releases.
-        readyTestId: 'shell-releases-view',
-        readyView: 'releases',
-      },
-    ];
-
-    for (const { navigationPath, readyPath, readyTestId, readyView } of tabs) {
+    const tabs = PRODUCTION_AUTH_DASHBOARD_TABS;
+    for (const destination of tabs) {
+      const { navigationPath, readyTestId } = destination;
       await page.goto(navigationPath, {
         waitUntil: 'domcontentloaded',
         timeout: SMOKE_TIMEOUTS.NAVIGATION,
@@ -850,12 +846,11 @@ test.describe('Production Auth Smoke @production-smoke', () => {
         `Dashboard tab navigation for ${navigationPath}`
       );
 
-      await page.waitForURL(
-        url =>
-          url.origin === expectedOrigin &&
-          url.pathname === readyPath &&
-          (!readyView || url.searchParams.get('view') === readyView),
-        { timeout: SMOKE_TIMEOUTS.VISIBILITY }
+      await waitForProductionNavigation(
+        page,
+        expectedOrigin,
+        destination,
+        SMOKE_TIMEOUTS.VISIBILITY
       );
       if (readyTestId) {
         await expect(page.getByTestId(readyTestId)).toBeVisible({
@@ -904,16 +899,20 @@ test.describe('Production Auth Smoke @production-smoke', () => {
     // no attach handlers. This returning-creator session is the prod surface
     // where the toolbar contracts are measurable, so they run here (the
     // 2026-10-31T18:01Z controller wave ran this same block green here).
-    const returningChatComposer = page.getByRole('textbox', {
-      name: /chat message input/i,
-    });
+    const returningChatComposer = chatComposerInputLocator(page);
     await certStep(
       'chat',
       'chat-toolbar-ready',
       async () => {
-        await expect(returningChatComposer).toBeVisible({
-          timeout: SMOKE_TIMEOUTS.VISIBILITY,
-        });
+        await expect(returningChatComposer)
+          .toBeVisible({
+            timeout: SMOKE_TIMEOUTS.VISIBILITY,
+          })
+          .catch(() => {
+            throw new Error(
+              `Chat composer should be visible; observed ${productionNavigationLocation(page.url())}.`
+            );
+          });
         await expect(returningChatComposer).toBeEditable();
 
         // JOV-9625 outcome cert: the two local toolbar contracts, measured on

@@ -115,6 +115,11 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -137,6 +142,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/outage-policy.ts',
   // Server env schema: validation only, renders nothing.
   'apps/web/lib/env-server-schema.ts',
+  'apps/web/lib/screenshots/registry.ts',
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
@@ -273,6 +279,11 @@ function isAuthenticatedChatUiChange(file) {
   return true;
 }
 
+const GLOBAL_STYLE_SOURCE_FILES = new Set([
+  'apps/web/app/globals.css',
+  'apps/web/lib/brand/tokens.ts',
+]);
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -294,6 +305,13 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    // Global style sources paint every surface: the public home and the
+    // loaded app shell cover both themes' marketing and product chrome.
+    if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+      continue;
+    }
     if (ACCOUNT_CAPTURE_FILES.has(file)) {
       routes.add(ACCOUNT_CAPTURE_ROUTE);
       continue;

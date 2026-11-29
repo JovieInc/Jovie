@@ -78,7 +78,7 @@ describe('DueChip', () => {
       'text-error'
     );
     expect((stale.firstElementChild as HTMLElement).className).toContain(
-      'quaternary-token'
+      'text-tertiary-token'
     );
   });
 

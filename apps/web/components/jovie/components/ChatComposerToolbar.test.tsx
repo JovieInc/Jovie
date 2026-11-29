@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import {
   ComposerAttachButton,
   ComposerMicButton,
@@ -210,5 +211,12 @@ describe('ComposerSendButton PlainButton', () => {
     expect(send).toHaveAttribute('type', 'button');
     await user.click(send);
     expect(onSend).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ComposerMicButton muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    MicButton({ isSupported: false });
+    expectTertiaryNotQuaternary();
   });
 });
