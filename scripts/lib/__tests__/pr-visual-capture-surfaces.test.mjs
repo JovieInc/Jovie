@@ -88,6 +88,7 @@ describe('Contacts surface route', () => {
       routeChangedFiles([
         'apps/web/app/api/cron/billing-reconciliation/route.ts',
         'apps/web/app/api/stripe/webhooks/route.ts',
+        'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',

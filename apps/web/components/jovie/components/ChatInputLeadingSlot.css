@@ -1,0 +1,24 @@
+/*
+ * The O arriving in the page composer (S3). It cross-fades with the route
+ * change: opacity only, on the motion tokens, with no travel. Both duration
+ * tokens resolve to 0 under reduced motion, and the media query drops it too.
+ */
+.chat-input-o-glyph {
+  display: inline-flex;
+  animation: chat-input-o-in var(--duration-normal) var(--ease-subtle) both;
+}
+
+@keyframes chat-input-o-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-input-o-glyph {
+    animation: none;
+  }
+}

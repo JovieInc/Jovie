@@ -79,7 +79,17 @@ export interface SidebarOComposer {
   readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
 }
 
+/**
+ * The O leads the page composer (S3), so the sidebar keeps only a faint static
+ * ring. It is a button: it moves focus into that composer.
+ */
+export interface SidebarOPageComposer {
+  readonly onFocus: () => void;
+}
+
 export interface SidebarOPresenceProps {
+  /** The page composer holds the O: the sidebar shows its ring instead. */
+  readonly pageComposer?: SidebarOPageComposer;
   /** Set on routes with no page composer: the O opens the floating one. */
   readonly composer?: SidebarOComposer;
   /** While audio is loaded the O is the play/pause button, title beside it. */
@@ -104,6 +114,7 @@ export interface SidebarOPresenceProps {
  * and transform only, so revealing it never shifts anything.
  */
 export function SidebarOPresence({
+  pageComposer,
   composer,
   player,
   inert = false,
@@ -162,6 +173,7 @@ export function SidebarOPresence({
   }, [attendCount]);
   const glyph = (
     <span
+      data-o-glyph=''
       data-attending={attending ? 'true' : undefined}
       onAnimationEnd={() => setAttending(false)}
       className='sidebar-o-glyph flex items-center justify-center'
@@ -206,6 +218,22 @@ export function SidebarOPresence({
             userStartSeq={player.userStartSeq ?? 0}
             sidebarActive={!inert}
             handledSeqRef={handledSeqRef}
+          />
+        </Button>
+      ) : pageComposer ? (
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label='Focus Composer'
+          data-sidebar-o-button=''
+          onClick={pageComposer.onFocus}
+          className='shrink-0'
+        >
+          <span
+            aria-hidden='true'
+            data-o-ring=''
+            className='sidebar-o-ring size-5 rounded-full ring-1 ring-sidebar-muted/40'
           />
         </Button>
       ) : composer ? (
