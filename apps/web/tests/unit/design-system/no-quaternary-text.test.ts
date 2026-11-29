@@ -51,60 +51,6 @@ const ALLOWLIST: readonly { path: RegExp; reason: string }[] = [
   },
 ];
 
-/** Pending sibling PR B (size cap): remove these entries once B lands. */
-const PENDING_SIBLING_PR_B: readonly string[] = [
-  'apps/web/app/(marketing)/renders/page.tsx',
-  'apps/web/app/exp/shell-v1/ShellV1ExperimentClient.tsx',
-  'apps/web/app/exp/right-rail-shotgun/page.tsx',
-  'apps/web/app/investor-portal/_components/MemoContent.tsx',
-  'apps/web/components/features/admin/certifications/CertificationDetailRail.tsx',
-  'apps/web/components/features/admin/certifications/CertificationGlyphs.tsx',
-  'apps/web/components/features/admin/certifications/CertificationWalkthrough.tsx',
-  'apps/web/components/features/admin/certifications/OvieCertificationsWorkspace.tsx',
-  'apps/web/components/features/admin/lists/CreatorSourcingRow.tsx',
-  'apps/web/components/features/admin/lists/StarRating.tsx',
-  'apps/web/components/features/admin/lists/TriageDeck.tsx',
-  'apps/web/components/features/admin/outbound/OutboundWorkspace.tsx',
-  'apps/web/components/features/auth/atoms/AuthFooterLink.tsx',
-  'apps/web/components/features/dashboard/atoms/LinkPill.tsx',
-  'apps/web/components/features/dashboard/molecules/DspMatchCard.tsx',
-  'apps/web/components/features/dashboard/organisms/AnalyticsRankedList.tsx',
-  'apps/web/components/features/dashboard/organisms/DashboardHeader.tsx',
-  'apps/web/components/features/dashboard/organisms/dashboard-audience-table/utils/column-renderers.tsx',
-  'apps/web/components/features/dashboard/organisms/dsp-presence/DspPresenceSummary.tsx',
-  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
-  'apps/web/components/features/dashboard/organisms/releases/cells/ReleaseCell.tsx',
-  'apps/web/components/features/dashboard/tokens/mobile-tokens.ts',
-  'apps/web/components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx',
-  'apps/web/components/features/demo/DemoReleasesPanel.tsx',
-  'apps/web/components/features/demo/DemoShell.tsx',
-  'apps/web/components/features/dev/DevToolbar.tsx',
-  'apps/web/components/features/dev/DevToolbarRows.tsx',
-  'apps/web/components/features/feedback/ErrorDetails.tsx',
-  'apps/web/components/features/library-asset-share/LibraryAssetShareSurface.tsx',
-  'apps/web/components/features/library/LibraryFilesPanel.tsx',
-  'apps/web/components/features/library/library-catalog-columns.tsx',
-  'apps/web/components/features/onboarding/OnboardingToolField.stories.tsx',
-  'apps/web/components/features/opportunity-inbox/OpportunityCardStack.tsx',
-  'apps/web/components/features/opportunity-inbox/OpportunityInboxSocialReplyCard.tsx',
-  'apps/web/components/features/opportunity-inbox/OpportunityInboxTourDateRow.tsx',
-  'apps/web/components/features/opportunity-inbox/OpportunityInboxYoutubeThumbnailCard.tsx',
-  'apps/web/components/features/release/AudioWaveformEditor.tsx',
-  'apps/web/components/organisms/BlogPostPage.tsx',
-  'apps/web/components/organisms/CmdKMainPlaneSearchInput.tsx',
-  'apps/web/components/organisms/CmdKPalette.tsx',
-  'apps/web/components/organisms/SharedCommandPalette.tsx',
-  'apps/web/components/organisms/opportunity-card/OpportunityRow.tsx',
-  'apps/web/components/organisms/release-sidebar/ReleaseCreditsSection.tsx',
-  'apps/web/components/organisms/release-sidebar/ReleaseFields.tsx',
-  'apps/web/components/organisms/release-sidebar/ReleaseSidebarSections.tsx',
-  'apps/web/components/organisms/release-sidebar/ReleaseTrackList.tsx',
-  'apps/web/components/organisms/table/atoms/AudienceLastActionCell.tsx',
-  'apps/web/components/organisms/table/atoms/AudienceMobileCard.tsx',
-  'apps/web/components/organisms/table/atoms/AudienceUserCell.tsx',
-  'apps/web/components/organisms/table/molecules/TableColumnCompacts.tsx',
-];
-
 /**
  * pending follow-up (ship-gate test): these tests are over the 500-line
  * size ratchet, so the ship gate's required assertion cannot be added
@@ -159,7 +105,6 @@ describe('quaternary token is decoration only', () => {
     for (const file of listSourceFiles()) {
       if (ALLOWLIST.some(a => a.path.test(file))) continue;
       if (PENDING_FOLLOW_UP.includes(file)) continue;
-      if (PENDING_SIBLING_PR_B.includes(file)) continue; // pending sibling PR B (size cap)
       const lines = readFileSync(join(REPO_ROOT, file), 'utf8').split('\n');
       const isCss = file.endsWith('.css');
       lines.forEach((line, i) => {
