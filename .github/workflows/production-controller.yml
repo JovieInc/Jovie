@@ -1736,9 +1736,18 @@ jobs:
         with:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
+      # The writing eval's judge (publish-daily-changelog.mjs) reaches AI
+      # Gateway on this pulled OIDC token; an empty token fails publication
+      # closed and the remediation job reports it.
+      - name: Vercel OIDC token for the changelog writing judge
+        id: judge-oidc
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/vercel-oidc-token.mjs
       - name: Prepare the one customer-notes release PR
         env:
           GH_TOKEN: ${{ steps.changelog-token.outputs.token }}
+          VERCEL_OIDC_TOKEN: ${{ steps.judge-oidc.outputs.token }}
           GH_API_HOLD_BUDGET_SECONDS: '480'
           JOVIE_AGENT_PROFILE: coder
           # Set repo variable CHANGELOG_CATCH_UP=1 for one run to fold a backlog into one post.
@@ -1819,7 +1828,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: customer-changelog-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/customer-changelog/plan.json
+          path: |
+            ${{ runner.temp }}/customer-changelog/plan.json
+            ${{ runner.temp }}/customer-changelog/writing-eval.json
           if-no-files-found: ignore
           retention-days: 30
 
