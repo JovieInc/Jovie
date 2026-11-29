@@ -139,7 +139,7 @@ describe('sounds page delivery', () => {
       else hoisted.getContentBySlug.mockResolvedValue(null);
       const { generateMetadata } = await import('./page');
       expect(await generateMetadata({ params: params() })).toEqual({
-        title: 'Not Found',
+        title: { absolute: 'Jovie' },
       });
     }
   );

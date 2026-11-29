@@ -229,8 +229,12 @@ describe('marketing container width', () => {
   it('catches seed s02b: an off-width column on app/(dynamic)/playlists', () => {
     const path = 'apps/web/app/(dynamic)/playlists/page.tsx';
     const clean = readFileSync(join(REPO_ROOT, path), 'utf8');
-    assert.match(clean, /max-w-6xl px-4/);
-    const seeded = clean.replace('max-w-6xl px-4', 'max-w-5xl px-5');
+    const column = "<MarketingContainer width='page' className='py-16'>";
+    assert.ok(clean.includes(column), 'playlists sits on the shared column');
+    const seeded = clean.replace(
+      column,
+      "<div className='mx-auto max-w-5xl px-5 py-16'>"
+    );
     const ancestor = scanSources([{ path, source: clean }]).ids;
     assert.deepEqual(
       idsBeyondAncestor(scanSources([{ path, source: seeded }]).ids, ancestor),

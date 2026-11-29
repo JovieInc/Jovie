@@ -24,6 +24,7 @@ describe('teleprompter take client', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -34,12 +35,14 @@ describe('teleprompter take client', () => {
     expect(resolveTakeContentType('')).toBe('video/webm');
   });
 
-  it('uploads privately to the owner path, then saves the metadata', async () => {
-    fetchMock.mockResolvedValue(respond(201, { take: summary }));
+  it('uploads privately to the path the server names, then saves the metadata', async () => {
+    const serverPath = `jovie/teleprompter/takes/app-user-1/${TAKE_ID}.webm`;
+    fetchMock
+      .mockResolvedValueOnce(respond(200, { pathname: serverPath }))
+      .mockResolvedValueOnce(respond(201, { take: summary }));
     const blob = new Blob(['abc'], { type: 'video/webm' });
 
     const take = await uploadTeleprompterTake({
-      ownerId: 'user_1',
       blob,
       metadata: {
         takeId: TAKE_ID,
@@ -52,12 +55,15 @@ describe('teleprompter take client', () => {
     });
 
     expect(take).toEqual(summary);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      `/api/teleprompter/takes/upload-token?takeId=${TAKE_ID}&contentType=video%2Fwebm`
+    );
     expect(uploadPresigned).toHaveBeenCalledWith(
-      `jovie/teleprompter/takes/user_1/${TAKE_ID}.webm`,
+      serverPath,
       blob,
       expect.objectContaining({ access: 'private', contentType: 'video/webm' })
     );
-    const [, init] = fetchMock.mock.calls[0] ?? [];
+    const [, init] = fetchMock.mock.calls[1] ?? [];
     expect(JSON.parse(init.body)).toMatchObject({
       takeId: TAKE_ID,
       contentType: 'video/webm',

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canAttend,
   claimAttend,
+  claimGesture,
   floatingComposerHref,
   O_GESTURE_BUDGET_MS,
   resetGestureBudget,
@@ -75,5 +76,61 @@ describe('claimAttend', () => {
     expect(claimAttend({ ...open, now: 5000 + O_GESTURE_BUDGET_MS })).toBe(
       true
     );
+  });
+});
+
+describe('the shared gesture budget (Settle, Attend, Breath)', () => {
+  const event = { origin: 'event' as const, editableFocused: false };
+
+  it('spends one budget across every gesture kind', () => {
+    resetGestureBudget();
+    expect(claimGesture({ ...event, kind: 'settle', now: 10_000 })).toBe(true);
+    expect(
+      claimAttend({ origin: 'pointer', now: 10_500, editableFocused: false })
+    ).toBe(false);
+    expect(
+      claimGesture({
+        ...event,
+        kind: 'breath',
+        now: 10_000 + O_GESTURE_BUDGET_MS - 1,
+      })
+    ).toBe(false);
+    expect(
+      claimGesture({
+        ...event,
+        kind: 'breath',
+        now: 10_000 + O_GESTURE_BUDGET_MS,
+      })
+    ).toBe(true);
+  });
+
+  it('never plays from the keyboard', () => {
+    resetGestureBudget();
+    expect(
+      claimGesture({ ...event, kind: 'settle', origin: 'keyboard', now: 1e6 })
+    ).toBe(false);
+  });
+
+  it('holds Settle while a text field has focus, but lets Breath through', () => {
+    resetGestureBudget();
+    const typing = { ...event, editableFocused: true, now: 1e6 };
+    expect(claimGesture({ ...typing, kind: 'settle' })).toBe(false);
+    expect(claimGesture({ ...typing, kind: 'breath' })).toBe(true);
+  });
+
+  it('plays nothing during a move or a flip, and spends nothing', () => {
+    resetGestureBudget();
+    expect(
+      claimGesture({ ...event, kind: 'settle', now: 1e6, moving: true })
+    ).toBe(false);
+    expect(claimGesture({ ...event, kind: 'settle', now: 1e6 })).toBe(true);
+  });
+
+  it('plays nothing under reduced motion, and spends nothing', () => {
+    resetGestureBudget();
+    expect(
+      claimGesture({ ...event, kind: 'breath', now: 1e6, reducedMotion: true })
+    ).toBe(false);
+    expect(claimGesture({ ...event, kind: 'breath', now: 1e6 })).toBe(true);
   });
 });

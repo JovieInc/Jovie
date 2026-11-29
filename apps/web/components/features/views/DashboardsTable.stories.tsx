@@ -4,7 +4,8 @@ import { DashboardsTable } from './DashboardsTable';
 const meta = {
   title: 'Features/Views/DashboardsTable',
   component: DashboardsTable,
-  parameters: { layout: 'padded' },
+  // The table sits flush in the workspace page, edge to edge, with no card.
+  parameters: { layout: 'fullscreen' },
   tags: ['autodocs'],
   args: {
     rows: [

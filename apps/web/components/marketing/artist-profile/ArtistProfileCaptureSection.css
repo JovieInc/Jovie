@@ -22,7 +22,7 @@
   background:
     radial-gradient(
       circle at 28% 50%,
-      color-mix(in oklab, var(--color-accent-teal) 12%, transparent),
+      color-mix(in oklab, var(--noir-ion-mint) 12%, transparent),
       transparent 46%
     ),
     linear-gradient(
