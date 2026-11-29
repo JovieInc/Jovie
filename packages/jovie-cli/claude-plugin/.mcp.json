@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "jovie": {
+      "command": "npx",
+      "args": ["-y", "@jovie/cli", "mcp"]
+    },
+    "jovie-music": {
+      "type": "http",
+      "url": "https://jov.ie/api/music/mcp"
+    }
+  }
+}

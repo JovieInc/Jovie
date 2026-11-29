@@ -137,7 +137,8 @@ describe('the O in the page composer (S3)', () => {
         'components/jovie/components/ChatInputLeadingSlot.css'
       ),
       'utf8'
-    );
+      // The arrival fade only; Breath (below it) is scale and has its own test.
+    ).split('.chat-input-o-glyph[data-breathing')[0] as string;
     const properties = [...css.matchAll(/^\s+([a-z-]+):/gm)].map(m => m[1]);
     expect(properties).not.toContain('transform');
     expect(css).toContain('var(--duration-normal)');

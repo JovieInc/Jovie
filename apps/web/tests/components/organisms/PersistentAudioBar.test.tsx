@@ -965,18 +965,17 @@ describe('PersistentAudioBar', () => {
       expect(dock).toHaveAttribute('data-state', 'open');
     });
 
-    // Cinematic tier reveal: height animates open with the cinematic
-    // duration/easing; the content lands fully opaque, in place, interactive.
+    // The height resolves in one frame; the content fades on the cinematic
+    // token and lands fully opaque, in place, interactive.
     expect(dock.style.maxHeight).toBe('var(--app-shell-audio-bar-max-height)');
-    expect(dock.style.transition).toContain(
-      'var(--ds-motion-cinematic-duration)'
-    );
+    expect(dock.style.transition).toBe('none');
+    expect(content.style.transition).toContain('var(--duration-cinematic)');
     expect(content.style.transform).toBe('translateY(0)');
     expect(content.style.opacity).toBe('1');
     expect(content.style.pointerEvents).toBe('auto');
   });
 
-  it('animates the dock height 0 → player height so only the panel bottom moves', async () => {
+  it('resolves the dock height 0 → player height in one frame so only the panel bottom moves', async () => {
     const { rerender } = render(<PersistentAudioBar />);
 
     // Idle: dock collapsed, zero reserved height.

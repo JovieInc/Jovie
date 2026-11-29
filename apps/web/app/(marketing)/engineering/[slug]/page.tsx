@@ -9,6 +9,7 @@ import {
   getPublishedEngineeringStories,
 } from '@/lib/engineering-publication';
 import { documentTitle } from '@/lib/seo/document-title';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 export const revalidate = false;
 export const dynamicParams = false;
@@ -31,7 +32,7 @@ export async function generateMetadata({
     await getPublishedEngineeringStories(),
     slug
   );
-  if (!story?.source) return {};
+  if (!story?.source) return NOT_FOUND_METADATA;
 
   const canonical = `${BASE_URL}${APP_ROUTES.ENGINEERING}/${story.slug}`;
   return {
