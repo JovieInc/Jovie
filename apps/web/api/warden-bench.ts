@@ -1,7 +1,7 @@
 // TEMPORARY: Warden model benchmark (Kimi K3.1 Pro vs GLM 5.3) on Token Pass.
 // Runs only on this preview, authenticates to AI Gateway with the deployment's
 // Vercel OIDC token. Reverted before merge.
-import prompts from './_prompts';
+import prompts from './_prompts.js';
 declare const process: { env: Record<string, string | undefined> };
 
 const GUARD = '5fd0b86630c4341aaa8b41d6';
