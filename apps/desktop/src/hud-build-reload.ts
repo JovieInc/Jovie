@@ -36,19 +36,15 @@ export async function fetchHudBuildFingerprint(
   appUrl: string,
   fetchImpl: typeof fetch = fetch
 ): Promise<string | null> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
     const response = await fetchImpl(new URL('/api/health/build-info', appUrl), {
       headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
-      signal: controller.signal,
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;
     return getHudBuildFingerprint(await response.json());
   } catch {
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
