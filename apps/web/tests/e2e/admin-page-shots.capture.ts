@@ -23,9 +23,13 @@ import { waitForProductionAuthOtp } from './utils/production-auth-otp';
 const OUT_DIR = process.env.ADMIN_PAGE_SHOTS_OUT?.trim() ?? '';
 const RAW_PATHS = process.env.ADMIN_PAGE_SHOTS_PATHS?.trim() ?? '';
 
-/** Read-only admin pages this job may capture. Widen only with a review. */
+/**
+ * Read-only admin pages this job may capture. Widen only with a review.
+ * Ovie Home, chat and library cover the O presence surfaces (sidebar O,
+ * page composer O, floating composer); each is exact, with no query.
+ */
 export const ADMIN_PAGE_SHOT_ALLOWLIST =
-  /^\/app\/book-preview\?author=[A-Za-z0-9%+.'-]{1,80}$/u;
+  /^(?:\/app\/book-preview\?author=[A-Za-z0-9%+.'-]{1,80}|\/app\/(?:ov|chat|library))$/u;
 
 const SIZES = [
   {
