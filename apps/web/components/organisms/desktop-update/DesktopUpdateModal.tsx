@@ -164,81 +164,52 @@ export function DesktopUpdateModalView({
   onRetry,
   onLater,
 }: DesktopUpdateModalViewProps) {
+  const downloading = state.state === 'downloading';
   const shownVersion =
     state.state === 'available' || state.state === 'ready'
       ? state.version
       : version;
 
-  if (state.state === 'downloading') {
-    return (
-      <Dialog open={open} onClose={onLater} size='sm'>
-        <UpdatingScreen
-          layout='embedded'
-          markTitle={shownVersion}
-          title={
-            <DialogTitle className='text-center'>
-              {copy.downloadingTitle}
-            </DialogTitle>
-          }
-          description={
-            <DialogDescription className='text-center'>
-              {copy.downloadingDescription}
-            </DialogDescription>
-          }
-          progress={state.totalBytes > 0 ? state.percent : undefined}
-          progressLabel={copy.progressLabel}
-          details={downloadDetails(state)}
-          actions={
-            <>
-              <Button variant='ghost' asChild>
-                <a href={APP_ROUTES.DOWNLOAD} target='_blank' rel='noreferrer'>
-                  {copy.manualDownloadAction}
-                </a>
-              </Button>
-              {/* Hiding never cancels the download; focus stays here. */}
-              <Button variant='primary' onClick={onLater} ref={focusOnMount}>
-                {copy.continueWorkingAction}
-              </Button>
-            </>
-          }
-        />
-      </Dialog>
-    );
-  }
-
   // One primary action per screen: each state contributes at most one.
+  // Downloading's primary hides the panel and never cancels the download.
   const primary =
-    state.state === 'available'
-      ? { label: copy.downloadAction, onClick: onDownload }
-      : state.state === 'ready'
-        ? { label: copy.restartAction, onClick: onInstall }
-        : state.retryable
-          ? { label: copy.retryAction, onClick: onRetry }
-          : null;
+    state.state === 'downloading'
+      ? { label: copy.continueWorkingAction, onClick: onLater }
+      : state.state === 'available'
+        ? { label: copy.downloadAction, onClick: onDownload }
+        : state.state === 'ready'
+          ? { label: copy.restartAction, onClick: onInstall }
+          : state.retryable
+            ? { label: copy.retryAction, onClick: onRetry }
+            : null;
 
   const title =
-    state.state === 'available'
-      ? copy.availableTitle
-      : state.state === 'ready'
-        ? copy.readyTitle
-        : copy.errorTitle;
+    state.state === 'downloading'
+      ? copy.downloadingTitle
+      : state.state === 'available'
+        ? copy.availableTitle
+        : state.state === 'ready'
+          ? copy.readyTitle
+          : copy.errorTitle;
 
   const description =
-    state.state === 'available'
-      ? state.releaseDate
-        ? copy.released(formatReleaseDate(state.releaseDate))
-        : null
-      : state.state === 'ready'
-        ? copy.readyDescription
-        : state.retryable
-          ? copy.errorDescription
-          : copy.errorFinalDescription;
+    state.state === 'downloading'
+      ? copy.downloadingDescription
+      : state.state === 'available'
+        ? state.releaseDate
+          ? copy.released(formatReleaseDate(state.releaseDate))
+          : null
+        : state.state === 'ready'
+          ? copy.readyDescription
+          : state.retryable
+            ? copy.errorDescription
+            : copy.errorFinalDescription;
 
   return (
     <Dialog open={open} onClose={onLater} size='sm'>
       <UpdatingScreen
         layout='embedded'
-        state={state.state}
+        state={state.state === 'downloading' ? 'updating' : state.state}
         markTitle={shownVersion}
         title={<DialogTitle className='text-center'>{title}</DialogTitle>}
         description={
@@ -248,12 +219,26 @@ export function DesktopUpdateModalView({
             </DialogDescription>
           ) : null
         }
+        progress={
+          state.state === 'downloading' && state.totalBytes > 0
+            ? state.percent
+            : undefined
+        }
         progressLabel={copy.progressLabel}
+        details={state.state === 'downloading' ? downloadDetails(state) : null}
         actions={
           <>
-            <Button variant='ghost' onClick={onLater}>
-              {copy.laterAction}
-            </Button>
+            {downloading ? (
+              <Button variant='ghost' asChild>
+                <a href={APP_ROUTES.DOWNLOAD} target='_blank' rel='noreferrer'>
+                  {copy.manualDownloadAction}
+                </a>
+              </Button>
+            ) : (
+              <Button variant='ghost' onClick={onLater}>
+                {copy.laterAction}
+              </Button>
+            )}
             {primary ? (
               // Focus the one primary action so Return confirms it.
               <Button

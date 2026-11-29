@@ -126,7 +126,7 @@ export function UpdatingScreen({
 
         {children}
 
-        <div className='flex min-h-9 w-full flex-wrap items-center justify-center gap-2.5 pt-2'>
+        <div className='flex min-h-9 w-full flex-wrap items-center justify-center gap-3 pt-2'>
           {actions}
         </div>
       </div>
