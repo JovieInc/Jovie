@@ -2309,6 +2309,7 @@ export const GUARDRAIL_OPERATIONS_TESTS = Object.freeze([
   'scripts/agent/pen-instance-drift.test.mjs',
   'scripts/skill-governance-guard.test.mjs',
   'scripts/skill-catalog.test.mjs',
+  'scripts/skill-packs/freshness.test.mjs',
   'scripts/agent-web-contract.test.mjs',
   'scripts/dev-loop-contract.test.mjs',
 ]);
