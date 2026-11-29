@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { LibraryMediaViewerScope } from '@/app/app/(shell)/library/LibraryMediaViewer';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { LibraryFilesPanel } from './LibraryFilesPanel';
 import { StatefulAssetSlot } from './StatefulAssetSlot';
@@ -212,6 +213,49 @@ describe('LibraryFilesPanel', () => {
 
     fireEvent.click(screen.getByTestId('library-file-back'));
     expect(screen.getByTestId('library-files-list')).toBeInTheDocument();
+  });
+
+  it('offers open actions for viewable artwork and video rows only', () => {
+    const open = vi.fn();
+    const work = asset({
+      videoUrl: 'https://blob.example.com/canvas.mp4',
+      previewUrl: 'https://cdn.example.com/master.mp3',
+    });
+    render(
+      <LibraryMediaViewerScope value={open}>
+        <LibraryFilesPanel asset={work} downloads={[]} />
+      </LibraryMediaViewerScope>
+    );
+
+    // Row clicks still focus the file; the open action sits beside the row.
+    expect(screen.getByTestId('library-file-artwork:release-1')).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open artwork' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open video' }));
+    expect(open.mock.calls).toEqual([
+      [work, 'image'],
+      [work, 'video'],
+    ]);
+    expect(screen.getAllByRole('button', { name: /^Open / })).toHaveLength(2);
+  });
+
+  it('shows no open action for a linked YouTube video or outside a viewer', () => {
+    const { rerender } = render(
+      <LibraryMediaViewerScope value={vi.fn()}>
+        <LibraryFilesPanel
+          asset={asset({
+            artworkUrl: null,
+            hasVideoLinks: true,
+            videoUrl: 'https://www.youtube.com/watch?v=yt1',
+          })}
+          downloads={[]}
+        />
+      </LibraryMediaViewerScope>
+    );
+    expect(screen.getByTestId('library-file-video:release-1')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Open / })).toBeNull();
+
+    rerender(<LibraryFilesPanel asset={asset()} downloads={[]} />);
+    expect(screen.queryByRole('button', { name: 'Open artwork' })).toBeNull();
   });
 
   it.each([false, true])(

@@ -13,7 +13,6 @@
 
 .hv3-rule {
   padding: 1.25rem var(--hv3-side) 0;
-  border-top: 1px solid var(--hv3-b1);
 }
 
 /* A stage spans exactly the content box. Its own coordinates are the 1248px
@@ -67,7 +66,12 @@
    home-canonical-v3) is larger than the shared marketing title ramp. */
 .hv3-hero .marketing-hero-headline {
   color: var(--color-text-primary-token);
-  font-size: 7rem;
+  /* Fit "Control how the" (6.7em, Satoshi 500) in the 7fr column; a fixed
+     7rem wrapped to a hidden third line at 1440 (2026-11-29). */
+  font-size: clamp(4rem, calc((100cqi - 1.5rem) * 0.0845), 7rem);
+  /* Satoshi's "y" sits 0.18em under the box, past the shared 0.16em. */
+  max-block-size: calc(2 * 1lh + 0.22em);
+  padding-block-end: 0.22em;
 }
 
 .hv3-hero .marketing-hero-subtitle {
@@ -79,6 +83,8 @@
   position: relative;
   z-index: 3;
   display: grid;
+  /* The headline sizes from this box (cqi), so it always fits its column. */
+  container-type: inline-size;
   grid-template-columns: 7fr 5fr;
   align-items: end;
   column-gap: 1.5rem;
@@ -233,16 +239,36 @@
   left: var(--hv3-side);
   z-index: 4;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* One entry per chapter, on one row. No rule above it: no grid lines. */
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   padding: 1.25rem 0 1.75rem;
-  border-top: 1px solid var(--hv3-b1);
   background: linear-gradient(transparent, var(--hv3-canvas) 30%);
   list-style: none;
 }
 
+/* The label stays small; its tap target is the 44px hit container. */
 .hv3-index a {
+  position: relative;
   display: inline-flex;
+  align-items: center;
   gap: 0.625rem;
+  width: fit-content;
+}
+
+.hv3-index a::before {
+  position: absolute;
+  top: 50%;
+  right: -0.5rem;
+  left: -0.5rem;
+  height: 2.75rem;
+  content: "";
+  transform: translateY(-50%);
+}
+
+.hv3-index a:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .hv3-index b {
@@ -268,11 +294,16 @@
   margin-left: -0.05em;
 }
 
-/* The copy sits high enough that the one-line "Found everywhere." clears
-   the "get updates" callout row beside the phone. */
+/* The copy sits high on the column, beside the top of the phone. */
 .hv3-split > .hv3-reveal {
   align-self: start;
   padding-top: 7rem;
+}
+
+.hv3-split .hv3-body,
+.hv3-captions p,
+.hv3-steps li > span:last-child {
+  text-wrap: pretty;
 }
 
 .hv3-split .hv3-body {
@@ -309,11 +340,6 @@
   height: 53.75rem;
 }
 
-.hv3-stage--profile > .hv3-orbit {
-  top: -0.625rem;
-  left: -2.625rem;
-}
-
 .hv3-stage--profile .hv3-bounce {
   top: 52.5rem;
   left: -1.375rem;
@@ -343,11 +369,6 @@
 .hv3-stage--releases {
   height: 57rem;
   margin-top: 1.5rem;
-}
-
-.hv3-stage--releases > .hv3-orbit {
-  top: 2.5rem;
-  left: calc(50% - 20.625rem);
 }
 
 .hv3-stage--releases .hv3-bounce {

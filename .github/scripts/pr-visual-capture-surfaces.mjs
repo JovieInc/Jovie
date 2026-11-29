@@ -3,6 +3,7 @@ import {
   CONNECTORS_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
+  REFERRAL_LINK_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
@@ -10,6 +11,10 @@ import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
+import {
+  LIBRARY_WORK_CAPTURE_ROUTE,
+  workCaptureRouting,
+} from './pr-visual-work-capture.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
@@ -39,6 +44,7 @@ export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 export const CONNECTORS_CAPTURE_ROUTE = '/renders/surfaces/connectors';
+export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -175,6 +181,7 @@ const EXACT_CAPTURE_ROUTES = [
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [CONNECTORS_CAPTURE_FILES, CONNECTORS_CAPTURE_ROUTE],
+  [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 
@@ -204,6 +211,17 @@ export function routeChangedFiles(files) {
       routes.add(exact[1]);
       continue;
     }
+    const work = workCaptureRouting(file);
+    if (work) {
+      routes.add(work.route);
+      if (work.requiredState)
+        missingCoverage.push({
+          file,
+          reason: 'missing-state-producer',
+          requiredState: work.requiredState,
+        });
+      continue;
+    }
     // Global style sources paint every surface: the public home and the
     // loaded app shell cover both themes' marketing and product chrome.
     if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
@@ -225,8 +243,10 @@ export function routeChangedFiles(files) {
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(CONNECTORS_CAPTURE_ROUTE);
+      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       continue;
     }
@@ -258,12 +278,17 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
+    // DSP image routing decides how profile art is sized and served.
+    else if (
+      /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
+        file
+      )
+    )
       routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
-      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/|components\/features\/)/.test(
+      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/(?!content-records\/marketing-page\.ts$)|components\/features\/)/.test(
         file
       )
     )

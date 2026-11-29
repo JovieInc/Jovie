@@ -1,4 +1,4 @@
-import { defineDynamic, defineTool } from 'eve/tools';
+import { type DynamicContext, defineDynamic, defineTool } from 'eve/tools';
 import { z } from 'zod';
 import {
   LinearRequestError,
@@ -91,15 +91,12 @@ export const linearIssueTool = defineTool({
  * authenticated as the Summer identity; execute() still enforces the
  * capability pack as the real authority.
  */
-export default defineDynamic({
-  events: {
-    'session.started': (_event, ctx) =>
-      ctx.session.auth.current?.attributes.identity === 'summer'
-        ? linearIssueTool
-        : null,
-    'turn.started': (_event, ctx) =>
-      ctx.session.auth.current?.attributes.identity === 'summer'
-        ? linearIssueTool
-        : null,
-  },
-});
+export function linearIssueToolForSession(
+  ctx: Pick<DynamicContext, 'session'>
+) {
+  return ctx.session.auth.current?.attributes.identity === 'summer'
+    ? linearIssueTool
+    : null;
+}
+
+export default defineDynamic(linearIssueToolForSession);

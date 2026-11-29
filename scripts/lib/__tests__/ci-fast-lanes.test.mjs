@@ -2455,6 +2455,7 @@ describe('source-read guard selection', () => {
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'product-spec-contract',
       'artist-launch-contract',
       'outcome-coverage',
       'privacy-input-route-trackers',
@@ -2543,6 +2544,17 @@ describe('source-read guard selection', () => {
         expect(
           readFileSync(
             join(REPO_ROOT, 'scripts/compliance/privacy-rules.test.mjs'),
+            'utf8'
+          )
+        ).toContain("from 'node:test'");
+        continue;
+      }
+      if (guard.id === 'product-spec-contract') {
+        expect(guard.prOnly).toBe(false);
+        expect(guard.command).toContain('node scripts/product/spec-check.mjs');
+        expect(
+          readFileSync(
+            join(REPO_ROOT, 'scripts/product/spec-check.test.mjs'),
             'utf8'
           )
         ).toContain("from 'node:test'");

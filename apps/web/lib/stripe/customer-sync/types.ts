@@ -4,6 +4,7 @@
  * Shared types, interfaces, and field selection constants for billing operations.
  */
 
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { users } from '@/lib/db/schema/auth';
 
 /**
@@ -262,7 +263,7 @@ export function buildSelectObject<T extends readonly UserBillingFieldKey[]>(
   const fieldMap = {
     id: users.id,
     email: users.email,
-    isAdmin: users.isAdmin,
+    isAdmin: effectiveIsAdmin,
     isPro: users.isPro,
     plan: users.plan,
     stripeCustomerId: users.stripeCustomerId,

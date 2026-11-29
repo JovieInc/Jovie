@@ -692,6 +692,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Homepage Buyer Pair
+    path: .github/workflows/homepage-buyer-pair.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
   - name: Interaction latency audit
     path: .github/workflows/interaction-latency-audit.yml
     active: true
@@ -1024,12 +1036,13 @@ nodes:
     category: source-validation
     authoritativeProducer: Source Validation
     authoritativeFor: []
-    allowedConsumers: []
+    allowedConsumers:
+      - Skill evals (live)
     triggeringStateTransition:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 4
+    jobCount: 6
   - name: Publish @jovie/cli to npm
     path: .github/workflows/npm-publish.yml
     active: true
@@ -1405,6 +1418,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 4
+  - name: Rendered UI Comment
+    path: .github/workflows/rendered-ui-comment.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - pull_request
+      - workflow_run
+    terminalReceipt: job:cleanup
+    jobCount: 2
   - name: Repository documentation shadow
     path: .github/workflows/repository-docs-shadow.yml
     active: true
@@ -1566,6 +1591,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
+  - name: Skill evals (live)
+    path: .github/workflows/skill-evals-live.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_call
+      - workflow_dispatch
+    terminalReceipt: job:evals
+    jobCount: 1
   - name: SonarCloud
     path: .github/workflows/sonarcloud.yml
     active: true
@@ -1603,6 +1640,7 @@ nodes:
       - Fleet Rules Evidence
       - Lane Fix Relay
       - Merge Queue Green Enroll
+      - Rendered UI Comment
       - PR Visual Review
     triggeringStateTransition:
       - pull_request
@@ -1729,6 +1767,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:smoke
+    jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
     jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml
@@ -2021,6 +2070,9 @@ edges:
   - from: CI
     to: Mutation Diff
     type: workflow_run
+  - from: Node Runtime Freshness
+    to: Skill evals (live)
+    type: workflow_call
   - from: Publish @jovie/cli to npm
     to: CLI Chaos
     type: workflow_call
@@ -2041,6 +2093,9 @@ edges:
     type: workflow_call
   - from: Test Coverage Audit
     to: Quality Gap Finder
+    type: workflow_run
+  - from: Source Validation
+    to: Rendered UI Comment
     type: workflow_run
   - from: Eve Pilot
     to: Safe PR Remediation

@@ -1,0 +1,79 @@
+/**
+ * Work page capture: /app/library reads a database the secretless capture
+ * runs without, so the Work page's own source renders the real LibrarySurface
+ * over fixture assets at /renders/surfaces/library-work
+ * (lib/screen-cert/LibraryWorkRenderFixture.tsx). The capture opens the
+ * inspector's Files tab on a release, so the toolbar, every row state and the
+ * Files panel are all in the screenshot.
+ */
+export const LIBRARY_WORK_CAPTURE_ROUTE = '/renders/surfaces/library-work';
+
+// Direct children of the Work route folder. Stories keep their own story
+// surface; library-catalog-columns keeps the catalog fixture (exact routes
+// match first).
+const WORK_ROUTE_SOURCE =
+  /^apps\/web\/app\/app\/\(shell\)\/library\/[\w-]+(?:\.[\w-]+)*\.(?:tsx?|css)$/;
+// Not painted inside the Work fixture: the server loader and other App Router
+// files, server actions and *.server modules, the documents workspace opened
+// by ?document=, the client wrapper that owns YouTube import requests, and
+// the rules sheet that settings renders. They stay unsupported until a
+// producer renders them.
+const NOT_PAINTED_BY_WORK =
+  /\/(?:(?:page|layout|loading|error|not-found|template|default|route|actions)\.tsx?|[^/]+\.server\.tsx?|[^/]+\.stories\.tsx?|CreatorDocumentsWorkspace\.tsx|creator-document[\w-]*\.ts|ArtistRulesSheet\.tsx|LibraryPageClient\.tsx)$/;
+
+// Shared Work components LibrarySurface paints in the captured state.
+const WORK_COMPONENT_FILES = new Set([
+  'apps/web/components/features/library/LibraryFilesPanel.stories.tsx',
+  'apps/web/components/features/library/LibraryFilesPanel.tsx',
+  // These stories mount the real LibrarySurface that the Work fixture paints.
+  'apps/web/components/features/library/LibraryInspector.stories.tsx',
+  'apps/web/components/features/library/WorkInspector.stories.tsx',
+  'apps/web/components/features/library/resolve-library-status-glyph.ts',
+  'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
+]);
+
+// Work source that paints only in an inspector state the fixture does not
+// open. Select the Work capture, but keep an explicit missing-state failure
+// until a producer renders that state; the Files screenshot must not clear it.
+const WORK_INSPECTOR_STATES = new Map([
+  [
+    'apps/web/app/app/(shell)/library/LibraryTakeActions.tsx',
+    'work-take-inspector',
+  ],
+  [
+    'apps/web/app/app/(shell)/library/PostReleasePanel.tsx',
+    'work-post-release-activity',
+  ],
+  [
+    'apps/web/app/app/(shell)/library/YouTubeAssetDrawerPanels.tsx',
+    'work-youtube-video-inspector',
+  ],
+  [
+    'apps/web/app/app/(shell)/library/YouTubeLinkPanel.tsx',
+    'work-youtube-video-inspector',
+  ],
+  [
+    'apps/web/components/features/library/StatefulAssetSlot.tsx',
+    'work-file-detail',
+  ],
+  [
+    'apps/web/components/features/library/WorkInspectorActions.tsx',
+    'work-inspector-overview',
+  ],
+]);
+
+/**
+ * The Work capture for a changed file, or null when the file is not Work
+ * source. `requiredState` names an inspector state the capture cannot show.
+ */
+export function workCaptureRouting(file) {
+  const requiredState = WORK_INSPECTOR_STATES.get(file);
+  if (requiredState)
+    return { route: LIBRARY_WORK_CAPTURE_ROUTE, requiredState };
+  if (
+    WORK_COMPONENT_FILES.has(file) ||
+    (WORK_ROUTE_SOURCE.test(file) && !NOT_PAINTED_BY_WORK.test(file))
+  )
+    return { route: LIBRARY_WORK_CAPTURE_ROUTE };
+  return null;
+}

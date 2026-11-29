@@ -2233,9 +2233,6 @@
       "partial": "Each chapter takes one complete copy object whose fields are all required strings (HeroCopy maps every key to string; chapter copy needs headline and body), defaulting to HOMEPAGE_EDITORIAL_COPY, so a chapter cannot render with part of its copy. The detector counted the optional copy and headingId props.",
       "permission-denied": "The homepage chapters are public marketing with no gated action; whether an invite is granted is decided after the request, outside this component. The detector matched role='img' on the product mockups and the word locked in a comment."
     },
-    "apps/web/components/homepage/HomepageProfilePhone.tsx": {
-      "permission-denied": "HomepageProfilePhone is a static marketing picture of the demo artist's profile with no gated action or permission input; the detector matched role='img'."
-    },
     "apps/web/components/homepage/HomepageSpecSections.tsx": {
       "empty": "HomepageSpecSections cannot receive an empty spec: the content-record schema requires one to twelve sections with the hero first (lib/content-records/marketing-page.ts), and the code default always has all four.",
       "permission-denied": "HomepageSpecSections renders the public homepage with no gated action or permission input; the detector matched 'locked headline', which is a copy rule, not access control."
@@ -2248,24 +2245,11 @@
       "long-content": "A decorative aria-hidden light field with no text (HomepageHeroLight.certificate.test.tsx asserts empty text content). The detector matched 'No text' in its doc comment.",
       "rtl-overflow": "A decorative aria-hidden light field with no text or directional layout to mirror."
     },
-    "apps/web/components/homepage/v3/Orbit.tsx": {
-      "empty": "Orbit is decorative, aria-hidden geometry: every call site passes a fixed, non-empty literal ring list (homepage chapters, specs moment, home layout footer), so there is no data-driven collection that could be empty."
-    },
-    "apps/web/components/homepage/v3/ProductUi.tsx": {
-      "loading": "ProductUi is a static HTML mirror of Jovie for Mac built from code constants in data/homepageProductUi.ts; it fetches nothing. The detector matched the image loading attribute (eager or lazy).",
-      "empty": "ProductUi's rows come from the code-owned HOMEPAGE_CATALOG and fixed sidebar and inspector lists, which are never empty; no runtime data reaches it.",
-      "partial": "ProductUi takes no data props: AppWindow and CatalogPlate take none and ReleaseInspector takes only an anchor id and an eager flag, so no data can be partially present.",
-      "long-content": "ProductUi has no runtime text input: every string is fixed marketing copy in data/homepageProductUi.ts, reviewed at the approved 1440 and 390 frames, so no caller or record can lengthen it.",
-      "offline": "ProductUi makes no request and holds no live data, so being offline changes nothing it renders; the detector matched the image loading attribute."
-    },
-    "apps/web/components/homepage/v3/SpecsChapter.tsx": {
-      "empty": "SpecsChapter's meter and sheet rows come from the DSP registry and code-owned HOMEPAGE_SPECS_COPY, which are never empty; the chapter takes no props.",
-      "partial": "SpecsChapter takes no props and has no copy slots; its cells are code-owned copy whose optional mono and derived fields are formatting flags, and derived facts read from code constants that are always present.",
-      "long-content": "SpecsChapter has no runtime text input: its headline, rows and captions are fixed copy in data/homepageProductUi.ts and its numbers derive from the DSP registry, so no caller or record can lengthen them."
-    },
-    "apps/web/components/homepage/v3/Surfaces.tsx": {
-      "empty": "ReleasePage lists the fixed RELEASE_PAGE_SERVICES and CommandPaletteCard lists the fixed palette rows from data/homepageProductUi.ts; neither list is data-driven, so neither can be empty.",
-      "partial": "ReleasePage and CommandPaletteCard take no props; Callout's optional side and className are placement and styling flags with defaults, and both palette row shapes (with and without a shortcut) render in CommandPalette, so nothing can be partially present."
+    "apps/web/components/homepage/v3/RealCapture.tsx": {
+      "empty": "RealCapture renders one image chosen by a typed id from the fixed HOMEPAGE_REAL_CAPTURES map; every id resolves through getMarketingExportImage, which throws for an unknown or unexported scenario, so there is no empty capture to render.",
+      "partial": "A capture's src, size and alt come together from the screenshot catalog and the map; the only optional props are sizes, priority, decorative and className, which are rendering flags, so no capture can be partially present.",
+      "long-content": "RealCapture renders no text: the alt text is fixed copy in the map and the pixels are a cropped image (object-fit cover), so no caller or record can lengthen what it lays out.",
+      "rtl-overflow": "RealCapture is one absolutely filled image with no text or directional layout; the capture's own chrome reads as captured, so there is nothing to mirror."
     },
     "apps/web/components/jovie/ChatHistorySwitcher.tsx": {
       "offline": "ChatHistorySwitcher only reads the chat list through useChatConversationsQuery and never submits; lost connectivity reaches it as the failed load, which the ErrorLoadingHistory story shows with its Retry row."

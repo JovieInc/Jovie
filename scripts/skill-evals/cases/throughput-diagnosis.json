@@ -1,0 +1,41 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "throughput-diagnosis",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Merges per hour dropped to zero today, why did shipping stall?",
+        "source": "golden"
+      },
+      {
+        "prompt": "The sentinel alarm fired, no lane pushes for two hours",
+        "source": "golden"
+      },
+      {
+        "prompt": "Releases are slow, merge to production time doubled",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Make the dashboard feel more polished",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "first-zero-stage",
+      "prompt": "Merges to main dropped to zero this afternoon even though PRs keep going green. How should I start finding the cause?",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "regex": "first stage|bottleneck"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
+}

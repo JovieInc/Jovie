@@ -20,6 +20,14 @@ export const CONNECTORS_CAPTURE_FILES = new Set([
   'apps/web/lib/connectors/availability.server.ts',
   'apps/web/lib/screen-cert/ConnectorsRenderFixture.tsx',
 ]);
+// The fixture composes the route's section, loaded row and reserved row.
+export const REFERRAL_LINK_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx',
+  'apps/web/app/app/(shell)/settings/referral/ReferralLinkRow.tsx',
+  'apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx',
+  'apps/web/app/app/(shell)/settings/referral/page.tsx',
+  'apps/web/lib/screen-cert/ReferralLinkRenderFixture.tsx',
+]);
 export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',

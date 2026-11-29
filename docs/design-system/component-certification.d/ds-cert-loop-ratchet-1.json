@@ -1377,15 +1377,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/homepage/HomepageProfilePhone.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/homepage/HomepageSpecSections.tsx": [
       "ds-owner",
       "tokens",
@@ -1395,43 +1386,7 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/homepage/v3/Orbit.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
-    "apps/web/components/homepage/v3/ProductUi.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
-    "apps/web/components/homepage/v3/SpecsChapter.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/homepage/v3/StageMotion.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
-    "apps/web/components/homepage/v3/Surfaces.tsx": [
       "ds-owner",
       "tokens",
       "states",

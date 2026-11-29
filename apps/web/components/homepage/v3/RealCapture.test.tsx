@@ -1,0 +1,39 @@
+import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { HOMEPAGE_REAL_CAPTURES, RealCapture } from './RealCapture';
+
+vi.mock('next/image', () => ({
+  default: (props: Record<string, unknown>) => {
+    const { fill, priority, quality, ...rest } = props;
+    void fill;
+    void priority;
+    void quality;
+    return <img alt='' {...rest} />;
+  },
+}));
+
+describe('RealCapture', () => {
+  it('lists only real catalog exports, with no face on the profile', () => {
+    for (const capture of Object.values(HOMEPAGE_REAL_CAPTURES)) {
+      expect(capture.src).toMatch(/\.png(?:\?.*)?$/);
+      expect(capture.alt.length).toBeGreaterThan(0);
+    }
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).not.toMatch(/tim-white/);
+  });
+
+  it('names the capture for assistive tech unless a parent already does', async () => {
+    const { container, rerender } = render(
+      <RealCapture capture='profile' sizes='310px' />
+    );
+    const image = container.querySelector('img');
+    expect(image).toHaveAttribute('alt', HOMEPAGE_REAL_CAPTURES.profile.alt);
+    expect(image).toHaveAttribute('data-real-capture', 'profile');
+    expect(image).toHaveClass('hv3-capture');
+    await expectNoA11yViolations(container);
+
+    rerender(<RealCapture capture='releasePage' sizes='310px' decorative />);
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
+  });
+});

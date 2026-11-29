@@ -27,6 +27,14 @@ describe('app render fixture routing', () => {
       'apps/web/lib/connectors/availability.server.ts',
       '/renders/surfaces/connectors',
     ],
+    [
+      'apps/web/app/app/(shell)/settings/referral/page.tsx',
+      '/renders/surfaces/referral-link',
+    ],
+    [
+      'apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx',
+      '/renders/surfaces/referral-link',
+    ],
   ])('captures %s at %s', (file, route) => {
     const routing = routeChangedFiles([file]);
     expect(routing.missingCoverage).toBeUndefined();
@@ -40,20 +48,78 @@ describe('app render fixture routing', () => {
     ).toEqual([
       '/renders/surfaces/connectors',
       '/renders/surfaces/library-catalog',
+      '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',
       '/renders/surfaces/presence-connections',
+      '/renders/surfaces/referral-link',
     ]);
   });
 
-  it('keeps the rest of the library surface unsupported until it has a producer', () => {
-    expect(
-      routeChangedFiles(['apps/web/app/app/(shell)/library/LibrarySurface.tsx'])
-        .missingCoverage
-    ).toEqual([
-      {
-        file: 'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
-        reason: 'unsupported-surface',
-      },
+  // PR #27157 failed the gate: Work page source had no producer. The Work
+  // fixture renders the real LibrarySurface with the inspector's Files tab.
+  it.each([
+    'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
+    'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
+    'apps/web/app/app/(shell)/library/library-text-search.ts',
+    'apps/web/app/app/(shell)/library/library-status-bar.tsx',
+    'apps/web/components/features/library/LibraryFilesPanel.tsx',
+    'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
+  ])('captures Work source %s on the Work fixture', file => {
+    const routing = routeChangedFiles([file]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
+    expect(routing.review_status).toBe('advisory');
+  });
+
+  it('captures the PR #27157 change set with no missing coverage', () => {
+    const routing = routeChangedFiles([
+      'apps/web/app/app/(shell)/library/LibraryImportMenu.tsx',
+      'apps/web/app/app/(shell)/library/LibrarySurface.tsx',
+      'apps/web/app/app/(shell)/library/library-text-search.ts',
+      'apps/web/tests/unit/library/LibrarySurface.test.tsx',
+      'apps/web/tests/unit/library/LibrarySurface.toolbar.test.tsx',
+      'apps/web/tests/unit/library/library-text-search.test.ts',
     ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
+  });
+
+  it('keeps the catalog columns on the catalog fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/library/library-catalog-columns.tsx',
+      ]).routes
+    ).toEqual(['/renders/surfaces/library-catalog']);
+  });
+
+  it.each([
+    'apps/web/app/app/(shell)/library/page.tsx',
+    'apps/web/app/app/(shell)/library/actions.ts',
+    'apps/web/app/app/(shell)/library/library-read.server.ts',
+    'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
+    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+    'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
+  ])('leaves %s, which Work does not paint, unsupported', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [{ file, reason: 'unsupported-surface' }],
+    });
+  });
+
+  it('keeps an explicit missing state for inspector panels the capture does not open', () => {
+    const file =
+      'apps/web/components/features/library/WorkInspectorActions.tsx';
+    expect(routeChangedFiles([file])).toMatchObject({
+      routes: ['/renders/surfaces/library-work'],
+      review_status: 'unavailable',
+      missingCoverage: [
+        {
+          file,
+          reason: 'missing-state-producer',
+          requiredState: 'work-inspector-overview',
+        },
+      ],
+    });
   });
 });

@@ -23,6 +23,16 @@ const SURFACES: Readonly<
     testId: 'library-catalog-render-fixture',
     text: ['Take Me Over', 'Night Drive', 'Summer Lights'],
   },
+  'library-work': {
+    testId: 'library-work-render-fixture',
+    text: [
+      'Take Me Over',
+      'Night Drive',
+      'Summer Lights',
+      'Take Me Over Tee',
+      'Night Drive (Official Video)',
+    ],
+  },
   'metadata-agent': {
     testId: 'metadata-agent-render-fixture',
     text: ['Take Me Over'],
@@ -30,6 +40,14 @@ const SURFACES: Readonly<
   connectors: {
     testId: 'connectors-render-fixture',
     text: ['Connections', 'Not Offered', 'artist@example.com'],
+  },
+  'presence-connections': {
+    testId: 'presence-connections-render-fixture',
+    text: ['Tim White'],
+  },
+  'referral-link': {
+    testId: 'referral-link-render-fixture',
+    text: ['Referral link', 'https://jov.ie/signup?ref=fixture-code'],
   },
 };
 

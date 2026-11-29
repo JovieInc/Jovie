@@ -10,14 +10,17 @@ import { isAppRenderSurfaceId } from './app-render-surfaces';
 import { ConnectorsRenderFixture } from './ConnectorsRenderFixture';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
+import { ReferralLinkRenderFixture } from './ReferralLinkRenderFixture';
 
 const DEAD_END = /unavailable|not available|coming soon/i;
 
 describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('admits only the registered fixture ids', () => {
     expect(isAppRenderSurfaceId('library-catalog')).toBe(true);
+    expect(isAppRenderSurfaceId('library-work')).toBe(true);
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
     expect(isAppRenderSurfaceId('connectors')).toBe(true);
+    expect(isAppRenderSurfaceId('referral-link')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
 
@@ -69,5 +72,22 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(fixture.textContent).not.toMatch(
       /unavailable|not available|coming soon|Integrations/i
     );
+  });
+
+  it('renders the referral section loaded and reserved, with no payout claim', () => {
+    render(<ReferralLinkRenderFixture />);
+    const loaded = screen.getByTestId('referral-link-loaded');
+    expect(within(loaded).getByText('Referral link')).toBeInTheDocument();
+    expect(
+      within(loaded).getByText('https://jov.ie/signup?ref=fixture-code')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('referral-link-loading')).getByText(
+        'Referral link'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('referral-link-render-fixture').textContent
+    ).not.toMatch(/earn|commission|payout|%/i);
   });
 });
