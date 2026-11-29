@@ -1425,15 +1425,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/organisms/SidebarBottomNowPlayingBridge.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/organisms/SocialBar.tsx": [
       "ds-owner",
       "tokens",
@@ -2640,9 +2631,6 @@
     },
     "apps/web/components/organisms/SharedCommandPalette.tsx": {
       "permission-denied": "The palette renders caller-ranked sections and has no locked, gated or entitlement row; entitlement filtering happens before sections reach it. The detector matched role='option' and role='listbox'."
-    },
-    "apps/web/components/organisms/SidebarBottomNowPlayingBridge.tsx": {
-      "error": "The bridge draws no error face: it reads only the active track's identity and isPlaying, and its catch absorbs a rejected toggleTrack, so a failed play leaves the same paused row with its Play control. SidebarBottomNowPlayingBridge.certificate.test.tsx covers the rejected toggle."
     },
     "apps/web/components/organisms/SkeletonLoaderO.tsx": {
       "empty": "It holds no data: it is one 16 px mark and a fixed two-word note.",
