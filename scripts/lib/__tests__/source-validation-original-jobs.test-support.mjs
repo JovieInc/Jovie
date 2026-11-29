@@ -286,7 +286,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (id === 'cancel-superseded') continue;
+    // A called job (visual) has no steps of its own and must match whole.
+    if (!job.steps) assert.deepEqual(current.jobs[id], job, id);
+    if (id === 'cancel-superseded' || !job.steps) continue;
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
