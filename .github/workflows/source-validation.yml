@@ -713,8 +713,7 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Scan the exact source diff
         if: steps.reuse.outputs.reuse != 'true'
         env:
@@ -802,9 +801,18 @@ jobs:
           ./scripts/check-migrations.sh
           ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
+      - name: Restore pinned validation tool releases
+        if: steps.reuse.outputs.reuse != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
+          restore-keys: |
+            validation-releases-${{ runner.os }}-${{ runner.arch }}-
       - name: Lint added or changed migration SQL
         if: steps.reuse.outputs.reuse != 'true'
         env:
+          PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
         run: |
@@ -1134,6 +1142,14 @@ jobs:
       - name: Run Ovie route and private-boundary coverage
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/4'
         run: pnpm --filter @jovie/ovie test
+      - name: Restore pinned validation tool releases
+        if: steps.reuse.outputs.reuse != 'true' && matrix.shard == '4/4'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
+          restore-keys: |
+            validation-releases-${{ runner.os }}-${{ runner.arch }}-
       # This proof owns the checkout on runner four while runners one through
       # three verify the unmodified head. The installed dependency generation
       # must follow the merged tree and then be restored.
@@ -1198,6 +1214,7 @@ jobs:
         if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
+          PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           SOURCE_GUARD_PREPARED: ${{ steps.source_guard_merge.outputs.prepared }}
           SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}

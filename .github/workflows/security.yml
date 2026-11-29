@@ -85,8 +85,7 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Run secret scan (gitleaks + trufflehog)
         env:
           # Read-only token for the release-download fallback.
@@ -131,11 +130,8 @@ jobs:
         # re-verified against scripts/security/scanner-pins.txt on every use.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            /tmp/trufflehog-3.99.8
-            /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          path: /tmp/osv-scanner-2.5.1
+          key: osv-scanner-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Scan lockfiles with osv-scanner
         run: |
           set -euo pipefail
@@ -277,13 +273,12 @@ jobs:
       - name: Restore pinned scanner binaries
         # Warm cache never touches the network (JOV-11689). Contents are
         # re-verified against scripts/security/scanner-pins.txt on every use.
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Run TruffleHog (full history on main/schedule, PR diff on pull_request)
         env:
           # Read-only token for the release-download fallback.

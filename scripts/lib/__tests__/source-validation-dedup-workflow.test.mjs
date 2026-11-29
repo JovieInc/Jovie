@@ -19,6 +19,7 @@ import {
   assertOriginalJobMutationRejection,
   assertOriginalJobsRetained,
 } from './source-validation-original-jobs.test-support.mjs';
+import { withValidationReleaseCaches } from './source-validation-release-cache.test-support.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
 const read = file => readFileSync(join(root, file), 'utf8');
@@ -464,11 +465,14 @@ test('metadata-only edits and label events still use the exact-head proof path i
 });
 
 test('all original jobs retain origin/main permissions, runners, steps and blocking behavior', () => {
-  assertOriginalJobsRetained(workflow, baseline);
+  assertOriginalJobsRetained(workflow, withValidationReleaseCaches(baseline));
 });
 
 test('owned step additions never excuse changed original jobs or extra steps', () => {
-  assertOriginalJobMutationRejection(workflow, baseline);
+  assertOriginalJobMutationRejection(
+    workflow,
+    withValidationReleaseCaches(baseline)
+  );
 });
 
 test('local preflight never includes the independent CI cleanup job', () => {
