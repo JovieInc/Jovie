@@ -6,7 +6,8 @@ description: |
   pressure-tested, benchmarked against competitors and given an architecture
   review, before engineering builds it. Writes docs/product/specs/<slug>.md,
   gates it with scripts/product/spec-check.mjs, and scores its own predictions
-  so the loop improves itself.
+  so the loop improves itself. Use when an ask, feedback or a competitor
+  move needs a reviewed spec before anyone builds it.
 argument-hint: "[Linear issue, theme, or ask] [--unattended]"
 author: jovie-agentos
 metadata:
