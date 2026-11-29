@@ -45,7 +45,7 @@ describe('marketing route health contract', () => {
       expected: 'page',
     });
   });
-  it('keeps the retired /new alias bound to the live homepage redirect', () => {
+  it('keeps /new bound to the homepage redirect', () => {
     const alias = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === '/new');
     expect(alias).toMatchObject({
       status: 'deprecated',
@@ -235,6 +235,14 @@ describe('marketing route health contract', () => {
         requiresSharedChrome: false,
       },
       {
+        glob: '(marketing)/voice/page.tsx',
+        path: '/voice',
+        expected: 'redirect',
+        allowedFinalPaths: ['/'],
+        allowsAuthShell: false,
+        requiresSharedChrome: true,
+      },
+      {
         glob: 'waitlist/page.tsx',
         path: '/waitlist',
         expected: 'redirect',
@@ -251,18 +259,6 @@ describe('marketing route health contract', () => {
         requiresSharedChrome: false,
       })),
     ]);
-
-    expect(
-      MARKETING_ROUTE_HEALTH_TARGETS.find(
-        target => target.glob === 'waitlist/page.tsx'
-      )
-    ).toMatchObject({
-      path: '/waitlist',
-      expected: 'redirect',
-      allowedFinalPaths: ['/start'],
-      allowsAuthShell: true,
-      requiresSharedChrome: false,
-    });
 
     for (const [url, selector, finalPath] of [
       ['/pay', '[data-testid="pay-hero"]', '/pay'],
@@ -406,14 +402,19 @@ describe('marketing route health contract', () => {
         ...expectedGlobs,
         '(marketing)/demo/video/page.tsx',
         '(marketing)/demovideo/page.tsx',
+        '(marketing)/voice/page.tsx', // home until voice cloning ships
       ].sort()
     );
-    for (const path of ['/demo/video', '/demovideo']) {
+    for (const [path, expectedPath] of [
+      ['/demo/video', '/product'],
+      ['/demovideo', '/product'],
+      ['/voice', '/'],
+    ]) {
       expect(
         MARKETING_EXACT_PUBLIC_ROUTE_TARGETS.find(target => target.url === path)
       ).toMatchObject({
         fixturePath: path,
-        expectedPath: '/product',
+        expectedPath,
         sourcePath: `apps/web/app/(marketing)${path}/page.tsx`,
       });
     }
