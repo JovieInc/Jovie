@@ -24,6 +24,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
+  'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
   'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
@@ -176,6 +177,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
   // Release emails to fans: cron scheduling and sending, the monthly cap and
   // its counter table, the test sink, and server-event and privacy registries.
   // Only the crons and the email template consume them; no page renders them.
@@ -188,13 +195,6 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/release-email-cap.ts',
   'apps/web/lib/notifications/release-events.ts',
   'apps/web/lib/notifications/service.ts',
-  'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
-  // Merch phrase choice: wearability scoring, catalog source candidates and the
-  // chat tool that picks one. No component; the shirt mockups are attached to
-  // the PR as evidence instead.
-  'apps/web/lib/chat/tools/merch-tools.ts',
-  'apps/web/lib/merch/phrase-wearability.ts',
-  'apps/web/lib/merch/source-candidates.ts',
 ]);
