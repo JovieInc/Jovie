@@ -383,6 +383,27 @@ const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/tasks/task-update.ts',
 ];
 
+test('tour dates and audience avatar fills capture their own signed-in pages', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesManager.tsx',
+      'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesManager.test.tsx',
+      'apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/initials.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/contacts', '/app/tour-dates'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor =
+    'apps/web/components/features/dashboard/organisms/tour-dates/TourDateRow.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('native authority and task execution modules have no standalone rendered surface', () => {
   assert.deepEqual(routeChangedFiles(NATIVE_TASK_BACKEND_FILES), {
     shouldReview: false,

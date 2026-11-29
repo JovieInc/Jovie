@@ -219,11 +219,12 @@ describe('TourDatesManager shell rail', () => {
     );
   });
 
-  it('marks the Bandsintown connection with the success tokens', () => {
+  it('marks the Bandsintown connection with a bare success check, no plate', () => {
     render(<Harness />);
 
     const mark = screen.getByTestId('tour-dates-connected-mark');
-    expect(mark.className).toContain('bg-success-subtle');
+    expect(mark.className).not.toMatch(/\bbg-|rounded/);
+    expect(mark).toHaveTextContent('Check');
     expect(mark.className).not.toMatch(/teal/);
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
   });

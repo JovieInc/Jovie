@@ -15,6 +15,7 @@ export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
 export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
+export const TOUR_DATES_CAPTURE_ROUTE = '/app/tour-dates';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 const CONTACTS_CAPTURE_FILE =
@@ -244,6 +245,20 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
+// Signed-in workspace pages whose own surface the creator-ready session opens.
+// /app/audience redirects into the Contacts workspace, so audience monograms
+// capture through the populated Contacts producer.
+const SIGNED_IN_PAGE_CAPTURE_FILES = new Map([
+  [
+    'apps/web/components/features/dashboard/organisms/tour-dates/TourDatesManager.tsx',
+    TOUR_DATES_CAPTURE_ROUTE,
+  ],
+  [
+    'apps/web/components/features/dashboard/organisms/dashboard-audience-table/cells/initials.ts',
+    CONTACTS_CAPTURE_ROUTE,
+  ],
+]);
+
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -325,6 +340,11 @@ export function routeChangedFiles(files) {
       'apps/web/components/features/dashboard/tasks/task-presentation.ts'
     ) {
       routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+      continue;
+    }
+    const signedInPage = SIGNED_IN_PAGE_CAPTURE_FILES.get(file);
+    if (signedInPage) {
+      routes.add(signedInPage);
       continue;
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
