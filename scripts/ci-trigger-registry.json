@@ -41,6 +41,7 @@
     "cost-anomaly-gate.yml": {"runsPerMergedPr":0.8,"triggers":["repository_dispatch:clock_cost_anomaly_gate","schedule","workflow_dispatch"]},
     "crawl-content-fixture.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "test-account-grants.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
+    "admin-page-shots.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "deepsec-native.yml": {"runsPerMergedPr":0,"triggers":["schedule","workflow_dispatch"]},
     "delivery-control-receipts.yml": {"runsPerMergedPr":0.9,"triggers":["repository_dispatch:delivery-control-failure","workflow_run:Production Controller"]},
     "dependabot-auto-merge.yml": {"runsPerMergedPr":0,"triggers":["pull_request_target:closed","pull_request_target:labeled","pull_request_target:opened","pull_request_target:reopened","pull_request_target:synchronize","pull_request_target:unlabeled"]},

@@ -81,6 +81,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gc
     jobCount: 1
+  - name: Admin page shots
+    path: .github/workflows/admin-page-shots.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:shots
+    jobCount: 1
   - name: Agent Commit Review
     path: .github/workflows/agent-commit-review.yml
     active: true
