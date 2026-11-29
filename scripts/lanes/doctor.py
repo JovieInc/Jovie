@@ -100,6 +100,10 @@ GITHUB_MIN_REMAINING = gh_app_token.FLOOR
 # An open PR older than this is a governor signal (JOV-7079): the cockpit names it and its
 # disposition instead of letting it age silently.
 AGED_PR_S = 7 * 24 * 3600
+# Reasons a green head legitimately keeps lane-fix-red: the gates decided them, they name their
+# own exit (a new head, the repair ending, a human lifting the hold), or they are terminal.
+RED_HOLD_DECIDED = frozenset({"breaker-held", "eject-held", "repair-active", "fix-exhausted",
+                              "exhausted-without-reentry"}) | pr_events.HOLD_LABELS
 MERGE_THROUGHPUT_REFRESH_S = 5 * 60
 MERGE_THROUGHPUT_CACHE_S = 10 * 60
 PROMOTION_SCRIPT = Path(__file__).resolve().parents[1] / "promotion-loss-metrics.mjs"
@@ -1509,6 +1513,15 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         alerts["orphan-prs"] = (f"{len(sweep['orphans'])} open PRs have no owner (not queued, no live lane-fix label, "
                                 f"no hold): {listed}")
     if swept_age is not None and swept_age < 2 * pr_events.RECONCILE_S:
+        # 2026-11-29: #27179 sat CLEAN and green under lane-fix-red for hours, and 32 PRs
+        # carried the label, while the sweep skipped every release and nothing said so. A
+        # green head the sweep kept red for any reason the gates did not decide is a stall.
+        stuck = [row for row in sweep.get("redHeld") or []
+                 if isinstance(row, dict) and row.get("why") not in RED_HOLD_DECIDED]
+        if stuck:
+            listed = " ".join(f"#{row['pr']} ({row.get('why') or 'unknown'})" for row in stuck[:20])
+            alerts["stale-red-holds"] = (f"{len(stuck)} green PRs still carry lane-fix-red after the sweep, "
+                                         f"so the queue will not admit them: {listed}")
         # Held dispositions (explicit hold, fix-exhausted, dependency wait) are already
         # decided and named in the feed's oldest_prs; the alert exists for aged PRs the
         # lanes can still act on — otherwise held PRs keep it firing forever.
@@ -1573,6 +1586,7 @@ def condition_receipts(alerts: dict[str, str], previous: dict, obs: dict, host_n
         "spawn-exit": "dispatch-provider-workers",
         "hud-stale": "restart-hud-service",
         "orphan-prs": "reconcile-pr-ownership",
+        "stale-red-holds": "release-stale-red-holds",
         "quota-deferred-heads": "rerun-quota-deferred-fleet-evidence",
         "quota-drain": "pause-bulk-reruns-and-bulk-api-work-until-the-reset",
         "bottleneck:merge-queue": "reduce-lane-slots-and-reconcile-merge-queue",
