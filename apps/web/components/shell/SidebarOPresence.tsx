@@ -14,7 +14,6 @@ import {
 import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
-import { SidebarBottomNowPlaying } from './SidebarBottomNowPlaying';
 import {
   SIDEBAR_O_SYNCED_HOLD_MS,
   SIDEBAR_O_UPDATE_MIN_MS,
@@ -42,6 +41,13 @@ const SidebarONowPlayingMark = dynamic(
       />
     ),
   }
+);
+
+// The footer's player row ships only with a track, like the stroke engine.
+const SidebarBottomNowPlaying = dynamic(() =>
+  import('./SidebarBottomNowPlaying').then(mod => ({
+    default: mod.SidebarBottomNowPlaying,
+  }))
 );
 
 type OStrokePose = NonNullable<OStrokeProps['pose']>;
@@ -167,8 +173,7 @@ export function SidebarOPresence({
     'hover:bg-sidebar-accent focus-visible:bg-sidebar-accent',
     revealed && 'ring-1 ring-primary/50'
   );
-  // Rest pose stays today's glyph. Only a loaded track swaps in the stroke,
-  // which opens as the circle and morphs to its play or pause pose.
+  // Rest pose is today's glyph; a loaded track morphs the stroke to play or pause.
   const pose: OStrokePose =
     account || !player || inert ? 'circle' : playPose(player);
   const [drawnPose, setDrawnPose] = useState<OStrokePose>('circle');
@@ -182,9 +187,8 @@ export function SidebarOPresence({
     seenAttend.current = attendCount;
     setAttending(true);
   }, [attendCount]);
-  // Settle: a 2 degree counter-turn and overshoot, once, when a real update
-  // lands. It spends the shared gesture budget and never plays while the O is
-  // a player, mid-move (inert), under a typing caret, or under reduced motion.
+  // Settle: a 2 degree counter-turn, once per real update, from the gesture
+  // budget; never as a player, inert, under a caret or with reduced motion.
   const [settling, setSettling] = useState(false);
   const settledId = useRef<number | undefined>(undefined);
   const paintedId = painted?.id;
@@ -230,8 +234,7 @@ export function SidebarOPresence({
       />
     </span>
   );
-  // The last user start this O already answered. Seeded from the current
-  // value so a remount mid-session never replays a flip.
+  // The last user start already answered, seeded so a remount never replays.
   const handledSeqRef = useRef(player?.userStartSeq ?? 0);
 
   const footerRef = useRef<HTMLDivElement>(null);
@@ -475,8 +478,7 @@ function useUpdateReveal(
       shownAt.current = Date.now();
       setPainted(next);
       setVisible(true);
-      // Each paint restarts the hold; the hold outlives a cleared update so
-      // a shown line always fades instead of sticking.
+      // Each paint restarts the hold, so a shown line fades instead of sticking.
       if (hold.current) clearTimeout(hold.current);
       hold.current = setTimeout(() => {
         hold.current = undefined;

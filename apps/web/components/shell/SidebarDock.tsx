@@ -2,6 +2,7 @@
 
 import { shortTooltipTitle } from '@jovie/copy/tooltip-copy';
 import { ArrowUp, Download } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import {
   type ReactNode,
   useEffect,
@@ -13,8 +14,13 @@ import {
 import { banner } from '@/components/feedback/banner-store';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { WhatsNewEntry } from '@/lib/whats-new';
-import { InstallBanner } from './InstallBanner';
 import { DockUpdateCard, DockWhatsNewCard } from './SidebarDockCards';
+
+// The install card shows only while the browser offers an install, so most
+// docks never ship it. Its wrapper below stays put for the card FLIP.
+const InstallBanner = dynamic(() =>
+  import('./InstallBanner').then(mod => ({ default: mod.InstallBanner }))
+);
 
 export interface SidebarDockStatus {
   readonly badges: ReactNode;

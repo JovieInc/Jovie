@@ -103,7 +103,7 @@ describe('SidebarDock', () => {
     expect(cards(container)).toEqual(['whats-new']);
     fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
     expect(cards(container)).toEqual(['install']);
-    fireEvent.click(screen.getByRole('button', { name: 'Install' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Install' }));
     expect(install.onInstall).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));

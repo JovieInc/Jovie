@@ -386,7 +386,7 @@ describe('SidebarOPresence', () => {
   });
 });
 
-it('replaces the account row with playback and restores the same footer on dismiss', () => {
+it('replaces the account row with playback and restores the same footer on dismiss', async () => {
   const onToggle = vi.fn();
   const onExpand = vi.fn();
   const onDismiss = vi.fn();
@@ -418,7 +418,9 @@ it('replaces the account row with playback and restores the same footer on dismi
   expect(
     screen.queryByRole('button', { name: 'Tim White account' })
   ).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Play Midnight Sketch' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Play Midnight Sketch' })
+  );
   fireEvent.click(screen.getByRole('button', { name: /Show Player/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss Player' }));
   expect(onToggle).toHaveBeenCalledOnce();
