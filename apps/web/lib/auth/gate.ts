@@ -5,6 +5,7 @@ import 'server-only';
 import * as Sentry from '@sentry/nextjs';
 import { eq } from 'drizzle-orm';
 import { cache } from 'react';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getRequestSession } from '@/lib/auth/request-session';
 import { ensurePriceLockForUserSafely } from '@/lib/billing/price-lock.server';
 import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
@@ -589,9 +590,8 @@ async function resolveAuthIdentity(knownAppUserId?: string): Promise<{
       email: session.user.email,
     };
   } catch {
-    // Outside a request scope (unstable_cache, scripts) — degrade to
-    // unauthenticated. Callers that need the user inside cache boundaries
-    // must pass `knownAppUserId`.
+    // Outside a request scope (unstable_cache, scripts): unauthenticated.
+    // Callers needing the user inside cache boundaries pass `knownAppUserId`.
     return { clerkUserId: null, email: null };
   }
 }
@@ -607,7 +607,7 @@ async function loadAuthGateRecord(
         email: users.email,
         userStatus: users.userStatus,
         waitlistEntryId: users.waitlistEntryId,
-        isAdmin: users.isAdmin,
+        isAdmin: effectiveIsAdmin,
         isPro: users.isPro,
         deletedAt: users.deletedAt,
         profileId: creatorProfiles.id,

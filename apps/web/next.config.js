@@ -186,6 +186,8 @@ const nextConfig = {
       // ── Link Aggregators ──────────────────────────────────
       { protocol: 'https', hostname: 'linktr.ee' }, // Linktree
       { protocol: 'https', hostname: '*.linktr.ee' }, // Linktree
+      { protocol: 'https', hostname: 'books.google.com' }, // Google Books covers
+      { protocol: 'https', hostname: 'covers.openlibrary.org' }, // Open Library covers
 
       // ── Auth / Avatar Providers ───────────────────────────
       { protocol: 'https', hostname: 'images.clerk.dev' },

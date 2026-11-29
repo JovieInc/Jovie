@@ -629,6 +629,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "designGate": design_census,
         "fileOverlap": file_overlap.doctor_view(state),
         "ycCorpusState": yc_corpus_observation(state),
+        "canonCorpusState": yc_corpus_observation(state, "canon-corpus.json"),
         **automation_observation(host, lane, now),
         "outcomeQueue": read_json(state / "outcome-queue.json", {}),
         "integrationProbes": integration_probes.observe(state, lane.HOST, now),
@@ -1152,9 +1153,13 @@ INSTALL_LAG_P0_S = 2 * 3600
 YC_CORPUS_STALE_S = 50 * 3600  # a daily refresh that missed two runs
 
 
-def yc_corpus_observation(state: Path) -> dict | None:
-    """The YC refresher's own state file, so a tick that never reached it still shows its age."""
-    data = read_json(state / "yc-corpus.json", None)
+# The canon refresh runs every 10 minutes; six hours without a finished run is a broken loop.
+CANON_CORPUS_STALE_S = 6 * 3600
+
+
+def yc_corpus_observation(state: Path, name: str = "yc-corpus.json") -> dict | None:
+    """A corpus refresher's own state file, so a tick that never reached it still shows its age."""
+    data = read_json(state / name, None)
     if not isinstance(data, dict):
         return None
     last = data.get("lastRun") if isinstance(data.get("lastRun"), dict) else {}
@@ -1182,6 +1187,15 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
                                        (tick.get("ycCorpusError") or "; ".join(yc_broken) or
                                         f"last run {int(yc_age // 3600)}h ago" +
                                         (f", skipped while the tick is held ({str(held)[:80]})" if not yc and held else "")))[:200]
+    canon, canon_file = tick.get("canonCorpus") or {}, obs.get("canonCorpusState") or {}
+    canon_last = canon.get("lastRun") or canon_file.get("lastRun") or {}
+    canon_watched = canon.get("status") in {"current", "scheduled"} or (not canon and bool(canon_file))
+    canon_age = age_s(canon_last.get("at"), obs["now"]) if canon_watched else None
+    if tick.get("canonCorpusError") or canon_last.get("failures") or (canon_age or 0) > CANON_CORPUS_STALE_S:
+        # Every canon failure counts: a missed file is a rule agents can't find (knowledge eval 2026-11-29).
+        alerts["canon-corpus-refresh"] = ("Company canon refresh into GBrain is failing: " +
+                                          (tick.get("canonCorpusError") or "; ".join(canon_last.get("failures") or []) or
+                                           f"last run {int(canon_age // 3600)}h ago"))[:200]
     if tick.get("uncleanPreviousRun"):
         # A run-intent marker survived its own tick: that tick was killed (crash, SIGKILL,
         # power loss). Its bounded recovery already refunded stranded fix-attempt charges.

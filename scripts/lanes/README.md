@@ -465,6 +465,15 @@ A release self-test (`LANES_SELFTEST`) never schedules the refresh, and its defa
 helpers refuse to run there; every self-test process carries a per-run `JOVIE_SELFTEST_RUN` marker and
 `prove_staging` stops any still running when the tests end (`leftoverProcesses` in the diagnostic).
 
+The same tick, on the same owner host, schedules `canon_corpus.py refresh` at most every 10 minutes.
+It copies every Markdown file in `JovieInc/jovie` and `JovieInc/ci` `canon/` on main into one GBrain page
+per file under `knowledge/canon/<repo>/`, with the repository, path, blob sha and source link, so agents
+and Summer can find the company's own rules (the 2026-11-29 knowledge eval found most Jovie misses were
+canon GBrain never held). Reads go through `apiclient.gh` at `poll` priority; a file is rewritten only
+when its blob sha changes, and a file removed from a canon gets a short "removed" page in place of its old
+text. Any listing, fetch or GBrain failure, a spawn failure, or six hours without a finished run raises
+the doctor's `canon-corpus-refresh` alert; state is `canon-corpus.json`, tick health is `canonCorpus`.
+
 ### Bounded lesson analysis (JOV-8420)
 
 [`runLessonAnalysis`](../lib/lesson-analysis.mjs) consumes a sealed reasoning

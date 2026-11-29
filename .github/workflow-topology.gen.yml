@@ -263,10 +263,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 2
+    jobCount: 3
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -688,6 +689,18 @@ nodes:
     allowedConsumers: []
     triggeringStateTransition:
       - repository_dispatch
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
+    jobCount: 2
+  - name: Homepage Buyer Pair
+    path: .github/workflows/homepage-buyer-pair.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
       - workflow_dispatch
     terminalReceipt: job:report-outcome
     jobCount: 2
@@ -1741,6 +1754,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:smoke
+    jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
     jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml

@@ -118,6 +118,7 @@
     "/app/admin/wiki": "dynamic",
     "/app/admin/wiki/[...slug]": "dynamic",
     "/app/audience": "dynamic",
+    "/app/book-preview": "dynamic",
     "/app/calendar": "dynamic",
     "/app/chat": "dynamic",
     "/app/chat/[id]": "dynamic",

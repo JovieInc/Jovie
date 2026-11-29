@@ -31,11 +31,6 @@
       "route": "/",
       "file": "components/homepage/HomepageProfilePhone.tsx",
       "reason": "Hand-built profile phone (BrandLogo, SocialIcon, HOMEPAGE_FEATURED_ARTIST copy) imitating the public profile instead of capturing or rendering ProfileCompactSurface."
-    },
-    {
-      "route": "/voice",
-      "file": "components/features/landing/VoiceDemoVisual.tsx",
-      "reason": "VoiceDemoVisual is a hand-built voice UI imitation with no capture or production component behind it."
     }
   ]
 }

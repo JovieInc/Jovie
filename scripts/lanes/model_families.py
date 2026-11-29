@@ -322,7 +322,8 @@ def drift(capacity: dict, models: dict) -> list[str]:
     for path in capacity.get("pricing", {}).get("paths", []):
         if path.get("family") and path["family"] not in section(capacity)["families"]:
             errors.append(f"pricing path {path['id']} names unknown family {path['family']}")
-    return errors
+    import model_retired  # noqa: PLC0415 (it imports this module)
+    return errors + model_retired.errors(capacity)
 
 
 # --- evidence ---------------------------------------------------------------------------------------
