@@ -372,6 +372,9 @@ function ClaimCloseBody({ number }: Readonly<{ number: string }>) {
             >
               {claim.handleLabel}
             </label>
+            <span className='hv3-claim__prefix' aria-hidden>
+              jov.ie/
+            </span>
             <Input
               id='homepage-claim-entry-handle'
               name='handle'

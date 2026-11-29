@@ -657,6 +657,24 @@ class JudgeTest(unittest.TestCase):
             (Path(tmp) / "yc-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": list("abcdefg")}}))
             self.assertEqual(doctor.yc_corpus_observation(Path(tmp))["lastRun"]["failures"], list("abcde"))
 
+    def test_canon_corpus_refresh_failures_and_staleness_open_an_alert(self):
+        def judged(corpus=None, state=None, **tick):
+            return doctor.judge(obs(canonCorpusState=state, tick={"at": "x", "unhealthy": [], "error": None, **tick,
+                                                                  **({"canonCorpus": corpus} if corpus else {})}))
+        fresh = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 600), "failures": []}}
+        self.assertNotIn("canon-corpus-refresh", judged(fresh))
+        self.assertNotIn("canon-corpus-refresh", judged({"status": "not-owner", "owner": "gem"}))
+        missed = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 600),
+                                                   "failures": ["canon:ci: knowledge/canon/ci/automation: gbrain write failed: x"]}}
+        self.assertIn("canon/ci/automation", judged(missed)["canon-corpus-refresh"])
+        stale = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 8 * 3600)}}
+        self.assertIn("last run 8h ago", judged(stale)["canon-corpus-refresh"])
+        self.assertIn("last run 8h ago", judged(state=stale)["canon-corpus-refresh"])  # tick never reached it
+        self.assertIn("Boom", judged(canonCorpusError="RuntimeError: Boom")["canon-corpus-refresh"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "canon-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": ["a"]}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp), "canon-corpus.json")["lastRun"]["failures"], ["a"])
+
     def test_repairs_spent_without_work_name_their_infrastructure_causes(self):
         quiet = doctor.judge(obs(noWorkRepairs24h={"target-state-unavailable": doctor.NO_WORK_REPAIR_ALERT - 1}))
         self.assertNotIn("repairs-without-work", quiet)

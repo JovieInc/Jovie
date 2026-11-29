@@ -1,6 +1,7 @@
 // Non-rendering source paths for the PR visual capture router
 // (pr-visual-capture-surfaces.mjs). Split out to keep the router under
 // the size-500 guard; the router imports this set unchanged.
+import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 
 // Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
 // Keep this explicit: a library neighbor can contain presentation logic.
@@ -47,6 +48,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/operations.server.ts',
   // Markdown served to agents for Accept: text/markdown; nothing is drawn.
   'apps/web/lib/agent/homepage-markdown.ts',
+  // Model routing data and the Workers AI provider map: server-side model
+  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
+  'apps/web/lib/ai/routing.json',
+  'apps/web/lib/ai/workers-ai.ts',
   'apps/web/lib/ai/tools/bio-text.ts',
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
@@ -80,6 +85,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
+  ...TEST_ACCOUNT_GRANT_FILES,
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',

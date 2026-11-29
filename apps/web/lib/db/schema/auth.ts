@@ -35,6 +35,10 @@ export const users = pgTable(
     waitlistEntryId: uuid('waitlist_entry_id'),
 
     isAdmin: boolean('is_admin').default(false).notNull(),
+    // End of a time-boxed admin grant on a test fixture (B13). NULL for every
+    // real admin. Admin authority reads `effectiveIsAdmin` (lib/admin), which
+    // treats an ended grant as not admin even before the cleanup job runs.
+    adminExpiresAt: timestamp('admin_expires_at'),
     isPro: boolean('is_pro').default(false),
     plan: text('plan').default('free'), // 'free' | 'trial' | 'pro' | 'max'
     stripeCustomerId: text('stripe_customer_id').unique(),

@@ -1,0 +1,96 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  LIBRARY_WORK_FIXTURE_ASSETS,
+  LIBRARY_WORK_FIXTURE_SMART_LINK,
+  LibraryWorkRenderFixture,
+} from './LibraryWorkRenderFixture';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/renders/surfaces/library-work',
+}));
+
+Element.prototype.scrollIntoView = vi.fn();
+
+const WORK_TITLES = [
+  'Take Me Over',
+  'Night Drive',
+  'Summer Lights',
+  'Take Me Over Tee',
+  'Night Drive (Official Video)',
+];
+const DEAD_END = /unavailable|not available|coming soon/i;
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('Work render fixture for PR visual capture', () => {
+  it('feeds the Work page a release, merch and video row', () => {
+    expect(LIBRARY_WORK_FIXTURE_ASSETS.map(asset => asset.title)).toEqual(
+      WORK_TITLES
+    );
+    expect(
+      LIBRARY_WORK_FIXTURE_ASSETS.map(asset => asset.itemKind ?? 'release')
+    ).toEqual(['release', 'release', 'release', 'merch', 'video']);
+  });
+
+  it('renders the real Work toolbar and every row without a request', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    render(<LibraryWorkRenderFixture />);
+    const fixture = screen.getByTestId('library-work-render-fixture');
+    const surface = within(fixture).getByTestId('library-surface');
+    expect(surface).toHaveAttribute('aria-label', 'Work');
+    expect(
+      within(surface).getByTestId('library-stage-tabs')
+    ).toBeInTheDocument();
+    expect(
+      within(surface).getByTestId('library-view-mode-slider')
+    ).toBeInTheDocument();
+    for (const title of WORK_TITLES)
+      expect(
+        within(surface).getAllByText(title, { exact: true }).length
+      ).toBeGreaterThan(0);
+    expect(fixture.textContent).not.toMatch(DEAD_END);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('links every release to a page the capture build serves', () => {
+    // A production build prefetches the inspector's Open link; a made-up
+    // smart link 404s and fails the capture.
+    const releases = LIBRARY_WORK_FIXTURE_ASSETS.filter(asset =>
+      asset.id.startsWith('fixture-release-')
+    );
+    expect(releases.length).toBeGreaterThan(0);
+    for (const release of releases)
+      expect(release.smartLinkPath).toBe(LIBRARY_WORK_FIXTURE_SMART_LINK);
+  });
+
+  it('opens the real inspector Files tab for a release without a request', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    render(<LibraryWorkRenderFixture />);
+    const surface = screen.getByTestId('library-surface');
+    fireEvent.click(
+      within(surface).getAllByText('Take Me Over', { exact: true })[0]
+    );
+    const inspector = screen.getByTestId('library-work-render-inspector');
+    expect(
+      within(inspector).getByTestId('library-asset-entity-header')
+    ).toHaveTextContent('Take Me Over');
+    fireEvent.click(within(inspector).getByRole('tab', { name: 'Files' }));
+    expect(
+      within(inspector).getByTestId('library-files-panel')
+    ).toBeInTheDocument();
+    expect(inspector.textContent).not.toMatch(DEAD_END);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
