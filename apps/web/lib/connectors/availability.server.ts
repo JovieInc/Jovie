@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { env } from '@/lib/env-server';
+import { CONNECTOR_NOT_OFFERED_REASON } from './availability-copy';
 import { getConnectorDefinitions } from './registry';
 import type { ConnectorAvailability, ConnectorProviderId } from './types';
 
@@ -25,7 +26,7 @@ export function getConnectorAvailability(): Record<
         available: configured[definition.oauthBundle],
         reason: configured[definition.oauthBundle]
           ? undefined
-          : 'Connection setup is unavailable. This connector cannot be connected yet.',
+          : CONNECTOR_NOT_OFFERED_REASON,
       },
     ])
   ) as Record<ConnectorProviderId, ConnectorAvailability>;

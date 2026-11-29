@@ -14,9 +14,9 @@ import { getConnectorAvailability } from './availability.server';
 import { getConnectorDefinitions } from './registry';
 import type { ConnectorOAuthBundle } from './types';
 
-// The setup-unavailable copy under test: setup-specific, no retry promise.
-const SETUP_UNAVAILABLE_REASON =
-  'Connection setup is unavailable. This connector cannot be connected yet.';
+// The not-offered copy under test: states the fact, promises no retry and
+// carries no dead-end phrase (signed-in audit CON-01, JOV-INV-046).
+const SETUP_UNAVAILABLE_REASON = "Jovie doesn't offer this connection.";
 
 const MISSING_CREDENTIAL_CASES: ReadonlyArray<{
   readonly bundle: ConnectorOAuthBundle;

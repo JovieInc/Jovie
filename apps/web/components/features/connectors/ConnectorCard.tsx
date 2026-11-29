@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { CONNECTOR_NOT_OFFERED_REASON } from '@/lib/connectors/availability-copy';
 import { getGrantedConnectorCapabilities } from '@/lib/connectors/capabilities';
 import {
   type ConnectorIconKey,
@@ -36,7 +37,13 @@ interface ConnectorCardProps {
   readonly onConnect?: () => void;
   readonly onDisconnect?: () => void;
   readonly className?: string;
+  /** False when a new connection cannot start here (e.g. no identity yet). */
   readonly available?: boolean;
+  /**
+   * False when Jovie cannot start this connection at all (its server setup is
+   * missing). The card then shows no Connect control, only the state.
+   */
+  readonly offered?: boolean;
   readonly unavailableReason?: string;
   readonly lastSyncAt?: string;
   readonly pending?: boolean;
@@ -77,8 +84,11 @@ const STATUS_BADGE: Record<
     icon: RefreshCw,
   },
   disabled: { label: 'Disconnected', variant: 'outline' },
-  unavailable: { label: 'Unavailable', variant: 'warning', icon: AlertCircle },
+  // The connection state could not be read; a reload reads it again.
+  unavailable: { label: 'Not Checked', variant: 'warning', icon: AlertCircle },
 };
+
+const NOT_OFFERED_BADGE = { label: 'Not Offered', variant: 'outline' } as const;
 
 export function ConnectorCard({
   provider,
@@ -91,6 +101,7 @@ export function ConnectorCard({
   onDisconnect,
   className,
   available = true,
+  offered = true,
   unavailableReason,
   lastSyncAt,
   pending = false,
@@ -101,14 +112,22 @@ export function ConnectorCard({
   const isSocialIcon =
     definition.iconKey === 'youtube' || definition.iconKey === 'spotify';
   const Icon = isSocialIcon ? null : CONNECTOR_ICONS[definition.iconKey];
+  const isConnected = status === 'connected' || status === 'syncing';
+  const badge: (typeof STATUS_BADGE)[ConnectorStatus] =
+    !offered && !isConnected && status !== 'unavailable'
+      ? NOT_OFFERED_BADGE
+      : STATUS_BADGE[status];
   const {
     label: statusLabel,
     variant: statusVariant,
     icon: StatusIcon,
-  } = STATUS_BADGE[available ? status : 'unavailable'];
-  const isConnected = status === 'connected' || status === 'syncing';
+  } = badge;
   const needsAttention =
     status === 'error' || status === 'needs_reauth' || status === 'unavailable';
+  // A connect (or reconnect) can start only when Jovie offers the connector,
+  // this context allows it and the current state is known. Otherwise the card
+  // shows no connect control at all rather than a disabled one (JOV-INV-046).
+  const canStartConnect = offered && available && status !== 'unavailable';
   const actionLabel = isConnected
     ? 'Disconnect'
     : status === 'not_connected'
@@ -119,26 +138,31 @@ export function ConnectorCard({
     Boolean(actionHandler) &&
     !actionDisabled &&
     !pending &&
-    (isConnected || (available && status !== 'unavailable'));
+    (isConnected || canStartConnect);
+  const showPrimaryAction = isConnected || canStartConnect;
   const normalizedError = errorMessage?.trim();
   const detailLine =
     actionError ||
-    (!available || status === 'unavailable'
-      ? (unavailableReason ?? 'Connection is unavailable. Try again later.')
-      : isConnected
-        ? accountLabel?.trim()
-        : needsAttention
-          ? normalizedError ||
-            (status === 'needs_reauth'
-              ? 'Reconnect to continue syncing.'
-              : 'Connection failed. Try again.')
-          : undefined);
+    (!offered
+      ? (unavailableReason ?? CONNECTOR_NOT_OFFERED_REASON)
+      : !available || status === 'unavailable'
+        ? (unavailableReason ??
+          "Couldn't check this connection. Try again later.")
+        : isConnected
+          ? accountLabel?.trim()
+          : needsAttention
+            ? normalizedError ||
+              (status === 'needs_reauth'
+                ? 'Reconnect to continue syncing.'
+                : 'Connection failed. Try again.')
+            : undefined);
   const grantedCapabilities = getGrantedConnectorCapabilities(
     definition,
     status,
     scopes ?? []
   );
   const missingCapabilities =
+    canStartConnect &&
     isConnected &&
     scopes !== undefined &&
     grantedCapabilities.length <
@@ -203,13 +227,16 @@ export function ConnectorCard({
             </Badge>
           </div>
           <p className='text-xs text-secondary'>{definition.description}</p>
-          {(!isConnected || !available || actionError) && accountLabel && (
-            <p className='text-xs text-tertiary'>{accountLabel}</p>
-          )}
+          {(!isConnected || !available || !offered || actionError) &&
+            accountLabel && (
+              <p className='text-xs text-tertiary'>{accountLabel}</p>
+            )}
           <p
             className={cn(
               'min-h-4 text-xs',
-              needsAttention || !available ? 'text-error-text' : 'text-tertiary'
+              needsAttention || !available || !offered
+                ? 'text-error-text'
+                : 'text-tertiary'
             )}
             data-testid={`connector-detail-${provider}`}
           >
@@ -264,7 +291,7 @@ export function ConnectorCard({
             variant='secondary'
             size='sm'
             onClick={onConnect}
-            disabled={pending || actionDisabled || !available}
+            disabled={pending || actionDisabled}
           >
             Reconnect
           </Button>
@@ -281,21 +308,23 @@ export function ConnectorCard({
             Disconnect
           </Button>
         )}
-        <Button
-          variant={isConnected ? 'tertiary' : 'secondary'}
-          destructive={isConnected}
-          size='sm'
-          onClick={actionHandler}
-          disabled={!canAct}
-          className='w-32'
-        >
-          {pending
-            ? pendingAction === 'disconnect'
-              ? 'Disconnecting…'
-              : 'Connecting…'
-            : actionLabel}{' '}
-          <span className='sr-only'>{definition.label}</span>
-        </Button>
+        {showPrimaryAction && (
+          <Button
+            variant={isConnected ? 'tertiary' : 'secondary'}
+            destructive={isConnected}
+            size='sm'
+            onClick={actionHandler}
+            disabled={!canAct}
+            className='w-32'
+          >
+            {pending
+              ? pendingAction === 'disconnect'
+                ? 'Disconnecting…'
+                : 'Connecting…'
+              : actionLabel}{' '}
+            <span className='sr-only'>{definition.label}</span>
+          </Button>
+        )}
       </div>
     </div>
   );

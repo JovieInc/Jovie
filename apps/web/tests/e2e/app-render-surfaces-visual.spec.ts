@@ -27,6 +27,10 @@ const SURFACES: Readonly<
     testId: 'metadata-agent-render-fixture',
     text: ['Take Me Over'],
   },
+  connectors: {
+    testId: 'connectors-render-fixture',
+    text: ['Connections', 'Not Offered', 'artist@example.com'],
+  },
 };
 
 test('every app render surface has visual evidence', () => {

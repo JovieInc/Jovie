@@ -82,26 +82,25 @@ describe('ConnectorCard', () => {
       <ConnectorCard
         provider='gmail'
         status='not_connected'
-        available={false}
-        unavailableReason='Setup unavailable'
+        offered={false}
+        unavailableReason="Jovie doesn't offer this connection."
         onConnect={vi.fn()}
       />
     );
-    expect(
-      screen.getByRole('button', { name: 'Connect Gmail' })
-    ).toBeDisabled();
+    // No dead Connect control for a connector Jovie cannot start (CON-01).
+    expect(screen.queryByRole('button', { name: 'Connect Gmail' })).toBeNull();
     expect(screen.getByTestId('connector-detail-gmail')).toHaveTextContent(
-      'Setup unavailable'
+      "Jovie doesn't offer this connection."
     );
     rerender(
       <ConnectorCard
         provider='gmail'
         status='connected'
-        available={false}
+        offered={false}
         onDisconnect={onDisconnect}
       />
     );
-    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Connected')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect Gmail' }));
     expect(onDisconnect).toHaveBeenCalledOnce();
   });
@@ -138,11 +137,12 @@ describe('ConnectorCard', () => {
       />
     );
     expect(
-      screen.getByRole('status', { name: 'Spotify status: Unavailable' })
+      screen.getByRole('status', { name: 'Spotify status: Not Checked' })
     ).toBeInTheDocument();
+    // An unknown state offers no Reconnect rather than a disabled one.
     expect(
-      screen.getByRole('button', { name: 'Reconnect Spotify' })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Reconnect Spotify' })
+    ).toBeNull();
     rerender(
       <ConnectorCard
         provider='spotify'
@@ -304,7 +304,7 @@ describe('ConnectorCard', () => {
 });
 
 describe('ConnectorCard against real connector availability', () => {
-  it('renders the setup-unavailable reason without a retry promise or leaked credentials', () => {
+  it('renders the not-offered reason without a retry promise or leaked credentials', () => {
     availabilityCredentials.SPOTIFY_CLIENT_ID = 'sp-id-fixture';
     availabilityCredentials.SPOTIFY_CLIENT_SECRET = 'sp-secret-fixture';
     const availability = getConnectorAvailability();
@@ -312,15 +312,14 @@ describe('ConnectorCard against real connector availability', () => {
       <ConnectorCard
         provider='gmail'
         status='not_connected'
-        available={availability.gmail.available}
+        offered={availability.gmail.available}
         unavailableReason={availability.gmail.reason}
         onConnect={vi.fn()}
       />
     );
     const detail = screen.getByTestId('connector-detail-gmail');
-    expect(detail).toHaveTextContent(
-      'Connection setup is unavailable. This connector cannot be connected yet.'
-    );
+    expect(detail).toHaveTextContent("Jovie doesn't offer this connection.");
+    expect(screen.queryByRole('button', { name: 'Connect Gmail' })).toBeNull();
     // Absent setup is not transient, so the card must not promise a retry.
     expect(detail.textContent).not.toMatch(/try again later/i);
     // Credentials never cross the server boundary, even as context.
@@ -329,26 +328,24 @@ describe('ConnectorCard against real connector availability', () => {
     expect(text).not.toContain('sp-secret-fixture');
   });
 
-  it('preserves disconnect for an existing connection when setup is unavailable', () => {
+  it('preserves disconnect for an existing connection when setup is missing', () => {
     const onDisconnect = vi.fn();
     const availability = getConnectorAvailability();
     render(
       <ConnectorCard
         provider='gmail'
         status='connected'
-        available={false}
+        offered={false}
         unavailableReason={availability.gmail.reason}
         accountLabel='artist@example.com'
         onDisconnect={onDisconnect}
       />
     );
     expect(
-      screen.getByRole('status', { name: 'Gmail status: Unavailable' })
+      screen.getByRole('status', { name: 'Gmail status: Connected' })
     ).toBeInTheDocument();
     const detail = screen.getByTestId('connector-detail-gmail');
-    expect(detail).toHaveTextContent(
-      'Connection setup is unavailable. This connector cannot be connected yet.'
-    );
+    expect(detail).toHaveTextContent("Jovie doesn't offer this connection.");
     expect(detail.textContent).not.toMatch(/try again later/i);
     const disconnect = screen.getByRole('button', { name: 'Disconnect Gmail' });
     expect(disconnect).toBeEnabled();
@@ -365,7 +362,7 @@ describe('ConnectorCard against real connector availability', () => {
       />
     );
     expect(screen.getByTestId('connector-detail-gmail')).toHaveTextContent(
-      'Connection is unavailable. Try again later.'
+      "Couldn't check this connection. Try again later."
     );
   });
 });

@@ -1,6 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import { isAppRenderSurfaceId } from './app-render-surfaces';
+import { ConnectorsRenderFixture } from './ConnectorsRenderFixture';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
 
@@ -10,6 +17,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
   it('admits only the registered fixture ids', () => {
     expect(isAppRenderSurfaceId('library-catalog')).toBe(true);
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
+    expect(isAppRenderSurfaceId('connectors')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
 
@@ -42,5 +50,24 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(fixture.textContent).not.toMatch(DEAD_END);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+
+  it('renders Connections with a not-offered connector and no dead Connect', () => {
+    render(<ConnectorsRenderFixture />);
+    const fixture = screen.getByTestId('connectors-render-fixture');
+    expect(
+      within(fixture).getByRole('status', {
+        name: 'Spotify status: Not Offered',
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(fixture).queryByRole('button', { name: /Connect Spotify/ })
+    ).toBeNull();
+    expect(
+      within(fixture).getByRole('button', { name: 'Connect YouTube' })
+    ).toBeEnabled();
+    expect(fixture.textContent).not.toMatch(
+      /unavailable|not available|coming soon|Integrations/i
+    );
   });
 });

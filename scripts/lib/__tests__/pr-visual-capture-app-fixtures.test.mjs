@@ -7,6 +7,7 @@ import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-captur
 
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
+const CONNECTORS = '/renders/surfaces/connectors';
 
 function pageFixture({ missing = '', present = [] } = {}) {
   const locator = path => ({
@@ -61,6 +62,34 @@ describe('app render fixture producers', () => {
       prepareAppFixtureCapture(
         pageFixture({ present: ['unavailable'] }),
         METADATA
+      )
+    ).rejects.toThrow('dead-end copy');
+  });
+
+  it('requires Connections with a not-offered connector and no dead Connect', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), CONNECTORS);
+    expect(observed).toEqual({
+      state: 'connectors-offered-and-not-offered',
+      notOffered: ['Spotify'],
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(CONNECTORS, observed)).toBe(true);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'Not Offered' }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('Missing Not Offered');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['Connect Spotify'] }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('cannot start');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['unavailable'] }),
+        CONNECTORS
       )
     ).rejects.toThrow('dead-end copy');
   });

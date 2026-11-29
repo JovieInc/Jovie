@@ -20,6 +20,7 @@ export const RECORDING_TAKES_CAPTURE_ROUTE =
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
+export const CONNECTORS_CAPTURE_ROUTE = '/renders/surfaces/connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
@@ -259,6 +260,16 @@ const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
+// Connections settings: the card, the client that lists it and the server
+// availability whose copy it renders (signed-in audit IA-07, CON-01).
+const CONNECTORS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+  'apps/web/components/features/connectors/ConnectorCard.states.stories.tsx',
+  'apps/web/components/features/connectors/ConnectorCard.tsx',
+  'apps/web/lib/connectors/availability-copy.ts',
+  'apps/web/lib/connectors/availability.server.ts',
+  'apps/web/lib/screen-cert/ConnectorsRenderFixture.tsx',
+]);
 const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
@@ -367,9 +378,14 @@ export function routeChangedFiles(files) {
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       continue;
     }
+    if (CONNECTORS_CAPTURE_FILES.has(file)) {
+      routes.add(CONNECTORS_CAPTURE_ROUTE);
+      continue;
+    }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      routes.add(CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {

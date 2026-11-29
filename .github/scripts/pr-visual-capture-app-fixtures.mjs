@@ -1,4 +1,5 @@
 import {
+  CONNECTORS_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
@@ -53,11 +54,37 @@ async function prepareMetadataAgent(page, timeout) {
   };
 }
 
+/** Actual Connections client over explicit state; no OAuth request runs. */
+async function prepareConnectors(page, timeout) {
+  const fixture = visible(page.getByTestId('connectors-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  await fixture
+    .getByRole('heading', { name: 'Connections', exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await fixture
+    .getByRole('status', { name: 'Spotify status: Not Offered', exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await visible(
+    fixture.getByRole('button', { name: 'Connect YouTube', exact: true })
+  ).waitFor({ state: 'visible', timeout });
+  if (await fixture.getByRole('button', { name: /Connect Spotify/ }).count())
+    throw new Error('Connections offered a connector Jovie cannot start');
+  if (await fixture.getByText(DEAD_END_COPY).count())
+    throw new Error('Connections rendered dead-end copy');
+  return {
+    state: 'connectors-offered-and-not-offered',
+    notOffered: ['Spotify'],
+    presentationOnly: true,
+  };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
+  if (route === CONNECTORS_CAPTURE_ROUTE)
+    return prepareConnectors(page, timeout);
   return null;
 }
 
@@ -72,6 +99,12 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'metadata-agent-prepared-package' &&
       observed.releaseTitle === 'Take Me Over' &&
+      observed.presentationOnly === true
+    );
+  if (route === CONNECTORS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'connectors-offered-and-not-offered' &&
+      observed.notOffered?.includes('Spotify') === true &&
       observed.presentationOnly === true
     );
   return true;

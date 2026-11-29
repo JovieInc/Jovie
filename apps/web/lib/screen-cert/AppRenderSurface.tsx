@@ -15,12 +15,14 @@ const MetadataAgentRenderFixture = dynamic(() =>
   )
 );
 
+const ConnectorsRenderFixture = dynamic(() =>
+  import('./ConnectorsRenderFixture').then(mod => mod.ConnectorsRenderFixture)
+);
+
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
-  return surfaceId === 'library-catalog' ? (
-    <LibraryCatalogRenderFixture />
-  ) : (
-    <MetadataAgentRenderFixture />
-  );
+  if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
+  if (surfaceId === 'connectors') return <ConnectorsRenderFixture />;
+  return <MetadataAgentRenderFixture />;
 }

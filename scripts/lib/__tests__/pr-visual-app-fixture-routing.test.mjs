@@ -16,17 +16,30 @@ describe('app render fixture routing', () => {
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
     ],
+    [
+      'apps/web/components/features/connectors/ConnectorCard.tsx',
+      '/renders/surfaces/connectors',
+    ],
+    [
+      'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+      '/renders/surfaces/connectors',
+    ],
+    [
+      'apps/web/lib/connectors/availability.server.ts',
+      '/renders/surfaces/connectors',
+    ],
   ])('captures %s at %s', (file, route) => {
     const routing = routeChangedFiles([file]);
     expect(routing.missingCoverage).toBeUndefined();
     expect(routing.routes).toEqual([route]);
   });
 
-  it('captures both fixtures when the shared fixture registry changes', () => {
+  it('captures every fixture when the shared fixture registry changes', () => {
     expect(
       routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
         .routes
     ).toEqual([
+      '/renders/surfaces/connectors',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/metadata-agent',
     ]);

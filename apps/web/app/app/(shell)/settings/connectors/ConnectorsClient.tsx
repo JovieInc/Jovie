@@ -170,10 +170,10 @@ export function ConnectorsClient({
   return (
     <SettingsSection
       id='connectors'
-      title='Integrations'
+      title='Connections'
       // ui-casing-allow: sentence-case description (Found === Expected)
     >
-      <SettingsPanel title='Connected accounts' bodyClassName='px-4 sm:px-5'>
+      <SettingsPanel bodyClassName='px-4 sm:px-5'>
         {oauthFailed && (
           <p role='alert' className='py-3 text-xs text-error'>
             The connection did not finish. Check the account status below, then
@@ -205,10 +205,10 @@ export function ConnectorsClient({
                 scopes={connector.scopes}
                 errorMessage={connector.errorMessage}
                 actionError={actionErrors[definition.id]}
+                offered={connector.available !== false}
                 available={
-                  connector.available !== false &&
-                  (definition.accountScope !== 'identity' ||
-                    Boolean(creatorProfileId))
+                  definition.accountScope !== 'identity' ||
+                  Boolean(creatorProfileId)
                 }
                 unavailableReason={
                   connector.unavailableReason ??
