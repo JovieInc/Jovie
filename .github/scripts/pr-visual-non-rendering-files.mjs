@@ -229,6 +229,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/onboarding-script/engine.ts',
   'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
   'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // The Resend send call (server-only): a send budget, no markup. The transport
+  // timeout and gateway wiring unit tests prove it.
+  'apps/web/lib/email/gateway/resend-transport.ts',
   // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
   // renders them until the Files tab reads versions in a later change.
   'apps/web/lib/db/schema/library-version-stacks.ts',
