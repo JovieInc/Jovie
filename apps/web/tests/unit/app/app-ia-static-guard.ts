@@ -166,8 +166,9 @@ export function countPrimaryPillButtons(source: string): number {
     cursor += openingTag.length;
   }
 
-  // The canonical primary part is always primary.
-  count += source.split(/<PageToolbarPrimaryAction[\s/>]/).length - 1;
+  // The canonical primary parts are always primary.
+  count +=
+    source.split(/<PageToolbar(?:PrimaryAction|AddMenu)[\s/>]/).length - 1;
 
   return count;
 }
