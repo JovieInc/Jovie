@@ -4,20 +4,21 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-
 import {
-  REVIEW_BAR,
   buildReport,
   checkSpec,
   findPlaceholder,
   parseFrontmatter,
   parseScorecard,
+  REVIEW_BAR,
   runSpecCheck,
   splitSections,
 } from './spec-check.mjs';
 
 const TEMPLATE = readFileSync(
-  fileURLToPath(new URL('../../docs/product/specs/_TEMPLATE.md', import.meta.url)),
+  fileURLToPath(
+    new URL('../../docs/product/specs/_TEMPLATE.md', import.meta.url)
+  ),
   'utf8'
 );
 
@@ -125,12 +126,18 @@ test('a complete ready spec meets the bar', () => {
 });
 
 test('the file name must match the spec slug', () => {
-  assert.match(checkSpec(READY, { slug: 'other' }).join('\n'), /must equal the file name/);
+  assert.match(
+    checkSpec(READY, { slug: 'other' }).join('\n'),
+    /must equal the file name/
+  );
 });
 
 test('a review score under the bar blocks ready', () => {
-  const errors = checkSpec(`${frontmatter({ design: REVIEW_BAR - 1 })}\n${BODY}`, {});
-  assert.ok(errors.some((e) => e.includes('reviews.design')));
+  const errors = checkSpec(
+    `${frontmatter({ design: REVIEW_BAR - 1 })}\n${BODY}`,
+    {}
+  );
+  assert.ok(errors.some(e => e.includes('reviews.design')));
 });
 
 test('a failed adversarial pass blocks ready but not in-review', () => {
@@ -142,13 +149,13 @@ test('a failed adversarial pass blocks ready but not in-review', () => {
 
 test('ready needs a Linear issue', () => {
   const errors = checkSpec(`${frontmatter({ linear: 'later' })}\n${BODY}`, {});
-  assert.ok(errors.some((e) => e.startsWith('linear must name')));
+  assert.ok(errors.some(e => e.startsWith('linear must name')));
 });
 
 test('evidence needs a direct line', () => {
   const body = BODY.replace('- direct: 14', '- reasoned: 14');
   const errors = checkSpec(`${frontmatter()}\n${body}`, {});
-  assert.ok(errors.some((e) => e.includes('direct:')));
+  assert.ok(errors.some(e => e.includes('direct:')));
 });
 
 test('one option, one competitor row and no runnable check are each caught', () => {
@@ -166,26 +173,40 @@ test('placeholders and leftover template text are caught', () => {
     'An independent artist two weeks before release wants fans captured early.',
     'The person (artist, DJ, label, fan) and the job they hire Jovie for here.'
   ).replace('Empty, loading', 'TBD: empty, loading');
-  const errors = checkSpec(`${frontmatter()}\n${body}`, templateContext).join('\n');
-  assert.match(errors, /section 2 \(Who and the job\) is still the template text/);
+  const errors = checkSpec(`${frontmatter()}\n${body}`, templateContext).join(
+    '\n'
+  );
+  assert.match(
+    errors,
+    /section 2 \(Who and the job\) is still the template text/
+  );
   assert.match(errors, /section 6 \(Design\) has a placeholder: TBD/);
 });
 
 test('placeholders inside code and autolinks are ignored', () => {
-  assert.equal(findPlaceholder('run `tsc <file>` and see <https://jov.ie>'), null);
+  assert.equal(
+    findPlaceholder('run `tsc <file>` and see <https://jov.ie>'),
+    null
+  );
   assert.equal(findPlaceholder('owner is <someone>'), '<someone>');
 });
 
 test('headings must keep their numbers and order', () => {
   const body = BODY.replace('## 6. Design', '## 6. Visuals');
-  assert.match(checkSpec(`${frontmatter()}\n${body}`, {}).join('\n'), /section 6 must be/);
+  assert.match(
+    checkSpec(`${frontmatter()}\n${body}`, {}).join('\n'),
+    /section 6 must be/
+  );
 });
 
 test('outcome stays pending until shipped', () => {
   const errors = checkSpec(`${frontmatter({ outcome: 'hit' })}\n${BODY}`, {});
-  assert.ok(errors.some((e) => e.startsWith('outcome may leave pending')));
+  assert.ok(errors.some(e => e.startsWith('outcome may leave pending')));
   assert.deepEqual(
-    checkSpec(`${frontmatter({ outcome: 'hit', status: 'shipped' })}\n${BODY}`, {}),
+    checkSpec(
+      `${frontmatter({ outcome: 'hit', status: 'shipped' })}\n${BODY}`,
+      {}
+    ),
     []
   );
 });
@@ -194,26 +215,76 @@ test('bad frontmatter and unknown statuses fail closed', () => {
   assert.match(checkSpec('# no frontmatter', {})[0], /missing frontmatter/);
   assert.match(checkSpec('---\nspec: x\n', {})[0], /not closed/);
   assert.match(checkSpec('---\nnot valid\n---\n', {})[0], /not "key: value"/);
-  assert.match(checkSpec(`${frontmatter({ status: 'done' })}\n`, {})[0], /status must be/);
+  assert.match(
+    checkSpec(`${frontmatter({ status: 'done' })}\n`, {})[0],
+    /status must be/
+  );
 });
 
 test('scorecard rows are validated', () => {
-  const good = JSON.stringify({ spec: 'a', event: 'gate', loop_version: 1, at: '2026-11-29', rounds: 2 });
+  const good = JSON.stringify({
+    spec: 'a',
+    event: 'gate',
+    loop_version: 1,
+    at: '2026-11-29',
+    rounds: 2,
+  });
   const { rows, errors } = parseScorecard(
-    [good, 'not json', '[]', JSON.stringify({ event: 'nope', loop_version: 0, at: 'x', rounds: -1, outcome: 'win' })].join('\n')
+    [
+      good,
+      'not json',
+      '[]',
+      JSON.stringify({
+        event: 'nope',
+        loop_version: 0,
+        at: 'x',
+        rounds: -1,
+        outcome: 'win',
+      }),
+    ].join('\n')
   );
   assert.equal(rows.length, 2);
   const text = errors.join('\n');
-  for (const piece of ['not JSON', 'must be an object', 'needs spec', 'event must be', 'loop_version', 'ISO date', 'rounds', 'outcome']) {
+  for (const piece of [
+    'not JSON',
+    'must be an object',
+    'needs spec',
+    'event must be',
+    'loop_version',
+    'ISO date',
+    'rounds',
+    'outcome',
+  ]) {
     assert.match(text, new RegExp(piece));
   }
 });
 
 test('the report scores the loop without failing', () => {
   const specs = [
-    { slug: 'a', data: { status: 'shipped', outcome: 'hit', prediction: { measure_by: '2026-10-01' } } },
-    { slug: 'b', data: { status: 'shipped', outcome: 'miss', prediction: { measure_by: '2026-10-01' } } },
-    { slug: 'c', data: { status: 'shipped', outcome: 'pending', prediction: { measure_by: '2026-11-01' } } },
+    {
+      slug: 'a',
+      data: {
+        status: 'shipped',
+        outcome: 'hit',
+        prediction: { measure_by: '2026-10-01' },
+      },
+    },
+    {
+      slug: 'b',
+      data: {
+        status: 'shipped',
+        outcome: 'miss',
+        prediction: { measure_by: '2026-10-01' },
+      },
+    },
+    {
+      slug: 'c',
+      data: {
+        status: 'shipped',
+        outcome: 'pending',
+        prediction: { measure_by: '2026-11-01' },
+      },
+    },
     { slug: 'd', data: { status: 'draft', outcome: 'pending' } },
   ];
   const rows = [
@@ -247,13 +318,18 @@ test('runSpecCheck reads a directory end to end', () => {
     assert.match(bad, /scorecard\.jsonl is missing/);
 
     rmSync(join(dir, '_TEMPLATE.md'));
-    assert.match(runSpecCheck({ dir, today: '2026-11-29' }).errors.join('\n'), /_TEMPLATE\.md is missing/);
+    assert.match(
+      runSpecCheck({ dir, today: '2026-11-29' }).errors.join('\n'),
+      /_TEMPLATE\.md is missing/
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });
 
 test('the checked-in specs meet their bar', () => {
-  const dir = fileURLToPath(new URL('../../docs/product/specs', import.meta.url));
+  const dir = fileURLToPath(
+    new URL('../../docs/product/specs', import.meta.url)
+  );
   assert.deepEqual(runSpecCheck({ dir, today: '2026-11-29' }).errors, []);
 });

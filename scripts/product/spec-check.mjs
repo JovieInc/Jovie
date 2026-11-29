@@ -105,7 +105,7 @@ export function splitSections(body) {
       current.lines.push(line);
     }
   }
-  return sections.map((s) => ({ ...s, text: s.lines.join('\n').trim() }));
+  return sections.map(s => ({ ...s, text: s.lines.join('\n').trim() }));
 }
 
 function stripCode(text) {
@@ -128,22 +128,21 @@ function isPlaceholder(value) {
 }
 
 function countTopLevelItems(text) {
-  return text
-    .split(/\r?\n/u)
-    .filter((line) => /^(?:[-*]|\d+\.)\s+\S/u.test(line)).length;
+  return text.split(/\r?\n/u).filter(line => /^(?:[-*]|\d+\.)\s+\S/u.test(line))
+    .length;
 }
 
 function linkedTableRows(text) {
   return text
     .split(/\r?\n/u)
-    .filter((line) => line.trim().startsWith('|'))
+    .filter(line => line.trim().startsWith('|'))
     .slice(2)
-    .filter((line) => /https?:\/\/\S/u.test(line)).length;
+    .filter(line => /https?:\/\/\S/u.test(line)).length;
 }
 
 /**
  * @param {string} text spec file contents
- * @param {{ slug: string, template?: { sections: Array<{title: string, text: string}> } }} context
+ * @param {{ slug?: string, template?: { sections: Array<{title: string, text: string}> } }} [context]
  * @returns {string[]} contract violations; empty means the spec meets its bar
  */
 export function checkSpec(text, { slug, template } = {}) {
@@ -184,14 +183,16 @@ export function checkSpec(text, { slug, template } = {}) {
     data.outcome !== 'pending' &&
     !['shipped', 'killed'].includes(status)
   ) {
-    errors.push('outcome may leave pending only once the spec is shipped or killed');
+    errors.push(
+      'outcome may leave pending only once the spec is shipped or killed'
+    );
   }
 
   if (!FILLED_STATUSES.has(status) && status !== 'killed') return errors;
   if (status === 'killed') return errors;
 
   const sections = splitSections(body);
-  const titles = sections.map((s) => s.title);
+  const titles = sections.map(s => s.title);
   SECTION_HEADINGS.forEach((title, index) => {
     if (titles[index] !== title) {
       errors.push(
@@ -199,7 +200,7 @@ export function checkSpec(text, { slug, template } = {}) {
       );
     }
   });
-  if (errors.some((e) => e.startsWith('section '))) return errors;
+  if (errors.some(e => e.startsWith('section '))) return errors;
 
   sections.forEach((section, index) => {
     const label = `section ${index + 1} (${section.title})`;
@@ -215,7 +216,7 @@ export function checkSpec(text, { slug, template } = {}) {
     if (placeholder) errors.push(`${label} has a placeholder: ${placeholder}`);
   });
 
-  const byTitle = Object.fromEntries(sections.map((s) => [s.title, s.text]));
+  const byTitle = Object.fromEntries(sections.map(s => [s.title, s.text]));
   if (!/^\s*[-*]\s*direct:\s*\S/mu.test(byTitle['Problem and evidence'])) {
     errors.push('section 1 needs at least one "- direct:" evidence line');
   }
@@ -232,11 +233,15 @@ export function checkSpec(text, { slug, template } = {}) {
   if (!GATED_STATUSES.has(status)) return errors;
 
   if (!/^JOV-\d+$/u.test(String(data.linear ?? ''))) {
-    errors.push('linear must name the issue (JOV-<n>) before engineering takes it');
+    errors.push(
+      'linear must name the issue (JOV-<n>) before engineering takes it'
+    );
   }
   for (const lens of SCORED_LENSES) {
     if (typeof reviews[lens] === 'number' && reviews[lens] < REVIEW_BAR) {
-      errors.push(`reviews.${lens} is ${reviews[lens]}; the bar is ${REVIEW_BAR}`);
+      errors.push(
+        `reviews.${lens} is ${reviews[lens]}; the bar is ${REVIEW_BAR}`
+      );
     }
   }
   if (reviews.adversarial !== 'pass') {
@@ -276,7 +281,9 @@ export function parseScorecard(text) {
       errors.push(`${where} needs spec`);
     }
     if (!SCORECARD_EVENTS.has(row.event)) {
-      errors.push(`${where} event must be one of ${[...SCORECARD_EVENTS].join(', ')}`);
+      errors.push(
+        `${where} event must be one of ${[...SCORECARD_EVENTS].join(', ')}`
+      );
     }
     if (!Number.isInteger(row.loop_version) || row.loop_version < 1) {
       errors.push(`${where} needs a positive integer loop_version`);
@@ -284,11 +291,16 @@ export function parseScorecard(text) {
     if (!DATE_RE.test(String(row.at ?? '').slice(0, 10))) {
       errors.push(`${where} needs at as an ISO date`);
     }
-    if (row.rounds !== undefined && (!Number.isInteger(row.rounds) || row.rounds < 0)) {
+    if (
+      row.rounds !== undefined &&
+      (!Number.isInteger(row.rounds) || row.rounds < 0)
+    ) {
       errors.push(`${where} rounds must be a non-negative integer`);
     }
     if (row.outcome !== undefined && !OUTCOMES.has(row.outcome)) {
-      errors.push(`${where} outcome must be one of ${[...OUTCOMES].join(', ')}`);
+      errors.push(
+        `${where} outcome must be one of ${[...OUTCOMES].join(', ')}`
+      );
     }
     rows.push(row);
   });
@@ -302,24 +314,24 @@ export function parseScorecard(text) {
  * @param {string} today YYYY-MM-DD
  */
 export function buildReport(specs, rows, today) {
-  const byStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  const byStatus = Object.fromEntries(STATUSES.map(s => [s, 0]));
   for (const spec of specs) {
     if (spec.data.status in byStatus) byStatus[spec.data.status] += 1;
   }
   const gateRounds = rows
-    .filter((r) => r.event === 'gate' && Number.isInteger(r.rounds))
-    .map((r) => r.rounds);
-  const hits = specs.filter((s) => s.data.outcome === 'hit').length;
-  const misses = specs.filter((s) => s.data.outcome === 'miss').length;
+    .filter(r => r.event === 'gate' && Number.isInteger(r.rounds))
+    .map(r => r.rounds);
+  const hits = specs.filter(s => s.data.outcome === 'hit').length;
+  const misses = specs.filter(s => s.data.outcome === 'miss').length;
   const retrosDue = specs
     .filter(
-      (s) =>
+      s =>
         s.data.status === 'shipped' &&
         s.data.outcome === 'pending' &&
         DATE_RE.test(String(s.data.prediction?.measure_by ?? '')) &&
         s.data.prediction.measure_by <= today
     )
-    .map((s) => s.slug);
+    .map(s => s.slug);
   return {
     byStatus,
     meanGateRounds: gateRounds.length
@@ -340,7 +352,9 @@ export function runSpecCheck({ dir, today }) {
     const templateErrors = checkSpec(templateText, {});
     for (const e of templateErrors) errors.push(`_TEMPLATE.md: ${e}`);
     try {
-      template = { sections: splitSections(parseFrontmatter(templateText).body) };
+      template = {
+        sections: splitSections(parseFrontmatter(templateText).body),
+      };
     } catch {
       template = undefined;
     }
@@ -349,7 +363,7 @@ export function runSpecCheck({ dir, today }) {
   }
 
   const files = readdirSync(dir)
-    .filter((f) => f.endsWith('.md') && !SKIPPED_FILES.has(f))
+    .filter(f => f.endsWith('.md') && !SKIPPED_FILES.has(f))
     .sort();
   for (const file of files) {
     const slug = basename(file, '.md');
@@ -370,7 +384,11 @@ export function runSpecCheck({ dir, today }) {
     : { rows: [], errors: ['scorecard.jsonl is missing'] };
   errors.push(...scorecardErrors);
 
-  return { errors, report: buildReport(specs, rows, today), specCount: files.length };
+  return {
+    errors,
+    report: buildReport(specs, rows, today),
+    specCount: files.length,
+  };
 }
 
 function argValue(flag) {
@@ -378,7 +396,10 @@ function argValue(flag) {
   return index === -1 ? undefined : process.argv[index + 1];
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
   const dir = resolve(argValue('--dir') ?? join(root, 'docs/product/specs'));
   const today = argValue('--today') ?? new Date().toISOString().slice(0, 10);
@@ -389,7 +410,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (errors.length) {
     console.error(`spec-check: ${errors.length} problem(s)\n`);
     for (const e of errors) console.error(`- ${e}`);
-    console.error('\nfix: see docs/product/specs/README.md for the bar each status must meet');
+    console.error(
+      '\nfix: see docs/product/specs/README.md for the bar each status must meet'
+    );
     process.exit(1);
   }
   console.log(`spec-check: ${specCount} spec(s) meet their bar`);
