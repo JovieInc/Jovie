@@ -436,6 +436,12 @@
   padding-block: clamp(16px, 2vw, 24px);
 }
 
+/* Smart link footer: clears the iOS home indicator, with a --space-2 floor
+   where there is no safe area. */
+.smart-link-footer-inset {
+  padding-bottom: max(env(safe-area-inset-bottom), var(--space-2));
+}
+
 .public-profile-layout-frame--compact {
   max-width: min(100%, calc(var(--content-max) + (var(--page-pad) * 2)));
   /* Keep the stage geometry independent from lazy floating overlays. Cookie

@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "8c926eb8fabded98d7de06bd335fcd1214b94963cdaf3230ba8a7b5ef6e0e9ae",
-  "at": "2026-11-29T02:48:00.399Z",
-  "ref": "Removed the tiled 1px background grid behind .ap-annotated-truth__product-stage (no grid lines rule, 2026-11-29). Background pattern only: no box, size, spacing or layout change. Checked by diff and the no-grid-lines guard; rendered check on the PR preview."
+  "sha256": "9ded053fd2359a93fbdf4754454beb8d9109c23eb4410fb41faffaa53a0a4c00",
+  "at": "2026-11-29T04:53:07.000Z",
+  "ref": "Removed the tiled 1px background grid behind .ap-annotated-truth__product-stage (no grid lines rule, 2026-11-29), merged with main's pricing offer note under the hero CTAs. Background pattern only: no box, size, spacing or layout change. Checked by diff, the no-grid-lines guard and the CI /pricing desktop and mobile captures."
 }
