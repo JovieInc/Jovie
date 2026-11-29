@@ -2,6 +2,8 @@ import {
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
+import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
+import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
@@ -33,6 +35,63 @@ async function prepareLibraryCatalog(page, timeout) {
   };
 }
 
+const LIBRARY_WORK_TITLES = [
+  ...LIBRARY_FIXTURE_TITLES,
+  'Take Me Over Tee',
+  'Night Drive (Official Video)',
+];
+const LIBRARY_WORK_SELECTED = 'Take Me Over';
+
+/**
+ * Actual Work page over fixture assets: toolbar, every row kind, then the
+ * real inspector's Files tab for one release. Opening a row and a tab is
+ * presentation only; with no profile the surface makes no request or write.
+ */
+async function prepareLibraryWork(page, timeout) {
+  const fixture = visible(page.getByTestId('library-work-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  const surface = visible(fixture.getByTestId('library-surface'));
+  await surface.waitFor({ state: 'visible', timeout });
+  await visible(surface.getByTestId('library-stage-tabs')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  for (const title of LIBRARY_WORK_TITLES)
+    await visible(surface.getByText(title, { exact: true })).waitFor({
+      state: 'visible',
+      timeout,
+    });
+  await visible(
+    surface.getByText(LIBRARY_WORK_SELECTED, { exact: true })
+  ).click({ timeout });
+  // Desktop paints the inspector in the shell's rail slot; below lg the same
+  // drawer is a full-screen sheet portaled to <body>, outside the fixture.
+  const inspector = visible(page.getByTestId('library-asset-drawer'));
+  await visible(
+    inspector
+      .getByTestId('library-asset-entity-header')
+      .filter({ hasText: LIBRARY_WORK_SELECTED })
+  ).waitFor({ state: 'visible', timeout });
+  await visible(
+    inspector.getByRole('tab', { name: 'Files', exact: true })
+  ).click({ timeout });
+  await visible(inspector.getByTestId('library-files-panel')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  if (
+    (await fixture.getByText(DEAD_END_COPY).count()) ||
+    (await inspector.getByText(DEAD_END_COPY).count())
+  )
+    throw new Error('Work page rendered dead-end copy');
+  return {
+    state: 'library-work-files-inspector',
+    rows: LIBRARY_WORK_TITLES,
+    selectedWork: LIBRARY_WORK_SELECTED,
+    presentationOnly: true,
+  };
+}
+
 /** Actual panel with a prepared package; initialData skips every request. */
 async function prepareMetadataAgent(page, timeout) {
   const fixture = visible(page.getByTestId('metadata-agent-render-fixture'));
@@ -53,11 +112,44 @@ async function prepareMetadataAgent(page, timeout) {
   };
 }
 
+// The design partner's Presence rows (JOV-7140) must never show a quota as a
+// status, a route word as a handle, or the generic link glyph.
+const PRESENCE_FIXTURE_ROWS = 12;
+const PRESENCE_REGRESSIONS = /Limit Reached|@artist/;
+const GENERIC_LINK_GLYPH = 'M13.828 10.172';
+
+/** Actual Presence workspace with the dogfood rows; no request or write. */
+async function preparePresenceConnections(page, timeout) {
+  const fixture = visible(
+    page.getByTestId('presence-connections-render-fixture')
+  );
+  await fixture.waitFor({ state: 'visible', timeout });
+  const titles = fixture.locator('div.truncate.text-sm', {
+    hasText: 'Tim White',
+  });
+  await visible(titles).waitFor({ state: 'visible', timeout });
+  if ((await titles.count()) !== PRESENCE_FIXTURE_ROWS)
+    throw new Error('Presence did not title every dogfood row');
+  if (await fixture.getByText(PRESENCE_REGRESSIONS).count())
+    throw new Error('Presence rendered a quota status or route-word handle');
+  if ((await fixture.innerHTML()).includes(GENERIC_LINK_GLYPH))
+    throw new Error('Presence rendered the generic link glyph');
+  return {
+    state: 'presence-connections-dogfood-rows',
+    rows: PRESENCE_FIXTURE_ROWS,
+    presentationOnly: true,
+  };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
+  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
+    return prepareLibraryWork(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
+  if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
+    return preparePresenceConnections(page, timeout);
   return null;
 }
 
@@ -68,10 +160,23 @@ export function hasAppFixtureCaptureState(route, observed) {
       LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
       observed.presentationOnly === true
     );
+  if (route === LIBRARY_WORK_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'library-work-files-inspector' &&
+      LIBRARY_WORK_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.selectedWork === LIBRARY_WORK_SELECTED &&
+      observed.presentationOnly === true
+    );
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return (
       observed?.state === 'metadata-agent-prepared-package' &&
       observed.releaseTitle === 'Take Me Over' &&
+      observed.presentationOnly === true
+    );
+  if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'presence-connections-dogfood-rows' &&
+      observed.rows === PRESENCE_FIXTURE_ROWS &&
       observed.presentationOnly === true
     );
   return true;

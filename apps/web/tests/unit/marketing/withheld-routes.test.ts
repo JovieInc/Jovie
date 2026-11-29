@@ -68,13 +68,14 @@ describe('withheld marketing routes', () => {
     }
   });
 
-  it('withholds voice discovery until a real sample or UI capture exists', () => {
+  it('withholds voice discovery and redirects home until voice cloning ships', () => {
     const voice = WITHHELD_MARKETING_ROUTES.find(
       entry => entry.route === APP_ROUTES.VOICE
     );
     expect(voice?.returnsWhen).toBe(
-      'a real voice sample or voice UI capture exists'
+      'voice cloning ships with a real voice sample or UI capture'
     );
+    expect(voice?.redirectsTo).toBe(APP_ROUTES.HOME);
     for (const href of [
       '/voice',
       '/voice/',

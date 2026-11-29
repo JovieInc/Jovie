@@ -4477,6 +4477,54 @@ describe('production promotion exact-artifact contract', () => {
     expect(notify).toContain("steps.current.outputs.is_current == 'true'");
   });
 
+  it.each([
+    ['ahead', 0, 0],
+    ['diverged', 1, 1],
+    ['behind', 1, 1],
+    ['ahead', null, 1],
+  ])(
+    'requires forward evidence at the production marker write boundary (%s, %s)',
+    (status, behindBy, exitCode) => {
+      const workflow = readFileSync(productionControllerWorkflowPath, 'utf8');
+      const verified = getJobBlock(workflow, 'production-verified');
+      const finalize = getStepRunScript(
+        getStepBlock(verified, 'Finalize exact current release generation')
+      );
+      const start = finalize.indexOf(
+        'if [ "$boundary_sha" != "$EXPECTED_SHA" ]; then'
+      );
+      const end = finalize.indexOf(
+        'if [ "$RELEASE_LANE" = not_applicable ]; then',
+        start
+      );
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(end).toBeGreaterThan(start);
+      const gate = finalize
+        .slice(start, end)
+        .replaceAll('${{ github.repository }}', 'JovieInc/Jovie');
+      const result = spawnSync(
+        'bash',
+        [
+          '-euo',
+          'pipefail',
+          '-c',
+          `bash() { printf '%s\n' "$COMPARE"; }\n${gate}\n:\nfi`,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: repoRoot,
+            EXPECTED_SHA: 'a'.repeat(40),
+            boundary_sha: 'b'.repeat(40),
+            COMPARE: JSON.stringify({ status, behind_by: behindBy }),
+          },
+        }
+      );
+      expect(result.status, result.stderr).toBe(exitCode);
+    }
+  );
+
   it('keeps superseded marker preservation red without exact deployment and public bind proof', () => {
     const workflow = readFileSync(productionControllerWorkflowPath, 'utf8');
     const verified = getJobBlock(workflow, 'production-verified');

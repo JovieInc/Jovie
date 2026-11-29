@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   decideHudBuildReload,
+  fetchHudBuildFingerprint,
   getHudBuildFingerprint,
   isHudRoutePath,
   isWebBuildReloadPath,
@@ -96,9 +97,25 @@ const idleWindow = {
 
 test('app windows reload for a new web build only when nobody is using them', () => {
   expect(shouldReloadWindowForWebBuild(idleWindow)).toBe(true);
+  // A full-screen window always holds focus; sustained idle still reloads it.
   expect(shouldReloadWindowForWebBuild({ ...idleWindow, focused: true })).toBe(
-    false
+    true
   );
+  expect(
+    shouldReloadWindowForWebBuild({
+      ...idleWindow,
+      focused: true,
+      systemIdleSeconds: 0,
+    })
+  ).toBe(false);
+  expect(
+    shouldReloadWindowForWebBuild({
+      ...idleWindow,
+      focused: true,
+      systemIdleSeconds: 0,
+      justFocused: true,
+    })
+  ).toBe(true);
   expect(
     shouldReloadWindowForWebBuild({
       ...idleWindow,
@@ -127,6 +144,13 @@ test('web build reload never drops unsent text or interrupts audio', () => {
     expect(
       shouldReloadWindowForWebBuild({ ...idleWindow, isHud: true, ...guard })
     ).toBe(false);
+    expect(
+      shouldReloadWindowForWebBuild({
+        ...idleWindow,
+        justFocused: true,
+        ...guard,
+      })
+    ).toBe(false);
   }
   expect(
     shouldReloadWindowForWebBuild({
@@ -147,4 +171,27 @@ test('unsent input probe detects composer text only', () => {
   expect(probe([{ value: '   ' }, { textContent: '\n' }])).toBe(false);
   expect(probe([{ value: 'draft reply' }])).toBe(true);
   expect(probe([{ textContent: 'rich draft' }])).toBe(true);
+});
+
+test('build fingerprint fetch reads build-info and fails closed', async () => {
+  const calls: string[] = [];
+  const ok = (async (url: URL) => {
+    calls.push(url.toString());
+    return new Response(JSON.stringify({ commitSha: 'abc1234' }));
+  }) as unknown as typeof fetch;
+  expect(await fetchHudBuildFingerprint('https://staging.jov.ie', ok)).toBe(
+    'sha:abc1234'
+  );
+  expect(calls).toEqual(['https://staging.jov.ie/api/health/build-info']);
+  const down = (async () =>
+    new Response('', { status: 503 })) as unknown as typeof fetch;
+  expect(await fetchHudBuildFingerprint('https://staging.jov.ie', down)).toBe(
+    null
+  );
+  const offline = (async () => {
+    throw new Error('offline');
+  }) as unknown as typeof fetch;
+  expect(
+    await fetchHudBuildFingerprint('https://staging.jov.ie', offline)
+  ).toBe(null);
 });

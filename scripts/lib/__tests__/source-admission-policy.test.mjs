@@ -1439,7 +1439,7 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
   }
   assert.equal(
     workflow.jobs.ready.steps[0].run,
-    'test "$RESULTS" = \'success,success,success,success,success,success\''
+    'test "$RESULTS" = \'success,success,success,success,success,success,success\''
   );
 });
 
@@ -1666,6 +1666,7 @@ test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => 
     'coverage',
     'unit',
     'a11y',
+    'visual',
   ]);
   const run = job.steps.find(
     step => step.name === 'Run rendered WCAG 2.2 AA gate'

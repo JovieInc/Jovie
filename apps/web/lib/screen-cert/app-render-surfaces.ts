@@ -6,7 +6,9 @@
  */
 export const APP_RENDER_SURFACE_IDS = [
   'library-catalog',
+  'library-work',
   'metadata-agent',
+  'presence-connections',
 ] as const;
 
 export type AppRenderSurfaceId = (typeof APP_RENDER_SURFACE_IDS)[number];

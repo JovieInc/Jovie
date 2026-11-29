@@ -4,6 +4,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { scanLineageComparisons } from './lineage-comparison-guard.mjs';
 
 // Regression for JOV-12497: the REST fallback parsed the `gh api -i`
 // response with `printf | awk` streams whose early-exit header awks closed
@@ -64,4 +65,36 @@ printf '\\n'
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), sha);
   assert.doesNotMatch(result.stderr, /Broken pipe/);
+});
+
+test('requires an explicit semantic for moving-head equality in artifact pipelines', () => {
+  for (const path of [
+    '.github/workflows/production-controller.yml',
+    '.github/actions/screenshot-publish/action.yml',
+    '.github/scripts/changelog-publish.mjs',
+    'scripts/fleet-gate/evaluate-fleet-gate.sh',
+    'scripts/invariants/screen-certification.mjs',
+  ]) {
+    const comparison = 'if (expectedSha !== currentMainSha) return false;';
+    assert.equal(scanLineageComparisons(path, comparison).length, 1, path);
+    assert.deepEqual(
+      scanLineageComparisons(
+        path,
+        `// lineage-semantic: exact-generation\n${comparison}`
+      ),
+      []
+    );
+  }
+});
+
+test('leaves exact artifact comparisons and statements without equality alone', () => {
+  const path = '.github/scripts/production-marker-state.mjs';
+  assert.deepEqual(
+    scanLineageComparisons(path, 'marker.sha !== artifact.sha'),
+    []
+  );
+  assert.deepEqual(
+    scanLineageComparisons(path, 'const currentMainSha = await resolveMain();'),
+    []
+  );
 });

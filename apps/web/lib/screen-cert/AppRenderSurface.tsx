@@ -9,15 +9,27 @@ const LibraryCatalogRenderFixture = dynamic(() =>
     mod => mod.LibraryCatalogRenderFixture
   )
 );
+const LibraryWorkRenderFixture = dynamic(() =>
+  import('./LibraryWorkRenderFixture').then(mod => mod.LibraryWorkRenderFixture)
+);
 const MetadataAgentRenderFixture = dynamic(() =>
   import('./MetadataAgentRenderFixture').then(
     mod => mod.MetadataAgentRenderFixture
   )
 );
 
+const PresenceProfilesRenderFixture = dynamic(() =>
+  import('./PresenceProfilesRenderFixture').then(
+    mod => mod.PresenceProfilesRenderFixture
+  )
+);
+
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
+  if (surfaceId === 'presence-connections')
+    return <PresenceProfilesRenderFixture />;
+  if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   return surfaceId === 'library-catalog' ? (
     <LibraryCatalogRenderFixture />
   ) : (

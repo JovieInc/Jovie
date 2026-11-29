@@ -6,7 +6,7 @@ measuredBaseline:
   checkRecords: 487
 budgets:
   blockingPrChecks: 12
-  normalPrCheckRecords: 26
+  normalPrCheckRecords: 27
   normalPrExternalAllowance: 8
   mainShaWorkflowRuns: 72
 authoritativeOwners:
@@ -56,7 +56,7 @@ inactiveWorkflows:
   - Rolling CI Dispatch
   - Stuck Draft Auto-Close
 generatedAt: deterministic
-normalPrCheckRecords: 26
+normalPrCheckRecords: 27
 nodes:
   - name: Workflow Lint
     path: .github/workflows/actionlint.yml
@@ -80,6 +80,17 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:gc
+    jobCount: 1
+  - name: Agent Commit Review
+    path: .github/workflows/agent-commit-review.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:review
     jobCount: 1
   - name: Agent Harness Health Report
     path: .github/workflows/agent-harness-health-report.yml
@@ -252,10 +263,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 2
+    jobCount: 3
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -328,6 +340,18 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:certify
+    jobCount: 2
+  - name: Conflict Sweep
+    path: .github/workflows/conflict-sweep.yml
+    active: true
+    category: remediation-dispatch
+    authoritativeProducer: Lane Fix Relay
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:report-outcome
     jobCount: 2
   - name: Controller Quota Replay
     path: .github/workflows/controller-quota-replay.yml
@@ -1223,9 +1247,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
+      - workflow_call
     terminalReceipt: job:capture
-    jobCount: 1
+    jobCount: 2
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1579,10 +1603,11 @@ nodes:
       - Fleet Rules Evidence
       - Lane Fix Relay
       - Merge Queue Green Enroll
+      - PR Visual Review
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
-    jobCount: 8
+    jobCount: 9
   - name: Spend Guard
     path: .github/workflows/spend-guard.yml
     active: true
@@ -1704,6 +1729,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:smoke
+    jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
     jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml
@@ -2023,6 +2059,9 @@ edges:
   - from: Test Coverage Audit
     to: SonarCloud
     type: workflow_run
+  - from: Source Validation
+    to: PR Visual Review
+    type: workflow_call
   - from: CI
     to: Staging Controller
     type: workflow_run

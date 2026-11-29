@@ -167,7 +167,9 @@ describe('artist profile landing family System B source contract', () => {
       ),
       'utf8'
     );
-    expect(capture).toContain('<ArtistProfileCaptureVisual');
+    // The opt-in is the captured subscribe sheet, never a card drawn in JSX.
+    expect(capture).toContain("'profile-state-capture-mobile'");
+    expect(capture).not.toContain('<ArtistProfileCaptureVisual');
     expect(capture).toContain("className='ap-capture-loop__proof'");
     expect(capture).not.toContain('MarketingSurfaceCard');
     expect(capture).not.toContain('ArtistProfilePhoneFrame');
