@@ -37,7 +37,7 @@ const TYPED_SPOTIFY_SKIP =
  */
 export function isTypedSpotifySkip(
   openPicker: unknown,
-  message: UIMessage | undefined
+  message: UIMessage | null | undefined
 ): boolean {
   if (!openPicker || !message) return false;
   const text = message.parts
