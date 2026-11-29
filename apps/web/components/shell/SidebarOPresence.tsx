@@ -209,6 +209,7 @@ export function SidebarOPresence({
           size='icon-sm'
           aria-label={`${player.isPlaying ? 'Pause' : 'Play'} ${player.title}`}
           data-sidebar-o-button=''
+          data-o-handoff-anchor='mini'
           onClick={player.onToggle}
           className='shrink-0'
         >

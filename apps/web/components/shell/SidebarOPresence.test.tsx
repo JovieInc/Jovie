@@ -450,3 +450,13 @@ describe('SidebarOPresence while the page composer holds the O', () => {
     expect(onToggle).not.toHaveBeenCalled();
   });
 });
+
+describe('SidebarOPresence handoff anchor', () => {
+  it('marks the mini play button as the handoff source, and only while playing audio', () => {
+    const { rerender } = render(<SidebarOPresence />);
+    expect(document.querySelector('[data-o-handoff-anchor]')).toBeNull();
+    rerender(<SidebarOPresence player={player} />);
+    const anchor = document.querySelector('[data-o-handoff-anchor="mini"]');
+    expect(anchor).toHaveAccessibleName('Pause Never Say A Word');
+  });
+});
