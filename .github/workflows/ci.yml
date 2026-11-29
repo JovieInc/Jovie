@@ -6938,6 +6938,7 @@ jobs:
         with:
           name: canonical-artist-site-navigation-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/web/test-results/canonical-navigation/
+          allow-markdown: 'true'
           allow-images: 'true'
           public-images: 'true'
           retention-days: 30
@@ -6950,6 +6951,7 @@ jobs:
           path: |
             apps/web/test-results/
             !apps/web/test-results/**/*.png
+          allow-markdown: 'true'
           retention-days: 3
 
       - name: Upload golden-path visual review evidence

@@ -24,7 +24,26 @@ const workflow = file =>
 const nightly = workflow('golden-path-nightly.yml');
 const dispatchJob = nightly.jobs['golden-path'];
 const stepNamed = (job, name) => job.steps.find(step => step.name === name);
-const reportJob = workflow('ci.yml').jobs['ci-golden-path-report'];
+const ciJobs = workflow('ci.yml').jobs;
+const reportJob = ciJobs['ci-golden-path-report'];
+
+it('keeps scanned Playwright Markdown through Golden Path evidence upload', () => {
+  const job = ciJobs['ci-golden-path'];
+  expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
+  expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
+  for (const artifact of [
+    'canonical-artist-site-navigation-',
+    'golden-path-report-',
+  ]) {
+    const upload = job.steps.find(step =>
+      step.with?.name?.startsWith(artifact)
+    );
+    expect(upload?.uses).toBe(
+      './.github/actions/upload-safe-playwright-artifact'
+    );
+    expect(upload?.with['allow-markdown'], artifact).toBe('true');
+  }
+});
 
 let scratch = '';
 afterEach(() => {
