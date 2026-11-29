@@ -93,6 +93,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
+  // Lead intake and batch qualification parse and score data on the server.
+  'apps/web/lib/leads/buyer-signals.ts',
+  'apps/web/lib/leads/public-link-observation.ts',
+  'apps/web/lib/leads/public-link-page-parsers.ts',
   'apps/web/lib/privacy/data-classes.ts',
   'apps/web/lib/db/client/connection.ts',
   'apps/web/lib/db/client/schema-db.ts',
