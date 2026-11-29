@@ -168,6 +168,13 @@ describe('HomepageEditorial chapters', () => {
       'action',
       claim.href
     );
+    // The bar is the prefix, the handle field and the button. The hidden
+    // starter prompt sits bare in the form, with no box to take flex space
+    // (staging, 2026-11-29: an empty wrapper took a third of the bar).
+    const form = within(section).getByTestId('homepage-claim-entry');
+    const hidden = form.querySelector('input[type="hidden"]');
+    expect(hidden?.parentElement).toBe(form);
+    expect(form).toHaveTextContent('jov.ie/');
     // JOV-10127: native pattern rejects display-name handle= (Taylor Swift)
     // and must compile under unicodeSets(v) (Seer: unescaped `-` fails).
     const handleInput = within(section).getByRole('textbox', {
