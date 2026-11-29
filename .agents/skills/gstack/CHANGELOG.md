@@ -10,6 +10,7 @@ Upstream source: garrytan/gstack tag `v1.104.2.0`, commit `778934c098f5d5c5e3393
 - **Review checklist.** PR type is decided first, loosened acceptance counts under Enum Completeness, a sideways sweep checks sibling call sites and always rates data loss, trust-boundary bypass and uncapped spend as critical, plus CI strict-mode and pinning, repo conventions, timing-dependent tests, keyboard-count test loops, a severity glossary and new false-positive suppressions.
 - **Specialists.** Testing adds the coverage-diagram format, negative assertions, the four-question test-value gate and regression tests without red proof. Security adds four auth and session checks. Maintainability replaces "DRY violations" with duplicated behavior that has a demonstrated defect. Every specialist accepts the optional `test_stub` field.
 - **Simplification specialist (new, advisory).** Runs on diffs over 100 lines, never auto-applied and left out of the PR Quality Score.
+- **Preamble.** Every skill now carries upstream's Ground Rules (never print a whole environment, git config or process table; ask each question once; clear placeholders from handed-over files). Tier 2 and up also get Claims Need Evidence and the Confusion Protocol. Upstream's CI-wait bullet is left out because its helper binary is not in this fork.
 - **Prose fixes.** `/plan-ceo-review` explains its mode recommendation by what that mode does that the nearest other mode would not; design easing is ease-out to enter and exit.
 
 ### Left out on purpose
