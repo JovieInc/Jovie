@@ -43,7 +43,11 @@ const ANSWER_SCHEMA = Object.freeze({
   additionalProperties: false,
 });
 
-/** The eval model: the route's first, or SKILL_EVAL_MODEL when the route lists it. */
+/**
+ * The eval model: the route's first, or SKILL_EVAL_MODEL when the route lists it.
+ * @param {Record<string, string | undefined>} [env]
+ * @param {{ model: string, models: string[] }} [route]
+ */
 export function pickModel(env = process.env, route = routeFor(ROUTE_ID)) {
   const wanted = env.SKILL_EVAL_MODEL?.trim();
   if (!wanted) return route.model;
@@ -98,7 +102,10 @@ export function grade(run, expect) {
   return { pass: checks.length > 0 && checks.every(c => c.ok), checks };
 }
 
-/** One answer through the Workers AI relay. Throws on any relay failure. */
+/**
+ * One answer through the Workers AI relay. Throws on any relay failure.
+ * @param {{ prompt: string, model: string, call?: (options: any) => Promise<{ text: string, usage?: any }> }} options
+ */
 export async function runRelay({ prompt, model, call = callRelay }) {
   const { text, usage } = await call({
     model,
