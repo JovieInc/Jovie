@@ -11,11 +11,13 @@
 #                                 off unless WARDEN_PUSH_REVIEW=on, because the
 #                                 same lines were already reviewed per commit)
 #
-# Model: Claude Haiku 5.5 (warden.toml pins agent + auxiliary), paid by the
-# Anthropic API credits that come with the Claude plan. The key lives only in
-# your environment as WARDEN_ANTHROPIC_API_KEY (never ANTHROPIC_API_KEY, which
-# Claude Code itself would pick up). Haiku 5.5 is newer than Warden's built-in
-# pi catalog, so this script hands pi scripts/hooks/warden-pi-models.json.
+# Model: GLM 5.3 Flash through Vercel AI Gateway (warden.toml pins agent +
+# auxiliary), paid from the team's prepaid Token Pass credit. The credential is
+# the Vercel OIDC token that `vercel env pull` (in apps/web) writes to
+# apps/web/.env.local, or WARDEN_AI_GATEWAY_API_KEY. Without one, a
+# WARDEN_ANTHROPIC_API_KEY (never ANTHROPIC_API_KEY, which Claude Code itself
+# would pick up) falls back to Claude Haiku 5.5, which is newer than Warden's
+# built-in pi catalog, so pi also gets scripts/hooks/warden-pi-models.json.
 #
 # A free first pass skips ordinary docs, lockfiles and assets; executable,
 # instruction, configuration and test changes are conservatively reviewed.

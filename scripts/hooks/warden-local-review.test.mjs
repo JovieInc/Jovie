@@ -46,14 +46,26 @@ function makeWardenStub({ exitCode = 0, marker = null } = {}) {
   return { bin, wardenPath };
 }
 
-// A configured developer machine: key present, triage off so the stub is
-// reached regardless of what is staged, push review opted in, and an isolated
-// cache dir for the pi models file.
+// An unsigned JWT-shaped test value; only its exp claim is read.
+function fakeOidc(expSeconds) {
+  const part = value =>
+    Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${part({ alg: 'none' })}.${part({ exp: expSeconds })}.test-not-real`;
+}
+
+// A configured developer machine: a Token Pass credential present, no ambient
+// Vercel token or env file, triage off so the stub is reached regardless of
+// what is staged, push review opted in, and an isolated cache dir for the pi
+// models file.
 function configuredEnv(extraEnv = {}) {
   const cache = mkdtempSync(join(tmpdir(), 'jovie-warden-cache-'));
   temporaryDirectories.push(cache);
   return {
-    WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+    WARDEN_AI_GATEWAY_API_KEY: 'test-key-not-real',
+    WARDEN_ANTHROPIC_API_KEY: '',
+    VERCEL_OIDC_TOKEN: '',
+    AI_GATEWAY_API_KEY: '',
+    WARDEN_VERCEL_ENV_FILE: join(cache, 'missing.env.local'),
     WARDEN_TRIAGE: 'off',
     WARDEN_PUSH_REVIEW: 'on',
     XDG_CACHE_HOME: cache,
@@ -158,13 +170,67 @@ describe('warden-local-review.sh', () => {
     assert.match(result.stderr, /Node unavailable/);
   });
 
-  it('skips with a setup pointer when no Warden key is configured', () => {
+  it('skips with a setup pointer when no credential is configured', () => {
     const { bin } = makeWardenStub({ exitCode: 1 });
-    const result = runHook('staged', bin, { WARDEN_ANTHROPIC_API_KEY: '' });
+    const result = runHook('staged', bin, { WARDEN_AI_GATEWAY_API_KEY: '' });
     assert.equal(result.status, 0);
-    assert.match(result.stderr, /no WARDEN_ANTHROPIC_API_KEY/);
+    assert.match(result.stderr, /no Token Pass credential/);
+    assert.match(result.stderr, /vercel env pull/);
     assert.match(result.stderr, /docs\/PR_FLOW\.md/);
     assert.doesNotMatch(result.stderr, /NOT blocked/);
+  });
+
+  it('reads the Vercel OIDC token from the pulled env file', () => {
+    const logDir = mkdtempSync(join(tmpdir(), 'jovie-warden-oidc-'));
+    temporaryDirectories.push(logDir);
+    const envFile = join(logDir, '.env.local');
+    const token = fakeOidc(Math.floor(Date.now() / 1000) + 3600);
+    writeFileSync(envFile, `OTHER=1\nVERCEL_OIDC_TOKEN="${token}"\n`);
+    const bin = makeStub(
+      'warden',
+      `printf '%s' "$AI_GATEWAY_API_KEY" > "${join(logDir, 'key')}"`
+    );
+    const result = runHook('staged', bin, {
+      WARDEN_AI_GATEWAY_API_KEY: '',
+      WARDEN_VERCEL_ENV_FILE: envFile,
+      AI_GATEWAY_API_KEY: 'inherited-must-not-win',
+    });
+    assert.equal(result.status, 0);
+    assert.equal(readFileSync(join(logDir, 'key'), 'utf8'), token);
+    assert.doesNotMatch(result.stdout + result.stderr, new RegExp(token));
+  });
+
+  it('ignores an expired Vercel OIDC token and says so', () => {
+    const logDir = mkdtempSync(join(tmpdir(), 'jovie-warden-expired-'));
+    temporaryDirectories.push(logDir);
+    const { bin } = makeWardenStub({ marker: join(logDir, 'args') });
+    const result = runHook('staged', bin, {
+      WARDEN_AI_GATEWAY_API_KEY: '',
+      VERCEL_OIDC_TOKEN: fakeOidc(Math.floor(Date.now() / 1000) - 60),
+    });
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /OIDC token has expired/);
+    assert.equal(existsSync(join(logDir, 'args')), false);
+  });
+
+  it('falls back to Haiku 5.5 on the Anthropic key without a Token Pass credential', () => {
+    const logDir = mkdtempSync(join(tmpdir(), 'jovie-warden-fallback-'));
+    temporaryDirectories.push(logDir);
+    const { bin } = makeWardenStub({ marker: join(logDir, 'args') });
+    const result = runHook('staged', bin, {
+      WARDEN_AI_GATEWAY_API_KEY: '',
+      WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
+    });
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /falling back to Claude Haiku 5\.5/);
+    const recorded = readFileSync(join(logDir, 'args'), 'utf8').split('\n');
+    const config = recorded[recorded.indexOf('--config-path') + 1];
+    const toml = readFileSync(config, 'utf8');
+    assert.doesNotMatch(toml, /glm-5\.3-flash"/);
+    assert.equal(
+      toml.match(/^model = "anthropic\/claude-haiku-5-5"$/gm)?.length,
+      2
+    );
   });
 
   it('skips the pre-push branch review unless WARDEN_PUSH_REVIEW=on', () => {
@@ -205,7 +271,7 @@ describe('warden-local-review.sh', () => {
     const result = runHook('staged', bin);
     assert.equal(result.status, 0);
     assert.match(result.stderr, /auth_failed/);
-    assert.match(result.stderr, /rejected WARDEN_ANTHROPIC_API_KEY/);
+    assert.match(result.stderr, /AI Gateway may have rejected the gateway key/);
     assert.match(result.stderr, /NOT blocked/);
   });
 
@@ -222,15 +288,15 @@ describe('warden-local-review.sh', () => {
     assert.match(result.stderr, /timed out after 0.1s/);
   });
 
-  it('pins Haiku 5.5 for both the agent and auxiliary models', () => {
+  it('pins GLM 5.3 Flash on Token Pass for both the agent and auxiliary models', () => {
     const toml = readFileSync(resolve(repoRoot, 'warden.toml'), 'utf8');
     assert.match(
       toml,
-      /\[defaults\.agent\]\s*\nmodel = "anthropic\/claude-haiku-5-5"/
+      /\[defaults\.agent\]\s*\nmodel = "vercel-ai-gateway\/zai\/glm-5\.3-flash"/
     );
     assert.match(
       toml,
-      /\[defaults\.auxiliary\]\s*\nmodel = "anthropic\/claude-haiku-5-5"/
+      /\[defaults\.auxiliary\]\s*\nmodel = "vercel-ai-gateway\/zai\/glm-5\.3-flash"/
     );
   });
 

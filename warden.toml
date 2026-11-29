@@ -9,13 +9,17 @@
 # branch-protection rule, or merge gate here. Do not add a `pull_request`
 # trigger or a `.github/workflows/warden.yml` in this repo.
 #
-# Model: Claude Haiku 5.5 for every call (agent and auxiliary), paid by the
-# Anthropic API credits that come with the Claude plan. Set
-# WARDEN_ANTHROPIC_API_KEY in your environment (never ANTHROPIC_API_KEY, and
-# never commit keys); without it the hook skips the review. The model id is
-# newer than Warden's built-in catalog, so the hook supplies
-# scripts/hooks/warden-pi-models.json. Both models are pinned here on purpose:
-# an unpinned auxiliary model falls back to pi's default (an Opus model).
+# Model: GLM 5.3 Flash through Vercel AI Gateway for every call (agent and
+# auxiliary), paid from the team's prepaid Token Pass credit. Picked in a
+# Nov 2026 bench against Kimi K3.1 Pro and GLM 5.3: it caught every seeded
+# bug, raised no false alarms on clean diffs, and costs about a tenth of Kimi.
+# The hook authenticates with the Vercel OIDC token that `vercel env pull`
+# writes to apps/web/.env.local (or WARDEN_AI_GATEWAY_API_KEY if set); never
+# commit tokens or keys. Without a Token Pass credential, a
+# WARDEN_ANTHROPIC_API_KEY falls back to Claude Haiku 5.5 (the hook swaps the
+# pins below in a derived copy of this file). Both models are pinned here on
+# purpose: an unpinned auxiliary model falls back to pi's default (an Opus
+# model).
 
 version = 1
 
@@ -31,10 +35,10 @@ reportOn = "medium"
 defaultBranch = "main"
 
 [defaults.agent]
-model = "anthropic/claude-haiku-5-5"
+model = "vercel-ai-gateway/zai/glm-5.3-flash"
 
 [defaults.auxiliary]
-model = "anthropic/claude-haiku-5-5"
+model = "vercel-ai-gateway/zai/glm-5.3-flash"
 effort = "low"
 
 [[skills]]
