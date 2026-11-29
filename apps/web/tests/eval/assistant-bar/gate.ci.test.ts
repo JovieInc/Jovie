@@ -2,6 +2,9 @@
  * Hermetic tests for the assistant-bar promotion gate and style tells.
  * No model calls: every arm is built by hand.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { CHAT_REASONING_EFFORT } from '@/lib/constants/ai-models';
@@ -11,6 +14,8 @@ import { bootstrapCi, decide, type GateArm, type GateRow } from './gate';
 import { SUBJECT_REASONING_EFFORT } from './generate';
 import { allCases } from './mined';
 import { caseScore, checkStyle } from './spec';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 function arm(
   sha: string,
@@ -154,6 +159,15 @@ describe('cases', () => {
 describe('subject fidelity', () => {
   it('runs the subject at production reasoning effort', () => {
     expect(SUBJECT_REASONING_EFFORT).toBe(CHAT_REASONING_EFFORT);
+  });
+
+  it('gives the base arm the same model harness as head on a bootstrap run', () => {
+    // Copying only run.ts once left the base arm on a workers-ai.ts that
+    // ignored reasoning effort, so the arms ran under different settings.
+    const ab = readFileSync(join(HERE, 'ab.sh'), 'utf8');
+    expect(ab).toContain(
+      'cp -R "$ROOT/apps/web/tests/eval/helpfulness/." "$WT/apps/web/tests/eval/helpfulness/"'
+    );
   });
 });
 

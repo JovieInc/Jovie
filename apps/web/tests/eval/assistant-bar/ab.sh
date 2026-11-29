@@ -35,10 +35,12 @@ GRADER_TREE="$WT"
 if [ ! -f "$WT/$SUITE/grade.ts" ]; then
   echo "assistant-bar: base has no grader yet (bootstrap); using head's"
   GRADER_TREE="$ROOT"
-  # The base arm still runs the base prompt; only the eval harness comes from head.
+  # The base arm still runs the base prompt; only the eval harness comes from
+  # head. Copy the whole shared harness so both arms call the model the same
+  # way (a missing workers-ai.ts once dropped the base arm's reasoning cap).
   mkdir -p "$WT/$SUITE"
   cp -R "$ROOT/$SUITE/." "$WT/$SUITE/"
-  cp "$ROOT/apps/web/tests/eval/helpfulness/run.ts" "$WT/apps/web/tests/eval/helpfulness/run.ts"
+  cp -R "$ROOT/apps/web/tests/eval/helpfulness/." "$WT/apps/web/tests/eval/helpfulness/"
 fi
 
 (cd "$WT/apps/web" && pnpm exec tsx --import "$PRELOAD" tests/eval/assistant-bar/generate.ts \
