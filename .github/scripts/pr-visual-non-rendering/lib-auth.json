@@ -1,0 +1,14 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/auth/agent-api-key.ts",
+    "apps/web/lib/auth/api-key-plugin.ts",
+    "apps/web/lib/auth/better-auth.ts",
+    "apps/web/lib/auth/profile-access.ts",
+    "apps/web/lib/auth/rate-limit-rules.ts",
+    "apps/web/lib/auth/same-document-redirect.ts"
+  ],
+  "notes": {
+    "apps/web/lib/auth/same-document-redirect.ts": "Post-auth navigation bookkeeping (window.location); no markup. Its callers in components/features/auth/ are captured on /signin."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "why": "Account settings and the API keys card, on the populated read-only provider fixture.",
+  "routes": ["/app/settings/account"],
+  "files": [
+    "apps/web/app/api/auth/[...all]/route.ts",
+    "apps/web/app/app/(shell)/settings/account/page.tsx",
+    "apps/web/components/features/dashboard/organisms/account-settings/AccountSettingsSection.tsx",
+    "apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.stories.tsx",
+    "apps/web/components/features/dashboard/organisms/account-settings/ApiKeysCard.tsx",
+    "apps/web/lib/auth/api-key-policy.ts",
+    "apps/web/lib/auth/client.ts",
+    "apps/web/lib/screen-cert/account-read-fixture.server.ts"
+  ]
+}

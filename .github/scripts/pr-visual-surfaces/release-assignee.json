@@ -1,0 +1,11 @@
+{
+  "why": "The release task assignee badge, through its render fixture.",
+  "routes": ["/renders/surfaces/external-task-assignee"],
+  "files": [
+    "apps/web/app/(marketing)/renders/surfaces/external-task-assignee/page.tsx",
+    "apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.stories.tsx",
+    "apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx",
+    "apps/web/lib/release-tasks/types.ts",
+    "apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx"
+  ]
+}

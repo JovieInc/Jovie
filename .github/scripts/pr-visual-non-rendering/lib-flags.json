@@ -1,0 +1,7 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": ["apps/web/lib/flags/registry.ts", "apps/web/lib/flags/server.ts"],
+  "notes": {
+    "apps/web/lib/flags/registry.ts": "Server-side flag decisions: they return values and render nothing."
+  }
+}

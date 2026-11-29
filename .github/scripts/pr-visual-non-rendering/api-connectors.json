@@ -1,0 +1,11 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/app/api/connectors/google/authorize/route.ts",
+    "apps/web/app/api/connectors/spotify/authorize/route.ts",
+    "apps/web/app/api/connectors/youtube/authorize/route.ts"
+  ],
+  "notes": {
+    "apps/web/app/api/connectors/google/authorize/route.ts": "OAuth start handlers: 302 to the provider or back with ?error=; no markup. scripts/connector-outcome-probe.ts proves them against production."
+  }
+}

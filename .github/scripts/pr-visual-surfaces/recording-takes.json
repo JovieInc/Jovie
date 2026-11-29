@@ -1,0 +1,11 @@
+{
+  "why": "The studio takes sheet, through its render fixture.",
+  "routes": ["/renders/surfaces/task-recording-takes"],
+  "files": [
+    "apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx",
+    "apps/web/components/features/teleprompter-studio/StudioTakesSheet.stories.tsx",
+    "apps/web/components/features/teleprompter-studio/StudioTakesSheet.tsx",
+    "apps/web/lib/screen-cert/RecordingTakesRenderFixture.tsx",
+    "apps/web/lib/teleprompter/takes/client.ts"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/discography/apple-music-catalog.ts",
+    "apps/web/lib/discography/apple-music-import.ts",
+    "apps/web/lib/discography/queries.ts"
+  ],
+  "notes": {
+    "apps/web/lib/discography/apple-music-catalog.ts": "Provider catalog import and release SQL writes (JOV-14403)."
+  }
+}

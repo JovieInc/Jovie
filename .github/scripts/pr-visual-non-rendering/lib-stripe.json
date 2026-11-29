@@ -1,0 +1,14 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/stripe/customer-sync.ts",
+    "apps/web/lib/stripe/customer-sync/billing-info.ts",
+    "apps/web/lib/stripe/customer-sync/index.ts",
+    "apps/web/lib/stripe/customer-sync/types.ts",
+    "apps/web/lib/stripe/customer-sync/update-status.ts",
+    "apps/web/lib/stripe/webhooks/base-handler.ts",
+    "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+    "apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts",
+    "apps/web/lib/stripe/webhooks/reconciliation.ts"
+  ]
+}

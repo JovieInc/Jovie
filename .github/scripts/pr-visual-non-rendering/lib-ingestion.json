@@ -1,0 +1,8 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/ingestion/flows/profile-creation.ts",
+    "apps/web/lib/ingestion/flows/social-platform-flow.ts",
+    "apps/web/lib/ingestion/flows/social-platform-ingest.ts"
+  ]
+}

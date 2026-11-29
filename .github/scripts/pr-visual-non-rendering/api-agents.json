@@ -1,0 +1,4 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": ["apps/web/app/api/agents/profiles/route.ts"]
+}

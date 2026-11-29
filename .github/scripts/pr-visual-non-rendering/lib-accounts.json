@@ -1,0 +1,10 @@
+{
+  "why": "Reviewed server-only paths: they return data or perform I/O and render nothing, so no screenshot can certify them. Their own source checks still apply.",
+  "files": [
+    "apps/web/lib/accounts/dogfood-tmp-cleanup.ts",
+    "apps/web/lib/accounts/test-account-cleanup-run.server.ts",
+    "apps/web/lib/accounts/test-account-lease-access.ts",
+    "apps/web/lib/accounts/test-account-lease-client.ts",
+    "apps/web/lib/accounts/test-account-lease.ts"
+  ]
+}

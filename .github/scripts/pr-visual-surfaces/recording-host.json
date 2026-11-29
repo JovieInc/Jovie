@@ -1,0 +1,11 @@
+{
+  "why": "The teleprompter studio host and the recording contract it renders.",
+  "routes": ["/app/tasks?capture=recording-host"],
+  "files": [
+    "apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx",
+    "apps/web/components/features/teleprompter-studio/use-studio-takes.ts",
+    "apps/web/lib/tasks/recording-contract.ts",
+    "apps/web/lib/teleprompter/takes/contract.ts",
+    "apps/web/lib/teleprompter/types.ts"
+  ]
+}
