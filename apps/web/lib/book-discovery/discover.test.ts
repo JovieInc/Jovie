@@ -116,6 +116,25 @@ describe('discoverBooksByAuthor', () => {
     ]);
   });
 
+  it('keeps the leading "The" when one catalog drops it', async () => {
+    const result = await discoverBooksByAuthor('Mara Ellison', {
+      sources: fixtureSources({
+        googleBooks: async () =>
+          ok({
+            ok: true,
+            candidates: parseGoogleBooksVolumes(GOOGLE_BOOKS_MARA_ELLISON).map(
+              candidate =>
+                candidate.title === 'The Quiet Advantage'
+                  ? { ...candidate, title: 'Quiet Advantage' }
+                  : candidate
+            ),
+          }),
+      }),
+    });
+    if (result.status !== 'found') throw new Error(result.status);
+    expect(result.books.map(b => b.title)).toEqual(['The Quiet Advantage']);
+  });
+
   it('drops namesakes and records identity hints found in the metadata', async () => {
     const result = await discoverBooksByAuthor('Mara Ellison', {
       sources: fixtureSources(),

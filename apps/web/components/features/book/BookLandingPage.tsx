@@ -144,7 +144,7 @@ export function BookLandingPage({
           href: appendUTMParamsToUrl(store.url, resolvedUtmParams),
           icon: (
             <Glyph
-              className='h-5 w-5 shrink-0 text-muted-foreground'
+              className='h-5 w-5 shrink-0'
               strokeWidth={1.75}
               aria-hidden='true'
             />
