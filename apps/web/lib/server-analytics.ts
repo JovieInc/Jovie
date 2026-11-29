@@ -212,6 +212,11 @@ export const SERVER_ANALYTICS_EVENTS = {
   notifications_unsubscribe_attempt: notificationEvent,
   notifications_unsubscribe_error: notificationEvent,
   notifications_unsubscribe_success: notificationEvent,
+  release_notifications_queued: {
+    category: 'notification',
+    properties: ['profileId', 'releaseId', 'queued'],
+    source: { property: 'releaseId', type: 'release' },
+  },
   entitlement_denial: {
     category: 'entitlement',
     properties: ['gate', 'source', 'toolName', 'code', 'planRequired'],
