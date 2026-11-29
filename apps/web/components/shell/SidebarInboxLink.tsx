@@ -9,7 +9,7 @@ import { usePendingNavigation } from '@/components/features/dashboard/dashboard-
 import { APP_ROUTES } from '@/constants/routes';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import {
-  formatHomeAttentionLabel,
+  formatInboxPendingWorkLabel,
   type InboxNavigationAvailability,
 } from '@/lib/inbox/navigation-availability';
 import {
@@ -22,6 +22,28 @@ import {
   SIDEBAR_HEADER_ICON_CLASS,
 } from './sidebar-header-icon-button';
 import { Tooltip } from './Tooltip';
+
+/**
+ * The rail Home bell's accessible name. A qualified bell is never bare "Home"
+ * beside the Home nav row.
+ */
+function formatHomeAttentionLabel(
+  state: string | undefined,
+  pendingCount: number | null | undefined,
+  qualified: boolean
+): string {
+  const detail =
+    state === 'available' &&
+    typeof pendingCount === 'number' &&
+    pendingCount > 0
+      ? formatInboxPendingWorkLabel(pendingCount)
+      : state === 'empty'
+        ? 'all caught up'
+        : qualified
+          ? 'notifications'
+          : null;
+  return detail ? `Home — ${detail}` : 'Home';
+}
 
 function normalizeNavigationPathname(pathname: string): string {
   return pathname === '/' ? pathname : pathname.replace(/\/$/, '');

@@ -53,22 +53,3 @@ export function formatInboxPendingWorkLabel(pendingCount: number): string {
 
   return `${pendingCount} ${phrase}`;
 }
-
-/**
- * The rail Home bell's accessible name. A qualified bell is never bare "Home"
- * beside the Home nav row.
- */
-export function formatHomeAttentionLabel(
-  state: string | undefined,
-  pendingCount: number | null | undefined,
-  qualified: boolean
-): string {
-  if (
-    state === 'available' &&
-    typeof pendingCount === 'number' &&
-    pendingCount > 0
-  )
-    return `Home — ${formatInboxPendingWorkLabel(pendingCount)}`;
-  if (state === 'empty') return 'Home — all caught up';
-  return qualified ? 'Home — notifications' : 'Home';
-}
