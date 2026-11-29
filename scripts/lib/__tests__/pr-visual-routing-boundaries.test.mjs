@@ -57,6 +57,26 @@ test('server-only task changes do not request unrelated or nonexistent screensho
   });
 });
 
+test('lead qualification is non-rendering and neighboring UI still fails closed', () => {
+  const files = [
+    'apps/web/lib/leads/buyer-signals.ts',
+    'apps/web/lib/leads/public-link-observation.test.ts',
+    'apps/web/lib/leads/public-link-observation.ts',
+    'apps/web/lib/leads/public-link-page-parsers.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/leads/LeadPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('query README is repository guidance without exempting neighboring UI', () => {
   const guide = 'apps/web/lib/queries/README.md';
   assert.deepEqual(routeChangedFiles([guide]), {
