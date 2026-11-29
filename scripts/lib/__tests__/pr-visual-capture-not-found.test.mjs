@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'vitest';
+import {
+  assertCaptureResponse,
+  isExpectedNotFoundConsoleError,
+  NOT_FOUND_CAPTURE_ROUTE,
+  PROFILE_NOT_FOUND_CAPTURE_ROUTE,
+} from '../../../.github/scripts/pr-visual-capture-not-found.mjs';
+import * as surfaces from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
+const { routeChangedFiles } = surfaces;
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const readSource = path => readFileSync(resolve(repoRoot, path), 'utf8');
+const BASE_URL = 'http://127.0.0.1:3100';
+const response = status => ({
+  ok: () => status >= 200 && status < 300,
+  status: () => status,
+});
+const BOTH = [NOT_FOUND_CAPTURE_ROUTE, PROFILE_NOT_FOUND_CAPTURE_ROUTE].sort(
+  (a, b) => a.localeCompare(b)
+);
+
+test('PR #27148 files route to the rendered 404 page, not missing coverage', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/not-found.tsx',
+      'apps/web/lib/seo/not-found-metadata.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: BOTH,
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+for (const [file, routes] of [
+  ['apps/web/app/not-found.tsx', [NOT_FOUND_CAPTURE_ROUTE]],
+  ['apps/web/app/[username]/not-found.tsx', [PROFILE_NOT_FOUND_CAPTURE_ROUTE]],
+  ['apps/web/lib/seo/not-found-metadata.ts', BOTH],
+  ['apps/web/lib/routing/not-found-copy.ts', BOTH],
+  ['apps/web/components/site/NotFoundPageContent.tsx', BOTH],
+]) {
+  test(`routes ${file} to its not-found boundary`, () => {
+    const result = routeChangedFiles([file]);
+    assert.deepEqual(result.routes, routes);
+    assert.equal(result.missingCoverage, undefined);
+    assert.equal(result.review_status, 'advisory');
+  });
+}
+
+test('the root route cannot collide with a showcase surface', () => {
+  const [, prefix, surface] =
+    /^(\/demo\/showcase\/)([^/]+)$/.exec(NOT_FOUND_CAPTURE_ROUTE) ?? [];
+  assert.equal(prefix, '/demo/showcase/');
+  const ids = readSource(
+    'apps/web/components/features/demo/showcase-surfaces.ts'
+  );
+  assert.ok(ids.includes('export const DEMO_SHOWCASE_SURFACE_IDS = ['));
+  assert.ok(!ids.includes(`'${surface}'`), `${surface} is a showcase surface`);
+  // Every other capture route is a real page; none may be the 404 path.
+  for (const [name, value] of Object.entries(surfaces))
+    if (name.endsWith('_CAPTURE_ROUTE') && typeof value === 'string')
+      assert.notEqual(value.split('?')[0], NOT_FOUND_CAPTURE_ROUTE, name);
+});
+
+test('the profile route is a handle no account can own', () => {
+  const handle = PROFILE_NOT_FOUND_CAPTURE_ROUTE.slice(1);
+  assert.doesNotMatch(handle, /\//);
+  const core = readSource('apps/web/lib/validation/username-core.ts');
+  const max = Number(/USERNAME_MAX_LENGTH = (\d+);/.exec(core)?.[1]);
+  assert.ok(max > 0, 'USERNAME_MAX_LENGTH not found');
+  assert.ok(handle.length > max, `${handle} fits a ${max}-character handle`);
+  // The page rejects the handle before any profile lookup.
+  const page = readSource('apps/web/app/[username]/page.tsx');
+  assert.match(page, /username\.length > USERNAME_MAX_LENGTH \|\|/);
+  assert.match(
+    page,
+    /export default async function ArtistPage[^]*?assertValidProfileUsername\(username\);[^]*?getProfileAndLinks/
+  );
+});
+
+test('a not-found route accepts exactly HTTP 404', () => {
+  for (const route of BOTH) {
+    assert.doesNotThrow(() => assertCaptureResponse(route, response(404)));
+    for (const status of [200, 301, 403, 410, 500])
+      assert.throws(
+        () => assertCaptureResponse(route, response(status)),
+        new RegExp(`^Error: HTTP ${status}; expected HTTP 404$`)
+      );
+    assert.throws(() => assertCaptureResponse(route, null), /HTTP unknown/);
+  }
+});
+
+test('deliberate red: a normal route that returns 404 still fails', () => {
+  for (const route of ['/', '/signin', '/demo/showcase/public-profile']) {
+    assert.doesNotThrow(() => assertCaptureResponse(route, response(200)));
+    assert.throws(
+      () => assertCaptureResponse(route, response(404)),
+      /^Error: HTTP 404$/
+    );
+  }
+  // A look-alike of the 404 route is still a normal route.
+  assert.throws(
+    () => assertCaptureResponse(`${NOT_FOUND_CAPTURE_ROUTE}/x`, response(404)),
+    /^Error: HTTP 404$/
+  );
+});
+
+test('only the 404 route ignores its own document 404 console error', () => {
+  const message =
+    'Failed to load resource: the server responded with a status of 404 (Not Found)';
+  const own = new URL(NOT_FOUND_CAPTURE_ROUTE, BASE_URL).toString();
+  const check = (route, text, url) =>
+    isExpectedNotFoundConsoleError(route, text, url, BASE_URL);
+  assert.equal(check(NOT_FOUND_CAPTURE_ROUTE, message, own), true);
+  assert.equal(check('/', message, new URL('/', BASE_URL).toString()), false);
+  assert.equal(
+    check(NOT_FOUND_CAPTURE_ROUTE, message, `${BASE_URL}/x.js`),
+    false
+  );
+  assert.equal(check(NOT_FOUND_CAPTURE_ROUTE, message, ''), false);
+  assert.equal(
+    check(NOT_FOUND_CAPTURE_ROUTE, message.replace('404', '500'), own),
+    false
+  );
+});
+
+test('the capture script uses the shared status rule', () => {
+  const capture = readSource('.github/scripts/pr-visual-review-capture.mjs');
+  for (const call of [
+    'assertCaptureResponse(route, response);',
+    'isNotFoundCaptureRoute(route)',
+    'isExpectedNotFoundConsoleError(',
+  ])
+    assert.ok(capture.includes(call), `capture script lacks ${call}`);
+  assert.ok(!capture.includes('response.ok()'), 'capture checks ok() inline');
+});
