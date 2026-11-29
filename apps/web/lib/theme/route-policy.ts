@@ -12,6 +12,7 @@ const THEME_SWITCHING_ROUTE_POLICY = {
     '/',
     '/new',
     '/pricing',
+    '/billing/success',
     '/card',
     '/artist-profiles',
     '/artist-profile',
