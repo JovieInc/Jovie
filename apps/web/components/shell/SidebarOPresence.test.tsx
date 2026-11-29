@@ -424,3 +424,24 @@ describe('SidebarOPresence composer control', () => {
     expect(attend.split('@media')[0]).not.toMatch(/translate|scale|opacity/);
   });
 });
+
+describe('SidebarOPresence while the page composer holds the O', () => {
+  it('shows only a ring button that focuses the page composer, ahead of the floating one', () => {
+    const onFocus = vi.fn();
+    const onToggle = vi.fn();
+    const { container } = render(
+      <SidebarOPresence
+        pageComposer={{ onFocus }}
+        composer={{ open: false, controlsId: 'plate', onToggle }}
+      />
+    );
+    const ring = screen.getByRole('button', { name: 'Focus Composer' });
+    expect(ring.querySelector('[data-o-ring]')).not.toBeNull();
+    expect(container.querySelector('[data-o-glyph]')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Composer' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
+    fireEvent.click(ring);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+});
