@@ -1,8 +1,8 @@
 name: Node Runtime Freshness
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Summer
-# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks.
-# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself.
+# necessary-trust-boundary: Node.js publishes releases outside the repo, so this daily job is the only hop that reads nodejs.org and Docker Hub, rewrites the exact pin files and opens one jovie-bot PR; that PR merges only through the normal required checks and never deploys or publishes. The same upstream-advisory clock also runs the read-only Apple developer RSS classifier (scripts/apple-change-ingest) because Apple offers no verified push webhook and the cron allowlist cannot grow a second timer. It also runs the skill pack freshness check (scripts/skill-packs/freshness.mjs): third-party skill packs (gstack, Vercel and other vendored skills) publish on GitHub with no event Jovie receives, so the same clock three-way merges each upstream onto our copy and opens one jovie-bot PR that merges only through the normal required checks. On Mondays it also calls skill-evals-live.yml, a read-only with/without ablation of our own skills capped at 24 runs, because the same allowlist cannot grow a weekly timer.
+# removal-trigger: Remove the bump job when Renovate or Dependabot can move every exact pin file, tarball checksum and image digest in one PR that passes the pin contract tests. Remove the apple-change job when Summer heartbeat or cron-hub owns scripts/apple-change-ingest with the same receipt contract. Remove the skill-packs job when every vendored pack is installed by a tool that pins, merges and gates upstream updates itself. Remove the skill-evals job when skill ablation runs only on PRs that change a SKILL.md, or when a weekly run has shown every skill earning its place for eight weeks running.
 # clock-class: upstream-advisory
 on:
   schedule:
@@ -272,11 +272,23 @@ jobs:
           ' "$RUNNER_TEMP/skill-pack-freshness.json"
           exit 1
 
+  skill-evals:
+    # Monday with/without ablation: each skill with live tasks runs once with
+    # its SKILL.md and once without, and any skill that shows no lift fails
+    # this job so report-outcome opens a repair issue. The called workflow
+    # caps runs at 24 and skips on every other day of the week.
+    name: Prove skills earn their place
+    uses: ./.github/workflows/skill-evals-live.yml
+    with:
+      weekday: '1'
+    secrets:
+      GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
   # workflow's repair issue and the next green resolves it.
   report-outcome:
     name: Report outcome
-    needs: [apple-change, policy, bump, skill-packs]
+    needs: [apple-change, policy, bump, skill-packs, skill-evals]
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -1,0 +1,243 @@
+// Tests for skill routing evals and the live ablation runner.
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import {
+  buildPrompt,
+  evaluateSkill,
+  grade,
+  pickModel,
+  planRuns,
+  proxyLabel,
+  runRelay,
+} from './live.mjs';
+import { recordCase } from './record.mjs';
+import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
+
+const CATALOG = [
+  { name: 'copywriting', description: 'Write or rewrite landing page copy.' },
+  { name: 'perf', description: 'Measure and fix slow bundle size and tests.' },
+  { name: 'investors', description: 'Load investor records into Airtable.' },
+];
+
+function fixture(files) {
+  const root = mkdtempSync(join(tmpdir(), 'skill-evals-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+function skill(name) {
+  return `---\nname: ${name}\ndescription: Use when testing ${name}.\n---\nBody\n`;
+}
+
+test('tokens drop stopwords and fold simple plurals', () => {
+  assert.deepEqual(tokens('Rewrite the landing pages'), [
+    'rewrite',
+    'land',
+    'page',
+  ]);
+});
+
+test('the ranker puts the matching description first', () => {
+  const rank = buildRanker(CATALOG);
+  assert.equal(rank('rewrite the landing page copy')[0], 'copywriting');
+  assert.equal(rank('the bundle size is slow')[0], 'perf');
+});
+
+test('runRouting reports should and shouldNot misses', () => {
+  const cases = [
+    {
+      file: 'c/copywriting.json',
+      skill: 'copywriting',
+      routing: {
+        should: [{ prompt: 'rewrite landing copy', source: 'golden' }],
+        shouldNot: [{ prompt: 'landing page copy rewrite', source: 'real' }],
+      },
+    },
+    { file: 'c/ghost.json', skill: 'ghost', routing: {} },
+  ];
+  const { results, misses } = runRouting({ catalog: CATALOG, cases, k: 1 });
+  assert.deepEqual(results, [{ skill: 'copywriting', passed: 1, total: 2 }]);
+  assert.equal(misses.length, 2);
+  assert.match(misses[0], /should not win/);
+  assert.match(misses[1], /no catalog skill named ghost/);
+});
+
+test('loadCases rejects a case without a source', () => {
+  const root = fixture({
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: { should: [{ prompt: 'x' }] },
+    }),
+  });
+  assert.throws(() => loadCases({ root }), /needs a prompt and a source/);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('grade applies each rule and leaves skillInvoked to the routing eval', () => {
+  const run = { text: 'A clear headline' };
+  const expect = [
+    { skillInvoked: true },
+    { includes: 'headline' },
+    { excludes: 'unlock' },
+    { regex: '^a clear' },
+  ];
+  assert.equal(grade(run, expect).pass, true);
+  const off = grade({ text: 'x' }, [{ skillInvoked: true }]);
+  assert.equal(off.pass, false, 'a run with nothing checked does not pass');
+  assert.throws(() => grade(run, [{ nope: 1 }]), /unknown expectation/);
+});
+
+test('buildPrompt adds the skill only to the with run', () => {
+  assert.doesNotMatch(buildPrompt({ task: 'go', skillText: '' }), /<skill>/);
+  const withSkill = buildPrompt({ task: 'go', skillText: 'Body' });
+  assert.match(withSkill, /<skill>\nBody\n<\/skill>/);
+  assert.match(withSkill, /Task:\ngo$/);
+});
+
+test('pickModel takes the route model, or another the route lists', () => {
+  const route = { model: 'm1', models: ['m1', 'm2'] };
+  assert.equal(pickModel({}, route), 'm1');
+  assert.equal(pickModel({ SKILL_EVAL_MODEL: 'm2' }, route), 'm2');
+  assert.throws(
+    () => pickModel({ SKILL_EVAL_MODEL: 'other' }, route),
+    /not a dev\.evals model/
+  );
+});
+
+test('proxyLabel marks every non-Claude model as a proxy', () => {
+  assert.equal(proxyLabel('vendor/glm-test'), 'GLM proxy, not a Claude result');
+  assert.match(proxyLabel('vendor/deepseek-test'), /^DeepSeek proxy/);
+  assert.match(proxyLabel('other-model'), /^other-model proxy/);
+  assert.equal(proxyLabel('vendor/claude-test'), null);
+});
+
+test('runRelay reads the JSON answer and its cost', async () => {
+  const seen = [];
+  const call = async options => {
+    seen.push(options);
+    return { text: '{"answer":"ok"}', usage: { neurons: 1000 } };
+  };
+  const out = await runRelay({ prompt: 'p', model: 'm', call });
+  assert.equal(out.text, 'ok');
+  assert.equal(out.costUsd, 0.011);
+  assert.equal(seen[0].model, 'm');
+  assert.equal(seen[0].content, 'p');
+  const raw = await runRelay({
+    prompt: 'p',
+    model: 'm',
+    call: async () => ({ text: 'plain', usage: {} }),
+  });
+  assert.equal(raw.text, 'plain');
+  await assert.rejects(
+    runRelay({
+      prompt: 'p',
+      model: 'm',
+      call: async () => {
+        throw new Error('relay 500');
+      },
+    }),
+    /relay 500/
+  );
+});
+
+test('evaluateSkill compares runs with and without the skill', async () => {
+  const root = fixture({
+    '.claude/skills/a/SKILL.md': skill('a'),
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: {},
+      tasks: [{ id: 't', prompt: 'go', expect: [{ includes: 'ok' }] }],
+    }),
+  });
+  const run = async ({ prompt }) => ({
+    text: prompt.includes('<skill>') ? 'ok' : 'meh',
+    costUsd: 0.5,
+  });
+  try {
+    const receipt = await evaluateSkill({ root, skill: 'a', model: 'm', run });
+    assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
+    assert.equal(receipt.verdict, 'earns-its-place');
+    assert.equal(receipt.route, 'dev.evals');
+    assert.equal(receipt.costUsd, 1);
+    assert.equal(receipt.proxy, 'm proxy, not a Claude result');
+    const flat = await evaluateSkill({
+      root,
+      skill: 'a',
+      model: 'm',
+      run: async () => ({ text: 'ok' }),
+    });
+    assert.equal(flat.verdict, 'no-lift');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('planRuns counts two runs per task and refuses past the cap', () => {
+  const task = { id: 't', prompt: 'go', expect: [{ includes: 'ok' }] };
+  const root = fixture({
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: {},
+      tasks: [task, { ...task, id: 'u' }],
+    }),
+    'scripts/skill-evals/cases/b.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'b',
+      routing: {},
+    }),
+  });
+  try {
+    assert.deepEqual(planRuns({ root, maxRuns: 4 }), {
+      skills: ['a'],
+      runs: 4,
+    });
+    assert.throws(() => planRuns({ root, maxRuns: 3 }), /4 runs planned/);
+    assert.throws(() => planRuns({ root, maxRuns: Number.NaN }), /positive/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('recordCase adds a failure case once and refuses secrets', () => {
+  const root = fixture({});
+  const base = { root, skill: 'a', ref: 'JOV-1', today: '2026-11-29' };
+  assert.equal(recordCase({ ...base, kind: 'should', prompt: 'do a' }), true);
+  assert.equal(recordCase({ ...base, kind: 'should', prompt: 'do a' }), false);
+  assert.equal(
+    recordCase({
+      ...base,
+      kind: 'task',
+      prompt: 'write a',
+      expect: [{ includes: 'a' }],
+    }),
+    true
+  );
+  const [entry] = loadCases({ root });
+  assert.deepEqual(entry.routing.should, [
+    { prompt: 'do a', source: 'failure', ref: 'JOV-1', added: '2026-11-29' },
+  ]);
+  assert.equal(entry.tasks[0].id, 'failure-1');
+  assert.throws(
+    () =>
+      recordCase({
+        ...base,
+        kind: 'should',
+        prompt: 'use sk-abcdefghijklmnop',
+      }),
+    /secret/
+  );
+  assert.throws(
+    () => recordCase({ ...base, kind: 'task', prompt: 'x' }),
+    /needs an --expect/
+  );
+  rmSync(root, { recursive: true, force: true });
+});
