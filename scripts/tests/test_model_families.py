@@ -20,7 +20,8 @@ import model_family_sync as SYNC  # noqa: E402
 
 CAPACITY_TEXT = (ROOT / "ops/registry/capacity.json").read_text()
 MODELS_TEXT = (ROOT / "scripts/backlog-orchestrator/config/model-registry.json").read_text()
-NOW = MF._epoch("2026-11-10T00:00:00Z")
+DAY = 86400
+NOW = MF._epoch(json.loads(CAPACITY_TEXT)["modelFamilies"]["syncedAt"]) + 8 * DAY  # a week and a day after the checked-in sync
 DAY = 86400
 
 
@@ -112,10 +113,112 @@ class Sync(unittest.TestCase):
         self.assertEqual(MF.collect(None, None)["api"], None)
 
 
+class EveryProvider(unittest.TestCase):
+    """Tim 2026-11-29: every model, every provider, tracks the latest of its family."""
+
+    def test_claude_family_resolves_in_catalog_and_native_spelling(self):
+        reg = registry()
+        latest = reg["modelFamilies"]["families"]["anthropic:opus"]["latest"]
+        self.assertEqual(MF.resolve(reg, "anthropic:opus@latest"), latest)
+        self.assertEqual(MF.resolve(reg, "anthropic:opus@latest", spelling="native"), latest.replace(".", "-"))
+
+    def test_gateway_evidence_is_read_per_provider_prefix(self):
+        gateway = {"data": [{"id": "anthropic/claude-opus-9", "pricing": {"input": "0.000001", "output": "0.000005"}},
+                            {"id": "openai/gpt-6.1-sol"}]}
+        evidence = MF.collect(gateway, None, MF.gateway_prefixes(registry()))
+        self.assertEqual(evidence["apiByPrefix"]["anthropic/"], {"claude-opus-9"})
+        result = MF.sync(CAPACITY_TEXT, MODELS_TEXT, evidence, NOW)
+        self.assertIn(("anthropic:opus", "claude-opus-9"), [(m["family"], m["to"]) for m in result["moves"]])
+        reg = json.loads(result["capacityText"])
+        self.assertEqual(reg["modelFamilies"]["families"]["anthropic:opus"]["previous"], registry()["modelFamilies"]["families"]["anthropic:opus"]["latest"])
+
+    def test_an_openai_only_list_is_no_evidence_for_other_providers(self):
+        result = MF.sync(CAPACITY_TEXT, MODELS_TEXT, {"api": {"claude-opus-9"}, "subscription": None, "prices": {}}, NOW)
+        self.assertEqual(result["moves"], [])
+
+    def test_a_newer_model_priced_higher_is_held_not_moved_and_clears_when_the_price_drops(self):
+        cur = MF._member(registry()["modelFamilies"]["families"]["anthropic:opus"], registry()["modelFamilies"]["families"]["anthropic:opus"]["latest"])["listPrice"]
+        dear = {"anthropic/": {"claude-opus-9": {"in": cur["in"] * 2, "out": cur["out"] * 2}}}
+        evidence = {"api": None, "subscription": None, "apiByPrefix": {"anthropic/": {"claude-opus-9"}}, "pricesByPrefix": dear}
+        held = MF.sync(CAPACITY_TEXT, MODELS_TEXT, evidence, NOW)
+        self.assertEqual(held["moves"], [])
+        self.assertIn("price-hold", [e["type"] for e in held["events"]])
+        fam = json.loads(held["capacityText"])["modelFamilies"]["families"]["anthropic:opus"]
+        self.assertEqual(MF._member(fam, "claude-opus-9")["hold"]["reason"], "price-higher")
+        self.assertFalse(any(a.get("newer") == "claude-opus-9" for a in MF.stale(json.loads(held["capacityText"]), NOW + 30 * DAY)))
+        cheap = {"anthropic/": {"claude-opus-9": dict(cur)}}
+        moved = MF.sync(held["capacityText"], held["modelsText"], dict(evidence, pricesByPrefix=cheap), NOW + DAY)
+        self.assertIn("price-hold-cleared", [e["type"] for e in moved["events"]])
+        self.assertEqual([m["to"] for m in moved["moves"]], ["claude-opus-9"])
+
+    def test_rollback_holds_the_regressed_model_and_the_next_sync_does_not_move_forward_onto_it(self):
+        evidence = {"api": None, "subscription": None, "apiByPrefix": {"anthropic/": {"claude-opus-9"}}, "pricesByPrefix": {}}
+        moved = MF.sync(CAPACITY_TEXT, MODELS_TEXT, evidence, NOW)
+        reg = json.loads(moved["capacityText"])
+        before = registry()["modelFamilies"]["families"]["anthropic:opus"]["latest"]
+        event = MF.rollback(reg, "anthropic:opus", "paired eval: success fell beyond noise", NOW + DAY)
+        self.assertEqual((event["from"], event["to"]), ("claude-opus-9", before))
+        fam = reg["modelFamilies"]["families"]["anthropic:opus"]
+        self.assertEqual(MF._member(fam, "claude-opus-9")["hold"]["reason"], "regression")
+        self.assertEqual(MF.move_aliases(reg, NOW + 2 * DAY), [])
+        with self.assertRaises(MF.FamilyError):
+            MF.rollback(reg, "anthropic:nope", "x", NOW)
+
+    def test_the_successor_verdict_adopts_unless_quality_drops_beyond_noise_or_cost_per_success_rises(self):
+        import model_radar as RADAR
+        base = {"n": 200, "success": 170, "usd": 10.0}
+        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 168, "usd": 9.0})["decision"], "adopt")
+        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 120, "usd": 9.0})["decision"], "reject")
+        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 170, "usd": 14.0})["decision"], "reject")
+
+    def test_a_move_rewrites_hard_coded_copies_in_the_spelling_they_were_written_in(self):
+        reg = registry()
+        opus = reg["modelFamilies"]["families"]["anthropic:opus"]
+        opus["members"].append({"id": "claude-opus-9", "firstSeen": MF._now_iso(NOW), "paths": ["api"]})
+        move = {"family": "anthropic:opus", "from": opus["latest"], "to": "claude-opus-9"}
+        old_native = MF.native(opus, opus["latest"])
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {
+                "app/route.ts": f"const a = '{old_native}';\nconst b = 'anthropic/{opus['latest']}';\nconst c = '{old_native}-fast';\n",
+                "app/route.test.ts": f"'{old_native}'\n",
+                "ops/models/task-registry.json": f'"{opus["latest"]}"\n',
+                "README.md": f"{old_native}\n",
+            }
+            for rel, text in files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text)
+            changed = MF.rewrite_references(root, sorted(files), reg, [move])
+            self.assertEqual(changed, ["app/route.ts"])
+            self.assertEqual((root / "app/route.ts").read_text(),
+                             f"const a = 'claude-opus-9';\nconst b = 'anthropic/claude-opus-9';\nconst c = '{old_native}-fast';\n")
+            self.assertEqual((root / "app/route.test.ts").read_text(), files["app/route.test.ts"])
+
+    def test_the_ci_job_fails_loud_without_a_catalog_and_writes_a_plan_with_one(self):
+        with unittest.mock.patch.object(MF, "fetch_gateway", side_effect=OSError("down")):
+            with tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(SYNC.main(["ci", "--plan", str(Path(tmp) / "plan.json")]), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel in ("ops/registry/capacity.json", "scripts/backlog-orchestrator/config/model-registry.json"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text((ROOT / rel).read_text())
+            run = unittest.mock.Mock(return_value=SimpleNamespace(returncode=0, stdout="", stderr=""))
+            empty = SYNC.prepare(root, MF.collect({"data": []}, None, MF.gateway_prefixes(registry())), NOW, run=run)
+            self.assertEqual(empty["status"], "no-change")
+            gateway = {"data": [{"id": "anthropic/claude-opus-9", "pricing": {"input": "0.000001", "output": "0.000005"}}]}
+            plan = SYNC.prepare(root, MF.collect(gateway, None, MF.gateway_prefixes(registry())), NOW, run=run)
+            self.assertEqual((plan["status"], plan["branch"]), ("ready", "bot/model-families-claude-opus-9"))
+            self.assertIn("claude-opus-9", plan["body"])
+            self.assertEqual(MF.resolve(json.loads((root / "ops/registry/capacity.json").read_text()), "anthropic:opus@latest"), "claude-opus-9")
+
+
 class Stale(unittest.TestCase):
     def test_overdue_sync_and_a_newer_id_stuck_past_seven_days_alarm(self):
         reg = registry()
         meta = reg["modelFamilies"]
+        for fam in meta["families"].values():  # start from no pending newer ids, whatever the checked-in catalog holds
+            fam["members"] = [m for m in fam["members"] if (MF.version(fam, m["id"]) or ()) <= (MF.version(fam, fam["latest"]) or ())]
         meta["syncedAt"] = MF._now_iso(NOW - 8 * DAY)
         self.assertEqual([a["type"] for a in MF.stale(reg, NOW)], ["sync-overdue"])
         meta["syncedAt"] = MF._now_iso(NOW)
@@ -146,7 +249,7 @@ class Tick(unittest.TestCase):
             out, calls = self.tick(tmp)
             self.assertEqual(out["status"], "no-change")
             self.assertTrue(out["alarm"], "checked-in syncedAt is days older than NOW")
-            self.assertEqual(calls["put"][0][0], "models/alarms/2026-11-10")
+            self.assertEqual(calls["put"][0][0], "models/alarms/" + MF._now_iso(NOW)[:10])
             self.assertEqual(self.tick(tmp)[0]["status"], "current")
 
     def test_a_pr_records_the_decision(self):

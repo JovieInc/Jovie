@@ -414,6 +414,21 @@ def verdict(base: dict, cand: dict, *, z: float = 1.96, cost_ratio_cap: float = 
             "costPerSuccessRatio": None if math.isinf(ratio) else round(ratio, 3)}
 
 
+def successor_verdict(base: dict, cand: dict, *, z: float = 1.96) -> dict:
+    """A newer member of the family a task already runs (JovieInc/ci canon/MODELS.md rule 5, Tim 2026-11-29: "pin all
+    models to latest"). The successor does not have to prove a gain: adopt unless success is worse beyond noise or
+    cost per successful outcome is higher. A different family still goes through `verdict` (gain beyond noise)."""
+    out = verdict(base, cand, z=z)
+    ratio = out["costPerSuccessRatio"]
+    if out["successDelta"] < -out["noise"]:
+        decision, why = "reject", "success is worse beyond noise"
+    elif ratio is None or ratio > 1:
+        decision, why = "reject", "cost per success is higher than the current member"
+    else:
+        decision, why = "adopt", "same-family successor: no loss beyond noise and no higher cost per success"
+    return {**out, "decision": decision, "why": why}
+
+
 def needs_approval(estimated_usd: float) -> bool:
     return estimated_usd > CAMPAIGN_APPROVAL_USD
 

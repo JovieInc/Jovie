@@ -69,10 +69,10 @@
   },
   "modelFamilies": {
     "schema": "jovie.model-families/v1",
-    "description": "The one place a concrete OpenAI model id lives. A family names a tier (luna, terra, sol, astra); latest is the newest member available on every required path (Tim: latest available on the OpenAI subscription seats, they get cheaper each round). The pricing paths and the codex-* rows of the lane model registry follow it; scripts/lanes/model_families.py sync moves it, check fails on drift, scripts/model-id-guard.mjs fails on a concrete id elsewhere. Aliases: openai:sol@latest.",
+    "description": "The one place a concrete model id lives (JovieInc/ci canon/MODELS.md: every model tracks the latest of its family). A family names a tier; latest is the newest member available on every required path and not held. OpenAI: latest available on the subscription seats (Tim: they get cheaper each round). Others: latest on the Gateway catalog. A newer member with a higher list price is held, not moved; a measured regression rolls back (model_families.py rollback / judge). The pricing paths and the registryIds rows follow latest; scripts/lanes/model_families.py sync moves it, check fails on drift, the company model-pin guard fails a concrete id elsewhere. Aliases: anthropic:opus@latest (resolve --native for claude-opus-5-5).",
     "preference": "latest-available",
     "staleAlarmDays": 7,
-    "syncedAt": "2026-10-29T08:21:55Z",
+    "syncedAt": "2026-11-29T04:05:40Z",
     "families": {
       "openai:luna": {
         "idPattern": "^gpt-(\\d+(?:\\.\\d+)?)-luna$",
@@ -99,7 +99,8 @@
             }
           }
         ],
-        "latestSince": "2026-10-29T08:21:40Z"
+        "latestSince": "2026-10-29T08:21:40Z",
+        "gatewayPrefix": "openai/"
       },
       "openai:terra": {
         "idPattern": "^gpt-(\\d+(?:\\.\\d+)?)-terra$",
@@ -126,7 +127,8 @@
             }
           }
         ],
-        "latestSince": "2026-10-29T08:21:40Z"
+        "latestSince": "2026-10-29T08:21:40Z",
+        "gatewayPrefix": "openai/"
       },
       "openai:sol": {
         "idPattern": "^gpt-(\\d+(?:\\.\\d+)?)-sol$",
@@ -160,9 +162,19 @@
               "in": 2.0,
               "out": 10.0
             }
+          },
+          {
+            "id": "gpt-6.2-sol",
+            "firstSeen": "2026-11-29T03:57:47Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 10.0
+            }
           }
         ],
-        "latestSince": "2026-10-29T08:21:40Z"
+        "latestSince": "2026-10-29T08:21:40Z",
+        "gatewayPrefix": "openai/"
       },
       "openai:astra": {
         "idPattern": "^gpt-(\\d+(?:\\.\\d+)?)-astra$",
@@ -178,10 +190,294 @@
               "in": 10.0,
               "out": 50.0
             }
+          },
+          {
+            "id": "gpt-6.2-astra",
+            "firstSeen": "2026-11-29T03:57:47Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 8.0,
+              "out": 40.0
+            }
+          }
+        ],
+        "gatewayPrefix": "openai/"
+      },
+      "anthropic:opus": {
+        "idPattern": "^claude-opus-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "anthropic/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "claude-opus-5.5",
+        "members": [
+          {
+            "id": "claude-opus-5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 5.0,
+              "out": 25.0
+            }
+          },
+          {
+            "id": "claude-opus-5.5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 4.0,
+              "out": 20.0
+            }
+          }
+        ],
+        "nativeSeparator": "-",
+        "note": "Claude Code CLI: --model opus is the latest-tracking alias."
+      },
+      "anthropic:sonnet": {
+        "idPattern": "^claude-sonnet-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "anthropic/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "claude-sonnet-5.5",
+        "members": [
+          {
+            "id": "claude-sonnet-5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 10.0
+            }
+          },
+          {
+            "id": "claude-sonnet-5.5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 10.0
+            }
+          }
+        ],
+        "nativeSeparator": "-",
+        "note": "Claude Code CLI: --model sonnet."
+      },
+      "anthropic:haiku": {
+        "idPattern": "^claude-haiku-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "anthropic/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "claude-haiku-5.5",
+        "members": [
+          {
+            "id": "claude-haiku-4.5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 1.0,
+              "out": 5.0
+            }
+          },
+          {
+            "id": "claude-haiku-5.5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 0.1,
+              "out": 0.5
+            }
+          }
+        ],
+        "nativeSeparator": "-",
+        "note": "Claude Code CLI: --model haiku."
+      },
+      "anthropic:fable": {
+        "idPattern": "^claude-fable-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "anthropic/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "claude-fable-5.2",
+        "members": [
+          {
+            "id": "claude-fable-5",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 10.0,
+              "out": 50.0
+            }
+          },
+          {
+            "id": "claude-fable-5.1",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 10.0,
+              "out": 50.0
+            }
+          },
+          {
+            "id": "claude-fable-5.2",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 8.0,
+              "out": 40.0
+            }
+          }
+        ],
+        "nativeSeparator": "-",
+        "note": "Claude Code CLI: --model fable. Fable only for important work (Tim)."
+      },
+      "zai:glm": {
+        "idPattern": "^glm-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "zai/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "glm-5.3",
+        "members": [
+          {
+            "id": "glm-5.2",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 1.4,
+              "out": 4.4
+            }
+          },
+          {
+            "id": "glm-5.3",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 1.4,
+              "out": 4.4
+            }
+          }
+        ],
+        "note": "Gateway allowlist (JOV-8109) names zai/<latest>."
+      },
+      "zai:glm-flash": {
+        "idPattern": "^glm-(\\d+(?:\\.\\d+)?)-flash$",
+        "gatewayPrefix": "zai/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "glm-5.3-flash",
+        "members": [
+          {
+            "id": "glm-5.3-flash",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 0.15,
+              "out": 0.5
+            }
+          }
+        ]
+      },
+      "moonshotai:kimi": {
+        "idPattern": "^kimi-k(\\d+(?:\\.\\d+)?)(?:-pro)?$",
+        "gatewayPrefix": "moonshotai/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "kimi-k3.1-pro",
+        "members": [
+          {
+            "id": "kimi-k3",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 3.0,
+              "out": 15.0
+            }
+          },
+          {
+            "id": "kimi-k3.1-pro",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 10.0
+            }
+          }
+        ],
+        "note": "K3.1 ships as Pro; the flagship line is one family."
+      },
+      "spacexai:grok": {
+        "idPattern": "^grok-(\\d+(?:\\.\\d+)?)$",
+        "gatewayPrefix": "spacexai/",
+        "requiredPaths": ["api"],
+        "registryIds": ["grok-4.6"],
+        "latest": "grok-4.7",
+        "members": [
+          {
+            "id": "grok-4.6",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 6.0
+            }
+          },
+          {
+            "id": "grok-4.7",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 2.0,
+              "out": 6.0
+            }
+          }
+        ],
+        "note": "Bare grok-N.N only; grok-4.20-* variants are a separate line and never match."
+      },
+      "deepseek:flash": {
+        "idPattern": "^deepseek-v(\\d+(?:\\.\\d+)?)-flash$",
+        "gatewayPrefix": "deepseek/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "deepseek-v4.1-flash",
+        "members": [
+          {
+            "id": "deepseek-v4-flash",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 0.13,
+              "out": 0.26
+            }
+          },
+          {
+            "id": "deepseek-v4.1-flash",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 0.3,
+              "out": 1.2
+            }
+          }
+        ],
+        "note": "v4.1-flash lists above v4-flash; it was adopted before this rule, and latest never moves back on price."
+      },
+      "deepseek:pro": {
+        "idPattern": "^deepseek-v(\\d+(?:\\.\\d+)?)-pro$",
+        "gatewayPrefix": "deepseek/",
+        "requiredPaths": ["api"],
+        "registryIds": [],
+        "latest": "deepseek-v4-pro",
+        "members": [
+          {
+            "id": "deepseek-v4-pro",
+            "firstSeen": "2026-11-29T04:10:00Z",
+            "paths": ["api"],
+            "listPrice": {
+              "in": 1.32,
+              "out": 3.96
+            }
           }
         ]
       }
-    }
+    },
+    "maxPriceRise": 0.0
   },
   "pricing": {
     "listPriceSource": "scripts/backlog-orchestrator/config/model-registry.json (list_price_in and list_price_out, USD per million tokens; no cached-input price is recorded, so cached tokens are priced as input)",
