@@ -67,7 +67,6 @@ jobs:
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-workflows: write
-          permission-issues: read
           permission-pull-requests: read
       - name: Sweep conflicting PRs
         env:
