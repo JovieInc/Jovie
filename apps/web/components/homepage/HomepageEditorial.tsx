@@ -342,11 +342,7 @@ function ClaimCloseBody() {
             data-testid='homepage-claim-entry'
             className='hv3-claim'
           >
-            {/*
-              A native hidden field: the DS Input always wraps its field in a
-              full-width div, which took half the claim bar as empty space.
-            */}
-            <input
+            <Input
               type='hidden'
               name='starter_prompt'
               value={CLAIM_PROFILE_STARTER_PROMPT}
