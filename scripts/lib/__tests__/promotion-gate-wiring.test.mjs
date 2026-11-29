@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   copyFileSync,
@@ -203,7 +204,7 @@ describe('workflow wiring', () => {
     expect(tooling.with.ref).not.toContain('expected_sha');
   });
   it('visual review is a separate verdict that cannot rewrite journey evidence', () => {
-    const steps = yaml('ci.yml').jobs['ci-golden-path'].steps;
+    const steps = yaml('golden-path.yml').jobs['ci-golden-path'].steps;
     const idx = id => steps.findIndex(s => s.id === id);
     const journey = steps[idx('canonical_journey')];
     const visual = steps[idx('visual_review')];
@@ -256,7 +257,7 @@ describe('workflow wiring', () => {
   });
 
   it('Golden Path lane uploads exact-SHA evidence on every outcome', () => {
-    const golden = yaml('ci.yml').jobs['ci-golden-path'];
+    const golden = yaml('golden-path.yml').jobs['ci-golden-path'];
     const steps = golden.steps;
     const emit = steps.find(s => s.name?.startsWith('Emit journey evidence'));
     const upload = steps.find(s => s.name === 'Upload journey evidence');
@@ -272,21 +273,15 @@ describe('workflow wiring', () => {
     );
     expect(golden.if).not.toContain('merge_group');
     expect(golden.if).not.toContain('pull_request');
-    // One job. Path-changes success stays inside the manual arm. A push arm
-    // ANDed behind that result never runs for a queue-proven main SHA.
-    expect(
-      golden.if.indexOf("github.event_name == 'workflow_dispatch'")
-    ).toBeLessThan(
-      golden.if.indexOf("needs.ci-path-changes.result == 'success'")
-    );
-    expect(golden.if.split('ci-path-changes').length - 1).toBe(1);
-    const pushClause = golden.if.split('||').at(-1) ?? '';
-    expect(pushClause).toContain("github.event_name == 'push'");
-    expect(pushClause).not.toContain('ci-path-changes');
-    expect(pushClause).not.toContain('ci-build-public');
-    expect(String(golden['continue-on-error'])).toBe(
-      "${{ github.event_name == 'push' }}"
-    );
+    // JOV-16161: its own workflow, so main CI (and the staging deploy that
+    // waits on it) never waits for the journeys. No needs, so the push arm
+    // never rides behind another job's result.
+    expect(golden.needs).toBeUndefined();
+    expect(yaml('ci.yml').jobs['ci-golden-path']).toBeUndefined();
+    expect(Object.keys(yaml('golden-path.yml').on).sort()).toEqual([
+      'push',
+      'workflow_dispatch',
+    ]);
     expect(journey.run).toContain(
       'mkdir -p "${{ runner.temp }}/journey-evidence"'
     );
@@ -295,6 +290,9 @@ describe('workflow wiring', () => {
 
 const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
+// sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
+const CURRENT_CLI_SHA256 =
+  '76150677c6ad60e345b6070fc39f9eec9410336fee4f7400c73785ab3c1beb38';
 const LIVE_BASE = 'c'.repeat(40);
 const DEPLOYMENT = 'dpl_7Gu4wr3uUeGn8jkVhWFBq4Z6n5Xa';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
@@ -486,12 +484,11 @@ describe('trusted gate tooling grades older and current candidates', () => {
       join(root, 'scripts/promotion-gate-ci.mjs'),
       'utf8'
     );
-    const mainBlob = spawnSync(
-      'git',
-      ['show', `${CURRENT_MAIN}:scripts/promotion-gate-ci.mjs`],
-      { maxBuffer: 256 * 1024 * 1024, cwd: root, encoding: 'utf8' }
+    // Content pin, not a commit pin: it never skips on a shallow checkout,
+    // and any CLI change has to update it here on purpose.
+    expect(createHash('sha256').update(current).digest('hex')).toBe(
+      CURRENT_CLI_SHA256
     );
-    if (mainBlob.status === 0) expect(mainBlob.stdout).toBe(current);
     const result = resolveBase(
       join(root, 'scripts/promotion-gate-ci.mjs'),
       root

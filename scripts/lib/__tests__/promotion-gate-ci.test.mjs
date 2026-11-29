@@ -1,15 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  awaitEvidenceRunIds,
   bindLiveProductionSha,
   buildGitFetchInvocation,
   changedPaths,
   EVIDENCE_LIST_PAGE,
   evidenceArtifactName,
   evidenceListPath,
+  goldenPathRunsPath,
+  inFlightGoldenPathRuns,
   projectInspectDeployment,
   unexpiredEvidenceRunIds,
 } from '../../promotion-gate-ci.mjs';
@@ -219,5 +222,126 @@ describe('exact-candidate evidence lookup', () => {
       CANDIDATE
     );
     expect(ids).toEqual(['4', '2']);
+  });
+});
+
+describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
+  const evidence = id => ({
+    artifacts: [
+      {
+        expired: false,
+        created_at: '2026-11-29T08:00:00Z',
+        workflow_run: { id, head_sha: CANDIDATE },
+      },
+    ],
+  });
+  const running = {
+    workflow_runs: [{ id: 77, head_sha: CANDIDATE, status: 'in_progress' }],
+  };
+  const clock = () => {
+    let t = 0;
+    return {
+      now: () => t,
+      sleep: async ms => {
+        t += ms;
+      },
+    };
+  };
+
+  it('reads only Golden Path runs for the exact candidate', () => {
+    expect(goldenPathRunsPath('JovieInc/Jovie', CANDIDATE)).toBe(
+      `repos/JovieInc/Jovie/actions/workflows/golden-path.yml/runs?head_sha=${CANDIDATE}&per_page=10`
+    );
+    expect(goldenPathRunsPath('JovieInc/Jovie', 'nope')).toBeNull();
+    expect(
+      inFlightGoldenPathRuns(
+        {
+          workflow_runs: [
+            { id: 1, head_sha: CANDIDATE, status: 'completed' },
+            { id: 2, head_sha: BASE, status: 'queued' },
+            { id: 3, head_sha: CANDIDATE, status: 'queued' },
+          ],
+        },
+        CANDIDATE
+      )
+    ).toEqual([{ id: '3', status: 'queued' }]);
+  });
+
+  it('waits while the run is in flight, then returns its evidence', async () => {
+    const c = clock();
+    const lists = [{ artifacts: [] }, { artifacts: [] }, evidence(77)];
+    const logs = [];
+    const result = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 900_000,
+      listArtifacts: async () => lists.shift(),
+      listRuns: async () => running,
+      ...c,
+      log: m => logs.push(m),
+    });
+    expect(result.runIds).toEqual(['77']);
+    expect(c.now()).toBe(60_000);
+    expect(logs).toHaveLength(2);
+    expect(logs[0]).toContain('run 77 is in_progress');
+  });
+
+  it('stops at once when no Golden Path run is in flight', async () => {
+    const c = clock();
+    let runReads = 0;
+    const result = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 900_000,
+      listArtifacts: async () => ({ artifacts: [] }),
+      listRuns: async () => {
+        runReads += 1;
+        return null;
+      },
+      ...c,
+      log: () => {},
+    });
+    expect(result).toEqual({ runIds: [], reason: 'no-run-in-flight' });
+    expect(runReads).toBe(1);
+    expect(c.now()).toBe(0);
+  });
+
+  it('gives up when the wait budget is spent, so the gate still blocks', async () => {
+    const c = clock();
+    const result = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 90_000,
+      listArtifacts: async () => ({ artifacts: [] }),
+      listRuns: async () => running,
+      ...c,
+      log: () => {},
+    });
+    expect(result).toEqual({ runIds: [], reason: 'wait-budget-spent' });
+    expect(c.now()).toBe(90_000);
+  });
+
+  it('never waits without a budget', async () => {
+    let runReads = 0;
+    const result = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 0,
+      listArtifacts: async () => ({ artifacts: [] }),
+      listRuns: async () => {
+        runReads += 1;
+        return running;
+      },
+      ...clock(),
+      log: () => {},
+    });
+    expect(result.reason).toBe('wait-budget-spent');
+    expect(runReads).toBe(0);
+  });
+
+  it('is wired into the production journey gate with the range and a 15 minute cap', () => {
+    const release = readFileSync(
+      join(root, '.github/workflows/production-release.yml'),
+      'utf8'
+    );
+    expect(release).toContain(
+      '--out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900'
+    );
   });
 });
