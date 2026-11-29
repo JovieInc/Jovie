@@ -1378,10 +1378,20 @@ jobs:
         run: >-
           node .github/scripts/guard-playwright-artifacts.mjs --run --
           pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
+  # Rendered phone and desktop capture of every routed UI change (homepage,
+  # public and app surfaces), with route DOM certification. Required through
+  # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
+  # homepage claim bar merged without it. Unprivileged; passes no secrets.
+  visual:
+    name: Rendered UI (phone + desktop)
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/pr-visual-review.yml
   ready:
     name: PR Ready
     if: ${{ always() }}
-    needs: [deterministic, security, migration, coverage, unit, a11y]
+    needs: [deterministic, security, migration, coverage, unit, a11y, visual]
     runs-on: ${{ fromJSON(vars.RUNNER_READY || '"ubuntu-latest"') }}
     permissions:
       contents: read
@@ -1390,7 +1400,7 @@ jobs:
       - name: Require every source proof
         env:
           RESULTS: ${{ join(needs.*.result, ',') }}
-        run: test "$RESULTS" = 'success,success,success,success,success,success'
+        run: test "$RESULTS" = 'success,success,success,success,success,success,success'
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach
       # the CI App key) on the dedicated CI App installation budget. This step

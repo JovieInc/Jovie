@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+
+/**
+ * PR Ready may need a newly added job (visual: the rendered UI lane, called
+ * since 2026-11-29). Its success list must name every needed job; once that
+ * holds, compare the rest of PR Ready against origin/main without the new
+ * needs, so nothing else on the job can drift.
+ * @param {{ needs: string[], steps: { run?: string }[] }} actual
+ * @param {{ steps: { run?: string }[] }} baseline
+ * @param {(id: string) => boolean} keep
+ */
+export function normalizeReadyWidening(actual, baseline, keep) {
+  assert.equal(
+    actual.steps[0].run,
+    `test "$RESULTS" = '${actual.needs.map(() => 'success').join(',')}'`
+  );
+  return {
+    ...actual,
+    needs: actual.needs.filter(keep),
+    steps: [
+      { ...actual.steps[0], run: baseline.steps[0].run },
+      ...actual.steps.slice(1),
+    ],
+  };
+}

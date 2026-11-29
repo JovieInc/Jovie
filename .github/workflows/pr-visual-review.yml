@@ -1,3 +1,7 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: TimWhite
+# necessary-trust-boundary: PR Ready may only need jobs inside Source Validation, and this lane runs PR-controlled code with no secrets and read-only permissions, so Source Validation calls it as a job instead of copying its steps.
+# removal-trigger: Remove when the capture steps move into source-validation.yml as a native job under its size cap.
 name: PR Visual Review
 
 # Bounded UI evidence lane. Capture runs on PR code without secrets;
@@ -9,44 +13,66 @@ name: PR Visual Review
 # repo secrets, a write-capable token, and the base-branch cache scope. Nothing here
 # needs a privileged step (no comments or checks are posted); evidence ships as
 # a PR-scoped artifact bound to the exact PR head SHA.
+# Required since 2026-11-29: Source Validation calls this lane as its
+# "Rendered UI (phone + desktop)" job and PR Ready needs it, so no UI change
+# merges without a rendered capture. The caller runs on unprivileged
+# `pull_request`; this lane receives no secrets (none are passed) and keeps a
+# read-only token. Route selection below decides what renders; a PR with no
+# UI files records a skipped review in seconds of routing.
 on:
-  pull_request:
-    types: [opened, reopened, synchronize]
-    paths:
-      - 'apps/web/app/**'
-      - 'apps/web/components/**'
-      - 'apps/web/features/**'
-      - 'apps/web/lib/**'
-      - 'apps/web/data/homepage*.ts'
-      - 'apps/web/data/**'
-      - 'apps/web/public/**'
-      - 'apps/web/styles/**'
-      - 'apps/console/**'
-      - 'apps/ios/**'
-      - 'apps/mac/**'
-      - 'apps/macos/**'
-      - 'packages/ui/**'
-      - '**/*.css'
-      - '**/*.scss'
-      - 'DESIGN.md'
-      - 'canon/DESIGN.md'
-      # Exercise the lane itself when its own workflow or scripts change.
-      - '.github/workflows/pr-visual-review.yml'
-      - '.github/scripts/pr-visual-*.mjs'
+  workflow_call:
 
 permissions: {}
-
-concurrency:
-  group: pr-visual-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 env:
   PR_VISUAL_OUT: pr-visual-artifacts
 
 jobs:
+  # A PR body edit or label change re-runs Source Validation at an unchanged
+  # head. When the newest earlier Source Validation run for the exact head and
+  # branch succeeded (it needed this lane), that capture still holds and the
+  # capture below is skipped; anything else (in flight, failed, unreadable)
+  # captures again.
+  reuse:
+    name: Reuse exact-head capture for a metadata-only edit
+    if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      reused: ${{ steps.proof.outputs.reused }}
+    steps:
+      - name: Find a successful earlier run at this head
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          proof=''
+          if [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$RUN_ID" =~ ^[1-9][0-9]*$ ]] &&
+            runs="$(gh api "repos/$REPOSITORY/actions/workflows/source-validation.yml/runs?head_sha=$HEAD_SHA&event=pull_request&status=completed&per_page=100")"; then
+            proof="$(jq -r --arg ref "$HEAD_REF" --argjson run "$RUN_ID" '
+              [.workflow_runs[] | select(.id < $run and .head_branch == $ref)]
+              | sort_by(.id) | last | select(.conclusion == "success") | .id' <<<"$runs" 2>/dev/null || true)"
+          fi
+          if [[ "$proof" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Metadata-only edit at $HEAD_SHA reuses the rendered capture proven by run $proof."
+            echo 'reused=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "No successful earlier run at $HEAD_SHA; capturing again."
+            echo 'reused=false' >> "$GITHUB_OUTPUT"
+          fi
+
   capture:
     # Capture evidence remains fail-closed (JOV-5459).
     name: Capture changed UI (desktop + mobile)
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.reused != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
