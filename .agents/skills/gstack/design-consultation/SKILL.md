@@ -975,7 +975,7 @@ If `$D extract` was used in Phase 5 (Path A), use the extracted tokens as the pr
 
 ## Motion
 - **Approach:** [minimal-functional / intentional / expressive]
-- **Easing:** enter(ease-out) exit(ease-in) move(ease-in-out)
+- **Easing:** enter(ease-out) exit(ease-out) move(ease-in-out)
 - **Duration:** micro(50-100ms) short(150-250ms) medium(250-400ms) long(400-700ms)
 
 ## Decisions Log

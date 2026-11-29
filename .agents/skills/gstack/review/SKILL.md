@@ -802,6 +802,7 @@ Based on the scope signals above, select which specialists to dispatch.
 5. **Data Migration** — if SCOPE_MIGRATIONS=true. Read `~/.claude/skills/gstack/review/specialists/data-migration.md`
 6. **API Contract** — if SCOPE_API=true. Read `~/.claude/skills/gstack/review/specialists/api-contract.md`
 7. **Design** — if SCOPE_FRONTEND=true. Use the existing design review checklist at `~/.claude/skills/gstack/review/design-checklist.md`
+8. **Simplification (advisory)** — if DIFF_LINES > 100. Read `~/.claude/skills/gstack/review/specialists/simplification.md`
 
 Note which specialists were selected and which were skipped. Print the selection:
 "Dispatching N specialists: [names]. Skipped: [names] (scope not detected)."
@@ -837,7 +838,7 @@ For each finding, output a JSON object on its own line:
 {\"severity\":\"CRITICAL|INFORMATIONAL\",\"confidence\":N,\"path\":\"file\",\"line\":N,\"category\":\"category\",\"summary\":\"description\",\"fix\":\"recommended fix\",\"fingerprint\":\"path:line:category\",\"specialist\":\"name\"}
 
 Required fields: severity, confidence, path, category, summary, specialist.
-Optional: line, fix, fingerprint, evidence.
+Optional: line, fix, fingerprint, evidence, test_stub.
 
 If no findings: output `NO FINDINGS` and nothing else.
 Do not output anything else — no preamble, no summary, no commentary.
@@ -885,7 +886,8 @@ Group findings by fingerprint. For findings sharing the same fingerprint:
 **Compute PR Quality Score:**
 After merging, compute the quality score:
 `quality_score = max(0, 10 - (critical_count * 2 + informational_count * 0.5))`
-Cap at 10. Log this in the review result at the end.
+Cap at 10. Log this in the review result at the end. Findings with `"advisory":true`
+(the simplification specialist) are left out of both counts.
 
 **Output merged findings:**
 Present the merged findings in the same format as the current review:
@@ -902,7 +904,8 @@ PR Quality Score: X/10
 ```
 
 These findings flow into Step 5 Fix-First alongside the CRITICAL pass findings from Step 4.
-The Fix-First heuristic applies identically — specialist findings follow the same AUTO-FIX vs ASK classification.
+The Fix-First heuristic applies identically — specialist findings follow the same AUTO-FIX vs ASK classification,
+except that advisory findings are listed for the author and never auto-applied.
 
 ---
 
