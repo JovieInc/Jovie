@@ -21,6 +21,15 @@
   --hv3-b1: var(--color-border-subtle);
   --hv3-b2: var(--color-border-default);
   --hv3-b3: var(--color-border-strong);
+  /* A separator that fades to black at both ends (Tim, 2026-11-28: "fade to
+     the abuss... smooth suble always"; "no grid lines ever"). */
+  --hv3-fade-rule: linear-gradient(
+    90deg,
+    transparent,
+    var(--hv3-b1) 30%,
+    var(--hv3-b1) 70%,
+    transparent
+  );
   /* The section's one accent, from the ZiaWI pack (ion, ultra, pulse).
      Light only: hairlines, rings and small points. */
   --hv3-accent: var(--color-accent);
