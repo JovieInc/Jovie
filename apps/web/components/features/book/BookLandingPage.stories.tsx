@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
+import { toBookLandingData } from '@/lib/book-discovery/landing';
+import type { DiscoveredBook } from '@/lib/book-discovery/types';
 import { BookLandingPage } from './BookLandingPage';
 import { DEMO_BOOK_LANDING } from './demo-book';
 
@@ -51,4 +53,37 @@ export const NoStores: Story = {
 
 export const MenuOpen: Story = {
   args: { initialMenuOpen: true },
+};
+
+/** A fictional book as discovery returns it, for the founder preview story. */
+const PREVIEW_BOOK: DiscoveredBook = {
+  id: 'isbn:9781999990015',
+  title: 'The Quiet Advantage',
+  subtitle: 'Small Habits that Compound at Work',
+  authors: ['Mara J. Ellison'],
+  authorMatch: 'exact',
+  publisher: 'Northlight Press',
+  publishedDate: '2025-03-25',
+  description: null,
+  isbn13s: ['9781999990015'],
+  primaryIsbn13: '9781999990015',
+  coverUrl: '/images/demo/book-cover-1.png',
+  formats: ['print', 'ebook'],
+  sources: ['open_library'],
+  storeLinks: DEMO_BOOK_LANDING.stores.map(store => ({
+    store: store.key,
+    url: store.url,
+    match: 'search',
+  })),
+  confidence: 'high',
+  matchedHints: [],
+};
+
+/**
+ * What /app/book-preview draws: discovery's first book through
+ * toBookLandingData, unpublished, with the catalog's author name and the
+ * publisher's corporate suffix dropped.
+ */
+export const FounderPreview: Story = {
+  args: toBookLandingData(PREVIEW_BOOK, { handle: null }),
 };
