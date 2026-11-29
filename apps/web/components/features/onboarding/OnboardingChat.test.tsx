@@ -343,13 +343,27 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders a conversation that is partway through the claim', async () => {
+  it('restores the confirmed handle card in a saved claim conversation', async () => {
     const { container } = render(
       <OnboardingChat
         {...verified}
         initialMessages={[
           text('u1', 'user', 'I want to claim jov.ie/timwhite'),
-          text('a1', 'assistant', 'That name is open. What do you release?'),
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'text', text: 'That name is open. What do you release?' },
+              {
+                type: 'dynamic-tool',
+                toolName: 'checkHandle',
+                toolCallId: 'confirmed-handle',
+                state: 'output-available',
+                input: { handle: 'timwhite' },
+                output: { action: 'handle_confirmed', handle: 'timwhite' },
+              },
+            ],
+          },
         ]}
       />
     );
@@ -362,6 +376,8 @@ describe('OnboardingChat states', () => {
       )
     );
     expect(container).toHaveTextContent('I want to claim jov.ie/timwhite');
+    const confirmed = await screen.findByText('Handle confirmed');
+    expect(confirmed.closest('[role="status"]')).toHaveTextContent('@timwhite');
     await expectNoA11yViolations(container);
   });
 
