@@ -38,7 +38,7 @@ on:
         type: string
         default: ''
     secrets:
-      WORKERS_AI_TOKEN:
+      GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
         required: true
 
 permissions:
@@ -83,7 +83,7 @@ jobs:
       - name: Run skill evals
         if: ${{ steps.day.outputs.run == 'true' }}
         env:
-          WORKERS_AI_TOKEN: ${{ secrets.WORKERS_AI_TOKEN || secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           MAX_RUNS: ${{ inputs.max_runs || '24' }}
           SKILL_EVAL_MODEL: ${{ vars.SKILL_EVAL_MODEL }}
         run: >-
