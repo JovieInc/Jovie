@@ -1,4 +1,8 @@
 import {
+  hasAppFixtureCaptureState,
+  prepareAppFixtureCapture,
+} from './pr-visual-capture-app-fixtures.mjs';
+import {
   hasExternalCaptureState,
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
@@ -116,7 +120,10 @@ export async function prepareLaunchCapture(
     return prepareRecordingTask(page, timeout);
   if (route === RECORDING_TAKES_CAPTURE_ROUTE)
     return prepareTakes(page, timeout);
-  return prepareExternalCapture(page, route, timeout);
+  return (
+    (await prepareAppFixtureCapture(page, route, timeout)) ??
+    prepareExternalCapture(page, route, timeout)
+  );
 }
 
 export function hasLaunchCaptureState(route, observed) {
@@ -144,6 +151,7 @@ export function hasLaunchCaptureState(route, observed) {
     );
   return (
     hasTaskStateCapture(route, observed) &&
-    hasExternalCaptureState(route, observed)
+    hasExternalCaptureState(route, observed) &&
+    hasAppFixtureCaptureState(route, observed)
   );
 }

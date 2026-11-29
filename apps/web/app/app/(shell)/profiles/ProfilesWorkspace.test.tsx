@@ -961,8 +961,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(
       screen.getByRole('heading', { name: 'Monitoring Details' })
     ).toBeVisible();
-    expect(screen.getByText(/Search checks are unavailable/)).toHaveTextContent(
-      'Connected. Search checks are unavailable; this connection is unaffected.'
+    expect(screen.getByText(/Search checks are not running/)).toHaveTextContent(
+      'Connected. Search checks are not running right now; this connection is unaffected.'
     );
     expect(
       within(screen.getByTestId('profiles-monitoring-details')).getByText('—')

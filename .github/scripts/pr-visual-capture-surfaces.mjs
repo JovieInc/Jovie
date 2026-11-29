@@ -19,6 +19,9 @@ export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+export const LIBRARY_CATALOG_CAPTURE_ROUTE =
+  '/renders/surfaces/library-catalog';
+export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
@@ -268,6 +271,21 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
+// App components the capture renders with explicit fixture state through
+// /renders/surfaces/[surface] (lib/screen-cert/app-render-surfaces.ts).
+const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
+  'apps/web/components/features/library/library-catalog-columns.tsx',
+  'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
+]);
+const METADATA_AGENT_CAPTURE_FILES = new Set([
+  'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
+  'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
+]);
+const APP_FIXTURE_SHARED_FILES = new Set([
+  'apps/web/lib/screen-cert/AppRenderSurface.tsx',
+  'apps/web/lib/screen-cert/app-render-surfaces.ts',
+]);
+
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -363,6 +381,19 @@ export function routeChangedFiles(files) {
       'apps/web/components/features/dashboard/tasks/task-presentation.ts'
     ) {
       routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+      continue;
+    }
+    if (LIBRARY_CATALOG_CAPTURE_FILES.has(file)) {
+      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      continue;
+    }
+    if (METADATA_AGENT_CAPTURE_FILES.has(file)) {
+      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      continue;
+    }
+    if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       continue;
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
