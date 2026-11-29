@@ -699,43 +699,24 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
   },
   {
     glob: '(marketing)/voice/page.tsx',
-    recipeId: 'feature',
-    renderedSections: [
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'hero',
-        'split-screenshot-right'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'how-it-works',
-        '4-step-strip'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'content-prose',
-        'article-body'
-      ),
-      approvedVariantBinding(
-        'apps/web/components/organisms/VoicePageContent.tsx',
-        'cta',
-        'final-single-claim'
-      ),
-    ],
+    recipeId: 'homepage',
+    renderedSections: [],
     bindingEvidence: {
-      status: 'verified',
-      source:
-        'mounted stamps 2026-10-15: demo hero, four-step strip, consent prose, single closing CTA',
+      status: 'unverified',
+      source: 'apps/web/app/(marketing)/voice/page.tsx',
+      notes:
+        'Voice cloning is not built, so /voice redirects to / until it ships. VoicePageContent is kept to restore the page then.',
     },
-    status: 'active',
+    status: 'deprecated',
     specVersion: '1.0.0',
     url: '/voice',
-    productEvidence: {
-      kind: 'interactive-mockup',
-      componentPath: 'apps/web/components/features/landing/VoiceDemoVisual.tsx',
-      testId: 'voice-demo-visual',
-    },
+    aliasOf: '/',
     noindex: true,
+    healthCheck: {
+      path: '/voice',
+      expected: 'redirect',
+      allowedFinalPaths: ['/'],
+    },
   },
   {
     glob: '(marketing)/instant-merch/page.tsx',

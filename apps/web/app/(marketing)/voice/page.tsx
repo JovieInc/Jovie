@@ -1,46 +1,19 @@
 import type { Metadata } from 'next';
-import { VoicePageContent } from '@/components/organisms/VoicePageContent';
-import { APP_NAME, BASE_URL } from '@/constants/app';
-import { documentTitle } from '@/lib/seo/document-title';
-import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
+import { redirect } from 'next/navigation';
+import { APP_ROUTES } from '@/constants/routes';
 
 export const revalidate = false;
 
 export const metadata: Metadata = {
-  title: documentTitle('Voice cloning for creators'),
-  description:
-    // ui-casing-allow: metadata sentence with brand name ElevenLabs
-    'Turn any YouTube video into your trained AI voice in minutes. Consent-first cloning powered by ElevenLabs. Use it for promos, replies, and radio drops inside your Jovie flows.',
-  metadataBase: new URL(BASE_URL),
-  alternates: {
-    canonical: '/voice',
-  },
-  openGraph: {
-    type: 'website',
-    url: `${BASE_URL}/voice`,
-    title: 'Voice cloning for creators | Jovie',
-    description:
-      'Clone your voice from YouTube. Train once. Sound like you everywhere.',
-    siteName: APP_NAME,
-    images: [
-      {
-        url: `${BASE_URL}/og/default.png`,
-        width: 1200,
-        height: 630,
-        alt: 'Jovie voice cloning hero',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Voice cloning for creators | Jovie',
-    description:
-      'Clone your voice from YouTube. Train once. Sound like you everywhere.',
-    images: [`${BASE_URL}/og/default.png`],
-  },
-  robots: NOINDEX_ROBOTS,
+  robots: { index: false, follow: false },
+  alternates: { canonical: APP_ROUTES.HOME },
 };
 
-export default function VoiceLandingPage() {
-  return <VoicePageContent />;
+/**
+ * Voice cloning is not built yet (the clone tool is not wired into the app),
+ * so /voice sends visitors home instead of showing a page that promises it.
+ * VoicePageContent stays in the repo to restore once cloning ships.
+ */
+export default function VoiceLandingPage(): never {
+  redirect(APP_ROUTES.HOME);
 }

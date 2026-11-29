@@ -235,6 +235,14 @@ describe('marketing route health contract', () => {
         requiresSharedChrome: false,
       },
       {
+        glob: '(marketing)/voice/page.tsx',
+        path: '/voice',
+        expected: 'redirect',
+        allowedFinalPaths: ['/'],
+        allowsAuthShell: false,
+        requiresSharedChrome: true,
+      },
+      {
         glob: 'waitlist/page.tsx',
         path: '/waitlist',
         expected: 'redirect',
