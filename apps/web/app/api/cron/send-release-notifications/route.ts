@@ -23,6 +23,11 @@ import {
   getReleaseNotificationEligibility,
   type ReleaseNotificationEligibilityReason,
 } from '@/lib/notifications/release-eligibility';
+import {
+  RELEASE_EMAIL_UPGRADE_REASON,
+  releaseEmailSendOutcome,
+  sendsReleaseEmails,
+} from '@/lib/notifications/release-email-cap';
 import { sendNotification } from '@/lib/notifications/service';
 import { buildReleaseDaySmsBody } from '@/lib/notifications/templates/release-day-sms';
 import {
@@ -60,14 +65,7 @@ interface PendingNotification {
 }
 
 type ProcessResult = 'sent' | 'failed' | 'skipped';
-type CreatorEntitlementEntry = {
-  entitlements: {
-    booleans: {
-      canSendNotifications: boolean;
-    };
-  };
-  plan: string;
-};
+type CreatorEntitlementEntry = Parameters<typeof sendsReleaseEmails>[0];
 interface ProcessingContext {
   now: Date;
   notification: PendingNotification;
@@ -239,7 +237,7 @@ function getCancellationReason(
     case 'release_not_spotify_imported':
       return 'Release was not imported from Spotify';
     case 'notifications_disabled':
-      return 'Creator cannot send notifications on current plan';
+      return RELEASE_EMAIL_UPGRADE_REASON;
     case 'no_verified_subscribers':
       return 'No verified subscribers remain';
     case 'no_smart_link':
@@ -392,17 +390,15 @@ async function sendEmailNotification(
     { email: subscriber.email }
   );
 
-  const success = result.delivered.length > 0;
-  const error = success ? null : (result.errors[0]?.error ?? 'Unknown error');
-
+  // A send refused at the monthly cap is cancelled, not failed (overage counted).
+  const outcome = releaseEmailSendOutcome(result);
   await updateNotificationStatus(
     ctx.notification.id,
     ctx.now,
-    success ? 'sent' : 'failed',
-    error
+    outcome.status,
+    outcome.error
   );
-
-  return success ? 'sent' : 'failed';
+  return outcome.result;
 }
 
 async function sendSmsNotification(
@@ -548,8 +544,7 @@ async function processNotificationWithBatchedData(ctx: {
     creatorTrialCounts.set(notification.creatorProfileId, trialState);
 
     const eligibility = getReleaseNotificationEligibility({
-      canSendNotifications:
-        creatorEntitlements.entitlements.booleans.canSendNotifications,
+      canSendNotifications: sendsReleaseEmails(creatorEntitlements),
       hasSmartLink: links.length > 0,
       isClaimed: creator.isClaimed === true,
       isTrialing: trialState.isTrialing,
@@ -863,7 +858,7 @@ export async function sendPendingNotifications(): Promise<{
 
   const eligibleCreatorIds = new Set(
     [...entitlementsMap.entries()]
-      .filter(([, value]) => value.entitlements.booleans.canSendNotifications)
+      .filter(([, value]) => sendsReleaseEmails(value))
       .map(([profileId]) => profileId)
   );
 
@@ -879,7 +874,7 @@ export async function sendPendingNotifications(): Promise<{
           n.id,
           now2,
           'cancelled',
-          'Creator on free plan'
+          RELEASE_EMAIL_UPGRADE_REASON
         )
       )
     );
