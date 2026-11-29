@@ -43,7 +43,7 @@ export function PresencePlatformGlyph({
       aria-hidden
       data-testid='presence-platform-monogram'
       className={cn(
-        'inline-flex items-center justify-center rounded-[3px] border border-current text-[0.5rem] font-semibold leading-none',
+        'inline-flex items-center justify-center rounded-sm border border-current text-3xs font-semibold leading-none',
         className
       )}
     >
