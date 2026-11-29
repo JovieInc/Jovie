@@ -165,6 +165,7 @@
       "reason": "Exact source route template in the engineering inventory; not displayed page copy."
     },
     { "path": "apps/web/data/marketing/sections.ts", "rules": { "placeholder": ["218959a553308c41", "fc577c58cb6fbc54"] }, "reason": "Exact component registry implementation/QA annotation, not the component render copy." },
+    { "path": "apps/web/data/supportDesktopUpdateCopy.ts", "rules": { "writer-imperative": ["39fc35949b01b833"] }, "reason": "Exact product action, setting label, song title, or customer message; directs the product user, not a copy writer." },
     { "path": "apps/web/lib/a11y-gates/touch-target-engine.ts", "rules": { "unresolved-prompt": ["8aaee0701d421ba2"] }, "reason": "Exact schema/selector/serialization or diagnostic syntax reviewed in source; not a copy prompt." },
     { "path": "apps/web/lib/a11y-gates/touch-target-engine.ts", "rules": { "markdown": ["94f3dcdfc4f79d20", "cc330ed4aa886d3e", "ccf872d4a87ae25a"] }, "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy." },
     { "path": "apps/web/lib/acquisition/kernel.ts", "rules": { "markdown": ["f5a6c510e83785c8"] }, "reason": "Intentional Markdown serialization, parser delimiter, plain-text signature/list, or security mask; not stray formatting in visible copy." },
