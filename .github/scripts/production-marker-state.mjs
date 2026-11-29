@@ -13,12 +13,21 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  CONTROLLER_PATH,
+  exactString,
+  isProvenDescendant,
+  positiveInteger,
+  proveDescendantHeads,
+  SHA_PATTERN,
+  sameInteger,
+  validateControllerJob,
+  validateControllerRun,
+} from './production-controller-attempt-identity.mjs';
 
 const MARKER_FILE = 'production-generation-verified.json';
 const RECOVERY_FILE = 'production-generation-recovery.json';
 const RELEASE_RISK_FILE = 'release-risk-receipt.json';
-const SHA_PATTERN = /^[0-9a-f]{40}$/;
-const CONTROLLER_PATH = '.github/workflows/production-controller.yml';
 const MARKER_RECOVERY_PATH = '.github/workflows/production-marker-recovery.yml';
 const CONTROLLER_PROMOTE_JOB = 'Production Release / Promote to Production';
 const CONTROLLER_BOUNDARY_JOB =
@@ -58,15 +67,6 @@ const ACTIVE_STATUSES = new Set([
 
 function manual(reason, detail = reason) {
   return { state: 'manual', reason, detail };
-}
-
-function positiveInteger(value) {
-  const parsed = typeof value === 'number' ? value : Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function exactString(value) {
-  return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
 function canonicalEntry(value) {
@@ -331,51 +331,6 @@ export function validEntryRatchet(value, now = Date.now()) {
     return false;
   const { digest: ignored, ...body } = value;
   return entryRatchetDigest(body) === ignored;
-}
-
-function sameInteger(left, right) {
-  const leftNumber = positiveInteger(left);
-  const rightNumber = positiveInteger(right);
-  return leftNumber !== null && leftNumber === rightNumber;
-}
-
-// #18844's starvation bound lets a controller run for a newer main head keep
-// the lease and deploy its ancestor generation. Such a run binds only when the
-// live compare API proved the marker SHA is a strict ancestor of its head.
-function headBinds(headSha, context) {
-  return (
-    headSha === context.sha || context.descendantHeads?.has(headSha) === true
-  );
-}
-
-function validateControllerRun(run, context, attempt) {
-  if (!run || typeof run !== 'object') return false;
-  return (
-    sameInteger(run.id, context.controllerRun) &&
-    sameInteger(run.run_attempt, attempt) &&
-    sameInteger(run.workflow_id, context.controllerWorkflowId) &&
-    run.path === CONTROLLER_PATH &&
-    headBinds(run.head_sha, context) &&
-    run.head_branch === 'main' &&
-    run.head_repository?.full_name === context.repo &&
-    run.event === 'workflow_run' &&
-    exactString(run.status) !== null &&
-    (typeof run.conclusion === 'string' || run.conclusion === null)
-  );
-}
-
-function validateControllerJob(job, context, attempt) {
-  if (!job || typeof job !== 'object') return false;
-  return (
-    positiveInteger(job.id) !== null &&
-    sameInteger(job.run_id, context.controllerRun) &&
-    sameInteger(job.run_attempt, attempt) &&
-    headBinds(job.head_sha, context) &&
-    job.head_branch === 'main' &&
-    exactString(job.name) !== null &&
-    exactString(job.status) !== null &&
-    (typeof job.conclusion === 'string' || job.conclusion === null)
-  );
 }
 
 function validateArtifact(artifact, expectedName) {
@@ -1224,6 +1179,11 @@ function withProducerActivationEvidence(args, result) {
       producerRunId,
       producerAttempt
     );
+    context.descendantHeads = new Set(
+      proveDescendantHeads(ghJson, context.repo, context.sha, [
+        producer.attemptRun,
+      ])
+    );
   } catch {
     return result;
   }
@@ -1232,8 +1192,10 @@ function withProducerActivationEvidence(args, result) {
   }
   const additions = {};
   if (
-    producer.attemptJobs.every(job =>
-      validateControllerJob(job, context, producerAttempt)
+    producer.attemptJobs.every(
+      job =>
+        job.head_sha === producer.attemptRun.head_sha &&
+        validateControllerJob(job, context, producerAttempt)
     ) &&
     classifyProducerCoalescence(producer.attemptRun, producer.attemptJobs)
   ) {
@@ -1248,7 +1210,18 @@ function withProducerActivationEvidence(args, result) {
       listing?.workflow_runs,
       context
     );
-    if (supersededBy) additions.supersededBy = supersededBy;
+    if (
+      supersededBy &&
+      supersededBy.sha !== producer.attemptRun.head_sha &&
+      isProvenDescendant(
+        ghJson,
+        context.repo,
+        producer.attemptRun.head_sha,
+        supersededBy.sha
+      )
+    ) {
+      additions.supersededBy = supersededBy;
+    }
   } catch {
     // Supersession must be proven from live evidence, never assumed.
   }
@@ -1502,24 +1475,6 @@ export function inspectOnline(args) {
     }
   }
 
-  // Prove ancestry for any marker-producing run whose head is not the marker
-  // SHA. Only a strict ancestor ("ahead" compare) may bind; anything else
-  // stays unbound and the classifier fails closed.
-  evidence.descendantHeads = [];
-  const foreignHeads = new Set(
-    evidence.markers
-      .flatMap(marker => [marker.attemptRun, marker.originalRun])
-      .map(attempt => attempt?.head_sha)
-      .filter(head => typeof head === 'string' && head !== sha)
-  );
-  for (const head of foreignHeads) {
-    if (!SHA_PATTERN.test(head)) continue;
-    const comparison = ghJson(`repos/${repo}/compare/${sha}...${head}`);
-    if (comparison?.status === 'ahead' && comparison?.behind_by === 0) {
-      evidence.descendantHeads.push(head);
-    }
-  }
-
   const recoveryName = `production-generation-recovery-${sha}`;
   evidence.recoveryArtifacts = normalizeArtifacts(
     ghJson(
@@ -1567,6 +1522,18 @@ export function inspectOnline(args) {
       );
     }
   }
+  // Artifact payload SHA is exact. Controller run heads can be forward of it.
+  // Collect every controller attempt used by the classifier, including leases
+  // and the latest attempt read after an interrupted primary.
+  evidence.descendantHeads = proveDescendantHeads(ghJson, repo, sha, [
+    ...evidence.markers.flatMap(marker => [
+      marker.attemptRun,
+      marker.originalRun,
+    ]),
+    evidence.recoveryAttemptRun,
+    evidence.latestRun,
+  ]);
+
   const result = classifyProductionMarkerEvidence(evidence);
   if (result.state === 'verified' || result.state === 'pending') {
     // Evidence can arrive while archive/run/job reads are in flight. Require

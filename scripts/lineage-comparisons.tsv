@@ -1,0 +1,48 @@
+path	semantic	comparison
+.github/scripts/production-continuity.mjs	forward-only	if (mainSha === liveSha) {
+.github/scripts/publish-queue-junit.mjs	exact-artifact	current.head_sha === run.head_sha &&
+.github/scripts/staging-supersession-policy.mjs	supersession-aware	expectedSha === currentMainSha ||
+.github/scripts/verify-main-release-readiness.mjs	supersession-aware	if (currentMainSha !== sha) {
+.github/workflows/component-certificate.yml	exact-generation	if [ "$current_main" != "$CERT_SHA" ]; then
+.github/workflows/desktop-release.yml	forward-only	if [ "$current_main_sha" != "$release_sha" ]; then
+.github/workflows/desktop-release.yml	forward-only	[ "$current_main_sha" = "$RELEASE_SHA" ] && return 0
+.github/workflows/desktop-release.yml	forward-only	if [ "$current_main_sha" != "$RELEASE_SHA" ]; then
+.github/workflows/production-controller-health.yml	exact-generation	elif [ "$checked_out_sha" != "$current_sha" ]; then
+.github/workflows/production-controller-health.yml	supersession-aware	if [ -n "$deployed_sha" ] && [ "$deployed_sha" != "$current_sha" ]; then
+.github/workflows/production-controller-health.yml	supersession-aware	if [ "$boundary_sha" != "$deployed_sha" ]; then
+.github/workflows/production-controller-health.yml	supersession-aware	if [ "$deployed_sha" != "$current_sha" ]; then
+.github/workflows/production-controller-health.yml	exact-generation	if [ "$boundary_sha" != "$current_sha" ]; then
+.github/workflows/production-controller.yml	supersession-aware	if [ "$current_main_sha" != "$EXPECTED_SHA" ]; then
+.github/workflows/production-controller.yml	supersession-aware	if [ "$final_main_sha" != "$EXPECTED_SHA" ]; then
+.github/workflows/production-controller.yml	forward-only	if [ "$current_sha" != "$EXPECTED_SHA" ]; then
+.github/workflows/production-controller.yml	forward-only	if [ "$boundary_sha" != "$EXPECTED_COMMIT_SHA" ]; then
+.github/workflows/production-release.yml	supersession-aware	if [ "$current_main" = "$EXPECTED_COMMIT_SHA" ]; then
+.github/workflows/production-release.yml	supersession-aware	if [ "$boundary_sha" != "$EXPECTED_SHA" ]; then
+.github/workflows/staging-controller.yml	supersession-aware	if [ "$current_main" = "$EXPECTED_SHA" ]; then
+.github/workflows/staging-controller.yml	supersession-aware	elif [ "$current_main" != "$EXPECTED_SHA" ]; then
+.github/workflows/staging-controller.yml	supersession-aware	if [ "$current_main" != "$EXPECTED_SHA" ]; then
+scripts/changelog-source-guard.mjs	exact-generation	if (current.head?.sha !== pr.head.sha)
+scripts/desktop-release-assets.mjs	forward-only	currentMainSha === releaseSha &&
+scripts/desktop-release-assets.mjs	forward-only	currentMainSha !== releaseSha &&
+scripts/desktop-release-assets.mjs	forward-only	comparison.commits.at(-1)?.sha === currentMainSha;
+scripts/fleet-gate/evaluate-fleet-gate.sh	forward-only	if [[ "$main_sha" != "$EXPECTED_SHA" ]]; then
+scripts/fleet-gate/fleet_admission_receipt.py	exact-generation	or signals["main"].get("sha") != repair["mainSha"]
+scripts/fleet-gate/fleet_admission_receipt.py	exact-generation	if not review["allowed"] or review["headSha"] != repair["mainSha"]:
+scripts/lib/production-lane-range.mjs	forward-only	if (markerState === 'none' && deployedSha !== currentSha) {
+scripts/lib/production-lane-range.mjs	forward-only	if (deployedSha === currentSha) {
+scripts/lib/production-lane-range.mjs	forward-only	} else if (deployedSha !== currentSha) {
+scripts/lib/production-lane-range.mjs	forward-only	if (deployedSha !== currentSha) {
+scripts/lib/production-lane-range.mjs	exact-generation	currentReceipt.provenance?.sha !== currentSha ||
+scripts/lib/production-lane-range.mjs	exact-generation	if (head !== currentSha) {
+scripts/lib/production-lane-range.mjs	forward-only	tip => tip !== anchorSha && tip !== currentSha
+scripts/lib/production-lane-range.mjs	exact-generation	if (plan.webEvidenceSha === plan.currentSha) {
+scripts/lib/production-unbound-repair-attestation.mjs	exact-generation	attestation.mainSha === mainSha
+scripts/lib/queue-deferred-release-admission.mjs	exact-generation	main.sha === production.deployedSha;
+scripts/lib/release-risk-policy.mjs	forward-only	range.deployedSha === range.currentSha
+scripts/pr-fleet-rules.mjs	exact-generation	if (current.head?.sha !== event.pull_request.head?.sha)
+scripts/release-lag-check.mjs	forward-only	if (prodSha === mainSha || !Number.isFinite(firstUnshippedMs))
+scripts/release-lag-check.mjs	forward-only	if (info.commitSha && info.commitSha !== mainSha) {
+scripts/fleet-gate/gem-priority-gate.py	exact-generation	and main_sha == deployed_sha
+scripts/fleet-gate/gem-priority-gate.py	exact-artifact	if not valid_commit_sha(sha, exact=True) or sha == UNKNOWN_MAIN_SHA:
+scripts/fleet-gate/gem_gate_contract.py	exact-generation	if review_admission.get("headSha") != main_sha:
+scripts/fleet-gate/gem_gate_contract.py	exact-generation	if review_signal.get("headSha") != main_sha:

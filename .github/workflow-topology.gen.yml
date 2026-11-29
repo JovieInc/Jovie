@@ -81,6 +81,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:gc
     jobCount: 1
+  - name: Agent Commit Review
+    path: .github/workflows/agent-commit-review.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+    terminalReceipt: job:review
+    jobCount: 1
   - name: Agent Harness Health Report
     path: .github/workflows/agent-harness-health-report.yml
     active: true
@@ -252,10 +263,11 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - pull_request
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:layout-budget
-    jobCount: 2
+    jobCount: 3
   - name: CLI Chaos Nightly
     path: .github/workflows/cli-chaos-nightly.yml
     active: true
@@ -1717,6 +1729,17 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
     terminalReceipt: job:smoke
+    jobCount: 1
+  - name: Test account grants
+    path: .github/workflows/test-account-grants.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+    terminalReceipt: job:grant
     jobCount: 1
   - name: Test Coverage Audit
     path: .github/workflows/test-coverage-audit.yml

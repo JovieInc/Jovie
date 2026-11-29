@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Model families: the one place a concrete OpenAI model id lives (ops/registry/capacity.json, `modelFamilies`).
+"""Model families: the one place a concrete model id lives (ops/registry/capacity.json, `modelFamilies`).
 
-A family (`openai:sol`) names a tier. Its `latest` member is the newest id that is available on every path in
-`requiredPaths` (Tim's standing preference: latest available on the OpenAI subscription seats, which get cheaper
-and more efficient each round). Everything else reads an alias such as `openai:sol@latest` or follows the
-rows `apply()` keeps in step: the capacity pricing paths and the codex-* entries of the lane model registry.
+A family (`openai:sol`, `anthropic:opus`, `zai:glm-flash`) names a tier. Its `latest` member is the newest id that
+is available on every path in `requiredPaths`. Tim, 2026-11-29: "pin all models to latest" (JovieInc/ci
+canon/MODELS.md); for OpenAI that means latest available on the subscription seats. Everything else reads an alias
+such as `anthropic:opus@latest` or follows the rows `apply()` keeps in step: the capacity pricing paths and the
+registry rows a family lists in `registryIds`.
 
-    model_families.py resolve openai:sol@latest   print the concrete id
+Nothing regresses silently. A newer member whose list price is higher (input or output) than the current latest is
+held, not moved (`hold.reason = price-higher`, cleared when the price falls). A measured regression after a move
+rolls the family back to the previous member with a dated hold (`rollback`, or `judge` with a paired eval).
+
+    model_families.py resolve anthropic:opus@latest [--native]   print the concrete id (--native: claude-opus-5-5)
     model_families.py check                       fail when any consumer row disagrees with `latest`
     model_families.py sync [--write]              observe provider lists, move aliases, report events
     model_families.py stale                       fail when the registry is >7 days behind a provider list
+    model_families.py rollback FAMILY --reason R [--write]   move back one member and hold the regressed one
+    model_families.py judge FAMILY --eval FILE [--write]     roll back when the paired eval rejects the successor
 
 Evidence (no spend, no key): the Vercel AI Gateway public catalog proves the `api` path with list prices; the
 Codex model catalog (`models_cache.json`, written by the Codex client) proves the `subscription` path. Reading
@@ -66,6 +73,13 @@ def version(family: dict, model_id: str) -> tuple | None:
     return tuple(int(p) for p in match.group(1).split(".")) if match else None
 
 
+def tier(family: dict, model_id: str) -> str | None:
+    """The id with its version taken out: claude-haiku-*, glm-*-flash, kimi-k*-pro. A family is one size tier (Tim,
+    2026-11-29: "dont confuse flash and glm"), so every member shares this and a move never crosses it."""
+    match = re.fullmatch(family["idPattern"], model_id)
+    return model_id[:match.start(1)] + "*" + model_id[match.end(1):] if match else None
+
+
 def parse_alias(alias: str) -> tuple[str, str]:
     key, _, selector = alias.partition("@")
     if not key or not key.count(":") == 1:
@@ -73,15 +87,24 @@ def parse_alias(alias: str) -> tuple[str, str]:
     return key, selector or "latest"
 
 
-def resolve(capacity: dict, alias: str) -> str:
+def native(family: dict, model_id: str) -> str:
+    """The provider's own API spelling. Anthropic's API and the Claude CLI write claude-opus-5-5 where the Gateway
+    writes claude-opus-5.5; families with `nativeSeparator` translate the version dot."""
+    sep = family.get("nativeSeparator")
+    return model_id.replace(".", sep) if sep else model_id
+
+
+def resolve(capacity: dict, alias: str, spelling: str = "catalog") -> str:
     key, selector = parse_alias(alias)
     families = section(capacity)["families"]
     if key not in families:
         raise FamilyError(f"unknown family {key}")
+    family = families[key]
+    spell = (lambda i: native(family, i)) if spelling == "native" else (lambda i: i)
     if selector == "latest":
-        return families[key]["latest"]
-    if any(m["id"] == selector for m in families[key]["members"]):
-        return selector
+        return spell(family["latest"])
+    if any(m["id"] == selector for m in family["members"]):
+        return spell(selector)
     raise FamilyError(f"{alias}: {selector} is not a member of {key}")
 
 
@@ -89,8 +112,19 @@ def _available(family: dict, member: dict) -> bool:
     return all(path in member.get("paths", []) for path in family["requiredPaths"])
 
 
+def _price_higher(new: dict | None, cur: dict | None, tolerance: float = 0.0) -> bool:
+    if not new or not cur:
+        return False
+    return new["in"] > cur["in"] * (1 + tolerance) + 1e-12 or new["out"] > cur["out"] * (1 + tolerance) + 1e-12
+
+
+def _member(family: dict, model_id: str) -> dict | None:
+    return next((m for m in family["members"] if m["id"] == model_id), None)
+
+
 def newest_available(family: dict) -> dict | None:
-    ranked = [(version(family, m["id"]), m) for m in family["members"] if _available(family, m)]
+    """Newest member on every required path that is not held (a price or regression hold skips that member)."""
+    ranked = [(version(family, m["id"]), m) for m in family["members"] if _available(family, m) and not m.get("hold")]
     ranked = [(v, m) for v, m in ranked if v]
     return max(ranked, key=lambda pair: pair[0])[1] if ranked else None
 
@@ -99,12 +133,19 @@ def observe(capacity: dict, evidence: dict, now: float) -> list[dict]:
     """Fold provider lists into the members. `evidence` is {path: set of ids | None, prices: {id: {in, out}}}.
     New ids are recorded as available (status `available`); a path whose source gave no list (None) changes nothing."""
     events, stamp = [], _now_iso(now)
-    prices = evidence.get("prices") or {}
+    by_prefix = evidence.get("apiByPrefix")
     for key, family in section(capacity)["families"].items():
+        prefix = family.get("gatewayPrefix", "openai/")
+        if by_prefix is not None:
+            api_ids, prices = by_prefix.get(prefix), (evidence.get("pricesByPrefix") or {}).get(prefix, {})
+        elif prefix == "openai/":
+            api_ids, prices = evidence.get("api"), evidence.get("prices") or {}
+        else:
+            api_ids, prices = None, {}  # an OpenAI-only list is no evidence for another provider
         known = {m["id"]: m for m in family["members"]}
         seen: dict[str, set] = {}
         for path in ("api", "subscription"):
-            ids = evidence.get(path)
+            ids = api_ids if path == "api" else evidence.get(path)
             if ids is None:
                 continue
             for model_id in ids:
@@ -129,8 +170,29 @@ def observe(capacity: dict, evidence: dict, now: float) -> list[dict]:
     return events
 
 
+def price_holds(capacity: dict, now: float) -> list[dict]:
+    """Hold every newer available member whose list price is above the current latest's; clear a price hold once the
+    price is no longer higher. Tim expects newer to be cheaper or the same, so a higher price is news, not a move."""
+    events = []
+    tolerance = float(section(capacity).get("maxPriceRise", 0.0))
+    for key, family in section(capacity)["families"].items():
+        current = _member(family, family["latest"]) or {}
+        cur_v = version(family, family["latest"]) or ()
+        for member in family["members"]:
+            v = version(family, member["id"])
+            hold = member.get("hold") or {}
+            if hold.get("reason") == "price-higher" and not _price_higher(member.get("listPrice"), current.get("listPrice"), tolerance):
+                member.pop("hold")
+                events.append({"type": "price-hold-cleared", "family": key, "id": member["id"]})
+            elif not hold and v and v > cur_v and _available(family, member) and _price_higher(member.get("listPrice"), current.get("listPrice"), tolerance):
+                member["hold"] = {"reason": "price-higher", "since": _now_iso(now), "latestPrice": current.get("listPrice")}
+                events.append({"type": "price-hold", "family": key, "id": member["id"], "price": member.get("listPrice"),
+                               "latest": family["latest"], "latestPrice": current.get("listPrice")})
+    return events
+
+
 def move_aliases(capacity: dict, now: float) -> list[dict]:
-    """Move each family's `latest` to the newest member available on all required paths. Newer only, never back."""
+    """Move each family's `latest` to the newest member available on all required paths and not held. Newer only."""
     moves = []
     for key, family in section(capacity)["families"].items():
         best = newest_available(family)
@@ -138,10 +200,35 @@ def move_aliases(capacity: dict, now: float) -> list[dict]:
             continue
         if (version(family, best["id"]) or ()) <= (version(family, family["latest"]) or ()):
             continue
+        if tier(family, best["id"]) != tier(family, family["latest"]):
+            continue  # another size tier (Flash vs full, Pro vs base) is never a successor; drift() names it
         moves.append({"type": "alias-move", "family": key, "from": family["latest"], "to": best["id"]})
+        family["previous"] = family["latest"]
         family["latest"] = best["id"]
         family["latestSince"] = _now_iso(now)
     return moves
+
+
+def rollback(capacity: dict, key: str, reason: str, now: float) -> dict:
+    """Hold the current latest (a measured regression) and move back to the newest older member that is available and
+    not held. The hold stays on that member; the next newer member moves the family forward again as usual."""
+    families = section(capacity)["families"]
+    if key not in families:
+        raise FamilyError(f"unknown family {key}")
+    family = families[key]
+    bad = _member(family, family["latest"])
+    if bad is None:
+        raise FamilyError(f"{key}: latest {family['latest']} is not a member")
+    bad["hold"] = {"reason": "regression", "since": _now_iso(now), "evidence": reason[:300]}
+    bad_v = version(family, bad["id"]) or ()
+    older = [(version(family, m["id"]), m) for m in family["members"]
+             if _available(family, m) and not m.get("hold") and (version(family, m["id"]) or ()) < bad_v]
+    older = [(v, m) for v, m in older if v]
+    if not older:
+        raise FamilyError(f"{key}: no older available member to roll back to")
+    back = max(older, key=lambda pair: pair[0])[1]
+    family["previous"], family["latest"], family["latestSince"] = bad["id"], back["id"], _now_iso(now)
+    return {"type": "rollback", "family": key, "from": bad["id"], "to": back["id"], "reason": reason[:300]}
 
 
 def stale(capacity: dict, now: float) -> list[dict]:
@@ -156,6 +243,8 @@ def stale(capacity: dict, now: float) -> list[dict]:
     for key, family in meta["families"].items():
         current = version(family, family["latest"]) or ()
         for member in family["members"]:
+            if member.get("hold"):
+                continue  # a held member is a recorded decision (price or regression), not a stuck sync
             v = version(family, member["id"])
             first = _epoch(member.get("firstSeen"))
             if v and v > current and first is not None and now - first > limit:
@@ -191,7 +280,7 @@ def apply_text(capacity: dict, capacity_text: str, models_text: str) -> tuple[st
             stop = end if end > 0 else len(models_text)
             block = models_text[start:stop]
             block = re.sub(r'("model": ")[^"]*(")', rf"\g<1>{latest}\2", block, count=1)
-            block = re.sub(r'("family": ")[^"]*(")', rf"\g<1>{_generation(latest)}\2", block, count=1)
+            block = re.sub(r'("family": ")[^"]*(")', rf"\g<1>{_generation(latest, family)}\2", block, count=1)
             price = member.get("listPrice")
             if price:
                 block = re.sub(r'("list_price_in": )[0-9.]+', rf"\g<1>{_num(price['in'])}", block, count=1)
@@ -200,8 +289,10 @@ def apply_text(capacity: dict, capacity_text: str, models_text: str) -> tuple[st
     return capacity_text, models_text
 
 
-def _generation(model_id: str) -> str:
-    """gpt-6.1-sol -> gpt-6.1 (the lane registry's `family` field)."""
+def _generation(model_id: str, family: dict | None = None) -> str:
+    """gpt-6.1-sol -> gpt-6.1 (the lane registry's `family` field); other families name the id itself."""
+    if family is not None and family.get("gatewayPrefix", "openai/") != "openai/":
+        return model_id
     return re.sub(r"-(luna|terra|sol|astra)$", "", model_id)
 
 
@@ -211,6 +302,9 @@ def drift(capacity: dict, models: dict) -> list[str]:
     by_id = {m.get("id"): m for m in models.get("models", [])}
     for key, family in section(capacity)["families"].items():
         latest = family["latest"]
+        tiers = {tier(family, m["id"]) for m in family["members"]} | {tier(family, latest)}
+        if len(tiers) > 1:
+            errors.append(f"{key}: members span size tiers {sorted(map(str, tiers))}; give each tier its own family")
         member = next((m for m in family["members"] if m["id"] == latest), None)
         if member is None or not _available(family, member):
             errors.append(f"{key}: latest {latest} is not available on {family['requiredPaths']}")
@@ -228,10 +322,15 @@ def drift(capacity: dict, models: dict) -> list[str]:
     for path in capacity.get("pricing", {}).get("paths", []):
         if path.get("family") and path["family"] not in section(capacity)["families"]:
             errors.append(f"pricing path {path['id']} names unknown family {path['family']}")
-    return errors
+    import model_retired  # noqa: PLC0415 (it imports this module)
+    return errors + model_retired.errors(capacity)
 
 
 # --- evidence ---------------------------------------------------------------------------------------
+
+def gateway_prefixes(capacity: dict) -> list[str]:
+    return sorted({f.get("gatewayPrefix", "openai/") for f in section(capacity)["families"].values()})
+
 
 def gateway_evidence(doc: dict, prefix: str = "openai/") -> tuple[set, dict]:
     ids, prices = set(), {}
@@ -268,10 +367,13 @@ def read_codex(path: Path = CODEX_CACHE) -> dict | None:
         return None
 
 
-def collect(gateway_doc: dict | None, codex_doc: dict | None) -> dict:
+def collect(gateway_doc: dict | None, codex_doc: dict | None, prefixes: list[str] | None = None) -> dict:
     evidence: dict = {"api": None, "subscription": None, "prices": {}}
     if gateway_doc:
         evidence["api"], evidence["prices"] = gateway_evidence(gateway_doc)
+        evidence["apiByPrefix"], evidence["pricesByPrefix"] = {}, {}
+        for prefix in prefixes or []:
+            evidence["apiByPrefix"][prefix], evidence["pricesByPrefix"][prefix] = gateway_evidence(gateway_doc, prefix)
     if codex_doc:
         evidence["subscription"] = codex_evidence(codex_doc)
     return evidence
@@ -280,6 +382,7 @@ def collect(gateway_doc: dict | None, codex_doc: dict | None) -> dict:
 def sync(capacity_text: str, models_text: str, evidence: dict, now: float) -> dict:
     capacity = json.loads(capacity_text)
     events = observe(capacity, evidence, now)
+    events += price_holds(capacity, now)
     moves = move_aliases(capacity, now)
     new_capacity_text = _merge_section(capacity_text, capacity)
     new_capacity_text, new_models_text = apply_text(capacity, new_capacity_text, models_text)
@@ -317,6 +420,15 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("stale")
     r = sub.add_parser("resolve")
     r.add_argument("alias")
+    r.add_argument("--native", action="store_true", help="the provider's own spelling (claude-opus-5-5)")
+    b = sub.add_parser("rollback")
+    b.add_argument("family")
+    b.add_argument("--reason", required=True)
+    b.add_argument("--write", action="store_true")
+    j = sub.add_parser("judge")
+    j.add_argument("family")
+    j.add_argument("--eval", required=True, help='JSON {"base": {success, n, usd}, "cand": {success, n, usd}}')
+    j.add_argument("--write", action="store_true")
     s = sub.add_parser("sync")
     s.add_argument("--write", action="store_true")
     s.add_argument("--codex-cache", default=str(CODEX_CACHE))
@@ -326,7 +438,25 @@ def main(argv: list[str] | None = None) -> int:
     capacity = json.loads(capacity_text)
     now = time.time()
     if args.cmd == "resolve":
-        print(resolve(capacity, args.alias))
+        print(resolve(capacity, args.alias, "native" if args.native else "catalog"))
+        return 0
+    if args.cmd in ("rollback", "judge"):
+        if args.cmd == "judge":
+            import model_moves  # noqa: PLC0415
+            ev = json.loads(Path(args.eval).read_text())
+            verdict = model_moves.successor_verdict(ev["base"], ev["cand"])
+            if verdict["decision"] != "reject":
+                print(json.dumps({"verdict": verdict, "rollback": None}, indent=2))
+                return 0
+            reason = f"paired eval rejected the successor: {verdict['why']}"
+        else:
+            verdict, reason = None, args.reason
+        move = rollback(capacity, args.family, reason, now)
+        new_capacity, new_models = apply_text(capacity, _merge_section(capacity_text, capacity), models_text)
+        if args.write:
+            atomic_write_text(CAPACITY_PATH, new_capacity)
+            atomic_write_text(MODEL_REGISTRY_PATH, new_models)
+        print(json.dumps({"verdict": verdict, "rollback": move, "written": args.write}, indent=2))
         return 0
     if args.cmd == "check":
         errors = drift(capacity, json.loads(models_text))
@@ -342,7 +472,8 @@ def main(argv: list[str] | None = None) -> int:
             gateway = fetch_gateway()
         except Exception as error:  # a dead source gives no evidence and removes nothing
             print(json.dumps({"source": "gateway", "failed": type(error).__name__}), file=sys.stderr)
-    result = sync(capacity_text, models_text, collect(gateway, read_codex(Path(args.codex_cache))), now)
+    evidence = collect(gateway, read_codex(Path(args.codex_cache)), gateway_prefixes(capacity))
+    result = sync(capacity_text, models_text, evidence, now)
     if args.write and result["changed"]:
         atomic_write_text(CAPACITY_PATH, result["capacityText"])
         atomic_write_text(MODEL_REGISTRY_PATH, result["modelsText"])

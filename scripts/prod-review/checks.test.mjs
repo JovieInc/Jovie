@@ -363,6 +363,30 @@ test('claims: text hidden from readers is not a claim', () => {
   );
 });
 
+test('claims: a live trial promised on a page must be stated on /pricing (real registry)', () => {
+  const registry = loadRegistry();
+  const withTrial = F.page(
+    '/legal/terms',
+    'marketing',
+    F.html({ main: '<p>New profiles start with a 14-day trial.</p>' })
+  );
+  const pricing = text =>
+    F.page('/pricing', 'marketing', F.html({ main: `<p>${text}</p>` }));
+  const failing = run([withTrial, pricing('Pro is $12/month.')], {
+    rule: RULES.claims,
+    registry,
+  });
+  assert.match(
+    messages(failing),
+    /claim pro-trial .* \/pricing does not state it/
+  );
+  const passing = run(
+    [withTrial, pricing('New profiles start with a 14-day trial.')],
+    { rule: RULES.claims, registry }
+  );
+  assert.deepEqual(passing.findings, []);
+});
+
 test('claims registry: every claim names a known detector and every codebase proof names a real file', () => {
   const registry = loadRegistry();
   const detectors = new Set(registry.detectors.map(d => d.id));
