@@ -125,12 +125,13 @@ export function buildSmartLinkReportHref(reportTarget?: string | null): string {
 
 export function SmartLinkPoweredByFooter({
   reportTarget,
-}: Readonly<{ reportTarget?: string | null }>) {
+  className,
+}: Readonly<{ reportTarget?: string | null; className?: string }>) {
   const reportHref = buildSmartLinkReportHref(reportTarget);
   return (
     // Spacing groups on the 4/8 grid: 40px of air above the footer, brand line
     // first, 8px, then quiet utility links 24px apart. No separators.
-    <footer className='shrink-0 px-5 pb-6 pt-10 text-center'>
+    <footer className={cn('shrink-0 px-5 pb-6 pt-10 text-center', className)}>
       <Link href={viaJovieHref('footer')} className={FOOTER_BRAND_CLASSES}>
         <Mark size={16} className='h-4 w-4' />
         <span>Made with Jovie</span>

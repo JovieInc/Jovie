@@ -179,6 +179,13 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 const EXACT_CAPTURE_ROUTES = [
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+    ]),
+    '/jovie-screen-fixture/screen-cert-release',
+  ],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
   [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
