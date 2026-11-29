@@ -51,19 +51,16 @@ describe('Artist profile section delegation', () => {
     // No brand has granted permission for this page (JOV-7795).
     expect(screen.queryByTestId('marketing-section-logo-cloud')).toBeNull();
   });
-  it('visibly identifies sample fan opt-ins without pretending to send a message', () => {
+  it('shows the captured opt-in sheet, never a working form', () => {
     render(
       <ArtistProfileCaptureSection capture={ARTIST_PROFILE_COPY.capture} />
     );
+    const demo = screen.getByTestId('artist-profile-capture-demo');
     expect(
-      screen.getByText('Illustrative opt-in · no message is sent')
+      screen.getByRole('img', { name: /Get updates sheet/ })
     ).toBeVisible();
-    expect(
-      screen.getByTestId('artist-profile-capture-demo').querySelector('input')
-    ).toBeNull();
-    expect(
-      screen.getByTestId('artist-profile-capture-demo').querySelector('button')
-    ).toBeNull();
+    expect(demo.querySelector('input')).toBeNull();
+    expect(demo.querySelector('button')).toBeNull();
   });
 
   it('preserves FAQ button behavior under its declared semantic owner', () => {

@@ -33,6 +33,7 @@
     {"id": "workflow:codeowners-drift", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/codeowners-drift.yml"},
     {"id": "workflow:codeql", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/codeql.yml"},
     {"id": "workflow:company-guards", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/company-guards.yml", "note": "Calls the shared JovieInc/ci company guard suite (pinned SHA; a bot opens pin bumps)."},
+    {"id": "workflow:conflict-sweep", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/conflict-sweep.yml"},
     {"id": "workflow:controller-quota-replay", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/controller-quota-replay.yml"},
     {"id": "workflow:cost-anomaly-gate", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/cost-anomaly-gate.yml"},
     {"id": "workflow:deepsec-native", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/deepsec-native.yml"},

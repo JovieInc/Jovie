@@ -15,9 +15,17 @@ const MetadataAgentRenderFixture = dynamic(() =>
   )
 );
 
+const PresenceProfilesRenderFixture = dynamic(() =>
+  import('./PresenceProfilesRenderFixture').then(
+    mod => mod.PresenceProfilesRenderFixture
+  )
+);
+
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
+  if (surfaceId === 'presence-connections')
+    return <PresenceProfilesRenderFixture />;
   return surfaceId === 'library-catalog' ? (
     <LibraryCatalogRenderFixture />
   ) : (
