@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import {
   checkContainerWidth,
   GUIDANCE,
   idsBeyondAncestor,
+  isContainerSource,
+  listContainerSources,
   maxWidthProblem,
+  publicRouteGroups,
+  REPO_ROOT,
   scanSources,
   toRem,
 } from './container-width.mjs';
@@ -175,6 +182,64 @@ describe('marketing container width', () => {
       ref: 'no-such-ref-container-width',
     });
     assert.match(failures.join('\n'), /not available/);
+  });
+
+  it('scans every public route group, not only (marketing) and (home)', () => {
+    for (const path of [
+      'apps/web/app/(dynamic)/playlists/page.tsx',
+      'apps/web/app/(auth)/signin/page.tsx',
+      'apps/web/app/(marketing)/pricing/page.tsx',
+      'apps/web/app/(home)/page.tsx',
+    ]) {
+      assert.equal(isContainerSource(path), true, path);
+    }
+    for (const path of [
+      'apps/web/app/app/(shell)/dashboard/page.tsx',
+      'apps/web/app/investor-portal/(portal)/page.tsx',
+      'apps/web/app/(dynamic)/playlists/page.test.tsx',
+      'apps/web/app/(dynamic)/playlists/data.json',
+    ]) {
+      assert.equal(isContainerSource(path), false, path);
+    }
+    const groups = publicRouteGroups();
+    for (const group of ['(dynamic)', '(home)', '(marketing)']) {
+      assert.ok(groups.includes(`apps/web/app/${group}`), group);
+    }
+    assert.ok(!groups.includes('apps/web/app/app'));
+    assert.ok(
+      listContainerSources().some(file =>
+        file.endsWith('/app/(dynamic)/playlists/page.tsx')
+      )
+    );
+  });
+
+  it('finds route groups from the tree and none when the app dir is absent', () => {
+    const root = mkdtempSync(join(tmpdir(), 'container-width-'));
+    try {
+      assert.deepEqual(publicRouteGroups(root), []);
+      for (const dir of ['(launch)', 'app', 'blog']) {
+        mkdirSync(join(root, 'apps/web/app', dir), { recursive: true });
+      }
+      assert.deepEqual(publicRouteGroups(root), ['apps/web/app/(launch)']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('catches seed s02b: an off-width column on app/(dynamic)/playlists', () => {
+    const path = 'apps/web/app/(dynamic)/playlists/page.tsx';
+    const clean = readFileSync(join(REPO_ROOT, path), 'utf8');
+    assert.match(clean, /max-w-6xl px-4/);
+    const seeded = clean.replace('max-w-6xl px-4', 'max-w-5xl px-5');
+    const ancestor = scanSources([{ path, source: clean }]).ids;
+    assert.deepEqual(
+      idsBeyondAncestor(scanSources([{ path, source: seeded }]).ids, ancestor),
+      [`${path}|page-width|max-w-5xl`]
+    );
+    assert.deepEqual(
+      idsBeyondAncestor(scanSources([{ path, source: clean }]).ids, ancestor),
+      []
+    );
   });
 
   it('passes in the repository', () => {
