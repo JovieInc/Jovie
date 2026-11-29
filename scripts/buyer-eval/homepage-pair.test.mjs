@@ -6,17 +6,19 @@ import { after, test } from 'node:test';
 import { normalizeText, writeManifest } from './homepage-capture.mjs';
 import {
   Budget,
-  decidePair,
   EXIT,
   loadCapture,
+  runPair,
+  summaryMarkdown,
+} from './homepage-pair.mjs';
+import {
+  decidePair,
   PAIR_POLICY,
   PAIR_SCHEMA,
   parsePairSample,
   planJobs,
-  runPair,
   summarizePersona,
-  summaryMarkdown,
-} from './homepage-pair.mjs';
+} from './homepage-pair-policy.mjs';
 import { ARCHETYPES } from './rubric.mjs';
 
 const dirs = [];
