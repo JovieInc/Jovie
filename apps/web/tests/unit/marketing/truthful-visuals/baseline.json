@@ -1,16 +1,5 @@
 {
   "schema": "jovie.truthful-visuals-baseline/v1",
   "note": "Shrink-only. Delete an entry when its visual is replaced by a registry capture or a production component. Never add one.",
-  "entries": [
-    {
-      "route": "/",
-      "file": "components/homepage/HomepageEditorial.tsx",
-      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Mounts the hand-built product mockups under the 3D camera."
-    },
-    {
-      "route": "/",
-      "file": "components/homepage/HomepageSpecSections.tsx",
-      "reason": "Homepage product UI is hand-built JSX/CSS from fixture data (data/homepageProductUi.ts, v3/home-spec.ts), not a capture or the production component. Mounts the hand-built chapters on the homepage."
-    }
-  ]
+  "entries": []
 }

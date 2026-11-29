@@ -10,7 +10,6 @@ import {
 } from '@/components/homepage/HomepageEditorial';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
-import { HOMEPAGE_PRODUCT_UI } from '@/data/homepageProductUi';
 import type {
   MarketingPageSection,
   MarketingPageSections,
@@ -80,10 +79,7 @@ export function HomepageSpecSections({
   return (
     <>
       {sections.map(entry => renderSection(entry, headingId, chapters))}
-      <StageMotion
-        paletteQuery={HOMEPAGE_PRODUCT_UI.palette.query}
-        paletteTarget={HOMEPAGE_PRODUCT_UI.palette.queryTarget}
-      />
+      <StageMotion paletteQuery='releases' paletteTarget='Releases' />
     </>
   );
 }
