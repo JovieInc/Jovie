@@ -49,6 +49,14 @@ const CONTACTS_CAPTURE_FILE =
 // component a signed-out visitor sees (form, guard, branding). Capturing it
 // signed out proves the form still renders after an auth-flow change.
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
+export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
+const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
+  'apps/web/components/features/onboarding/OnboardingChat.tsx',
+  'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
+  'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
+  'apps/web/lib/onboarding/tool-artifact-format.ts',
+]);
 const SIGNIN_CAPTURE_FILE =
   /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
 const NATIVE_UI_FILE =
@@ -163,6 +171,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
   [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
