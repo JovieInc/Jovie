@@ -63,9 +63,10 @@ const PAGE_OWNS_FINAL_CTA_PATHS = new Set<string>([
   APP_ROUTES.AI,
   APP_ROUTES.PRICING,
   APP_ROUTES.PRODUCT,
-  // Renders its own MarketingFooterCta with route-specific copy — see
-  // isEditorialFooterCtaPath for the blog/changelog-release/engineering
-  // routes that own a different (email-signup) bottom-of-page CTA.
+  // The changelog ends on its archive; its subscribe column is the page's
+  // one call to action. See isEditorialFooterCtaPath for the
+  // blog/changelog-release/engineering routes that own a different
+  // (email-signup) bottom-of-page CTA.
   APP_ROUTES.CHANGELOG,
 ]);
 

@@ -61,9 +61,9 @@ const BRAND_SCHEMA = {
   dateModified: new Date().toISOString(),
 };
 
-const sectionShell = 'system-b-brand-section';
+const sectionShell = 'public-container system-b-brand-section';
 const firstSectionShell =
-  'system-b-brand-section system-b-brand-section--first';
+  'public-container system-b-brand-section system-b-brand-section--first';
 const sectionHeading = 'system-b-brand-section-title';
 const prose = 'system-b-brand-copy';
 const proseStrong = 'system-b-brand-copy system-b-brand-copy--strong';
@@ -157,7 +157,7 @@ export default function BrandPage() {
 function HeroSection() {
   return (
     <section id='hero' className='system-b-brand-hero'>
-      <div className='system-b-brand-hero-grid'>
+      <div className='public-container system-b-brand-hero-grid'>
         <div className='system-b-brand-hero-copy'>
           {/* ui-casing-allow: marketing display headline */}
           <h1 className='system-b-brand-title'>One loop. Every release.</h1>
@@ -569,7 +569,7 @@ function DownloadsSection() {
 
 function FinalCta() {
   return (
-    <section className='system-b-brand-final'>
+    <section className='public-container system-b-brand-final'>
       <div className='system-b-brand-final-inner'>
         {/* ui-casing-allow: marketing display headline */}
         <h2 className='system-b-brand-final-title'>
