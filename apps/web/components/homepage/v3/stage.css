@@ -50,6 +50,8 @@
   /* Stage zoom: the 1248px design frame scaled to the content box. 1 from
      1440 up; StageMotion sets the exact value below that. */
   --hv3-z: 1;
+  /* From a chapter's eyebrow to its headline, the same in every chapter. */
+  --hv3-head-gap: 10rem;
   /* The approved 1440 design frame of every stage: the content box. */
   --hv3-box: 78rem;
   /* The three-column caption grid of that box: 25rem columns, 1.5rem gaps. */
