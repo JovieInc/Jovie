@@ -6,7 +6,7 @@ import { lintVoice } from '@/lib/chat/voice-lint';
 import {
   CONVERSATION_STYLE_EXAMPLES,
   CONVERSATION_STYLE_SECTION,
-} from './conversation-style';
+} from './system-prompt';
 
 describe('conversation style section', () => {
   it.each(Object.entries(CONVERSATION_STYLE_EXAMPLES))(
