@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 
 describe('Presence render fixture (JOV-7140)', () => {
   it('renders the dogfood rows in the real workspace without the old regressions', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
     const { container } = render(<PresenceProfilesRenderFixture />);
     const fixture = screen.getByTestId('presence-connections-render-fixture');
     expect(fixture).toBeInTheDocument();
@@ -26,5 +27,8 @@ describe('Presence render fixture (JOV-7140)', () => {
       screen.getAllByText('Tim White', { selector: 'div.truncate.text-sm' })
     ).toHaveLength(12);
     expect(container.innerHTML).not.toContain('M13.828 10.172');
+    // The capture runs signed out: any request would fail it with a 401.
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });
