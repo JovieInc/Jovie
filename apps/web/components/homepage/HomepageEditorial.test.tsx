@@ -93,7 +93,14 @@ describe('HomepageEditorial chapters', () => {
 
     const page = container.querySelector('.hv3-lift--page');
     expect(page).toHaveAttribute('aria-hidden', 'true');
-    expect(page?.querySelector('[data-hv3-anchor="htitle"]')).not.toBeNull();
+    // Tim 2026-11-29: real captures only. The window is Tim's releases and
+    // the page is his real release page, never a drawn replica.
+    expect(
+      container.querySelector('.hv3-window [data-real-capture="releases"]')
+    ).not.toBeNull();
+    expect(
+      page?.querySelector('[data-real-capture="releasePage"]')
+    ).not.toBeNull();
     expect(
       container.querySelector('.hv3-stage--hero [data-hv3-callout]')
     ).toBeNull();
@@ -112,7 +119,6 @@ describe('HomepageEditorial chapters', () => {
     ).toEqual([
       '#feature-split',
       '#product-gallery',
-      '#specs',
       `#${HOMEPAGE_INVITE_ANCHOR}`,
     ]);
 
@@ -147,8 +153,9 @@ describe('HomepageEditorial chapters', () => {
     expect(
       screen.getByRole('img', { name: COPY.releases.releasePageLabel })
     ).toBeInTheDocument();
-    // Three captions plus the mock release page's own title, all under the h2.
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(4);
+    // Three captions under the h2; the imagery is real captures, not markup.
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(container.querySelectorAll('[data-real-capture]')).toHaveLength(2);
     await expectNoA11yViolations(container);
   });
 

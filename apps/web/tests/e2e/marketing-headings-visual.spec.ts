@@ -1,5 +1,11 @@
 import { expect, type Locator, test } from '@playwright/test';
 import { SCREENSHOT_VIEWPORTS } from '@/lib/screenshots/registry';
+import {
+  HOMEPAGE_LINE_LIMITS,
+  measureLineLimits,
+  overLimit,
+} from './utils/heading-line-limits';
+import { measureStageCollisions } from './utils/homepage-stage-collisions';
 import { inspectRouteDom } from './utils/route-dom-detector';
 
 async function measureHeading(heading: Locator) {
@@ -116,6 +122,111 @@ for (const route of [
       });
     });
   }
+}
+
+// Homepage line limits (Tim, 2026-11-29): H1 and H2 two lines, H3 three,
+// eyebrows one, measured on rendered line boxes at desktop and mobile.
+test('line limits count rendered lines, not characters', async ({ page }) => {
+  await page.setContent(`
+    <main style="font:20px/24px sans-serif">
+      <h1 style="width:120px">One two three four five six seven eight nine ten</h1>
+      <h2 style="width:600px">Short heading<br>on two lines</h2>
+      <h3 style="width:60px">One two three four five six seven</h3>
+      <span data-eyebrow style="display:block;width:40px">chapter label wraps</span>
+      <h2 style="position:absolute;width:1px;height:1px;overflow:hidden">Visually hidden heading text here</h2>
+    </main>
+  `);
+  const measured = await measureLineLimits(page);
+  expect(measured.map(item => item.role)).toEqual([
+    'h1',
+    'h2',
+    'h3',
+    'eyebrow',
+  ]);
+  expect(measured[1].lines).toBe(2);
+  expect(overLimit(measured).map(item => item.role)).toEqual([
+    'h1',
+    'h3',
+    'eyebrow',
+  ]);
+});
+
+// The two catalog sizes plus the widths the 2026-11-29 outside audit checked.
+const HOMEPAGE_VIEWPORTS = [
+  ['desktop', SCREENSHOT_VIEWPORTS.desktop],
+  ['laptop', { width: 1126, height: 749 }],
+  ['mobile', SCREENSHOT_VIEWPORTS.mobile],
+  ['narrow', { width: 320, height: 740 }],
+] as const;
+
+for (const [name, size] of HOMEPAGE_VIEWPORTS) {
+  test(`homepage stages clear the copy: ${name}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // Scroll once through the page so lazy captures load at their real size.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+        scrollTo(0, y);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      scrollTo(0, 0);
+    });
+    const report = await measureStageCollisions(page);
+    await testInfo.attach('homepage-stage-collisions', {
+      body: JSON.stringify(report, null, 2),
+      contentType: 'application/json',
+    });
+    expect(report.stages, 'stages measured').toBeGreaterThanOrEqual(3);
+    expect(report.collisions, `stage over copy at ${name}`).toEqual([]);
+    expect(report.clipped, `clipped headline at ${name}`).toEqual([]);
+  });
+}
+
+test('stage check flags an image over copy (fixture)', async ({ page }) => {
+  await page.setContent(`
+    <main><section data-pen-section="fixture" style="position:relative">
+      <p style="width:300px;font:16px/20px sans-serif">Copy beside a stage</p>
+      <div data-dom-certification="ignore" style="position:absolute;top:0;left:100px">
+        <img alt="" style="display:block;width:80px;height:40px;background:#888">
+      </div>
+      <h2 style="width:80px;white-space:nowrap;font:32px sans-serif">Headline too wide</h2>
+    </section></main>
+  `);
+  const report = await measureStageCollisions(page);
+  expect(report.collisions.map(item => item.text)).toEqual([
+    'Copy beside a stage',
+  ]);
+  expect(report.clipped.map(item => item.text)).toEqual(['Headline too wide']);
+});
+
+for (const [name, size] of HOMEPAGE_VIEWPORTS) {
+  test(`homepage line limits: ${name}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const measured = await measureLineLimits(page);
+    for (const role of ['h1', 'h2', 'h3'] as const) {
+      expect(
+        measured.some(item => item.role === role),
+        `homepage renders an ${role}`
+      ).toBe(true);
+    }
+    expect(
+      overLimit(measured),
+      `over ${JSON.stringify(HOMEPAGE_LINE_LIMITS)} at ${name}`
+    ).toEqual([]);
+    await testInfo.attach('homepage-line-limits', {
+      body: JSON.stringify(measured, null, 2),
+      contentType: 'application/json',
+    });
+  });
 }
 
 for (const route of [

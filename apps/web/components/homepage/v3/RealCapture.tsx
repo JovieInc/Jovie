@@ -1,0 +1,69 @@
+import { ImageryStage } from '@/components/marketing/ImageryStage';
+import { cn } from '@/lib/utils';
+
+/**
+ * Real captures of the app for the homepage (Tim, 2026-11-29: "lets make sure
+ * the maketing pages has truthful screenshots please. the one yo showed me has
+ * a mde up interface"). Each file is a public export of the screenshot
+ * catalog (`lib/screenshots/registry.ts`): the real app, captured by the
+ * screenshot workflow on main, on Tim's own account and releases. No drawn
+ * replica of the product appears on `/`.
+ *
+ * Only captures whose content is true are listed: Tim's catalog, his release
+ * page, and the live profile in its template identity (jov.ie/you, monogram,
+ * abstract art), which keeps every face off `/` (approved-people registry).
+ * Captures with fixture stats (click counts) or invented releases stay off
+ * the homepage.
+ */
+export const HOMEPAGE_REAL_CAPTURES = {
+  releases: {
+    src: '/product-screenshots/releases-dashboard-full.png',
+    width: 2880,
+    height: 1800,
+    alt: 'Jovie on desktop: Tim White’s releases, each live everywhere it streams.',
+  },
+  releasePage: {
+    src: '/product-screenshots/release-deep-end-phone.png',
+    width: 780,
+    height: 1688,
+    alt: 'The release page for The Deep End on a phone, with every place to listen.',
+  },
+  profile: {
+    src: '/product-screenshots/template-profile-live-phone.png',
+    width: 780,
+    height: 1264,
+    alt: 'A Jovie profile on a phone: your name at jov.ie/you, Get Updates, and your latest release.',
+  },
+} as const;
+
+export type HomepageRealCaptureId = keyof typeof HOMEPAGE_REAL_CAPTURES;
+
+/** One real capture, filling its frame from the top-left corner. */
+export function RealCapture({
+  capture,
+  sizes,
+  priority,
+  decorative,
+  className,
+}: Readonly<{
+  capture: HomepageRealCaptureId;
+  sizes: string;
+  priority?: boolean;
+  /** True when a parent already names the image for assistive tech. */
+  decorative?: boolean;
+  className?: string;
+}>) {
+  const image = HOMEPAGE_REAL_CAPTURES[capture];
+  return (
+    <ImageryStage
+      src={image.src}
+      alt={decorative ? '' : image.alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      quality={90}
+      data-real-capture={capture}
+      className={cn('hv3-capture', className)}
+    />
+  );
+}
