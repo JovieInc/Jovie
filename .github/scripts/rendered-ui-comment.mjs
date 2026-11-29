@@ -33,10 +33,13 @@ import { pathToFileURL } from 'node:url';
 export const COMMENT_MARKER = '<!-- jovie-pr-visual-comment/v1 -->';
 export const MAX_ROUTES = 8;
 export const MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
-export const CAPTURE_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)-(desktop|mobile)\.png$/;
+export const CAPTURE_FILE =
+  /^([a-z0-9]+(?:-[a-z0-9]+)*)-(desktop|mobile)\.png$/;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_KEPT_FILES = 40;
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
 
 function startsWithPng(path) {
   const fd = openSync(path, 'r');
@@ -61,7 +64,8 @@ export function takeCaptures({ from, dir }) {
     const path = join(from, name);
     const info = lstatSync(path);
     if (!info.isFile()) continue;
-    if (info.size > (isManifest ? MAX_MANIFEST_BYTES : MAX_IMAGE_BYTES)) continue;
+    if (info.size > (isManifest ? MAX_MANIFEST_BYTES : MAX_IMAGE_BYTES))
+      continue;
     if (!isManifest && !startsWithPng(path)) continue;
     copyFileSync(path, join(dir, name));
     kept.push(name);
@@ -71,7 +75,8 @@ export function takeCaptures({ from, dir }) {
 const SHA = /^[0-9a-f]{40}$/;
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const BRANCH = /^pr-visual-[1-9][0-9]*$/;
-const RUN_URL = /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[1-9][0-9]*$/;
+const RUN_URL =
+  /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[1-9][0-9]*$/;
 const ROUTE = /^\/[A-Za-z0-9/_.-]{0,79}$/;
 
 /**
@@ -99,19 +104,32 @@ export function selectCaptures(manifest, fileExists) {
     byStem.set(stem, entry);
   }
   const all = [...byStem.values()];
-  return { shown: all.slice(0, MAX_ROUTES), hidden: Math.max(0, all.length - MAX_ROUTES) };
+  return {
+    shown: all.slice(0, MAX_ROUTES),
+    hidden: Math.max(0, all.length - MAX_ROUTES),
+  };
 }
 
 /**
  * @param {{repo: string, pr: number, sha: string, branch: string, runUrl: string,
  *   shown: Array<{route: string, mobile?: string, desktop?: string}>, hidden: number}} input
  */
-export function buildCommentBody({ repo, pr, sha, branch, runUrl, shown, hidden }) {
+export function buildCommentBody({
+  repo,
+  pr,
+  sha,
+  branch,
+  runUrl,
+  shown,
+  hidden,
+}) {
   if (!REPO.test(repo)) throw new Error('repo must be owner/name');
-  if (!Number.isInteger(pr) || pr < 1) throw new Error('pr must be a PR number');
+  if (!Number.isInteger(pr) || pr < 1)
+    throw new Error('pr must be a PR number');
   if (!SHA.test(sha)) throw new Error('sha must be a 40-hex commit');
   if (!BRANCH.test(branch)) throw new Error('branch must be pr-visual-<n>');
-  if (!RUN_URL.test(runUrl)) throw new Error('run url must be a GitHub Actions run');
+  if (!RUN_URL.test(runUrl))
+    throw new Error('run url must be a GitHub Actions run');
   const image = (file, width, alt) =>
     `<img src="https://github.com/${repo}/raw/${branch}/${sha}/${file}" width="${width}" alt="${alt}">`;
   const lines = [
@@ -127,9 +145,15 @@ export function buildCommentBody({ repo, pr, sha, branch, runUrl, shown, hidden 
     lines.push(row.join(' '), '');
   }
   if (hidden > 0) {
-    lines.push(`${hidden} more route${hidden === 1 ? '' : 's'} in the [capture run](${runUrl}).`, '');
+    lines.push(
+      `${hidden} more route${hidden === 1 ? '' : 's'} in the [capture run](${runUrl}).`,
+      ''
+    );
   } else {
-    lines.push(`From the [capture run](${runUrl}). This comment updates on every push.`, '');
+    lines.push(
+      `From the [capture run](${runUrl}). This comment updates on every push.`,
+      ''
+    );
   }
   return lines.join('\n');
 }
@@ -168,7 +192,9 @@ export function runBuild(args) {
     hidden,
   });
   writeFileSync(args['out-body'], body);
-  const files = shown.flatMap(({ mobile, desktop }) => [mobile, desktop].filter(Boolean));
+  const files = shown.flatMap(({ mobile, desktop }) =>
+    [mobile, desktop].filter(Boolean)
+  );
   writeFileSync(args['out-files'], `${files.join('\n')}\n`);
   return { shown, hidden };
 }

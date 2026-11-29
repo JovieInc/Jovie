@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import {
+  buildCommentBody,
   COMMENT_MARKER,
   MAX_ROUTES,
-  buildCommentBody,
   runBuild,
   selectCaptures,
   takeCaptures,
@@ -34,8 +41,18 @@ test('pairs phone and desktop captures by route, in manifest order', () => {
   const { shown, hidden } = selectCaptures(manifest, () => true);
   assert.equal(hidden, 0);
   assert.deepEqual(shown, [
-    { stem: 'pricing', route: '/pricing', desktop: 'pricing-desktop.png', mobile: 'pricing-mobile.png' },
-    { stem: 'home', route: '/', mobile: 'home-mobile.png', desktop: 'home-desktop.png' },
+    {
+      stem: 'pricing',
+      route: '/pricing',
+      desktop: 'pricing-desktop.png',
+      mobile: 'pricing-mobile.png',
+    },
+    {
+      stem: 'home',
+      route: '/',
+      mobile: 'home-mobile.png',
+      desktop: 'home-desktop.png',
+    },
   ]);
 });
 
@@ -53,7 +70,10 @@ test('drops paths outside the capture naming scheme and missing files', () => {
     ],
   };
   const { shown } = selectCaptures(manifest, file => file !== 'f-mobile.png');
-  assert.deepEqual(shown.map(entry => entry.stem), ['e']);
+  assert.deepEqual(
+    shown.map(entry => entry.stem),
+    ['e']
+  );
 });
 
 test('never lets an untrusted route reach the comment', () => {
@@ -81,16 +101,30 @@ test('caps the routes shown and reports the rest', () => {
 });
 
 test('handles a manifest with no capture list', () => {
-  assert.deepEqual(selectCaptures({}, () => true), { shown: [], hidden: 0 });
-  assert.deepEqual(selectCaptures(null, () => true), { shown: [], hidden: 0 });
+  assert.deepEqual(
+    selectCaptures({}, () => true),
+    { shown: [], hidden: 0 }
+  );
+  assert.deepEqual(
+    selectCaptures(null, () => true),
+    { shown: [], hidden: 0 }
+  );
 });
 
 test('builds inline images on the image branch, pinned to the head', () => {
-  const shown = [{ route: '/', mobile: 'home-mobile.png', desktop: 'home-desktop.png' }];
+  const shown = [
+    { route: '/', mobile: 'home-mobile.png', desktop: 'home-desktop.png' },
+  ];
   const body = buildCommentBody({ ...BASE, shown, hidden: 0 });
   assert.ok(body.startsWith(COMMENT_MARKER));
-  assert.match(body, new RegExp(`raw/pr-visual-42/${SHA}/home-mobile\\.png" width="240"`));
-  assert.match(body, new RegExp(`raw/pr-visual-42/${SHA}/home-desktop\\.png" width="600"`));
+  assert.match(
+    body,
+    new RegExp(`raw/pr-visual-42/${SHA}/home-mobile\\.png" width="240"`)
+  );
+  assert.match(
+    body,
+    new RegExp(`raw/pr-visual-42/${SHA}/home-desktop\\.png" width="600"`)
+  );
   assert.match(body, /`aaaaaaa`/);
   assert.match(body, /updates on every push/);
 });
@@ -104,7 +138,9 @@ test('refuses malformed inputs', () => {
     { branch: 'main' },
     { runUrl: 'https://evil.example/actions/runs/1' },
   ]) {
-    assert.throws(() => buildCommentBody({ ...BASE, ...bad, shown, hidden: 0 }));
+    assert.throws(() =>
+      buildCommentBody({ ...BASE, ...bad, shown, hidden: 0 })
+    );
   }
 });
 
@@ -135,12 +171,19 @@ test('runBuild writes the body and the file list from an extracted dir', () => {
   });
   assert.equal(result.shown.length, 1);
   assert.match(readFileSync(outBody, 'utf8'), /home-desktop\.png/);
-  assert.equal(readFileSync(outFiles, 'utf8'), 'home-mobile.png\nhome-desktop.png\n');
+  assert.equal(
+    readFileSync(outFiles, 'utf8'),
+    'home-mobile.png\nhome-desktop.png\n'
+  );
 });
 
 test('runBuild writes nothing when there is no manifest or no capture', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rendered-ui-'));
-  const args = { dir, 'out-body': join(dir, 'b.md'), 'out-files': join(dir, 'f.txt') };
+  const args = {
+    dir,
+    'out-body': join(dir, 'b.md'),
+    'out-files': join(dir, 'f.txt'),
+  };
   assert.deepEqual(runBuild(args), { shown: [], hidden: 0 });
   writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ captures: [] }));
   assert.deepEqual(runBuild(args), { shown: [], hidden: 0 });
@@ -149,7 +192,10 @@ test('runBuild writes nothing when there is no manifest or no capture', () => {
 test('takeCaptures keeps only flat manifest and real capture PNGs', () => {
   const from = mkdtempSync(join(tmpdir(), 'rendered-ui-from-'));
   const dir = join(mkdtempSync(join(tmpdir(), 'rendered-ui-kept-')), 'kept');
-  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('x')]);
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.from('x'),
+  ]);
   writeFileSync(join(from, 'manifest.json'), '{}');
   writeFileSync(join(from, 'home-desktop.png'), png);
   writeFileSync(join(from, 'home-mobile.png'), 'not a png');
@@ -157,8 +203,14 @@ test('takeCaptures keeps only flat manifest and real capture PNGs', () => {
   writeFileSync(join(from, 'Home-desktop.png'), png);
   mkdirSync(join(from, 'nested-desktop.png'));
   symlinkSync(join(from, 'home-desktop.png'), join(from, 'link-mobile.png'));
-  writeFileSync(join(from, 'big-mobile.png'), Buffer.concat([png, Buffer.alloc(8 * 1024 * 1024)]));
+  writeFileSync(
+    join(from, 'big-mobile.png'),
+    Buffer.concat([png, Buffer.alloc(8 * 1024 * 1024)])
+  );
   const kept = takeCaptures({ from, dir });
   assert.deepEqual(kept, ['home-desktop.png', 'manifest.json']);
-  assert.deepEqual(readdirSync(dir).sort(), ['home-desktop.png', 'manifest.json']);
+  assert.deepEqual(readdirSync(dir).sort(), [
+    'home-desktop.png',
+    'manifest.json',
+  ]);
 });
