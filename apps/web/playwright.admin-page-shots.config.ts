@@ -6,14 +6,12 @@ import { defineConfig, devices } from '@playwright/test';
  * No web server, no global setup and no auth-setup project: it targets the
  * exact production origin in BASE_URL and signs in itself.
  */
+// The capture file refuses to run unless this is an exact https origin, so
+// loading the config (as the artifact policy tests do) never throws.
 const baseURL = process.env.BASE_URL;
-if (!baseURL || !/^https:\/\//u.test(baseURL)) {
-  throw new Error(
-    'playwright.admin-page-shots.config.ts needs an https BASE_URL.'
-  );
-}
 
 export default defineConfig({
+  captureGitInfo: { commit: false, diff: false },
   testDir: './tests/e2e',
   testMatch: /admin-page-shots\.capture\.ts$/u,
   fullyParallel: false,

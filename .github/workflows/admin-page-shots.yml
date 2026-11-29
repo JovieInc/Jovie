@@ -64,8 +64,8 @@ jobs:
                 EXPECTED_VERCEL_ENVIRONMENT=production \
                 ADMIN_PAGE_SHOTS_OUT="$shots_dir" \
                 ADMIN_PAGE_SHOTS_PATHS="$SHOT_PATHS" \
-                  pnpm exec playwright test \
-                    --config=playwright.admin-page-shots.config.ts
+                  node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                    pnpm exec playwright test --config=playwright.admin-page-shots.config.ts
           )
           node scripts/admin-page-shots-publish.mjs --dir "$shots_dir" --run-id "$GITHUB_RUN_ID"
           {
