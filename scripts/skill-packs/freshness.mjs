@@ -5,7 +5,10 @@
 // For each pack in scripts/skill-packs/packs.json:
 //   base   = upstream at the pinned `ref` (what our copy was cut from)
 //   ours   = our vendored copy (upstream + Jovie edits)
-//   theirs = upstream at the newest default-branch commit
+//   theirs = upstream at the newest default-branch commit, or the newest
+//            release tag matching `track.tags` for packs that track releases
+// A pack's `scope` (include/exclude globs) narrows the tracked files to a
+// curated subset; everything else upstream is counted but never merged.
 // Files upstream did not touch stay ours. Files only upstream touched take
 // theirs. Files both touched go through `git merge-file`. Our own additions
 // are kept. A pack moves only when every file merges cleanly and the upstream
@@ -42,8 +45,10 @@ import {
   readLocalTree,
   readUpstreamTrees,
   resolveUpstreamHead,
+  resolveUpstreamTag,
   SHA,
   same,
+  scopeTree,
   writeTree,
 } from './trees.mjs';
 
@@ -119,6 +124,23 @@ export function planMerge({ baseTree, oursTree, theirsTree, scratch }) {
   return { upstreamChanged, merged, changes, conflicts };
 }
 
+/**
+ * packs.json as the repo formatter writes it: JSON.stringify expands every
+ * array, while biome keeps a short string array on one line.
+ */
+export function formatManifest(manifest) {
+  const text = JSON.stringify(manifest, null, 2);
+  return `${text.replace(
+    /\[\n\s*("(?:[^"\\\n]|\\.)*"(?:,\n\s*"(?:[^"\\\n]|\\.)*")*)\n\s*\]/g,
+    (whole, items, offset) => {
+      const inline = `[${items.split(/,\n\s*/).join(', ')}]`;
+      const lineStart = text.lastIndexOf('\n', offset) + 1;
+      const end = text[offset + whole.length] === ',' ? 1 : 0;
+      return offset - lineStart + inline.length + end <= 80 ? inline : whole;
+    }
+  )}\n`;
+}
+
 function versionOf(tree, versionFile) {
   const file = versionFile && tree.get(versionFile);
   return file ? file.data.toString('utf8').trim() : undefined;
@@ -127,9 +149,8 @@ function versionOf(tree, versionFile) {
 export async function updatePins(root, pack, newRef, newVersion) {
   const lockPath = resolve(root, 'skills-lock.json');
   if (pack.lockName && existsSync(lockPath)) {
-    const { computeSkillFolderHash } = await import(
-      '../skill-governance-guard.mjs'
-    );
+    const { computeSkillFolderHash } =
+      await import('../skill-governance-guard.mjs');
     const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
     const entry = lock.skills?.[pack.lockName];
     if (entry) {
@@ -179,6 +200,7 @@ export async function updatePins(root, pack, newRef, newVersion) {
  *   only?: string,
  *   now?: Date,
  *   resolveHead?: (source: string) => string,
+ *   resolveTag?: (source: string, pattern: string) => {sha: string, tag: string},
  *   readTrees?: Function,
  * }} [options]
  */
@@ -188,6 +210,7 @@ export async function runFreshness({
   only,
   now = new Date(),
   resolveHead = resolveUpstreamHead,
+  resolveTag = resolveUpstreamTag,
   readTrees = readUpstreamTrees,
 } = {}) {
   const manifestPath = resolve(root, MANIFEST_PATH);
@@ -206,7 +229,12 @@ export async function runFreshness({
             'packs.json has no 40-hex base ref, so a three-way merge is impossible';
           continue;
         }
-        const head = resolveHead(pack.source);
+        let head;
+        if (pack.track?.tags) {
+          const newest = resolveTag(pack.source, pack.track.tags);
+          head = newest.sha;
+          record.tag = newest.tag;
+        } else head = resolveHead(pack.source);
         record.head = head;
         if (head === pack.ref) {
           record.status = 'fresh';
@@ -230,12 +258,12 @@ export async function runFreshness({
             [pack.ref]: pack.basePath ?? pack.upstreamPath,
           }
         );
-        const baseTree = trees[pack.ref];
-        const theirsTree = trees[head];
-        if (theirsTree.size === 0) {
+        const fullBase = trees[pack.ref];
+        const fullTheirs = trees[head];
+        if (fullTheirs.size === 0) {
           record.status = 'moved';
           const leaf = (pack.basePath ?? pack.upstreamPath).split('/').pop();
-          const hints = (theirsTree.candidates?.() ?? []).filter(dir => {
+          const hints = (fullTheirs.candidates?.() ?? []).filter(dir => {
             const name = dir.split('/').pop();
             return (
               name === pack.name || name === leaf || leaf.endsWith(`-${name}`)
@@ -247,6 +275,24 @@ export async function runFreshness({
               ? `; set upstreamPath to ${hints.join(' or ')} and basePath to the old path`
               : '');
           continue;
+        }
+        const baseTree = scopeTree(fullBase, pack.scope);
+        const theirsTree = scopeTree(fullTheirs, pack.scope);
+        if (pack.scope) {
+          if (theirsTree.size === 0)
+            throw new Error(
+              `scope matches no upstream file at ${head.slice(0, 12)}; fix scope in ${MANIFEST_PATH}`
+            );
+          // Upstream changes we chose not to track, counted so the subset's
+          // edge stays visible in every receipt.
+          record.outOfScope = [
+            ...new Set([...fullBase.keys(), ...fullTheirs.keys()]),
+          ].filter(
+            rel =>
+              !theirsTree.has(rel) &&
+              !baseTree.has(rel) &&
+              !same(fullBase.get(rel), fullTheirs.get(rel))
+          ).length;
         }
         const oursTree = readLocalTree(resolve(root, pack.localPaths[0]));
         for (const extra of pack.localPaths.slice(1)) {
@@ -261,8 +307,9 @@ export async function runFreshness({
         }
         const plan = planMerge({ baseTree, oursTree, theirsTree, scratch });
         record.fromVersion =
-          versionOf(baseTree, pack.versionFile) ?? pack.upstreamVersion;
-        record.toVersion = versionOf(theirsTree, pack.versionFile);
+          versionOf(fullBase, pack.versionFile) ?? pack.upstreamVersion;
+        record.toVersion =
+          versionOf(fullTheirs, pack.versionFile) ?? record.tag;
         record.changes = plan.changes.length;
         if (plan.conflicts.length === 0 && plan.changes.length === 0) {
           // Nothing under our path needs to move: either upstream left it
@@ -303,7 +350,7 @@ export async function runFreshness({
       }
     }
     if (apply && packs.some(pack => pack.status === 'bumped')) {
-      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+      writeFileSync(manifestPath, formatManifest(manifest));
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true });
@@ -352,6 +399,10 @@ export function summarize(receipt) {
           )} (first: ${first.file}${first.line ? `:${first.line}` : ''})`
       );
     }
+    if (pack.outOfScope)
+      parts.push(
+        `${pack.outOfScope} upstream change(s) outside the tracked scope`
+      );
     const detail = parts.join('; ');
     lines.push(
       `| ${pack.name} | ${pack.status} | ${pack.fromVersion ?? pack.ref?.slice(0, 12) ?? ''} | ${pack.toVersion ?? pack.head?.slice(0, 12) ?? ''} | ${detail} |`
