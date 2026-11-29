@@ -211,4 +211,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Work Files panel attach-elsewhere helpers: pure functions moved out of
+  // LibraryFilesPanel.tsx, which renders their result and carries the capture.
+  'apps/web/components/features/library/library-attach-elsewhere.ts',
 ]);
