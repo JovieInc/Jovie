@@ -50,6 +50,16 @@ const parsedCi = parseYaml(ci) as {
   >;
 };
 
+// Evidence probes plus the certificate writer: each runs after any earlier failure.
+const EVIDENCE_STEP_IDS = [
+  'canonical_revenue',
+  'canonical_claim_contract',
+  'canonical_waitlist',
+  'canonical_profile',
+  'canonical_navigation',
+  'canonical_certification',
+];
+
 describe('JOV-6572 canonical artist-site certification workflow', () => {
   it('runs the exact approved profile and outbound journey on the daily lane', () => {
     const command = packageJson.scripts['test:e2e:golden-path:ci'];
@@ -191,7 +201,7 @@ node -e 'process.stdout.write(process.env.URL_ENCRYPTION_KEY)'`,
     expect(navigation?.run).toContain(
       'guard-playwright-artifacts.mjs --run --'
     );
-    expect(navigation?.['continue-on-error']).toBe(true);
+    expect(navigation?.['continue-on-error']).toBeFalsy();
     expect(ci).toContain("steps.canonical_navigation.outcome || 'skipped'");
     const certify = ci.slice(
       ci.indexOf('id: canonical_certification'),
@@ -340,22 +350,20 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(reportSteps.at(-1)?.name).toBe(
       'File or resolve the Golden Path Linear issue'
     );
-    expect(step('canonical_journey')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_claim_contract')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_waitlist')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_revenue')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_profile')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_navigation')?.['continue-on-error']).toBe(true);
-    expect(step('visual_review')?.['continue-on-error']).toBeFalsy();
-    expect(step('canonical_certification')?.['continue-on-error']).toBeFalsy();
-    for (const stepId of [
-      'canonical_revenue',
-      'canonical_claim_contract',
-      'canonical_waitlist',
-      'canonical_profile',
-      'canonical_navigation',
-      'canonical_certification',
-    ]) {
+    // No Golden Path step swallows its own failure: each red step turns the
+    // job red where it happens, and later steps still run on always().
+    for (const [jobId, job] of Object.entries(parsedCi.jobs)) {
+      for (const candidate of job.steps ?? []) {
+        expect(
+          candidate['continue-on-error'],
+          `${jobId}/${candidate.name} must fail loudly`
+        ).toBeFalsy();
+      }
+    }
+    expect(reportSteps.find(s => s.id === 'canonical_certificate')?.if).toBe(
+      "${{ needs.ci-golden-path.outputs.certification_outcome != '' }}"
+    );
+    for (const stepId of EVIDENCE_STEP_IDS) {
       expect(
         step(stepId)?.if,
         `${stepId} must run after visual_review failure`
@@ -448,16 +456,19 @@ process.stdout.write('${source}\\n${live}\\n');
     });
     expect(certFailureRun.conclusion).toBe('failure');
 
+    // A failed probe or journey fails the job at that step, and every later
+    // probe plus the certificate writer still run.
+    for (const failed of ['canonical_journey', 'canonical_revenue']) {
+      const probeFailureRun = simulateJobAfterJourney({ [failed]: 'failure' });
+      expect(probeFailureRun.conclusion, failed).toBe('failure');
+      expect(probeFailureRun.executedIds).toEqual(
+        expect.arrayContaining(EVIDENCE_STEP_IDS)
+      );
+    }
+
     // Cancelled runs must skip the canonical evidence probes and writer.
     const cancelledRun = simulateJobAfterJourney({}, true);
-    for (const stepId of [
-      'canonical_revenue',
-      'canonical_claim_contract',
-      'canonical_waitlist',
-      'canonical_profile',
-      'canonical_navigation',
-      'canonical_certification',
-    ]) {
+    for (const stepId of EVIDENCE_STEP_IDS) {
       expect(cancelledRun.executedIds).not.toContain(stepId);
     }
   });
