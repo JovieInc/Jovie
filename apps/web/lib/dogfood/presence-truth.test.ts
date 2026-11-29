@@ -1,9 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/db', () => ({ db: {} }));
+const h = vi.hoisted(() => ({ results: [] as unknown[][] }));
 
-import { type PresenceTruthRow, presenceRowFindings } from './presence-truth';
+// Every select chain resolves to the next queued result, wherever it ends.
+const chain = (): unknown => {
+  const node: Record<string, unknown> = {};
+  for (const step of ['from', 'where', 'limit']) node[step] = () => node;
+  node.then = (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) =>
+    Promise.resolve(h.results.shift() ?? []).then(ok, bad);
+  return node;
+};
+vi.mock('@/lib/db', () => ({ db: { select: () => chain() } }));
+
+import type { AccountTruthFinding } from './account-truth';
+import {
+  checkPresenceRows,
+  type PresenceTruthRow,
+  presenceRowFindings,
+} from './presence-truth';
 
 const row = (overrides: Partial<PresenceTruthRow>): PresenceTruthRow => ({
   platform: 'beatport',
@@ -76,5 +91,76 @@ describe('presenceRowFindings', () => {
     expect(findings[0]?.evidence).toEqual({
       matches: [{ platform: 'deezer', name: 'Tim Whyte' }],
     });
+  });
+});
+
+describe('checkPresenceRows', () => {
+  it('labels rows the way the Presence page does and reports them', async () => {
+    h.results = [
+      [{ displayName: 'Tim White' }],
+      [
+        {
+          kind: 'dsp',
+          platform: 'deezer',
+          displayName: null,
+          handle: null,
+          url: 'https://example.invalid/artist/1',
+          externalId: '1',
+        },
+        {
+          kind: 'dsp',
+          platform: 'audius',
+          displayName: 'Tim White',
+          handle: 'Tim White',
+          url: 'https://example.invalid/timwhite',
+          externalId: null,
+        },
+        {
+          kind: 'dsp',
+          platform: 'genius',
+          displayName: null,
+          handle: null,
+          url: 'https://example.invalid/artists/Tim-white',
+          externalId: null,
+        },
+      ],
+      [
+        {
+          providerId: 'deezer',
+          externalArtistId: '1',
+          externalArtistUrl: null,
+          externalArtistName: 'Tim Whyte',
+        },
+      ],
+    ];
+    const findings: AccountTruthFinding[] = [];
+    await checkPresenceRows('profile-1', findings);
+    expect(findings.map(f => [f.key, f.evidence])).toEqual([
+      ['dogfood-presence-icon-missing', { platforms: ['audius'] }],
+      [
+        'dogfood-presence-name-mismatch',
+        { matches: [{ platform: 'deezer', name: 'Tim Whyte' }] },
+      ],
+    ]);
+  });
+
+  it('reports a nameless row when the profile has no display name', async () => {
+    h.results = [
+      [],
+      [
+        {
+          kind: 'dsp',
+          platform: 'mystery_store',
+          displayName: null,
+          handle: null,
+          url: 'https://example.invalid/x',
+          externalId: null,
+        },
+      ],
+      [],
+    ];
+    const findings: AccountTruthFinding[] = [];
+    await checkPresenceRows('profile-1', findings);
+    expect(findings.map(f => f.key)).toContain('dogfood-presence-nameless');
   });
 });

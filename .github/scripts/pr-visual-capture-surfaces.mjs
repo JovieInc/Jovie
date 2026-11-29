@@ -144,6 +144,9 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Read-only daily dogfood probe; its route suite and unit tests prove it.
+  'apps/web/lib/dogfood/account-truth.ts',
+  'apps/web/lib/dogfood/presence-truth.ts',
   // Canonical-surface, design-taste and screenshot registries: data read by
   // the catalog check and scripts; no route renders them (signed-in audit
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
