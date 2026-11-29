@@ -41,6 +41,8 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 const { PersistentAudioBar } = await import('../PersistentAudioBar');
 const { SidebarDockBridge } = await import('../SidebarDockBridge');
+const { OPresenceProvider } = await import('./OPresenceProvider');
+const { PageComposerHost } = await import('./PageComposerHost');
 
 const noFeed = vi.fn(async () => Response.json(null));
 const canvasController = {
@@ -91,12 +93,27 @@ beforeEach(() => {
 });
 
 describe('play lands in the O', () => {
-  it('rests as the Open Chat link until audio loads', () => {
-    pathname = '/app/chat';
-    render(<Shell />);
-    expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
+  it('rests as the Focus Composer ring on a page composer until audio loads', () => {
+    render(
+      <OPresenceProvider>
+        <Shell />
+        <PageComposerHost>
+          <textarea aria-label='Page composer' />
+        </PageComposerHost>
+      </OPresenceProvider>
+    );
+    expect(
+      screen.getByRole('button', { name: 'Focus Composer' })
+    ).toBeVisible();
     expect(sidebarO()).not.toHaveAttribute('data-shell-audio-surface');
     expect(visiblePlayControls()).toHaveLength(0);
+  });
+
+  it('rests as the Open Chat link only where chat has no composer to open', () => {
+    render(<Shell />);
+    // No page composer mounted: the O is the floating composer's control.
+    expect(screen.getByRole('button', { name: 'Open Composer' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
   });
 
   it('a user-started play goes to the O and the full player does not open', () => {

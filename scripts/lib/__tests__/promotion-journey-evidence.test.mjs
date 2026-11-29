@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   createRecoveryOverride,
   evaluatePromotion,
+  OVERRIDE_TTL_MS,
+  validateOverride,
 } from '../promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from '../release-range-risk.mjs';
 
@@ -271,6 +273,52 @@ describe('manual recovery override', () => {
     expect(
       run(blocked, range({ billing: true }), { override: auto }).decision
     ).toBe('blocked');
+  });
+});
+
+describe('validateOverride enforces the 1 hour lifetime and the clock', () => {
+  const receipt = () =>
+    createRecoveryOverride({
+      candidateSha: SHA,
+      approver: 'Tim White',
+      reason:
+        'Rollback of broken release; journey lane is red for other reasons',
+      now: NOW,
+    });
+  const check = override => validateOverride(override, SHA, NOW.getTime());
+  it('accepts the receipt createRecoveryOverride writes', () => {
+    expect(check(receipt())).toEqual([]);
+  });
+  it('rejects a hand-written receipt that expires a year out', () => {
+    const year = new Date(NOW.getTime() + 365 * 24 * 3600 * 1000);
+    const problems = check({ ...receipt(), expiresAt: year.toISOString() });
+    expect(problems).toContain('override lifetime exceeds the 1 hour limit');
+  });
+  it('rejects a lifetime one second over the TTL and accepts exactly the TTL', () => {
+    const at = ms => new Date(NOW.getTime() + ms).toISOString();
+    expect(
+      check({ ...receipt(), expiresAt: at(OVERRIDE_TTL_MS + 1000) })
+    ).not.toEqual([]);
+    expect(check({ ...receipt(), expiresAt: at(OVERRIDE_TTL_MS) })).toEqual([]);
+  });
+  it('rejects a createdAt in the future beyond the 5 minute skew', () => {
+    const at = ms => new Date(NOW.getTime() + ms).toISOString();
+    const future = {
+      ...receipt(),
+      createdAt: at(24 * 3600 * 1000),
+      expiresAt: at(25 * 3600 * 1000),
+    };
+    expect(check(future)).toContain('override created in the future');
+    const skewed = {
+      ...receipt(),
+      createdAt: at(4 * 60 * 1000),
+      expiresAt: at(4 * 60 * 1000 + OVERRIDE_TTL_MS),
+    };
+    expect(check(skewed)).toEqual([]);
+  });
+  it('rejects a receipt with no creation time', () => {
+    const { createdAt, ...rest } = receipt();
+    expect(check(rest)).toContain('override needs a creation time');
   });
 });
 

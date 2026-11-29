@@ -280,12 +280,12 @@ function TaskReleasePanelStatus({
       body: 'Getting release context for this task.',
     },
     error: {
-      title: 'Release unavailable',
+      title: "Couldn't load this release",
       body: 'We hit a problem loading this release. Try again when the connection settles.',
     },
     empty: {
       title: 'Release not found',
-      body: 'This task still has a release link, but the release is not available in this profile.',
+      body: 'This task links to a release that is no longer in this profile.',
     },
   } satisfies Record<ReleasePanelStatus, { title: string; body: string }>;
 
