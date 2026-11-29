@@ -8,8 +8,9 @@ import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-captur
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
+const WORK = '/renders/surfaces/library-work';
 
-function pageFixture({ missing = '', present = [] } = {}) {
+function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
@@ -23,6 +24,9 @@ function pageFixture({ missing = '', present = [] } = {}) {
     },
     count: async () =>
       present.some(fragment => path.includes(fragment)) ? 1 : 0,
+    click: async () => {
+      clicks.push(path);
+    },
   });
   return locator('page');
 }
@@ -82,6 +86,47 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ present: ['earn'] }), REFERRAL)
     ).rejects.toThrow('promised a payout');
+  });
+
+  it('requires every Work row and the opened Files inspector', async () => {
+    const clicks = [];
+    const observed = await prepareAppFixtureCapture(
+      pageFixture({ clicks }),
+      WORK
+    );
+    expect(observed).toEqual({
+      state: 'library-work-files-inspector',
+      rows: [
+        'Take Me Over',
+        'Night Drive',
+        'Summer Lights',
+        'Take Me Over Tee',
+        'Night Drive (Official Video)',
+      ],
+      selectedWork: 'Take Me Over',
+      presentationOnly: true,
+    });
+    expect(clicks).toEqual([
+      'page/library-work-render-fixture/library-surface/Take Me Over',
+      // The drawer is located from the page: below lg it is portaled to <body>.
+      'page/library-asset-drawer/tab:Files',
+    ]);
+    expect(hasLaunchCaptureState(WORK, observed)).toBe(true);
+    expect(
+      hasAppFixtureCaptureState(WORK, { ...observed, selectedWork: null })
+    ).toBe(false);
+    for (const missing of [
+      'Night Drive (Official Video)',
+      'library-stage-tabs',
+      'library-asset-drawer',
+      'library-files-panel',
+    ])
+      await expect(
+        prepareAppFixtureCapture(pageFixture({ missing }), WORK)
+      ).rejects.toThrow(`Missing ${missing}`);
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ present: ['unavailable'] }), WORK)
+    ).rejects.toThrow('dead-end copy');
   });
 
   it('rejects a capture that never proved the fixture state', () => {

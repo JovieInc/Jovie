@@ -176,7 +176,8 @@ jobs:
         if: steps.prep.outputs.action == 'agent'
         env:
           SWARM_BASE_URL: ${{ vars.SWARM_BASE_URL }}
-          SWARM_MODELS: ${{ vars.SWARM_MODELS || '@cf/zai-org/glm-5.3-flash' }}
+          # Empty: the newest live Flash-tier Workers AI twin from ops/registry/capacity.json.
+          SWARM_MODELS: ${{ vars.SWARM_MODELS }}
           SWARM_ATTEMPT_USD_CAP: ${{ vars.SWARM_ATTEMPT_USD_CAP || '0.10' }}
         run: python3 scripts/swarm/pr_remediation_swarm.py agent --plan "$PLAN" --cwd pr --log "$LOG" --meta "$META" --key-file "$RUNNER_TEMP/swarm-key" --max-steps 8 --timeout 600
       - name: Remove staged key
