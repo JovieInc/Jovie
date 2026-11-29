@@ -15,7 +15,10 @@ import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
-import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import {
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+  ONBOARDING_ENTRY_CAPTURE_ROUTE,
+} from './pr-visual-capture-surfaces.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
@@ -189,7 +192,14 @@ try {
           });
       });
       const url = new URL(route, baseUrl).toString();
-      if (route.startsWith('/app/')) {
+      const billingRecovery = route === BILLING_SUCCESS_CAPTURE_ROUTE;
+      const requiresAuth = billingRecovery || route.startsWith('/app/');
+      if (billingRecovery) {
+        await page.route('**/api/billing/status', request =>
+          request.fulfill({ json: { plan: 'free', isPro: false } })
+        );
+      }
+      if (requiresAuth) {
         actions.push('bootstrap-creator-ready-session');
         const authEntryUrl = new URL(
           `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
@@ -217,16 +227,14 @@ try {
       }
       actions.push(`navigate:${route}`);
       const response = await page.goto(url, {
-        waitUntil: route.startsWith('/app/')
-          ? 'domcontentloaded'
-          : 'networkidle',
+        waitUntil: requiresAuth ? 'domcontentloaded' : 'networkidle',
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
-      if (route.startsWith('/app/')) {
+      if (requiresAuth) {
         const expected = new URL(url);
         const final = new URL(observed.finalUrl);
         if (
@@ -236,6 +244,16 @@ try {
           throw new Error(
             `Test-auth handoff ended at ${observed.finalUrl}, expected ${expected.toString()}.`
           );
+      }
+      if (billingRecovery) {
+        const recovery = page.getByTestId('checkout-success-recovery');
+        await recovery
+          .locator('a[data-variant="primary"]')
+          .filter({ hasText: /^View Billing$/ })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        actions.push('assert-unpaid-billing-recovery');
+        result.assertion.expectedOutcome =
+          'The authenticated no-session recovery renders View Billing as its primary action.';
       }
       if (route === ONBOARDING_ENTRY_CAPTURE_ROUTE) {
         actions.push('assert-onboarding-entry-and-composer');

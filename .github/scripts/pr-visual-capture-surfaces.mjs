@@ -26,6 +26,12 @@ const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
+export const BILLING_SUCCESS_CAPTURE_ROUTE = '/billing/success';
+const BILLING_SUCCESS_CAPTURE_FILES = new Set([
+  'apps/web/app/billing/success/loading.tsx',
+  'apps/web/app/billing/success/page.tsx',
+  'apps/web/lib/theme/route-policy.ts',
+]);
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
@@ -176,6 +182,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],

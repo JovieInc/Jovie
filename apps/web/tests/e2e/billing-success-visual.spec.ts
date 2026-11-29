@@ -185,12 +185,35 @@ for (const viewport of [
 
         const boxes = await actions.evaluateAll(elements =>
           elements.map(element => {
-            const { top, right, bottom, left, width, height } =
-              element.getBoundingClientRect();
-            return { top, right, bottom, left, width, height };
+            const face = element.getBoundingClientRect();
+            const target = getComputedStyle(element, '::before');
+            const width = Math.max(
+              face.width,
+              Number.parseFloat(target.minWidth)
+            );
+            const height = Math.max(
+              face.height,
+              Number.parseFloat(target.minHeight)
+            );
+            const x = face.left + face.width / 2;
+            const y = face.top + face.height / 2;
+            const top = y - height / 2;
+            const bottom = y + height / 2;
+            return {
+              top,
+              right: x + width / 2,
+              bottom,
+              left: x - width / 2,
+              width,
+              height,
+              hitsExpandedArea:
+                element.contains(document.elementFromPoint(x, top + 1)) &&
+                element.contains(document.elementFromPoint(x, bottom - 1)),
+            };
           })
         );
         for (const [index, box] of boxes.entries()) {
+          expect(box.hitsExpandedArea).toBe(true);
           expect(box.height).toBeGreaterThanOrEqual(44);
           expect(box.width).toBeGreaterThanOrEqual(44);
           expect(box.left).toBeGreaterThanOrEqual(0);

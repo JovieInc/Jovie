@@ -9,6 +9,21 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
+test('billing recovery changes require the actual authenticated route', () => {
+  for (const file of [
+    'apps/web/app/billing/success/loading.tsx',
+    'apps/web/app/billing/success/page.tsx',
+    'apps/web/lib/theme/route-policy.ts',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/billing/success'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
 test('signup entry changes require the actual /start surface', () => {
   const files = [
     'apps/web/components/features/onboarding/OnboardingChat.tsx',
