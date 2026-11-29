@@ -91,12 +91,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set +e
           day=$(date -u +%Y-%m-%d)
-          count="$(node packages/api-client/cli.ts gh --priority poll -- api \
+          if ! count="$(node packages/api-client/cli.ts gh --priority poll -- api \
             "repos/${GITHUB_REPOSITORY}/actions/workflows/agent-commit-review.yml/runs?created=%3E%3D${day}&per_page=1" \
-            --jq '.total_count')"
-          [ $? -eq 0 ] || { echo "::warning::Could not count today's runs; the review step reports it."; count=''; }
+            --jq '.total_count')"; then
+            echo "::warning::Could not count today's runs; the review step reports it."
+            count=''
+          fi
           echo "count=${count}" >> "$GITHUB_OUTPUT"
 
       - name: Vercel OIDC sign-in
