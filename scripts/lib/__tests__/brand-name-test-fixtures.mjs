@@ -44,6 +44,11 @@ export const cliRepo = () => {
     'scripts/anti-slop/brand-name.exceptions.json',
     'scripts/anti-slop/lib.mjs',
     'scripts/anti-slop/run.mjs',
+    'scripts/anti-slop/surface-literals.mjs',
+    'packages/copy/extract.ts',
+    'packages/copy/lint.ts',
+    'packages/copy/rules.ts',
+    'packages/copy/offer-claim.ts',
     'scripts/design-frontend-skill-check.mjs',
   ])
     put(root, file, readFileSync(resolve(file)));
