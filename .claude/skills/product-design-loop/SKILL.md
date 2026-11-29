@@ -1,6 +1,7 @@
 ---
 name: product-design-loop
 description: |
+  Use when a product ask, feedback, or research needs a reviewed spec.
   Turns product inputs (Tim's asks, customer feedback, competitor moves,
   analytics and telemetry) into a spec that fresh-context reviewers have
   pressure-tested, benchmarked against competitors and given an architecture
