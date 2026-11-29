@@ -16,3 +16,10 @@ export const PUBLIC_SHELL_MAIN_OFFSET_CLASS =
 
 /** Lets a leading `.marketing-hero-dock` hero bleed under the docked header. */
 export const PUBLIC_SHELL_MAIN_DOCKED_CLASS = 'public-shell-main--docked';
+
+/**
+ * The one shared marketing chrome: the homepage v3 header and page column.
+ * PublicPageShell puts it on the root of every canonical marketing layout
+ * ((home) and (marketing)); MarketingChrome.css is its only owner.
+ */
+export const PUBLIC_SHELL_MARKETING_CHROME_CLASS = 'marketing-chrome';

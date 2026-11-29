@@ -76,15 +76,19 @@ describe('agent-facing site copy positioning (JOV-7638 follow-up)', () => {
     const body = buildHomepageMarkdown();
 
     expectCreatorPositioning(body);
-    const { hero, profile, releases, invite } = HOMEPAGE_EDITORIAL_COPY;
+    const { hero, profile, releases, claim, invite } = HOMEPAGE_EDITORIAL_COPY;
     expect(body.startsWith(`# ${hero.headline}`)).toBe(true);
     expect(body).toContain(hero.subhead);
     expect(body.indexOf(COMPANY_IDENTITY.definition)).toBeGreaterThan(
       body.indexOf(hero.subhead)
     );
-    for (const chapter of [profile, releases, invite]) {
+    for (const chapter of [profile, releases, claim]) {
       expect(body).toContain(`## ${chapter.headline}`);
     }
+    // Signup is open: the close links to signup, never to the waitlist.
+    expect(body).not.toContain(invite.headline);
+    expect(body).not.toContain('/waitlist');
+    expect(body).toMatch(/https:\/\/jov\.ie\/start\?/u);
     expect(body).not.toContain('All your music');
     expect(body).not.toContain('Connect your music');
   });

@@ -50,9 +50,6 @@
     "billing_claim": 2,
     "cancel_claim": 1
   },
-  "apps/web/app/brand/page.tsx": {
-    "trial_claim": 1
-  },
   "apps/web/app/claim/page.tsx": {
     "cancel_claim": 1
   },

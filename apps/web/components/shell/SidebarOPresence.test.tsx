@@ -41,6 +41,28 @@ const player = {
   onExpand: vi.fn(),
 };
 
+describe('SidebarOPresence now-playing flip gate', () => {
+  it('keeps the button name and skips the flip when the cover art cannot decode', async () => {
+    const art = 'https://cdn.example.com/art.jpg';
+    const { rerender, container } = render(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 0 }}
+      />
+    );
+    rerender(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 1 }}
+      />
+    );
+    // jsdom has no Image.decode, which is the decode-failure path.
+    expect(
+      await screen.findByRole('button', { name: 'Pause Never Say A Word' })
+    ).toBeInTheDocument();
+    expect(container.querySelector('.sidebar-o-flip-art')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+});
+
 describe('SidebarOPresence as the mini player', () => {
   it('is play/pause with the track title beside it, in the compact audio surface', () => {
     const { rerender } = render(<SidebarOPresence player={player} />);
@@ -354,5 +376,51 @@ describe('SidebarOPresence', () => {
       vi.useRealTimers();
       await expectNoA11yViolations(container);
     });
+  });
+});
+
+describe('SidebarOPresence composer control', () => {
+  const composer = (patch = {}) => ({
+    open: false,
+    controlsId: 'plate',
+    attendCount: 0,
+    onToggle: vi.fn(),
+    ...patch,
+  });
+
+  it('is a button named for the composer, not the chat link', () => {
+    const props = composer();
+    render(<SidebarOPresence composer={props} />);
+    expect(screen.queryByRole('link', { name: 'Open Chat' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Open Composer' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveAttribute('aria-controls', 'plate');
+    fireEvent.click(button, { detail: 1 });
+    expect(props.onToggle).toHaveBeenCalledWith('pointer');
+    fireEvent.click(button, { detail: 0 });
+    expect(props.onToggle).toHaveBeenLastCalledWith('keyboard');
+  });
+
+  it('reads Close Composer while open and closes on Escape', () => {
+    const props = composer({ open: true });
+    render(<SidebarOPresence composer={props} />);
+    const button = screen.getByRole('button', { name: 'Close Composer' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(props.onToggle).toHaveBeenCalledWith('keyboard');
+  });
+
+  it('leans the glyph once per attend bump, rotate only', () => {
+    const view = render(
+      <SidebarOPresence composer={composer({ attendCount: 0 })} />
+    );
+    const glyph = () => document.querySelector('.sidebar-o-glyph');
+    expect(glyph()).not.toHaveAttribute('data-attending');
+    view.rerender(<SidebarOPresence composer={composer({ attendCount: 1 })} />);
+    expect(glyph()).toHaveAttribute('data-attending', 'true');
+    const css = readFileSync(join(__dirname, 'SidebarOPresence.css'), 'utf8');
+    const attend = css.slice(css.indexOf('@keyframes sidebar-o-attend'));
+    expect(attend).toMatch(/rotate\(6deg\)/);
+    expect(attend.split('@media')[0]).not.toMatch(/translate|scale|opacity/);
   });
 });

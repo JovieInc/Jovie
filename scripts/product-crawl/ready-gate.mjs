@@ -7,6 +7,14 @@
 // ships with zero findings. A route seen only behind a sign-in wall is not
 // covered; a route the crawl can't reach counts only as a reviewed exception
 // (uncovered entry with accepted: true), never by the crawler's own say-so.
+// A signed-in /app load that ended on another page is not covered either,
+// unless the route is a reviewed alias that landed on its target
+// (redirect-aliases.mjs).
+import {
+  aliasLandings,
+  landingPath,
+  loadCoverage,
+} from './redirect-aliases.mjs';
 
 export const THRESHOLDS = Object.freeze({
   cls: 0.1, // web.dev "good" CLS
@@ -52,6 +60,32 @@ export function causeOf(added, atMs) {
       best = a;
   }
   return best;
+}
+
+/**
+ * The three largest layout-shift sources of a MEASURE result, each with how
+ * it moved and, when one landed just before, the insert that pushed it.
+ * @param {any} m
+ */
+export function clsSourcesOf(m) {
+  return Object.entries(m.shifts ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([node, value]) => ({
+      node,
+      value: Number(value.toFixed(4)),
+    }))
+    .map(s => {
+      const { added, ...move } = m.moves?.[s.node] ?? {};
+      const cause = causeOf(added, move.atMs);
+      return cause
+        ? {
+            ...s,
+            ...move,
+            after: { node: cause.node, h: cause.h, atMs: cause.atMs },
+          }
+        : { ...s, ...move };
+    });
 }
 
 /**
@@ -179,6 +213,18 @@ export function pageFindings(page, closed = []) {
       ? [f('session-lost', 'sent to sign in while signed in')]
       : [];
   const out = [];
+  const landed = loadCoverage(page);
+  if (landed.kind === 'redirected') {
+    const to = [...aliasLandings(page.route)];
+    out.push(
+      f(
+        'unexpected-redirect',
+        `landed on ${landed.landed}, not ${landingPath(page.url ?? page.route)}${
+          to.length ? ` (reviewed alias of ${to.join(' or ')})` : ''
+        }`
+      )
+    );
+  }
   if (page.status >= 500) out.push(f('server-error', `HTTP ${page.status}`));
   else if (page.status >= 400)
     out.push(f('broken-route', `HTTP ${page.status}`));
@@ -281,15 +327,15 @@ export function productReady(receipt, opts = {}) {
       reasons.push(
         `shard ${strangerOnly.join(', ')} crawled only as a stranger`
       );
-    const seen = new Set([
-      ...receipt.pages.filter(p => !p.error && !p.authGated).map(p => p.route),
-      ...(receipt.uncovered ?? [])
-        .filter(u => u.accepted === true && u.reason)
-        .map(u => u.route),
-    ]);
-    const missing = (receipt.routes ?? []).filter(r => !seen.has(r));
-    if (missing.length)
-      reasons.push(`${missing.length} page routes not crawled`);
+    const { notCovered } = routeCoverage(receipt);
+    if (notCovered.length) {
+      const admin = notCovered.filter(n => n.kind === 'needs-admin').length;
+      reasons.push(
+        `${notCovered.length} page routes not crawled${
+          admin ? ` (${admin} need an admin identity)` : ''
+        }`
+      );
+    }
     const late = receipt.outOfTime;
     if (late?.loadsLeft)
       reasons.push(
@@ -320,12 +366,98 @@ export function productReady(receipt, opts = {}) {
   return { ready: reasons.length === 0, reasons, findings };
 }
 
+// Best evidence first: a route counts as what its best load proved.
+const PROOF = [
+  'covered',
+  'alias',
+  'needs-admin',
+  'redirected',
+  'unknown',
+  'sign-in-wall',
+  'error',
+];
+const NOT_COVERED = {
+  'needs-admin': ({ landed, status }) =>
+    [401, 403].includes(status)
+      ? `not covered (needs admin identity): the test identity got HTTP ${status}`
+      : `not covered (needs admin identity): the test identity was sent to ${landed}`,
+  redirected: ({ landed }) => `not covered: landed on ${landed}`,
+  unknown: () => 'not covered: no final URL was recorded',
+  'sign-in-wall': () => 'not covered: every load stopped at the sign-in wall',
+  error: () => 'not covered: every load failed',
+};
+
+/**
+ * What the crawl proved about each page route: rendered it (covered), saw a
+ * reviewed alias land on its target (redirectedAsExpected), a reviewed
+ * exception (accepted), or nothing, with the reason (notCovered; kind is
+ * needs-admin, no-sample, redirected or other).
+ * @param {{ routes?: string[], pages?: any[],
+ *   uncovered?: { route: string, reason: string, accepted?: boolean, kind?: string }[] }} receipt
+ */
+export function routeCoverage(receipt) {
+  const best = new Map();
+  for (const p of receipt?.pages ?? []) {
+    const c = p.error
+      ? { kind: 'error' }
+      : p.authGated
+        ? { kind: 'sign-in-wall' }
+        : loadCoverage(p);
+    const prior = best.get(p.route);
+    if (!prior || PROOF.indexOf(c.kind) < PROOF.indexOf(prior.kind))
+      best.set(p.route, { ...c, status: p.status });
+  }
+  const accepted = new Set(
+    (receipt?.uncovered ?? [])
+      .filter(u => u.accepted === true && u.reason)
+      .map(u => u.route)
+  );
+  const gaps = new Map(
+    (receipt?.uncovered ?? [])
+      .filter(u => u.accepted !== true)
+      .map(u => [u.route, u])
+  );
+  const out = {
+    covered: [],
+    redirectedAsExpected: [],
+    accepted: [],
+    notCovered: [],
+  };
+  for (const route of [...new Set(receipt?.routes ?? [])].sort()) {
+    const b = best.get(route);
+    if (b?.kind === 'covered') out.covered.push(route);
+    else if (b?.kind === 'alias') out.redirectedAsExpected.push(route);
+    else if (accepted.has(route)) out.accepted.push(route);
+    else if (b && b.kind !== 'error' && b.kind !== 'sign-in-wall')
+      out.notCovered.push({
+        route,
+        kind: b.kind === 'unknown' ? 'other' : b.kind,
+        reason: NOT_COVERED[b.kind](b),
+      });
+    else if (gaps.has(route)) {
+      const g = gaps.get(route);
+      out.notCovered.push({
+        route,
+        kind: g.kind ?? 'other',
+        reason: g.reason,
+      });
+    } else
+      out.notCovered.push({
+        route,
+        kind: 'other',
+        reason: b ? NOT_COVERED[b.kind](b) : 'not covered: not loaded',
+      });
+  }
+  return out;
+}
+
 /** Most visitor-visible first: broken before slow before cosmetic. */
 const ORDER = [
   'unreachable',
   'server-error',
   'broken-route',
   'session-lost',
+  'unexpected-redirect',
   'claim-banner-missing',
   'closed-route-open',
   'frozen-frame',

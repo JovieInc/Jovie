@@ -126,7 +126,7 @@ describe('SettingsRow', () => {
       'text-(--color-text-disabled-token)'
     );
     expect(screen.getByText('This cannot be undone.')).toHaveClass(
-      'text-quaternary-token'
+      'text-tertiary-token'
     );
     await expectNoA11yViolations(container);
   });

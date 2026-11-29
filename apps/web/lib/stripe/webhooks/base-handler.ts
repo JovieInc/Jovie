@@ -29,7 +29,10 @@ import {
   resolvePlanFromPriceIds,
   subscriptionPriceIds,
 } from '@/lib/stripe/subscription-plan';
-import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
+import {
+  ownerNotFoundError,
+  StripeReconciliationRequiredError,
+} from '@/lib/stripe/webhooks/reconciliation';
 
 import type {
   HandlerResult,
@@ -237,6 +240,15 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        customerId: customerId ?? null,
+        subscriptionId: subscription.id,
+        subscriptionStatus: subscription.status,
+        userId,
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade inactive subscription',
@@ -333,6 +345,19 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         ...paymentFacts,
       },
     });
+
+    if (result.userNotFound) {
+      throw ownerNotFoundError(
+        `Failed to update billing status: ${result.error}`,
+        {
+          customerId: customerId ?? null,
+          priceIds,
+          subscriptionId: subscription.id,
+          subscriptionStatus: subscription.status,
+          userId,
+        }
+      );
+    }
 
     if (!result.success && !result.skipped) {
       await captureCriticalError(

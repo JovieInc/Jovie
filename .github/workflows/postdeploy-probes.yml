@@ -515,6 +515,17 @@ jobs:
           if [ -s "$ledger" ]; then
             shas="$shas $(jq -r '[.surfaces[]? | .lastPassed? // empty | (.carriedFrom.sha? // .sha)] | unique | .[] | select(test("^[0-9a-f]{40}$"))' "$ledger" 2>/dev/null | tr '\n' ' ')"
           fi
+          # A step already certified on the served SHA is re-judged when the
+          # checker changed since the run that judged it: look up the commit
+          # each such run checked out and fetch it too. An unknown checker
+          # re-certifies the step.
+          checkers="$RUNNER_TEMP/golden-path-checkers.json"
+          rm -f "$checkers"
+          if [ -s "$ledger" ]; then
+            shas="$shas $(node scripts/golden-path-cert-reuse.mjs checkers \
+              --ledger "$ledger" --repository "$REPOSITORY" --out "$checkers" |
+              grep -E '^[0-9a-f]{40}$' | tr '\n' ' ')"
+          fi
           git_basic_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           echo "::add-mask::$git_basic_auth"
           for attempt in 1 2 3; do
@@ -533,6 +544,7 @@ jobs:
           unset git_basic_auth
           node scripts/golden-path-cert-reuse.mjs decide \
             --served-sha "$TARGET_COMMIT_SHA" --ledger "$ledger" \
+            --checkers "$checkers" \
             --force "$FORCE_RECERTIFY" --github-output "$GITHUB_OUTPUT" ||
             echo "::warning::Carry decision did not finish; certifying every step."
 
@@ -722,6 +734,7 @@ jobs:
               BASE_URL="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_ENVIRONMENT=production \
+              PERFORMANCE_AUTH_STATE_PATH="$RUNNER_TEMP/connector-outcome-auth.json" \
               PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-dynamic-cookie-values" \
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test "${specs[@]}" --project=chromium --reporter=line --workers=1
@@ -857,6 +870,34 @@ jobs:
           retention-days: 3
           allow-markdown: 'true'
 
+      # Connector outcomes (2026-11-28): the crawl's 200 on Settings passed
+      # while every Google-backed Connect was disabled. This proves each
+      # connector reaches its provider's consent screen, signed in as the
+      # session the smoke sign-in saved. It stops before provider sign-in and
+      # writes nothing. It runs last so certification uploads never wait on it.
+      - name: Prove every connector reaches its provider
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        env:
+          PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
+        run: |
+          set -euo pipefail
+          state="$RUNNER_TEMP/connector-outcome-auth.json"
+          trap 'rm -f "$state"' EXIT
+          PRODUCTION_BASE_URL="$(printf '%s' "$PRODUCTION_BASE_URL_B64" | base64 --decode)"
+          [[ "$PRODUCTION_BASE_URL" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+          if [ ! -f apps/web/scripts/connector-outcome-probe.ts ]; then
+            echo "::notice::Landed build predates the connector outcome probe."
+            exit 0
+          fi
+          state_args=()
+          if [ -s "$state" ]; then state_args=(--storage-state "$state"); fi
+          pnpm --filter=@jovie/web exec tsx scripts/connector-outcome-probe.ts \
+            --origin "$PRODUCTION_BASE_URL" --canonical-origin https://jov.ie \
+            "${state_args[@]}"
+
   # Step zero before artist outreach: crawl every page of the landed build as
   # a stranger and signed in as the sanctioned smoke identity, and judge it
   # with scripts/product-crawl/ready-gate.mjs. Report only: it never fails
@@ -968,8 +1009,14 @@ jobs:
           # This job uploads only from the guard's producer stage, so the
           # crawl writes its receipt under the guard too. Run outside it, the
           # receipt never reached the stage and every upload was refused.
+          # Only this crawl run keeps images (the sign-in runs above do not):
+          # its signed-in screenshots (COV-01), with email-like text and
+          # contact inputs masked in every capture.
           PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$dynamic_secrets_file" \
-            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json' \
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json
+          product-crawl-receipt/screens' \
             node .github/scripts/guard-playwright-artifacts.mjs --run -- \
               node scripts/product-crawl/crawl.mjs --origin "$PRODUCTION_BASE_URL" \
                 --out product-crawl-receipt "${state_args[@]}"
@@ -980,6 +1027,16 @@ jobs:
         with:
           name: product-crawl-shard-${{ matrix.shard }}-${{ github.run_id }}
           path: product-crawl-receipt/*.json
+          retention-days: 7
+      # One desktop and one phone screenshot of each signed-in /app page this
+      # shard loaded, plus screens/index.json naming route, URL and landing.
+      - name: Upload signed-in screenshots
+        if: ${{ always() && steps.has-crawl.outputs.skip != 'true' && hashFiles('product-crawl-receipt/screens/index.json') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: product-crawl-screens-shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: product-crawl-receipt/screens
+          allow-images: 'true'
           retention-days: 7
 
   # One verdict for the whole crawl: combine the four shard receipts and judge
@@ -1138,10 +1195,47 @@ jobs:
   # receipt per surface to the Ovie certification ledger and files or closes
   # one owned Linear issue per failing surface. Read-only against production
   # apart from the sanctioned synthetic identity's own sign-in.
-  golden-path-cert:
-    name: Golden Path Certification (Landed Production)
+  # A run resolves the release production serves, then spends minutes on the
+  # browser walk. When production moves on meanwhile (a superseded or retried
+  # promotion), certifying would only record every step as blocked on a
+  # build this run never walked, and end green. Check the build jov.ie serves
+  # right before certifying: when it moved, the cert job is skipped
+  # (skipped-superseded, never a pass) and the newer build is certified by
+  # its own run. prod-cert repeats the check and fails a run that production
+  # leaves mid-certification.
+  golden-path-served:
+    name: Golden Path served release check
     needs: [resolve-target, auth-smoke]
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      superseded: ${{ steps.served.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Check production still serves the resolved release
+        id: served
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: |
+          node scripts/golden-path-served-check.mjs \
+            --expected-sha "$EXPECTED_COMMIT_SHA" --github-output "$GITHUB_OUTPUT"
+
+  golden-path-cert:
+    name: Golden Path Certification (Landed Production)
+    needs: [resolve-target, auth-smoke, golden-path-served]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' && needs.golden-path-served.outputs.superseded != 'true' }}
     runs-on: ubuntu-24.04  # Playwright (pen-golden-path.mjs) has no ubuntu 26.04 build
     timeout-minutes: 10
     permissions:
@@ -1270,6 +1364,11 @@ jobs:
             --steps "$steps_json" \
             --out "${RUNNER_TEMP}/prod-cert-receipts.json" \
             --post --file-issues "${carry_args[@]}" || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "::error title=Golden path skipped-superseded::Production moved off the resolved release during this run; nothing was certified, posted or filed. The newer build is certified by its own run."
+            { echo "### Golden path skipped-superseded"; echo "Production moved off the resolved release during this run; nothing was certified, posted or filed."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           if [ "$status" -eq 1 ]; then
             echo "::error title=Golden path not certified::Receipts recorded; see the job summary and the prod-cert-receipts artifact."
             if [ -s "${RUNNER_TEMP}/prod-cert-receipts.json" ]; then

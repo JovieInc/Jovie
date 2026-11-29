@@ -653,9 +653,9 @@ describe('ProfileDesktopSurface', () => {
       );
 
       expect(screen.getByTestId('profile-desktop-get-updates')).toBeVisible();
-      expect(screen.getAllByText('Get updates').length).toBeGreaterThanOrEqual(
-        1
-      );
+      // TRU-06 (prod audit 2026-11-28): no shows, no merch, so promise music.
+      expect(screen.getByText('New music.')).toBeVisible();
+      expect(screen.getAllByText('Get updates').length).toBeGreaterThan(0);
       expect(
         screen.queryByRole('switch', { name: 'New Music' })
       ).not.toBeInTheDocument();

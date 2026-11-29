@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import {
   HOMEPAGE_PRODUCT_UI,
   HOMEPAGE_SPECS_COPY,
@@ -81,13 +82,16 @@ describe('homepage v3 specs', () => {
     ).toBeInTheDocument();
   });
 
-  it('counts the release page "+N more" from the registry', () => {
+  it('draws one Play row per service the release page mock shows', () => {
     render(<ReleasePage />);
-    expect(
-      screen.getByText(
-        `+${HOME_SPEC.listen - HOME_SPEC.shownServices} more services`
-      )
-    ).toBeInTheDocument();
     expect(screen.getAllByText('Play')).toHaveLength(HOME_SPEC.shownServices);
+  });
+
+  it('frames the streaming count as supported, not listed per release', () => {
+    const body = HOMEPAGE_EDITORIAL_COPY.releases.captions.services.body(
+      HOME_SPEC.listen
+    );
+    expect(body).toContain(`${HOME_SPEC.listen} supported streaming services`);
+    expect(body).not.toMatch(/the rest of the/);
   });
 });

@@ -23,6 +23,7 @@ const base = {
   queueIndex: -1,
   hasNext: false,
   hasPrevious: false,
+  userStartSeq: 0,
 };
 export type HarnessPlayback = typeof base;
 
@@ -59,6 +60,7 @@ export function playTrack(id = 'track-1', title = 'Midnight Drive') {
     artistName: 'Maya Vale',
     isPlaying: true,
     playbackStatus: 'playing',
+    userStartSeq: state.userStartSeq + 1,
   });
 }
 

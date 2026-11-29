@@ -78,14 +78,13 @@ describe('runProductionCertification', () => {
     const signin = receipts.find(r => r.surface === 'signup-signin');
     expect(signin.status).toBe('blocked');
     expect(signin.blocker).toContain('not configured');
-    expect(
-      receipts.find(r => r.surface === 'smartlink').checks.map(c => c.id)
-    ).toEqual([
+    const smartlink = receipts.find(r => r.surface === 'smartlink');
+    expect(smartlink.checks.map(c => c.id)).toEqual([
       'release-link-resolves',
       'release-og-image',
-      ...PEN_IDS,
       'click-analytics-capture',
     ]);
+    expect(smartlink.looks.checks.map(c => c.id)).toEqual(PEN_IDS);
   });
 
   it('fails a surface whose page 500s', async () => {
