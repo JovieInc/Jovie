@@ -60,7 +60,7 @@ export function formatInboxPendingWorkLabel(pendingCount: number): string {
  */
 export function formatHomeAttentionLabel(
   state: string | undefined,
-  pendingCount: number | undefined,
+  pendingCount: number | null | undefined,
   qualified: boolean
 ): string {
   if (
