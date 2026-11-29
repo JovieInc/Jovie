@@ -336,6 +336,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 ]);
 
 // Exact shipped files, each certified on the one signed-in page it renders.
+/** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
