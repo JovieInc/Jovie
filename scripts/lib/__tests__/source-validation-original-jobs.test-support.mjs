@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
 /** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
@@ -277,13 +278,19 @@ export function assertOriginalJobsRetained(current, baseline) {
     ...job,
     steps: job.steps.filter(step => !owned.has(step.name)),
   });
+  // A called lane PR Ready needs (visual, 2026-11-29) may join the jobs.
+  const added = new Set(['cancel-superseded', 'visual']);
+  const keep = id => !added.has(id) || id in baseline.jobs;
   assert.deepEqual(
-    Object.keys(current.jobs).filter(id => id !== 'cancel-superseded'),
-    Object.keys(baseline.jobs).filter(id => id !== 'cancel-superseded')
+    Object.keys(current.jobs).filter(keep),
+    Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
     if (id === 'cancel-superseded') continue;
-    const actual = current.jobs[id];
+    const actual =
+      id === 'ready'
+        ? normalizeReadyWidening(current.jobs[id], job, keep)
+        : current.jobs[id];
     const left =
       id === 'unit'
         ? normalizeUnitJob(actual, {

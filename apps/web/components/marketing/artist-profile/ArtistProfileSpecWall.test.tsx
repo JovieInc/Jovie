@@ -3,7 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
 import { ARTIST_NOTIFICATIONS_SPEC_TILES } from '@/data/artistNotificationsFeatures';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
-import { ARTIST_PROFILE_TRUTH_TILES } from '@/data/artistProfileFeatures';
+import {
+  ARTIST_PROFILE_SPEC_TILES,
+  ARTIST_PROFILE_TRUTH_TILES,
+} from '@/data/artistProfileFeatures';
+import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ArtistProfileSpecWall } from './ArtistProfileSpecWall';
 
@@ -55,6 +59,29 @@ describe('ArtistProfileSpecWall', () => {
       'bento'
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('shows the UTM builder as the captured share menu, not a drawn popover', () => {
+    render(
+      <ArtistProfileSpecWall
+        specWall={ARTIST_PROFILE_COPY.specWall}
+        tiles={ARTIST_PROFILE_SPEC_TILES}
+      />
+    );
+
+    const utm = screen
+      .getByRole('heading', { name: 'UTM Builder' })
+      .closest('article');
+    expect(utm).not.toBeNull();
+    const shot = within(utm as HTMLElement).getByRole('img');
+    const capture = getMarketingExportImage(
+      'artist-spec-tracked-links-desktop'
+    ).publicUrl.split('?')[0];
+    expect(decodeURIComponent(shot.getAttribute('src') ?? '')).toContain(
+      capture
+    );
+    expect(shot).toHaveAccessibleName(/UTM menu/);
+    expect(screen.queryByLabelText('Tracked links preview')).toBeNull();
   });
 
   it('keeps only the header when no tiles are supplied', async () => {

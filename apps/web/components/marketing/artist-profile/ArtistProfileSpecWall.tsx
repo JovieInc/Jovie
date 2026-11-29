@@ -152,38 +152,6 @@ function IconBadgeVisual({
   );
 }
 
-function MockPopoverVisual({
-  popoverItems,
-  popoverLabel,
-}: Readonly<{
-  popoverItems: readonly string[];
-  popoverLabel: string;
-}>) {
-  return (
-    <div
-      role='img'
-      aria-label={`${popoverLabel} preview`}
-      className='ap-spec-wall__stage ap-spec-wall__stage--popover flex h-full min-h-40 items-center justify-center p-4'
-    >
-      <div className='ap-spec-wall__popover w-full max-w-60 border border-subtle bg-surface-input p-3'>
-        <div className='inline-flex rounded-full border border-default bg-surface-1 px-3 py-1.5 text-2xs font-semibold text-primary-token'>
-          {popoverLabel}
-        </div>
-        <div className='ap-spec-wall__popover-list mt-3 space-y-2 bg-surface-0 p-2.5'>
-          {popoverItems.map(item => (
-            <div
-              key={item}
-              className='ap-spec-wall__popover-item px-3 py-2 text-2xs font-medium text-secondary-token'
-            >
-              {item}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function AudienceQualityFilterVisual() {
   const rows = [
     {
@@ -297,12 +265,6 @@ function ArtistProfilePowerFeatureTile({
             <IconBadgeVisual
               badgeIcon={tile.badgeIcon}
               badgeLabel={tile.badgeLabel}
-            />
-          ) : null}
-          {tile.visual === 'mock-popover' ? (
-            <MockPopoverVisual
-              popoverItems={tile.popoverItems}
-              popoverLabel={tile.popoverLabel}
             />
           ) : null}
           {tile.visual === 'share-menu-crop' ? (
