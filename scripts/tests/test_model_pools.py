@@ -44,9 +44,13 @@ class TableTest(unittest.TestCase):
                       "codex-default", "", None, 7):
             self.assertFalse(pools.is_anthropic(model, TABLE), model)
 
-    def test_only_subscription_and_hyperagent_may_run_anthropic(self):
+    def test_only_subscription_hyperagent_and_api_credit_may_run_anthropic(self):
         allowed = {name for name, row in TABLE["pools"].items() if row["anthropic"] == "allowed"}
-        self.assertEqual(allowed, {"claude-subscription", "hyperagent"})
+        self.assertEqual(allowed, {"claude-subscription", "hyperagent", "anthropic-api-credits"})
+        self.assertIsNone(pools.verdict("claude-opus-5-5", "anthropic-api-credits", TABLE))
+        # The credit pool has no signals or executors, so no existing lane or key route lands on it.
+        self.assertEqual(TABLE["pools"]["anthropic-api-credits"]["signals"], [])
+        self.assertEqual(TABLE["pools"]["anthropic-api-credits"]["executors"], [])
         self.assertIsNone(pools.verdict("claude-opus-5-5", "claude-subscription", TABLE))
         self.assertIsNone(pools.verdict("fable-5.1", "hyperagent", TABLE))
         self.assertIn("Vercel AI Gateway", pools.verdict("anthropic/claude-opus-5.5", "vercel-ai-gateway", TABLE))
