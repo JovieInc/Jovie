@@ -186,7 +186,7 @@ describe('bespoke EmptyState path guard', () => {
  * in the canonical AppShellContentPanel / PageShell (app) or PublicPageShell /
  * MarketingContainer / Container (public), which own those classes.
  *
- * The existing frames are listed in component-family.baseline.json
+ * The existing frames are listed in page-frame.baseline.json
  * `pageFramePaths`. The list only shrinks.
  */
 const PAGE_FRAME_OWNERS = new Set([
@@ -343,11 +343,9 @@ function getCurrentPageFramePaths(): string[] {
 }
 
 /** Seeded break s08b: a second page shell that does not end in Shell. */
-export const SEED_S08B = `import type { ReactNode } from 'react';
-
-interface DashboardPageFrameProps {
+export const SEED_S08B = `interface DashboardPageFrameProps {
   readonly title: string;
-  readonly children: ReactNode;
+  readonly children?: unknown;
 }
 
 export function DashboardPageFrame({ title, children }: DashboardPageFrameProps) {
@@ -360,8 +358,12 @@ export function DashboardPageFrame({ title, children }: DashboardPageFrameProps)
 }
 `;
 
+const PAGE_FRAME_BASELINE_PATH = join(__dirname, 'page-frame.baseline.json');
+
 describe('page-frame structural guard', () => {
-  const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as {
+  const baseline = JSON.parse(
+    readFileSync(PAGE_FRAME_BASELINE_PATH, 'utf8')
+  ) as {
     pageFramePaths: string[];
   };
   const allowed = new Set(baseline.pageFramePaths);
