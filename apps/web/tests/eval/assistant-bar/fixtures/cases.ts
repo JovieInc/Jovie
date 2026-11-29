@@ -2,12 +2,12 @@
  * Assistant-bar cases: realistic artist conversations scored against the
  * best personal assistants (see ./spec.ts).
  *
- * Fictional artists only (fixtures from ../helpfulness/fixtures.ts). New cases
+ * Fictional artists only (fixtures from ../../helpfulness/fixtures.ts). New cases
  * mined from failures go in ./cases-mined.json, never into this file, so the
  * change that a case judges can't also rewrite it.
  */
 
-import type { FixtureId } from '../helpfulness/fixtures';
+import type { FixtureId } from '../../helpfulness/fixtures';
 
 export type AssistantBarCategory =
   | 'setup'

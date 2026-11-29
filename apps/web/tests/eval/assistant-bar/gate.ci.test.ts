@@ -5,11 +5,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { CHAT_REASONING_EFFORT } from '@/lib/constants/ai-models';
-import { ASSISTANT_BAR_CASES } from './cases';
+import { ASSISTANT_BAR_CASES } from './fixtures/cases';
+import references from './fixtures/references.json';
 import { bootstrapCi, decide, type GateArm, type GateRow } from './gate';
 import { SUBJECT_REASONING_EFFORT } from './generate';
 import { allCases } from './mined';
-import references from './references.json';
 import { caseScore, checkStyle } from './spec';
 
 function arm(

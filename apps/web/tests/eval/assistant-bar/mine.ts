@@ -5,7 +5,7 @@
  * (score under the success line, lost to the frontier reference, or tripped
  * a voice tell), and asks the cheap judge for one paraphrase of each failing
  * ask with the same intent. The paraphrases are written as proposed mined
- * cases. They land in cases-mined.json only through a PR of their own, so a
+ * cases. They land in fixtures/cases-mined.json only through a PR of their own, so a
  * change can never write the cases that judge it.
  *
  *   tsx tests/eval/assistant-bar/mine.ts --report r.json --out proposed.json
@@ -18,7 +18,7 @@ import {
   WORKERS_AI_CHEAP_JUDGE,
   workersAiChat,
 } from '../helpfulness/workers-ai';
-import type { AssistantBarCase } from './cases';
+import type { AssistantBarCase } from './fixtures/cases';
 import { POLICY } from './gate';
 import { allCases, type MinedCase } from './mined';
 

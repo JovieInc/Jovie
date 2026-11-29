@@ -24,7 +24,7 @@ import {
   withCheapJudgeFallback,
   workersAiChat,
 } from '../helpfulness/workers-ai';
-import type { AssistantBarCase } from './cases';
+import type { AssistantBarCase } from './fixtures/cases';
 import { decide, type GateArm, type GateMode } from './gate';
 import type { ArmReport, ArmRow } from './generate';
 import { allCases } from './mined';
@@ -255,7 +255,7 @@ async function main(): Promise<void> {
   const head = JSON.parse(readFileSync(headPath, 'utf8')) as ArmReport;
   const cases = new Map(allCases().map(c => [c.id, c]));
   const references = JSON.parse(
-    readFileSync(join(HERE, 'references.json'), 'utf8')
+    readFileSync(join(HERE, 'fixtures', 'references.json'), 'utf8')
   ) as Record<string, Reference>;
   const now = new Date(head.ranAt);
 

@@ -1,13 +1,13 @@
 /**
  * The frozen case bank: hand-written cases plus cases mined from failures
- * (./cases-mined.json, appended by ./mine.ts and landed through a PR of its
+ * (./fixtures/cases-mined.json, appended by ./mine.ts and landed through a PR of its
  * own, so the change a case judges can never edit it).
  */
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ASSISTANT_BAR_CASES, type AssistantBarCase } from './cases';
+import { ASSISTANT_BAR_CASES, type AssistantBarCase } from './fixtures/cases';
 
 export interface MinedCase extends AssistantBarCase {
   /** Where it came from: `eval:<case id>` or `trace:<flagged trace id>`. */
@@ -18,7 +18,7 @@ export interface MinedCase extends AssistantBarCase {
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 export function loadMinedCases(
-  path = join(HERE, 'cases-mined.json')
+  path = join(HERE, 'fixtures', 'cases-mined.json')
 ): MinedCase[] {
   const raw = JSON.parse(readFileSync(path, 'utf8')) as unknown;
   if (!Array.isArray(raw)) throw new Error('cases-mined.json must be an array');
