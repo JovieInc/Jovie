@@ -48,6 +48,25 @@ async function runOne(model: string, p: any, token: string): Promise<any> {
   }
 }
 
+
+async function probe(model: string, token: string): Promise<any> {
+  // Same shape pi sends: Anthropic Messages, credential in x-api-key, one tool.
+  const t0 = Date.now();
+  const res = await fetch('https://ai-gateway.vercel.sh/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': token, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model, max_tokens: 2000,
+      tools: [{ name: 'read_file', description: 'Read a file from the repo', input_schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } }],
+      messages: [{ role: 'user', content: 'Use the read_file tool to read apps/web/package.json. Call the tool now.' }],
+    }),
+  });
+  const text = await res.text();
+  let body: any = text.slice(0, 1500);
+  try { const j = JSON.parse(text); body = { stop_reason: j.stop_reason, model: j.model, usage: j.usage, content: (j.content ?? []).map((c: any) => c.type === 'tool_use' ? { type: c.type, name: c.name, input: c.input } : { type: c.type, text: String(c.text ?? c.thinking ?? '').slice(0, 200) }), error: j.error }; } catch {}
+  return { status: res.status, ms: Date.now() - t0, body };
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
   if (process.env.VERCEL_ENV !== 'preview' || url.searchParams.get('g') !== GUARD) {
@@ -57,6 +76,7 @@ export async function GET(request: Request) {
   if (!MODELS.has(model)) return new Response('bad model', { status: 400 });
   const token = request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return Response.json({ error: 'no OIDC token in function' }, { status: 500 });
+  if (url.searchParams.get('probe') === 'messages') return Response.json(await probe(model, token));
   const ids = url.searchParams.get('ids');
   const list = ids ? prompts.filter(p => ids.split(',').includes((p as any).id)) : prompts;
   const out: any[] = new Array(list.length);
