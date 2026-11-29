@@ -287,6 +287,11 @@ export function assertOriginalJobsRetained(current, baseline) {
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
     if (id === 'cancel-superseded') continue;
+    // A called workflow job (`uses:`, the visual lane) has no steps to normalize: it must match the base whole.
+    if (!job.steps) {
+      assert.deepEqual(current.jobs[id], job, id);
+      continue;
+    }
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
