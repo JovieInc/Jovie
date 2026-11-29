@@ -1,0 +1,15 @@
+{
+  "name": "jovie",
+  "owner": {
+    "name": "Jovie Technology Inc.",
+    "url": "https://jov.ie"
+  },
+  "description": "Jovie for Claude: music artist profiles, creator lookups and music link resolution.",
+  "plugins": [
+    {
+      "name": "jovie",
+      "source": "./plugins/jovie",
+      "description": "Give a music artist a Jovie profile from Spotify, look up public creator and artist data, and resolve music links across providers."
+    }
+  ]
+}
