@@ -23,9 +23,23 @@ const SURFACES: Readonly<
     testId: 'library-catalog-render-fixture',
     text: ['Take Me Over', 'Night Drive', 'Summer Lights'],
   },
+  'library-work': {
+    testId: 'library-work-render-fixture',
+    text: [
+      'Take Me Over',
+      'Night Drive',
+      'Summer Lights',
+      'Take Me Over Tee',
+      'Night Drive (Official Video)',
+    ],
+  },
   'metadata-agent': {
     testId: 'metadata-agent-render-fixture',
     text: ['Take Me Over'],
+  },
+  'presence-connections': {
+    testId: 'presence-connections-render-fixture',
+    text: ['Tim White'],
   },
 };
 
