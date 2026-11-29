@@ -1,3 +1,10 @@
+import {
+  APP_FIXTURE_SHARED_FILES,
+  CONNECTORS_CAPTURE_FILES,
+  LIBRARY_CATALOG_CAPTURE_FILES,
+  METADATA_AGENT_CAPTURE_FILES,
+} from './pr-visual-app-fixture-files.mjs';
+
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
@@ -289,31 +296,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
   'apps/web/lib/release-tasks/types.ts',
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
-]);
-
-// App components the capture renders with explicit fixture state through
-// /renders/surfaces/[surface] (lib/screen-cert/app-render-surfaces.ts).
-const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
-  'apps/web/components/features/library/library-catalog-columns.tsx',
-  'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
-]);
-const METADATA_AGENT_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
-  'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
-]);
-// Connections settings: the card, the client that lists it and the server
-// availability whose copy it renders (signed-in audit IA-07, CON-01).
-const CONNECTORS_CAPTURE_FILES = new Set([
-  'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
-  'apps/web/components/features/connectors/ConnectorCard.states.stories.tsx',
-  'apps/web/components/features/connectors/ConnectorCard.tsx',
-  'apps/web/lib/connectors/availability-copy.ts',
-  'apps/web/lib/connectors/availability.server.ts',
-  'apps/web/lib/screen-cert/ConnectorsRenderFixture.tsx',
-]);
-const APP_FIXTURE_SHARED_FILES = new Set([
-  'apps/web/lib/screen-cert/AppRenderSurface.tsx',
-  'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);
 
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
