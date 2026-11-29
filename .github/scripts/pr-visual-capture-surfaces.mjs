@@ -215,6 +215,7 @@ const NON_RENDERING_FILES = new Set([
 // creator-ready session; a failed list read stays visible in the toolbar.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
+  'apps/web/components/features/views/DashboardsTable.stories.tsx',
   'apps/web/components/features/views/DashboardsTable.tsx',
 ]);
 const ACCOUNT_CAPTURE_FILES = new Set([

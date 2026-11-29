@@ -55,6 +55,7 @@ test('the dashboards list captures its own signed-in page', () => {
     routeChangedFiles([
       'apps/web/app/app/(shell)/dashboards/page.tsx',
       'apps/web/components/features/views/DashboardsTable.tsx',
+      'apps/web/components/features/views/DashboardsTable.stories.tsx',
       'apps/web/components/features/views/DashboardsTable.test.tsx',
     ]),
     {
