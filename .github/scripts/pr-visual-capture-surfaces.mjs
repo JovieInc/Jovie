@@ -79,6 +79,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
+  'apps/web/lib/a11y/modal-focus-boundary.ts', // focus trap: no paint
   'apps/web/lib/actions/execution-ledger.server.ts',
   'apps/web/lib/actions/fleet/dispatcher.ts',
   'apps/web/lib/actions/fleet/worker-identity.ts',
@@ -442,7 +443,7 @@ export function routeChangedFiles(files) {
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
-      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/|components\/features\/)/.test(
+      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/(?!content-records\/marketing-page\.ts$)|components\/features\/)/.test(
         file
       )
     )

@@ -66,7 +66,15 @@
    home-canonical-v3) is larger than the shared marketing title ramp. */
 .hv3-hero .marketing-hero-headline {
   color: var(--color-text-primary-token);
-  font-size: 7rem;
+  /* Fit the longest design line ("Control how the", 6.7em in Satoshi 500)
+     inside the 7fr column: (100cqi - gap) * 7/12 / 6.9em. At 1440 the old
+     fixed 7rem ran 751px into a 714px column, wrapped to a third line and
+     the two-line clamp hid it (route DOM certification, 2026-11-29). */
+  font-size: clamp(4rem, calc((100cqi - 1.5rem) * 0.0845), 7rem);
+  /* Satoshi's "y" descends 0.25em; at 0.92 leading that sits 0.18em under
+     the line box, past the shared 0.16em clamp allowance. */
+  max-block-size: calc(2 * 1lh + 0.22em);
+  padding-block-end: 0.22em;
 }
 
 .hv3-hero .marketing-hero-subtitle {
@@ -78,6 +86,8 @@
   position: relative;
   z-index: 3;
   display: grid;
+  /* The headline sizes from this box (cqi), so it always fits its column. */
+  container-type: inline-size;
   grid-template-columns: 7fr 5fr;
   align-items: end;
   column-gap: 1.5rem;

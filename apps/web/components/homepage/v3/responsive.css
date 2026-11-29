@@ -4,8 +4,9 @@
 /* Line limits (Tim, 2026-11-29: h1 and h2 at most 2 lines): each size keeps
    the longest design line inside its column at the step's narrowest width. */
 @media (min-width: 64rem) and (max-width: 89.9375rem) {
-  .hv3-display,
-  .hv3-hero .marketing-hero-headline {
+  /* The hero headline sizes from its column (chapters.css); other display
+     type keeps the viewport ramp. */
+  .hv3-display {
     font-size: clamp(4rem, 6.6vw, 6.5rem);
     line-height: 0.92;
   }
