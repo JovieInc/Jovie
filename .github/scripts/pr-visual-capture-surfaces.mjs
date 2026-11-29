@@ -72,6 +72,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/stripe/webhooks/route.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+  'apps/web/app/api/music/mcp/route.ts',
   'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
   'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
   'apps/web/app/api/v1/actions/route.ts',
@@ -160,6 +161,7 @@ const NON_RENDERING_FILES = new Set([
   'apps/web/lib/queries/README.md',
   'apps/web/lib/rate-limit/agent-profile-config.ts',
   'apps/web/lib/rate-limit/agent-profile-limiters.ts',
+  'apps/web/lib/rate-limit/ai-egress.ts',
   'apps/web/lib/rate-limit/config.ts',
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
