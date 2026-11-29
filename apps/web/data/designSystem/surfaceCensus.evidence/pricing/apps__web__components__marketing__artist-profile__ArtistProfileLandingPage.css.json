@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "ff39953168ab494c0cd5c61083ad578878700a4b138f829bcf13f339d150550b",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "6c82109b169f7b9980f7adf42bce98850c45cfad43199d7b15067f18f22f61dd",
+  "at": "2026-11-29T03:38:14.256Z",
+  "ref": "Pricing shows the offer note from lib/billing/offer under the hero CTAs; verified by PricingRecipeBody.test.tsx 9/9, the locally served /pricing HTML, and the CI /pricing desktop and mobile captures"
 }

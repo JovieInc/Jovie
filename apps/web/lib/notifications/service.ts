@@ -14,6 +14,7 @@ import {
   incrementQuota,
   reserveTrialFanEmail,
 } from '@/lib/notifications/quota';
+import { paidFanSendGate } from '@/lib/notifications/release-email-cap';
 import { checkReputation, recordSend } from '@/lib/notifications/reputation';
 import { systemSenderName } from '@/lib/notifications/sender-policy';
 import {
@@ -90,14 +91,13 @@ async function checkFanSendAccess(
     return null;
   }
 
-  // Legacy paid contracts retain established channel/quota behavior. The resolver
-  // grants paid capability only for verified legacy price IDs, never new/unknown.
+  // Pro release emails are capped monthly; other paid sends stay legacy-only.
   try {
     const { plan, entitlements } = await getCreatorEntitlements(
       sender.creatorProfileId
     );
-    if (plan !== 'trial' && entitlements.booleans.canSendNotifications)
-      return null;
+    const paid = await paidFanSendGate(sender, channel, plan, entitlements);
+    if (paid !== undefined) return paid;
     if (
       channel === 'email' &&
       plan === 'trial' &&
