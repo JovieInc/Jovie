@@ -382,7 +382,11 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || /admin|console|ops/i.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (/dynamic|profile|username|artist/i.test(file))
+    else if (
+      /dynamic|profile|username|artist/i.test(file) ||
+      // Brand glyph data paints the public profile's social and DSP links.
+      /^apps\/web\/lib\/social-icons\//.test(file)
+    )
       routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
