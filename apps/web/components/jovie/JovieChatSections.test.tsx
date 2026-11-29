@@ -2,9 +2,11 @@ import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Virtualizer } from '@tanstack/react-virtual';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import type { ComponentProps, ReactNode } from 'react';
+import { type ComponentProps, Fragment, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatInput } from '@/components/jovie/components/ChatInput';
+import { resetGestureBudget } from '@/components/organisms/o-presence/floating-composer';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { getDesktopWorkState } from '@/lib/desktop/session-work-state';
 import { CHAT_EMPTY_SAMPLE_STORAGE_KEY } from './chat-empty-starters';
 import {
@@ -190,9 +192,11 @@ describe('ChatInlineError', () => {
 function renderComposerSurface({
   suppressUsageAlert = false,
   draft,
+  withPresence = false,
 }: {
   readonly suppressUsageAlert?: boolean;
   readonly draft?: ComposerDraft;
+  readonly withPresence?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: {
@@ -236,26 +240,29 @@ function renderComposerSurface({
     onExpandManifest: () => undefined,
   };
 
+  const Presence = withPresence ? OPresenceProvider : Fragment;
   const content = (currentProps = surfaceProps) => (
     <QueryClientProvider client={client}>
       <TooltipProvider>
-        {draft ? (
-          <>
-            <ChatDraftWorkState
-              draft={draft}
-              hasAttachments={false}
-              isUploading={false}
-              isLoading={false}
-              isSubmitting={false}
-              isLoadingConversation={false}
-              status='ready'
-              messages={[]}
-            />
-            <ChatDraftComposerSurface {...currentProps} draft={draft} />
-          </>
-        ) : (
-          <ChatComposerSurface {...currentProps} />
-        )}
+        <Presence>
+          {draft ? (
+            <>
+              <ChatDraftWorkState
+                draft={draft}
+                hasAttachments={false}
+                isUploading={false}
+                isLoading={false}
+                isSubmitting={false}
+                isLoadingConversation={false}
+                status='ready'
+                messages={[]}
+              />
+              <ChatDraftComposerSurface {...currentProps} draft={draft} />
+            </>
+          ) : (
+            <ChatComposerSurface {...currentProps} />
+          )}
+        </Presence>
       </TooltipProvider>
     </QueryClientProvider>
   );
@@ -364,6 +371,30 @@ describe('ChatComposerSurface page composer anchor', () => {
     const anchor = document.querySelector('[data-o-anchor="composer"]');
     expect(anchor).not.toBeNull();
     expect(anchor?.closest('form')).toBe(input.closest('form'));
+  });
+});
+
+describe('ChatComposerSurface reply-pending Breath', () => {
+  it('breathes the composer O once when a sent message starts waiting for its reply', () => {
+    resetGestureBudget();
+    const view = renderComposerSurface({ withPresence: true });
+    const glyph = () => document.querySelector('[data-o-glyph]');
+    expect(glyph()).not.toBeNull();
+    expect(glyph()).not.toHaveAttribute('data-breathing');
+    view.rerenderSurface({
+      chatInputProps: {
+        value: '',
+        onChange: () => undefined,
+        onSubmit: () => undefined,
+        isLoading: true,
+        isSubmitting: false,
+        onFileAttach: () => undefined,
+        onAudioAttach: () => undefined,
+        pendingFiles: [],
+        onRemoveFile: () => undefined,
+      },
+    });
+    expect(glyph()).toHaveAttribute('data-breathing', 'true');
   });
 });
 

@@ -6,6 +6,7 @@ import { getComparison, getComparisonSlugs } from '@/content/comparisons';
 import { comparisonOgImage } from '@/data/marketingOgCards';
 import { buildBreadcrumbSchema, buildFaqSchema } from '@/lib/constants/schemas';
 import { documentTitle } from '@/lib/seo/document-title';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 interface ComparePageProps {
   readonly params: Promise<{ slug: string }>;
@@ -22,7 +23,7 @@ export async function generateMetadata({
 }: ComparePageProps): Promise<Metadata> {
   const { slug } = await params;
   const data = getComparison(slug);
-  if (!data) return { title: 'Comparison' };
+  if (!data) return NOT_FOUND_METADATA;
 
   return {
     title: documentTitle(data.title),

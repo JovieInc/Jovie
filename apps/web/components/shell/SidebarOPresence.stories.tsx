@@ -85,3 +85,8 @@ export const ComposerOpen: Story = {
     },
   },
 };
+
+/** A real update lands: the O settles once (a 2 degree counter-turn and overshoot). */
+export const UpdateLands: Story = {
+  args: { update: { id: 1, label: 'PR #26587 merged' } },
+};

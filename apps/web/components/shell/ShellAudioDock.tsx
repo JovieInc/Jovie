@@ -17,12 +17,11 @@ import { cn } from '@/lib/utils';
  * `fullPlayerVisible: false`, so dismissing or stopping playback collapses
  * the dock. The sidebar mini card keeps full/mini exclusivity (JOV-3511).
  *
- * Motion tiers: reveal is cinematic (`--ds-motion-cinematic-*`), hide is the
- * standard tier (`--duration-normal` + subtle easing). Under
- * `prefers-reduced-motion` both resolve instantly.
- *
- * Only height animates — no horizontal shift, no content reflow inside the
- * main panel.
+ * Motion: the dock's height resolves in one frame (the main panel's top and
+ * left never move); the content fades and rises 12px on `--duration-cinematic`
+ * in and `--duration-slow` out, with `--ease-in-out`. The O handoff ghost
+ * travels to the play button meanwhile (`useOHandoff`). Under
+ * `prefers-reduced-motion` everything resolves instantly.
  */
 export function ShellAudioDock({
   children,
@@ -35,14 +34,10 @@ export function ShellAudioDock({
   const prefersReducedMotion = useReducedMotion();
   const open = fullPlayerVisible;
 
-  // Reveal: cinematic tier (~420ms, ease-out-expo). Hide: standard tier
-  // (--duration-normal ≈ 160ms, subtle easing).
-  const duration = open
-    ? 'var(--ds-motion-cinematic-duration)'
-    : 'var(--duration-normal)';
-  const easing = open
-    ? 'var(--ds-motion-cinematic-easing)'
-    : 'var(--ds-motion-subtle-easing)';
+  // The height resolves in one frame on the press (the declared result of the
+  // press); only the content fades, on the cinematic token in and the slow
+  // token out. Duration tokens go to 0 under reduced motion.
+  const duration = open ? 'var(--duration-cinematic)' : 'var(--duration-slow)';
 
   return (
     <div
@@ -62,9 +57,7 @@ export function ShellAudioDock({
       style={{
         maxHeight: open ? 'var(--app-shell-audio-bar-max-height)' : 0,
         marginTop: open ? 'var(--app-shell-gap)' : 0,
-        transition: prefersReducedMotion
-          ? 'none'
-          : `max-height ${duration} ${easing}, margin-top ${duration} ${easing}`,
+        transition: 'none',
       }}
     >
       <div
@@ -76,7 +69,7 @@ export function ShellAudioDock({
           pointerEvents: open ? 'auto' : 'none',
           transition: prefersReducedMotion
             ? 'none'
-            : 'opacity var(--ds-motion-cinematic-duration) var(--ds-motion-cinematic-easing), transform var(--ds-motion-cinematic-duration) var(--ds-motion-cinematic-easing)',
+            : `opacity ${duration} var(--ease-in-out), transform ${duration} var(--ease-in-out)`,
         }}
       >
         {children}

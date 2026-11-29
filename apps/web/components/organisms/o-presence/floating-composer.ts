@@ -6,7 +6,7 @@
  * transcript, a reply or a panel outside chat.
  */
 
-/** Gestures (Attend) are rate-limited to one per 2 s. */
+/** Gestures (Settle, Attend, Breath) are rate-limited to one per 2 s. */
 export const O_GESTURE_BUDGET_MS = 2000;
 
 /** Where a sent message goes: the main chat page of the current workspace. */
@@ -45,6 +45,67 @@ export function canAttend(input: {
 }
 
 let lastGestureAt = Number.NEGATIVE_INFINITY;
+
+export type OGestureKind = 'settle' | 'attend' | 'breath';
+
+/**
+ * The persona budget: one gesture per 2 s across Settle, Attend and Breath.
+ * No gesture from the keyboard, none while a text field has focus (Breath on
+ * the composer's own mark is the one exception), none during a move or a
+ * flip, and none under reduced motion.
+ */
+export function canGesture(input: {
+  readonly kind: OGestureKind;
+  readonly origin: 'pointer' | 'keyboard' | 'event';
+  readonly now: number;
+  readonly lastGestureAt: number;
+  readonly editableFocused: boolean;
+  readonly moving?: boolean;
+  readonly reducedMotion?: boolean;
+}): boolean {
+  return (
+    input.origin !== 'keyboard' &&
+    !input.moving &&
+    !input.reducedMotion &&
+    (input.kind === 'breath' || !input.editableFocused) &&
+    input.now - input.lastGestureAt >= O_GESTURE_BUDGET_MS
+  );
+}
+
+/** Checks the budget and, when the gesture may play, spends it. */
+export function claimGesture(input: {
+  readonly kind: OGestureKind;
+  readonly origin: 'pointer' | 'keyboard' | 'event';
+  readonly now: number;
+  readonly editableFocused: boolean;
+  readonly moving?: boolean;
+  readonly reducedMotion?: boolean;
+}): boolean {
+  if (!canGesture({ ...input, lastGestureAt })) return false;
+  lastGestureAt = input.now;
+  return true;
+}
+
+/** True while the user has asked the OS for less motion. */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/** True while a text field, textarea or editable region has focus. */
+export function isEditableFocused(): boolean {
+  if (typeof document === 'undefined') return false;
+  const active = document.activeElement;
+  return (
+    active instanceof HTMLElement &&
+    (active.isContentEditable ||
+      active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLInputElement)
+  );
+}
 
 /** Checks the budget and, when Attend may play, spends it. */
 export function claimAttend(input: {

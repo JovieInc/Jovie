@@ -25,6 +25,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AuthenticatedAuthEntryGuard } from '@/components/features/auth/AuthenticatedAuthEntryGuard';
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  resetPostAuthHardNavigationForTests,
+  startPostAuthHardNavigation,
+} from '@/lib/auth/same-document-redirect';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 /**
@@ -35,6 +39,7 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 describe('AuthenticatedAuthEntryGuard', () => {
   beforeEach(() => {
     replaceMock.mockReset();
+    resetPostAuthHardNavigationForTests();
     authState.isLoaded = true;
     authState.isSignedIn = false;
     searchParamsState.value = '';
@@ -72,6 +77,27 @@ describe('AuthenticatedAuthEntryGuard', () => {
     // While redirecting the guard renders null, so axe audits the empty container.
     expect(container).toBeEmptyDOMElement();
     await expectNoA11yViolations(container);
+  });
+
+  it('yields to the sign-in form hard navigation so a sign-in navigates once', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...globalThis.location, assign });
+    try {
+      startPostAuthHardNavigation(APP_ROUTES.DASHBOARD);
+      authState.isSignedIn = true;
+
+      render(
+        <AuthenticatedAuthEntryGuard>
+          <div>Sign-in form</div>
+        </AuthenticatedAuthEntryGuard>
+      );
+
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(replaceMock).not.toHaveBeenCalled();
+      expect(screen.queryByText('Sign-in form')).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('re-checks the session when the page is restored from the back-forward cache', () => {
