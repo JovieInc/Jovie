@@ -7,9 +7,7 @@ const PUBLIC_CARD_CAPTURE_FILE =
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
-export const BOOK_LANDING_CAPTURE_ROUTE = '/demo/book-landing';
-// The book smart link page and its props builder render on the demo book.
-const BOOK_LANDING_CAPTURE_FILE =
+const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
@@ -361,10 +359,6 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
-    if (BOOK_LANDING_CAPTURE_FILE.test(file)) {
-      routes.add(BOOK_LANDING_CAPTURE_ROUTE);
-      continue;
-    }
     if (ACCOUNT_CAPTURE_FILES.has(file)) {
       routes.add(ACCOUNT_CAPTURE_ROUTE);
       continue;
@@ -433,6 +427,7 @@ export function routeChangedFiles(files) {
     } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
     else if (file === DASHBOARD_NAV_FILE)
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
     else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
