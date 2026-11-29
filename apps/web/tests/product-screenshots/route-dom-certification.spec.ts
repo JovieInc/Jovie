@@ -51,7 +51,8 @@ import { registerControlGroupFixtures } from './route-dom-control-group-fixtures
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
-// Deliberate red: rejects overlap, text dumps, duplicate heroes, semantic duplicates, narrow sheets, clipped content, raw controls, misfit field-and-submit bars, and low image-aware contrast behind glyphs and header controls.
+// Deliberate red: rejects overlap, text dumps, duplicate heroes, semantic duplicates, narrow sheets, clipped content, raw controls, and low image-aware contrast behind glyphs and header controls.
+// Also rejects misfit field-and-submit bars (route-dom-control-group-fixtures.ts).
 
 test.describe.configure({ retries: 0 });
 
