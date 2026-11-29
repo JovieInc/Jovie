@@ -82,3 +82,18 @@ test('the marketing-page content record captures the public home', () => {
     }
   );
 });
+
+test('released smartlink components capture the reserved release fixture', () => {
+  const files = [
+    'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+  ];
+  for (const input of [...files.map(file => [file]), files]) {
+    assert.deepEqual(routeChangedFiles(input), {
+      shouldReview: true,
+      routes: ['/jovie-screen-fixture/screen-cert-release'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
