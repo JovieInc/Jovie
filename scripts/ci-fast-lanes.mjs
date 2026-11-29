@@ -510,11 +510,12 @@ export const SOURCE_GUARDS = Object.freeze([
     // scroll, shadow vision judges). prOnly: merge groups run the same
     // checks via web unit tests. Any component diff runs it (empty affordance).
     // The glob wires every art-direction unit test, including ones added later.
+    // Every public route group is an input (container width scans them all).
     id: 'art-direction',
     command:
       'node scripts/invariants/art-direction/run.mjs && node --test scripts/invariants/art-direction/*.test.mjs',
     inputs:
-      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/|apps\/web\/public\/assets\/generated\/|docs\/design-system\/taste-labels\/|apps\/web\/styles\/design-system\.css$|apps\/web\/data\/marketing\/imageColorPolicy\.ts$|design\.tokens\.json$|docs\/design-system\/motion-effects\.json$|apps\/web\/styles\/|packages\/ui\/|scripts\/invariants\/art-direction\/)/u,
+      /^(?:apps\/web\/app\/\([^/()]+\)\/|apps\/web\/components\/|apps\/web\/public\/assets\/generated\/|docs\/design-system\/taste-labels\/|apps\/web\/styles\/design-system\.css$|apps\/web\/data\/marketing\/imageColorPolicy\.ts$|design\.tokens\.json$|docs\/design-system\/motion-effects\.json$|apps\/web\/styles\/|packages\/ui\/|scripts\/invariants\/art-direction\/)/u,
     prOnly: true,
   }),
   Object.freeze({
@@ -546,12 +547,13 @@ export const SOURCE_GUARDS = Object.freeze([
   }),
   Object.freeze({
     // Marketing and public pages use one boxed width and one full-bleed
-    // override. New hits fail against origin/main. See MKT-D18.
+    // override. New hits fail against origin/main. Every top-level route
+    // group under apps/web/app is a public page root. See MKT-D18.
     id: 'marketing-container-width',
     command:
       'node --test scripts/invariants/art-direction/container-width.test.mjs',
     inputs:
-      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/(?:marketing|homepage|site|features\/(?:home|pay|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:HeaderNav|AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/styles\/design-system\.css$|scripts\/invariants\/art-direction\/container-width)/u,
+      /^(?:apps\/web\/app\/\([^/()]+\)\/|apps\/web\/components\/(?:marketing|homepage|site|features\/(?:home|pay|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:HeaderNav|AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/styles\/design-system\.css$|scripts\/invariants\/art-direction\/container-width)/u,
     prOnly: true,
   }),
   Object.freeze({
@@ -1116,7 +1118,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/product-crawl/sample-params.test.mjs',
   'scripts/product-crawl/shard.test.mjs',
   'scripts/product-crawl/throttle.test.mjs',
-  'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs',
+  'scripts/prod-review/engine.test.mjs scripts/prod-review/render.test.mjs scripts/prod-review/checks.test.mjs scripts/prod-review/intake.test.mjs',
   'scripts/positioning/positioning.test.mjs',
   'scripts/funnel-judge/preview-gate.test.mjs',
   'scripts/funnel-judge/proof-gate.test.mjs',
@@ -1139,6 +1141,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/apple-change-ingest/apple-change-ingest.test.mjs',
   'scripts/invariants/art-direction/images.test.mjs',
   'scripts/invariants/art-direction/imagery-provenance.test.mjs',
+  'scripts/invariants/art-direction/accent-pack-gradient-fill.test.mjs',
   'scripts/invariants/art-direction/no-invented-customer.test.mjs',
   'scripts/invariants/assurance-matrix.test.mjs',
   'scripts/invariants/browser-owned-input.test.mjs',

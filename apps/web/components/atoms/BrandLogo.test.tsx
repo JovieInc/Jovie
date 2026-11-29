@@ -91,16 +91,13 @@ describe('BrandLogo', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('muted tone is the shared muted value: logo-muted in light, quaternary in dark', () => {
+  it('muted tone is the shared muted value: logo-muted in light, tertiary in dark', () => {
     render(<BrandLogo tone='muted' aria-hidden />);
     const wrapper = document.querySelector('[data-brand-variant]');
 
-    expect(wrapper).toHaveClass(
-      'text-logo-muted',
-      'dark:text-quaternary-token'
-    );
+    expect(wrapper).toHaveClass('text-logo-muted', 'dark:text-tertiary-token');
     expect(BRAND_MARK_MUTED_CLASS).toBe(
-      'text-logo-muted dark:text-quaternary-token'
+      'text-logo-muted dark:text-tertiary-token'
     );
   });
 });

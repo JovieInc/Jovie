@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { Calendar } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ShellMetadataChip } from './ShellMetadataChip';
 
 describe('ShellMetadataChip', () => {
@@ -72,5 +73,12 @@ describe('semantic tone tokens', () => {
     rerender(<ShellMetadataChip tone='warning'>Late</ShellMetadataChip>);
     expect(chip()).toHaveClass('border-warning/20', 'bg-warning/5');
     expect(chip().className).not.toMatch(/(cyan|amber)-\d/);
+  });
+});
+
+describe('ShellMetadataChip muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<ShellMetadataChip>Live</ShellMetadataChip>);
+    expectTertiaryNotQuaternary();
   });
 });

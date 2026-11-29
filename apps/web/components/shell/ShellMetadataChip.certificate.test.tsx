@@ -13,7 +13,7 @@ describe('ShellMetadataChip certificate', () => {
     ['soon', 'text-accent-text/90'],
     ['warning', 'text-warning-text/90'],
     ['danger', 'text-primary-token'],
-    ['muted', 'text-quaternary-token'],
+    ['muted', 'text-tertiary-token'],
   ])(
     'renders the %s tone with semantic tokens and no axe violations',
     async (tone, textClass) => {

@@ -299,7 +299,7 @@ export function ChangelogTimeline({
                     {changelogVersionLabel(release.version)}
                   </Link>
                   {release.date && (
-                    <span className='text-xs text-quaternary-token'>
+                    <span className='text-xs text-tertiary-token'>
                       {formatDate(release.date)}
                     </span>
                   )}

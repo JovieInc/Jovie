@@ -63,7 +63,7 @@ export function getSettingsRowDescriptionClassName({
 }: Omit<SettingsRowStateOptions, 'tone'> = {}): string {
   return cn(
     'mt-1 text-xs leading-4',
-    state === 'idle' ? 'text-secondary-token' : 'text-quaternary-token',
+    state === 'idle' ? 'text-secondary-token' : 'text-tertiary-token',
     className
   );
 }

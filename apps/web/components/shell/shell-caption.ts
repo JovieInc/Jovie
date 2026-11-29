@@ -7,4 +7,4 @@
  * the shell-caption style-guard fails closed on that pattern.
  */
 export const SHELL_CAPTION_CLASSNAME =
-  'text-3xs font-semibold tracking-normal text-quaternary-token';
+  'text-3xs font-semibold tracking-normal text-tertiary-token';

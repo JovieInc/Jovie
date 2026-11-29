@@ -50,7 +50,7 @@ export const STATUS_CHIP: Record<ReleaseStatus, StatusChipConfig> = {
     label: 'Hidden',
     dot: 'bg-transparent',
     dotBorder: 'border-quaternary-token/45 border-dashed',
-    text: 'text-quaternary-token',
+    text: 'text-tertiary-token',
     tooltip: 'Pulled / hidden from listeners',
   },
 };

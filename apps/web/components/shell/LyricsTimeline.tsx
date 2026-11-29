@@ -52,7 +52,7 @@ export function LyricsTimeline({
       )}
     >
       <div className='flex items-center gap-3'>
-        <span className='text-3xs tabular-nums text-quaternary-token w-9 text-right shrink-0'>
+        <span className='text-3xs tabular-nums text-tertiary-token w-9 text-right shrink-0'>
           {formatTime(safeCurrent)}
         </span>
         <PlainButton
@@ -95,7 +95,7 @@ export function LyricsTimeline({
             style={{ left: `${pct}%` }}
           />
         </PlainButton>
-        <span className='text-3xs tabular-nums text-quaternary-token w-9 text-left shrink-0'>
+        <span className='text-3xs tabular-nums text-tertiary-token w-9 text-left shrink-0'>
           {formatTime(safeDuration)}
         </span>
       </div>
