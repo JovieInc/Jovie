@@ -4,11 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPickerCard';
 
+const search = vi.hoisted(() => ({ error: null as string | null }));
+
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
   useArtistSearchQuery: () => ({
     results: [],
-    state: 'idle',
-    error: null,
+    state: search.error ? 'error' : 'idle',
+    error: search.error,
     search: vi.fn(),
     searchImmediate: vi.fn(),
     clear: vi.fn(),
@@ -44,5 +46,41 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Spotify search did not load'
     );
+  });
+
+  it('offers a way past the picker when Spotify search fails (JOV-16140)', async () => {
+    search.error = 'Search temporarily unavailable';
+    const onNoneOfThese = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'Night Owls' }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={onNoneOfThese}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Spotify search is having trouble'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    );
+    expect(onNoneOfThese).toHaveBeenCalledTimes(1);
+    search.error = null;
+  });
+
+  it('hides the way past the picker before anything is searched', () => {
+    render(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: null }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={vi.fn()}
+      />
+    );
+    expect(
+      screen.queryByTestId('onboarding-artist-none-of-these')
+    ).not.toBeInTheDocument();
   });
 });

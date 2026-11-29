@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import eveAgent from '../agent/agent';
-import { EVE_PILOT_COMPACTION_THRESHOLD_PERCENT } from '../agent/lib/context-budget';
+import { EVE_PILOT_COMPACTION_THRESHOLD } from '../agent/lib/context-budget';
 import {
   assertEvePilotFactoryLock,
   bindEvePilotIdentity,
@@ -36,7 +36,7 @@ describe('eve identity instruction packs', () => {
   it('pins the Eve Gateway OIDC speaker model without a Summer root label', () => {
     expect(eveAgent).toEqual({
       model: 'zai/glm-5.3-flash',
-      compaction: { thresholdPercent: EVE_PILOT_COMPACTION_THRESHOLD_PERCENT },
+      compaction: { threshold: EVE_PILOT_COMPACTION_THRESHOLD },
     });
   });
 

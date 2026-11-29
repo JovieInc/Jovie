@@ -25,6 +25,9 @@ const NOT_PAINTED_BY_WORK =
 const WORK_COMPONENT_FILES = new Set([
   'apps/web/components/features/library/LibraryFilesPanel.stories.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.tsx',
+  // These stories mount the real LibrarySurface that the Work fixture paints.
+  'apps/web/components/features/library/LibraryInspector.stories.tsx',
+  'apps/web/components/features/library/WorkInspector.stories.tsx',
   'apps/web/components/features/library/resolve-library-status-glyph.ts',
   'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
 ]);

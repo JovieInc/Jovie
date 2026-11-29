@@ -4721,7 +4721,8 @@ jobs:
       # both sides instead of failing the change. No baseline (no base commit,
       # changed dependencies, failed base build) is not a failure: the script
       # exits 0 with built=false and the gate then enforces every configured
-      # budget as it is.
+      # budget as it is. A lost one (failed fetch, LFS pull or build) also sets
+      # lost=<reason>, which the gate names if a budget then fails.
       - name: Build base commit for relative Lighthouse budgets
         id: lighthouse-baseline
         if: steps.check_changes.outputs.run_full_ci == 'true'
@@ -4894,6 +4895,7 @@ jobs:
           E2E_SKIP_WARMUP: '1'
           LIGHTHOUSE_BASELINE_SERVER: ${{ steps.lighthouse-baseline.outputs.server }}
           LIGHTHOUSE_BASELINE_SHA: ${{ steps.lighthouse-baseline.outputs.sha }}
+          LIGHTHOUSE_BASELINE_LOST: ${{ steps.lighthouse-baseline.outputs.lost }}
 
       - name: Upload shell navigation failure evidence
         if: ${{ failure() && steps.check_changes.outputs.run_full_ci == 'true' && hashFiles('apps/web/test-results/**') != '' }}

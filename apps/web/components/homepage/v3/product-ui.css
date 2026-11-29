@@ -449,3 +449,16 @@
 .hv3 .hv3-rp__art .hv3-cover {
   border-radius: var(--radius-lg);
 }
+
+/* ── Real captures (Tim 2026-11-29: truthful screenshots) ─────────────
+   The window, plate and phones hold real app captures, pinned to their top
+   left so the product's own chrome leads, never stretched. */
+.hv3-capture.imagery-stage__img {
+  object-fit: cover;
+  object-position: left top;
+}
+
+/* The template profile centers its identity: crop the sides evenly. */
+.hv3-capture.imagery-stage__img[data-real-capture="profile"] {
+  object-position: center top;
+}

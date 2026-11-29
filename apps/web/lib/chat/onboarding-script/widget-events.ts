@@ -133,6 +133,9 @@ export const ATTACH_ACCOUNT_CTA_LABEL = 'Attach Account';
 /** User-visible copy for artist picker escape hatch. */
 export const NONE_OF_THESE_CTA_LABEL = 'None of These';
 
+/** The same escape hatch when Spotify search fails or finds nothing. */
+export const CONTINUE_WITHOUT_SPOTIFY_COPY = 'Continue Without Spotify';
+
 /**
  * Display text submitted with a widget event (human-readable transcript;
  * the engine keys off metadata, not this string).

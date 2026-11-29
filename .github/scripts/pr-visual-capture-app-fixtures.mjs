@@ -1,6 +1,7 @@
 import {
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
+  REFERRAL_LINK_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
@@ -112,6 +113,34 @@ async function prepareMetadataAgent(page, timeout) {
   };
 }
 
+// The referral program records and pays nothing yet (signed-in audit TRU-02).
+const PAYOUT_CLAIM = /earn|commission|payout|%/i;
+
+/** Actual referral section, loaded and reserved; no code is created. */
+async function prepareReferralLink(page, timeout) {
+  const fixture = visible(page.getByTestId('referral-link-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  const loaded = visible(fixture.getByTestId('referral-link-loaded'));
+  await visible(loaded.getByText('Referral link', { exact: true })).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  await visible(loaded.getByRole('button', { name: /^Copy\b/ })).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  await visible(fixture.getByTestId('referral-link-loading')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  if (await fixture.getByText(PAYOUT_CLAIM).count())
+    throw new Error('Referral settings promised a payout');
+  return {
+    state: 'referral-link-loaded-and-reserved',
+    presentationOnly: true,
+  };
+}
+
 // The design partner's Presence rows (JOV-7140) must never show a quota as a
 // status, a route word as a handle, or the generic link glyph.
 const PRESENCE_FIXTURE_ROWS = 12;
@@ -148,6 +177,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareLibraryWork(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
+  if (route === REFERRAL_LINK_CAPTURE_ROUTE)
+    return prepareReferralLink(page, timeout);
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
     return preparePresenceConnections(page, timeout);
   return null;
@@ -171,6 +202,11 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'metadata-agent-prepared-package' &&
       observed.releaseTitle === 'Take Me Over' &&
+      observed.presentationOnly === true
+    );
+  if (route === REFERRAL_LINK_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'referral-link-loaded-and-reserved' &&
       observed.presentationOnly === true
     );
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)

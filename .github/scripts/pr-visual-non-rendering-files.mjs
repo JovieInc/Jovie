@@ -33,6 +33,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
+  'apps/web/lib/a11y/modal-focus-boundary.ts', // focus trap: no paint
   'apps/web/lib/actions/execution-ledger.server.ts',
   'apps/web/lib/actions/fleet/dispatcher.ts',
   'apps/web/lib/actions/fleet/worker-identity.ts',
@@ -191,6 +192,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/book-discovery/sources.ts',
   'apps/web/lib/book-discovery/store-links.ts',
   'apps/web/lib/book-discovery/types.ts',
+  // Work Files panel attach-elsewhere helpers: pure functions moved out of
+  // LibraryFilesPanel.tsx, which renders their result and carries the capture.
+  'apps/web/components/features/library/library-attach-elsewhere.ts',
   // Merch phrase choice: wearability scoring, catalog source candidates and the
   // chat tool that picks one. No component; the shirt mockups are attached to
   // the PR as evidence instead.
@@ -211,4 +215,24 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Signup keeps going when Spotify search fails (degrade, not die). The /start
+  // onboarding chat has no capture route yet. engine, the skip turn and the
+  // search route are server logic; widget-events and the artifact helper carry
+  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
+  // OnboardingToolArtifacts unit tests.
+  'apps/web/app/api/spotify/search/route.ts',
+  'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
+  'apps/web/lib/chat/onboarding-script/engine.ts',
+  'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
+  'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
+  // renders them until the Files tab reads versions in a later change.
+  'apps/web/lib/db/schema/library-version-stacks.ts',
+  // Its owned JSON API and the server store behind it: JSON in, JSON out;
+  // the route and store suites prove them.
+  'apps/web/app/api/library/versions/route.ts',
+  'apps/web/lib/library/version-stacks-contract.ts',
+  'apps/web/lib/library/version-stacks-store.server.ts',
+  'apps/web/lib/library/version-stacks.server.ts',
+  'apps/web/lib/library/version-stacks.ts',
 ]);

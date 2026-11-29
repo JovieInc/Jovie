@@ -24,7 +24,7 @@
     "@vercel/blob": "2.9.0",
     "ai": "7.0.173",
     "braintrust": "3.44.0",
-    "eve": "1.0.0",
+    "eve": "1.6.0",
     "just-bash": "3.6.0",
     "microsandbox": "0.7.15",
     "zod": "4.6.7"
@@ -34,13 +34,10 @@
     "@vitest/coverage-v8": "5.1.0",
     "typescript": "6.0.3",
     "vercel": "59.23.2",
-    "vite": "8.1.6",
+    "vite": "8.4.0",
     "vitest": "5.1.0"
   },
   "pnpm": {
-    "patchedDependencies": {
-      "eve@0.72.1": "patches/eve@0.72.1.patch"
-    },
     "overrides": {
       "fast-uri": "3.1.9",
       "proxy-addr": "2.0.8",
@@ -56,7 +53,7 @@
       "qs@^6.0.0": "6.16.1",
       "tar@^7.0.0": "7.5.22",
       "undici@^5.0.0": "8.12.3",
-      "vite": "8.1.6",
+      "vite": "8.4.0",
       "minimatch@^10.0.0": "4.2.5",
       "zod@4.1.11": "4.6.7",
       "zod@3.22.4": "4.6.7",

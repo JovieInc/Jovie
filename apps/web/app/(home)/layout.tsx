@@ -1,6 +1,5 @@
 import './home.css';
 import localFont from 'next/font/local';
-import { Orbit } from '@/components/homepage/v3/Orbit';
 import '../../components/marketing/MarketingSnapRail.css';
 import { WebMcpTools } from '@/components/marketing/WebMcpTools';
 import { ClientProviders } from '@/components/providers/ClientProviders';
@@ -47,14 +46,6 @@ export default async function HomeLayout({
         chrome={chrome}
         className={`${geistMono.variable} home-viewport home-viewport--hero-canvas min-h-svh overflow-x-clip bg-base text-primary-token`}
         footerClassName='hv3 hv3-footer'
-        footerDecoration={
-          <Orbit
-            id='hv3-orbit-footer'
-            rings={[2800]}
-            arc={[346, 28]}
-            accent='neutral'
-          />
-        }
         footerPenSection='footer'
         footerShowCta={false}
         footerVariant='expanded'

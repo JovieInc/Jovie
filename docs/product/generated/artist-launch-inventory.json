@@ -3857,6 +3857,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/library/versions/route.ts",
+      "kind": "handler",
+      "route": "/api/library/versions",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/link/[id]/route.ts",
       "kind": "handler",
       "route": "/api/link/[id]",

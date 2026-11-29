@@ -42,6 +42,9 @@ const MAX_QUERY_LENGTH = 60;
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 10;
 const SEARCH_CACHE_TTL_SECONDS = 300; // 5 minutes
+// A visitor is waiting at the picker: give up fast so the card can offer a
+// way past Spotify instead of hanging through every retry (JOV-16140).
+const SEARCH_BUDGET_MS = 4000;
 // Cache provider catalog facts only. Jovie consent and caller ownership are
 // evaluated afresh after every cache read, including single-letter searches.
 
@@ -210,7 +213,9 @@ export async function GET(request: NextRequest) {
         rawCacheKey,
         async () => {
           // Use the hardened Spotify client with circuit breaker and retry
-          const artists = await spotifyClient.searchArtists(q, limit);
+          const artists = await spotifyClient.searchArtists(q, limit, 0, {
+            signal: AbortSignal.timeout(SEARCH_BUDGET_MS),
+          });
 
           // Normalize response shape (data already sanitized by client)
           return artists.map(artist => ({

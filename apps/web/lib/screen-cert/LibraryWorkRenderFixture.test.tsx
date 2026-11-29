@@ -19,6 +19,13 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/renders/surfaces/library-work',
 }));
 
+// The Next app-router adapter needs a mounted router; the plain React
+// adapter keeps ?q= in window.history the same way.
+vi.mock('@/components/providers/NuqsProvider', async () => {
+  const { NuqsAdapter } = await import('nuqs/adapters/react');
+  return { NuqsProvider: NuqsAdapter };
+});
+
 Element.prototype.scrollIntoView = vi.fn();
 
 const WORK_TITLES = [
