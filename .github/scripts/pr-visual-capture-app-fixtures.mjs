@@ -64,9 +64,9 @@ async function prepareLibraryWork(page, timeout) {
   await visible(
     surface.getByText(LIBRARY_WORK_SELECTED, { exact: true })
   ).click({ timeout });
-  const inspector = visible(
-    fixture.getByTestId('library-work-render-inspector')
-  );
+  // Desktop paints the inspector in the shell's rail slot; below lg the same
+  // drawer is a full-screen sheet portaled to <body>, outside the fixture.
+  const inspector = visible(page.getByTestId('library-asset-drawer'));
   await visible(
     inspector
       .getByTestId('library-asset-entity-header')
@@ -79,7 +79,10 @@ async function prepareLibraryWork(page, timeout) {
     state: 'visible',
     timeout,
   });
-  if (await fixture.getByText(DEAD_END_COPY).count())
+  if (
+    (await fixture.getByText(DEAD_END_COPY).count()) ||
+    (await inspector.getByText(DEAD_END_COPY).count())
+  )
     throw new Error('Work page rendered dead-end copy');
   return {
     state: 'library-work-files-inspector',

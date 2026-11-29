@@ -69,8 +69,16 @@ const [FIXTURE_VIDEO_ASSET] = buildLibraryYouTubeAssets(
  * states, a live merch product and a YouTube video.
  * Presentation only: no request, mutation or provider read.
  */
+// The inspector's "Open" action is a Next link, which a production build
+// prefetches as soon as it paints. A made-up smart link 404s that prefetch,
+// so the Work rows open the public release render, a page this build serves.
+export const LIBRARY_WORK_FIXTURE_SMART_LINK = '/renders/streams-latest';
+
 export const LIBRARY_WORK_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
-  ...LIBRARY_CATALOG_FIXTURE_ASSETS,
+  ...LIBRARY_CATALOG_FIXTURE_ASSETS.map(asset => ({
+    ...asset,
+    smartLinkPath: LIBRARY_WORK_FIXTURE_SMART_LINK,
+  })),
   ...(FIXTURE_MERCH_ASSET ? [FIXTURE_MERCH_ASSET] : []),
   ...(FIXTURE_VIDEO_ASSET ? [FIXTURE_VIDEO_ASSET] : []),
 ];

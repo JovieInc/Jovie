@@ -89,7 +89,8 @@ describe('app render fixture producers', () => {
     });
     expect(clicks).toEqual([
       'page/library-work-render-fixture/library-surface/Take Me Over',
-      'page/library-work-render-fixture/library-work-render-inspector/tab:Files',
+      // The drawer is located from the page: below lg it is portaled to <body>.
+      'page/library-asset-drawer/tab:Files',
     ]);
     expect(hasLaunchCaptureState(WORK, observed)).toBe(true);
     expect(
@@ -98,6 +99,7 @@ describe('app render fixture producers', () => {
     for (const missing of [
       'Night Drive (Official Video)',
       'library-stage-tabs',
+      'library-asset-drawer',
       'library-files-panel',
     ])
       await expect(

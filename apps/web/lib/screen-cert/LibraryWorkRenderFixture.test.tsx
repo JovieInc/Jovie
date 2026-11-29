@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   LIBRARY_WORK_FIXTURE_ASSETS,
+  LIBRARY_WORK_FIXTURE_SMART_LINK,
   LibraryWorkRenderFixture,
 } from './LibraryWorkRenderFixture';
 
@@ -61,6 +62,17 @@ describe('Work render fixture for PR visual capture', () => {
       ).toBeGreaterThan(0);
     expect(fixture.textContent).not.toMatch(DEAD_END);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('links every release to a page the capture build serves', () => {
+    // A production build prefetches the inspector's Open link; a made-up
+    // smart link 404s and fails the capture.
+    const releases = LIBRARY_WORK_FIXTURE_ASSETS.filter(asset =>
+      asset.id.startsWith('fixture-release-')
+    );
+    expect(releases.length).toBeGreaterThan(0);
+    for (const release of releases)
+      expect(release.smartLinkPath).toBe(LIBRARY_WORK_FIXTURE_SMART_LINK);
   });
 
   it('opens the real inspector Files tab for a release without a request', () => {
