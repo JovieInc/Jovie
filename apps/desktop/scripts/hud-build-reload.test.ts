@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   decideHudBuildReload,
+  fetchHudBuildFingerprint,
   getHudBuildFingerprint,
   isHudRoutePath,
   isWebBuildReloadPath,
@@ -170,4 +171,27 @@ test('unsent input probe detects composer text only', () => {
   expect(probe([{ value: '   ' }, { textContent: '\n' }])).toBe(false);
   expect(probe([{ value: 'draft reply' }])).toBe(true);
   expect(probe([{ textContent: 'rich draft' }])).toBe(true);
+});
+
+test('build fingerprint fetch reads build-info and fails closed', async () => {
+  const calls: string[] = [];
+  const ok = (async (url: URL) => {
+    calls.push(url.toString());
+    return new Response(JSON.stringify({ commitSha: 'abc1234' }));
+  }) as unknown as typeof fetch;
+  expect(await fetchHudBuildFingerprint('https://staging.jov.ie', ok)).toBe(
+    'sha:abc1234'
+  );
+  expect(calls).toEqual(['https://staging.jov.ie/api/health/build-info']);
+  const down = (async () =>
+    new Response('', { status: 503 })) as unknown as typeof fetch;
+  expect(await fetchHudBuildFingerprint('https://staging.jov.ie', down)).toBe(
+    null
+  );
+  const offline = (async () => {
+    throw new Error('offline');
+  }) as unknown as typeof fetch;
+  expect(
+    await fetchHudBuildFingerprint('https://staging.jov.ie', offline)
+  ).toBe(null);
 });

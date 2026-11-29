@@ -31,6 +31,27 @@ export function getHudBuildFingerprint(buildInfo: unknown): string | null {
   return `build:${buildId}`;
 }
 
+/** Reads the deployed web build; any failure keeps the current build. */
+export async function fetchHudBuildFingerprint(
+  appUrl: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const response = await fetchImpl(new URL('/api/health/build-info', appUrl), {
+      headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    return getHudBuildFingerprint(await response.json());
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function decideHudBuildReload(input: {
   readonly currentFingerprint: string | null;
   readonly nextFingerprint: string | null;
