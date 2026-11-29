@@ -54,6 +54,12 @@ set -e
 git worktree remove --force "$WT" >/dev/null 2>&1 || true
 [ "$status" -eq 0 ] || exit "$status"
 
+# RSI: failing head turns become proposed cases (artifact only; never fatal).
+(cd "$ROOT/apps/web" && \
+  pnpm exec tsx --import "$PRELOAD" tests/eval/assistant-bar/mine.ts \
+  --report "$OUT_DIR/report.json" --out "$OUT_DIR/mined-proposed.json") \
+  || echo "::warning::assistant-bar: failure mining did not finish"
+
 decision=$(node -e "console.log(require('$OUT_DIR/report.json').receipt.decision)")
 echo "assistant-bar decision: $decision"
 case "$decision" in
