@@ -432,7 +432,7 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (/dynamic|profile|username|artist/i.test(file))
+    else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
       routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
