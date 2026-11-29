@@ -143,6 +143,15 @@ describe('AudioBar states', () => {
   });
 });
 
+describe('AudioBar handoff anchor', () => {
+  it('makes its play button the one landing spot of the O handoff', () => {
+    const { container } = renderBar();
+    const anchors = container.querySelectorAll('[data-o-handoff-anchor]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toHaveAccessibleName('Play (space)');
+  });
+});
+
 describe('AudioBar transport axis (JOV-12568)', () => {
   it('puts the transport, track and mode buttons on one 44px band under the waveform', () => {
     const source = readFileSync(resolve(__dirname, './AudioBar.tsx'), 'utf8');
@@ -155,14 +164,5 @@ describe('AudioBar transport axis (JOV-12568)', () => {
     expect(source).not.toContain('gap-3 items-center px-2 py-1.5');
     expect(source).not.toContain("'pt-1.5 pb-1.5'");
     expect(source).not.toContain('justify-center min-h-11');
-  });
-});
-
-describe('AudioBar handoff anchor', () => {
-  it('makes its play button the one landing spot of the O handoff', () => {
-    const { container } = renderBar();
-    const anchors = container.querySelectorAll('[data-o-handoff-anchor]');
-    expect(anchors).toHaveLength(1);
-    expect(anchors[0]).toHaveAccessibleName('Play (space)');
   });
 });
