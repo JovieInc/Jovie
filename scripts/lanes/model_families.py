@@ -287,59 +287,6 @@ def _generation(model_id: str, family: dict | None = None) -> str:
     return re.sub(r"-(luna|terra|sol|astra)$", "", model_id)
 
 
-# Files the bump never rewrites by text: the two maps (apply_text owns them), the task registry (its currentModel is
-# moved by the eval-gated decision core, summer-config #311) and history.
-REWRITE_SKIP = re.compile(
-    r"(^|/)(node_modules|vendor|docs|fixtures|__tests__|__snapshots__|tests?|evals?|\.company-guards)/"
-    r"|\.(test|spec|stories)\.[a-z]+$|\.(md|mdx|txt|lock|jsonl|png|jpe?g|gif|svg|webp|ico|pdf)$"
-    r"|(^|/)CHANGELOG[^/]*$"
-    r"|^(ops/registry/capacity\.json|scripts/backlog-orchestrator/config/model-registry\.json|ops/models/task-registry\.json)$")
-REWRITE_EXT = re.compile(r"\.(m?[jt]sx?|cjs|py|json|ya?ml|toml|sh)$")
-
-
-def _spellings(family: dict, model_id: str) -> list[str]:
-    out = [model_id]
-    alt = native(family, model_id)
-    if alt != model_id:
-        out.append(alt)
-    return out
-
-
-def rewrite_references(root: Path, files: list[str], capacity: dict, moves: list[dict]) -> list[str]:
-    """Move every hard-coded copy of a moved id to the new latest, in the spelling it was written in (catalog
-    `claude-opus-5.5` or native `claude-opus-5-5`, with or without the Gateway prefix). Returns the files changed.
-    The PR that carries this merges only on green, so a literal some contract still needs fails its own test."""
-    families = section(capacity)["families"]
-    pairs = []
-    for move in moves:
-        family = families[move["family"]]
-        prefix = family.get("gatewayPrefix", "openai/")
-        catalog, native_to = move["to"], native(family, move["to"])
-        for old in _spellings(family, move["from"]):
-            written_native = old != move["from"] or "." not in move["from"]
-
-            def to(match, written_native=written_native, prefix=prefix, catalog=catalog, native_to=native_to):
-                before = match.string[max(0, match.start() - len(prefix)):match.start()]
-                return catalog if before == prefix or not written_native else native_to
-            pairs.append((re.compile(rf"(?<![\w.-]){re.escape(old)}(?![\w-]|\.\d)"), to))
-    changed = []
-    for rel in files:
-        if REWRITE_SKIP.search(rel) or not REWRITE_EXT.search(rel):
-            continue
-        path = root / rel
-        try:
-            text = path.read_text()
-        except (OSError, UnicodeDecodeError):
-            continue
-        new_text = text
-        for pattern, new in pairs:
-            new_text = pattern.sub(new, new_text)
-        if new_text != text:
-            atomic_write_text(path, new_text)
-            changed.append(rel)
-    return changed
-
-
 def drift(capacity: dict, models: dict) -> list[str]:
     """Every consumer row must carry its family's `latest`."""
     errors = []
@@ -482,9 +429,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd in ("rollback", "judge"):
         if args.cmd == "judge":
-            import model_radar  # noqa: PLC0415
+            import model_moves  # noqa: PLC0415
             ev = json.loads(Path(args.eval).read_text())
-            verdict = model_radar.successor_verdict(ev["base"], ev["cand"])
+            verdict = model_moves.successor_verdict(ev["base"], ev["cand"])
             if verdict["decision"] != "reject":
                 print(json.dumps({"verdict": verdict, "rollback": None}, indent=2))
                 return 0

@@ -74,7 +74,7 @@
     "scripts/lanes/claude_lane.py": 2,
     "scripts/lanes/decompose_pass.py": 1,
     "scripts/lanes/groom_pass.py": 3,
-    "scripts/lanes/model_families.py": 8,
+    "scripts/lanes/model_families.py": 6,
     "scripts/lanes/model_pools.py": 1,
     "scripts/lanes/model_radar.py": 2,
     "scripts/lanes/outcome_escalation.py": 5,

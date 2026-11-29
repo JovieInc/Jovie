@@ -29,6 +29,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 from atomic_state import atomic_write_text  # noqa: E402
 import model_families as MF  # noqa: E402
+import model_moves as MOVES  # noqa: E402
 
 INTERVAL_S = 24 * 3600
 RETRY_S = 1800
@@ -141,7 +142,7 @@ def prepare(root: Path, evidence: dict, now: float, run=subprocess.run) -> dict:
     if result["moves"]:
         listed = run(["git", "ls-files"], cwd=str(root), capture_output=True, text=True, timeout=120)
         files = listed.stdout.splitlines() if getattr(listed, "returncode", 1) == 0 else []
-        rewritten = MF.rewrite_references(root, files, json.loads(result["capacityText"]), result["moves"])
+        rewritten = MOVES.rewrite_references(root, files, json.loads(result["capacityText"]), result["moves"])
     run(["node", "scripts/capacity-registry.mjs", "canon", "--write"], cwd=str(root), capture_output=True, text=True, timeout=120)
     tasks = affected_tasks(result["moves"], _read(root / "ops/models/task-registry.json"))
     title = "chore(models): " + (", ".join(f"{m['family'].split(':')[1]} -> {m['to']}" for m in result["moves"]) or "record new model ids")

@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "scripts/lanes"))
 
 import model_families as MF  # noqa: E402
 import model_family_sync as SYNC  # noqa: E402
+import model_moves as MOVES  # noqa: E402
 
 CAPACITY_TEXT = (ROOT / "ops/registry/capacity.json").read_text()
 MODELS_TEXT = (ROOT / "scripts/backlog-orchestrator/config/model-registry.json").read_text()
@@ -165,11 +166,10 @@ class EveryProvider(unittest.TestCase):
             MF.rollback(reg, "anthropic:nope", "x", NOW)
 
     def test_the_successor_verdict_adopts_unless_quality_drops_beyond_noise_or_cost_per_success_rises(self):
-        import model_radar as RADAR
         base = {"n": 200, "success": 170, "usd": 10.0}
-        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 168, "usd": 9.0})["decision"], "adopt")
-        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 120, "usd": 9.0})["decision"], "reject")
-        self.assertEqual(RADAR.successor_verdict(base, {"n": 200, "success": 170, "usd": 14.0})["decision"], "reject")
+        self.assertEqual(MOVES.successor_verdict(base, {"n": 200, "success": 168, "usd": 9.0})["decision"], "adopt")
+        self.assertEqual(MOVES.successor_verdict(base, {"n": 200, "success": 120, "usd": 9.0})["decision"], "reject")
+        self.assertEqual(MOVES.successor_verdict(base, {"n": 200, "success": 170, "usd": 14.0})["decision"], "reject")
 
     def test_a_move_rewrites_hard_coded_copies_in_the_spelling_they_were_written_in(self):
         reg = registry()
@@ -188,7 +188,7 @@ class EveryProvider(unittest.TestCase):
             for rel, text in files.items():
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text(text)
-            changed = MF.rewrite_references(root, sorted(files), reg, [move])
+            changed = MOVES.rewrite_references(root, sorted(files), reg, [move])
             self.assertEqual(changed, ["app/route.ts"])
             self.assertEqual((root / "app/route.ts").read_text(),
                              f"const a = 'claude-opus-9';\nconst b = 'anthropic/claude-opus-9';\nconst c = '{old_native}-fast';\n")
