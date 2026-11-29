@@ -113,7 +113,7 @@ export const ReleaseCell = memo(function ReleaseCell({
             {isPlaying ? (
               <Pause className='text-(--color-accent-purple-text)' />
             ) : (
-              <Play className='text-quaternary-token' />
+              <Play className='text-tertiary-token' />
             )}
           </IconButton>
         )}
@@ -125,7 +125,7 @@ export const ReleaseCell = memo(function ReleaseCell({
         )}
         {!hasPreview && !(showType && typeStyle) && (
           <VolumeX
-            className='h-3 w-3 text-quaternary-token'
+            className='h-3 w-3 text-tertiary-token'
             aria-label='No Preview Available'
           />
         )}
@@ -166,7 +166,7 @@ export const ReleaseCell = memo(function ReleaseCell({
               >
                 <span
                   aria-hidden='true'
-                  className='shrink-0 text-2xs text-quaternary-token'
+                  className='shrink-0 text-2xs text-tertiary-token'
                 >
                   ·
                 </span>
@@ -217,7 +217,7 @@ export const ReleaseCell = memo(function ReleaseCell({
               >
                 <span
                   aria-hidden='true'
-                  className='shrink-0 text-2xs text-quaternary-token'
+                  className='shrink-0 text-2xs text-tertiary-token'
                 >
                   ·
                 </span>

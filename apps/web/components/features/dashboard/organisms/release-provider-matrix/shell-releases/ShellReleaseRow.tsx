@@ -224,7 +224,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
         }
         data-shell-release-smart-link-locked='true'
         data-shell-release-smart-link-lock-reason={smartLinkLockReason}
-        className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token cursor-not-allowed'
+        className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-tertiary-token cursor-not-allowed'
       >
         {isScheduled ? (
           <Clock
@@ -248,7 +248,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
       onClick={e => e.stopPropagation()}
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-tertiary-token hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -281,10 +281,10 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
       {hasData ? (
         <span className='whitespace-nowrap text-2xs tabular-nums text-tertiary-token'>
           {formatStreams(weeklyStreams)}
-          <span className='text-quaternary-token'> / wk</span>
+          <span className='text-tertiary-token'> / wk</span>
         </span>
       ) : (
-        <span className='text-2xs text-quaternary-token'>—</span>
+        <span className='text-2xs text-tertiary-token'>—</span>
       )}
     </div>
   );
@@ -431,7 +431,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
             <>
               <span
                 aria-hidden='true'
-                className='shrink-0 text-2xs text-quaternary-token'
+                className='shrink-0 text-2xs text-tertiary-token'
               >
                 ·
               </span>
@@ -447,7 +447,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
           ) : null}
           {syncLabel ? (
             <span className='inline-flex shrink-0 items-center text-2xs text-accent-blue'>
-              <span aria-hidden='true' className='mr-1 text-quaternary-token'>
+              <span aria-hidden='true' className='mr-1 text-tertiary-token'>
                 ·
               </span>
               <span className='whitespace-nowrap'>{syncLabel}</span>

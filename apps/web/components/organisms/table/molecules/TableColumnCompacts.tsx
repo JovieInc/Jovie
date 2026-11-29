@@ -26,7 +26,7 @@ export function TableColumnCompacts({
           {index > 0 ? (
             <span
               aria-hidden='true'
-              className='text-quaternary-token select-none'
+              className='text-tertiary-token select-none'
             >
               ·
             </span>

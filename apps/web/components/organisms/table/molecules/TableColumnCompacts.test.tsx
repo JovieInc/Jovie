@@ -63,3 +63,27 @@ describe('TableColumnCompacts', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('TableColumnCompacts muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    render(
+      <TableColumnCompacts
+        items={[
+          { id: 'state', node: 'Active' },
+          { id: 'last', node: '2h' },
+        ]}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

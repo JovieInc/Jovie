@@ -99,3 +99,27 @@ describe('ReleaseTrackList play glyph', () => {
     expect(source).not.toContain('translate-x-px');
   });
 });
+
+describe('ReleaseTrackList muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', async () => {
+    const onTrackClick = vi.fn();
+    render(
+      <ReleaseTrackList
+        release={release}
+        tracksOverride={[track]}
+        onTrackClick={onTrackClick}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

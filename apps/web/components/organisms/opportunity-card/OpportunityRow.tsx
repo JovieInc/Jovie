@@ -230,7 +230,7 @@ export function OpportunityRow({
                   'inline-flex items-center justify-center',
                   'rounded-full size-7',
                   'bg-transparent',
-                  'text-quaternary-token text-app',
+                  'text-tertiary-token text-app',
                   'transition-colors duration-subtle',
                   'hover:text-secondary-token',
                   'cursor-pointer select-none',

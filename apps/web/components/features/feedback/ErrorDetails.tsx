@@ -83,11 +83,11 @@ export function ErrorDetails({
     <>
       <div className='space-y-2 border-t border-subtle pt-4'>
         {displayId && (
-          <p className='text-xs text-quaternary-token text-center'>
+          <p className='text-xs text-tertiary-token text-center'>
             Error ID: {displayId}
           </p>
         )}
-        <p className='text-xs text-quaternary-token text-center'>
+        <p className='text-xs text-tertiary-token text-center'>
           Occurred at: {timestamp.toLocaleString()}
         </p>
 
@@ -105,7 +105,7 @@ export function ErrorDetails({
       </div>
 
       {collapsible && showMessage && error?.message ? (
-        <p className='text-center text-xs text-quaternary-token break-words'>
+        <p className='text-center text-xs text-tertiary-token break-words'>
           {error.message}
         </p>
       ) : null}
@@ -117,7 +117,7 @@ export function ErrorDetails({
               Developer info
             </p>
           ) : null}
-          <pre className='mt-2 overflow-auto text-xs text-quaternary-token whitespace-pre-wrap break-words'>
+          <pre className='mt-2 overflow-auto text-xs text-tertiary-token whitespace-pre-wrap break-words'>
             {error.message}
             {error.stack && `\n\n${error.stack}`}
           </pre>
@@ -134,7 +134,7 @@ export function ErrorDetails({
     <details className='pt-1 text-left'>
       <summary
         data-focus-treatment='underline-only'
-        className='cursor-pointer list-none text-center text-xs text-quaternary-token transition-colors duration-normal ease-interactive hover:text-tertiary-token'
+        className='cursor-pointer list-none text-center text-xs text-tertiary-token transition-colors duration-normal ease-interactive hover:text-tertiary-token'
       >
         {RECOVERY_COPY.detailsLabel}
       </summary>

@@ -456,7 +456,7 @@ export function LibraryFilesPanel({
                     </span>
                   </span>
                   <ChevronRight
-                    className='h-3.5 w-3.5 shrink-0 text-quaternary-token'
+                    className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
                     aria-hidden='true'
                   />
                 </button>
@@ -495,7 +495,7 @@ export function LibraryFilesPanel({
             <span className='min-w-0 flex-1 truncate text-left'>
               Attach File
             </span>
-            <span className='shrink-0 text-2xs text-quaternary-token'>
+            <span className='shrink-0 text-2xs text-tertiary-token'>
               Drop or paste
             </span>
             <kbd className='shrink-0 text-2xs text-tertiary-token'>⌘U</kbd>

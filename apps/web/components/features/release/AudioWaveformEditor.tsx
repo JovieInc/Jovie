@@ -414,7 +414,7 @@ export function AudioWaveformEditor({
         </button>
         <div className='min-w-0 text-right text-2xs text-tertiary-token tabular-nums'>
           <span>{formatTime(currentTimeMs / 1000)}</span>
-          <span className='mx-1 text-quaternary-token'>/</span>
+          <span className='mx-1 text-tertiary-token'>/</span>
           <span>{formatTime(activeDurationMs / 1000)}</span>
         </div>
       </div>

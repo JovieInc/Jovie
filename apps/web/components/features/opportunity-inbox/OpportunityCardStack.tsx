@@ -235,7 +235,7 @@ export function OpportunityCardStack({
         </LazyDomMaxMotion>
       </div>
 
-      <p id={instructionsId} className='mt-3 text-2xs text-quaternary-token'>
+      <p id={instructionsId} className='mt-3 text-2xs text-tertiary-token'>
         Swipe right to accept, left to dismiss. From the current opportunity
         keyboard control, arrow keys act and Enter opens chat.
       </p>

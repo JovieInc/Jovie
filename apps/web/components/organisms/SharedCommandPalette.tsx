@@ -235,7 +235,7 @@ function CmdKPaletteRow({
       <RowVisual item={item} variant='dense' />
       <RowBody item={item} variant='dense' />
       {shortcutLabel ? (
-        <span className='ml-auto flex min-w-9 shrink-0 justify-end tabular-nums text-2xs font-medium text-quaternary-token'>
+        <span className='ml-auto flex min-w-9 shrink-0 justify-end tabular-nums text-2xs font-medium text-tertiary-token'>
           {shortcutLabel}
         </span>
       ) : null}
@@ -292,7 +292,7 @@ export function PaletteList({
             <div
               className={cn(
                 variant === 'cmdk'
-                  ? 'px-3 pb-1 pt-2 text-2xs font-medium text-quaternary-token'
+                  ? 'px-3 pb-1 pt-2 text-2xs font-medium text-tertiary-token'
                   : 'px-3 pb-1 pt-3 text-3xs font-semibold text-tertiary-token'
               )}
             >

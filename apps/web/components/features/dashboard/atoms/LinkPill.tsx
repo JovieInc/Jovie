@@ -120,7 +120,7 @@ export function LinkPill({
     >
       <Icon
         name='MoreHorizontal'
-        className='h-5 w-5 text-quaternary-token opacity-90'
+        className='h-5 w-5 text-tertiary-token opacity-90'
       />
     </IconButton>
   );

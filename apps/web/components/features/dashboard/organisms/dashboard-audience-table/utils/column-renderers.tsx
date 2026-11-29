@@ -382,7 +382,7 @@ export function UserCellWithTouring({
               <span key={part.key} className='flex items-center gap-1 min-w-0'>
                 {i > 0 && (
                   <span
-                    className='text-quaternary-token select-none shrink-0'
+                    className='text-tertiary-token select-none shrink-0'
                     aria-hidden='true'
                   >
                     ·

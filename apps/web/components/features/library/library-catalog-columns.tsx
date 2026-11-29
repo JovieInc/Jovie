@@ -168,7 +168,7 @@ export const LibraryCatalogProvidersCell = memo(
         <span
           role='img'
           aria-label='No Providers'
-          className='system-b-library-meta-text text-quaternary-token'
+          className='system-b-library-meta-text text-tertiary-token'
         >
           &mdash;
         </span>
@@ -208,7 +208,7 @@ export const LibraryCatalogMetricCell = memo(function LibraryCatalogMetricCell({
       aria-label={`${label}: Not Available`}
       title={`${label} is not available for this item yet`}
       data-testid={`library-catalog-${metric}-${asset.id}`}
-      className='system-b-library-meta-text block text-right text-quaternary-token'
+      className='system-b-library-meta-text block text-right text-tertiary-token'
     >
       &mdash;
     </span>
@@ -279,7 +279,7 @@ export const LibraryCatalogWaveformCell = memo(
               'aria-label': 'Audio preview unavailable',
               title: 'Audio preview unavailable',
             })}
-        className='flex h-6 w-40 items-center text-quaternary-token'
+        className='flex h-6 w-40 items-center text-tertiary-token'
       >
         {hasVerifiedPreview ? (
           <svg

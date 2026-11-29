@@ -86,10 +86,7 @@ export const AudienceUserCell = React.memo(function AudienceUserCell({
       )}
     >
       <IconComponent
-        className={cn(
-          'h-3.5 w-3.5 shrink-0',
-          isAnonymous ? 'text-quaternary-token' : 'text-tertiary-token'
-        )}
+        className={cn('h-3.5 w-3.5 shrink-0', 'text-tertiary-token')}
         aria-hidden='true'
       />
       <span

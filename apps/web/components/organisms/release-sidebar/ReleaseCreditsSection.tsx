@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { fetchReleaseCreditsAction } from './release-credits-action';
 
 const LABEL_CLASSNAME =
-  'text-3xs font-[500] leading-[13px] tracking-wide text-quaternary-token';
+  'text-3xs font-[500] leading-[13px] tracking-wide text-tertiary-token';
 const VALUE_CLASSNAME = 'text-xs font-[460] leading-4 text-secondary-token';
 const ROW_CLASSNAME = 'rounded-none px-0 py-1 first:pt-0 last:pb-0';
 
@@ -110,7 +110,7 @@ export function ReleaseCreditsSection({
       testId='release-credits-card'
     >
       <div className='p-3'>
-        <p className='mb-2 text-2xs font-[550] uppercase tracking-[0.06em] text-quaternary-token'>
+        <p className='mb-2 text-2xs font-[550] uppercase tracking-[0.06em] text-tertiary-token'>
           Credits
         </p>
         {content}

@@ -83,3 +83,30 @@ describe('AnalyticsRankedList', () => {
     expect(formatRankedLabel('100%')).toBe('100%');
   });
 });
+
+describe('AnalyticsRankedList muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <AnalyticsRankedList
+        icon={Globe}
+        loading={false}
+        emptyMessage='No source data yet'
+        items={[
+          { key: 'ig', label: 'Instagram', value: '42' },
+          { key: 'sp', label: 'S%C3%A3o%20Paulo', value: '7' },
+        ]}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

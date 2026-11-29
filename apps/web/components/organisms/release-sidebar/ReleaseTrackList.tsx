@@ -335,7 +335,7 @@ function TrackListRow({
             : 'border border-transparent bg-transparent text-tertiary-token hover:bg-surface-0 hover:text-primary-token',
           !playableUrl &&
             !isActiveTrack &&
-            'cursor-not-allowed text-quaternary-token hover:bg-transparent hover:text-quaternary-token'
+            'cursor-not-allowed text-tertiary-token hover:bg-transparent hover:text-tertiary-token'
         )}
         aria-label={`Track ${trackLabel}: ${controlLabel}`}
         data-testid={`release-track-control-${track.id}`}
@@ -353,7 +353,7 @@ function TrackListRow({
         >
           <span className='min-w-0 flex-1 truncate'>{titleNode}</span>
           <ChevronRight
-            className='h-3.5 w-3.5 shrink-0 text-quaternary-token opacity-0 transition-opacity duration-subtle group-hover/track-open:opacity-100'
+            className='h-3.5 w-3.5 shrink-0 text-tertiary-token opacity-0 transition-opacity duration-subtle group-hover/track-open:opacity-100'
             aria-hidden='true'
           />
         </PlainButton>

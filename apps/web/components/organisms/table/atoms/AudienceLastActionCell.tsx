@@ -77,7 +77,7 @@ export function AudienceLastActionCell({
     >
       <Icon
         name={iconName}
-        className='h-3.5 w-3.5 shrink-0 text-quaternary-token'
+        className='h-3.5 w-3.5 shrink-0 text-tertiary-token'
         aria-hidden='true'
       />
       {actionLabel && <span className='truncate text-xs'>{actionLabel}</span>}
@@ -85,7 +85,7 @@ export function AudienceLastActionCell({
         <>
           {actionLabel && (
             <span
-              className='text-quaternary-token select-none shrink-0'
+              className='text-tertiary-token select-none shrink-0'
               aria-hidden='true'
             >
               ·

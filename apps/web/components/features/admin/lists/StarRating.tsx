@@ -53,7 +53,7 @@ export function StarRating({
               className={cn(
                 filled
                   ? 'fill-current text-primary-token'
-                  : 'text-quaternary-token'
+                  : 'text-tertiary-token'
               )}
             />
           </IconButton>

@@ -139,3 +139,29 @@ describe('OpportunityRow', () => {
     expect(dotFound).toBe(false);
   });
 });
+
+describe('OpportunityRow muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <OpportunityRow
+        id='row-1'
+        state='new'
+        title='Detroit listeners up 340% — book a show'
+        metadata='Magic Stick · Mar 15 · 92% match · $2,000 fee'
+        onPrimaryAction={vi.fn()}
+        onDismiss={vi.fn()}
+      />
+    );
+    const classes = Array.from(document.body.querySelectorAll('*')).flatMap(
+      el => Array.from(el.classList)
+    );
+    expect(
+      classes.some(c =>
+        /^(?:[\w-]+:|\[[^\]]+\]:)*text-tertiary-token(?:\/\d+)?$/.test(c)
+      )
+    ).toBe(true);
+    expect(classes.filter(c => c.includes('text-quaternary-token'))).toEqual(
+      []
+    );
+  });
+});

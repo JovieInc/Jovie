@@ -113,7 +113,7 @@ export function OpportunityInboxYoutubeThumbnailCard({
       </dl>
 
       <p className='mt-3 text-xs text-secondary-token'>{card.why}</p>
-      <p className='mt-2 font-mono text-2xs text-quaternary-token'>
+      <p className='mt-2 font-mono text-2xs text-tertiary-token'>
         <time dateTime={candidate.apiMetrics.capturedAt}>
           API snapshot {formatDecisionDate(candidate.apiMetrics.capturedAt)}
         </time>

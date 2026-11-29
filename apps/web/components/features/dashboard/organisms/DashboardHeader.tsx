@@ -55,7 +55,7 @@ function HeaderTitle({
           <span className='max-sm:hidden shrink-0 text-2xs font-caption tracking-tight text-tertiary-token'>
             {rootLabel}
           </span>
-          <ChevronRight className='max-sm:hidden size-3 shrink-0 text-quaternary-token/85' />
+          <ChevronRight className='max-sm:hidden size-3 shrink-0 text-tertiary-token/85' />
         </>
       )}
       <h1

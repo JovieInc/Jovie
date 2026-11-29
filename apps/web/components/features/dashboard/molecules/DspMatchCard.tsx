@@ -135,7 +135,7 @@ export function DspMatchCard({
             <div className='mt-0.5 flex items-center gap-2 text-app text-tertiary-token'>
               <DspProviderIcon provider={providerId} size='sm' />
               <span>{PROVIDER_LABELS[providerId]}</span>
-              <span className='text-quaternary-token'>•</span>
+              <span className='text-tertiary-token'>•</span>
               <span>{matchingIsrcCount} ISRC matches</span>
             </div>
           </div>
