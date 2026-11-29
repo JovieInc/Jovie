@@ -22,3 +22,31 @@
     animation: none;
   }
 }
+
+/*
+ * Breath: the user sent a message and a reply is pending. One swell, 1.00 to
+ * 1.03 to 1.00, then the O is still. One iteration on the orbit token (2.6 s),
+ * scale only, so it can never loop or outlast the cap.
+ */
+.chat-input-o-glyph[data-breathing="true"] {
+  /* The arrival fade stays listed, unchanged, so it never restarts. */
+  animation:
+    chat-input-o-in var(--duration-normal) var(--ease-subtle) both,
+    chat-input-o-breath var(--duration-o-orbit) var(--ease-in-out) 1;
+}
+
+@keyframes chat-input-o-breath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-input-o-glyph[data-breathing="true"] {
+    animation: none;
+  }
+}

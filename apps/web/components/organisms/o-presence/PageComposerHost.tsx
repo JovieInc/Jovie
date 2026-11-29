@@ -16,6 +16,13 @@ export function usePageComposerId(): string | null {
   return useContext(PageComposerIdContext);
 }
 
+/** True from the moment a message is sent until its reply lands (Breath). */
+const PageComposerReplyPendingContext = createContext(false);
+
+export function usePageComposerReplyPending(): boolean {
+  return useContext(PageComposerReplyPendingContext);
+}
+
 /**
  * Marks its children as the page's own composer (Jovie chat, Ovie Home). While
  * mounted it is the real "a page composer exists" signal: the O leads it (S3),
@@ -25,8 +32,11 @@ export function usePageComposerId(): string | null {
  */
 export function PageComposerHost({
   children,
+  replyPending = false,
 }: {
   readonly children: ReactNode;
+  /** A message was sent and its reply is pending: the O breathes once. */
+  readonly replyPending?: boolean;
 }) {
   const id = useId();
   const focus = useCallback(() => {
@@ -43,7 +53,9 @@ export function PageComposerHost({
   useRegisterPageComposer(id, focus);
   return (
     <PageComposerIdContext.Provider value={id}>
-      {children}
+      <PageComposerReplyPendingContext.Provider value={replyPending}>
+        {children}
+      </PageComposerReplyPendingContext.Provider>
     </PageComposerIdContext.Provider>
   );
 }
