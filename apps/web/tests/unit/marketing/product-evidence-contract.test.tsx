@@ -100,7 +100,6 @@ import { YoutubeThumbnailsLanding } from '@/app/(marketing)/youtube-thumbnails/Y
 import { PayLanding } from '@/components/features/pay/PayLanding';
 import { ArtistNotificationsLanding } from '@/components/marketing/artist-notifications/ArtistNotificationsLanding';
 import { ArtistProfileLandingRoute } from '@/components/marketing/artist-profile/ArtistProfileLandingRoute';
-import { VoicePageContent } from '@/components/organisms/VoicePageContent';
 import { solutionsArtistsPage } from '@/content/pages/solutions/artists';
 
 // Vitest runs this package with cwd = apps/web.
@@ -175,7 +174,6 @@ const RENDERERS: Readonly<Record<string, () => ReactElement>> = {
   ),
   '(marketing)/download/page.tsx': () => <DownloadPage />,
   '(marketing)/pay/page.tsx': () => <PayLanding />,
-  '(marketing)/voice/page.tsx': () => <VoicePageContent />,
   '(marketing)/instant-merch/page.tsx': () => <InstantMerchLanding />,
   '(marketing)/youtube-thumbnails/page.tsx': () => <YoutubeThumbnailsLanding />,
   '(marketing)/product/link-analytics/page.tsx': () => <LinkAnalyticsLanding />,

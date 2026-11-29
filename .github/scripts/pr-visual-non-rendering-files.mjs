@@ -91,11 +91,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/db/schema/index.ts',
   'apps/web/lib/db/schema/profile-creation-attributions.ts',
   'apps/web/lib/db/schema/tasks.ts',
+  // Read-only daily dogfood probe; its route suite and unit tests prove it.
+  'apps/web/lib/dogfood/account-truth.ts',
+  'apps/web/lib/dogfood/presence-truth.ts',
   // Canonical-surface, design-taste and screenshot registries: data read by
   // the catalog check and scripts; no route renders them (signed-in audit
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
   'apps/web/lib/canonical-surfaces.ts',
+  // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/review-image.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
@@ -117,6 +122,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  // SEO certify debt baseline: read only by the seo-certify script and its
+  // sweep test, which prove it; no route renders it.
+  'apps/web/lib/seo/seo-certify-baseline.json',
   // Server env schema: validation only, renders nothing.
   'apps/web/lib/env-server-schema.ts',
   'apps/web/lib/screenshots/registry.ts',

@@ -1,3 +1,4 @@
+import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import {
   APP_FIXTURE_SHARED_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
@@ -232,6 +233,7 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
+    if (routeNotFoundSurface(file, routes)) continue;
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
     if (requiredState) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
