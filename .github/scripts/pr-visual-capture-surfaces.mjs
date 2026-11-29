@@ -1,3 +1,5 @@
+import { profileCaptureRoute } from './pr-visual-presence-route.mjs';
+
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
@@ -437,7 +439,7 @@ export function routeChangedFiles(files) {
     else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
     else if (/dynamic|profile|username|artist|lib\/social-icons\//i.test(file))
-      routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
+      routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
