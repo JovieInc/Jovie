@@ -1430,20 +1430,9 @@ export {
   type Task,
   tasks,
 } from './tasks';
-// Time-boxed grants on the fixed production test fixtures (B13)
-export {
-  TEST_ACCOUNT_GRANT_KINDS,
-  type TestAccountGrantKind,
-  type TestAccountGrantRow,
-  testAccountGrants,
-} from './test-account-grants';
-// Agent test-account leases (tag + expiry for production test accounts)
-export {
-  TEST_ACCOUNT_LEASE_PURPOSES,
-  type TestAccountLeasePurpose,
-  type TestAccountLeaseRow,
-  testAccountLeases,
-} from './test-account-leases';
+// Agent test-account leases and time-boxed fixture grants (B13)
+export * from './test-account-grants';
+export * from './test-account-leases';
 // Tip Audience (Fan notifications from tips)
 export {
   insertTipAudienceSchema,
