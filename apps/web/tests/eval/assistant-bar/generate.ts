@@ -26,6 +26,13 @@ import { allCases } from './mined';
 /** Cases x samples cap, so a loop can never fan out unbounded spend. */
 export const MAX_TURNS_PER_ARM = 150;
 
+/**
+ * Production's chat reasoning effort (CHAT_REASONING_EFFORT in
+ * lib/constants/ai-models.ts), pinned here so the base arm can run on trees
+ * that predate that export. gate.ci.test.ts keeps the two equal.
+ */
+export const SUBJECT_REASONING_EFFORT = 'low' as const;
+
 export interface ArmRow {
   readonly id: string;
   readonly sample: number;
@@ -34,6 +41,8 @@ export interface ArmRow {
   readonly tokens: number;
   readonly ms: number;
   readonly error?: string;
+  /** The model ended with no visible text; `text` is the persisted fallback. */
+  readonly modelTextEmpty?: true;
 }
 
 export interface ArmReport {
@@ -78,11 +87,12 @@ async function main(): Promise<void> {
         const { c, sample } = jobs[next];
         next += 1;
         try {
-          const { reply, usage, ms } = await askJovie(
+          const { reply, usage, ms, modelTextEmpty } = await askJovie(
             chat,
             c,
             now,
-            WORKERS_AI_SUBJECT_MODEL
+            WORKERS_AI_SUBJECT_MODEL,
+            { reasoningEffort: SUBJECT_REASONING_EFFORT }
           );
           rows.push({
             id: c.id,
@@ -94,6 +104,7 @@ async function main(): Promise<void> {
             })),
             tokens: usage.input + usage.output,
             ms,
+            ...(modelTextEmpty ? { modelTextEmpty: true } : {}),
           });
         } catch (error) {
           // A failed turn is a recorded row, never a silent gap: the gate holds on it.

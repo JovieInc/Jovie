@@ -21,6 +21,7 @@ import {
 import {
   WORKERS_AI_CHEAP_JUDGE,
   WORKERS_AI_STRONG_JUDGE,
+  withCheapJudgeFallback,
   workersAiChat,
 } from '../helpfulness/workers-ai';
 import type { AssistantBarCase } from './cases';
@@ -78,11 +79,13 @@ function coin(key: string): boolean {
 type Chat = ReturnType<typeof workersAiChat>;
 
 async function ask(chat: Chat, model: string, prompt: string): Promise<string> {
-  const result = await chat({
-    model,
-    messages: [{ role: 'user', content: prompt }],
-    maxTokens: 16_000,
-  });
+  const result = await withCheapJudgeFallback(model, m =>
+    chat({
+      model: m,
+      messages: [{ role: 'user', content: prompt }],
+      maxTokens: 16_000,
+    })
+  );
   return result.message.content ?? '';
 }
 
@@ -233,7 +236,10 @@ async function main(): Promise<void> {
   const headPath = flag(argv, '--head');
   const out = flag(argv, '--out');
   const mode = (flag(argv, '--mode') ?? 'improve') as GateMode;
-  const judgeFlag = flag(argv, '--judge') ?? 'strong';
+  // gpt-oss (OpenAI family) judges GLM replies: cross-family, and on the relay
+  // allowlist. The strong judge (DeepSeek V4 Pro) was refused by the relay on
+  // the first run (2026-11-29, run 46229721249).
+  const judgeFlag = flag(argv, '--judge') ?? 'cheap';
   const model =
     judgeFlag === 'cheap'
       ? WORKERS_AI_CHEAP_JUDGE
@@ -296,6 +302,22 @@ async function main(): Promise<void> {
   const outPath = resolve(process.cwd(), out);
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);
+
+  // A judge that never answered is a broken run, not a hold: fail loudly.
+  const graded = [...referenceRows, ...baseRows, ...headRows].filter(
+    r => r.score !== null
+  ).length;
+  if (graded === 0) {
+    process.stdout.write(
+      `::error::assistant-bar: judge ${model} graded nothing; see judge errors above\n`
+    );
+    process.exitCode = 2;
+  }
+  const blanks = (rows: readonly ArmRow[]) =>
+    rows.filter(r => r.modelTextEmpty).map(r => r.id);
+  process.stdout.write(
+    `AB_BLANKS ${JSON.stringify({ base: blanks(base.rows), head: blanks(head.rows) })}\n`
+  );
 
   // The log is the readable record: one line per case, then the receipt.
   const refScore = new Map(referenceRows.map(r => [r.id, r.score]));

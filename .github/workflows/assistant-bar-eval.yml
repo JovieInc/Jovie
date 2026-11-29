@@ -71,8 +71,8 @@ jobs:
             echo "::warning::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; assistant-bar A/B did not run."
             exit 0
           fi
-          bash apps/web/tests/eval/assistant-bar/ab.sh "$OUT_DIR" "$MODE" "$SAMPLES"
-          status=$?
+          status=0
+          bash apps/web/tests/eval/assistant-bar/ab.sh "$OUT_DIR" "$MODE" "$SAMPLES" || status=$?
           case "$status" in
             0) echo "::notice::assistant-bar: promote" ;;
             3) echo "::warning::assistant-bar: hold (shadow until 2026-12-13)" ;;
