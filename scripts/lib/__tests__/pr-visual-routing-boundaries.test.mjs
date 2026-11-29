@@ -12,6 +12,7 @@ import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 test('signup entry changes require the actual /start surface', () => {
   const files = [
     'apps/web/components/features/onboarding/OnboardingChat.tsx',
+    'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
     'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
     'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
     'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
