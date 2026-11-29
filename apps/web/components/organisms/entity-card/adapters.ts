@@ -115,15 +115,17 @@ export function releaseToEntityCard(
     imageUrl: release.artworkUrl ?? null,
     imageAlt: `${release.title} artwork`,
     accent: preset.accent,
-    eyebrow: isFuture ? 'Coming Soon' : preset.eyebrow,
+    eyebrow: isFuture ? 'Upcoming' : preset.eyebrow,
     title: release.title,
     meta: meta || null,
     status: isFuture
       ? { label: 'Scheduled', tone: 'scheduled' }
       : { label: 'Out Now', tone: 'live' },
+    // A scheduled release page carries the notify sign-up, so both states
+    // lead somewhere that works.
     cta: {
       label: isFuture ? 'Notify Me' : preset.ctaLabel,
-      href: isFuture ? null : href,
+      href,
     },
   };
 }

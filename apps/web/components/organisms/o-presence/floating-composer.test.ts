@@ -3,38 +3,10 @@ import {
   canAttend,
   claimAttend,
   floatingComposerHref,
-  hasPageComposerRoute,
   O_GESTURE_BUDGET_MS,
   resetGestureBudget,
   shouldCompactOnPlay,
 } from './floating-composer';
-
-describe('hasPageComposerRoute', () => {
-  it.each([
-    '/app/chat',
-    '/app/chat/abc123',
-    '/app/chat/',
-    '/app/ov',
-    '/app/ov/',
-    '/app/ov/chat',
-    '/app/ov/chat?x=1',
-  ])('%s mounts a page composer', path => {
-    expect(hasPageComposerRoute(path)).toBe(true);
-  });
-
-  it.each([
-    '/app/library',
-    '/app/library/track-1',
-    '/app/ov/ops',
-    '/app/ov/chat-playground',
-    '/app/chats',
-    '/app/dashboard',
-    '',
-    null,
-  ])('%s has none, so the floating composer may open', path => {
-    expect(hasPageComposerRoute(path)).toBe(false);
-  });
-});
 
 describe('floatingComposerHref', () => {
   it('sends the trimmed message to the main chat page', () => {

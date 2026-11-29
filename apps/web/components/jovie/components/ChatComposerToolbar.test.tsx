@@ -56,14 +56,14 @@ describe('ComposerMicButton', () => {
     expect(onToggle2).toHaveBeenCalledTimes(1);
   });
 
-  it('when unsupported without a hint the mic is disabled and shows browser-unavailable copy', () => {
-    MicButton({ isSupported: false, unavailableHint: null });
+  it('when unsupported without a hint the mic is not rendered at all (JOV-INV-046)', () => {
+    const { container } = MicButton({
+      isSupported: false,
+      unavailableHint: null,
+    });
 
-    const mic = screen.getByTestId('dictation-toggle');
-    expect(mic).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
-    ).toBeTruthy();
+    expect(screen.queryByTestId('dictation-toggle')).toBeNull();
+    expect(container.textContent ?? '').not.toMatch(/unavailable/i);
   });
 
   it('when unsupported WITH a hint (Electron system-dictation path) the mic stays enabled and press surfaces the hint via onUnavailable', () => {
@@ -84,7 +84,7 @@ describe('ComposerMicButton', () => {
     buttonRef.current?.focus({ preventScroll: true });
     expect(mic).toHaveFocus();
     expect(
-      screen.getByRole('button', { name: /dictation unavailable/i })
+      screen.getByRole('button', { name: 'Show how to dictate' })
     ).toBeTruthy();
 
     fireEvent.click(mic);
@@ -215,8 +215,19 @@ describe('ComposerSendButton PlainButton', () => {
 });
 
 describe('ComposerMicButton muted text token', () => {
+  // An unsupported mic with no dictation path is not rendered (JOV-INV-046),
+  // so the muted states that still render are the desktop system-dictation
+  // path and the idle mic.
   it('renders muted text with text-tertiary-token and no quaternary text class', () => {
-    MicButton({ isSupported: false });
+    MicButton({
+      isSupported: false,
+      unavailableHint: 'Use macOS dictation (press Fn twice).',
+    });
+    expectTertiaryNotQuaternary();
+  });
+
+  it('renders the idle mic with text-tertiary-token and no quaternary text class', () => {
+    MicButton({ isSupported: true, isListening: false });
     expectTertiaryNotQuaternary();
   });
 });
