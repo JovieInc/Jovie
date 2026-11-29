@@ -33,7 +33,7 @@ describe('LaunchPage', () => {
     );
 
     expect(srcOf(image)).toContain(captureFile('template-profile-live-mobile'));
-    expect(image).toHaveAccessibleName(/Jovie artist profile/);
+    expect(image).toHaveAccessibleName(/Jovie profile/);
     expect(
       screen.queryByRole('figure', {
         name: 'Profile Preview Showing Adaptive CTA Behavior',

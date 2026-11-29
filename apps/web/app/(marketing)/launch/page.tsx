@@ -399,7 +399,7 @@ export default function LaunchPage() {
               >
                 <MarketingPhoneImage
                   scenarioId={LAUNCH_CAPTURES.profile}
-                  altOverride='A Jovie artist profile: name, handle, Get Updates, and the featured release with a Listen now button.'
+                  altOverride='A Jovie profile: name, handle, Get Updates, and the featured release with a Listen now button.'
                   sizes='(min-width: 1024px) 390px, 80vw'
                   priority
                   className='h-auto w-full max-w-sm'
@@ -489,7 +489,7 @@ export default function LaunchPage() {
               <div className='min-w-0'>
                 <MarketingScreenshot
                   scenarioId={LAUNCH_CAPTURES.smartLinks}
-                  altOverride='The Links tab of a release in Jovie, listing Spotify, Apple Music, YouTube Music, Amazon Music and Tidal.'
+                  altOverride='The Links tab of a release in Jovie, listing every streaming service the release is matched on.'
                   sizes='(min-width: 900px) 640px, 100vw'
                   testId='launch-smart-links-capture'
                 />
@@ -576,7 +576,7 @@ export default function LaunchPage() {
               <div className='min-w-0'>
                 <MarketingScreenshot
                   scenarioId={LAUNCH_CAPTURES.audience}
-                  altOverride='The Jovie audience table: each fan by email or handle with location, engagement state and when they were last seen, beside the audience funnel.'
+                  altOverride='The Jovie audience table: each subscriber by email or handle with location, engagement state and when they were last seen, beside the audience funnel.'
                   sizes='(min-width: 900px) 640px, 100vw'
                   testId='launch-audience-capture'
                 />
