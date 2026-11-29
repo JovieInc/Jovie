@@ -1,3 +1,4 @@
+import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { profileCaptureRoute } from './pr-visual-presence-route.mjs';
 
@@ -234,6 +235,7 @@ export function routeChangedFiles(files) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
+    if (routeNotFoundSurface(file, routes)) continue;
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
     if (requiredState) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
