@@ -2,7 +2,11 @@ import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OPresenceProvider, useOPresence } from './OPresenceProvider';
-import { PageComposerHost, usePageComposerId } from './PageComposerHost';
+import {
+  PageComposerHost,
+  usePageComposerId,
+  usePageComposerReplyPending,
+} from './PageComposerHost';
 
 function Probe() {
   const { pageComposerId, state } = useOPresence();
@@ -59,5 +63,27 @@ describe('PageComposerHost', () => {
     expect(inside).not.toHaveTextContent('none');
     await act(async () => {});
     await expectNoA11yViolations(view.container);
+  });
+
+  it('hands its children the reply-pending flag, off by default', () => {
+    const Pending = () => (
+      <span data-testid='pending'>{String(usePageComposerReplyPending())}</span>
+    );
+    const view = render(
+      <OPresenceProvider>
+        <PageComposerHost>
+          <Pending />
+        </PageComposerHost>
+      </OPresenceProvider>
+    );
+    expect(screen.getByTestId('pending')).toHaveTextContent('false');
+    view.rerender(
+      <OPresenceProvider>
+        <PageComposerHost replyPending>
+          <Pending />
+        </PageComposerHost>
+      </OPresenceProvider>
+    );
+    expect(screen.getByTestId('pending')).toHaveTextContent('true');
   });
 });

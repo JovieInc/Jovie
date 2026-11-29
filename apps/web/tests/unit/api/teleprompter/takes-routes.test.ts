@@ -45,7 +45,10 @@ vi.mock('@/lib/teleprompter/takes/server', () => {
 import { GET as GET_MEDIA } from '@/app/api/teleprompter/takes/[takeId]/media/route';
 import { DELETE, PATCH } from '@/app/api/teleprompter/takes/[takeId]/route';
 import { GET, POST } from '@/app/api/teleprompter/takes/route';
-import { POST as POST_TOKEN } from '@/app/api/teleprompter/takes/upload-token/route';
+import {
+  GET as GET_PATH,
+  POST as POST_TOKEN,
+} from '@/app/api/teleprompter/takes/upload-token/route';
 import { TeleprompterTakeError } from '@/lib/teleprompter/takes/server';
 
 const TAKE_ID = '0b1e2c3d-4f50-4a6b-8c7d-9e0f1a2b3c4d';
@@ -235,5 +238,44 @@ describe('teleprompter take routes', () => {
     );
     expect(foreign.status).toBe(422);
     expect(await foreign.json()).toEqual({ error: 'invalid-take-path' });
+  });
+
+  it('names the upload path from the signed-in app user', async () => {
+    const pathRequest = (query: string) =>
+      new NextRequest(
+        `https://jov.ie/api/teleprompter/takes/upload-token?${query}`
+      );
+
+    const ok = await GET_PATH(
+      pathRequest(`takeId=${TAKE_ID}&contentType=video%2Fwebm`)
+    );
+    expect(ok.status).toBe(200);
+    const { pathname } = await ok.json();
+    expect(pathname).toBe(`jovie/teleprompter/takes/user_1/${TAKE_ID}.webm`);
+    // The path it names is one the token route will sign.
+    mocks.issueBlobPutUploadToken.mockResolvedValue('signed');
+    mocks.handleUploadPresigned.mockImplementation(
+      async ({
+        getSignedToken,
+      }: {
+        getSignedToken: (pathname: string) => Promise<string>;
+      }) => ({ token: await getSignedToken(pathname) })
+    );
+    const signed = await POST_TOKEN(
+      new NextRequest('https://jov.ie/api/teleprompter/takes/upload-token', {
+        method: 'POST',
+        body: JSON.stringify({ pathname }),
+      })
+    );
+    expect(signed.status).toBe(200);
+
+    expect(
+      (await GET_PATH(pathRequest('takeId=nope&contentType=video%2Fwebm')))
+        .status
+    ).toBe(422);
+    expect(
+      (await GET_PATH(pathRequest(`takeId=${TAKE_ID}&contentType=image%2Fpng`)))
+        .status
+    ).toBe(422);
   });
 });

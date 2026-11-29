@@ -30,10 +30,19 @@ export interface PublicPageShellProps {
   readonly footerPenSection?: string;
   /** Decorative art behind the footer content (the homepage Orbit horizon). */
   readonly footerDecoration?: ReactNode;
-  /** Set false when the route owns its final CTA (the homepage). */
+  /**
+   * Footer CTA band. Off by default on the canonical marketing chrome: every
+   * public page shares one footer (the link columns and the legal row) and
+   * owns its own final CTA in the page body.
+   */
   readonly footerShowCta?: boolean;
+  /** Defaults to `expanded` on the canonical marketing chrome. */
   readonly footerVariant?: 'auto' | 'expanded' | 'minimal';
-  /** Shared header contract for the public marketing route groups. */
+  /**
+   * The one public frame: the canonical marketing header, the shared page
+   * column (`.marketing-chrome`) and the canonical footer. Every public page
+   * (marketing, legal, playlists, brand and their 404s) mounts it.
+   */
   readonly canonicalMarketingHeader?: boolean;
   readonly headerVariant?: MarketingHeaderVariant;
   /** Overrides the per-page header brand config (icon-only vs lockup). */
@@ -132,9 +141,11 @@ export function PublicPageShell({
         columns={chrome?.footerColumns}
         penSection={footerPenSection}
         decoration={footerDecoration}
-        showCta={footerShowCta}
+        showCta={footerShowCta ?? !canonicalMarketingHeader}
         legalLinks={chrome?.legalLinks}
-        variant={footerVariant}
+        variant={
+          footerVariant ?? (canonicalMarketingHeader ? 'expanded' : undefined)
+        }
       />
     </div>
   );
