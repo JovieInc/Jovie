@@ -199,6 +199,21 @@ def tick(state_dir: Path, spawn=None, now: float | None = None) -> dict:
     return {"status": "scheduled", "scheduledAt": state["scheduledAt"], "lastRun": state.get("lastRun")}
 
 
+def knowledge_ticks(state_dir: Path, host: str) -> dict:
+    """The lanes tick's knowledge refreshers on the corpus-owner host: the YC corpus (daily) and the
+    company canon (10 minutes). Each reports under its own key; one failing never stops the other."""
+    import os
+    import yc_corpus
+    owner = os.environ.get("YC_CORPUS_OWNER", "gem").split(".")[0]
+    out: dict = {}
+    for key, run in (("ycCorpus", yc_corpus.tick), ("canonCorpus", tick)):
+        try:
+            out[key] = run(state_dir) if host == owner else {"status": "not-owner", "owner": owner}
+        except Exception as error:
+            out[key + "Error"] = f"{type(error).__name__}: {error}"[:200]
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     import lifecycle
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])

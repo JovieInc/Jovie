@@ -162,6 +162,18 @@ class CanonCorpusTests(unittest.TestCase):
             with self.assertRaises(yc_corpus.SelftestEffectRefused):
                 canon.gh_fetch("repos/JovieInc/ci/contents/canon?ref=main")
 
+    def test_knowledge_ticks_run_only_on_the_owner_and_isolate_failures(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", {"YC_CORPUS_OWNER": "gem"}), \
+                patch.object(yc_corpus, "tick", side_effect=RuntimeError("yc down")), \
+                patch.object(canon, "tick", return_value={"status": "scheduled"}):
+            out = canon.knowledge_ticks(Path(tmp), "gem")
+            self.assertEqual(out["canonCorpus"], {"status": "scheduled"})
+            self.assertEqual(out["ycCorpusError"], "RuntimeError: yc down")
+            self.assertNotIn("ycCorpus", out)
+            elsewhere = canon.knowledge_ticks(Path(tmp), "ruby")
+            self.assertEqual(elsewhere["canonCorpus"], {"status": "not-owner", "owner": "gem"})
+            self.assertEqual(elsewhere["ycCorpus"], {"status": "not-owner", "owner": "gem"})
+
 
 if __name__ == "__main__":
     unittest.main()
