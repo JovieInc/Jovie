@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   copyFileSync,
@@ -289,6 +290,9 @@ describe('workflow wiring', () => {
 
 const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
+// sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
+const CURRENT_CLI_SHA256 =
+  '76150677c6ad60e345b6070fc39f9eec9410336fee4f7400c73785ab3c1beb38';
 const LIVE_BASE = 'c'.repeat(40);
 const DEPLOYMENT = 'dpl_7Gu4wr3uUeGn8jkVhWFBq4Z6n5Xa';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
@@ -480,12 +484,11 @@ describe('trusted gate tooling grades older and current candidates', () => {
       join(root, 'scripts/promotion-gate-ci.mjs'),
       'utf8'
     );
-    const mainBlob = spawnSync(
-      'git',
-      ['show', `${CURRENT_MAIN}:scripts/promotion-gate-ci.mjs`],
-      { maxBuffer: 256 * 1024 * 1024, cwd: root, encoding: 'utf8' }
+    // Content pin, not a commit pin: it never skips on a shallow checkout,
+    // and any CLI change has to update it here on purpose.
+    expect(createHash('sha256').update(current).digest('hex')).toBe(
+      CURRENT_CLI_SHA256
     );
-    if (mainBlob.status === 0) expect(mainBlob.stdout).toBe(current);
     const result = resolveBase(
       join(root, 'scripts/promotion-gate-ci.mjs'),
       root
