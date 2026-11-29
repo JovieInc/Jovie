@@ -140,7 +140,10 @@ import type {
   ProfileWorkspaceSurfaceRow,
 } from './data';
 import { IdentityConfirmationSection } from './IdentityConfirmationSection';
-import { PresenceIdentityPhoto } from './PresenceIdentityPhoto';
+import {
+  PresenceIdentityPhoto,
+  PresencePlatformGlyph,
+} from './PresenceIdentityPhoto';
 import { PresenceLockAffordance } from './PresenceLockAffordance';
 import { usePresenceRemoval } from './usePresenceRemoval';
 
@@ -240,7 +243,10 @@ function ConnectionBrandIcon({
         className={cn('text-tertiary-token', className)}
       />
     );
-  if (row.kind === 'authority' || row.kind === 'website') {
+  if (
+    row.kind === 'website' ||
+    (row.kind === 'authority' && !getPlatformIconMetadata(row.platform))
+  ) {
     return (
       <ConnectionTypeGlyph
         row={row}
@@ -261,13 +267,20 @@ function ConnectionBrandIcon({
   }
   const metadata = getPlatformIconMetadata(row.platform);
   if (!metadata) {
+    // JOV-7140: a platform with no published brand glyph gets its initial,
+    // never the generic link glyph that reads as "unknown site".
+    const platformName = getPresencePlatformLabel(row);
     return (
       <span
-        className={cn('inline-flex shrink-0 text-tertiary-token', className)}
-        aria-label={row.label}
+        className={cn('inline-flex shrink-0 text-secondary-token', className)}
+        aria-label={platformName}
         role='img'
       >
-        <SocialIcon platform={row.platform} className='h-full w-full' />
+        <PresencePlatformGlyph
+          platform={row.platform}
+          label={platformName}
+          className='h-full w-full'
+        />
       </span>
     );
   }
@@ -335,7 +348,8 @@ function ConnectionUrlDisplay({
 
 function ConnectionSecondaryIdentity({
   row,
-}: Readonly<{ row: ProfileWorkspaceRow }>) {
+  title,
+}: Readonly<{ row: ProfileWorkspaceRow; title: string }>) {
   if (row.rowType === 'connector') {
     return (
       <ConnectionUrlDisplay
@@ -347,7 +361,7 @@ function ConnectionSecondaryIdentity({
 
   const handle = getPresenceHandle(row);
   const platform = getPresencePlatformLabel(row);
-  const showPlatform = row.label !== platform;
+  const showPlatform = title !== platform;
   if (!handle && !showPlatform) return null;
 
   return (
@@ -1546,6 +1560,10 @@ function ProfilesWorkspaceContent({
         meta: { className: cn('px-3', styles.identityNameColumn) },
         cell: context => {
           const row = context.row.original;
+          const rowTitle =
+            row.rowType === 'connector'
+              ? row.label
+              : getPresenceRowTitle(row, artistName ?? '');
           return (
             <div className='flex min-w-0 items-center gap-2.5'>
               {row.rowType === 'connector' ? (
@@ -1569,11 +1587,9 @@ function ProfilesWorkspaceContent({
                 )}
               >
                 <div className='truncate text-sm font-medium text-primary-token max-sm:w-full'>
-                  {row.rowType === 'connector'
-                    ? row.label
-                    : getPresenceRowTitle(row, artistName ?? '')}
+                  {rowTitle}
                 </div>
-                <ConnectionSecondaryIdentity row={row} />
+                <ConnectionSecondaryIdentity row={row} title={rowTitle} />
                 <div className={styles.mobileStatus}>
                   <StatusCell row={row} providerAvailable={providerAvailable} />
                 </div>

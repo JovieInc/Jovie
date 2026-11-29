@@ -79,6 +79,54 @@ describe('buildSurfaceCandidates', () => {
     expect(surfaces.at(-1)?.qualificationStatus).toBe('suggested');
   });
 
+  it('classifies every catalog streaming provider as a DSP, not a social profile (JOV-7140)', () => {
+    // Dogfood 2026-11-29: NetEase, Yandex, JOOX… were classified social, so
+    // "music.163.com/artist?id=…" rendered the handle "@artist".
+    const platforms = [
+      'netease',
+      'yandex',
+      'joox',
+      'gaana',
+      'flo',
+      'qobuz',
+      'tencent_music',
+    ];
+    const candidates = buildSurfaceCandidates({
+      ...emptyInput,
+      socials: platforms.map((platform, index) => ({
+        id: `social-${platform}`,
+        platform,
+        platformType: null,
+        displayText: null,
+        url: `https://example.com/${platform}/artist?id=${index}`,
+        confidence: '1.00',
+        sortOrder: index,
+      })),
+    });
+    for (const platform of platforms) {
+      expect(
+        candidates.find(candidate => candidate.platform === platform)?.kind,
+        platform
+      ).toBe('dsp');
+    }
+    // Video/social catalog keys stay social.
+    const tiktok = buildSurfaceCandidates({
+      ...emptyInput,
+      socials: [
+        {
+          id: 'social-tiktok',
+          platform: 'tiktok',
+          platformType: 'social',
+          displayText: null,
+          url: 'https://www.tiktok.com/@itstimwhite',
+          confidence: '1.00',
+          sortOrder: 0,
+        },
+      ],
+    }).find(candidate => candidate.platform === 'tiktok');
+    expect(tiktok?.kind).toBe('social');
+  });
+
   it('merges provenance and prefers qualified evidence for one URL', () => {
     const surfaces = buildSurfaceCandidates({
       ...emptyInput,
