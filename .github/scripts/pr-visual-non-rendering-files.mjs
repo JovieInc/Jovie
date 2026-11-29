@@ -88,6 +88,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/accounts/test-account-lease-client.ts',
   'apps/web/lib/accounts/test-account-lease.ts',
   'apps/web/lib/cron/outreach-batch-size.ts',
+  // Acquisition predicate and generated preview-env list: data, no paint.
+  'apps/web/lib/acquisition/eligibility.ts',
+  'apps/web/lib/ovie/generated/preview-env-exceptions.json',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   'apps/web/lib/privacy/data-classes.ts',

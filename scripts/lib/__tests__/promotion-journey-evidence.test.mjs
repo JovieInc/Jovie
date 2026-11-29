@@ -324,7 +324,7 @@ describe('validateOverride enforces the 1 hour lifetime and the clock', () => {
 
 describe('repairs (a)-(d) stay fixed', () => {
   it('(b) Golden Path Report never remaps a certification failure to success', () => {
-    const ci = repo('.github/workflows/ci.yml');
+    const ci = repo('.github/workflows/golden-path.yml');
     expect(ci).toContain(
       'GOLDEN_PATH_RESULT: ${{ needs.ci-golden-path.result }}'
     );

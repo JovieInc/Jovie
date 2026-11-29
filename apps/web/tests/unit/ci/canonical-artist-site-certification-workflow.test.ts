@@ -19,7 +19,11 @@ import {
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDir, '..', '..', '..', '..', '..');
-const ci = readFileSync(resolve(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+// JOV-16161: the Golden Path lane runs in its own workflow beside main CI.
+const ci = readFileSync(
+  resolve(repoRoot, '.github/workflows/golden-path.yml'),
+  'utf8'
+);
 const nightly = readFileSync(
   resolve(repoRoot, '.github/workflows/golden-path-nightly.yml'),
   'utf8'
@@ -69,7 +73,7 @@ describe('JOV-6572 canonical artist-site certification workflow', () => {
     expect(cronGapMinutes(workflowTriggers(nightly)).max).toBeLessThanOrEqual(
       1440
     );
-    expect(nightly).toContain('workflow run ci.yml');
+    expect(nightly).toContain('workflow run golden-path.yml');
   });
 
   it('keeps journey keyframes when later Playwright runs clear their output', () => {
@@ -378,11 +382,9 @@ process.stdout.write('${source}\\n${live}\\n');
           steps: {
             canonical_journey: { outcome: 'success' },
             'neon-branch': { outputs: { branch_id: '' } },
+            ui_diff: { outputs: { no_ui_diff: 'false' } },
           },
-          needs: {
-            'ci-path-changes': { outputs: { golden_path_no_ui_diff: 'false' } },
-            'neon-db': { result: 'success' },
-          },
+          needs: {},
           hashFiles: () => 'hash',
         })
       );
@@ -461,20 +463,18 @@ process.stdout.write('${source}\\n${live}\\n');
   });
 
   it('still certifies when the shared database lane fails (JOV-8614)', () => {
+    // Its own ephemeral branch and no needs: a red shared database lane, or
+    // any other CI job, cannot skip the certification (JOV-16161).
+    const job = parsedCi.jobs['ci-golden-path'] as { needs?: unknown };
+    expect(job?.needs).toBeUndefined();
     const gate = parsedCi.jobs['ci-golden-path']?.if ?? '';
-    expect(gate).toContain('always()');
-    expect(gate).toContain('!cancelled()');
     expect(gate).toContain("github.event_name == 'workflow_dispatch'");
     expect(gate).toContain(
       "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     );
-    expect(gate).toContain("needs.neon-db.result == 'success'");
-    expect(gate).toContain("needs.neon-db.result == 'failure'");
+    expect(gate).not.toContain('neon-db');
     expect(gate).not.toContain("'merge_group'");
-    const report = ci.slice(
-      ci.indexOf('  ci-golden-path-report:'),
-      ci.indexOf('  ci-admin-smoke:')
-    );
+    const report = ci.slice(ci.indexOf('  ci-golden-path-report:'));
     expect(report).toContain(
       'PRODUCER_RESULT: ${{ needs.ci-golden-path.result }}'
     );

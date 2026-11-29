@@ -68,6 +68,11 @@ function assertAuthorizedCheckouts(workflow: string) {
 const testDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDir, '..', '..', '..', '..', '..');
 const workflowPath = resolve(repoRoot, '.github/workflows/ci.yml');
+// JOV-16161: the Golden Path lane runs in its own workflow beside main CI.
+const goldenPathSource = readFileSync(
+  resolve(repoRoot, '.github/workflows/golden-path.yml'),
+  'utf8'
+);
 const productionControllerWorkflowPath = resolve(
   repoRoot,
   '.github/workflows/production-controller.yml'
@@ -304,7 +309,6 @@ describe('source PR path-output reachability contract', () => {
       'ci-a11y',
       'ci-a11y-authed',
       'ci-e2e-smoke',
-      'ci-golden-path',
       'ci-admin-smoke',
       'ci-e2e-migrate',
       'ci-e2e-tests',
@@ -3147,7 +3151,7 @@ describe('CI E2E smoke workflow', () => {
       'Run E2E Smoke (Chromium)'
     );
     const goldenPathStep = getStepBlock(
-      getJobBlock(workflow, 'ci-golden-path'),
+      getJobBlock(goldenPathSource, 'ci-golden-path'),
       'Run Golden Path (Chromium, Better Auth)'
     );
     const goldenPathSpec = readFileSync(
@@ -3197,7 +3201,7 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathStep).toContain(
       'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}'
     );
-    expect(getJobBlock(workflow, 'ci-golden-path')).toContain(
+    expect(getJobBlock(goldenPathSource, 'ci-golden-path')).toContain(
       "FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'"
     );
     expect(goldenPathStep).toContain(
@@ -3410,7 +3414,7 @@ describe('CI E2E smoke workflow', () => {
   });
 
   it('builds the golden-path challenge fixture with a public test key and real auth', () => {
-    const workflow = parseYaml(readCiWorkflowShellSource(workflowPath)) as {
+    const workflow = parseYaml(goldenPathSource) as {
       jobs: Record<
         string,
         {
@@ -3448,7 +3452,7 @@ describe('CI E2E smoke workflow', () => {
       getJobBlock(workflow, 'ci-build-public'),
       'Build app (public routes only — no secrets needed)'
     );
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
     const extendedSmokeJob = getJobBlock(workflow, 'ci-smoke-required');
 
     expect(sharedBuild).toContain(
@@ -3518,23 +3522,21 @@ describe('CI E2E smoke workflow', () => {
 
 describe('CI Golden Path Neon workflow', () => {
   it('prefers pooled endpoints and verifies connectivity before migrations', () => {
-    const workflow = readCiWorkflowShellSource(workflowPath);
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
-    const sharedResolver = getStepBlock(
-      goldenPathJob,
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
+    // Its own ephemeral branch on every run: no shared neon-db artifact, so
+    // the lane needs nothing from main CI (JOV-16161).
+    expect(goldenPathJob).not.toContain(
       'Resolve DATABASE_URL from Neon artifact'
     );
-    const fallbackResolver = getStepBlock(
+    const ephemeralResolver = getStepBlock(
       goldenPathJob,
-      'Resolve DATABASE_URL (fallback Neon ephemeral)'
+      'Resolve DATABASE_URL (Neon ephemeral)'
     );
 
-    expect(sharedResolver).toContain('candidate_json_key: db_url_pooled');
-    expect(sharedResolver).toContain('fallback_json_key: db_url');
-    expect(fallbackResolver).toContain(
+    expect(ephemeralResolver).toContain(
       'candidate_url: ${{ steps.neon-branch.outputs.db_url_pooled }}'
     );
-    expect(fallbackResolver).toContain(
+    expect(ephemeralResolver).toContain(
       'fallback_candidate_url: ${{ steps.neon-branch.outputs.db_url }}'
     );
 
@@ -3865,8 +3867,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('scopes golden-path pending replacement to one PR', () => {
-    const workflow = readCiWorkflowShellSource(workflowPath);
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
 
     expect(goldenPathJob).toContain(
       'group: neon-endpoint-pool-ci-golden-path-${{ github.event.pull_request.number || github.run_id }}'

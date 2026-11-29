@@ -114,7 +114,7 @@ class ConditionalReads(unittest.TestCase):
     """JOV-13142: the two unconditional per-tick reads (runs list, main head) go through
     If-None-Match, so a tick where main has not changed costs no fresh core calls."""
 
-    RUNS_PATH = (f"repos/{release_evidence.REPO}/actions/workflows/ci.yml/runs?branch=main&event=push"
+    RUNS_PATH = (f"repos/{release_evidence.REPO}/actions/workflows/golden-path.yml/runs?branch=main&event=push"
                  f"&status=completed&per_page={release_evidence.RUNS_READ}")
     MAIN_PATH = f"repos/{release_evidence.REPO}/commits/main"
 
@@ -126,10 +126,10 @@ class ConditionalReads(unittest.TestCase):
             path = args[-1]
             calls.append(list(args))
             if args[:1] == ["api"] and "-i" in args:  # conditional_page's -i read (with or without If-None-Match)
-                if "workflows/ci.yml/runs" in path:
+                if "workflows/golden-path.yml/runs" in path:
                     return _reply("304", [], {})  # the seeded ETag matches: this read is free
                 return _reply("200", [("ETag", '"m1"')], {"sha": "f" * 40})
-            if "workflows/ci.yml/runs" in path:
+            if "workflows/golden-path.yml/runs" in path:
                 body = {"workflow_runs": [{k: v for k, v in r.items() if k != "_job"} for r in rows]}
             elif "/jobs?" in path:
                 body = {"jobs": jobs_of_factory(rows)(int(path.split("/runs/")[1].split("/")[0]))}
@@ -149,7 +149,7 @@ class ConditionalReads(unittest.TestCase):
             # the streak came from the 304-confirmed cached body, not a fresh read
             self.assertEqual(out["streaks"]["golden-path"]["count"], 2)
             # the runs read sent If-None-Match and was NEVER re-read the plain way
-            runs_reads = [c for c in calls if any("workflows/ci.yml/runs" in a for a in c)]
+            runs_reads = [c for c in calls if any("workflows/golden-path.yml/runs" in a for a in c)]
             self.assertEqual(len(runs_reads), 1)
             self.assertTrue(any(a.startswith("If-None-Match:") for a in runs_reads[0]))
             self.assertIn('If-None-Match: "v1"', runs_reads[0])
@@ -168,7 +168,7 @@ class ConditionalReads(unittest.TestCase):
             calls.append(list(args))
             if args[:2] == ["api", "-i"]:  # no status line: conditional_page must decline
                 return SimpleNamespace(returncode=0, stdout=json.dumps({"workflow_runs": []}), stderr="")
-            if "workflows/ci.yml/runs" in path:
+            if "workflows/golden-path.yml/runs" in path:
                 body = {"workflow_runs": [{k: v for k, v in r.items() if k != "_job"} for r in rows]}
             elif "/jobs?" in path:
                 body = {"jobs": jobs_of_factory(rows)(int(path.split("/runs/")[1].split("/")[0]))}
@@ -180,7 +180,7 @@ class ConditionalReads(unittest.TestCase):
             out, _ = release_evidence.sample(Path(tmp), 1_000_000.0, run=gh, version=lambda: "a163bac")
             self.assertEqual(out["streaks"], {})
             # both fixed reads fell back and still produced a full, correct sample
-            plain_runs = [c for c in calls if c[:1] == ["api"] and "-i" not in c and "workflows/ci.yml/runs" in c[-1]]
+            plain_runs = [c for c in calls if c[:1] == ["api"] and "-i" not in c and "workflows/golden-path.yml/runs" in c[-1]]
             self.assertEqual(len(plain_runs), 1)
 
 
@@ -191,7 +191,7 @@ class LogRetry(unittest.TestCase):
 
         def gh(args, **_):
             path = args[1]
-            if "workflows/ci.yml/runs" in path:
+            if "workflows/golden-path.yml/runs" in path:
                 body = {"workflow_runs": [{k: v for k, v in r.items() if k != "_job"} for r in rows]}
             elif "/jobs?" in path:
                 body = {"jobs": jobs_of_factory(rows)(int(path.split("/runs/")[1].split("/")[0]))}
@@ -216,7 +216,7 @@ class OnlyGreenClears(unittest.TestCase):
         def gh(args, **_):
             path = args[1]
             rows = state["rows"]
-            if "workflows/ci.yml/runs" in path:
+            if "workflows/golden-path.yml/runs" in path:
                 body = {"workflow_runs": [{k: v for k, v in r.items() if k != "_job"} for r in rows]}
             elif "/jobs?" in path:
                 body = {"jobs": jobs_of_factory(rows)(int(path.split("/runs/")[1].split("/")[0]))}
@@ -246,7 +246,7 @@ class OnlyGreenClears(unittest.TestCase):
 
         def gh(args, **_):
             path = args[1]
-            if "workflows/ci.yml/runs" in path:
+            if "workflows/golden-path.yml/runs" in path:
                 rows = runs(None, None)
                 body = {"workflow_runs": [{k: v for k, v in r.items() if k != "_job"} for r in rows]}
             elif "/jobs?" in path:
@@ -315,7 +315,7 @@ class Sample(unittest.TestCase):
         def gh(args, **_):
             path = args[-1]  # JOV-13142: conditional reads call with ["api", "-i", ...path]; the -i reply is declined and falls back
             calls.append(path)
-            if path.startswith("repos/JovieInc/Jovie/actions/workflows/ci.yml/runs"):
+            if path.startswith("repos/JovieInc/Jovie/actions/workflows/golden-path.yml/runs"):
                 body = {"workflow_runs": [{**{k: v for k, v in r.items() if k != "_job"}, "run_attempt": attempt[0]} for r in rows]}
             elif "/jobs?" in path:
                 run_id = int(path.split("/runs/")[1].split("/")[0])

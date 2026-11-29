@@ -266,7 +266,7 @@ nodes:
       - push
       - workflow_dispatch
     terminalReceipt: job:main-release-ready
-    jobCount: 75
+    jobCount: 73
   - name: Claim Checkout Dogfood
     path: .github/workflows/claim-checkout-dogfood.yml
     active: true
@@ -670,6 +670,18 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:probe-and-autofix
     jobCount: 1
+  - name: Golden Path
+    path: .github/workflows/golden-path.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - push
+      - workflow_dispatch
+    terminalReceipt: job:ci-golden-path-report
+    jobCount: 2
   - name: Help Center Recertification
     path: .github/workflows/help-center-recertification.yml
     active: true
