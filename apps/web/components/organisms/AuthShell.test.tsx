@@ -7,6 +7,8 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
 import { AuthShell } from './AuthShell';
+import { useOPresence } from './o-presence/OPresenceProvider';
+import { PageComposerHost } from './o-presence/PageComposerHost';
 
 const mocks = vi.hoisted(() => ({
   headerRenders: 0,
@@ -264,5 +266,23 @@ describe('AuthShell', () => {
     );
     expect(screen.getByText('محتوى الصفحة')).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('AuthShell O presence store', () => {
+  it('mounts one O store above the page, so a page composer reaches it', () => {
+    function Probe() {
+      return <output data-testid='o-state'>{useOPresence().state.id}</output>;
+    }
+    const children = (
+      <>
+        <Probe />
+        <PageComposerHost>
+          <textarea aria-label='Page composer' />
+        </PageComposerHost>
+      </>
+    );
+    render(<Shell>{children}</Shell>);
+    expect(screen.getByTestId('o-state')).toHaveTextContent('S3');
   });
 });

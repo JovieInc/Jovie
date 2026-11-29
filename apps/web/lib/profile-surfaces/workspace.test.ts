@@ -72,8 +72,13 @@ describe('connections workspace helpers', () => {
       needsAttention: false,
     });
     expect(getConnectionStatus(surface(), false).nextAction).toContain(
-      'Search checks are unavailable'
+      'Search checks are not running right now'
     );
+    // An unqualified page during an outage says what happened, not that a
+    // capability is missing (DE-03).
+    expect(
+      getConnectionStatus(surface({ qualificationStatus: undefined }), false)
+    ).toMatchObject({ label: 'Not Checked' });
     expect(
       getConnectionStatus(surface({ qualificationStatus: 'suggested' }), false)
         .label
