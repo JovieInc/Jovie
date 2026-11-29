@@ -49,6 +49,13 @@
       "semantic": "shrink-only",
       "check": "node scripts/test-hygiene.mjs",
       "tighten": "node scripts/test-hygiene.mjs --tighten"
+    },
+    {
+      "id": "skill-lint",
+      "baseline": "scripts/skill-lint.baseline.json",
+      "semantic": "shrink-only",
+      "check": "node scripts/skill-lint.mjs --base origin/main",
+      "tighten": "node scripts/skill-lint.mjs --tighten"
     }
   ],
   "combineSafe": {
