@@ -48,7 +48,7 @@ function proofFor(jobsForUrl) {
     sha: SHA,
     token: 'token',
     apiUrl: 'https://api.github.test',
-    fetchImpl,
+    fetchImpl: /** @type {any} */ (fetchImpl),
   });
   return { calls, result };
 }
