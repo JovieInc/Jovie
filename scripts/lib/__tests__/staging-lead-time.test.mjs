@@ -14,7 +14,11 @@ const aliasJob = (completedAt, conclusion = 'success') => ({
   name: 'staging-release / Alias verified preview to staging.jov.ie',
   steps: [
     { name: 'Recheck main immediately before staging alias', conclusion },
-    { name: 'Alias verified deployment', conclusion, completed_at: completedAt },
+    {
+      name: 'Alias verified deployment',
+      conclusion,
+      completed_at: completedAt,
+    },
   ],
 });
 const run = (minutes, extra = {}) =>
@@ -22,7 +26,10 @@ const run = (minutes, extra = {}) =>
     sha: SHA,
     outcome: 'deployed',
     mergedAt: MERGED,
-    jobs: [{ name: 'staging-release / Canary Health Gate' }, aliasJob(at(minutes))],
+    jobs: [
+      { name: 'staging-release / Canary Health Gate' },
+      aliasJob(at(minutes)),
+    ],
     ...extra,
   });
 
@@ -68,9 +75,12 @@ describe('staging lead time', () => {
   });
 
   it('says nothing about a generation that did not stage', () => {
-    for (const outcome of ['superseded', 'not_applicable', ''])
-      expect(
-        measure({ sha: SHA, outcome, mergedAt: MERGED, jobs: [] })
-      ).toMatchObject({ verdict: 'not-staged', conclusion: 'skip' });
+    for (const outcome of ['superseded', 'not_applicable', '']) {
+      const args = { sha: SHA, outcome, mergedAt: MERGED, jobs: [] };
+      expect(measure(args)).toMatchObject({
+        verdict: 'not-staged',
+        conclusion: 'skip',
+      });
+    }
   });
 });

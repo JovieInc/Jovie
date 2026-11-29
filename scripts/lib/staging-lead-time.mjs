@@ -54,8 +54,7 @@ export function measure({
       conclusion: 'failure',
       detail: `Staging deployed ${sha} but its merge-to-staging time could not be read (merge ${mergedAt || 'missing'}, alias ${staged || 'missing'}).`,
     };
-  const minutes =
-    Math.round(((Date.parse(staged) - start) / 60_000) * 10) / 10;
+  const minutes = Math.round(((Date.parse(staged) - start) / 60_000) * 10) / 10;
   const verdict =
     minutes <= goalMinutes
       ? 'within-goal'
