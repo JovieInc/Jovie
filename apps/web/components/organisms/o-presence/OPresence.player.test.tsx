@@ -92,6 +92,7 @@ beforeEach(() => {
 
 describe('play lands in the O', () => {
   it('rests as the Open Chat link until audio loads', () => {
+    pathname = '/app/chat';
     render(<Shell />);
     expect(screen.getByRole('link', { name: 'Open Chat' })).toBeVisible();
     expect(sidebarO()).not.toHaveAttribute('data-shell-audio-surface');

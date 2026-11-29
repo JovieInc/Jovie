@@ -82,7 +82,7 @@ export const BRAND_MARK_CREAM = '#F5F4F0' as const;
  * read this; the desktop splash mirrors it with textSecondary at 0.35.
  */
 export const BRAND_MARK_MUTED_CLASS =
-  'text-logo-muted dark:text-quaternary-token' as const;
+  'text-logo-muted dark:text-tertiary-token' as const;
 
 /**
  * Ion blue — the canonical brand accent (Noir Ion; PALETTE.feature Ion).

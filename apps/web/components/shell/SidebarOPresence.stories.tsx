@@ -61,3 +61,27 @@ export const LongContent: Story = {
 
 /** The full player is the transport: the O stays, inert and hidden. */
 export const FullPlayerOpen: Story = { args: { player, inert: true } };
+
+/** On a route with no page composer the O is a button that opens the composer. */
+export const ComposerClosed: Story = {
+  args: {
+    composer: {
+      open: false,
+      controlsId: 'o-composer',
+      attendCount: 0,
+      onToggle: fn(),
+    },
+  },
+};
+
+/** While the composer is open the same button closes it. */
+export const ComposerOpen: Story = {
+  args: {
+    composer: {
+      open: true,
+      controlsId: 'o-composer',
+      attendCount: 0,
+      onToggle: fn(),
+    },
+  },
+};

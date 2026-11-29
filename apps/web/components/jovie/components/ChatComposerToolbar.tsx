@@ -266,7 +266,7 @@ export function ComposerMicButton({
         className={cn(
           'h-9 w-9 shrink-0 touch-none select-none border border-transparent bg-surface-0 hover:border-subtle hover:bg-surface-1 hover:text-primary-token',
           !isSupported
-            ? 'text-quaternary-token'
+            ? 'text-tertiary-token'
             : !isListening && 'text-tertiary-token',
           isListening && 'border-default bg-surface-2 text-primary-token',
           'disabled:cursor-not-allowed disabled:opacity-50'

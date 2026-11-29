@@ -61,7 +61,7 @@ describe('BrandLogo', () => {
     const { container } = render(<BrandLogo tone='muted' />);
     const wrapper = container.querySelector('span');
     expect(wrapper).toHaveClass('text-logo-muted');
-    expect(wrapper).toHaveClass('dark:text-quaternary-token');
+    expect(wrapper).toHaveClass('dark:text-tertiary-token');
   });
 
   it('applies size to width and height attributes on svg', () => {

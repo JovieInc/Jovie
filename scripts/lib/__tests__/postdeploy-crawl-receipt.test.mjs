@@ -14,7 +14,7 @@ import { productReady } from '../../product-crawl/ready-gate.mjs';
 import { storedZip } from '../real-gh-harness.mjs';
 import { selectScriptContracts } from '../script-contract-affected.mjs';
 
-/** @typedef {{ name?: string, id?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, with?: { path?: string, name?: string, pattern?: string } }} WorkflowStep */
+/** @typedef {{ name?: string, id?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, with?: { path?: string, name?: string, pattern?: string, [input: string]: string | undefined } }} WorkflowStep */
 /** @typedef {{ if?: string, needs?: string[], env?: Record<string, string>, strategy?: { 'fail-fast'?: boolean, matrix?: Record<string, unknown> }, steps: WorkflowStep[] }} WorkflowJob */
 /** @typedef {{ event: string, ref: string, resolveResult?: string, shouldCertify?: string }} CrawlEvent */
 
@@ -218,11 +218,35 @@ it('writes the crawl receipt under the artifact guard it uploads from', () => {
   const guarded = crawl?.run?.match(
     /PLAYWRIGHT_ARTIFACT_PATHS='([^']+)' \\\s+node \.github\/scripts\/guard-playwright-artifacts\.mjs --run -- \\\s+node scripts\/product-crawl\/crawl\.mjs/
   );
-  expect(guarded?.[1]).toBe('product-crawl-receipt/*.json');
-  const upload = job.steps.find(
+  // The receipt, and the signed-in screenshots a reviewer opens (COV-01).
+  const staged = guarded?.[1].split('\n');
+  expect(staged).toEqual([
+    'product-crawl-receipt/*.json',
+    'product-crawl-receipt/screens',
+  ]);
+  const uploads = job.steps.filter(
     step => step.uses === './.github/actions/upload-safe-playwright-artifact'
   );
-  expect(upload?.with?.path).toBe(guarded?.[1]);
+  expect(uploads.map(u => u.with?.path)).toEqual(staged);
+  // Producer stages drop images unless the run declares its captures
+  // retainable. Only the crawl's own guarded run does; the sign-in runs in
+  // the same step never keep images, and only the screenshot upload asks.
+  expect(crawl?.run).toMatch(
+    /PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \\\s+PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/u
+  );
+  expect(crawl?.run?.match(/ALLOW_(PUBLIC_)?IMAGES/g)).toHaveLength(2);
+  expect(crawl?.env?.PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES).toBeUndefined();
+  expect(job.env?.PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES).toBeUndefined();
+  expect(uploads[0]?.with?.['allow-images']).toBeUndefined();
+  expect(uploads[1]?.with).toMatchObject({
+    name: 'product-crawl-screens-shard-${{ matrix.shard }}-${{ github.run_id }}',
+    'allow-images': 'true',
+  });
+  // Gated on the manifest the crawl always writes, so an empty shard still
+  // uploads its index instead of tolerating missing files.
+  expect(uploads[1]?.if).toContain(
+    "hashFiles('product-crawl-receipt/screens/index.json') != ''"
+  );
 });
 
 it('judges the sharded crawl once, from every shard, under the same admission', () => {
