@@ -49,8 +49,8 @@ const control = (
 const update = control();
 const install = { onInstall: vi.fn(), onDismiss: vi.fn() };
 const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll('[data-dock-card]')].map(card =>
-    card.getAttribute('data-dock-card')
+  [...container.querySelectorAll('[data-dock-slot]')].map(card =>
+    card.getAttribute('data-dock-slot')
   );
 
 beforeEach(() => {

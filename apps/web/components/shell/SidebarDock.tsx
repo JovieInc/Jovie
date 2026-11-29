@@ -14,12 +14,18 @@ import {
 import { banner } from '@/components/feedback/banner-store';
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { WhatsNewEntry } from '@/lib/whats-new';
-import { DockUpdateCard, DockWhatsNewCard } from './SidebarDockCards';
 
-// The install card shows only while the browser offers an install, so most
-// docks never ship it. Its wrapper below stays put for the card FLIP.
+// Every card shows only with something to say (an update, a release note or
+// an install prompt), so a quiet dock ships none of them. Each loads into a
+// slot that renders at once, so the card FLIP still sees it.
 const InstallBanner = dynamic(() =>
   import('./InstallBanner').then(mod => ({ default: mod.InstallBanner }))
+);
+const DockUpdateCard = dynamic(() =>
+  import('./SidebarDockCards').then(mod => ({ default: mod.DockUpdateCard }))
+);
+const DockWhatsNewCard = dynamic(() =>
+  import('./SidebarDockCards').then(mod => ({ default: mod.DockWhatsNewCard }))
 );
 
 export interface SidebarDockStatus {
@@ -153,8 +159,8 @@ export function SidebarDock({
     const region = regionRef.current;
     if (!region) return;
     const stack = Array.from(
-      region.querySelectorAll<HTMLElement>('[data-dock-card]'),
-      card => card.dataset.dockCard
+      region.querySelectorAll<HTMLElement>('[data-dock-slot]'),
+      card => card.dataset.dockSlot
     ).join();
     if (stack === measuredStack.current) return;
     measuredStack.current = stack;
@@ -164,9 +170,9 @@ export function SidebarDock({
       Number.parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
     const next = new Map<string, number>();
     for (const card of region.querySelectorAll<HTMLElement>(
-      '[data-dock-card]'
+      '[data-dock-slot]'
     )) {
-      const id = card.dataset.dockCard ?? '';
+      const id = card.dataset.dockSlot ?? '';
       const top = card.getBoundingClientRect().top;
       next.set(id, top);
       const previous = positions.current.get(id);
@@ -266,37 +272,41 @@ export function SidebarDock({
         }
       >
         {!collapsed && showUpdate && selected('update') ? (
-          <DockUpdateCard
-            penRail={penRail}
-            onDismiss={
-              updateControl?.onDismiss &&
-              (() => {
-                returnFocus();
-                updateControl.onDismiss?.();
-              })
-            }
-          >
-            {updateControl?.node}
-          </DockUpdateCard>
+          <div data-dock-slot='update'>
+            <DockUpdateCard
+              penRail={penRail}
+              onDismiss={
+                updateControl?.onDismiss &&
+                (() => {
+                  returnFocus();
+                  updateControl.onDismiss?.();
+                })
+              }
+            >
+              {updateControl?.node}
+            </DockUpdateCard>
+          </div>
         ) : null}
         {!collapsed && showRelease && release && selected('release') ? (
-          <DockWhatsNewCard
-            penRail={penRail}
-            title={release.title}
-            deck={
-              release.summary.trim() !== release.title.trim()
-                ? release.summary.trim()
-                : undefined
-            }
-            onOpen={markSeen}
-            onDismiss={() => {
-              returnFocus();
-              markSeen();
-            }}
-          />
+          <div data-dock-slot='whats-new'>
+            <DockWhatsNewCard
+              penRail={penRail}
+              title={release.title}
+              deck={
+                release.summary.trim() !== release.title.trim()
+                  ? release.summary.trim()
+                  : undefined
+              }
+              onOpen={markSeen}
+              onDismiss={() => {
+                returnFocus();
+                markSeen();
+              }}
+            />
+          </div>
         ) : null}
         {!collapsed && install && selected('install') ? (
-          <div data-dock-card='install'>
+          <div data-dock-slot='install' data-dock-card='install'>
             <InstallBanner
               open
               onDismiss={() => {
