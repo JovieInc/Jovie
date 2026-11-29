@@ -66,6 +66,7 @@ function configuredEnv(extraEnv = {}) {
     VERCEL_OIDC_TOKEN: '',
     AI_GATEWAY_API_KEY: '',
     WARDEN_VERCEL_ENV_FILE: join(cache, 'missing.env.local'),
+    WARDEN_VERCEL_REFRESH: 'off',
     WARDEN_TRIAGE: 'off',
     WARDEN_PUSH_REVIEW: 'on',
     XDG_CACHE_HOME: cache,
@@ -175,7 +176,7 @@ describe('warden-local-review.sh', () => {
     const result = runHook('staged', bin, { WARDEN_AI_GATEWAY_API_KEY: '' });
     assert.equal(result.status, 0);
     assert.match(result.stderr, /no Token Pass credential/);
-    assert.match(result.stderr, /vercel env pull/);
+    assert.match(result.stderr, /signed-in Vercel CLI/);
     assert.match(result.stderr, /docs\/PR_FLOW\.md/);
     assert.doesNotMatch(result.stderr, /NOT blocked/);
   });
@@ -200,6 +201,41 @@ describe('warden-local-review.sh', () => {
     assert.doesNotMatch(result.stdout + result.stderr, new RegExp(token));
   });
 
+  it('fetches and caches a fresh OIDC token through a signed-in Vercel CLI', () => {
+    const logDir = mkdtempSync(join(tmpdir(), 'jovie-warden-refresh-'));
+    temporaryDirectories.push(logDir);
+    const token = fakeOidc(Math.floor(Date.now() / 1000) + 3600);
+    const bin = makeStub(
+      'warden',
+      `printf '%s' "$AI_GATEWAY_API_KEY" > "${join(logDir, 'key')}"`
+    );
+    writeFileSync(
+      join(bin, 'vercel'),
+      `#!/bin/sh\nprintf '%s %s\\n' "$VERCEL_PROJECT_ID" "$*" >> "${join(logDir, 'calls')}"\nprintf 'VERCEL_OIDC_TOKEN="${token}"\\n' > "$3"\n`
+    );
+    chmodSync(join(bin, 'vercel'), 0o755);
+    const env = configuredEnv({
+      WARDEN_AI_GATEWAY_API_KEY: '',
+      WARDEN_VERCEL_REFRESH: 'on',
+    });
+    const run = () =>
+      spawnSync('bash', [script, 'staged'], {
+        encoding: 'utf8',
+        env: localHookChildEnv(env, bin),
+      });
+    assert.equal(run().status, 0);
+    assert.equal(readFileSync(join(logDir, 'key'), 'utf8'), token);
+    assert.equal(run().status, 0);
+    const calls = readFileSync(join(logDir, 'calls'), 'utf8')
+      .trim()
+      .split('\n');
+    assert.equal(calls.length, 1, 'second run reuses the cached token');
+    assert.match(
+      calls[0],
+      /^prj_\S+ env pull \S+ --yes --environment=development$/
+    );
+  });
+
   it('ignores an expired Vercel OIDC token and says so', () => {
     const logDir = mkdtempSync(join(tmpdir(), 'jovie-warden-expired-'));
     temporaryDirectories.push(logDir);
@@ -222,7 +258,7 @@ describe('warden-local-review.sh', () => {
       WARDEN_ANTHROPIC_API_KEY: 'test-key-not-real',
     });
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /falling back to Claude Haiku 5\.5/);
+    assert.match(result.stdout, /Falling back to Claude Haiku 5\.5/);
     const recorded = readFileSync(join(logDir, 'args'), 'utf8').split('\n');
     const config = recorded[recorded.indexOf('--config-path') + 1];
     const toml = readFileSync(config, 'utf8');

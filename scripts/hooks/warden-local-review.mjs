@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 // Local-only advisory review runner; never a CI or branch-protection gate.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {
+  fallbackConfig,
+  gatewayCredential,
+  workRoot,
+} from './warden-credentials.mjs';
 import {
   configuredSkills,
   emit,
@@ -21,79 +26,6 @@ import { parseReviewResult, RESULT_FORMAT } from './warden-result.mjs';
 import { readTriage } from './warden-triage.mjs';
 
 const here = import.meta.dirname;
-const repoRoot = join(here, '..', '..');
-
-// Warden reviews the repository it runs in; read its config and env file there.
-function workRoot() {
-  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], {
-    encoding: 'utf8',
-  });
-  return top.status === 0 && top.stdout.trim() ? top.stdout.trim() : repoRoot;
-}
-
-// Model calls go through Vercel AI Gateway, billed to the team's prepaid
-// Token Pass. The credential is a Vercel OIDC token (from `vercel env pull` in
-// apps/web, valid about 12 hours) or an optional gateway key. Without either,
-// a WARDEN_ANTHROPIC_API_KEY keeps the previous Haiku 5.5 review working.
-export const FALLBACK_MODEL = 'anthropic/claude-haiku-5-5';
-
-function tokenLive(token, now = Date.now()) {
-  try {
-    const payload = JSON.parse(
-      Buffer.from(token.split('.')[1], 'base64url').toString('utf8')
-    );
-    return typeof payload.exp === 'number' && payload.exp * 1000 > now + 60_000;
-  } catch {
-    return false;
-  }
-}
-
-function envFileValue(file, name) {
-  let text;
-  try {
-    text = readFileSync(file, 'utf8');
-  } catch {
-    return null;
-  }
-  for (const line of text.split(/\r?\n/)) {
-    const match = line.match(
-      /^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/
-    );
-    if (!match || match[1] !== name) continue;
-    const value = match[2].replace(/^(['"])(.*)\1$/, '$2');
-    return value || null;
-  }
-  return null;
-}
-
-/** Finds a Token Pass credential; never logs or stores its value. */
-export function gatewayCredential(env, root = workRoot()) {
-  if (env.WARDEN_AI_GATEWAY_API_KEY)
-    return { token: env.WARDEN_AI_GATEWAY_API_KEY, source: 'gateway key' };
-  let expired = false;
-  if (env.VERCEL_OIDC_TOKEN) {
-    if (tokenLive(env.VERCEL_OIDC_TOKEN))
-      return { token: env.VERCEL_OIDC_TOKEN, source: 'Vercel OIDC token' };
-    expired = true;
-  }
-  const file = env.WARDEN_VERCEL_ENV_FILE || join(root, 'apps/web/.env.local');
-  const fromFile = envFileValue(file, 'VERCEL_OIDC_TOKEN');
-  if (fromFile) {
-    if (tokenLive(fromFile))
-      return {
-        token: fromFile,
-        source: 'Vercel OIDC token (apps/web/.env.local)',
-      };
-    expired = true;
-  }
-  return { token: null, expired };
-}
-
-/** warden.toml with every pinned model swapped for the Haiku fallback. */
-export function fallbackConfig(toml) {
-  return toml.replace(/^(\s*model\s*=\s*)"[^"]*"/gm, `$1"${FALLBACK_MODEL}"`);
-}
-
 // Node owns the timer on Linux and macOS: no timeout/gtimeout dependency.
 async function run(command, args, env, seconds) {
   return new Promise(resolveRun => {
@@ -313,14 +245,14 @@ export async function main(mode = process.argv[2], env = process.env) {
   const fallback = !gateway.token && Boolean(env.WARDEN_ANTHROPIC_API_KEY);
   if (!gateway.token && !fallback) {
     console.error(
-      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; run \`vercel env pull\` in apps/web, or set WARDEN_AI_GATEWAY_API_KEY. Local review unavailable (advisory). Setup: docs/PR_FLOW.md`
+      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; the hook fetches one through a signed-in Vercel CLI, and none was found. Local review unavailable (advisory). Setup: docs/PR_FLOW.md`
     );
     finish('unavailable', { reason: 'missing credential' });
     return 0;
   }
   if (fallback)
     console.log(
-      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; falling back to Claude Haiku 5.5 on WARDEN_ANTHROPIC_API_KEY. Run \`vercel env pull\` in apps/web to use Token Pass.`
+      `[warden] no Token Pass credential${gateway.expired ? ' (the Vercel OIDC token has expired)' : ''}; the hook fetches one through a signed-in Vercel CLI, and none was found. Falling back to Claude Haiku 5.5 on WARDEN_ANTHROPIC_API_KEY.`
     );
   const skills = configuredSkills();
   const policy = reusePolicy(skills, env);

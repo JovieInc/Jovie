@@ -13,8 +13,9 @@
 #
 # Model: GLM 5.3 Flash through Vercel AI Gateway (warden.toml pins agent +
 # auxiliary), paid from the team's prepaid Token Pass credit. The credential is
-# the Vercel OIDC token that `vercel env pull` (in apps/web) writes to
-# apps/web/.env.local, or WARDEN_AI_GATEWAY_API_KEY. Without one, a
+# a short-lived Vercel OIDC token that the hook fetches and refreshes through a
+# signed-in Vercel CLI (scripts/hooks/warden-credentials.mjs), or
+# WARDEN_AI_GATEWAY_API_KEY. Without one, a
 # WARDEN_ANTHROPIC_API_KEY (never ANTHROPIC_API_KEY, which Claude Code itself
 # would pick up) falls back to Claude Haiku 5.5, which is newer than Warden's
 # built-in pi catalog, so pi also gets scripts/hooks/warden-pi-models.json.

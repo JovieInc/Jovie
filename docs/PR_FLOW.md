@@ -554,17 +554,16 @@ accounting estimates are labeled separately; local skill overrides or external
 service memory disable reuse. PATH Warden installations also disable reuse
 because launcher bytes do not bind their imported package and bundled policy.
 
-One-time local setup (not committed):
-
-1. In `apps/web`, run `vercel link` once (team Jovie, project `jovie`), then
-   `vercel env pull`. That writes `VERCEL_OIDC_TOKEN` to
-   `apps/web/.env.local`, which git ignores; the hook reads it from there.
-2. The token lasts about 12 hours. When it expires the hook says so; run
-   `vercel env pull` again in `apps/web`.
-3. Optional: `WARDEN_AI_GATEWAY_API_KEY` in your environment overrides the
-   OIDC token, and `WARDEN_VERCEL_ENV_FILE` points the hook at another env
-   file. Keep `WARDEN_ANTHROPIC_API_KEY` (never `ANTHROPIC_API_KEY`, which
-   Claude Code would pick up) only if you want the Haiku fallback.
+Setup: none beyond a signed-in Vercel CLI (`vercel login`, which most machines
+here already have). When no live token is found, the hook asks the CLI for a
+fresh development OIDC token for the `jovie` project, keeps only that token in
+a private cache file until it expires (about 12 hours), and refreshes it on the
+next commit. No `vercel link` or `vercel env pull` is needed, and nothing is
+written to `.env.local` in `apps/web`. Optional overrides:
+`WARDEN_AI_GATEWAY_API_KEY` replaces the OIDC token, `WARDEN_VERCEL_REFRESH=off`
+stops the automatic fetch, and `WARDEN_ANTHROPIC_API_KEY` (never
+`ANTHROPIC_API_KEY`, which Claude Code would pick up) enables the Haiku
+fallback.
 
 The hook runs Warden `0.54.0` through `npm exec` (downloaded once, then cached)
 unless a `warden` is already on `PATH`. To review the whole branch by hand:
