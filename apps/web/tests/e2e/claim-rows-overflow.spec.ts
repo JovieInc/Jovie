@@ -43,12 +43,24 @@ test.describe('claim search rows at phone width', () => {
           route.fulfill({ json: RESULTS })
         );
 
-        await page.goto('/claim', { waitUntil: 'domcontentloaded' });
-        await page.getByTestId('claim-artist-search').fill('artist');
+        await page.goto('/claim', { waitUntil: 'networkidle' });
+        await page
+          .getByTestId('claim-artist-search')
+          .pressSequentially('artist');
 
         const cta = page.getByTestId('claim-artist-option-cta');
         await expect(cta).toBeVisible();
         await expect(cta).toHaveText('Claim');
+
+        const artistName = page.getByText(RESULTS[0].name, { exact: true });
+        await expect(artistName).toBeVisible();
+        const { scrollWidth, clientWidth } = await artistName.evaluate(
+          element => ({
+            scrollWidth: element.scrollWidth,
+            clientWidth: element.clientWidth,
+          })
+        );
+        expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 
         const owned = page.getByTestId('claim-artist-owned');
         await expect(owned).toContainText('Open');
