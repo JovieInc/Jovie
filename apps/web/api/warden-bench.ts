@@ -1,12 +1,13 @@
 // TEMPORARY: Warden model benchmark (Kimi K3.1 Pro vs GLM 5.3) on Token Pass.
 // Runs only on this preview, authenticates to AI Gateway with the deployment's
 // Vercel OIDC token. Reverted before merge.
-import prompts from './_prompts.mjs';
+import prompts from './_prompts';
+declare const process: { env: Record<string, string | undefined> };
 
 const GUARD = '5fd0b86630c4341aaa8b41d6';
 const MODELS = new Set(['moonshotai/kimi-k3.1-pro', 'zai/glm-5.3', 'zai/glm-5.3-flash']);
 
-async function runOne(model, p, token) {
+async function runOne(model: string, p: any, token: string): Promise<any> {
   const t0 = Date.now();
   try {
     const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
@@ -26,7 +27,7 @@ async function runOne(model, p, token) {
     if (!res.ok) return { id: p.id, ms, status: res.status, error: text.slice(0, 600) };
     const j = JSON.parse(text);
     const content = j.choices?.[0]?.message?.content ?? '';
-    let findings = null;
+    let findings: any[] | null = null;
     const s = content.indexOf('{'), e = content.lastIndexOf('}');
     if (s >= 0 && e > s) {
       try { findings = JSON.parse(content.slice(s, e + 1)).findings ?? null; } catch {}
@@ -35,7 +36,7 @@ async function runOne(model, p, token) {
     return {
       id: p.id, case: p.case, skill: p.skill, ms, status: res.status,
       parsed: findings !== null,
-      findings: (findings ?? []).map(f => ({
+      findings: (findings ?? []).map((f: any) => ({
         title: f.title, severity: f.severity, confidence: f.confidence,
         line: f.location?.startLine, description: String(f.description ?? '').slice(0, 300),
       })),
@@ -47,7 +48,7 @@ async function runOne(model, p, token) {
   }
 }
 
-export async function GET(request) {
+export async function GET(request: Request) {
   const url = new URL(request.url);
   if (process.env.VERCEL_ENV !== 'preview' || url.searchParams.get('g') !== GUARD) {
     return new Response('not found', { status: 404 });
@@ -57,8 +58,8 @@ export async function GET(request) {
   const token = request.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
   if (!token) return Response.json({ error: 'no OIDC token in function' }, { status: 500 });
   const ids = url.searchParams.get('ids');
-  const list = ids ? prompts.filter(p => ids.split(',').includes(p.id)) : prompts;
-  const out = new Array(list.length);
+  const list = ids ? prompts.filter(p => ids.split(',').includes((p as any).id)) : prompts;
+  const out: any[] = new Array(list.length);
   let next = 0;
   const t0 = Date.now();
   await Promise.all(Array.from({ length: 6 }, async () => {

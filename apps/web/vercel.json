@@ -4,7 +4,7 @@
   "buildCommand": "mkdir -p bench-out && echo warden-bench > bench-out/index.html",
   "outputDirectory": "bench-out",
   "functions": {
-    "api/warden-bench.mjs": {
+    "api/warden-bench.ts": {
       "maxDuration": 800
     }
   },
