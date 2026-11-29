@@ -1,35 +1,12 @@
 'use client';
 
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@jovie/ui';
-import { Plus } from 'lucide-react';
+import { Button } from '@jovie/ui';
 import Link from 'next/link';
-import { TOOLBAR_MENU_CONTENT_CLASS } from '@/components/molecules/menus/ToolbarMenuPrimitives';
-import {
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
-  PAGE_TOOLBAR_ICON_CLASS,
-} from '@/components/organisms/table';
+import { PAGE_TOOLBAR_ACTION_BUTTON_CLASS } from '@/components/organisms/table';
+import type { PageToolbarAddOption } from '@/components/organisms/table/molecules/PageToolbarSlots';
 import { APP_ROUTES } from '@/constants/routes';
 
-/**
- * Work's single Add menu: provider imports plus the YouTube Ledger, so the
- * toolbar carries one Add control instead of a row of provider links.
- */
-export function LibraryImportMenu({
-  canSyncSpotify,
-  isSyncingSpotify,
-  onSyncSpotify,
-  youtubeConnected,
-  isImportingYouTube,
-  youtubeImportDisabled = false,
-  onImportYouTube,
-}: {
+export interface LibraryAddOptionsInput {
   readonly canSyncSpotify: boolean;
   readonly isSyncingSpotify: boolean;
   readonly onSyncSpotify: () => void;
@@ -37,54 +14,48 @@ export function LibraryImportMenu({
   readonly isImportingYouTube: boolean;
   readonly youtubeImportDisabled?: boolean;
   readonly onImportYouTube?: () => void;
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type='button'
-          size='sm'
-          disabled={isImportingYouTube || isSyncingSpotify}
-        >
-          <Plus className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
-          {isImportingYouTube ? 'Importing…' : 'Add'}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='end'
-        side='bottom'
-        sideOffset={6}
-        aria-label='Add Or Import'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
-      >
-        {onImportYouTube ? (
-          <DropdownMenuItem
-            disabled={youtubeImportDisabled}
-            onSelect={() => onImportYouTube()}
-          >
-            {youtubeConnected ? 'Import YouTube' : 'Connect YouTube'}
-          </DropdownMenuItem>
-        ) : null}
-        {canSyncSpotify ? (
-          <DropdownMenuItem
-            onSelect={() => onSyncSpotify()}
-            disabled={isSyncingSpotify}
-          >
-            {isSyncingSpotify ? 'Syncing…' : 'Sync from Spotify'}
-          </DropdownMenuItem>
-        ) : null}
-        {onImportYouTube || canSyncSpotify ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem asChild>
-          {/* Viewport prefetch of this dynamic route is two RSC requests on
-              every Work visit and pushes the shell persistence budget over
-              its cap. */}
-          <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-            YouTube Ledger
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  readonly onOpenLedger: () => void;
+}
+
+/**
+ * Work's single Add menu: provider imports plus the YouTube Ledger, so the
+ * toolbar carries one Add control instead of a row of provider links. Every
+ * option waits while an import or sync is running.
+ */
+export function buildLibraryAddOptions({
+  canSyncSpotify,
+  isSyncingSpotify,
+  onSyncSpotify,
+  youtubeConnected,
+  isImportingYouTube,
+  youtubeImportDisabled = false,
+  onImportYouTube,
+  onOpenLedger,
+}: LibraryAddOptionsInput): PageToolbarAddOption[] {
+  const busy = isImportingYouTube || isSyncingSpotify;
+  const options: PageToolbarAddOption[] = [];
+  if (onImportYouTube) {
+    options.push({
+      id: 'youtube',
+      label: youtubeConnected ? 'Import YouTube' : 'Connect YouTube',
+      disabled: busy || youtubeImportDisabled,
+      onSelect: onImportYouTube,
+    });
+  }
+  if (canSyncSpotify) {
+    options.push({
+      id: 'spotify',
+      label: isSyncingSpotify ? 'Syncing…' : 'Sync from Spotify',
+      disabled: busy,
+      onSelect: onSyncSpotify,
+    });
+  }
+  options.push({
+    id: 'youtube-ledger',
+    label: 'YouTube Ledger',
+    onSelect: onOpenLedger,
+  });
+  return options;
 }
 
 /** Standalone ledger link for the empty Work state, which has no Add menu. */
