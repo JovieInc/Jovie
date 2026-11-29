@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-format';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   OnboardingArtistConfirmedCard,
   OnboardingHandleCheckCard,
   OnboardingSocialLinkCard,
   OnboardingSpotifyArtistPickerCard,
-  useArtistSelectionMessage,
 } from './OnboardingToolArtifacts';
 
 const artistSearch = vi.hoisted(() => ({
@@ -125,15 +125,8 @@ describe('OnboardingToolArtifacts', () => {
   });
 
   it('formats the artist selection message', () => {
-    function Probe() {
-      const format = useArtistSelectionMessage();
-      return (
-        <p>
-          {format({ id: '1', name: 'Alex Example', url: 'https://x.test' })}
-        </p>
-      );
-    }
-    render(<Probe />);
-    expect(screen.getByText('Selected: Alex Example')).toBeInTheDocument();
+    expect(formatArtistSelectionMessage('Alex Example')).toBe(
+      'Selected: Alex Example'
+    );
   });
 });

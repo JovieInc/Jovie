@@ -15,6 +15,7 @@ import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
+import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
@@ -235,6 +236,26 @@ try {
           throw new Error(
             `Test-auth handoff ended at ${observed.finalUrl}, expected ${expected.toString()}.`
           );
+      }
+      if (route === ONBOARDING_ENTRY_CAPTURE_ROUTE) {
+        actions.push('assert-onboarding-entry-and-composer');
+        if (observed.finalUrl !== url)
+          throw new Error(
+            `Onboarding entry redirected to ${observed.finalUrl}.`
+          );
+        const chat = page.getByTestId('onboarding-chat');
+        await chat.getByTestId('onboarding-empty-intro').waitFor({
+          state: 'visible',
+          timeout: CAPTURE_TIMEOUT_MS,
+        });
+        await chat
+          .getByRole('textbox', { name: 'Chat Message Input' })
+          .waitFor({
+            state: 'visible',
+            timeout: CAPTURE_TIMEOUT_MS,
+          });
+        result.assertion.expectedOutcome =
+          'The signup chat intro and composer render on /start.';
       }
       await waitForAuthenticatedShell(page, route);
       if (route === '/app/contacts') {

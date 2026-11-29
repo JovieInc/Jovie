@@ -6,7 +6,6 @@ import { useSourceFactsByMessage } from '@/components/jovie/source-evidence-cont
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import {
   Suspense,
@@ -53,6 +52,7 @@ import {
   buildStartEntryDraft,
   type StartEntryProfile,
 } from '@/lib/onboarding/start-entry-profile';
+import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-format';
 import { cn } from '@/lib/utils';
 import {
   OnboardingChatEmptyIntro,
@@ -62,14 +62,6 @@ import {
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
 import { OnboardingSecurityCheckRecovery } from './OnboardingSecurityCheckRecovery';
-import {
-  OnboardingArtistConfirmedCard,
-  type OnboardingArtistSelection,
-  OnboardingHandleCheckCard,
-  OnboardingSocialLinkCard,
-  OnboardingSpotifyArtistPickerCard,
-  useArtistSelectionMessage,
-} from './OnboardingToolArtifacts';
 import type { OnboardingTurnstileStatus } from './OnboardingTurnstile';
 import { isOnboardingLocalAutomationBypassRuntime } from './onboardingAutomationBypass';
 import {
@@ -93,52 +85,19 @@ import {
   type ToolPart,
 } from './onboardingChatHelpers';
 import {
+  ChatMessage,
+  ChatProposeCheckoutCard,
+  ChatProposeNextStepCard,
+  OnboardingArtistConfirmedCard,
+  OnboardingHandleCheckCard,
+  OnboardingSocialLinkCard,
+  OnboardingSpotifyArtistPickerCard,
   preloadOnboardingConversationChunks,
   scheduleOnboardingConversationPreload,
-} from './onboardingConversationWarm';
+  ToolPartsRenderer,
+} from './onboardingConversationChunks';
 import type { OnboardingProfileBuilderState } from './onboardingProfileRailState';
-
-/**
- * /start LCP (JOV-9611): the empty state paints only the intro heading and the
- * composer. Everything that renders a conversation (markdown/streamdown message
- * bodies, tool UI, proposal cards) is split out of the entry bundle so the
- * first paint is not starved behind its evaluation on slow mobile CPUs. The
- * chunks warm on user intent, never on idle (JOV-12023) — see
- * onboardingConversationWarm.
- * Guard: tests/unit/onboarding/OnboardingChat.entry-bundle.test.ts
- */
-
-// Inline import() inside dynamic() keeps Next's loadable preload metadata; the
-// loaders above resolve to the same chunks for idle preloading. Message rows
-// reveal together inside OnboardingMessageList; tool cards reserve their slots
-// locally so a pending chunk never suspends up to the route-level fallback.
-function ReservedChatSlot({ minHeightClass }: { minHeightClass: string }) {
-  return <div aria-hidden='true' className={`w-full ${minHeightClass}`} />;
-}
-
-const ChatMessage = dynamic(() =>
-  import('@/components/jovie/components/ChatMessage').then(
-    mod => mod.ChatMessage
-  )
-);
-const ToolPartsRenderer = dynamic(
-  () => import('@/components/jovie/tool-ui').then(mod => mod.ToolPartsRenderer),
-  { loading: () => null }
-);
-const ChatProposeCheckoutCard = dynamic(
-  () =>
-    import('./ChatProposeCheckoutCard').then(
-      mod => mod.ChatProposeCheckoutCard
-    ),
-  { loading: () => <ReservedChatSlot minHeightClass='min-h-32' /> }
-);
-const ChatProposeNextStepCard = dynamic(
-  () =>
-    import('./ChatProposeNextStepCard').then(
-      mod => mod.ChatProposeNextStepCard
-    ),
-  { loading: () => <ReservedChatSlot minHeightClass='min-h-24' /> }
-);
+import type { OnboardingArtistSelection } from './onboardingToolArtifactTypes';
 
 const STARTER_VERIFICATION_INSTRUCTION = 'One quick check before we send';
 
@@ -899,7 +858,6 @@ export function OnboardingChat({
   const [localAutomationBypass, setLocalAutomationBypass] = useState<
     boolean | null
   >(null);
-  const formatArtistSelectionMessage = useArtistSelectionMessage();
 
   const setComposerInput = useCallback((nextInput: string) => {
     latestInputRef.current = nextInput;
@@ -1091,11 +1049,11 @@ export function OnboardingChat({
       // The Spotify id rides as message metadata (not visible text) so the
       // server — LLM tools and the deterministic fallback engine alike — can
       // confirm the exact artist without parsing the display name.
-      submitText(formatArtistSelectionMessage(artist), {
+      submitText(formatArtistSelectionMessage(artist.name), {
         spotifyArtistId: artist.id,
       });
     },
-    [formatArtistSelectionMessage, submitText]
+    [submitText]
   );
 
   const handleConfirmHandle = useCallback(

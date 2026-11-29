@@ -9,6 +9,28 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
+test('signup entry changes require the actual /start surface', () => {
+  const files = [
+    'apps/web/components/features/onboarding/OnboardingChat.tsx',
+    'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+    'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
+    'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
+    'apps/web/lib/onboarding/tool-artifact-format.ts',
+  ];
+  for (const file of files) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes: ['/start'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
+  }
+});
+
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
 const TASK_SERVER_REGRESSION = [
