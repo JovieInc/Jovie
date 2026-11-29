@@ -163,6 +163,9 @@ export const COPY_GATE_PATHS = Object.freeze([
   'apps/web/data/*Copy.ts',
   'apps/web/lib/email/templates/**',
   'apps/web/lib/chat/onboarding-script/**',
+  // Hand-written copy in page and component JSX (JOV copy-gaps): not only registered modules.
+  'apps/web/app/**/*.tsx',
+  'apps/web/components/**/*.tsx',
 ]);
 export const COPY_GATE_COMMAND =
   'pnpm copy:check --diff-base origin/main $(git diff --name-only origin/main...HEAD)';
@@ -532,7 +535,7 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     // Registry, prose drift, spelling; policy: docs/design-system/anti-slop-rules.json.
     id: 'anti-slop',
-    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs`,
+    command: `node scripts/anti-slop/run.mjs validate && node scripts/anti-slop/brand-name.mjs && node scripts/anti-slop/dead-doc-paths.mjs && node --test --test-concurrency=1 --test-isolation=none scripts/anti-slop/anti-slop.test.mjs scripts/anti-slop/rsi-prevention/contract.test.mjs scripts/anti-slop/docs-first.test.mjs scripts/anti-slop/dead-doc-paths.test.mjs scripts/anti-slop/surface-literals.test.mjs`,
     inputs: /./u,
     prOnly: false,
   }),

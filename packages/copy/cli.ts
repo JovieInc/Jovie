@@ -10,9 +10,16 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import {
+  extractCopy,
+  extractFileCopy,
+  JSX_SURFACE,
+  surfaceRegisterFor,
+} from './extract';
 import { type CopyTier, gateCopy } from './judge';
 import { lintCopy } from './lint';
 import type { CopyRegister } from './rules';
+import { HAND_WRITTEN_OFFER_CLAIM } from './rules';
 import { routedTransport } from './transport';
 
 // Customer-facing paths and the register their text speaks in. Unlisted paths
@@ -28,37 +35,15 @@ const EXCLUDED = [/^apps\/web\/content\/legal\//, /\.test\.tsx?$/];
 
 export function registerFor(path: string): CopyRegister | undefined {
   if (EXCLUDED.some(pattern => pattern.test(path))) return undefined;
-  return PATH_REGISTERS.find(([pattern]) => pattern.test(path))?.[1];
+  // Hand-written copy in page and component JSX is customer-visible too, not
+  // only the registered copy modules.
+  return (
+    PATH_REGISTERS.find(([pattern]) => pattern.test(path))?.[1] ??
+    surfaceRegisterFor(path)
+  );
 }
 
-const STRING_LITERAL = /(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
-const JSX_TEXT = />([^<>{}\n]*[A-Za-z][^<>{}\n]*)</g;
-
-/** Human-readable text in one source line. ponytail: single-line strings only; multi-line template literals are skipped. */
-export function extractCopy(line: string, path: string): string[] {
-  if (/\.(md|mdx|txt)$/.test(path)) {
-    const text = line.replace(/^\s*(?:#+|[-*>]|\d+\.)\s*/, '').trim();
-    return /^(?:import|export|---|```|<\/?[A-Z])/.test(text) ||
-      !/[A-Za-z]{2}/.test(text)
-      ? []
-      : [text];
-  }
-  const found: string[] = [];
-  for (const match of line.matchAll(STRING_LITERAL)) found.push(match[2] ?? '');
-  if (path.endsWith('.tsx'))
-    for (const match of line.matchAll(JSX_TEXT)) found.push(match[1] ?? '');
-  return found
-    .map(text => text.trim())
-    .filter(text => {
-      const tokens = text.split(/\s+/);
-      if (tokens.length < 2 || !/[A-Za-z]{2}/.test(text)) return false;
-      // Class lists, paths, and identifiers are not copy.
-      const codeLike =
-        tokens.every(token => /^[a-z0-9:[\]/._#-]+$/.test(token)) &&
-        /[-:/]/.test(text);
-      return !codeLike && !/^(?:https?:|\/|@\/|\.\.?\/)/.test(text);
-    });
-}
+export { extractCopy };
 
 function addedLines(path: string, base: string): Set<number> | null {
   const diff = execFileSync(
@@ -88,19 +73,27 @@ function check(args: string[]): number {
     if (!register) continue;
     const only = base ? addedLines(path, base) : undefined;
     if (only === null) continue;
-    readFileSync(path, 'utf8')
-      .split('\n')
-      .forEach((line, index) => {
-        if (only && !only.has(index + 1)) return;
-        for (const text of extractCopy(line, path)) {
-          for (const finding of lintCopy(text, { register }).blocking) {
-            blocked++;
-            console.log(
-              `${path}:${index + 1} [${register}] ${finding.rule}: "${finding.match}" ${finding.message}`
-            );
-          }
-        }
-      });
+    for (const { lines, text } of extractFileCopy(
+      readFileSync(path, 'utf8'),
+      path
+    )) {
+      if (only && !lines.some(line => only.has(line))) continue;
+      if (
+        (only || JSX_SURFACE.test(path)) &&
+        HAND_WRITTEN_OFFER_CLAIM.pattern.test(text)
+      ) {
+        blocked++;
+        console.log(
+          `${path}:${lines[0]} [${register}] ${HAND_WRITTEN_OFFER_CLAIM.id}: "${text.match(HAND_WRITTEN_OFFER_CLAIM.pattern)?.[0]}" ${HAND_WRITTEN_OFFER_CLAIM.message}`
+        );
+      }
+      for (const finding of lintCopy(text, { register }).blocking) {
+        blocked++;
+        console.log(
+          `${path}:${lines[0]} [${register}] ${finding.rule}: "${finding.match}" ${finding.message}`
+        );
+      }
+    }
   }
   console.log(
     blocked
