@@ -2,10 +2,18 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+/**
+ * Every public frame owner: the marketing layouts, the other public route
+ * layouts, and the public 404s. One header, one column, one footer.
+ */
 const publicLayoutSources = [
   'app/(home)/layout.tsx',
   'app/(marketing)/layout.tsx',
   'app/brand/layout.tsx',
+  'app/(dynamic)/playlists/layout.tsx',
+  'app/(dynamic)/legal/legal-shell.tsx',
+  'app/not-found.tsx',
+  'app/[username]/not-found.tsx',
 ] as const;
 
 describe('public marketing shell inheritance', () => {
@@ -14,12 +22,10 @@ describe('public marketing shell inheritance', () => {
 
     expect(source).toContain("from '@/components/site/PublicPageShell'");
     expect(source).toContain('<PublicPageShell');
-    if (sourcePath !== 'app/brand/layout.tsx') {
-      expect(source).toContain('canonicalMarketingHeader');
-      expect(source).not.toMatch(
-        /header(?:Variant|Cta|HidePrimaryCta|Brand)=|headerHidePrimaryCta\s/
-      );
-    }
+    expect(source).toContain('canonicalMarketingHeader');
+    expect(source).not.toMatch(
+      /header(?:Variant|Cta|HidePrimaryCta|Brand)=|headerHidePrimaryCta\s/
+    );
   });
 
   it('bleeds the homepage hero under the docked shell header', () => {
@@ -43,15 +49,17 @@ describe('public marketing shell inheritance', () => {
     expect(hero).toContain('marketing-hero-dock');
   });
 
-  it('keeps the brand page on the homepage chrome while sharing the shell owner', () => {
+  it('keeps the brand page on the one public frame', () => {
     const source = readFileSync(
       resolve(process.cwd(), 'app/brand/layout.tsx'),
       'utf8'
     );
 
-    expect(source).toContain("headerVariant='homepage'");
-    expect(source).toContain("footerVariant='expanded'");
-    expect(source).toContain('mainOffset={false}');
+    // Same header (links and CTA), column and footer as every marketing
+    // page (prod page reviewer, 2026-11-29).
+    expect(source).toContain('canonicalMarketingHeader');
+    expect(source).not.toContain("headerVariant='homepage'");
+    expect(source).not.toContain('mainOffset={false}');
     expect(source).not.toContain("from '@/components/site/MarketingHeader'");
     expect(source).not.toContain("from '@/components/site/MarketingFooter'");
     expect(source).not.toContain("from '@/components/atoms/SkipToContent'");

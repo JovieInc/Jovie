@@ -229,6 +229,11 @@ describe('SidebarOPresence', () => {
     expect(status).toHaveTextContent('Updating');
   });
 
+  it('keeps Settle off until a real update lands (it lives in its own file)', () => {
+    render(<SidebarOPresence />);
+    expect(document.querySelector('[data-settling]')).toBeNull();
+  });
+
   it('draws exactly one O glyph', () => {
     const { container } = render(<SidebarOPresence variant='ov' />);
     expect(container.querySelectorAll('[data-brand-variant]')).toHaveLength(1);

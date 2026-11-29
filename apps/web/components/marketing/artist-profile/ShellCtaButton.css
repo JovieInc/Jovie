@@ -36,10 +36,6 @@
 :where(.system-b-root-not-found-page) {
   --linear-bg-header: var(--system-b-cinematic-black);
   --linear-border-default: var(--color-border-subtle);
-  --system-b-primary-bg: var(--color-text-tooltip);
-  --system-b-primary-fg: var(--system-b-cinematic-black);
-  --system-b-text-primary: var(--color-text-tooltip);
-  --system-b-root-not-found-muted: var(--color-text-tooltip);
   --color-btn-primary-hover: var(--color-text-tooltip);
   background: var(--system-b-cinematic-black);
   color: var(--system-b-text-primary);
@@ -50,8 +46,14 @@
    SYSTEM B ROOT NOT FOUND PRIMITIVES
    ============================================ */
 
-:where(.system-b-root-not-found-main) {
-  padding-top: var(--system-b-header-height);
+/* The 404 content tokens live on the content box, so the one 404 design
+   reads the same in every frame that mounts it (app/not-found.tsx and the
+   (marketing) not-found inside the marketing layout). */
+:where(.system-b-root-not-found-container) {
+  --system-b-primary-bg: var(--color-text-tooltip);
+  --system-b-primary-fg: var(--system-b-cinematic-black);
+  --system-b-text-primary: var(--color-text-tooltip);
+  --system-b-root-not-found-muted: var(--color-text-tooltip);
 }
 
 :where(.system-b-root-not-found-container) {

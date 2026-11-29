@@ -29,6 +29,7 @@ import {
 import { resolveOpaqueInternalProfileUsername } from '@/lib/profile/opaque-internal-profile-handle.server';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { generateMusicStructuredData } from '@/lib/seo/structured-data';
 import { toISOStringOrNull } from '@/lib/utils/date';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
@@ -320,7 +321,7 @@ export async function generateMetadata({
   const { username, slug, trackSlug } = await params;
 
   if (!username || !slug || !trackSlug) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const normalizedUsername = username.toLowerCase();
@@ -337,17 +338,17 @@ export async function generateMetadata({
 
   const creator = await getCreatorByUsername(normalizedUsername);
   if (!creator) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const releaseContent = await getContentBySlug(creator.id, slug);
   if (releaseContent?.type !== 'release') {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const track = await getTrackBySlugInRelease(releaseContent.id, trackSlug);
   if (!track) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   // Mirror the unreleased guard from the page component (cache() means no extra DB cost)
@@ -356,7 +357,7 @@ export async function generateMetadata({
   if (isUnreleased) {
     const creatorPlan = await getCreatorPlan(creator.id);
     if (!creatorPlan.canAccessFutureReleases) {
-      return { title: 'Not Found' };
+      return NOT_FOUND_METADATA;
     }
   }
 

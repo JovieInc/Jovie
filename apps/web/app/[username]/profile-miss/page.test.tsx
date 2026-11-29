@@ -34,6 +34,6 @@ describe('profile miss destination', () => {
 
   it('returns title-only metadata and lets the automatic NonIndex noindex fire once', async () => {
     const metadata = await generateMetadata();
-    expect(metadata).toEqual({ title: 'Not Found' });
+    expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
   });
 });

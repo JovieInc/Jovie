@@ -270,6 +270,17 @@ describe('MarketingFooter', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lets /changelog end on its archive: no footer CTA band even when expanded', () => {
+    mockUsePathname.mockReturnValue('/changelog');
+
+    render(<MarketingFooter variant='expanded' />);
+
+    expect(
+      screen.queryByTestId('marketing-footer-cta')
+    ).not.toBeInTheDocument();
+    expect(footerColumnTitle('Product')).toBeVisible();
+  });
+
   it('keeps the terminal CTA on the founder-only engineering preview gallery', () => {
     mockUsePathname.mockReturnValue('/engineering/preview');
 
