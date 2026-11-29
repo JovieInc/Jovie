@@ -61,8 +61,22 @@ export function describeRemediation({ fingerprint, source, runUrl, detail }) {
     runUrl || '(run url unavailable)',
     '',
     `Label: ${remediationKey(fingerprint)}`,
+    '',
+    ...REMEDIATION_DONE_MEANS,
   ].join('\n');
 }
+
+/**
+ * What the lane that picks this issue must ship. Tim's rule: nothing fails without
+ * a repair or a success, so fixing this one red run is not done. The failure mode
+ * gets an automatic repair, proven by a test that induces it.
+ */
+export const REMEDIATION_DONE_MEANS = Object.freeze([
+  '## Done means',
+  '- This failure repairs itself next time: an automatic check plus repair, not only a fix for this run.',
+  '- A test induces this failure and shows the repair runs. It fails without the repair and passes with it.',
+  '- If no repair is possible without new spend or credentials, say so in one line here and stop.',
+]);
 
 function loginOperationTimedOut(message, context = '', timedOut = false) {
   const diagnostic = diagnosticText(message);
