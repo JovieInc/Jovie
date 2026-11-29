@@ -94,13 +94,13 @@ describe('PageToolbarFilterChips', () => {
         onClearAll={onClearAll}
       />
     );
-    const group = screen.getByRole('list', { name: 'Applied filters' });
+    const group = screen.getByRole('list', { name: 'Applied Filters' });
     expect(group.className).toContain('flex-wrap');
     await userEvent.click(
       screen.getByRole('button', { name: 'Remove Type filter' })
     );
     expect(onRemove).toHaveBeenCalledWith('type');
-    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear All' }));
     expect(onClearAll).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });
@@ -113,7 +113,7 @@ describe('PageToolbarFilterChips', () => {
         onClearAll={vi.fn()}
       />
     );
-    expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clear All' })).toBeNull();
   });
 });
 

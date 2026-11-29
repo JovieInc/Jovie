@@ -124,7 +124,7 @@ export function PageToolbarFilterChips({
   if (filters.length === 0) return null;
   return (
     <ul
-      aria-label='Applied filters'
+      aria-label='Applied Filters'
       data-page-toolbar-filter-chips=''
       className={cn('flex min-w-0 flex-wrap items-center gap-1', className)}
     >
@@ -149,7 +149,7 @@ export function PageToolbarFilterChips({
               'shrink-0 whitespace-nowrap'
             )}
           >
-            Clear all
+            Clear All
           </Button>
         </li>
       ) : null}
