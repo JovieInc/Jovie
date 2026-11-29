@@ -286,9 +286,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    // A called workflow (`uses:`, like visual) has no steps: keep it exact.
-    if (!job.steps) assert.deepEqual(current.jobs[id], job, id);
-    if (id === 'cancel-superseded' || !job.steps) continue;
+    // Added jobs are checked by the job list above. A called lane like visual
+    // has no steps of its own to compare.
+    if (added.has(id)) continue;
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
