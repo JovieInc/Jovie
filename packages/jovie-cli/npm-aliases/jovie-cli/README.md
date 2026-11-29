@@ -1,4 +1,4 @@
-# jovie-cli
+# `jovie-cli`
 
 This package is an alias for [`@jovie/cli`](https://www.npmjs.com/package/@jovie/cli).
 It installs `@jovie/cli` and runs the `jovie` command.
