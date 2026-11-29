@@ -373,12 +373,13 @@ const STOPWORDS = new Set(
 );
 
 function contentStems(text) {
+  /** @type {string[]} */
+  const words =
+    String(text)
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
   return new Set(
-    (
-      String(text)
-        .toLowerCase()
-        .match(/[\p{L}\p{N}]+/gu) ?? []
-    )
+    words
       .filter(word => word.length >= 3 && !STOPWORDS.has(word))
       .map(word => word.slice(0, 5))
   );

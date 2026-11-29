@@ -120,6 +120,10 @@ export function parseJudgeVerdict(raw) {
  * The shared @jovie/copy gateway transport, pinned to the one judge model.
  * The bearer is a Vercel OIDC token pulled by the job; no gateway key exists.
  */
+/**
+ * @param {string | undefined} oidcToken
+ * @param {{ send?: (request: { model: string, system: string, prompt: string }) => Promise<string> }} [options]
+ */
 export function gatewayJudgeTransport(oidcToken, { send } = {}) {
   if (!oidcToken && !send) return null;
   const call =
