@@ -114,15 +114,15 @@ interface PageToolbarProps extends PageToolbarSlots {
   readonly 'data-testid'?: string;
 }
 
-function joinGroups(groups: readonly ReactNode[], side: string): ReactNode {
-  const present = groups.filter(group => group != null && group !== false);
+function joinGroups(
+  groups: ReadonlyArray<readonly [slot: string, node: ReactNode]>
+): ReactNode {
+  const present = groups.filter(([, node]) => node != null && node !== false);
   if (present.length === 0) return null;
-  return present.map((group, index) => (
-    // Groups are positional and fixed per toolbar, so index keys are stable.
-    // biome-ignore lint/suspicious/noArrayIndexKey: fixed slot order
-    <span key={`${side}-${index}`} className='contents'>
+  return present.map(([slot, node], index) => (
+    <span key={slot} className='contents'>
       {index > 0 ? <PageToolbarDivider /> : null}
-      <span className={PAGE_TOOLBAR_GROUP_CLASS}>{group}</span>
+      <span className={PAGE_TOOLBAR_GROUP_CLASS}>{node}</span>
     </span>
   ));
 }
@@ -142,8 +142,17 @@ export function PageToolbar({
   topDivider = false,
   'data-testid': testId,
 }: PageToolbarProps) {
-  const start = legacyStart ?? joinGroups([tabs, filters, meta], 'start');
-  const slottedEnd = joinGroups([view, actions], 'end');
+  const start =
+    legacyStart ??
+    joinGroups([
+      ['tabs', tabs],
+      ['filters', filters],
+      ['meta', meta],
+    ]);
+  const slottedEnd = joinGroups([
+    ['view', view],
+    ['actions', actions],
+  ]);
   const end =
     legacyEnd ??
     (slottedEnd || primaryAction ? (

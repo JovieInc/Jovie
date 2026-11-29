@@ -1,6 +1,6 @@
 'use client';
 
-// @coverage-via apps/web/tests/unit/components/table/PageToolbarParts.test.tsx
+// @coverage-via apps/web/components/organisms/table/molecules/PageToolbarParts.test.tsx
 import { Button, IconButton } from '@jovie/ui';
 import { X } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -18,13 +18,12 @@ import { cn } from '@/lib/utils';
  * Pen: docs/design-system/pen-briefs/page-toolbar.md.
  */
 
-export const PAGE_TOOLBAR_DIVIDER_CLASS =
-  'mx-1 h-4 w-px shrink-0 bg-(--linear-border-subtle)';
+export const PAGE_TOOLBAR_DIVIDER_CLASS = 'mx-1 h-4 w-px shrink-0 bg-subtle';
 
 export const PAGE_TOOLBAR_GROUP_CLASS = 'flex shrink-0 items-center gap-1';
 
 export const PAGE_TOOLBAR_FILTER_CHIP_CLASS =
-  'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-subtle bg-transparent pl-2.5 pr-0.5 text-2xs font-caption font-[540] tracking-tight';
+  'inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-subtle bg-transparent pl-2.5 pr-0.5 text-2xs font-caption tracking-tight';
 
 export function PageToolbarDivider({
   className,
