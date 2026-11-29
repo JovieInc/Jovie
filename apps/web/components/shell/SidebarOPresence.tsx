@@ -16,15 +16,16 @@ import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import { SidebarBottomNowPlaying } from './SidebarBottomNowPlaying';
 import {
+  SIDEBAR_O_SYNCED_HOLD_MS,
+  SIDEBAR_O_UPDATE_MIN_MS,
+  SIDEBAR_O_UPDATE_REVEAL_MS,
   SIDEBAR_O_UPDATING_DELAY_MS,
   SIDEBAR_O_UPDATING_MIN_MS,
-  useUpdateReveal,
-} from './sidebar-o-update-reveal';
+} from './sidebar-o-timings';
 import './SidebarOPresence.css';
 
-// The stroke engine and the flip load only when a track is loaded, so idle shells never pay
-// for it. Until it arrives the button shows today's glyph, which is the same
-// circle (OStroke's rest pose matches it), so nothing shifts or flashes.
+// The stroke engine loads only with a track, so idle shells never pay for it. Until
+// then the button shows today's glyph (OStroke's rest pose), so nothing shifts.
 const SidebarONowPlayingMark = dynamic(
   () =>
     import('./SidebarONowPlayingMark').then(mod => ({
@@ -47,13 +48,6 @@ type OStrokePose = NonNullable<OStrokeProps['pose']>;
 
 export const SIDEBAR_O_PRESENCE_TEST_ID = 'sidebar-o-presence';
 export const SIDEBAR_O_STATUS_TEST_ID = 'sidebar-o-status';
-export {
-  SIDEBAR_O_SYNCED_HOLD_MS,
-  SIDEBAR_O_UPDATE_MIN_MS,
-  SIDEBAR_O_UPDATE_REVEAL_MS,
-  SIDEBAR_O_UPDATING_DELAY_MS,
-  SIDEBAR_O_UPDATING_MIN_MS,
-} from './sidebar-o-update-reveal';
 
 /** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
 export const SIDEBAR_O_SETTLE_CAP_MS = 1000;
@@ -84,10 +78,7 @@ export interface SidebarFooterAccountStatus {
   readonly restoring?: boolean;
 }
 
-/**
- * The O as the floating composer's control (S4). On routes with no page
- * composer the O is a button: it opens the composer, and closes it again.
- */
+/** The O as the floating composer's control (S4): it opens and closes it. */
 export interface SidebarOComposer {
   readonly open: boolean;
   /** DOM id of the composer plate, for `aria-controls`. */
@@ -97,10 +88,7 @@ export interface SidebarOComposer {
   readonly onToggle: (origin: 'pointer' | 'keyboard') => void;
 }
 
-/**
- * The O leads the page composer (S3), so the sidebar keeps only a faint static
- * ring. It is a button: it moves focus into that composer.
- */
+/** The O leads the page composer (S3): a faint ring that focuses it. */
 export interface SidebarOPageComposer {
   readonly onFocus: () => void;
 }
@@ -453,4 +441,58 @@ export function SidebarOPresence({
 
 function playPose(player: SidebarOPlayer): OStrokePose {
   return player.isPlaying ? 'pause' : 'triangle';
+}
+
+/**
+ * Reveal a real update: wait, show, hold, then fade. A newer update replaces
+ * the text after the current one's minimum and restarts the hold.
+ */
+function useUpdateReveal(
+  update: SidebarOUpdate | null,
+  onDone: (() => void) | undefined
+) {
+  const [painted, setPainted] = useState<SidebarOUpdate | null>(null);
+  const [visible, setVisible] = useState(false);
+  const shownAt = useRef(0);
+  const done = useRef(onDone);
+  const latest = useRef(update);
+  const visibleRef = useRef(false);
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    done.current = onDone;
+    latest.current = update;
+    visibleRef.current = visible;
+  });
+  const id = update?.id;
+
+  useEffect(() => {
+    const next = latest.current;
+    if (id === undefined || !next) return;
+    const delay = visibleRef.current
+      ? Math.max(0, SIDEBAR_O_UPDATE_MIN_MS - (Date.now() - shownAt.current))
+      : SIDEBAR_O_UPDATE_REVEAL_MS;
+    const show = setTimeout(() => {
+      shownAt.current = Date.now();
+      setPainted(next);
+      setVisible(true);
+      // Each paint restarts the hold; the hold outlives a cleared update so
+      // a shown line always fades instead of sticking.
+      if (hold.current) clearTimeout(hold.current);
+      hold.current = setTimeout(() => {
+        hold.current = undefined;
+        setVisible(false);
+        done.current?.();
+      }, SIDEBAR_O_SYNCED_HOLD_MS);
+    }, delay);
+    return () => clearTimeout(show);
+  }, [id]);
+
+  useEffect(
+    () => () => {
+      if (hold.current) clearTimeout(hold.current);
+    },
+    []
+  );
+
+  return { painted, visible };
 }

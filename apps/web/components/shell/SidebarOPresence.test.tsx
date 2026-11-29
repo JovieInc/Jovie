@@ -6,13 +6,15 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   SIDEBAR_O_PRESENCE_TEST_ID,
   SIDEBAR_O_STATUS_TEST_ID,
+  SidebarOPresence,
+} from './SidebarOPresence';
+import {
   SIDEBAR_O_SYNCED_HOLD_MS,
   SIDEBAR_O_UPDATE_MIN_MS,
   SIDEBAR_O_UPDATE_REVEAL_MS,
   SIDEBAR_O_UPDATING_DELAY_MS,
   SIDEBAR_O_UPDATING_MIN_MS,
-  SidebarOPresence,
-} from './SidebarOPresence';
+} from './sidebar-o-timings';
 
 vi.mock('next/link', () => ({
   default: ({

@@ -422,11 +422,7 @@ export function UnifiedSidebar({
                     !penRail && 'pt-1'
                   )}
                 >
-                  <SettingsNavigation
-                    pathname={pathname}
-                    section={section}
-                    penRail={penRail}
-                  />
+                  <SettingsNavigation pathname={pathname} section={section} />
                 </div>
               ) : sidebarOverride ? (
                 sidebarOverride.content
