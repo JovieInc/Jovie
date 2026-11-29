@@ -1,0 +1,27 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "tool-discovery",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Check this out, is this tool worth using for us?",
+        "source": "golden"
+      },
+      {
+        "prompt": "What does this product do and how much does it cost?",
+        "source": "golden"
+      },
+      {
+        "prompt": "Evaluate this repo Tim shared",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Sync the Google OAuth redirect URIs",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

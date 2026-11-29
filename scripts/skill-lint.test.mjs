@@ -122,3 +122,26 @@ test('strictest keeps only entries the base allowed, at the lower count', () => 
   });
   assert.equal(strictest(head, null), head);
 });
+
+test('a byte-identical pack copy is vendored, an override is ours', () => {
+  const root = mkdtempSync(join(tmpdir(), 'skill-lint-'));
+  const long = `---\nname: long\ndescription: Long.\n---\n${'x\n'.repeat(600)}`;
+  const files = {
+    '.claude/skills/long/SKILL.md': long,
+    '.agents/skills/gstack/long/SKILL.md': long,
+    '.claude/skills/over/SKILL.md': long.replaceAll('long', 'over'),
+    '.agents/skills/gstack/over/SKILL.md': GOOD.replaceAll('tidy', 'over'),
+    'scripts/skill-packs/packs.json': JSON.stringify({
+      packs: [{ name: 'gstack', localPaths: ['.agents/skills/gstack'] }],
+    }),
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  const report = lintCatalog({ root });
+  rmSync(root, { recursive: true, force: true });
+  assert.equal(report.long.vendored, 'gstack');
+  assert.equal(report.over.vendored, undefined);
+  assert.equal(report.over['body-length'], 600);
+});
