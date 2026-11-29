@@ -15,6 +15,14 @@ describe('app render fixture routing', () => {
       'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
       '/renders/surfaces/metadata-agent',
     ],
+    [
+      'apps/web/app/app/(shell)/settings/referral/page.tsx',
+      '/renders/surfaces/referral-link',
+    ],
+    [
+      'apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx',
+      '/renders/surfaces/referral-link',
+    ],
   ])('captures %s at %s', (file, route) => {
     const routing = routeChangedFiles([file]);
     expect(routing.missingCoverage).toBeUndefined();
@@ -28,6 +36,7 @@ describe('app render fixture routing', () => {
     ).toEqual([
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/metadata-agent',
+      '/renders/surfaces/referral-link',
     ]);
   });
 

@@ -15,12 +15,16 @@ const MetadataAgentRenderFixture = dynamic(() =>
   )
 );
 
+const ReferralLinkRenderFixture = dynamic(() =>
+  import('./ReferralLinkRenderFixture').then(
+    mod => mod.ReferralLinkRenderFixture
+  )
+);
+
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
-  return surfaceId === 'library-catalog' ? (
-    <LibraryCatalogRenderFixture />
-  ) : (
-    <MetadataAgentRenderFixture />
-  );
+  if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
+  if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  return <ReferralLinkRenderFixture />;
 }

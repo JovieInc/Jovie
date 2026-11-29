@@ -20,6 +20,7 @@ export const RECORDING_TAKES_CAPTURE_ROUTE =
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
+export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 const NATIVE_UI_FILE =
@@ -257,6 +258,14 @@ const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
+// The fixture composes the route's section, loaded row and reserved row.
+const REFERRAL_LINK_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx',
+  'apps/web/app/app/(shell)/settings/referral/ReferralLinkRow.tsx',
+  'apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx',
+  'apps/web/app/app/(shell)/settings/referral/page.tsx',
+  'apps/web/lib/screen-cert/ReferralLinkRenderFixture.tsx',
+]);
 const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
@@ -365,9 +374,14 @@ export function routeChangedFiles(files) {
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       continue;
     }
+    if (REFERRAL_LINK_CAPTURE_FILES.has(file)) {
+      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
+      continue;
+    }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       continue;
     }
     if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
