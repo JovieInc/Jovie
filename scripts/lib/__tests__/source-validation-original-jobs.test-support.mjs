@@ -286,7 +286,9 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    if (id === 'cancel-superseded') continue;
+    // Added jobs are checked by the job list above. A called lane like visual
+    // has no steps of its own to compare.
+    if (added.has(id)) continue;
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
