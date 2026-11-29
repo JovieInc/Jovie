@@ -312,12 +312,12 @@ describe('getProfileNotificationReadiness', () => {
     ).toBe('live');
   });
 
-  it('reports waiting_for_release when notifications are disabled', () => {
+  it('reports upgrade_required when the plan does not include release emails', () => {
     expect(
       getProfileNotificationReadiness(
         readinessInput({ canSendNotifications: false })
       )
-    ).toBe('waiting_for_release');
+    ).toBe('upgrade_required');
   });
 
   it('reports waiting_for_release when there is no eligible release yet, even if sending is allowed', () => {

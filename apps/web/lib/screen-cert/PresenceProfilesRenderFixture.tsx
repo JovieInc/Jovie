@@ -5,7 +5,10 @@ import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { ProfilesWorkspaceData } from '@/app/app/(shell)/profiles/data';
-import { ProfilesWorkspace } from '@/app/app/(shell)/profiles/ProfilesWorkspace';
+import {
+  connectionSuggestionsQueryKey,
+  ProfilesWorkspace,
+} from '@/app/app/(shell)/profiles/ProfilesWorkspace';
 import { data } from '@/app/app/(shell)/profiles/profiles-workspace-fixtures';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
@@ -65,8 +68,28 @@ export const PRESENCE_CONNECTIONS_FIXTURE_DATA: ProfilesWorkspaceData = {
   ],
 };
 
+const FIXTURE_SCOPE = {
+  actorId: 'fixture-actor',
+  workspaceId: 'fixture-workspace',
+  target: 'creator',
+} as const;
+
 export function PresenceProfilesRenderFixture() {
-  const [queryClient] = useState(() => new QueryClient());
+  // Seeded and never stale, so the capture makes no request (the real route
+  // reads suggestions from an authenticated API the capture runs without).
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+    });
+    client.setQueryData(
+      connectionSuggestionsQueryKey(
+        PRESENCE_CONNECTIONS_FIXTURE_DATA.profileId,
+        FIXTURE_SCOPE
+      ),
+      []
+    );
+    return client;
+  });
   return (
     <div
       data-testid='presence-connections-render-fixture'
@@ -77,11 +100,7 @@ export function PresenceProfilesRenderFixture() {
           <RightPanelProvider>
             <TooltipProvider>
               <ProfilesWorkspace
-                scope={{
-                  actorId: 'fixture-actor',
-                  workspaceId: 'fixture-workspace',
-                  target: 'creator',
-                }}
+                scope={FIXTURE_SCOPE}
                 data={PRESENCE_CONNECTIONS_FIXTURE_DATA}
               />
             </TooltipProvider>
