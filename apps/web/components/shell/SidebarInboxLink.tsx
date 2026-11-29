@@ -9,7 +9,7 @@ import { usePendingNavigation } from '@/components/features/dashboard/dashboard-
 import { APP_ROUTES } from '@/constants/routes';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import {
-  formatInboxPendingWorkLabel,
+  formatHomeAttentionLabel,
   type InboxNavigationAvailability,
 } from '@/lib/inbox/navigation-availability';
 import {
@@ -66,13 +66,11 @@ export function SidebarInboxLink({
     availability?.state === 'available' &&
     typeof pendingCount === 'number' &&
     pendingCount > 0;
-  const label = pending
-    ? `Home — ${formatInboxPendingWorkLabel(pendingCount)}`
-    : availability?.state === 'empty'
-      ? 'Home — all caught up'
-      : qualified
-        ? 'Home — notifications'
-        : 'Home';
+  const label = formatHomeAttentionLabel(
+    availability?.state,
+    pendingCount,
+    qualified
+  );
 
   const handlePointerDown = (event: PointerEvent<HTMLAnchorElement>) => {
     if (!isPlainPrimaryClick(event) || inboxIsCurrent) return;

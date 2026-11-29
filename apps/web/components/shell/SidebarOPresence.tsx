@@ -15,6 +15,11 @@ import { APP_ROUTES } from '@/constants/routes';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import { SidebarBottomNowPlaying } from './SidebarBottomNowPlaying';
+import {
+  SIDEBAR_O_UPDATING_DELAY_MS,
+  SIDEBAR_O_UPDATING_MIN_MS,
+  useUpdateReveal,
+} from './sidebar-o-update-reveal';
 import './SidebarOPresence.css';
 
 // The stroke engine and the flip load only when a track is loaded, so idle shells never pay
@@ -42,16 +47,13 @@ type OStrokePose = NonNullable<OStrokeProps['pose']>;
 
 export const SIDEBAR_O_PRESENCE_TEST_ID = 'sidebar-o-presence';
 export const SIDEBAR_O_STATUS_TEST_ID = 'sidebar-o-status';
-/** A check that ends sooner than this never shows. */
-export const SIDEBAR_O_UPDATING_DELAY_MS = 400;
-/** Once revealed, the status stays at least this long so it never flickers. */
-export const SIDEBAR_O_UPDATING_MIN_MS = 600;
-/** A real update waits this long before it shows, so a burst reads as one. */
-export const SIDEBAR_O_UPDATE_REVEAL_MS = SIDEBAR_O_UPDATING_DELAY_MS;
-/** An update stays at least this long before a newer one replaces it. */
-export const SIDEBAR_O_UPDATE_MIN_MS = SIDEBAR_O_UPDATING_MIN_MS;
-/** An update holds this long after it shows, then fades. */
-export const SIDEBAR_O_SYNCED_HOLD_MS = 2400;
+export {
+  SIDEBAR_O_SYNCED_HOLD_MS,
+  SIDEBAR_O_UPDATE_MIN_MS,
+  SIDEBAR_O_UPDATE_REVEAL_MS,
+  SIDEBAR_O_UPDATING_DELAY_MS,
+  SIDEBAR_O_UPDATING_MIN_MS,
+} from './sidebar-o-update-reveal';
 
 /** Settle takes 50 ms + 420 ms + 350 ms; this clears it if no keyframe ends. */
 export const SIDEBAR_O_SETTLE_CAP_MS = 1000;
@@ -451,59 +453,4 @@ export function SidebarOPresence({
 
 function playPose(player: SidebarOPlayer): OStrokePose {
   return player.isPlaying ? 'pause' : 'triangle';
-}
-
-/**
- * Reveal a real update: wait the reveal delay, show, hold, then fade. A newer
- * update replaces the text once the current one has shown its minimum, and
- * restarts the hold. The text it paints survives the fade.
- */
-function useUpdateReveal(
-  update: SidebarOUpdate | null,
-  onDone: (() => void) | undefined
-) {
-  const [painted, setPainted] = useState<SidebarOUpdate | null>(null);
-  const [visible, setVisible] = useState(false);
-  const shownAt = useRef(0);
-  const done = useRef(onDone);
-  const latest = useRef(update);
-  const visibleRef = useRef(false);
-  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => {
-    done.current = onDone;
-    latest.current = update;
-    visibleRef.current = visible;
-  });
-  const id = update?.id;
-
-  useEffect(() => {
-    const next = latest.current;
-    if (id === undefined || !next) return;
-    const delay = visibleRef.current
-      ? Math.max(0, SIDEBAR_O_UPDATE_MIN_MS - (Date.now() - shownAt.current))
-      : SIDEBAR_O_UPDATE_REVEAL_MS;
-    const show = setTimeout(() => {
-      shownAt.current = Date.now();
-      setPainted(next);
-      setVisible(true);
-      // Each paint restarts the hold; the hold outlives a cleared update so
-      // a shown line always fades instead of sticking.
-      if (hold.current) clearTimeout(hold.current);
-      hold.current = setTimeout(() => {
-        hold.current = undefined;
-        setVisible(false);
-        done.current?.();
-      }, SIDEBAR_O_SYNCED_HOLD_MS);
-    }, delay);
-    return () => clearTimeout(show);
-  }, [id]);
-
-  useEffect(
-    () => () => {
-      if (hold.current) clearTimeout(hold.current);
-    },
-    []
-  );
-
-  return { painted, visible };
 }
