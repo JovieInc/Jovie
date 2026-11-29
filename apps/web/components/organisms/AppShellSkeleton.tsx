@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { SkeletonLoaderO } from '@/components/atoms/SkeletonLoaderO';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
 import { AppShellFrame } from './AppShellFrame';
+import { SkeletonLoaderO } from './SkeletonLoaderO';
 
 const NAV_ITEMS = [
   { key: 'nav-inbox', width: '60%' },

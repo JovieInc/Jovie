@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { SkeletonLoaderO } from './SkeletonLoaderO';
 
 const meta = {
-  title: 'Atoms/SkeletonLoaderO',
+  title: 'Organisms/SkeletonLoaderO',
   component: SkeletonLoaderO,
   parameters: { layout: 'centered' },
 } satisfies Meta<typeof SkeletonLoaderO>;
