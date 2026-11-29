@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('E2E jobs that run with public signup open', () => {
   it('runs with public signup open, because closed signup redirects anonymous /start before the journey begins', () => {
     const workflow = readFileSync(
-      resolve(process.cwd(), '../../.github/workflows/ci.yml'),
+      resolve(process.cwd(), '../../.github/workflows/golden-path.yml'),
       'utf8'
     );
     const jobStart = workflow.indexOf('name: Golden Path (manual)');

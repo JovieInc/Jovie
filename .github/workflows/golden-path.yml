@@ -1,0 +1,540 @@
+name: Golden Path
+# accountable-writer: Gem
+# outcome-owner: the Golden Path Report job below files or resolves the fingerprinted Linear issue (scripts/golden-path-nightly-intake.mjs) on every main run.
+#
+# The real-auth + Stripe test-mode Golden Path lane (JOV-3758), moved out of
+# ci.yml (JOV-16161). It used to hold every main CI run open for about 12
+# minutes, and the Staging Controller waits for the whole CI run, so each
+# merge reached staging that much later. It now runs beside CI and staging.
+#
+# Report-only: nothing here blocks a merge or staging. Its exact-SHA
+# journey-evidence-<sha> artifact is what production's pre-promotion journey
+# gate reads (scripts/promotion-gate-ci.mjs fetch-evidence), unchanged.
+# golden-path-nightly.yml dispatches this workflow on quiet days.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ci-golden-path:
+    name: Golden Path (manual)
+    environment: Preview – jovie
+    # Launch-gate job (JOV-3758): full signup -> onboarding -> music import -> live
+    # public profile -> Stripe checkout journey against real Better Auth and an
+    # ephemeral Neon branch. Unlike ci-e2e-smoke this must NOT set
+    # NEXT_PUBLIC_AUTH_MOCK or E2E_USE_TEST_AUTH_BYPASS: required mode fails
+    # closed if either is present. PRs and the merge queue stay off this lane:
+    # the spec has a 900s timeout.
+    # Every main push runs this lane on its own (JOV-16161), so main CI no
+    # longer waits on it and staging starts as soon as Main Release Ready
+    # passes. The journey gate accepts evidence only for its exact SHA, and it
+    # waits for this run when it is still in flight. A workflow_dispatch can
+    # produce the artifact, but it cannot start staging.
+    # The journey builds its own real-auth artifact; nothing else in main CI
+    # depends on it.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      journey_outcome: ${{ steps.canonical_journey.outcome }}
+      certification_outcome: ${{ steps.canonical_certification.outcome }}
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      # Retried-and-passed tests (start-entry-continuity retries twice) and any
+      # failed attempt leave Playwright's error-context.md. Without this the
+      # guard blocks it as an unknown binary and turns a passed-on-retry flake
+      # into a red job (runs 40548451564, 40643816453). It is not a secret
+      # finding: markdown is still redacted and credential-scanned.
+      PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+      # Preview – jovie secret STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY is
+      # the active test-mode USD 1200/month price. The assertion stays
+      # fail-closed; true reports a contract breach instead of a missing secret.
+      FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
+      # This job proves the admitted journey from /start to billing. Closed public
+      # signup redirects anonymous /start to /waitlist, and that handoff has its
+      # own proof in auth-public-ready.spec.ts.
+      FEATURE_PUBLIC_SIGNUP_CLOSED: 'false'
+    # Scope pending replacement to one PR. GitHub replaces the older pending job in
+    # a constant concurrency group even when cancel-in-progress is false, which can
+    # cancel a required check before it obtains a runner. Golden-path cleanup only
+    # removes users older than the job timeout, so separate PRs are safe to run.
+    concurrency:
+      group: neon-endpoint-pool-ci-golden-path-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Create ephemeral Neon database branch (with retry)
+        id: neon-branch
+        uses: ./.github/actions/neon-create-branch-with-retry
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          branch_name: golden-path-${{ github.run_id }}-${{ github.run_attempt }}
+          role: neondb_owner
+          api_key: ${{ secrets.NEON_API_KEY }}
+          protected_branches: main,production,prod,development,preview,br-main,br-production
+
+      - name: Resolve DATABASE_URL (Neon ephemeral)
+        id: resolve-golden-path-neon-db-url
+        uses: ./.github/actions/resolve-neon-database-url
+        with:
+          candidate_url: ${{ steps.neon-branch.outputs.db_url_pooled }}
+          fallback_candidate_url: ${{ steps.neon-branch.outputs.db_url }}
+          credential_source_url: ${{ secrets.DATABASE_URL_MAIN }}
+          credential_fallback_url: ${{ secrets.DATABASE_URL }}
+
+      - name: Export DATABASE_URL (ephemeral branch)
+        run: echo "DATABASE_URL=${{ steps.resolve-golden-path-neon-db-url.outputs.database_url }}" >> "$GITHUB_ENV"
+
+      - name: Fail if Neon DB URL is missing (Golden Path)
+        run: |
+          if [[ -z "$DATABASE_URL" ]]; then
+            echo "No Neon ephemeral DATABASE_URL available. Refusing to run Golden Path against staging/production DBs."
+            exit 1
+          fi
+
+      - name: Verify Neon DB connectivity (fail-fast)
+        run: pnpm --filter=@jovie/web exec tsx tests/e2e/verify-neon-db-connectivity.ts
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+
+      - name: Run migrations (ephemeral Neon)
+        run: pnpm --filter=@jovie/web run drizzle:migrate:ci
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          NODE_ENV: test
+          GIT_BRANCH: pr-${{ github.event.pull_request.number }}
+          ALLOW_PROD_MIGRATIONS: 'true'
+
+      - name: Seed required premade profile claim fixture
+        run: pnpm --filter=@jovie/web run seed:test-data
+        env: { DATABASE_URL: "${{ env.DATABASE_URL }}", NODE_ENV: test }
+
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+
+      - name: Build real-Clerk golden-path artifact
+        # NEXT_PUBLIC_* values are compile-time inputs. Do not reuse the
+        # bypass artifact consumed by smoke/mobile jobs.
+        run: pnpm turbo build --filter=@jovie/web --force
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3250
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+
+      - name: Materialize standalone assets (golden path)
+        run: |
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          cp -r apps/web/public apps/web/.next/standalone/apps/web/public
+
+      - name: Run Golden Path (Chromium, Better Auth)
+        id: canonical_journey
+        continue-on-error: true
+        run: |
+          mkdir -p "${{ runner.temp }}/journey-evidence"
+          cd apps/web
+
+          if [ ! -f .next/standalone/apps/web/server.js ] || [ ! -f .next/standalone/apps/web/.next/BUILD_ID ]; then
+            echo "::error::Standalone server not found — the golden-path build did not produce the standalone server."
+            exit 1
+          fi
+
+          # Standalone production server (not next dev) to avoid CI OOM/timeouts.
+          # Real Better Auth signup: no test-auth bypass is permitted here.
+          export DATABASE_URL="${{ env.DATABASE_URL }}"
+          export NODE_ENV=test
+          export CI=true
+          export VERCEL_ENV=development
+          # Enables Better Auth's deterministic OTP only for the golden path's
+          # canonical +e2e test address; production hard-blocks this switch.
+          export E2E_TEST_MODE=1
+          # Keep the real hosted Spotify import bounded to one release while
+          # preserving the production importer, ownership, tracks, and links.
+          export E2E_FAST_ONBOARDING=1
+          # Makes the anonymous /start turn deterministic while preserving the
+          # real session cookie, persistence, signup, claim, and activation path.
+          export CHAT_LLM_FAILURE_INJECTION=1
+          # The loopback-only server gate also requires this explicit flag before
+          # it will bypass Turnstile for the first anonymous request.
+          export PUBLIC_NOAUTH_SMOKE=1
+          export NEXT_PUBLIC_APP_URL=http://localhost:3250
+          export BETTER_AUTH_URL=http://localhost:3250
+          export NEXT_PUBLIC_BETTER_AUTH_URL=http://localhost:3250
+          # GHA HOSTNAME is the runner machine name; pin loopback so BA redirects
+          # and form origin checks stay on localhost:3250.
+          export HOSTNAME=localhost
+          export SESSION_SECRET="${{ secrets.SESSION_SECRET }}"
+          export FLAGS_SECRET="${{ secrets.FLAGS_SECRET }}"
+          # Pending claim cookies need a signing key on this isolated server.
+          # Generate it per run; no production claim context is shared here.
+          # Assign and export separately so a failed openssl is not masked (SC2155).
+          URL_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+          export URL_ENCRYPTION_KEY
+          export SPOTIFY_CLIENT_ID="${{ secrets.SPOTIFY_CLIENT_ID }}"
+          export SPOTIFY_CLIENT_SECRET="${{ secrets.SPOTIFY_CLIENT_SECRET }}"
+          export MUSICFETCH_API_TOKEN="${{ secrets.MUSICFETCH_API_TOKEN }}"
+          # In-memory rate limiter and cache (NODE_ENV=test / E2E_TEST_MODE / CI /
+          # VERCEL_ENV=development). Do not export UPSTASH_REDIS_REST_*.
+          # The loopback-IP shared-bucket OTP race is handled app-side instead —
+          # deterministic +e2e test emails are exempt from the OTP send limit.
+
+          PORT=3250 node .next/standalone/apps/web/server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          SERVER_READY=false
+          for ((i = 1; i <= 30; i++)); do
+            kill -0 "$SERVER_PID" 2>/dev/null || { echo "Standalone server died"; exit 1; }
+            if curl -sf http://localhost:3250 > /dev/null 2>&1; then
+              SERVER_READY=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$SERVER_READY" = "false" ]; then
+            echo "::error::Standalone server failed to start within 30s"
+            exit 1
+          fi
+
+          cd "$GITHUB_WORKSPACE"
+          # Journey suite only (claim + home-welcome + golden-path). Its exit
+          # becomes JOURNEY_OUTCOME for auth/billing evidence. Layout/visual
+          # surface specs run after and never rewrite that exit or the report.
+          # Disable -e around the journey invoke so a red suite still lets us
+          # capture JOURNEY_EXIT and run surfaces without aborting early.
+          set +e
+          BASE_URL=http://localhost:3250 E2E_SKIP_WEB_SERVER=1 \
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm --filter @jovie/web run test:e2e:golden-path:ci
+          JOURNEY_EXIT=$?
+          # Unset the journey report path so surfaces cannot overwrite it.
+          unset JOURNEY_EVIDENCE_REPORT
+          BASE_URL=http://localhost:3250 E2E_SKIP_WEB_SERVER=1 \
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+            pnpm --filter @jovie/web run test:e2e:golden-path:surfaces
+          SURFACES_EXIT=$?
+          set -e
+          if [ "$SURFACES_EXIT" -ne 0 ]; then
+            echo "::warning::Golden Path surface checks failed (layout/visual); journey exit=$JOURNEY_EXIT surfaces exit=$SURFACES_EXIT"
+          fi
+          exit "$JOURNEY_EXIT"
+        env:
+          # JOV-5489: deterministic keyframes (PNG evidence; video is refused by
+          # the artifact secret guard) and a reviewer-only gateway key
+          # (AI Gateway key jovie-golden-path-review, $10 monthly budget).
+          GOLDEN_PATH_KEYFRAME_DIR: ${{ github.workspace }}/apps/web/test-results/golden-path-keyframes/first
+          JOURNEY_EVIDENCE_REPORT: ${{ runner.temp }}/journey-evidence/playwright-report.json
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          GOLDEN_PATH_REVIEW_GATEWAY_KEY: ${{ secrets.GOLDEN_PATH_REVIEW_GATEWAY_KEY }}
+          # Workers AI (Cloudflare credits) is tried first by the reviewer; unset = Gateway only.
+          GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          VISUAL_REVIEW_BASE_URL: ${{ vars.VISUAL_REVIEW_BASE_URL }}
+          # The runner also needs the database and deterministic E2E OTP flag.
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          E2E_TEST_MODE: '1'
+          E2E_FAST_ONBOARDING: '1'
+          GOLDEN_PATH_REQUIRED: '1'
+          BETTER_AUTH_URL: http://localhost:3250
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3250
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          FLAGS_SECRET: ${{ secrets.FLAGS_SECRET }}
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          MUSICFETCH_API_TOKEN: ${{ secrets.MUSICFETCH_API_TOKEN }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
+          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
+
+      # A push that changes no UI file skips the paid model review (JOV-5489).
+      # The file list comes from the push event; a dispatch, an empty list or a
+      # list GitHub may have cut short runs the review.
+      - name: Detect UI changes for the paid visual review
+        id: ui_diff
+        if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          no_ui_diff=false
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            commits="$(jq '.commits | length' "$GITHUB_EVENT_PATH")"
+            if [ "$commits" -gt 0 ] && [ "$commits" -lt 20 ]; then
+              changed="$(jq -r '.commits[] | (.added + .modified + .removed)[]' "$GITHUB_EVENT_PATH")"
+              if ! printf '%s\n' "$changed" | grep -q -E '^(apps/web/(app|components|styles|public)/|apps/web/.*\.(css|scss|tsx)$|packages/ui/)'; then
+                no_ui_diff=true
+              fi
+            fi
+          fi
+          echo "no_ui_diff=$no_ui_diff" >> "$GITHUB_OUTPUT"
+
+      # Visual review is its own gate with its own verdict. It must never change
+      # the auth/billing journey evidence, which is built from the journey step.
+      - name: Review golden-path keyframes (visual verdict)
+        id: visual_review
+        if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' && steps.ui_diff.outputs.no_ui_diff != 'true' }}
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          # JOV-5489: recorded visual review of the golden-path keyframes. A
+          # suspected blocker is re-reviewed once; only a reproduced blocker fails.
+          # The gateway key is mapped in for the reviewer only, never the server.
+          KEYFRAMES="$GITHUB_WORKSPACE/apps/web/test-results/golden-path-keyframes"
+          # The review runs as its own guarded producer scoped to the keyframes
+          # only, so the staged evidence includes verdict.json and only these
+          # journey keyframes are declared public (failure captures never are).
+          review() {
+            AI_GATEWAY_API_KEY="$GOLDEN_PATH_REVIEW_GATEWAY_KEY" \
+              WORKERS_AI_TOKEN="$GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN" \
+              PLAYWRIGHT_ARTIFACT_PATHS=apps/web/test-results/golden-path-keyframes \
+              PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \
+              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+              pnpm --filter @jovie/web exec tsx scripts/golden-path-visual-review.ts "$@"
+          }
+          review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/verdict.json"
+          if [ "$(jq '.suspected | length' "$KEYFRAMES/first/verdict.json")" -gt 0 ]; then
+            echo "::warning::Golden path visual review suspects a blocker; re-reviewing to confirm."
+            # ponytail: independent second review of the same keyframes, not a
+            # journey replay: the journey claims a protected fixture once per DB.
+            # Ceiling: a capture-timing flake is judged twice on one frame.
+            review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/confirm.json" --confirm-against "$KEYFRAMES/first/verdict.json"
+          fi
+        env:
+          GOLDEN_PATH_REVIEW_GATEWAY_KEY: ${{ secrets.GOLDEN_PATH_REVIEW_GATEWAY_KEY }}
+          # Workers AI (Cloudflare credits) is tried first by the reviewer; unset = Gateway only.
+          GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          VISUAL_REVIEW_BASE_URL: ${{ vars.VISUAL_REVIEW_BASE_URL }}
+
+      # Evidence for the pre-promotion gate (promotion-journey-gate.mjs). Built
+      # from the Playwright report of THIS run, so a skipped, mocked or red
+      # journey is recorded as such. Named by exact SHA so the production
+      # workflow can fetch it for the candidate.
+      # JOURNEY_OUTCOME is claim/welcome/golden-path only — surface layout
+      # failures inside the same step never rewrite that exit (JOURNEY_EXIT).
+      - name: Emit journey evidence (jovie.journey-evidence/v1)
+        if: ${{ always() }}
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          JOURNEY_OUTCOME: ${{ steps.canonical_journey.outcome || 'skipped' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node scripts/emit-journey-evidence.mjs \
+            --report "${{ runner.temp }}/journey-evidence/playwright-report.json" \
+            --out-dir "${{ runner.temp }}/journey-evidence" \
+            --sha "${{ github.sha }}" --run-id "${{ github.run_id }}" \
+            --run-url "$RUN_URL" --outcome "$JOURNEY_OUTCOME"
+
+      - name: Upload journey evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: journey-evidence-${{ github.sha }}
+          overwrite: true
+          path: ${{ runner.temp }}/journey-evidence/journey-evidence-*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Probe live $199 revenue path
+        id: canonical_revenue
+        if: ${{ always() && !cancelled() }}
+        continue-on-error: true
+        env:
+          M2_CANARY_RECEIPT_PATH: ${{ runner.temp }}/canonical-artist-site/m2-receipt.json
+        run: pnpm --filter=@jovie/web exec tsx scripts/m2-revenue-path-canary.ts --base-url https://jov.ie --receipt "$M2_CANARY_RECEIPT_PATH"
+
+      - name: Verify premade claim ownership contracts
+        id: canonical_claim_contract
+        if: ${{ always() && !cancelled() }}
+        continue-on-error: true
+        run: pnpm --filter=@jovie/web exec vitest run --config=vitest.config.mts lib/claim/finalize.test.ts 'tests/unit/app/[username]/claim/route.test.ts' tests/unit/app/claim-token-route.test.ts tests/unit/api/onboarding/claim.test.ts --pool=forks --maxWorkers=1
+
+      - name: Verify waitlist admission
+        id: canonical_waitlist
+        if: ${{ always() && !cancelled() }}
+        continue-on-error: true
+        run: pnpm --filter=@jovie/web exec vitest run --config=vitest.config.mts lib/auth/canonical-user-state.test.ts tests/unit/auth/waitlist-gating.test.ts tests/unit/lib/auth/access-route-matrix.test.ts --pool=forks --maxWorkers=1
+
+      - name: Probe live canonical Tim White profile
+        id: canonical_profile
+        if: ${{ always() && !cancelled() }}
+        continue-on-error: true
+        env:
+          PROFILE_CERT_DIR: ${{ runner.temp }}/canonical-artist-site/profile
+          PROFILE_RESULT: ${{ runner.temp }}/canonical-artist-site/profile-result.json
+        run: mkdir -p "$(dirname "$PROFILE_RESULT")" && pnpm --filter=@jovie/web exec sh -c "exec tsx scripts/certify-artist-profile.ts --output \"\$PROFILE_CERT_DIR\" > \"\$PROFILE_RESULT\"" && cat "$PROFILE_RESULT"
+
+      - name: Verify live canonical profile navigation
+        id: canonical_navigation
+        if: ${{ always() && !cancelled() }}
+        continue-on-error: true
+        env:
+          BASE_URL: https://jov.ie
+          CANONICAL_CANDIDATE_ID: acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}
+          CANONICAL_PROFILE_RESULT: ${{ runner.temp }}/canonical-artist-site/profile-result.json
+          CANONICAL_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+          E2E_SKIP_WEB_SERVER: '1'
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_PATHS: apps/web/test-results/canonical-navigation
+        run: >-
+          node .github/scripts/guard-playwright-artifacts.mjs --run --
+          pnpm --filter=@jovie/web exec playwright test tests/e2e/canonical-artist-navigation.spec.ts
+          --config=playwright.config.noauth.ts --project=chromium
+          --grep 'canonical artist navigation' --workers=1 --retries=0
+          --output=test-results/canonical-navigation --reporter=line
+
+      - name: Certify canonical outbound artist journey
+        id: canonical_certification
+        if: ${{ always() && !cancelled() }}
+        env:
+          CERT_DIR: ${{ runner.temp }}/canonical-artist-site
+          CLAIM_CONTRACT_STATUS: ${{ steps.canonical_claim_contract.outcome || 'skipped' }}
+          # github-token-budget: 5 calls/run - at most five commit pages for the certificate's source history.
+          GH_TOKEN: ${{ github.token }}
+          JOURNEY_STATUS: ${{ steps.canonical_journey.outcome || 'skipped' }}
+          M2_STATUS: ${{ steps.canonical_revenue.outcome || 'skipped' }}
+          NAVIGATION_STATUS: ${{ steps.canonical_navigation.outcome || 'skipped' }}
+          PROFILE_STATUS: ${{ steps.canonical_profile.outcome || 'skipped' }}
+          WAITLIST_STATUS: ${{ steps.canonical_waitlist.outcome || 'skipped' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # Checkout is depth 1 and has no credentials. Read ancestors from the
+          # commits API. Actions runs bash -e, which ignores failures inside an
+          # if test, so a page failure sets failed and clears the file. Binding
+          # then falls back to exact SHA equality and the receipt is still written.
+          HISTORY="$CERT_DIR/source-history.txt"
+          mkdir -p "$CERT_DIR"
+          : > "$HISTORY"
+          failed=0
+          # Reuse the profile probe's observed revision; no extra production read.
+          # Stop once that ancestor is present, or immediately on a failed page.
+          LIVE_BUILD="$(node -e '
+            const fs = require("node:fs");
+            try {
+              const result = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const report = JSON.parse(fs.readFileSync(result.reportPath, "utf8"));
+              const sha = report?.snapshot?.releaseSha;
+              if (typeof sha === "string" && /^[0-9a-f]{7,40}$/i.test(sha)) process.stdout.write(sha.toLowerCase());
+            } catch {}
+          ' "$CERT_DIR/profile-result.json")"
+          for page in 1 2 3 4 5; do
+            node packages/api-client/cli.ts gh --priority deploy -- api "repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=100&page=${page}" --jq '.[].sha' >> "$HISTORY" || failed=1
+            if [ -n "$LIVE_BUILD" ] && grep -q "^$LIVE_BUILD" "$HISTORY"; then break; fi
+            if [ "$failed" -ne 0 ]; then break; fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            : > "$HISTORY"
+          fi
+          pnpm --filter=@jovie/web exec tsx scripts/certify-canonical-artist-site.ts --candidate-id "acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}" --run-id "${{ github.run_id }}-${{ github.run_attempt }}" --source-revision "${{ github.sha }}" --run-url "$RUN_URL" --golden-path-status "$JOURNEY_STATUS" --claim-contract-status "$CLAIM_CONTRACT_STATUS" --waitlist-status "$WAITLIST_STATUS" --m2-status "$M2_STATUS" --m2-receipt "$CERT_DIR/m2-receipt.json" --profile-status "$PROFILE_STATUS" --navigation-status "$NAVIGATION_STATUS" --profile-result "$CERT_DIR/profile-result.json" --source-history "$CERT_DIR/source-history.txt" --journey-report "${{ runner.temp }}/journey-evidence/playwright-report.json" --output "$CERT_DIR/certificate.json"
+
+      - name: Upload canonical artist-site certification
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canonical-artist-site-certification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/canonical-artist-site
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload canonical navigation evidence
+        if: ${{ always() && hashFiles('apps/web/test-results/canonical-navigation/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: canonical-artist-site-navigation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/web/test-results/canonical-navigation/
+          allow-images: 'true'
+          public-images: 'true'
+          retention-days: 30
+
+      - name: Upload Playwright Artifacts on Failure
+        if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: golden-path-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/web/test-results/
+            !apps/web/test-results/**/*.png
+          retention-days: 3
+
+      - name: Upload golden-path visual review evidence
+        if: ${{ always() && hashFiles('apps/web/test-results/golden-path-keyframes/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: golden-path-visual-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/web/test-results/golden-path-keyframes/
+          allow-images: 'true'
+          public-images: 'true'
+          retention-days: 30
+
+      - name: Cleanup ephemeral Neon branch
+        if: always() && steps.neon-branch.outputs.branch_id != ''
+        continue-on-error: true
+        run: |
+          curl -sS -X DELETE \
+            -H "Authorization: Bearer ${{ secrets.NEON_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            "https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}/branches/${{ steps.neon-branch.outputs.branch_id }}"
+
+  ci-golden-path-report:
+    name: Golden Path Report
+    # JOV-6920 revenue gate: every main run, pushed or dispatched, reports its
+    # own Golden Path result, so golden-path-nightly.yml dispatches and exits
+    # instead of holding a runner for the whole lane (JOV-INV-042). A red run
+    # files or updates the fingerprinted Linear issue; the next green resolves it.
+    needs: [ci-golden-path]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Download canonical artist-site certification
+        id: canonical_certificate
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: canonical-artist-site-certification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/canonical-artist-site-certification
+      - name: File canonical artist-site defects
+        if: ${{ always() && !cancelled() }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          CERT_DIR: ${{ runner.temp }}/canonical-artist-site-certification
+          PRODUCER_RESULT: ${{ needs.ci-golden-path.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          CERT_PATH="$(find "$CERT_DIR" -name certificate.json -print -quit 2>/dev/null || true)"
+          CERT_PATH="$CERT_PATH" PRODUCER_RESULT="$PRODUCER_RESULT" node scripts/canonical-artist-site-intake.mjs
+      - name: File or resolve the Golden Path Linear issue
+        if: ${{ always() && !cancelled() }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          # A certification failure is a failure; never remap it to success.
+          GOLDEN_PATH_RESULT: ${{ needs.ci-golden-path.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MAIN_SHA: ${{ github.sha }}
+        run: node scripts/golden-path-nightly-intake.mjs

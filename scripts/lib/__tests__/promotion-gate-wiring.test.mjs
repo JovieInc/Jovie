@@ -203,7 +203,7 @@ describe('workflow wiring', () => {
     expect(tooling.with.ref).not.toContain('expected_sha');
   });
   it('visual review is a separate verdict that cannot rewrite journey evidence', () => {
-    const steps = yaml('ci.yml').jobs['ci-golden-path'].steps;
+    const steps = yaml('golden-path.yml').jobs['ci-golden-path'].steps;
     const idx = id => steps.findIndex(s => s.id === id);
     const journey = steps[idx('canonical_journey')];
     const visual = steps[idx('visual_review')];
@@ -256,7 +256,7 @@ describe('workflow wiring', () => {
   });
 
   it('Golden Path lane uploads exact-SHA evidence on every outcome', () => {
-    const golden = yaml('ci.yml').jobs['ci-golden-path'];
+    const golden = yaml('golden-path.yml').jobs['ci-golden-path'];
     const steps = golden.steps;
     const emit = steps.find(s => s.name?.startsWith('Emit journey evidence'));
     const upload = steps.find(s => s.name === 'Upload journey evidence');
@@ -272,21 +272,15 @@ describe('workflow wiring', () => {
     );
     expect(golden.if).not.toContain('merge_group');
     expect(golden.if).not.toContain('pull_request');
-    // One job. Path-changes success stays inside the manual arm. A push arm
-    // ANDed behind that result never runs for a queue-proven main SHA.
-    expect(
-      golden.if.indexOf("github.event_name == 'workflow_dispatch'")
-    ).toBeLessThan(
-      golden.if.indexOf("needs.ci-path-changes.result == 'success'")
-    );
-    expect(golden.if.split('ci-path-changes').length - 1).toBe(1);
-    const pushClause = golden.if.split('||').at(-1) ?? '';
-    expect(pushClause).toContain("github.event_name == 'push'");
-    expect(pushClause).not.toContain('ci-path-changes');
-    expect(pushClause).not.toContain('ci-build-public');
-    expect(String(golden['continue-on-error'])).toBe(
-      "${{ github.event_name == 'push' }}"
-    );
+    // JOV-16161: its own workflow, so main CI (and the staging deploy that
+    // waits on it) never waits for the journeys. No needs, so the push arm
+    // never rides behind another job's result.
+    expect(golden.needs).toBeUndefined();
+    expect(yaml('ci.yml').jobs['ci-golden-path']).toBeUndefined();
+    expect(Object.keys(yaml('golden-path.yml').on).sort()).toEqual([
+      'push',
+      'workflow_dispatch',
+    ]);
     expect(journey.run).toContain(
       'mkdir -p "${{ runner.temp }}/journey-evidence"'
     );

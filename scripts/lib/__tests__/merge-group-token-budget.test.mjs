@@ -147,10 +147,6 @@ const LEDGER = {
       kind: 'off',
       greenGroupCalls: 0,
     },
-  'ci-golden-path/Certify canonical outbound artist journey': {
-    kind: 'off',
-    greenGroupCalls: 0,
-  },
   'main-release-ready/Resolve sealed product-lane release routing': {
     kind: 'off',
     greenGroupCalls: 0,
@@ -215,10 +211,16 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     expect(CI.jobs['ci-unit-runner-route'].if).toBe(
       "github.event_name == 'workflow_dispatch'"
     );
-    expect(CI.jobs['ci-golden-path'].if).toContain(
-      "github.event_name == 'workflow_dispatch'"
+    // Golden Path runs in its own workflow (push to main and dispatch), so
+    // a merge group never starts it (JOV-16161).
+    expect(CI.jobs['ci-golden-path']).toBeUndefined();
+    const goldenPath = load(
+      readFileSync(resolve(ROOT, '.github/workflows/golden-path.yml'), 'utf8')
     );
-    expect(CI.jobs['ci-golden-path'].if).not.toContain("'merge_group'");
+    expect(Object.keys(goldenPath.on).sort()).toEqual([
+      'push',
+      'workflow_dispatch',
+    ]);
     expect(CI.jobs['main-release-ready'].if ?? '').not.toContain(
       "'merge_group'"
     );
