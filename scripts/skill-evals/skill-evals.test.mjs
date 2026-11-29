@@ -10,7 +10,13 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { evaluateSkill, grade, makeWorkspace, parseStream } from './live.mjs';
+import {
+  evaluateSkill,
+  grade,
+  makeWorkspace,
+  parseStream,
+  planRuns,
+} from './live.mjs';
 import { recordCase } from './record.mjs';
 import { buildRanker, loadCases, runRouting, tokens } from './route.mjs';
 
@@ -110,16 +116,21 @@ test('grade applies each rule and skips skillInvoked without the skill', () => {
   assert.throws(() => grade(run, [{ nope: 1 }], opts), /unknown expectation/);
 });
 
-test('makeWorkspace leaves out every copy of the ablated skill', () => {
+test('makeWorkspace leaves out the ablated skill and repo hooks', () => {
   const root = fixture({
     '.claude/skills/a/SKILL.md': skill('a'),
     '.claude/skills/b/SKILL.md': skill('b'),
+    '.claude/hooks/session-start.sh': 'pnpm install',
+    '.claude/settings.json': '{}',
     'README.md': 'hi',
   });
   const dir = makeWorkspace({ root, without: ['.claude/skills/a/SKILL.md'] });
   assert.equal(existsSync(join(dir, '.claude/skills/a')), false);
   assert.equal(existsSync(join(dir, '.claude/skills/b/SKILL.md')), true);
   assert.equal(existsSync(join(dir, 'README.md')), true);
+  // Repo hooks and settings never run inside an eval.
+  assert.equal(existsSync(join(dir, '.claude/hooks')), false);
+  assert.equal(existsSync(join(dir, '.claude/settings.json')), false);
   rmSync(dir, { recursive: true, force: true });
   rmSync(root, { recursive: true, force: true });
 });
@@ -142,6 +153,33 @@ test('evaluateSkill compares runs with and without the skill', () => {
   rmSync(root, { recursive: true, force: true });
   assert.deepEqual(receipt.summary, { with: 1, without: 0, lift: 1 });
   assert.equal(receipt.verdict, 'earns-its-place');
+});
+
+test('planRuns counts two runs per task and refuses past the cap', () => {
+  const task = { id: 't', prompt: 'go', expect: [{ includes: 'ok' }] };
+  const root = fixture({
+    'scripts/skill-evals/cases/a.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'a',
+      routing: {},
+      tasks: [task, { ...task, id: 'u' }],
+    }),
+    'scripts/skill-evals/cases/b.json': JSON.stringify({
+      schema: 'jovie-skill-eval/v1',
+      skill: 'b',
+      routing: {},
+    }),
+  });
+  try {
+    assert.deepEqual(planRuns({ root, maxRuns: 4 }), {
+      skills: ['a'],
+      runs: 4,
+    });
+    assert.throws(() => planRuns({ root, maxRuns: 3 }), /4 runs planned/);
+    assert.throws(() => planRuns({ root, maxRuns: Number.NaN }), /positive/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('recordCase adds a failure case once and refuses secrets', () => {

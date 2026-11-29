@@ -35,7 +35,9 @@ const STOP = new Set(
 
 /** Lowercase word stems, stopwords dropped. */
 export function tokens(text) {
-  const words = String(text).toLowerCase().matchAll(/[a-z0-9]+/g);
+  const words = String(text)
+    .toLowerCase()
+    .matchAll(/[a-z0-9]+/g);
   return Array.from(words, match => match[0])
     .filter(word => word.length > 1 && !STOP.has(word))
     .map(stem);

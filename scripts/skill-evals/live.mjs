@@ -6,12 +6,18 @@
 //
 // Runs Claude Code headless and read-only (Skill, Read, Glob, Grep only), in a
 // throwaway workspace: the repo is linked in, and for the ablation run every
-// copy of the skill is left out. It spends Claude usage, so it runs on demand,
-// never on a PR:
+// copy of the skill is left out. Repo hooks and settings are left out too, so a
+// run reads and never installs or writes. It spends Claude usage, so it never
+// runs on a PR: on demand, or weekly from skill-evals-live.yml.
 //
 //   node scripts/skill-evals/live.mjs --skill copywriting [--out receipt.json]
+//   node scripts/skill-evals/live.mjs --all --max-runs 24 [--out receipt.json]
+//
+// --all refuses to start when its runs (two per task) would pass --max-runs, so
+// a new task can never quietly grow the spend.
 //
 // Model: SKILL_EVAL_MODEL, default DEFAULT_MODEL. The receipt records it.
+// Binary: SKILL_EVAL_CLAUDE_BIN, default `claude`.
 
 import {
   cpSync,
@@ -32,6 +38,13 @@ import { loadCases } from './route.mjs';
 export const RECEIPT_SCHEMA = 'jovie-skill-eval-receipt/v1';
 export const DEFAULT_MODEL = 'claude-fable-5-2';
 const COPIED_ROOTS = new Set(['.agents', '.claude']);
+// Hooks would run repo setup (installs, builds) inside an eval; settings carry
+// them and permission grants. Skills and rules stay.
+const LEFT_OUT = new Set([
+  '.claude/hooks',
+  '.claude/settings.json',
+  '.claude/settings.local.json',
+]);
 const READ_ONLY_TOOLS = ['Skill', 'Read', 'Glob', 'Grep'];
 
 /**
@@ -41,7 +54,10 @@ const READ_ONLY_TOOLS = ['Skill', 'Read', 'Glob', 'Grep'];
  */
 export function makeWorkspace({ root, without = [] }) {
   const dir = mkdtempSync(join(tmpdir(), 'skill-eval-'));
-  const dropped = new Set(without.map(path => resolve(root, dirname(path))));
+  const dropped = new Set([
+    ...without.map(path => resolve(root, dirname(path))),
+    ...[...LEFT_OUT].map(path => resolve(root, path)),
+  ]);
   for (const entry of readdirSync(root)) {
     if (entry === '.git') continue;
     const from = resolve(root, entry);
@@ -112,7 +128,7 @@ export function grade(run, expect, { skill, available }) {
 /** Run Claude Code headless and read-only in a workspace. */
 export function runClaude({ cwd, prompt, model }) {
   const result = spawnSync(
-    'claude',
+    process.env.SKILL_EVAL_CLAUDE_BIN || 'claude',
     [
       '-p',
       prompt,
@@ -187,27 +203,63 @@ export function evaluateSkill({
   };
 }
 
+/**
+ * Every skill with tasks and the runs they cost, refused past the cap.
+ * @param {{ root?: string, maxRuns: number }} options
+ */
+export function planRuns({ root = process.cwd(), maxRuns }) {
+  if (!Number.isInteger(maxRuns) || maxRuns < 1) {
+    throw new Error('--max-runs must be a positive whole number');
+  }
+  const skills = loadCases({ root })
+    .filter(entry => (entry.tasks ?? []).length > 0)
+    .map(entry => ({ skill: entry.skill, runs: entry.tasks.length * 2 }));
+  const runs = skills.reduce((sum, entry) => sum + entry.runs, 0);
+  if (skills.length === 0) throw new Error('no case file has tasks to run');
+  if (runs > maxRuns) {
+    throw new Error(
+      `${runs} runs planned across ${skills.length} skills, over --max-runs ${maxRuns}: raise the cap on purpose or trim tasks`
+    );
+  }
+  return { skills: skills.map(entry => entry.skill), runs };
+}
+
 function main(argv) {
   const at = flag => {
     const index = argv.indexOf(flag);
     return index === -1 ? undefined : argv[index + 1];
   };
-  const skill = at('--skill');
-  if (!skill) throw new Error('usage: live.mjs --skill <name> [--out file]');
-  const receipt = evaluateSkill({
-    skill,
-    model: process.env.SKILL_EVAL_MODEL || DEFAULT_MODEL,
-  });
+  const model = process.env.SKILL_EVAL_MODEL || DEFAULT_MODEL;
+  let skills;
+  if (argv.includes('--all')) {
+    const plan = planRuns({ maxRuns: Number(at('--max-runs')) });
+    console.log(
+      `[skill-evals] ${plan.runs} runs across ${plan.skills.length} skills on ${model}`
+    );
+    skills = plan.skills;
+  } else if (at('--skill')) {
+    skills = [at('--skill')];
+  } else {
+    throw new Error(
+      'usage: live.mjs --skill <name> | --all --max-runs <n> [--out file]'
+    );
+  }
+  const receipts = skills.map(skill => evaluateSkill({ skill, model }));
   const out = at('--out');
   if (out) {
     mkdirSync(dirname(resolve(out)), { recursive: true });
-    writeFileSync(out, `${JSON.stringify(receipt, null, 2)}\n`);
+    const body = receipts.length === 1 ? receipts[0] : receipts;
+    writeFileSync(out, `${JSON.stringify(body, null, 2)}\n`);
   }
-  const { summary, verdict } = receipt;
-  console.log(
-    `[skill-evals] ${skill}: with ${summary.with}, without ${summary.without}, ${verdict}`
-  );
-  if (verdict !== 'earns-its-place') process.exitCode = 1;
+  for (const { skill, summary, verdict } of receipts) {
+    const line = `${skill}: with ${summary.with}, without ${summary.without}, ${verdict}`;
+    if (verdict === 'earns-its-place') {
+      console.log(`[skill-evals] ${line}`);
+    } else {
+      console.log(`::error title=skill eval ${skill}::${line}`);
+      process.exitCode = 1;
+    }
+  }
 }
 
 const invokedPath = process.argv[1]

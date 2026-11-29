@@ -23,5 +23,22 @@
       }
     ]
   },
-  "tasks": []
+  "tasks": [
+    {
+      "id": "redirect-source",
+      "prompt": "Google sign-in on staging now fails with redirect_uri_mismatch. Where does the list of redirect URIs we have to register come from, and which callback path does Better Auth use?",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "includes": "oauth-redirect-uris.expected.json"
+        },
+        {
+          "includes": "/api/auth/callback/"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
 }

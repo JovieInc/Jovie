@@ -19,5 +19,19 @@
       }
     ]
   },
-  "tasks": []
+  "tasks": [
+    {
+      "id": "live-counter",
+      "prompt": "Review this stats card for UI feel. The number updates live while a track plays: <span className=\"text-2xl font-semibold\">{plays} plays</span>",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "includes": "tabular-nums"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
 }

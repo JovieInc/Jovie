@@ -23,5 +23,19 @@
       }
     ]
   },
-  "tasks": []
+  "tasks": [
+    {
+      "id": "first-zero-stage",
+      "prompt": "Merges to main dropped to zero this afternoon even though PRs keep going green. How should I start finding the cause?",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "regex": "first stage|bottleneck"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
 }
