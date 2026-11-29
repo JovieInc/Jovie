@@ -70,7 +70,8 @@ describe('DesktopUpdateProvider certificate', () => {
 
     act(() => emit(available('26.11.14')));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Jovie 26.11.14 Is Available');
+    expect(dialog).toHaveTextContent('Update Available');
+    expect(screen.getByTitle('26.11.14')).toBeInTheDocument();
     await expectNoA11yViolations(baseElement);
 
     await user.click(screen.getByRole('button', { name: 'Later' }));
