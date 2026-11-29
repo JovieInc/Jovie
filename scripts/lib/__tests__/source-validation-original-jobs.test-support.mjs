@@ -287,6 +287,11 @@ export function assertOriginalJobsRetained(current, baseline) {
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
     if (id === 'cancel-superseded') continue;
+    // A called workflow job has no steps of its own: it must match exactly.
+    if (!job.steps) {
+      assert.deepEqual(current.jobs[id], job, id);
+      continue;
+    }
     const actual =
       id === 'ready'
         ? normalizeReadyWidening(current.jobs[id], job, keep)
