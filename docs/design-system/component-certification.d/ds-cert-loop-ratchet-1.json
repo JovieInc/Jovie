@@ -765,6 +765,33 @@
       "frontend-rules",
       "forced-caps"
     ],
+    "apps/web/components/features/pricing/LockedPlanPrice.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/pricing/MarketingPricingPlans.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/pricing/PricingComparisonChart.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
     "apps/web/components/features/profile/AliasCollisionRecovery.tsx": [
       "ds-owner",
       "tokens",
@@ -1234,6 +1261,15 @@
       "forced-caps"
     ],
     "apps/web/components/features/tracking/SignupFunnelBeacon.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/features/visibility-audit/VisibilityAuditOffer.tsx": [
       "ds-owner",
       "tokens",
       "states",
@@ -2278,6 +2314,15 @@
       "forced-caps"
     ],
     "apps/web/components/organisms/PageShell.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
+      "frontend-rules",
+      "forced-caps"
+    ],
+    "apps/web/components/organisms/PricingRecipeBody.tsx": [
       "ds-owner",
       "tokens",
       "states",
