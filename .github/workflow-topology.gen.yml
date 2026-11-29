@@ -6,7 +6,7 @@ measuredBaseline:
   checkRecords: 487
 budgets:
   blockingPrChecks: 12
-  normalPrCheckRecords: 26
+  normalPrCheckRecords: 27
   normalPrExternalAllowance: 8
   mainShaWorkflowRuns: 72
 authoritativeOwners:
@@ -56,7 +56,7 @@ inactiveWorkflows:
   - Rolling CI Dispatch
   - Stuck Draft Auto-Close
 generatedAt: deterministic
-normalPrCheckRecords: 26
+normalPrCheckRecords: 27
 nodes:
   - name: Workflow Lint
     path: .github/workflows/actionlint.yml
@@ -1247,9 +1247,9 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - pull_request
+      - workflow_call
     terminalReceipt: job:capture
-    jobCount: 1
+    jobCount: 2
   - name: Preflight Remote
     path: .github/workflows/preflight-remote.yml
     active: true
@@ -1603,10 +1603,11 @@ nodes:
       - Fleet Rules Evidence
       - Lane Fix Relay
       - Merge Queue Green Enroll
+      - PR Visual Review
     triggeringStateTransition:
       - pull_request
     terminalReceipt: job:ready
-    jobCount: 8
+    jobCount: 9
   - name: Spend Guard
     path: .github/workflows/spend-guard.yml
     active: true
@@ -2047,6 +2048,9 @@ edges:
   - from: Test Coverage Audit
     to: SonarCloud
     type: workflow_run
+  - from: Source Validation
+    to: PR Visual Review
+    type: workflow_call
   - from: CI
     to: Staging Controller
     type: workflow_run

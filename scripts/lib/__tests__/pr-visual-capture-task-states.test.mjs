@@ -340,3 +340,16 @@ test('combined recording and Agent UI stays within the existing twelve-capture l
     false
   );
 });
+
+test('book smart link files capture the demo book page', () => {
+  const routed = routeChangedFiles([
+    'apps/web/components/features/book/BookLandingPage.tsx',
+    'apps/web/components/features/book/book-store-config.ts',
+    'apps/web/lib/book-discovery/landing.ts',
+    'apps/web/app/demo/book-landing/page.tsx',
+  ]);
+  assert.deepEqual(routed.routes, ['/demo/book-landing']);
+  assert.equal(routed.review_status, 'advisory');
+  const discover = 'apps/web/lib/book-discovery/discover.ts';
+  assert.equal(routeChangedFiles([discover]).shouldReview, false);
+});
