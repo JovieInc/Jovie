@@ -111,7 +111,9 @@ async function capture({ url, out, sha }) {
   return writeManifest(out, { sha, url, views: written, text });
 }
 
+/** @returns {{ url: string, out: string, sha: string }} */
 function parseArgs(argv) {
+  /** @type {Record<string, string>} */
   const args = {};
   for (let i = 0; i < argv.length; i += 2) {
     const [flag, value] = [argv[i], argv[i + 1]];
@@ -125,7 +127,7 @@ function parseArgs(argv) {
     throw new Error(
       'usage: homepage-capture.mjs --url URL --out DIR --sha SHA (40-char sha)'
     );
-  return args;
+  return { url: args.url, out: args.out, sha: args.sha };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
