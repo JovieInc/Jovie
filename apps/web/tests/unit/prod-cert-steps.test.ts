@@ -1,8 +1,14 @@
 import { appendFileSync } from 'node:fs';
+import { neon } from '@neondatabase/serverless';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  proveAnonymousTranscriptReadback,
+  proveClaimReset,
+} from '../e2e/helpers/golden-path-cone';
 import { certStep, certStepBlocked } from '../e2e/utils/prod-cert-steps';
 
 vi.mock('node:fs', () => ({ appendFileSync: vi.fn() }));
+vi.mock('@neondatabase/serverless', () => ({ neon: vi.fn() }));
 
 describe('certification browser evidence provenance', () => {
   beforeEach(() => {
@@ -62,5 +68,37 @@ describe('certification browser evidence provenance', () => {
       })
     ).rejects.toThrow('worker disconnected');
     expect(row()).toMatchObject({ status: 'failed', failureClass: 'unknown' });
+  });
+
+  it('blocks claim reset when the journey stops before reaching a fixture identity', async () => {
+    await proveClaimReset('unused-database-url', []);
+
+    expect(neon).not.toHaveBeenCalled();
+    expect(appendFileSync).toHaveBeenCalledTimes(1);
+    expect(row()).toMatchObject({
+      surface: 'claim',
+      id: 'claim-journey-reset-readback',
+      status: 'blocked',
+      failureClass: 'evidence',
+    });
+  });
+
+  it('records the missing transcript as the onboarding failure', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+    const sql = query as unknown as ReturnType<typeof neon>;
+
+    await expect(
+      proveAnonymousTranscriptReadback(sql, 'client-message')
+    ).rejects.toThrow(
+      'Anonymous chat user message was not persisted exactly once'
+    );
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(row()).toMatchObject({
+      surface: 'onboarding',
+      id: 'onboarding-anonymous-transcript-readback',
+      status: 'failed',
+      failureClass: 'unknown',
+    });
   });
 });
