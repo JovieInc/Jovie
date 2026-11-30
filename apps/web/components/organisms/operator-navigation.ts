@@ -143,6 +143,15 @@ export function isOperatorNavigationHrefActive(
     return pathname === href || pathname === APP_ROUTES.ADMIN_CHAT;
   }
 
+  // Agents is both a Fleet view tab and its own sidebar destination; only the
+  // Fleet row should light for sibling Fleet views (Health, Room).
+  if (href === APP_ROUTES.ADMIN_AGENTS) {
+    return (
+      pathname === APP_ROUTES.ADMIN_AGENTS ||
+      pathname.startsWith(`${APP_ROUTES.ADMIN_AGENTS}/`)
+    );
+  }
+
   const views = Object.values(ADMIN_WORKSPACE_TABS).find(tabs =>
     tabs.some(tab => tab.href === href)
   );

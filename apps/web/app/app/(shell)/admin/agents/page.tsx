@@ -28,7 +28,7 @@ export default async function AdminAgentsPage() {
       layout='workspace'
       views='operations'
       title='Agents'
-      description='Fleet agents, onboarding status, and readiness — one row per roster member.'
+      description='Fleet agents, onboarding status, and readiness: one row per roster member.'
       testId='admin-agents-page'
       viewTestId='admin-agents-view'
     >
