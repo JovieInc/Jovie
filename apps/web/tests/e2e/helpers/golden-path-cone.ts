@@ -39,7 +39,7 @@ interface ConeContext extends GoldenPathBillingContext {
 }
 
 export async function proveAnonymousTranscriptReadback(
-  sql: ReturnType<typeof neon>,
+  sql: ReturnType<typeof neon<false, false>>,
   clientMessageId: string
 ): Promise<string> {
   return certStep(

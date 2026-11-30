@@ -85,7 +85,7 @@ describe('certification browser evidence provenance', () => {
 
   it('records the missing transcript as the onboarding failure', async () => {
     const query = vi.fn().mockResolvedValue([]);
-    const sql = query as unknown as ReturnType<typeof neon>;
+    const sql = query as unknown as ReturnType<typeof neon<false, false>>;
 
     await expect(
       proveAnonymousTranscriptReadback(sql, 'client-message')
