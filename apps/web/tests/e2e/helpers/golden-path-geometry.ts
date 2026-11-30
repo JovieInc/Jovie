@@ -16,43 +16,50 @@ export async function waitForStableGeometry(
     ({ selector, frames, timeout }) =>
       new Promise<void>((resolve, reject) => {
         let element: Element | null = null;
-        let baseline: number[] = [];
+        let baseline: { rect: number[]; clientHeight: number }[] = [];
+        let samples = 0;
         let stableFrames = 0;
+        let longestStableWindow = 0;
         let request: number;
         const timer = window.setTimeout(() => {
           cancelAnimationFrame(request);
           reject(
             new Error(
-              `Geometry did not settle for ${selector} at ${innerWidth}×${innerHeight} within ${timeout}ms`
+              `Geometry did not settle for ${selector} at ${innerWidth}×${innerHeight} within ${timeout}ms (${samples} samples, ${longestStableWindow}/${frames} consecutive stable frames)`
             )
           );
         }, timeout);
 
         const sample = () => {
+          samples += 1;
           const current = document.querySelector(selector);
-          const geometry: number[] = [];
+          const geometry: typeof baseline = [];
           for (let node = current; node; node = node.parentElement) {
             const rect = node.getBoundingClientRect();
-            geometry.push(
-              rect.left,
-              rect.top,
-              rect.width,
-              rect.height,
-              node.clientHeight
-            );
+            geometry.push({
+              rect: [rect.left, rect.top, rect.width, rect.height],
+              clientHeight: node.clientHeight,
+            });
           }
 
           // Compare against the start of the stable window so slow drift
-          // cannot accumulate across frames. Ignore subpixel rounding noise.
+          // cannot accumulate across frames. A subpixel change can cross an
+          // integer clientHeight boundary while the rect still stays stable.
           if (
             current &&
             current === element &&
             geometry.length === baseline.length &&
-            geometry.every(
-              (value, index) => Math.abs(value - baseline[index]) <= 0.5
-            )
+            geometry.every(({ rect, clientHeight }, index) => {
+              const previous = baseline[index];
+              return (
+                rect.every(
+                  (value, axis) => Math.abs(value - previous.rect[axis]) <= 0.5
+                ) && Math.abs(clientHeight - previous.clientHeight) <= 1
+              );
+            })
           ) {
             stableFrames += 1;
+            longestStableWindow = Math.max(longestStableWindow, stableFrames);
             if (stableFrames >= frames) {
               window.clearTimeout(timer);
               resolve();

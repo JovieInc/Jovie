@@ -171,13 +171,18 @@ describe('serialized public Home preview audit', () => {
 });
 
 describe('Golden Path geometry settling', () => {
-  function startWait(positions: number[]) {
+  function startWait(positions: number[], heights?: number[]) {
     document.body.innerHTML = '<div id="composer"></div>';
     const composer = document.getElementById('composer')!;
     let frame = 0;
     vi.spyOn(composer, 'getBoundingClientRect').mockImplementation(
-      () => new DOMRect(positions[frame - 1], 0, 300, 100)
+      () =>
+        new DOMRect(positions[frame - 1], 0, 300, heights?.[frame - 1] ?? 100)
     );
+    if (heights)
+      vi.spyOn(composer, 'clientHeight', 'get').mockImplementation(() =>
+        Math.round(heights[frame - 1])
+      );
     const callbacks: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
       callbacks.push(callback)
@@ -202,6 +207,18 @@ describe('Golden Path geometry settling', () => {
 
   it('settles when the composer jitters by less than half a CSS pixel', async () => {
     const { wait, tick } = startWait([0, 0.125, 0.25, 0]);
+    tick();
+    tick();
+    tick();
+    tick();
+    await expect(wait).resolves.toBeUndefined();
+  });
+
+  it('settles when the rounded client height straddles a pixel boundary', async () => {
+    const { wait, tick } = startWait(
+      [0, 0, 0, 0],
+      [100.484375, 100.515625, 100.484375, 100.515625]
+    );
     tick();
     tick();
     tick();
