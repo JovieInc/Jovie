@@ -230,7 +230,9 @@ describe('Golden Path geometry settling', () => {
     vi.useFakeTimers();
     try {
       const { wait, tick } = startWait([0, 0.25, 0.5, 0.75]);
-      const assertion = expect(wait).rejects.toThrow('Geometry did not settle');
+      const assertion = expect(wait).rejects.toThrow(
+        '4 samples, 2/3 consecutive stable frames, 0 missing, 1 changed tree, 1 moved rect, 0 changed client height'
+      );
       tick();
       tick();
       tick();

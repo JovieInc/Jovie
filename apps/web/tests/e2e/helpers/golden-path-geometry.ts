@@ -20,12 +20,16 @@ export async function waitForStableGeometry(
         let samples = 0;
         let stableFrames = 0;
         let longestStableWindow = 0;
+        let missingFrames = 0;
+        let changedTreeFrames = 0;
+        let movedRectFrames = 0;
+        let changedClientHeightFrames = 0;
         let request: number;
         const timer = window.setTimeout(() => {
           cancelAnimationFrame(request);
           reject(
             new Error(
-              `Geometry did not settle for ${selector} at ${innerWidth}×${innerHeight} within ${timeout}ms (${samples} samples, ${longestStableWindow}/${frames} consecutive stable frames)`
+              `Geometry did not settle for ${selector} at ${innerWidth}×${innerHeight} within ${timeout}ms (${samples} samples, ${longestStableWindow}/${frames} consecutive stable frames, ${missingFrames} missing, ${changedTreeFrames} changed tree, ${movedRectFrames} moved rect, ${changedClientHeightFrames} changed client height)`
             )
           );
         }, timeout);
@@ -45,19 +49,24 @@ export async function waitForStableGeometry(
           // Compare against the start of the stable window so slow drift
           // cannot accumulate across frames. A subpixel change can cross an
           // integer clientHeight boundary while the rect still stays stable.
-          if (
-            current &&
-            current === element &&
-            geometry.length === baseline.length &&
-            geometry.every(({ rect, clientHeight }, index) => {
-              const previous = baseline[index];
-              return (
-                rect.every(
-                  (value, axis) => Math.abs(value - previous.rect[axis]) <= 0.5
-                ) && Math.abs(clientHeight - previous.clientHeight) <= 1
-              );
-            })
-          ) {
+          const sameTree =
+            current === element && geometry.length === baseline.length;
+          const rectsStable =
+            sameTree &&
+            geometry.every(({ rect }, index) =>
+              rect.every(
+                (value, axis) =>
+                  Math.abs(value - baseline[index].rect[axis]) <= 0.5
+              )
+            );
+          const clientHeightsStable =
+            sameTree &&
+            geometry.every(
+              ({ clientHeight }, index) =>
+                Math.abs(clientHeight - baseline[index].clientHeight) <= 1
+            );
+
+          if (current && rectsStable && clientHeightsStable) {
             stableFrames += 1;
             longestStableWindow = Math.max(longestStableWindow, stableFrames);
             if (stableFrames >= frames) {
@@ -66,6 +75,10 @@ export async function waitForStableGeometry(
               return;
             }
           } else {
+            if (!current) missingFrames += 1;
+            else if (!sameTree) changedTreeFrames += 1;
+            else if (!rectsStable) movedRectFrames += 1;
+            else changedClientHeightFrames += 1;
             element = current;
             baseline = geometry;
             stableFrames = 0;
