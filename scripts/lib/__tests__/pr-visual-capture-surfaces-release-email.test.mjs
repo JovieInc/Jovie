@@ -53,3 +53,26 @@ describe('Checkout server visual routing', () => {
     });
   });
 });
+
+describe('Upgrade reminder visual routing', () => {
+  it('captures both emails and their confirmation page without routing the delivery worker', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/lib/email/jobs/trial-reminder.ts',
+        'apps/web/lib/ingestion/processor.ts',
+        'apps/web/lib/billing/offer/claims.ts',
+        'apps/web/lib/email/templates/trial-reminder.ts',
+        'apps/web/app/api/unsubscribe/recovery/route.ts',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: [
+        '/renders/upgrade-reminders/day-10',
+        '/renders/upgrade-reminders/day-13',
+        '/renders/upgrade-reminders/unsubscribe',
+      ],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+});

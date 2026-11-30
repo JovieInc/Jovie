@@ -58,6 +58,8 @@ describe('render fixture route contract (JOV-5813)', () => {
       '/renders/profile-admission': '/renders/profile-admission',
       '/renders/surfaces/[surface]': '/renders/surfaces/profile',
       '/renders/onboarding/[surface]': '/renders/onboarding/picker',
+      '/renders/upgrade-reminders/[variant]':
+        '/renders/upgrade-reminders/day-10',
       '/{username}/profile-mode-render/{profileMode}/{marker}':
         '/some-handle/profile-mode-render/listen/__profile-mode-alias',
     };
@@ -69,6 +71,15 @@ describe('render fixture route contract (JOV-5813)', () => {
         `${glob} resolves through the classifier`
       ).toBe(true);
     }
+  });
+
+  it('protects the raw email fixture with the shared admission and robots policy', () => {
+    const source = read(
+      'app/(dynamic)/renders/upgrade-reminders/[variant]/route.ts'
+    );
+    expect(source).toContain('isRenderFixtureEnabled()');
+    expect(source).toContain('status: 404');
+    expect(source).toContain("'X-Robots-Tag': RENDER_FIXTURE_X_ROBOTS_TAG");
   });
 
   it('does not classify public paths as fixtures', () => {

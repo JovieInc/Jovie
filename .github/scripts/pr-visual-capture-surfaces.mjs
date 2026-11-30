@@ -216,6 +216,28 @@ const EXACT_CAPTURE_ROUTES = [
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 
+const REMINDER_EMAIL_ROUTES = [
+  '/renders/upgrade-reminders/day-10',
+  '/renders/upgrade-reminders/day-13',
+];
+const REMINDER_UNSUBSCRIBE_ROUTE = '/renders/upgrade-reminders/unsubscribe';
+const REMINDER_CAPTURE_ROUTES = new Map([
+  ['apps/web/lib/billing/offer/claims.ts', REMINDER_EMAIL_ROUTES],
+  ['apps/web/lib/email/templates/trial-reminder.ts', REMINDER_EMAIL_ROUTES],
+  [
+    'apps/web/app/api/unsubscribe/recovery/route.ts',
+    [REMINDER_UNSUBSCRIBE_ROUTE],
+  ],
+  [
+    'apps/web/lib/email/templates/recovery-unsubscribe.ts',
+    [REMINDER_UNSUBSCRIBE_ROUTE],
+  ],
+  [
+    'apps/web/app/(dynamic)/renders/upgrade-reminders/[variant]/route.ts',
+    [...REMINDER_EMAIL_ROUTES, REMINDER_UNSUBSCRIBE_ROUTE],
+  ],
+]);
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
@@ -237,6 +259,11 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const reminderRoutes = REMINDER_CAPTURE_ROUTES.get(file);
+    if (reminderRoutes) {
+      for (const route of reminderRoutes) routes.add(route);
+      continue;
+    }
     const onboarding = onboardingCaptureRoutes(file);
     if (onboarding) {
       for (const route of onboarding) routes.add(route);
