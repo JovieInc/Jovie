@@ -9,7 +9,6 @@ import {
 import { and, asc, desc, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { APP_ROUTES } from '@/constants/routes';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
   classifyGatewayAlert,
@@ -20,9 +19,12 @@ import {
 import { getAppUserByBetterAuthId } from '@/lib/auth/app-user';
 import { auth } from '@/lib/auth/better-auth';
 import { checkUserStatus } from '@/lib/auth/status-checker';
-import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
 import { validateChatMessageParts } from '@/lib/chat/attachment-policy';
-import { projectOnboardingAction } from '@/lib/chat/onboarding-actions';
+import {
+  loadOnboardingActionProjector,
+  reconcileOnboardingScriptActions,
+} from '@/lib/chat/onboarding-action-projection.server';
+import { stripHistoricalOnboardingActions } from '@/lib/chat/onboarding-actions';
 import {
   confirmSelectedArtist,
   decideFallbackTurn,
@@ -42,6 +44,8 @@ import {
   recordOnboardingReply,
 } from '@/lib/chat/onboarding-script/telemetry.server';
 import {
+  extractUIMessageText,
+  getLatestUserMessage,
   type PersistedOnboardingMessage,
   resumeOnboardingTranscript,
 } from '@/lib/chat/onboarding-transcript';
@@ -54,19 +58,15 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
-import type { AccessDecision } from '@/lib/chat/tools/onboarding-access-eval';
 import {
   buildOnboardingTools,
   createOnboardingTurnState,
 } from '@/lib/chat/tools/onboarding-tool-impls';
 import type { ChatTelemetry } from '@/lib/chat/types';
-import { PRICING } from '@/lib/config/pricing';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { isFeedbackTurn } from '@/lib/customer-voice/classify';
 import { db } from '@/lib/db';
-import { users } from '@/lib/db/schema/auth';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
-import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { publicEnv } from '@/lib/env-public';
 import { env, isSecureEnv } from '@/lib/env-server';
@@ -814,18 +814,7 @@ export async function tryHandleAnonymousOnboardingChat(
       { status: 503, headers: corsHeaders }
     );
   }
-  const decisionMessages = uiMessages
-    .map(message => ({
-      ...message,
-      parts: message.parts.filter(
-        part =>
-          !('toolCallId' in part) ||
-          !['tool-proposeNextStep', 'tool-proposeCheckout'].includes(
-            part.type === 'dynamic-tool' ? `tool-${part.toolName}` : part.type
-          )
-      ),
-    }))
-    .filter(message => message.parts.length > 0);
+  const decisionMessages = stripHistoricalOnboardingActions(uiMessages);
   const modelUiMessages = serverArtistConfirmation
     ? [
         ...decisionMessages,
@@ -881,33 +870,6 @@ export async function tryHandleAnonymousOnboardingChat(
       buildSessionCookieHeader(mintedSessionCookie);
   }
 
-  const reconcileScriptActions = (turn: FallbackTurn): FallbackTurn => {
-    const toolEvents: FallbackTurn['toolEvents'][number][] = [];
-    let decision: AccessDecision | null = null;
-    for (const event of turn.toolEvents) {
-      if (event.toolName === 'proposeNextStep') {
-        decision = event.output.decision as AccessDecision;
-        const projectedAction =
-          decision.kind === 'needs_more_info'
-            ? null
-            : (onboardingState.projectAction?.(
-                decision.kind === 'instant_access' ? 'start_access' : 'sign_in',
-                decision
-              ) ?? null);
-        toolEvents.push({
-          ...event,
-          output: { ...event.output, projectedAction },
-        });
-      } else if (
-        event.toolName !== 'proposeCheckout' ||
-        (decision && onboardingState.projectAction?.('upgrade', decision))
-      ) {
-        toolEvents.push(event);
-      }
-    }
-    return { ...turn, toolEvents };
-  };
-
   // Deterministic scripted fallback (JOV-3806): serves the onboarding rail
   // without the LLM. Fresh state derivation — the LLM turn may have partially
   // mutated `onboardingState` before failing.
@@ -934,7 +896,10 @@ export async function tryHandleAnonymousOnboardingChat(
         ...turn,
         toolEvents: [
           { toolName: 'recordInterviewSignal', input: {}, output: draftOutput },
-          ...reconcileScriptActions(turn).toolEvents,
+          ...reconcileOnboardingScriptActions(
+            turn,
+            onboardingState.projectAction
+          ).toolEvents,
         ],
       },
       reason,
@@ -971,7 +936,10 @@ export async function tryHandleAnonymousOnboardingChat(
     const { turn } = routed;
     const buildMs = performance.now() - enteredAt;
     const built = buildScriptedFallbackResponse({
-      turn: reconcileScriptActions(turn),
+      turn: reconcileOnboardingScriptActions(
+        turn,
+        onboardingState.projectAction
+      ),
       reason: 'system1',
       headers: {
         ...responseHeaders,
@@ -1087,75 +1055,13 @@ export async function tryHandleAnonymousOnboardingChat(
     }
   }
   try {
-    const [owner] =
-      verifiedAppUserId && ownedConversation && profileDraft.activeRole
-        ? await db
-            .select({
-              id: creatorProfiles.id,
-              spotifyId: creatorProfiles.spotifyId,
-              plan: users.plan,
-              isPro: users.isPro,
-            })
-            .from(chatConversations)
-            .innerJoin(
-              creatorProfiles,
-              eq(creatorProfiles.id, chatConversations.creatorProfileId)
-            )
-            .innerJoin(users, eq(users.id, creatorProfiles.userId))
-            .where(
-              and(
-                eq(chatConversations.id, conversationId),
-                eq(chatConversations.userId, verifiedAppUserId),
-                eq(creatorProfiles.userId, verifiedAppUserId),
-                eq(creatorProfiles.isClaimed, true)
-              )
-            )
-            .limit(1)
-        : [];
-    onboardingState.projectAction = (requested, decision, checkoutHref) => {
-      const artistId =
-        profileDraft.activeRole === 'artist'
-          ? onboardingState.spotifyArtistId
-          : null;
-      const matchesOwner =
-        owner &&
-        (profileDraft.activeRole !== 'artist' ||
-          (artistId && owner.spotifyId === artistId));
-      const offerAvailable = Boolean(
-        artistId &&
-          decision.kind === 'instant_access' &&
-          isSelfServiceOffer('pro') &&
-          PRICING.pro.monthly.priceId
-      );
-      return projectOnboardingAction(
-        {
-          signedIn: signedInSession ? (verifiedAppUserId ? true : null) : false,
-          identity: matchesOwner
-            ? { status: 'owned', subjectId: owner.id }
-            : artistId
-              ? { status: 'unclaimed', subjectId: artistId }
-              : { status: 'unknown' },
-          canClaim: false,
-          canEdit: Boolean(matchesOwner),
-          canPublish: false,
-          offerAvailable:
-            offerAvailable &&
-            !owner?.isPro &&
-            (owner?.plan == null || owner.plan === 'free'),
-          access: decision.kind,
-          routes: {
-            sign_in: APP_ROUTES.SIGNIN,
-            start_access: APP_ROUTES.SIGNUP,
-            edit_profile: APP_ROUTES.DASHBOARD_PROFILE,
-            upgrade: checkoutHref ?? APP_ROUTES.ONBOARDING_CHECKOUT,
-          },
-        },
-        matchesOwner &&
-          (requested === 'start_access' || requested === 'sign_in')
-          ? 'edit_profile'
-          : requested
-      );
-    };
+    onboardingState.projectAction = await loadOnboardingActionProjector({
+      conversationId,
+      ownerId: ownedConversation ? verifiedAppUserId : null,
+      signedIn: signedInSession ? (verifiedAppUserId ? true : null) : false,
+      profileDraft,
+      spotifyArtistId: onboardingState.spotifyArtistId,
+    });
     const tools = buildOnboardingTools(onboardingState);
     if (forcedFallbackReason) {
       return await serveScriptedFallback(forcedFallbackReason);
@@ -1354,35 +1260,6 @@ function isLlmFailureInjected(req: Request): boolean {
     env.VERCEL_ENV !== 'production' &&
     req.headers.get('x-jovie-e2e-llm-failure') === '1'
   );
-}
-
-interface LatestUserMessage {
-  readonly clientMessageId: string;
-  readonly text: string;
-}
-
-function getLatestUserMessage(
-  messages: readonly UIMessage[]
-): LatestUserMessage | null {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const message = messages[index];
-    if (message?.role !== 'user') continue;
-    return {
-      clientMessageId: message.id || `user:${index}`,
-      text: extractUIMessageText(message.parts),
-    };
-  }
-  return null;
-}
-
-function extractUIMessageText(parts: UIMessage['parts']): string {
-  return (parts ?? [])
-    .filter(
-      (part): part is { type: 'text'; text: string } =>
-        part.type === 'text' && typeof part.text === 'string'
-    )
-    .map(part => part.text)
-    .join('');
 }
 
 /**

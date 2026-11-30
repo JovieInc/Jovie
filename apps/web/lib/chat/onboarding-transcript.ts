@@ -81,3 +81,32 @@ function textOf(message: UIMessage): string {
     .map(part => (part.type === 'text' ? part.text : ''))
     .join('');
 }
+
+interface LatestUserMessage {
+  readonly clientMessageId: string;
+  readonly text: string;
+}
+
+export function getLatestUserMessage(
+  messages: readonly UIMessage[]
+): LatestUserMessage | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message?.role !== 'user') continue;
+    return {
+      clientMessageId: message.id || `user:${index}`,
+      text: extractUIMessageText(message.parts),
+    };
+  }
+  return null;
+}
+
+export function extractUIMessageText(parts: UIMessage['parts']): string {
+  return (parts ?? [])
+    .filter(
+      (part): part is { type: 'text'; text: string } =>
+        part.type === 'text' && typeof part.text === 'string'
+    )
+    .map(part => part.text)
+    .join('');
+}

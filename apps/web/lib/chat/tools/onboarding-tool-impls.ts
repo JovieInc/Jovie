@@ -5,15 +5,12 @@ import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
-import type {
-  OnboardingAction,
-  OnboardingActionKind,
+import {
+  type OnboardingActionProjector,
+  projectOnboardingNextStep,
 } from '@/lib/chat/onboarding-actions';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
-import {
-  type AccessDecision,
-  decideOnboardingAccess,
-} from '@/lib/chat/tools/onboarding-access-eval';
+import { decideOnboardingTurnAccess } from '@/lib/chat/tools/onboarding-access-eval';
 import {
   type InterviewSignal,
   interviewSignalSchema,
@@ -90,11 +87,7 @@ import type {
 export interface OnboardingTurnState {
   /** Server-persisted interview; public evidence never grants ownership/access. */
   profileDraft?: OnboardingProfileDraft | null;
-  projectAction?: (
-    requested: OnboardingActionKind,
-    decision: AccessDecision,
-    checkoutHref?: string
-  ) => OnboardingAction | null;
+  projectAction?: OnboardingActionProjector;
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
@@ -628,19 +621,7 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
       description: TOOL_SCHEMAS.proposeNextStep.description,
       inputSchema: TOOL_SCHEMAS.proposeNextStep.inputSchema,
       execute: async () => {
-        const decision = decideOnboardingAccess({
-          activeRole: state.profileDraft?.activeRole,
-          accessControlled: state.accessControlled,
-          goldenPathVerdict: state.goldenPathVerdict,
-          goldenPathHold: state.goldenPathHold,
-          spotifyArtistId: state.spotifyArtistId,
-          publicProfileUrl: state.publicProfileUrl,
-          spotifyFollowers: state.spotifyFollowers,
-          catalogReleases: state.catalogPreview?.total ?? null,
-          metrics: state.artistMetrics,
-          signals: state.signals,
-          turnCount: state.turnCount,
-        });
+        const decision = decideOnboardingTurnAccess(state);
         if (decision.rationale === 'public_profile_required_for_waitlist') {
           return {
             action: 'propose_next_step' as const,
@@ -652,19 +633,12 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
         const payload: NextStepCardPayload = {
           action: 'propose_next_step',
           decision,
-          ...(state.projectAction
-            ? {
-                projectedAction:
-                  decision.kind === 'needs_more_info'
-                    ? null
-                    : state.projectAction(
-                        decision.kind === 'instant_access'
-                          ? 'start_access'
-                          : 'sign_in',
-                        decision
-                      ),
-              }
-            : {}),
+          ...(state.projectAction && {
+            projectedAction: projectOnboardingNextStep(
+              state.projectAction,
+              decision
+            ),
+          }),
         };
         return {
           ...payload,
@@ -677,19 +651,7 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
       description: TOOL_SCHEMAS.proposeCheckout.description,
       inputSchema: TOOL_SCHEMAS.proposeCheckout.inputSchema,
       execute: async ({ plan }) => {
-        const decision = decideOnboardingAccess({
-          activeRole: state.profileDraft?.activeRole,
-          accessControlled: state.accessControlled,
-          goldenPathVerdict: state.goldenPathVerdict,
-          goldenPathHold: state.goldenPathHold,
-          spotifyArtistId: state.spotifyArtistId,
-          publicProfileUrl: state.publicProfileUrl,
-          spotifyFollowers: state.spotifyFollowers,
-          catalogReleases: state.catalogPreview?.total ?? null,
-          metrics: state.artistMetrics,
-          signals: state.signals,
-          turnCount: state.turnCount,
-        });
+        const decision = decideOnboardingTurnAccess(state);
         if (
           decision.kind !== 'instant_access' ||
           (plan && !getPublicPriceClaim(plan).selfService) ||

@@ -39,6 +39,7 @@ import {
   getPreferredErrorMessage,
 } from '@/components/jovie/utils';
 import { track } from '@/lib/analytics';
+import { stripHistoricalOnboardingActions } from '@/lib/chat/onboarding-actions';
 import {
   ONBOARDING_WIDGET_EVENTS,
   WIDGET_COMPLETION_ACTIONS,
@@ -896,18 +897,7 @@ export function OnboardingChat({
 
   const { messages, sendMessage, setMessages, status, stop } = useChat({
     id: conversationId ?? 'onboarding',
-    messages: initialMessages.map(message => ({
-      ...message,
-      parts: message.parts.filter(part => {
-        const tool = part.type === 'dynamic-tool' ? part.toolName : part.type;
-        return ![
-          'proposeNextStep',
-          'proposeCheckout',
-          'tool-proposeNextStep',
-          'tool-proposeCheckout',
-        ].includes(tool);
-      }),
-    })),
+    messages: stripHistoricalOnboardingActions(initialMessages),
     transport,
     onError: error => {
       const type = getErrorType(error);

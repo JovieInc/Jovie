@@ -1,3 +1,4 @@
+import type { OnboardingTurnState } from './onboarding-tool-impls';
 /**
  * Deterministic access-decision evaluator (JOV-2132 PR 2).
  *
@@ -346,5 +347,23 @@ export function decideOnboardingAccess(
     catalogReleases: musicJob ? (input.catalogReleases ?? null) : null,
     metrics: musicJob ? input.metrics : null,
     turnCount: input.turnCount,
+  });
+}
+
+export function decideOnboardingTurnAccess(
+  state: OnboardingTurnState
+): AccessDecision {
+  return decideOnboardingAccess({
+    activeRole: state.profileDraft?.activeRole,
+    accessControlled: state.accessControlled,
+    goldenPathVerdict: state.goldenPathVerdict,
+    goldenPathHold: state.goldenPathHold,
+    spotifyArtistId: state.spotifyArtistId,
+    publicProfileUrl: state.publicProfileUrl,
+    spotifyFollowers: state.spotifyFollowers,
+    catalogReleases: state.catalogPreview?.total ?? null,
+    metrics: state.artistMetrics,
+    signals: state.signals,
+    turnCount: state.turnCount,
   });
 }

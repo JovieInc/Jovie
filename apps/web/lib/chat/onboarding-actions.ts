@@ -1,3 +1,6 @@
+import type { UIMessage } from 'ai';
+import type { AccessDecision } from './tools/onboarding-access-eval';
+
 /**
  * Project one affordance from current server-owned state. This does not grant
  * permissions: routes and availability must come from their existing handlers,
@@ -165,4 +168,37 @@ export function projectOnboardingAction(
         ? action(state, requested)
         : null;
   }
+}
+export type OnboardingActionProjector = (
+  requested: OnboardingActionKind,
+  decision: AccessDecision,
+  checkoutHref?: string
+) => OnboardingAction | null;
+
+export function projectOnboardingNextStep(
+  projectAction: OnboardingActionProjector | undefined,
+  decision: AccessDecision
+): OnboardingAction | null {
+  if (decision.kind === 'needs_more_info' || !projectAction) return null;
+  return projectAction(
+    decision.kind === 'instant_access' ? 'start_access' : 'sign_in',
+    decision
+  );
+}
+
+export function stripHistoricalOnboardingActions(
+  messages: readonly UIMessage[]
+): UIMessage[] {
+  return messages
+    .map(message => ({
+      ...message,
+      parts: message.parts.filter(
+        part =>
+          !('toolCallId' in part) ||
+          !['tool-proposeNextStep', 'tool-proposeCheckout'].includes(
+            part.type === 'dynamic-tool' ? `tool-${part.toolName}` : part.type
+          )
+      ),
+    }))
+    .filter(message => message.parts.length > 0);
 }
