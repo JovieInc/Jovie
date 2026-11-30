@@ -10,10 +10,11 @@ import {
   APP_TABLE_CELL_CONTENT_CLASSNAME,
   APP_TABLE_MEDIA_CLASSNAME,
   APP_TABLE_MEDIA_SIZE,
+  APP_TABLE_META_TEXT_CLASSNAME,
   APP_TABLE_NUMERIC_CLASSNAME,
+  APP_TABLE_TEXT_CLASSNAME,
   type AppTableMediaSize,
 } from './app-table-row';
-
 /**
  * Canonical inner host for every app table/list cell. Prefer this (or
  * `TABLE_CELL_CONTENT_CLASSNAME`, which aliases the same classes) over
@@ -95,21 +96,37 @@ export function AppTableTextCell({
       {...props}
       type={isButton ? 'button' : undefined}
       onClick={(event: MouseEvent<HTMLElement>) => {
-        if (copyValue) {
-          event.stopPropagation();
+        // Never stopPropagation — primary row chrome (select / open) must
+        // still fire when the user clicks a pasteable meta/title cell.
+        // Copy is ⌘/Ctrl-click only so a plain click is row interaction.
+        if (
+          copyValue &&
+          (event.metaKey || event.ctrlKey) &&
+          typeof navigator !== 'undefined' &&
+          navigator.clipboard?.writeText
+        ) {
           void navigator.clipboard.writeText(copyValue).catch(() => {});
         }
         onClick?.(event);
       }}
-      title={title ?? (typeof children === 'string' ? children : undefined)}
+      title={
+        title ??
+        (copyValue
+          ? `${typeof children === 'string' ? children : copyLabel} (⌘/Ctrl-click to copy)`
+          : typeof children === 'string'
+            ? children
+            : undefined)
+      }
       aria-label={
-        copyValue ? `Copy ${copyLabel}: ${copyValue}` : props['aria-label']
+        copyValue
+          ? `Copy ${copyLabel}: ${copyValue}. Press Command or Control while clicking to copy.`
+          : props['aria-label']
       }
       data-app-table-cell={tone === 'meta' ? 'meta' : 'text'}
       className={cn(
         tone === 'meta'
-          ? 'block min-w-0 text-2xs leading-none text-tertiary-token'
-          : 'block min-w-0 text-app font-caption leading-none text-primary-token',
+          ? APP_TABLE_META_TEXT_CLASSNAME
+          : APP_TABLE_TEXT_CLASSNAME,
         truncate ? 'truncate' : 'overflow-visible whitespace-nowrap',
         isButton &&
           'cursor-copy border-0 bg-transparent p-0 text-left hover:text-primary-token',
@@ -144,11 +161,20 @@ export function AppTableNumericCell({
         {...props}
         type='button'
         data-app-table-cell='numeric'
-        title={title ?? (typeof children === 'string' ? children : undefined)}
-        aria-label={`Copy ${copyLabel}: ${copyValue}`}
+        title={
+          title ??
+          `${typeof children === 'string' ? children : copyLabel} (⌘/Ctrl-click to copy)`
+        }
+        aria-label={`Copy ${copyLabel}: ${copyValue}. Press Command or Control while clicking to copy.`}
         onClick={event => {
-          event.stopPropagation();
-          void navigator.clipboard.writeText(copyValue).catch(() => {});
+          // Allow row select/open to bubble; copy only on modifier click.
+          if (
+            (event.metaKey || event.ctrlKey) &&
+            typeof navigator !== 'undefined' &&
+            navigator.clipboard?.writeText
+          ) {
+            void navigator.clipboard.writeText(copyValue).catch(() => {});
+          }
         }}
         className={cn(
           APP_TABLE_NUMERIC_CLASSNAME,

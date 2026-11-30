@@ -29,7 +29,7 @@ describe('AppTableCellContent', () => {
     expect(host).toHaveAttribute('data-app-table-cell', 'media');
   });
 
-  it('copies pasteable text on click without bubbling', () => {
+  it('copies on ⌘/Ctrl-click and still bubbles for row select', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     const clipboard = { writeText };
     vi.stubGlobal('navigator', { clipboard });
@@ -50,10 +50,13 @@ describe('AppTableCellContent', () => {
     );
 
     const button = screen.getByRole('button', { name: /Copy Title/i });
-    expect(button).toHaveAttribute('aria-label', 'Copy Title: Take Me Over');
     fireEvent.click(button);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(parentClick).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button, { metaKey: true });
     expect(writeText).toHaveBeenCalledWith('Take Me Over');
-    expect(parentClick).not.toHaveBeenCalled();
+    expect(parentClick).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
   });
 

@@ -80,11 +80,12 @@ async function measureRows(
         const contentHosts = [
           ...row.querySelectorAll('[data-table-cell-content="stable"]'),
         ];
-        // Shell list rows (no <td>): measure direct media/action/text markers.
+        // Shell list rows (no <td>): measure stamped cell markers only —
+        // never `:scope > *` (tall flex wrappers false-pass as "centered").
         if (contentHosts.length === 0) {
           contentHosts.push(
             ...row.querySelectorAll(
-              ':scope > [data-app-table-cell], :scope > *'
+              ':scope [data-app-table-cell="media"], :scope [data-app-table-cell="text"], :scope [data-app-table-cell="meta"], :scope [data-app-table-cell="action"], :scope [data-app-table-cell="numeric"]'
             )
           );
         }
