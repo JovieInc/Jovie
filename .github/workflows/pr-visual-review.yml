@@ -106,7 +106,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
+          fetch-depth: 1
+          filter: blob:none
           persist-credentials: false
 
       # Evidence must be bound to the exact PR head, never the synthetic merge
@@ -126,13 +127,41 @@ jobs:
             exit 1
           fi
 
-      - uses: ./.github/actions/setup-node-pnpm
+      # Full ancestry is needed for the exact merge-base diff, but unrelated
+      # branches, tags and historical blobs are not. The old full checkout
+      # spent 53s fetching them before any route could be selected.
+      - name: Fetch exact head and live base history
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git check-ref-format "refs/heads/$BASE_REF"
+          [[ "$(git rev-parse HEAD)" == "$HEAD_SHA" ]] || exit 1
+          set -- --no-tags --filter=blob:none
+          if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+            set -- "$@" --unshallow
+          fi
+          git fetch "$@" origin \
+            "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          [[ "$(git rev-parse HEAD)" == "$HEAD_SHA" ]] || exit 1
+          [[ "$(git rev-parse --is-shallow-repository)" == false ]] || exit 1
+
+      # Routing and missing-evidence checks need only the pinned runtime.
+      # A non-UI diff never downloads or installs the dependency workspace.
+      - name: Prime visual routing runtime
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup visual routing runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
 
       - name: Route changed files
         id: route
         env:
           # pull_request.base.sha is not refreshed on synchronize; diff against
-          # the real current base tip fetched by the fetch-depth: 0 checkout.
+          # the live base tip fetched alongside the exact source head above.
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -147,16 +176,16 @@ jobs:
           fi
           export BASE_SHA
           merge_base_available=true
-          if ! git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" 2> "$RUNNER_TEMP/merge-base-error.txt"; then
+          if ! git diff --no-renames --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" 2> "$RUNNER_TEMP/merge-base-error.txt"; then
             merge_base_available=false
             # Divergent/stacked history is unavailable evidence, not a UI defect.
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" || :
+            git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt" || :
           fi
           export MERGE_BASE_AVAILABLE="$merge_base_available"
           mkdir -p "$PR_VISUAL_OUT"
           node --input-type=module - <<'NODE'
           import { readFile, writeFile } from 'node:fs/promises';
-          import { routeChangedFiles } from './.github/scripts/pr-visual-review.mjs';
+          import { routeChangedFiles } from './.github/scripts/pr-visual-capture-surfaces.mjs';
           const files = (await readFile(process.env.RUNNER_TEMP + '/changed-files.txt', 'utf8')).split('\n').filter(Boolean);
           const route = routeChangedFiles(files);
           const output = {
@@ -177,6 +206,10 @@ jobs:
           console.log(JSON.stringify(output));
           NODE
 
+      - name: Setup capture dependencies
+        if: steps.route.outputs.has_routes == 'true'
+        uses: ./.github/actions/setup-node-pnpm
+
       # This job runs PR-controlled code, so it only restores caches that
       # main's producers saved and never saves one. system_deps keeps the
       # fonts the captures need.
@@ -186,6 +219,24 @@ jobs:
         with:
           system_deps: 'true'
           cache: restore
+
+      # Reuse only compiler work from main's existing cache producer. Next
+      # still builds the exact PR head with this lane's capture environment;
+      # no finished build or passing verdict is reused, and this lane saves
+      # no compiler cache from PR-controlled code.
+      - name: Resolve Next build cache hour
+        id: next-build-cache-hour
+        if: steps.route.outputs.has_routes == 'true'
+        run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
+      - name: Restore Next build cache (read-only)
+        if: steps.route.outputs.has_routes == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
+          restore-keys: |
+            ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+            ${{ runner.os }}-next-build-web-v1-
 
       - name: Build web app for deterministic capture
         id: build
