@@ -9,6 +9,35 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
+test('raw profile readiness requires the authenticated shell capture', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/db/server.ts',
+      'apps/web/lib/db/server.test.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
+  for (const file of [
+    'apps/web/lib/db/server.tsx',
+    'apps/web/lib/db/other-server.ts',
+  ]) {
+    const result = routeChangedFiles(['apps/web/lib/db/server.ts', file]);
+    assert.equal(result.review_status, 'unavailable');
+    assert.deepEqual(result.routes, ['/app/chat']);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
 test('signup entry changes require the actual /start surface', () => {
   const files = [
     'apps/web/components/features/onboarding/OnboardingChat.tsx',
