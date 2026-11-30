@@ -2,10 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
+  loadArtistSearchVisibility: vi.fn(),
 }));
 
 vi.mock('@/lib/admin/middleware', () => ({
   requireAdmin: mocks.requireAdmin,
+}));
+
+vi.mock('@/lib/visibility-audit/search-visibility-source', () => ({
+  loadArtistSearchVisibility: mocks.loadArtistSearchVisibility,
 }));
 
 import { NextResponse } from 'next/server';
@@ -14,7 +19,7 @@ import { GET, POST } from './route';
 
 describe('/api/admin/visibility-audit', () => {
   beforeEach(() => {
-    mocks.requireAdmin.mockReset();
+    vi.resetAllMocks();
   });
 
   it('rejects callers who are not admins', async () => {
@@ -98,5 +103,34 @@ describe('/api/admin/visibility-audit', () => {
       },
     ]);
     expect(JSON.stringify(report)).not.toMatch(/"popularity"|"followers"/);
+  });
+
+  it('joins permissioned search evidence to the exact audit profile', async () => {
+    mocks.requireAdmin.mockResolvedValue(null);
+    const searchVisibility = {
+      creatorProfileId: '00000000-0000-4000-8000-000000000001',
+    };
+    const request = () =>
+      new Request('https://jov.ie/api/admin/visibility-audit', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...TIM_WHITE_VISIBILITY_AUDIT_INPUT,
+          searchVisibility,
+        }),
+      });
+
+    mocks.loadArtistSearchVisibility.mockResolvedValueOnce(null);
+    expect((await POST(request())).status).toBe(422);
+    expect(mocks.loadArtistSearchVisibility).toHaveBeenCalledWith(
+      searchVisibility,
+      'https://jov.ie/tim'
+    );
+
+    mocks.loadArtistSearchVisibility.mockResolvedValueOnce({
+      creatorProfileId: searchVisibility.creatorProfileId,
+    });
+    const response = await POST(request());
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect((await response.json()).searchVisibility).toEqual(searchVisibility);
   });
 });

@@ -2,6 +2,8 @@ export interface ProfileSearchRequest {
   readonly query: string;
   readonly market: string;
   readonly locale: 'en';
+  /** Canonical provider location name for an explicitly scoped observation. */
+  readonly location?: string;
   readonly device: 'desktop';
   readonly limit: 10;
 }

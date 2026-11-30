@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CITATION_ENGINES } from '@/lib/aeo/citation-monitor';
+import { searchVisibilityInputSchema } from './search-visibility';
 import type { VisibilityAuditInput } from './types';
 
 const urlLinkSchema = z.object({
@@ -97,6 +98,7 @@ export const visibilityAuditInputSchema = z.object({
     .max(100),
   generatedAt: z.string().min(1).max(40),
   evidenceNote: z.string().max(1000).nullish(),
+  searchVisibility: searchVisibilityInputSchema.optional(),
 });
 
 export function parseVisibilityAuditInput(
@@ -161,6 +163,7 @@ export function parseVisibilityAuditInput(
       })),
       generatedAt: data.generatedAt,
       evidenceNote: data.evidenceNote ?? null,
+      searchVisibility: data.searchVisibility,
     },
   };
 }

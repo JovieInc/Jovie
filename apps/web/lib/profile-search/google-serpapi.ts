@@ -14,6 +14,7 @@ const REQUEST_SCHEMA = z.object({
   query: z.string().trim().min(1).max(120),
   market: z.string().regex(/^[A-Z]{2}$/),
   locale: z.literal('en'),
+  location: z.string().trim().min(1).max(200).optional(),
   device: z.literal('desktop'),
   limit: z.literal(10),
 });
@@ -24,6 +25,11 @@ const RESPONSE_SCHEMA = z.object({
       total_time_taken: z.number().nonnegative().optional(),
     })
     .passthrough()
+    .optional(),
+  search_parameters: z
+    .object({
+      location_used: z.string().max(200).optional(),
+    })
     .optional(),
   organic_results: z
     .array(
@@ -84,6 +90,7 @@ export class GoogleSerpApiProvider implements ProfileSearchProvider {
       q: request.query,
       gl: request.market.toLowerCase(),
       hl: request.locale,
+      ...(request.location ? { location: request.location } : {}),
       device: request.device,
       num: String(request.limit),
       safe: 'active',
@@ -151,6 +158,9 @@ export class GoogleSerpApiProvider implements ProfileSearchProvider {
       organicResults,
       usage: {
         searchId: payload.data.search_metadata?.id,
+        ...(payload.data.search_parameters?.location_used
+          ? { locationUsed: payload.data.search_parameters.location_used }
+          : {}),
         providerLatencySeconds: payload.data.search_metadata?.total_time_taken,
       },
     };

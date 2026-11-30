@@ -59,6 +59,7 @@ async function claimDueQuery(
       locale: row.locale,
       device: row.device,
       limit: 10,
+      ...(scope?.location ? { location: scope.location } : {}),
     },
   };
 }
@@ -136,8 +137,10 @@ const dependencies: ProfileSearchRunnerDependencies = {
           state: 'succeeded',
           fetchedAt: response.fetchedAt,
           completedAt: new Date(),
-          comparable: true,
-          usage: response.usage,
+          comparable: !response.request.location,
+          usage: response.request.location
+            ? { ...response.usage, observationRequest: response.request }
+            : response.usage,
         })
         .where(eq(profileSearchRuns.id, attemptId));
       await tx

@@ -9,6 +9,8 @@
 import type { CitationEngine } from '@/lib/aeo/citation-monitor';
 import type { DiscoveredPixels } from '@/lib/db/schema/profiles';
 
+import type { SearchVisibilityInput } from './search-visibility';
+
 export type CatalogMismatchType = 'not_in_catalog' | 'missing_from_dsp';
 export type CatalogMismatchStatus =
   | 'flagged'
@@ -79,6 +81,7 @@ export interface VisibilityAuditInput {
   /** ISO timestamp supplied by the caller so renders stay deterministic. */
   readonly generatedAt: string;
   readonly evidenceNote?: string | null;
+  readonly searchVisibility?: SearchVisibilityInput;
 }
 
 export interface IdentityChainStep {

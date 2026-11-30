@@ -7,6 +7,7 @@ export const profileSearchQueryScopeSchema = z
     queryId: z.string().uuid(),
     queryText: z.string().trim().min(1).max(120),
     market: z.string().regex(/^[A-Z]{2}$/),
+    location: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
 

@@ -4,6 +4,7 @@ import { assembleVisibilityAudit } from '@/lib/visibility-audit/assemble';
 import { TIM_WHITE_VISIBILITY_AUDIT_INPUT } from '@/lib/visibility-audit/fixtures/tim-white';
 import { renderVisibilityAuditMarkdown } from '@/lib/visibility-audit/render-markdown';
 import { parseVisibilityAuditInput } from '@/lib/visibility-audit/schema';
+import { loadArtistSearchVisibility } from '@/lib/visibility-audit/search-visibility-source';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -58,12 +59,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
+  const evidence = parsed.input.searchVisibility;
+  const searchVisibility = evidence
+    ? await loadArtistSearchVisibility(evidence, parsed.input.profileUrl)
+    : null;
+  if (evidence && !searchVisibility) {
+    return NextResponse.json(
+      { error: 'Canonical artist profile does not match audit' },
+      { status: 422 }
+    );
+  }
+
   const report = assembleVisibilityAudit(parsed.input);
   const markdown = renderVisibilityAuditMarkdown(report);
   const format = new URL(request.url).searchParams.get('format');
   if (format === 'markdown') return markdownResponse(markdown);
   return NextResponse.json(
-    { report, markdown },
+    { report, markdown, ...(searchVisibility ? { searchVisibility } : {}) },
     { headers: { 'cache-control': 'private, no-store' } }
   );
 }
