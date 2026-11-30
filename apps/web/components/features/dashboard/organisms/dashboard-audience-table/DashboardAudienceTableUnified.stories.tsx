@@ -129,7 +129,7 @@ export const Empty: Story = {
   },
 };
 
-/** Linear-parity density: compact rows, quiet status, no row numbers, no empty columns. */
+/** Primary 44px rows: quiet status, no row numbers, no empty columns. */
 export const Populated: Story = {
   args: {
     mode: 'members',

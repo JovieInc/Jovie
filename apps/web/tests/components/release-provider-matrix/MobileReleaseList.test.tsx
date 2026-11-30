@@ -162,13 +162,11 @@ describe('MobileReleaseList', () => {
     );
 
     expect(screen.getByText('Summer Lights').className).toContain(
-      'system-b-table-primary-text'
+      'font-caption'
     );
-    expect(screen.getByText('Summer Lights').className).toContain(
-      'font-medium'
-    );
+    expect(screen.getByText('Summer Lights').className).toContain('text-app');
     expect(screen.getByText('Jovie Artist').parentElement?.className).toContain(
-      'text-tertiary-token'
+      'text-2xs'
     );
 
     const badge = screen.getByText('Single');

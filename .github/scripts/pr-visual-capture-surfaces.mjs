@@ -5,7 +5,9 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
+import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   profileCaptureRoute,
@@ -27,7 +29,7 @@ export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
-export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
+export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
@@ -223,6 +225,11 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const people = peopleCaptureRoutes(file);
+    if (people) {
+      for (const route of people) routes.add(route);
+      continue;
+    }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);

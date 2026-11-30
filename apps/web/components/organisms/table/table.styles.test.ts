@@ -6,9 +6,13 @@ import {
   columnWidths,
   contextualAction,
   presets,
+  resolveTableRowHeightPx,
   rowState,
   selection,
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
   tableAlignment,
+  tableRowModeStyle,
 } from './table.styles';
 
 const TABLE_STYLE_SOURCE = readFileSync(
@@ -65,6 +69,21 @@ const SKELETON_CELL_SOURCE = readFileSync(
 );
 
 describe('table System B style exports', () => {
+  it('shares primary people-row geometry without changing existing table defaults', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
+    expect(resolveTableRowHeightPx()).toBe(32);
+    expect(TABLE_ROW_MODES.dense).toEqual({ rowHeight: 32, contentHeight: 24 });
+    expect(TABLE_ROW_MODES.compact).toEqual({
+      rowHeight: 40,
+      contentHeight: 32,
+    });
+    expect(TABLE_ROW_MODES.list).toEqual({ rowHeight: 44, contentHeight: 36 });
+    expect(resolveTableRowHeightPx('list')).toBe(44);
+    expect(tableRowModeStyle('list')).toEqual({
+      '--table-row-height': '44px',
+      '--table-cell-content-height': '36px',
+    });
+  });
   it('routes table row states, sticky headers, and fixed sizing through named System B classes', () => {
     expect(alignment.rowHeight).toBe('system-b-table-row-height');
     expect(rowState.selected).toBe('system-b-table-row-selected');
@@ -105,7 +124,7 @@ describe('table System B style exports', () => {
     expect(source).not.toMatch(/group-(?:hover|focus-visible)\/task-row:bg-/);
   });
 
-  it('keeps reduced motion and the table-row-height CSS invariant', () => {
+  it('keeps reduced motion and the dense 32px row invariant in the canonical stylesheet', () => {
     const designSystemSource = readFileSync(
       join(process.cwd(), 'styles/system-b-app.css'),
       'utf8'

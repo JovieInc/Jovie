@@ -6,6 +6,35 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('people-table consumers require their actual loaded and loading presentations', () => {
+  const root = 'apps/web/components/features/dashboard/organisms/';
+  for (const [file, routes] of [
+    [
+      'contacts-table/ContactsTable.tsx',
+      ['/app/contacts', '/demo/audience?capture=contacts-loading'],
+    ],
+    [
+      'contacts-table/ContactsTableSkeleton.tsx',
+      ['/demo/audience?capture=contacts-skeleton'],
+    ],
+    [
+      'dashboard-audience-table/DashboardAudienceTableUnified.tsx',
+      ['/demo/audience?capture=crm'],
+    ],
+    [
+      'dashboard-audience-table/AudienceTableLoadingShell.tsx',
+      ['/demo/audience?capture=loading'],
+    ],
+  ]) {
+    assert.deepEqual(routeChangedFiles([root + file]), {
+      shouldReview: true,
+      routes,
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
 test('global style sources capture the public home and the loaded app shell', () => {
   assert.deepEqual(
     routeChangedFiles([

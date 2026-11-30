@@ -1820,7 +1820,7 @@ function ProfilesWorkspaceContent({
           }
         }}
         getContextMenuItems={getContextMenuItems}
-        rowMode='compact'
+        rowMode='dense'
         containerClassName={cn('min-h-0 flex-1', styles.identityContainer)}
         minWidth='0'
         className={styles.table}
