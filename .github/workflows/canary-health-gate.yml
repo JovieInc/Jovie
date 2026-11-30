@@ -138,6 +138,7 @@ jobs:
             EXPECTED_VERCEL_ENVIRONMENT=preview \
             VERCEL_PROBE_COOKIE_JAR="$COOKIE_JAR" \
             VERCEL_VERIFY_PUBLIC_SURFACES=true \
+            VERCEL_VERIFY_STAGING_FIXTURE=true \
             VERCEL_PROBE_TIMEOUT_MS=180000 \
               node apps/web/scripts/vercel-protected-origin.cjs bootstrap-cookie-jar; then
             echo "❌ Canary failed: protected-origin exact build or semantic public-surface verification failed."
