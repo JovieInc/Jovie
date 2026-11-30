@@ -7,6 +7,8 @@ const {
   mockHandleIngestionJobFailure,
   mockLoggerError,
   mockProcessJob,
+  mockRequeueFailedSpotifyImports,
+  mockRequeueHeldClaimReach,
   mockSucceedJob,
   mockVerifyCronRequest,
   mockWithRetry,
@@ -18,6 +20,8 @@ const {
   mockHandleIngestionJobFailure: vi.fn(),
   mockLoggerError: vi.fn(),
   mockProcessJob: vi.fn(),
+  mockRequeueFailedSpotifyImports: vi.fn(),
+  mockRequeueHeldClaimReach: vi.fn(),
   mockSucceedJob: vi.fn(),
   mockVerifyCronRequest: vi.fn(),
   mockWithSystemIngestionSession: vi.fn(),
@@ -49,6 +53,13 @@ vi.mock('@/lib/ingestion/processor', () => ({
   succeedJob: mockSucceedJob,
 }));
 
+vi.mock('@/lib/claim/reach-recheck.server', () => ({
+  requeueHeldClaimReach: mockRequeueHeldClaimReach,
+}));
+vi.mock('@/lib/onboarding/spotify-import-retry', () => ({
+  requeueFailedSpotifyImports: mockRequeueFailedSpotifyImports,
+}));
+
 vi.mock('@/lib/ingestion/session', () => ({
   withSystemIngestionSession: mockWithSystemIngestionSession,
 }));
@@ -76,6 +87,8 @@ describe('GET /api/cron/process-ingestion-jobs', () => {
     mockProcessJob.mockResolvedValue(undefined);
     mockSucceedJob.mockResolvedValue(undefined);
     mockHandleIngestionJobFailure.mockResolvedValue(undefined);
+    mockRequeueFailedSpotifyImports.mockResolvedValue(0);
+    mockRequeueHeldClaimReach.mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -94,6 +107,21 @@ describe('GET /api/cron/process-ingestion-jobs', () => {
 
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
+  });
+
+  it('re-queues failed onboarding Spotify imports and held claims before claiming jobs', async () => {
+    const { GET } = await import('@/app/api/cron/process-ingestion-jobs/route');
+    await GET(new Request('http://localhost/api/cron/process-ingestion-jobs'));
+
+    for (const sweep of [
+      mockRequeueFailedSpotifyImports,
+      mockRequeueHeldClaimReach,
+    ]) {
+      expect(sweep).toHaveBeenCalledWith(expect.any(Date));
+      expect(sweep.mock.invocationCallOrder[0]).toBeLessThan(
+        mockClaimPendingJobs.mock.invocationCallOrder[0]
+      );
+    }
   });
 
   it('claims pending jobs through withRetry for transient failures', async () => {
