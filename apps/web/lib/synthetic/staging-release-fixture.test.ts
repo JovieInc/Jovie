@@ -42,6 +42,7 @@ describe('staging release fixture database boundary', () => {
         {
           env: {
             PATH: process.env.PATH,
+            NODE_ENV: 'test',
             JOVIE_ENV: 'production',
             DATABASE_URL: 'invalid-connection-that-must-never-be-opened',
           },
