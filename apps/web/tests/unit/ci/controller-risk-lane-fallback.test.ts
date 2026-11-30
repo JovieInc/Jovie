@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// Queue-proven main pushes skip the CI risk classifier by design, so the
-// controller must read the exact SHA's merge-group classification instead of
-// falling to `unknown`, which scoped admission (JOV-5939) always blocks.
+// Older queue-proven main attempts only published their merge-group risk
+// artifact. Keep the trusted fallback while new main runs publish directly.
 const workflow = readFileSync(
   resolve(
     __dirname,
@@ -51,5 +50,38 @@ describe('production controller risk lane (JOV-5939 follow-up)', () => {
     expect(step).toMatch(
       /\^\(low\|medium\|high\)\$ \]\] \|\| risk_lane=unknown/
     );
+  });
+
+  it('requires a risk receipt from current main even when the queue proves the build', () => {
+    const ci = readFileSync(
+      resolve(__dirname, '../../../../../.github/workflows/ci.yml'),
+      'utf8'
+    );
+    const classifier = ci.slice(
+      ci.indexOf('\n  ci-risk-classifier:'),
+      ci.indexOf('\n  ci-env-example-guard:')
+    );
+    const readiness = ci.slice(ci.indexOf('\n  main-release-ready:'));
+    const queueReady = readiness.split(
+      'if [ "$QUEUE_PROVEN" = "true" ]; then'
+    )[1];
+    const queueEvidence = queueReady.split(
+      'echo "evidence_mode=merge_group"'
+    )[0];
+
+    expect(classifier).toContain(
+      "needs.main-queue-provenance.outputs.is_current == 'true'"
+    );
+    expect(classifier).not.toContain(
+      'needs.main-queue-provenance.outputs.queue_proven'
+    );
+    expect(classifier).toContain(
+      "continue-on-error: ${{ github.event_name != 'push' }}"
+    );
+    expect(classifier).toContain('if-no-files-found: error');
+    expect(queueEvidence).toContain('if [ "$RISK_RESULT" != "success" ]; then');
+    expect(queueEvidence).not.toContain('"CI Risk Classifier:$RISK_RESULT"');
+    expect(queueEvidence).toContain('"Unit Tests:$UNIT_RESULT"');
+    expect(queueEvidence).toContain('"Build + Layout:$BUILD_LAYOUT_RESULT"');
   });
 });

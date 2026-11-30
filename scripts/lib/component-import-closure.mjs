@@ -160,9 +160,18 @@ export function parseModule(text) {
  * @param {string[]} entries repo-relative entry files
  * @returns {{components: string[], files: string[], unresolved: string[]}}
  */
-export function importClosure(
+export function importClosure(root, entries, options = {}) {
+  return createImportClosureReader(root, options)(entries);
+}
+
+/**
+ * Reuse parsing and resolution only while reading one unchanged tree. Each
+ * closure keeps its own reachability state; discard the reader before edits.
+ * @param {string} root
+ * @param {{ aliases?: typeof DEFAULT_ALIASES }} [options]
+ */
+export function createImportClosureReader(
   root,
-  entries,
   { aliases = DEFAULT_ALIASES } = {}
 ) {
   const cache = new Map();
@@ -176,6 +185,19 @@ export function importClosure(
     }
     return cache.get(rel);
   };
+  const resolutions = new Map();
+  const resolve = (rel, spec) => {
+    if (!resolutions.has(rel)) resolutions.set(rel, new Map());
+    const specifiers = resolutions.get(rel);
+    if (!specifiers.has(spec))
+      specifiers.set(spec, resolveSpecifier(root, rel, spec, aliases));
+    return specifiers.get(spec);
+  };
+  return (/** @type {string[]} */ entries) =>
+    readClosure(root, entries, parsed, resolve);
+}
+
+function readClosure(root, entries, parsed, resolveImport) {
   const visitedWhole = new Set();
   const visitedNames = new Map(); // rel -> Set of names already followed
   const missing = new Set();
@@ -206,7 +228,7 @@ export function importClosure(
     const mod = parsed(rel);
     if (!mod) continue;
     const resolve = spec => {
-      const target = resolveSpecifier(root, rel, spec, aliases);
+      const target = resolveImport(rel, spec);
       if (!target && (spec.startsWith('.') || spec.startsWith('@/')))
         unresolved.add(`${rel} -> ${spec}`);
       return target;

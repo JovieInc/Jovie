@@ -414,6 +414,22 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/[surface]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/album-art",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",
@@ -825,14 +841,6 @@
       "source": "apps/web/app/(marketing)/renders/page.tsx",
       "kind": "page",
       "route": "/renders",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx",
-      "kind": "page",
-      "route": "/renders/surfaces/[surface]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

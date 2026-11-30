@@ -29,12 +29,22 @@ export const BASE_PROOF =
 export const WEB_RUNNER_GATE = " && matrix.shard != '4/4'";
 export const REUSE_STEP = 'Reuse exact-head proof for a metadata-only edit';
 
-export const SOURCE_LANES = [
+export const LEGACY_SOURCE_LANES = [
   'types',
   'test-types',
   'lint',
   'components',
   'control',
+  'workflows',
+];
+export const SOURCE_LANES = [
+  'types',
+  'test-types',
+  'stories-scripts',
+  'lint',
+  'components',
+  'control-contracts',
+  'cli',
   'workflows',
 ];
 export const SOURCE_CONTRACT = 'Run deterministic source contract';

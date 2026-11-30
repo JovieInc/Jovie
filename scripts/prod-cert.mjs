@@ -362,6 +362,7 @@ async function main() {
     origin: values.origin,
     steps,
     authStatus: process.env.AUTH_SMOKE_STATUS || 'unknown',
+    previewJobStatus: process.env.PROD_CERT_PREVIEW_JOB_STATUS || 'unknown',
     expectedSha: process.env.EXPECTED_COMMIT_SHA || null,
     profileHandle: process.env.PROD_CERT_PROFILE_HANDLE || 'tim',
     runUrl,

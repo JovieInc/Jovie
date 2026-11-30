@@ -1,5 +1,6 @@
 import {
   APP_FIXTURE_SHARED_FILES,
+  HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
@@ -20,6 +21,7 @@ import {
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
+export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
@@ -181,7 +183,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 const EXACT_CAPTURE_ROUTES = [
   [
     new Set([
-      'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
+      'apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx',
       'apps/web/components/jovie/components/ChatAlbumArtCard.tsx',
       'apps/web/lib/screen-cert/AlbumArtRenderFixture.tsx',
       'apps/web/lib/security/content-security-policy.ts',
@@ -203,6 +205,7 @@ const EXACT_CAPTURE_ROUTES = [
     ]),
     CONTACTS_CAPTURE_ROUTE,
   ],
+  [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -290,6 +293,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);

@@ -28,6 +28,9 @@ describe('staging paid canary workflow custody', () => {
       'Prove fresh signup through original TEST checkout and paid work'
     );
     expect(job.environment).toBe('Preview – jovie');
+    expect(walk.run).toContain(
+      '--only-secrets=DATABASE_URL,CRON_SECRET --no-fallback'
+    );
     expect(walk.env?.STAGING_DOPPLER_TOKEN).toBe(
       '${{ secrets.DOPPLER_TOKEN_STG }}'
     );
@@ -78,5 +81,32 @@ describe('staging paid canary workflow custody', () => {
     expect(
       authSmoke.steps.some(item => item.run?.includes('run-staging-canary.ts'))
     ).toBe(false);
+  });
+  it('injects the independent production reference and verifies the exact runtime DB before deploying', () => {
+    const release = parseYaml(
+      readCiWorkflowShellSource(
+        resolve(
+          import.meta.dirname,
+          '../../../../../.github/workflows/production-release.yml'
+        )
+      )
+    ) as {
+      jobs: Record<string, { env?: Record<string, string>; steps: Step[] }>;
+    };
+    const deploy = release.jobs['deploy-staging'];
+    expect(deploy.env?.PROD_DATABASE_HOST).toBe(
+      '${{ vars.PROD_DATABASE_HOST }}'
+    );
+    const runtime = deploy.steps.find(
+      item => item.name === 'Deploy (staging preview, prebuilt)'
+    )?.run;
+    expect(runtime).toContain(
+      'JOVIE_ENV=staging pnpm --filter=@jovie/web exec tsx scripts/check-database-isolation.ts'
+    );
+    expect(runtime).toContain('--env PROD_DATABASE_HOST');
+    expect(runtime).toContain('--env DATABASE_URL');
+    expect(runtime?.indexOf('check-database-isolation.ts')).toBeLessThan(
+      runtime?.indexOf('vercel-prebuilt-deploy.sh') ?? -1
+    );
   });
 });

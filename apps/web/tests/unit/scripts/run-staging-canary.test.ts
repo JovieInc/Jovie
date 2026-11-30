@@ -214,7 +214,14 @@ describe('staging canary credential boundary', () => {
     ).toBe(0);
     const [program, args, options] = run.mock.calls[0]!;
     expect(program).toBe('node');
-    expect(args).toEqual(['walk.mjs']);
+    expect(args).toEqual([
+      '--import',
+      'tsx',
+      expect.stringContaining('scripts/verify-staging-runtime.ts'),
+      '--',
+      'node',
+      'walk.mjs',
+    ]);
     expect(options.env.DATABASE_URL).toBe(stagingUrl);
     expect(options.env.NODE_ENV).toBe('test');
     expect(options.env.DOPPLER_TOKEN).toBeUndefined();

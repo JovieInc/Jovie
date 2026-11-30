@@ -9,6 +9,22 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 describe('app render fixture routing', () => {
   it.each([
     [
+      'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
       'apps/web/components/features/library/library-catalog-columns.tsx',
       '/renders/surfaces/library-catalog',
     ],
@@ -30,18 +46,23 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual([route]);
   });
 
-  it('captures every fixture when the shared fixture registry changes', () => {
-    expect(
-      routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
-        .routes
-    ).toEqual([
-      '/renders/surfaces/library-catalog',
-      '/renders/surfaces/library-work',
-      '/renders/surfaces/metadata-agent',
-      '/renders/surfaces/presence-connections',
-      '/renders/surfaces/referral-link',
-    ]);
-  });
+  it.each([
+    'apps/web/lib/screen-cert/app-render-surfaces.ts',
+    'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
+    'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
+  ])(
+    'captures every fixture when the shared route or registry changes: %s',
+    file => {
+      expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/home-survey',
+        '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-work',
+        '/renders/surfaces/metadata-agent',
+        '/renders/surfaces/presence-connections',
+        '/renders/surfaces/referral-link',
+      ]);
+    }
+  );
 
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
@@ -116,6 +137,7 @@ describe('album-art storage visual evidence', () => {
   const route = '/renders/surfaces/album-art';
 
   it.each([
+    'apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx',
     'apps/web/lib/security/content-security-policy.ts',
     'apps/web/lib/services/album-art/public-origin.ts',
     'apps/web/lib/services/album-art/storage.ts',

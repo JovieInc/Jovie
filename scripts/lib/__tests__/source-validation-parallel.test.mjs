@@ -63,6 +63,8 @@ function execute(lane, fail = '', nested = false) {
     writeFileSync(log, '');
     const selectors = join(dir, 'selectors');
     writeFileSync(selectors, '');
+    const diagnostics = join(dir, 'diagnostics');
+    writeFileSync(diagnostics, '');
     const contract = join(dir, 'contract.sh');
     writeFileSync(contract, script);
     writeFileSync(
@@ -76,6 +78,7 @@ function execute(lane, fail = '', nested = false) {
         `#!/bin/sh
 printf '%s\\n' '${name}'\" $*\" >> "$COMMAND_LOG"
 printf '%s\\n' "\${SOURCE_VALIDATION_LANE-unset}" >> "$SELECTOR_LOG"
+printf '%s\\n' "\${WEB_TEST_TYPECHECK_DIAGNOSTICS-unset}" >> "$DIAGNOSTICS_LOG"
 [ '${name}'\" $*\" != "$FAIL_COMMAND" ] || exit 23
 if [ '${name}' = pnpm ] && [ "$*" = ci:control:test ] && [ "$FIXTURE_NESTED_CONTRACT" = true ] && [ "\${FIXTURE_NESTED_ACTIVE:-}" != true ]; then
   FIXTURE_NESTED_ACTIVE=true bash "$FIXTURE_CONTRACT"
@@ -93,6 +96,8 @@ fi
         EXPECTED_HEAD: 'a'.repeat(40),
         COMMAND_LOG: log,
         SELECTOR_LOG: selectors,
+        DIAGNOSTICS_LOG: diagnostics,
+        WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
         FAIL_COMMAND: fail,
         SOURCE_VALIDATION_LANE: lane,
         FIXTURE_NESTED_CONTRACT: String(nested),
@@ -103,6 +108,10 @@ fi
       ...result,
       commands: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean),
       selectors: readFileSync(selectors, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean),
+      diagnostics: readFileSync(diagnostics, 'utf8')
         .trim()
         .split('\n')
         .filter(Boolean),
@@ -117,9 +126,11 @@ test('required parallel source lanes execute exactly the complete serial contrac
   assert.deepEqual(lanes, [
     'types',
     'test-types',
+    'stories-scripts',
     'lint',
     'components',
-    'control',
+    'control-contracts',
+    'cli',
     'workflows',
   ]);
   assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
@@ -152,12 +163,44 @@ test('each assigned command fails its required source lane and unknown lanes fai
   assert.notEqual(execute('unknown').status, 0);
 });
 
+test('compiler observations are scoped to the web-test command', () => {
+  const result = execute('all', '', true);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    result.diagnostics,
+    result.commands.map(command =>
+      command === 'pnpm --filter @jovie/web run typecheck:tests' ? '1' : 'unset'
+    )
+  );
+});
+
+test('residual source workers own the exact bounded command groups', () => {
+  for (const [lane, commands] of [
+    ['test-types', ['pnpm --filter @jovie/web run typecheck:tests']],
+    [
+      'stories-scripts',
+      [
+        'pnpm --filter @jovie/web run typecheck:stories',
+        'pnpm run typecheck:scripts',
+      ],
+    ],
+    ['control-contracts', ['pnpm ci:control:test']],
+    ['cli', []],
+    ['workflows', []],
+  ]) {
+    const result = execute(lane);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.commands, commands);
+  }
+  assert.notEqual(execute('control').status, 0);
+});
+
 test('hosted control selection cannot narrow nested source-contract regressions', () => {
   for (const command of [
     'pnpm typecheck',
     'pnpm --filter @jovie/web run typecheck:stories',
   ]) {
-    const result = execute('control', command, true);
+    const result = execute('control-contracts', command, true);
     assert.equal(result.status, 23, result.stdout + result.stderr);
     assert.ok(result.selectors.every(selector => selector === 'unset'));
     assert.ok(result.commands.includes(command));
@@ -281,14 +324,14 @@ for (const [testsStatus, storiesStatus] of [
     ).find(item => item.name === 'Run deterministic source contract');
     assert.ok(step);
     const sourceStatements = splitStatements(step.run);
-    const group = sourceStatements.find(statement =>
-      statement.includes('if selected test-types; then')
+    const groups = sourceStatements.filter(statement =>
+      /if selected (?:test-types|stories-scripts); then/.test(statement)
     );
     const dispatch = sourceStatements.find(statement =>
       statement.startsWith('selected()')
     );
-    assert.ok(group && dispatch);
-    assert.match(group, /typecheck:tests[\s\S]*typecheck:stories/);
+    assert.ok(groups.length === 2 && dispatch);
+    assert.match(groups.join('\n'), /typecheck:tests[\s\S]*typecheck:stories/);
     const dir = mkdtempSync(path.join(tmpdir(), 'pf-background-'));
     try {
       const shell = `pnpm() {
@@ -302,7 +345,7 @@ for (const [testsStatus, storiesStatus] of [
 }
 `;
       const statements = splitStatements(
-        `${group}\npnpm later-gate\npnpm final-success\n`
+        `${groups.join('\n')}\npnpm later-gate\npnpm final-success\n`
       );
       const result = spawnSync(
         'bash',
@@ -333,7 +376,7 @@ for (const [testsStatus, storiesStatus] of [
       );
       const commands = readFileSync(path.join(dir, 'commands'), 'utf8');
       assert.match(commands, /typecheck:tests/);
-      if (!testsStatus) assert.match(commands, /typecheck:stories/);
+      assert.match(commands, /typecheck:stories/);
       assert.match(commands, /later-gate\nfinal-success/);
     } finally {
       rmSync(dir, { recursive: true, force: true });

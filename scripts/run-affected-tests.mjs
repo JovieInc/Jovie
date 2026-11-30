@@ -14,7 +14,7 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
-
+import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
 
@@ -3283,7 +3283,7 @@ export function buildFullSuiteCommands(maxWorkers, shardCount = 8) {
 }
 
 export function buildControlTestCommands() {
-  return [
+  return prioritizeControlProofs([
     buildCompanyRegistryTestCommand(),
     buildProjectCreationTestCommand(),
     ...buildControlCoverageCommands(),
@@ -3343,11 +3343,10 @@ export function buildControlTestCommands() {
         : ['--test', ...[file].flat()],
     ]),
     ['pnpm', ['run', 'test:rolling-ci-fx:coverage']],
-  ];
+  ]);
 }
 
-// Three control slots on a four-vCPU runner overlap the ~20s native-queue
-// coverage run with ~25s short stages, replacing ~45s serial execution.
+// Three control slots overlap independent proofs without widening the pool.
 export const CONTROL_TEST_CONCURRENCY = 3;
 
 export async function runControlTestCommands(

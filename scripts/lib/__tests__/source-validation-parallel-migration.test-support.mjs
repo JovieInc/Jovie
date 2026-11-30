@@ -9,6 +9,7 @@ import {
   BASE_PROOF,
   DISK_READ_GUARD,
   GUARD_ROLE,
+  LEGACY_SOURCE_LANES,
   NOT_REUSED,
   PREPARE_MERGED,
   PRESERVE_MERGED,
@@ -80,25 +81,107 @@ const SOURCE_PARTITIONS = new Map(
   ])
 );
 
+/** @param {Workflow} workflow @param {boolean} required */
+function normalizeContractParallelism(workflow, required) {
+  const matches = workflow.jobs.unit.steps.filter(
+    step => step.name === 'Run CI contract tests read from disk'
+  );
+  if (
+    !required &&
+    !matches.some(step => step.run?.includes('--fileParallelism'))
+  )
+    return;
+  assert.equal(matches.length, 1);
+  const serial = String.raw`set -euo pipefail
+# Same command and quarantine as the merge group's structural web lane.
+command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
+bash -c "$command"
+`;
+  const parallel = serial
+    .replace(
+      "# Same command and quarantine as the merge group's structural web lane.",
+      "# Same selection and quarantine as the merge group's structural web lane.\n# This dedicated runner overlaps two isolated contract files."
+    )
+    .replace(
+      'bash -c "$command"',
+      'bash -c "$command --fileParallelism --maxWorkers=2"'
+    );
+  assert.equal(matches[0].run, parallel);
+  matches[0].run = serial;
+}
+
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
+ * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean }} [options]
  */
-export function normalizeParallelMigration(workflow) {
+export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);
+  normalizeContractParallelism(
+    result,
+    options.requireContractParallelism === true
+  );
   normalizePinnedBase(result);
   result.jobs.coverage = normalizeCoverageMatrix(result.jobs.coverage);
   const source = result.jobs.deterministic;
   const parallel = source.strategy?.matrix?.lane !== undefined;
+  const split = source.strategy?.matrix?.lane?.includes('control-contracts');
+  if (options.requireSplitSourceLanes) assert.equal(split, true);
+  const lanes = split ? SOURCE_LANES : LEGACY_SOURCE_LANES;
   if (parallel) {
     assert.equal(source.name, 'Source Validation (${{ matrix.lane }})');
     assert.deepEqual(source.strategy, {
       'fail-fast': true,
-      matrix: { lane: SOURCE_LANES },
+      matrix: { lane: lanes },
     });
+    const partitions = new Map(SOURCE_PARTITIONS);
+    if (split) {
+      partitions.set('Evaluate repository instruction contracts', [
+        "matrix.lane == 'control-contracts'",
+        undefined,
+      ]);
+      partitions.set('Verify changed CLI publication behavior', [
+        "matrix.lane == 'cli'",
+        NOT_REUSED,
+      ]);
+      for (const name of [
+        'Resolve tsc cache hour',
+        'Restore web tsc incremental state',
+      ]) {
+        partitions.set(name, [
+          "matrix.lane == 'types' || matrix.lane == 'test-types' || matrix.lane == 'stories-scripts'",
+          NOT_REUSED,
+        ]);
+      }
+      const setup = source.steps.filter(
+        step => step.uses === './.github/actions/setup-node-pnpm'
+      );
+      assert.equal(setup.length, 1);
+      assert.equal(setup[0].if, "matrix.lane != 'workflows'");
+      delete setup[0].if;
+      for (const expected of [
+        {
+          name: 'Prime workflow download runtime',
+          if: "matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''",
+          uses: './.github/actions/prime-node-toolcache',
+        },
+        {
+          name: 'Setup workflow download runtime',
+          if: "matrix.lane == 'workflows'",
+          uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+          with: { 'node-version-file': '.nvmrc' },
+        },
+      ]) {
+        const matches = source.steps.filter(
+          step => step.name === expected.name
+        );
+        assert.deepEqual(matches, [expected]);
+        source.steps = source.steps.filter(step => step.name !== expected.name);
+      }
+    }
     source.name = 'Source Validation';
     delete source.strategy;
-    for (const [name, [partition, previous]] of SOURCE_PARTITIONS) {
+    for (const [name, [partition, previous]] of partitions) {
       const matches = source.steps.filter(step => step.name === name);
       assert.equal(matches.length, 1, name);
       const step = matches[0];
@@ -119,7 +202,10 @@ export function normalizeParallelMigration(workflow) {
     assert.equal(contract.env.SOURCE_VALIDATION_LANE, '${{ matrix.lane }}');
     delete contract.env.SOURCE_VALIDATION_LANE;
   }
-  contract.run = normalizeSourceCommands(contract.run, parallel);
+  contract.run = normalizeSourceCommands(
+    contract.run,
+    parallel ? lanes : undefined
+  );
 
   const unit = result.jobs.unit;
   if (unit.strategy?.matrix?.role === undefined) return result;
@@ -224,6 +310,21 @@ export function normalizeParallelMigration(workflow) {
       step.if = step.if.replace(clause, `matrix.shard == '${previous}'`);
     }
     if (step.name === UNIT_WEB) {
+      if (
+        options.requireSourcePrepartition ||
+        step.env.VITEST_SOURCE_PREPARTITION !== undefined
+      ) {
+        assert.equal(step.env.VITEST_SOURCE_PREPARTITION, 'true');
+        delete step.env.VITEST_SOURCE_PREPARTITION;
+        const partitionComment =
+          '# Partition native candidates before --changed walks their graph.\n' +
+          '# Older exact-head wrappers keep their original native shard mapping.';
+        assert.ok(step.run.includes(partitionComment));
+        step.run = step.run.replace(
+          partitionComment,
+          '# `--changed` keeps only tests whose module graph reaches the diff.'
+        );
+      }
       assert.ok(step.run.includes('--shard="$UNIT_RUNNER"'));
       step.run = step.run.replace(
         '--shard="$UNIT_RUNNER"',
@@ -311,14 +412,14 @@ export function normalizeParallelMigration(workflow) {
 
 /** Preserve the full source command multiset while removing only the old
  * background-join wrapper and the new explicit dispatch wrapper.
- * @param {string} run @param {boolean} parallel
+ * @param {string} run @param {string[] | undefined} lanes
  */
-function normalizeSourceCommands(run, parallel) {
+function normalizeSourceCommands(run, lanes) {
   let lines = run
     .split('\n')
     .map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
-  if (parallel) {
+  if (lanes) {
     const dispatch = [
       'set -euo pipefail',
       'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
@@ -326,16 +427,18 @@ function normalizeSourceCommands(run, parallel) {
       'lane="${SOURCE_VALIDATION_LANE:-all}"',
       'unset SOURCE_VALIDATION_LANE',
       'case "$lane" in',
-      'all|types|test-types|lint|components|control|workflows) ;;',
+      `all|${lanes.join('|')}) ;;`,
       '*) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;',
       'esac',
       'selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }',
     ];
     assert.deepEqual(lines.splice(0, dispatch.length), dispatch);
     const commands = dispatch.slice(1, 3);
-    // Workflow tooling lives in its own steps; this runner adds no commands
-    // to the original contract, whose five disjoint command groups remain.
-    for (const lane of SOURCE_LANES.filter(lane => lane !== 'workflows')) {
+    // Workflow tooling and CLI publication live in separate unchanged steps.
+    // Every other lane owns one nonempty part of the original command union.
+    for (const lane of lanes.filter(
+      lane => !['workflows', 'cli'].includes(lane)
+    )) {
       assert.equal(lines.shift(), `if selected ${lane}; then`);
       const end = lines.indexOf('fi');
       assert.ok(end > 0, `${lane}: nonempty source contract`);
@@ -359,5 +462,11 @@ function normalizeSourceCommands(run, parallel) {
     ]);
     lines = lines.filter(line => !background.has(line));
   }
+  // Owned compiler observation: normalize only this complete command. The
+  // original-job comparison still pins every other command and step field.
+  const webTests = 'pnpm --filter @jovie/web run typecheck:tests';
+  lines = lines.map(line =>
+    line === 'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + webTests ? webTests : line
+  );
   return lines.sort().join('\n');
 }

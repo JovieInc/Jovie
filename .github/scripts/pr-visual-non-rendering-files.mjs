@@ -9,6 +9,10 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/agents/profiles/route.ts',
+  // Authenticated runtime database attestation and startup checks return no markup.
+  'apps/web/app/api/health/db/route.ts',
+  'apps/web/lib/startup/db-host-guard.ts',
+  'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
@@ -97,10 +101,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
   // Receipt validation, carry and status projection return data, not markup.
   // Ledger/readback suites prove them; Ovie renderers still require capture.
+  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
   'apps/web/lib/ovie/certifications/golden-path-status.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  'apps/web/lib/ovie/home/company-tiles.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   // Lead intake and batch qualification parse and score data on the server.

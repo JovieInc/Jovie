@@ -42,6 +42,7 @@ function navigationFixture(
     hardReload?: boolean;
     beforeClickDestination?: string;
     clickError?: boolean;
+    retryDestination?: string;
   } = {}
 ) {
   const href = options.href ?? audienceHref;
@@ -62,7 +63,12 @@ function navigationFixture(
     for (const handler of handlers.get(event) ?? []) handler(value);
   };
   const click = vi.fn(async () => {
-    currentUrl = new URL(destination, origin).href;
+    currentUrl = new URL(
+      click.mock.calls.length > 1 && options.retryDestination
+        ? options.retryDestination
+        : destination,
+      origin
+    ).href;
     options.onClick?.(emit, frame);
     if (options.hardReload) {
       Reflect.deleteProperty(window, '__jovieClickNav');
@@ -302,6 +308,51 @@ describe('sidebar click destination proof', () => {
     expect(
       [...handlers.values()].every(listeners => listeners.size === 0)
     ).toBe(true);
+  });
+
+  it.each([true, false])(
+    'retries an aborted route request once and still requires navigation (recovers: %s)',
+    async recovers => {
+      const { request } = requestFixture(
+        `${origin}${audienceHref}&_rsc=route-fetch`
+      );
+      const { page, click } = navigationFixture(APP_ROUTES.LIBRARY, {
+        onClick: (emit, frame) => {
+          emit('request', request);
+          for (let count = 0; count < 2; count++) emit('framenavigated', frame);
+          emit('response', { request: () => request, status: () => 200 });
+          emit('requestfailed', request);
+        },
+        retryDestination: recovers ? audienceHref : APP_ROUTES.LIBRARY,
+      });
+      const result = assertSidebarClickNavigation(
+        page as unknown as Page,
+        origin,
+        1
+      );
+      if (recovers) {
+        await expect(result).resolves.toMatchObject([
+          { moved: true, hardReload: false, retried: true },
+        ]);
+      } else {
+        await expect(result).rejects.toThrow('Sidebar click navigation failed');
+      }
+      expect(click).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('does not retry when an unrelated prefetch aborts', async () => {
+    const { request } = requestFixture(
+      `${origin}${APP_ROUTES.PRESENCE}?_rsc=prefetch`
+    );
+    const { page, click } = navigationFixture(APP_ROUTES.LIBRARY, {
+      onClick: emit => emit('requestfailed', request),
+      retryDestination: audienceHref,
+    });
+    await expect(
+      assertSidebarClickNavigation(page as unknown as Page, origin, 1)
+    ).rejects.toThrow('Sidebar click navigation failed');
+    expect(click).toHaveBeenCalledTimes(1);
   });
 
   it('bounds per-click diagnostics and preserves teardown when navigation fails', async () => {

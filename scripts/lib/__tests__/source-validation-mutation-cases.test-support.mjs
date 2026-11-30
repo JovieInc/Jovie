@@ -3,6 +3,7 @@ import {
   DISK_READ_GUARD,
   PREPARE_MERGED,
   SOURCE_CONTRACT,
+  UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
@@ -54,12 +55,42 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
         step => step.name === SOURCE_CONTRACT
       );
       step.run = step.run.replace(
-        'if selected control; then',
+        'if selected control-contracts; then',
         'if false; then'
       );
     },
     copy => {
       copy.jobs.unit.strategy.matrix.shard.pop();
+    },
+    ...['stories-scripts', 'cli', 'control-contracts'].map(lane => copy => {
+      copy.jobs.deterministic.strategy.matrix.lane =
+        copy.jobs.deterministic.strategy.matrix.lane.filter(
+          value => value !== lane
+        );
+    }),
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step => step.uses === './.github/actions/setup-node-pnpm'
+      ).if = "matrix.lane == 'types'";
+    },
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step => step.name === 'Setup workflow download runtime'
+      ).if = 'false';
+    },
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step => step.name === 'Prime workflow download runtime'
+      ).uses = 'untrusted/prime@main';
+    },
+    copy => {
+      copy.jobs.unit.steps.find(
+        step => step.name === UNIT_WEB
+      ).env.VITEST_SOURCE_PREPARTITION = 'false';
+    },
+    copy => {
+      delete copy.jobs.unit.steps.find(step => step.name === UNIT_WEB).env
+        .VITEST_SOURCE_PREPARTITION;
     },
     copy => {
       copy.jobs.unit.steps.find(step => step.name === DISK_READ_GUARD).if =
