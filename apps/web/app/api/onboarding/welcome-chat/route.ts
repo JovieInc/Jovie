@@ -281,7 +281,8 @@ export async function POST(request: Request) {
           reused: false,
         };
       },
-      { clerkUserId: user.clerkId ?? undefined }
+      // The transaction uses the authenticated app user UUID for RLS.
+      { clerkUserId: user.id }
     );
 
     // JOV-4514: durable work record for the conversation. Covers the
