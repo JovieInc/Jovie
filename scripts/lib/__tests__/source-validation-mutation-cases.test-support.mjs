@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import {
+  DISK_READ_GUARD,
+  PREPARE_MERGED,
+  SOURCE_CONTRACT,
+} from './source-validation-migration-constants.test-support.mjs';
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
+import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
+
+/** @param {Workflow} workflow @param {Workflow} baseline */
+export function assertOriginalJobMutationRejection(workflow, baseline) {
+  for (const mutate of [
+    copy => {
+      copy.jobs.coverage.strategy.matrix.proof.pop();
+    },
+    copy => {
+      copy.jobs.coverage.steps.find(
+        step => step.name === 'Run changed-behavior coverage ratchet'
+      ).if = 'false';
+    },
+    copy => {
+      copy.jobs.coverage.steps.find(
+        step => step.name === 'Enforce route render modes and HTML weight'
+      ).run = 'true';
+    },
+    copy => {
+      copy.jobs.coverage.steps.find(
+        step => step.name === 'Build exact PR head'
+      ).env.NEXT_PUBLIC_AUTH_MOCK = '0';
+    },
+    copy => {
+      copy.jobs.deterministic.strategy.matrix.lane.pop();
+    },
+    ...[
+      ['Lint changed workflows and actions (actionlint)', 'control'],
+      ['Verify changed CLI publication behavior', 'workflows'],
+    ].map(([name, lane]) => copy => {
+      copy.jobs.deterministic.steps.find(step => step.name === name).if =
+        `(matrix.lane == '${lane}') && (steps.reuse.outputs.reuse != 'true')`;
+    }),
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step => step.name === 'Evaluate repository instruction contracts'
+      ).if = "matrix.lane == 'workflows'";
+    },
+    copy => {
+      const step = copy.jobs.deterministic.steps.find(
+        step => step.name === SOURCE_CONTRACT
+      );
+      step.run = step.run.replace('pnpm ci:control:test', 'true');
+    },
+    copy => {
+      const step = copy.jobs.deterministic.steps.find(
+        step => step.name === SOURCE_CONTRACT
+      );
+      step.run = step.run.replace(
+        'if selected control; then',
+        'if false; then'
+      );
+    },
+    copy => {
+      copy.jobs.unit.strategy.matrix.shard.pop();
+    },
+    copy => {
+      copy.jobs.unit.steps.find(step => step.name === DISK_READ_GUARD).if =
+        'false';
+    },
+    copy => {
+      const step = copy.jobs.unit.steps.find(step => step.id === 'reuse');
+      step.run = step.run.replace(
+        'unique | length == 8',
+        'unique | length >= 1'
+      );
+    },
+    copy => {
+      copy.jobs.unit.steps.find(
+        step => step.name === PREPARE_MERGED
+      ).env.SOURCE_BASE_SHA = '${{ github.event.pull_request.head.sha }}';
+    },
+    copy => {
+      delete copy.jobs.unit.needs;
+    },
+    copy => {
+      copy.jobs.unit.env.SOURCE_REUSE_BASE_SHA =
+        '${{ github.event.pull_request.base.sha }}';
+    },
+    copy => {
+      delete copy.jobs.unit.env;
+    },
+    copy => {
+      copy.jobs['source-base'].steps[0].run = copy.jobs[
+        'source-base'
+      ].steps[0].run.replace(
+        '[[ "$live_head" == "$SOURCE_HEAD_SHA" ]]',
+        'true'
+      );
+    },
+    copy => {
+      copy.jobs['source-base'].permissions = { contents: 'write' };
+    },
+    copy => {
+      assert.ok(Array.isArray(copy.jobs.ready.needs));
+      copy.jobs.ready.needs = copy.jobs.ready.needs.filter(
+        name => name !== 'source-base'
+      );
+    },
+    copy => {
+      copy.jobs.deterministic.permissions = { contents: 'write' };
+    },
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step =>
+          step.name === 'Check brand spelling in PR text and commit messages'
+      ).if = 'false';
+    },
+    copy => {
+      copy.jobs.deterministic['runs-on'] = 'changed-runner';
+    },
+    copy => {
+      copy.jobs.deterministic.steps.shift();
+    },
+    copy => {
+      copy.jobs.deterministic.steps.push({
+        name: 'Unregistered extra step',
+        run: 'true',
+      });
+    },
+    copy => {
+      copy.jobs.deterministic.steps.find(
+        step =>
+          step.name === 'Check brand spelling in PR text and commit messages'
+      )['continue-on-error'] = true;
+    },
+  ]) {
+    const copy = structuredClone(workflow);
+    mutate(copy);
+    assert.throws(
+      () => assertOriginalJobsRetained(copy, baseline),
+      assert.AssertionError
+    );
+  }
+}

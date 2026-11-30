@@ -42,7 +42,7 @@ const fixtureEnv = Object.fromEntries(
 export function fixture(
   t,
   change,
-  { conflict = false, actionGeneration = 'unchanged' } = {}
+  { conflict = false, actionGeneration = 'unchanged', shardSupport = true } = {}
 ) {
   const root = mkdtempSync(join(tmpdir(), 'source-dependency-generation-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -186,20 +186,37 @@ if (process.argv[2] === '--version') {
   writeActions('head', actionGeneration !== 'added');
   write(
     'scripts/dependency-probe.mjs',
-    `import { appendFileSync } from 'node:fs';
+    `import { appendFileSync, readFileSync } from 'node:fs';
 import { validateDependencyWorkspace } from './lib/ci-dependency-workspace.mjs';
 const receipt = validateDependencyWorkspace(process.cwd());
-appendFileSync(process.env.SOURCE_FIXTURE_GUARD_LOG, JSON.stringify({...receipt, browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH}) + '\\n');
+appendFileSync(process.env.SOURCE_FIXTURE_GUARD_LOG, JSON.stringify({...receipt, browserPath:process.env.PLAYWRIGHT_BROWSERS_PATH, trustedBase:process.env.SOURCE_GUARD_TRUSTED_REF, shard:process.env.SOURCE_GUARD_SHARD, baseSource:readFileSync('base-only.txt','utf8')}) + '\\n');
 if (process.env.SOURCE_FIXTURE_FAIL_GUARD === 'true') process.exitCode = 43;
 `
   );
   write(
     'scripts/ci-fast-lanes.mjs',
     "export const listAllChangedFiles = () => ['feature.txt'];\n" +
-      "export const selectSourceGuards = () => [{id:'exact-dependency-probe',command:'node scripts/dependency-probe.mjs'}];\n"
+      `export const selectSourceGuards = () => Array.from({length:${shardSupport ? 8 : 1}}, (_, index) => ({id:index === 0 ? 'exact-dependency-probe' : 'exact-dependency-probe-'+index,command:'node scripts/dependency-probe.mjs'}));\n`
   );
   // Fixture archive ships a serial pool stub (same run-all / first-failure).
-  write('scripts/lib/ci-source-guard-pool.mjs', SOURCE_GUARD_POOL_SERIAL_STUB);
+  write('scripts/lib/fixture-serial-pool.mjs', SOURCE_GUARD_POOL_SERIAL_STUB);
+  write(
+    'scripts/lib/ci-source-guard-shard.mjs',
+    readFileSync('scripts/lib/ci-source-guard-shard.mjs')
+  );
+  write(
+    'scripts/lib/ci-source-guard-pool.mjs',
+    shardSupport
+      ? `
+export { SOURCE_GUARD_SHARD_VERSION } from './ci-source-guard-shard.mjs';
+import { parseSourceGuardShard, parseSourceGuardBase, shardSourceGuards } from './ci-source-guard-shard.mjs';
+import { runSourceGuards as run } from './fixture-serial-pool.mjs';
+export async function runSourceGuards(guards, opts = {}) {
+  return run(shardSourceGuards(guards, parseSourceGuardShard(opts.shard), parseSourceGuardBase(opts.base)));
+}
+`
+      : SOURCE_GUARD_POOL_SERIAL_STUB
+  );
   git('add', '.');
   git('commit', '-qm', 'shared dependency fork');
   git('switch', '-qc', 'source-head');
@@ -273,12 +290,23 @@ export function transaction(f, options = {}) {
   const posts = [];
   let failed = false;
   const context = {
-    matrix: { shard: options.shard ?? '4/4' },
+    matrix: {
+      shard: options.shard ?? '1/8',
+      role: options.role ?? 'guard-unit',
+    },
     steps: state,
+    needs: {
+      'source-base': { outputs: { sha: options.resolvedBase ?? f.base } },
+    },
     github: {
       base_ref: 'main',
       token: '',
-      event: { pull_request: { head: { sha: f.head } } },
+      event: {
+        pull_request: {
+          head: { sha: f.head },
+          base: { sha: options.eventBase ?? f.base, ref: 'main' },
+        },
+      },
     },
     runner: { temp: f.runner, environment: 'github-hosted' },
     always: () => true,
@@ -408,4 +436,57 @@ export function restored(f) {
     [],
     'trusted helper directories are cleaned'
   );
+}
+
+/** @param {{ name: string, row: {role: string, shard: string, parity_group?: string}, reuse: string, web: string, ci: string, typecheck: string, remaining: string }} input */
+export function unitStepEnabledOnReuse({
+  name,
+  row,
+  reuse,
+  web,
+  ci,
+  typecheck,
+  remaining,
+}) {
+  if (reuse === 'true') return false;
+  if (name === guardName || name === 'Prepare merged source guard generation')
+    return row.role === 'guard-unit';
+  if (name === 'Setup Node.js and pnpm')
+    return (
+      row.role === 'guard-unit' ||
+      (row.parity_group === 'typecheck' && typecheck === 'true') ||
+      (row.parity_group === 'remaining' && remaining === 'true') ||
+      (row.shard === 'contracts' && ci === 'true')
+    );
+  if (name === 'Setup Playwright warm path')
+    return (
+      row.role === 'guard-unit' ||
+      (row.parity_group === 'remaining' && web === 'true')
+    );
+  return true;
+}
+
+export function proveAllGuardWorkers(t) {
+  const f = fixture(t);
+  const eventBase = f.git('rev-parse', `${f.base}^`);
+  f.git('switch', '-q', 'main');
+  f.write('base-only.txt', 'a later base must not change this flight\n');
+  f.git('add', 'base-only.txt');
+  f.git('commit', '-qm', 'advance after resolved snapshot');
+  f.git('update-ref', 'refs/remotes/origin/main', f.git('rev-parse', 'HEAD'));
+  f.git('checkout', '-q', '--detach', f.head);
+  for (let index = 1; index <= 8; index += 1) {
+    const result = transaction(f, { shard: `${index}/8`, eventBase });
+    assert.equal(result.failed, false, result.text);
+    restored(f);
+  }
+  assert.deepEqual(
+    f.guards().map(row => row.shard),
+    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  );
+  for (const row of f.guards()) {
+    assert.equal(row.trustedBase, f.base);
+    assert.equal(row.baseSource, 'new main source\n');
+    assert.equal(row.dependencyInputDigest, f.headDigest);
+  }
 }

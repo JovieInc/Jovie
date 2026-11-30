@@ -13,6 +13,8 @@
  * CI_FAST_FAIL_FAST=false retains structural after failures; no selector runs all lanes.
  * Env: GITHUB_EVENT_NAME, GITHUB_BASE_REF, GITHUB_REF, GITHUB_STEP_SUMMARY
  *   CI_FAST_LANE_GROUP — hosted group selector; omitted locally runs all lanes
+ *   CI_FAST_LANE_SHARD — "k/n" partitions whole lanes within a required group
+ *   CI_FAST_LANE_BASE — immutable commit shared by source parity workers
  *   CI_FAST_LANES_OUT  — optional path for JSON lane results
  *   TURBO_SCM_BASE     — for typecheck --affected
  *   CI_FAST_SKIP_STRUCTURAL — "true" to skip the remaining group's structural lane
@@ -101,12 +103,20 @@ import {
   laneFailureExcerpt,
   structuralFailureExcerpt,
 } from './lib/ci-failure-excerpts.mjs';
+import {
+  immutableLaneBase,
+  mergeGroupDiffBase,
+  resolveCiFastLaneSelection,
+  selectCiFastLaneShard,
+  typecheckEnvironment,
+} from './lib/ci-fast-lane-shard.mjs';
 import { parseSkipLaneIds } from './lib/ci-fast-skip-lanes.mjs';
 import {
   affectsJovieTypecheck,
   affectsWebTestTypecheck,
   classifyCiRepoLanes,
 } from './lib/ci-repo-lanes.mjs';
+import { parseSourceGuardBase } from './lib/ci-source-guard-shard.mjs';
 import { STRUCTURAL_PYTEST_FILES } from './lib/ci-structural-pytest-files.mjs';
 import { GUARDRAIL_OPERATIONS_TESTS } from './lib/guardrail-operations-tests.mjs';
 import { MERGED_WITH_BASE_POOL_CONCURRENCY } from './lib/merged-with-base-pool-config.mjs';
@@ -123,7 +133,7 @@ export {
   laneFailureExcerpt,
   stripGitFetchNoise,
 } from './lib/ci-failure-excerpts.mjs';
-export { affectsWebTestTypecheck };
+export { affectsWebTestTypecheck, mergeGroupDiffBase, typecheckEnvironment };
 
 export const WEB_TESTS_TYPECHECK_COMMAND =
   'pnpm --filter=@jovie/web run typecheck:tests';
@@ -272,8 +282,9 @@ const MERGED_WITH_BASE_SETUP = Object.freeze([
   'for nm in node_modules apps/*/node_modules packages/*/node_modules workers/*/node_modules; do [ -d "$root/$nm" ] && mkdir -p "$t/$(dirname "$nm")" && ln -s "$root/$nm" "$t/$nm"; done',
   'trap \'git worktree remove --force "$t"\' EXIT',
   'cd "$t"',
-  'git fetch -q --no-tags origin "${GITHUB_BASE_REF:-main}" || true',
-  'git -c user.name=ci -c user.email=ci@invalid merge -q --no-edit "origin/${GITHUB_BASE_REF:-main}" >/dev/null 2>&1 || { echo "merge with base conflicts; skipped"; exit 0; }',
+  'base="${SOURCE_GUARD_TRUSTED_REF:-origin/${GITHUB_BASE_REF:-main}}"',
+  'if [ -n "${SOURCE_GUARD_TRUSTED_REF:-}" ]; then [[ "$base" =~ ^[0-9a-f]{40}$ ]] || { echo "invalid source guard base"; exit 1; }; git cat-file -e "$base^{commit}"; else git fetch -q --no-tags origin "${GITHUB_BASE_REF:-main}" || true; fi',
+  'git -c user.name=ci -c user.email=ci@invalid merge -q --no-edit "$base" >/dev/null 2>&1 || { echo "merge with base conflicts; skipped"; exit 0; }',
   '[ -f canon/invariants.jsonl ] || { echo "no invariant registry in this checkout; skipped"; exit 0; }',
 ]);
 
@@ -1192,10 +1203,14 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/marketing-critic/marketing-critic.test.mjs',
   'scripts/lib/__tests__/admission-hold-labels.test.mjs',
   'scripts/lib/__tests__/source-validation-dedup-workflow.test.mjs',
+  'scripts/lib/__tests__/source-validation-coverage.test.mjs',
+  'scripts/lib/__tests__/source-validation-migration.test.mjs',
   'scripts/ci/mq-parity-scope.test.mjs',
   'scripts/linear-team-drift.test.mjs',
   'scripts/lib/__tests__/source-validation-lane-classification.test.mjs',
   'scripts/lib/__tests__/security-evidence-history-checkout.test.mjs',
+  '.github/scripts/security-source-history.test.mjs',
+  '.github/scripts/source-base.test.mjs',
   'scripts/lib/__tests__/source-guard-dependency-generation.test.mjs',
   'scripts/retire-coverage-reports.test.mjs',
   'scripts/publish-coverage-report.test.mjs',
@@ -1838,37 +1853,11 @@ function argv(command, args, opts = {}) {
   };
 }
 
-/**
- * Lane selection for a merge group must cover every entry the head contains.
- * merge_group.base_sha is the entry ahead, so HEADGREEN landed a red entry
- * behind a docs-only green head (#23600, 2026-10-29). Prefer the merge base
- * with live origin/main (fetched by the ci-fast job); fall back to the event base.
- * @param {string} cwd @param {string} fallback
- */
-export function mergeGroupDiffBase(cwd, fallback) {
-  const mergeBase = argv('git', ['merge-base', 'HEAD', 'origin/main'], { cwd });
-  const sha = mergeBase.output.trim();
-  return mergeBase.code === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : fallback;
-}
-
-/** Keep Turbo's affected graph as wide as merge-group lane selection. */
-export function typecheckEnvironment(cwd = REPO_ROOT) {
-  return process.env.GITHUB_EVENT_NAME === 'merge_group'
-    ? {
-        ...process.env,
-        TURBO_SCM_BASE: mergeGroupDiffBase(
-          cwd,
-          process.env.TURBO_SCM_BASE || 'HEAD^1'
-        ),
-        TURBO_SCM_HEAD: 'HEAD',
-      }
-    : process.env;
-}
-
 // The base every changed-file lane diffs against. The copy gate must judge
 // added lines against this same base: on a push to main, origin/main is HEAD,
 // so diffing against it hides the change set (and its deletions) entirely.
 export function changedFilesBase(cwd = REPO_ROOT) {
+  if (immutableLaneBase) return immutableLaneBase;
   const event = process.env.GITHUB_EVENT_NAME || '';
   let diffBase = 'HEAD^1';
   if (event === 'pull_request') {
@@ -1889,10 +1878,10 @@ export function changedFilesBase(cwd = REPO_ROOT) {
   return diffBase;
 }
 
-/** @param {readonly string[]} patterns */
-export function changedFiles(patterns = [], cwd = REPO_ROOT) {
+/** @param {readonly string[]} [patterns] @param {string} [cwd] @param {string} [immutableBase] */
+export function changedFiles(patterns = [], cwd = REPO_ROOT, immutableBase) {
   const event = process.env.GITHUB_EVENT_NAME || '';
-  const diffBase = changedFilesBase(cwd);
+  const diffBase = parseSourceGuardBase(immutableBase) ?? changedFilesBase(cwd);
 
   // A PR diff starts at its merge base; main-only updates are not PR changes.
   // Combined-head and push checks retain their exact two-tree comparison.
@@ -2064,8 +2053,9 @@ export function runCopyGate(cwd = REPO_ROOT) {
   );
 }
 
-export function listAllChangedFiles(cwd = REPO_ROOT) {
-  return changedFiles([], cwd);
+/** @param {string} [cwd] @param {string} [immutableBase] */
+export function listAllChangedFiles(cwd = REPO_ROOT, immutableBase) {
+  return changedFiles([], cwd, immutableBase);
 }
 let cachedRepoLanes = null;
 function repoLanes() {
@@ -2325,7 +2315,7 @@ function runGuardrails() {
     };
   }
   const base = process.env.GITHUB_BASE_REF || 'main';
-  const originBase = `origin/${base}`;
+  const originBase = immutableLaneBase ?? `origin/${base}`;
   const selected = selectedProductLanes();
   // Input-only diffs (docs/rules the checks read) run just the operations
   // checks that read them; every input flows through that lane.
@@ -3356,12 +3346,14 @@ async function main() {
   const failFast = failFastEnabled();
 
   try {
+    const selection = resolveCiFastLaneSelection();
     let selectedLanes = selectLanes(laneGroup).filter(
       lane => !parseSkipLaneIds(process.env.CI_FAST_SKIP_LANE_IDS).has(lane.id)
     );
     if (process.env.CI_FAST_ONLY_STRUCTURAL === 'true') {
       selectedLanes = selectedLanes.filter(lane => lane.id === 'structural');
     }
+    selectedLanes = selectCiFastLaneShard(selectedLanes, selection.shard);
 
     const started = new Map();
     if (shouldOverlapTypecheckLanes()) {
