@@ -11,7 +11,7 @@ export async function prepareHomeSurveyCapture(page, timeout) {
   await page.setViewportSize(SHORT_VIEWPORT);
   await answer.click({ timeout });
   await survey.hover({ position: { x: 100, y: 100 }, timeout });
-  await page.mouse.wheel(0, 600);
+  await page.mouse.wheel(0, 200);
   // A painted button outside the scroll owner's clip is not reachable.
   await page.waitForFunction(
     () => {
