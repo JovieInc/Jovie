@@ -145,7 +145,7 @@ describe('atomic retry boundary', () => {
     ).resolves.toBe('written');
 
     const query = new PgDialect().sqlToQuery(tx.execute.mock.calls[0][0]);
-    expect(query.params).toEqual(['60', '60', '60']);
+    expect(query.params).toEqual(['35', '35', '35']);
     expect(query.sql).toContain("set_config('statement_timeout'");
   });
 
@@ -165,7 +165,7 @@ describe('atomic retry boundary', () => {
         retry: 'serialization',
         timeoutMs: 100,
       })
-    ).rejects.toThrow('Atomic database deadline exceeded');
+    ).rejects.toThrow('Database atomic deadline exceeded');
 
     expect(operation).not.toHaveBeenCalled();
     expect(tx.execute).not.toHaveBeenCalled();

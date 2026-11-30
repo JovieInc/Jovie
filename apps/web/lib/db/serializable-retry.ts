@@ -14,6 +14,7 @@ const RETRYABLE_SQLSTATES = new Set([
 ]);
 
 interface SerializableRetryOptions {
+  readonly deadline?: number;
   readonly attempts?: number;
   /** Initial backoff in ms; doubles each retry, plus up to 25ms jitter. */
   readonly baseDelayMs?: number;
@@ -71,7 +72,10 @@ export async function withSerializableRetry<T>(
       if (!isRetryableTransactionError(error)) throw error;
       if (i < attempts - 1) {
         const delay = baseDelayMs * 2 ** i + getRetryJitterMs();
+        const deadline = options.deadline ?? Infinity;
+        if (performance.now() + delay >= deadline) throw error;
         await sleep(delay);
+        if (performance.now() >= deadline) throw error;
       }
     }
   }

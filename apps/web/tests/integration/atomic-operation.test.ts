@@ -1,13 +1,23 @@
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createConnection } from 'node:net';
+import { neonConfig } from '@neondatabase/serverless';
 import { sql as drizzleSql } from 'drizzle-orm';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { WebSocketServer } from 'ws';
 import { db } from '@/lib/db';
-import { getInternalDb, setInternalDb } from '@/lib/db/client/connection';
+import {
+  getInternalDb,
+  getPoolMetrics,
+  resetPool,
+  setInternalDb,
+} from '@/lib/db/client/connection';
 import type { DbType } from '@/lib/db/client/types';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
+import { executeWithTimeout } from '@/lib/db/query-timeout';
 import { users } from '@/lib/db/schema/auth';
 import { ingestionJobs } from '@/lib/db/schema/ingestion';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
@@ -253,6 +263,84 @@ describe.skipIf(!target)(
     registerContentPublicationCertification(() => target);
     registerTaskMutationCertification(() => target);
   }
+);
+
+it.skipIf(!target)(
+  'cancels SQL through the canonical Neon pool and restores effective settings',
+  async () => {
+    const previous = getInternalDb();
+    const previousNeonConfig = {
+      wsProxy: neonConfig.wsProxy,
+      useSecureWebSocket: neonConfig.useSecureWebSocket,
+      pipelineConnect: neonConfig.pipelineConnect,
+    };
+    let bridge: WebSocketServer | undefined;
+    setInternalDb(undefined);
+    const readSettings = async () => {
+      const result = await db.execute(drizzleSql`SELECT
+        current_setting('statement_timeout') AS statement,
+        current_setting('lock_timeout') AS lock,
+        current_setting('idle_in_transaction_session_timeout') AS idle`);
+      return result.rows[0];
+    };
+    try {
+      if (target?.mode === 'loopback') {
+        // Exercise the same Neon WebSocket driver against disposable Postgres.
+        const endpoint = new URL(target.url);
+        expect(process.env.DATABASE_URL).toBe(target.url);
+        bridge = new WebSocketServer({ host: '127.0.0.1', port: 0 });
+        await once(bridge, 'listening');
+        const address = bridge.address();
+        if (!address || typeof address === 'string')
+          throw new Error('Missing test bridge port');
+        bridge.on('connection', socket => {
+          const database = createConnection({
+            host: '127.0.0.1',
+            port: Number(endpoint.port),
+          });
+          socket.on('message', bytes => {
+            if (Buffer.isBuffer(bytes)) database.write(bytes);
+          });
+          database.on('data', bytes => socket.send(bytes));
+          database.on('error', () => socket.terminate());
+          database.on('close', () => socket.close());
+          socket.on('close', () => database.destroy());
+        });
+        neonConfig.wsProxy = () => `127.0.0.1:${address.port}`;
+        neonConfig.useSecureWebSocket = false;
+        neonConfig.pipelineConnect = false;
+      }
+      const defaults = await readSettings();
+      expect(defaults).toMatchObject({
+        statement: expect.any(String),
+        lock: expect.any(String),
+        idle: expect.any(String),
+      });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const settings = await executeWithTimeout(readSettings, 'api');
+        expect(settings).not.toEqual(defaults);
+        await expect(
+          executeWithTimeout(
+            async () => db.execute(drizzleSql`SELECT pg_sleep(3)`),
+            'api',
+            'slow SQL certification',
+            { timeoutMs: 1_500 }
+          )
+        ).rejects.toMatchObject({ cause: { code: '57014' } });
+        expect(getPoolMetrics()).toMatchObject({ total: 1, idle: 1 });
+        expect(await readSettings()).toEqual(defaults);
+      }
+    } finally {
+      await resetPool();
+      setInternalDb(previous);
+      Object.assign(neonConfig, previousNeonConfig);
+      if (bridge) {
+        for (const socket of bridge.clients) socket.terminate();
+        await new Promise<void>(resolve => bridge?.close(() => resolve()));
+      }
+    }
+  },
+  90_000
 );
 
 describe('atomic certification target', () => {

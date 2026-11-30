@@ -7,7 +7,6 @@
 import { sql as drizzleSql } from 'drizzle-orm';
 import { env } from '@/lib/env-server';
 import { TABLE_NAMES } from '../config';
-import { withTimeout } from '../query-timeout';
 import {
   getDb,
   getInternalDb,
@@ -15,13 +14,14 @@ import {
   initializeDb,
   setInternalDb,
 } from './connection';
+import { DB_DEADLINES, withDbDeadline } from './deadline';
 import {
   isActiveConnectionsRow,
   isColumnExistsRow,
   isTableExistsRow,
 } from './guards';
 import { logDbError, logDbInfo } from './logging';
-import { DB_CONFIG, isRetryableError, withRetry } from './retry';
+import { DB_CONFIG, withRetry } from './retry';
 import type {
   ColumnExistsRow,
   ConnectionValidationResult,
@@ -46,13 +46,12 @@ const TABLE_EXISTENCE_CACHE_TTL_MS = 60_000;
 
 // Timeout for tableExists queries (prevents hanging on cold starts / connection issues)
 // Neon cold starts can take 10-15s, so use a 15s timeout to avoid false negatives.
-const TABLE_EXISTS_TIMEOUT_MS = 15_000;
+const TABLE_EXISTS_TIMEOUT_MS = DB_DEADLINES.maintenance.totalMs;
 
 // Timeout for each validateDbConnection attempt. Health probes (deploy gate,
 // Vercel checks) run inside a 30s serverless budget, so a stalled socket must
 // fail fast and retry instead of hanging until the platform kills the function.
 const CONNECTION_VALIDATION_TIMEOUT_MS = 10_000;
-const CONNECTION_VALIDATION_MAX_ATTEMPTS = 2;
 
 function clearExistenceCachesIfDatabaseChanged() {
   if (env.DATABASE_URL && env.DATABASE_URL !== lastTableExistenceDatabaseUrl) {
@@ -67,9 +66,8 @@ function clearExistenceCachesIfDatabaseChanged() {
  * Uses a TTL-based cache for both positive and negative results to avoid
  * repeated database round-trips on cold start.
  *
- * Includes retry logic for transient connection errors (e.g., "Connection
- * terminated unexpectedly") and a 15s timeout to prevent hanging on public
- * profile routes while still allowing Neon cold starts. See JOV-1218.
+ * The single-attempt probe allows a 15s maintenance budget for Neon cold
+ * starts. Only cache results confirmed by SQL.
  */
 export async function doesTableExist(tableName: string): Promise<boolean> {
   clearExistenceCachesIfDatabaseChanged();
@@ -87,34 +85,21 @@ export async function doesTableExist(tableName: string): Promise<boolean> {
   try {
     const db = getDb();
 
-    // Wrap in withRetry + timeout to handle transient connection errors
-    // that previously caused "Connection terminated unexpectedly" on public
-    // profile routes (JOV-1218).
     const result = await withRetry(
       () =>
-        Promise.race([
-          db.execute(
-            drizzleSql<TableExistsRow>`
-              SELECT EXISTS (
-                SELECT 1
-                FROM information_schema.tables
-                WHERE table_schema = 'public'
-                  AND table_name = ${tableName}
-              ) AS table_exists
-            `
-          ),
-          new Promise<never>((_, reject) =>
-            setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    `tableExists timeout after ${TABLE_EXISTS_TIMEOUT_MS}ms`
-                  )
-                ),
-              TABLE_EXISTS_TIMEOUT_MS
-            )
-          ),
-        ]),
+        withDbDeadline(
+          performance.now() + TABLE_EXISTS_TIMEOUT_MS,
+          () =>
+            db.execute(drizzleSql<TableExistsRow>`
+          SELECT EXISTS (
+            SELECT 1
+            FROM information_schema.tables
+            WHERE table_schema = 'public'
+              AND table_name = ${tableName}
+          ) AS table_exists
+        `),
+          'maintenance'
+        ),
       `tableExists(${tableName})`
     );
 
@@ -128,14 +113,6 @@ export async function doesTableExist(tableName: string): Promise<boolean> {
     return exists;
   } catch (error) {
     logDbError('tableExists', error, { tableName });
-    // For retryable errors, don't cache the negative result — the table
-    // likely exists but the connection failed transiently.
-    if (!isRetryableError(error)) {
-      tableExistenceCache.set(tableName, {
-        exists: false,
-        timestamp: Date.now(),
-      });
-    }
     return false;
   }
 }
@@ -177,20 +154,19 @@ export async function doesColumnExist(
     const db = getDb();
     const result = await withRetry(
       () =>
-        withTimeout(
-          db.execute(
-            drizzleSql<ColumnExistsRow>`
-              SELECT EXISTS (
-                SELECT 1
-                FROM information_schema.columns
-                WHERE table_schema = 'public'
-                  AND table_name = ${tableName}
-                  AND column_name = ${columnName}
-              ) AS column_exists
-            `
-          ),
-          TABLE_EXISTS_TIMEOUT_MS,
-          'columnExists'
+        withDbDeadline(
+          performance.now() + TABLE_EXISTS_TIMEOUT_MS,
+          () =>
+            db.execute(drizzleSql<ColumnExistsRow>`
+          SELECT EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = ${tableName}
+              AND column_name = ${columnName}
+          ) AS column_exists
+        `),
+          'maintenance'
         ),
       `columnExists(${cacheKey})`
     );
@@ -302,22 +278,12 @@ export async function validateDbConnection(): Promise<ConnectionValidationResult
     const db = getDb();
     await withRetry(
       () =>
-        Promise.race([
-          db.execute(drizzleSql`SELECT 1`),
-          new Promise<never>((_, reject) =>
-            setTimeout(
-              () =>
-                reject(
-                  new Error(
-                    `validateDbConnection timeout after ${CONNECTION_VALIDATION_TIMEOUT_MS}ms`
-                  )
-                ),
-              CONNECTION_VALIDATION_TIMEOUT_MS
-            )
-          ),
-        ]),
-      'startupConnection',
-      CONNECTION_VALIDATION_MAX_ATTEMPTS
+        withDbDeadline(
+          performance.now() + CONNECTION_VALIDATION_TIMEOUT_MS,
+          () => db.execute(drizzleSql`SELECT 1`),
+          'maintenance'
+        ),
+      'startupConnection'
     );
 
     const latency = Date.now() - startTime;

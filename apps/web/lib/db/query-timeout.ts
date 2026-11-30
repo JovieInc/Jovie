@@ -13,12 +13,13 @@
  *   pool connection applies statement_timeout (default 8s); the
  *   DB_STATEMENT_TIMEOUT_MS env var tunes it within [1s, 30s] but can never
  *   disable it (see `resolvePoolConfig` in `lib/db/client/connection.ts`).
- * - Query-wrapper opt-in: pass `{ db }` to `dashboardQuery` / `apiQuery` /
- *   `executeWithTimeout` to SET a tighter statement_timeout on that client.
+ * - Query wrappers scope a deadline to canonical pool queries. A supplied
+ *   transaction handle can also receive a tighter local statement limit.
  */
 
 import * as Sentry from '@sentry/nextjs';
 import { sql as drizzleSql } from 'drizzle-orm';
+import { QueryTimeoutError, withDbDeadline } from './client/deadline';
 import type { DbOrTransaction } from './client/types';
 
 // Timeout configuration in milliseconds
@@ -70,15 +71,7 @@ export async function withTimeout<T>(
   }
 }
 
-/**
- * Custom error for query timeouts
- */
-export class QueryTimeoutError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'QueryTimeoutError';
-  }
-}
+export { QueryTimeoutError };
 
 function assertPositiveTimeoutMs(timeoutMs: number): number {
   const safeMs = Math.floor(timeoutMs);
@@ -130,21 +123,22 @@ export async function setStatementTimeout(
  * Helper to execute a query with a specific timeout type
  * @param queryFn - Function that executes the query
  * @param type - Type of timeout to apply
- * @param context - Description for error messages
+ * @param _context - Existing caller label
  */
 export async function executeWithTimeout<T>(
   queryFn: () => Promise<T>,
   type: TimeoutType = 'default',
-  context: string = 'Query',
+  _context: string = 'Query',
   options?: QueryTimeoutOptions
 ): Promise<T> {
-  const timeout = options?.timeoutMs ?? QUERY_TIMEOUTS[type];
+  const timeout = assertPositiveTimeoutMs(
+    options?.timeoutMs ?? QUERY_TIMEOUTS[type]
+  );
 
-  if (options?.db) {
-    await setStatementTimeout(options.db, timeout);
-  }
-
-  return withTimeout(queryFn(), timeout, context);
+  return withDbDeadline(performance.now() + timeout, async () => {
+    if (options?.db) await setStatementTimeout(options.db, timeout);
+    return queryFn();
+  });
 }
 
 /**
@@ -175,7 +169,12 @@ export async function apiQuery<T>(
 export function isQueryTimeoutError(
   error: unknown
 ): error is QueryTimeoutError {
-  return error instanceof QueryTimeoutError;
+  let cause = error;
+  for (let depth = 0; depth < 8 && cause instanceof Error; depth++) {
+    if (cause instanceof QueryTimeoutError) return true;
+    cause = cause.cause;
+  }
+  return false;
 }
 
 /**

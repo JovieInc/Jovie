@@ -9,6 +9,7 @@ let resetPoolFn: ConnectionModule['resetPool'];
 type FixtureClient = EventEmitter & {
   release: ReturnType<typeof vi.fn>;
   query: ReturnType<typeof vi.fn>;
+  connection: { stream: { destroy: ReturnType<typeof vi.fn> } };
 };
 let database: DbType;
 
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   logDbError: vi.fn(),
   clients: [] as FixtureClient[],
   query: vi.fn(),
+  checkoutDelay: 0,
 }));
 
 vi.mock('@neondatabase/serverless', async importOriginal => {
@@ -34,11 +36,17 @@ vi.mock('@neondatabase/serverless', async importOriginal => {
         ) as unknown as typeof this.connect;
       }
       async connectFixture() {
+        if (mocks.checkoutDelay) {
+          await new Promise(resolve =>
+            setTimeout(resolve, mocks.checkoutDelay)
+          );
+        }
         const client = new EventEmitter() as FixtureClient;
         this.emit('connect', client);
         this.emit('acquire', client);
         client.release = vi.fn(error => this.emit('release', error, client));
         client.query = mocks.query;
+        client.connection = { stream: { destroy: vi.fn() } };
         mocks.clients.push(client);
         return client;
       }
@@ -64,6 +72,7 @@ describe('enforced database deadlines (JOV-8527)', () => {
     vi.resetModules();
     vi.clearAllMocks();
     mocks.clients.length = 0;
+    mocks.checkoutDelay = 0;
     mocks.query.mockReset().mockResolvedValue({ rows: [] });
     const connection = (await import('./connection')) as ConnectionModule;
     database = connection.initializeDb();
@@ -72,6 +81,68 @@ describe('enforced database deadlines (JOV-8527)', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('discards a late checkout without starting a transaction', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { withDbDeadline } = await import('./deadline');
+    mocks.checkoutDelay = 250;
+    const pending = withDbDeadline(performance.now() + 200, () =>
+      database.execute(drizzleSql`SELECT 1`)
+    );
+    const rejected = expect(pending).rejects.toMatchObject({
+      cause: { message: 'Database acquisition deadline exceeded' },
+    });
+    await vi.advanceTimersByTimeAsync(250);
+    await rejected;
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.clients[0].release).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  it('destroys the socket and releases once when rollback stalls', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const { withDbDeadline } = await import('./deadline');
+    const failure = new Error('operation failed');
+    mocks.query.mockImplementation(query => {
+      if (query.text === 'rollback') return new Promise(() => {});
+      return Promise.resolve({ rows: [] });
+    });
+    const pending = withDbDeadline(performance.now() + 1_000, () =>
+      database.transaction(async () => {
+        throw failure;
+      })
+    );
+    const rejected = expect(pending).rejects.toThrow('cleanup deadline');
+    await vi.advanceTimersByTimeAsync(500);
+    await rejected;
+    const [client] = mocks.clients;
+    expect(client.connection.stream.destroy).toHaveBeenCalledOnce();
+    expect(client.release).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
+    expect(mocks.logDbError).toHaveBeenCalledWith(
+      'transaction_deadline_disposal',
+      expect.any(Error),
+      {},
+      { asBreadcrumb: true }
+    );
+  });
+
+  it('shrinks each statement budget on PostgreSQL without transaction_timeout', async () => {
+    const { withDbDeadline } = await import('./deadline');
+    let now = 100;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const statementLimits: string[] = [];
+    mocks.query.mockImplementation((query, params) => {
+      if (typeof query === 'string') statementLimits.push(params[0]);
+      return Promise.resolve({ rows: [{ transaction_limit: null }] });
+    });
+    await withDbDeadline(now + 1_000, () =>
+      database.transaction(async tx => {
+        await tx.execute(drizzleSql`SELECT 1`);
+        now += 600;
+        await tx.execute(drizzleSql`SELECT 2`);
+      })
+    );
+    expect(statementLimits).toEqual(['750', '300']);
   });
 
   it('resolves the pool reset even when teardown never finishes', async () => {
@@ -132,6 +203,7 @@ describe('checked-out database client failures (JOV-8523)', () => {
     vi.resetModules();
     vi.clearAllMocks();
     mocks.clients.length = 0;
+    mocks.checkoutDelay = 0;
     mocks.query.mockReset().mockResolvedValue({ rows: [] });
     const { initializeDb } = await import('./connection');
     database = initializeDb();

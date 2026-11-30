@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dbCircuitBreaker } from './circuit-breaker';
+import { QueryTimeoutError } from './deadline';
 import { doesColumnExist, invalidateColumnExistenceCache } from './health';
 
 const mocks = vi.hoisted(() => ({
@@ -36,14 +37,14 @@ describe('doesColumnExist', () => {
 
   it('checks again immediately after a timeout instead of caching absence', async () => {
     mocks.execute
-      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockRejectedValueOnce(
+        new QueryTimeoutError('Database acquisition deadline exceeded')
+      )
       .mockResolvedValueOnce({ rows: [{ column_exists: true }] });
 
-    const pending = doesColumnExist('audience_members', 'latest_action_label');
-    await vi.advanceTimersByTimeAsync(14_999);
-    expect(mocks.logDbError).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(await pending).toBe(false);
+    expect(
+      await doesColumnExist('audience_members', 'latest_action_label')
+    ).toBe(false);
     expect(mocks.execute).toHaveBeenCalledTimes(1);
     expect(mocks.logDbError).toHaveBeenCalledWith(
       'columnExists',

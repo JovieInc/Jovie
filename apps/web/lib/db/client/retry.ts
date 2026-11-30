@@ -8,6 +8,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { PERFORMANCE_THRESHOLDS } from '../config';
 import { getDeepErrorMessage, unwrapPgError } from '../errors';
 import { dbCircuitBreaker } from './circuit-breaker';
+import { currentDbDeadline, withDbDeadline } from './deadline';
 import { logDbError, logDbInfo } from './logging';
 
 const DB_CONFIG = {
@@ -98,7 +99,7 @@ export function isRetryableError(error: unknown): boolean {
 export interface ReadRetryOptions {
   readonly operation: 'read';
   readonly maxAttempts?: number;
-  /** Retry admission window, including elapsed SQL time and backoff. */
+  /** Total deadline for canonical database calls, including checkout and backoff. */
   readonly retryBudgetMs: number;
 }
 
@@ -108,7 +109,7 @@ const retryOwner = new AsyncLocalStorage<boolean>();
  * Unclassified operations (including the legacy numeric argument) run once:
  * a transport failure may mean a write committed without acknowledgment.
  * Only explicitly declared, side-effect-free reads may replay. Callbacks must
- * enforce SQL cancellation separately; this window only bounds retry admission.
+ * use the canonical database client so acquisition and SQL inherit the deadline.
  * Transaction conflicts belong to the full-transaction primitive, never here.
  */
 export async function withRetry<T>(
@@ -132,16 +133,21 @@ export async function withRetry<T>(
   }
 
   // The outermost wrapper owns retries and circuit accounting for the operation.
-  if (retryOwner.getStore()) return operation();
   const maxAttempts = readPolicy?.operation === 'read' ? requestedAttempts : 1;
-  const deadline = performance.now() + (readPolicy?.retryBudgetMs ?? 0);
+  const deadline = Math.min(
+    performance.now() + (readPolicy?.retryBudgetMs ?? Infinity),
+    currentDbDeadline() ?? Infinity
+  );
+  const execute = () =>
+    readPolicy ? withDbDeadline(deadline, operation) : operation();
+  if (retryOwner.getStore()) return execute();
 
   return retryOwner.run(true, () =>
     dbCircuitBreaker.execute(
       async () => {
         for (let attempt = 1; ; attempt++) {
           try {
-            const result = await operation();
+            const result = await execute();
             if (attempt > 1) {
               logDbInfo(
                 'retry_success',

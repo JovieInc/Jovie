@@ -4,6 +4,12 @@ import { sql as drizzleSql } from 'drizzle-orm';
 import { applyRlsTransactionUser, db } from '@/lib/db';
 import type { DbType, TransactionType } from '@/lib/db/client/types';
 import { assertGlobalDbAllowed, atomicDbContext } from './atomic-context';
+import {
+  currentDbDeadline,
+  DB_DEADLINES,
+  remainingDbTime,
+  withDbDeadline,
+} from './client/deadline';
 import { logDbError } from './client/logging';
 import { QUERY_TIMEOUTS } from './query-timeout';
 import { withSerializableRetry } from './serializable-retry';
@@ -81,7 +87,7 @@ export async function runAtomicDbOperation<T>(
   options: AtomicOperationOptions
 ): Promise<T> {
   assertGlobalDbAllowed();
-  const timeoutMs = options.timeoutMs ?? QUERY_TIMEOUTS.api;
+  const timeoutMs = options.timeoutMs ?? DB_DEADLINES.interactive.totalMs;
   if (
     !options.actorId.trim() ||
     !Number.isInteger(timeoutMs) ||
@@ -92,37 +98,42 @@ export async function runAtomicDbOperation<T>(
       'Atomic operation requires an actor and positive timeout'
     );
   }
-  const deadline = performance.now() + timeoutMs;
+  const deadline = Math.min(
+    performance.now() + timeoutMs,
+    currentDbDeadline() ?? Infinity
+  );
   const attempt = () =>
-    runLegacyDbTransaction(
-      async tx => {
-        if (performance.now() >= deadline)
-          throw new Error('Atomic database deadline exceeded');
-        // Bind identity under the pool's statement timeout. A nearly exhausted
-        // request budget must not cancel RLS setup itself (JOV-8807).
-        await applyRlsTransactionUser(
-          tx,
-          options.system ? 'system_ingestion' : options.actorId
-        );
-        // Setup consumes the original budget too. Reject before business work
-        // if it expired, and install only the time that actually remains.
-        const remaining = Math.floor(deadline - performance.now());
-        if (remaining <= 0)
-          throw new Error('Atomic database deadline exceeded');
-        await tx.execute(drizzleSql`SELECT
+    withDbDeadline(deadline, () =>
+      runLegacyDbTransaction(
+        async tx => {
+          // Keep identity setup ahead of the callback's tighter statement cap.
+          await applyRlsTransactionUser(
+            tx,
+            options.system ? 'system_ingestion' : options.actorId
+          );
+          const remaining = remainingDbTime(
+            deadline -
+              Math.min(
+                DB_DEADLINES.interactive.cleanupMs,
+                Math.floor(timeoutMs / 4)
+              ),
+            'atomic'
+          );
+          await tx.execute(drizzleSql`SELECT
       set_config('statement_timeout', ${String(remaining)}, true),
       set_config('lock_timeout', ${String(Math.min(remaining, 1000))}, true),
       set_config('idle_in_transaction_session_timeout', ${String(remaining)}, true)`);
-        return atomicDbContext.run({ actorId: options.actorId }, async () => {
-          const result = await operation(tx);
-          if (performance.now() >= deadline)
-            throw new Error('Atomic database deadline exceeded');
-          return result;
-        });
-      },
-      { isolationLevel: options.isolationLevel ?? 'serializable' }
+          return atomicDbContext.run({ actorId: options.actorId }, async () => {
+            const result = await operation(tx);
+            if (performance.now() >= deadline)
+              throw new Error('Atomic database deadline exceeded');
+            return result;
+          });
+        },
+        { isolationLevel: options.isolationLevel ?? 'serializable' }
+      )
     );
   return options.retry === 'serialization'
-    ? withSerializableRetry(attempt)
+    ? withSerializableRetry(attempt, { deadline })
     : attempt();
 }
