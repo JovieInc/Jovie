@@ -3163,7 +3163,7 @@ describe('CI E2E smoke workflow', () => {
       'utf8'
     );
     const authHelper = readFileSync(
-      resolve(repoRoot, 'apps/web/tests/helpers/auth.ts'),
+      resolve(repoRoot, 'apps/web/tests/helpers/better-auth-email-otp.ts'),
       'utf8'
     );
     const packageJson = JSON.parse(
@@ -3244,7 +3244,9 @@ describe('CI E2E smoke workflow', () => {
     expect(authHelper).toContain(
       "const signInRoute = '**/api/auth/sign-in/email-otp'"
     );
-    expect(authHelper).toContain("readonly entryPath: '/signup' | '/signin'");
+    expect(authHelper).toMatch(
+      /readonly entryPath:\s*\| '\/signup'\s*\| '\/signin'/u
+    );
     expect(authHelper).toContain("page.getByLabel('Email')");
     expect(authHelper).toContain("'Send sign-in code'");
     expect(authHelper).toContain("name: 'Change email'");
