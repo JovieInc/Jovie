@@ -507,12 +507,14 @@ def finalize_stale_statuses(path: Path, coordination: dict, now: float | None = 
     return outcomes
 
 RECONCILE_CHECKS = frozenset({"Source Validation", "PR Ready", "PR Size Guard", "Migration Guard", "Security Evidence", "Exact-head Coverage"})
-RECONCILE_SOURCE_MATRIX = frozenset({
+RECONCILE_SOURCE_MATRIX_LEGACY = frozenset({
     "Source Validation (types)", "Source Validation (test-types)", "Source Validation (lint)",
     "Source Validation (components)", "Source Validation (control)", "Source Validation (workflows)",
 })
+RECONCILE_SOURCE_MATRIX = (RECONCILE_SOURCE_MATRIX_LEGACY - {"Source Validation (control)"}) | frozenset(
+    f"Source Validation ({lane})" for lane in ("stories-scripts", "control-contracts", "cli"))
 RECONCILE_COVERAGE_MATRIX = frozenset({"Exact-head Coverage (coverage)", "Exact-head Coverage (build)"})
-RECONCILE_CHECK_NAMES = RECONCILE_CHECKS | RECONCILE_SOURCE_MATRIX | RECONCILE_COVERAGE_MATRIX
+RECONCILE_CHECK_NAMES = RECONCILE_CHECKS | RECONCILE_SOURCE_MATRIX_LEGACY | RECONCILE_SOURCE_MATRIX | RECONCILE_COVERAGE_MATRIX
 def _timestamp(value) -> float:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None: raise RuntimeError("reconciliation-timestamp-without-zone")
@@ -635,11 +637,13 @@ def _reconciliation_proof(coord: dict, ident: dict, rows: list[dict], pr: int, s
     for check in checks:
         if check.get("head_sha") != sha: raise RuntimeError("reconciliation-check-head-mismatch")
         names.add(check["name"])
-    # A legacy singleton remains valid for pre-matrix heads. Once any matrix
-    # lane is present, require every lane: an older singleton or a duplicate
-    # display name cannot stand in for missing current source evidence.
+    # The renamed control lane distinguishes the complete eight-lane generation
+    # from the old six-lane proof. Any new-only name requires all eight; an old
+    # singleton, complete old matrix or duplicate cannot fill a missing new lane.
     required = RECONCILE_CHECKS
-    for legacy, matrix in (("Source Validation", RECONCILE_SOURCE_MATRIX), ("Exact-head Coverage", RECONCILE_COVERAGE_MATRIX)):
+    source_matrix = (RECONCILE_SOURCE_MATRIX if names & (RECONCILE_SOURCE_MATRIX - RECONCILE_SOURCE_MATRIX_LEGACY)
+                     else RECONCILE_SOURCE_MATRIX_LEGACY)
+    for legacy, matrix in (("Source Validation", source_matrix), ("Exact-head Coverage", RECONCILE_COVERAGE_MATRIX)):
         if names & matrix:
             required = (required - {legacy}) | matrix
     if not required <= names: raise RuntimeError("reconciliation-required-check-missing")

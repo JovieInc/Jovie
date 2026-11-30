@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 230 calls/run - mutually exclusive cleanup <=211 or 26 metadata workers <=156, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
+# github-token-budget: 230 calls/run - mutually exclusive cleanup <=211 or 28 metadata workers <=168, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -169,7 +169,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        lane: [types, test-types, lint, components, control, workflows]
+        lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -302,6 +302,17 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
+        if: matrix.lane != 'workflows'
+      # Actionlint needs no workspace packages. Keep pinned Node for its
+      # authenticated release-download fallback, without restoring dependencies.
+      - name: Prime workflow download runtime
+        if: matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup workflow download runtime
+        if: matrix.lane == 'workflows'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       # Body/label-dependent policy always runs, including exact-head proof reuse.
       # PR fleet rules are decided by the Fleet Rules Evidence workflow (base code
       # only, dedicated CI App budget); PR Ready reads its status below.
@@ -428,7 +439,7 @@ jobs:
       # before (ERR_MODULE_NOT_FOUND) and a second pnpm install spends the
       # installation quota. The merge-group step stays unconditional.
       - name: Evaluate repository instruction contracts
-        if: matrix.lane == 'control'
+        if: matrix.lane == 'control-contracts'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -573,11 +584,11 @@ jobs:
       # pnpm typecheck and the ci-fast --force gate are unchanged.
       - name: Resolve tsc cache hour
         id: tsc-cache-hour
-        if: (matrix.lane == 'types' || matrix.lane == 'test-types') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'types' || matrix.lane == 'test-types' || matrix.lane == 'stories-scripts') && (steps.reuse.outputs.reuse != 'true')
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore web tsc incremental state
         id: web-tsbuildinfo
-        if: (matrix.lane == 'types' || matrix.lane == 'test-types') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'types' || matrix.lane == 'test-types' || matrix.lane == 'stories-scripts') && (steps.reuse.outputs.reuse != 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.cache/tsbuildinfo*
@@ -600,7 +611,7 @@ jobs:
           # Select this worker once; nested contract fixtures need their own default.
           unset SOURCE_VALIDATION_LANE
           case "$lane" in
-            all|types|test-types|lint|components|control|workflows) ;;
+            all|types|test-types|stories-scripts|lint|components|control-contracts|cli|workflows) ;;
             *) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;
           esac
           selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
@@ -619,6 +630,8 @@ jobs:
           fi
           if selected test-types; then
             pnpm --filter @jovie/web run typecheck:tests
+          fi
+          if selected stories-scripts; then
             pnpm --filter @jovie/web run typecheck:stories
             pnpm run typecheck:scripts
           fi
@@ -633,7 +646,7 @@ jobs:
             pnpm screen-registration-gate
             pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/design-system/mac-header-two-lines-v1.test.ts tests/unit/marketing/marketing-headline-line-clamp-guard.test.ts
           fi
-          if selected control; then
+          if selected control-contracts; then
             pnpm ci:control:test
           fi
       # A PR that removes a data-pen-contract node a required layout spec still
@@ -680,7 +693,7 @@ jobs:
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
       - name: Verify changed CLI publication behavior
-        if: (matrix.lane == 'control') && (steps.reuse.outputs.reuse != 'true')
+        if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -1208,11 +1221,13 @@ jobs:
           NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
           BASE_SHA: ${{ steps.scope.outputs.base }}
           UNIT_RUNNER: ${{ matrix.shard }}
+          VITEST_SOURCE_PREPARTITION: 'true'
         run: |
           set -euo pipefail
           export NODE_OPTIONS="--max-old-space-size=3072"
           # Same fast config, pool and quarantine as the merge-group shards;
-          # `--changed` keeps only tests whose module graph reaches the diff.
+          # Partition native candidates before --changed walks their graph.
+          # Older exact-head wrappers keep their original native shard mapping.
           pnpm --filter @jovie/web test:fast -- \
             --pool=forks --maxWorkers="$(nproc)" --fileParallelism \
             --retry=${{ steps.quarantine.outputs.unit_default_retries }} \
@@ -1236,9 +1251,10 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ci == 'true' && matrix.shard == 'contracts'
         run: |
           set -euo pipefail
-          # Same command and quarantine as the merge group's structural web lane.
+          # Same selection and quarantine as the merge group's structural web lane.
+          # This dedicated runner overlaps two isolated contract files.
           command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
-          bash -c "$command"
+          bash -c "$command --fileParallelism --maxWorkers=2"
       - name: Run packages/ui unit tests
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && matrix.shard == '1/8'
         run: pnpm turbo test --filter=@jovie/ui

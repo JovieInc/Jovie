@@ -1,0 +1,306 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { load } from 'js-yaml';
+import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
+import {
+  LEGACY_SOURCE_LANES,
+  SOURCE_LANES,
+} from './source-validation-migration-constants.test-support.mjs';
+import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
+
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
+const root = resolve(import.meta.dirname, '../../..');
+const workflow = /** @type {Workflow} */ (
+  load(
+    readFileSync(join(root, '.github/workflows/source-validation.yml'), 'utf8')
+  )
+);
+
+function legacySixLanes() {
+  const legacy = structuredClone(workflow);
+  const source = legacy.jobs.deterministic;
+  source.strategy.matrix.lane = [...LEGACY_SOURCE_LANES];
+  source.steps = source.steps.filter(
+    step =>
+      ![
+        'Prime workflow download runtime',
+        'Setup workflow download runtime',
+      ].includes(step.name)
+  );
+  delete source.steps.find(
+    step => step.uses === './.github/actions/setup-node-pnpm'
+  ).if;
+  for (const step of source.steps) {
+    if (step.if)
+      step.if = step.if
+        .replace(
+          "matrix.lane == 'control-contracts'",
+          "matrix.lane == 'control'"
+        )
+        .replace("matrix.lane == 'cli'", "matrix.lane == 'control'")
+        .replace(" || matrix.lane == 'stories-scripts'", '');
+    if (step.name === 'Run deterministic source contract') {
+      step.run = step.run
+        .replace(
+          `all|${SOURCE_LANES.join('|')}) ;;`,
+          `all|${LEGACY_SOURCE_LANES.join('|')}) ;;`
+        )
+        .replace(
+          'if selected control-contracts; then',
+          'if selected control; then'
+        )
+        .replace(
+          '  pnpm --filter @jovie/web run typecheck:tests\nfi\nif selected stories-scripts; then\n',
+          '  pnpm --filter @jovie/web run typecheck:tests\n'
+        );
+    }
+  }
+  return legacy;
+}
+
+test('the exact legacy six-lane baseline retains every command while current requires all eight', () => {
+  const legacy = legacySixLanes();
+  assertOriginalJobsRetained(workflow, legacy);
+  assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
+  for (const lane of LEGACY_SOURCE_LANES) {
+    const incomplete = structuredClone(legacy);
+    incomplete.jobs.deterministic.strategy.matrix.lane =
+      LEGACY_SOURCE_LANES.filter(value => value !== lane);
+    assert.throws(() => assertOriginalJobsRetained(workflow, incomplete));
+  }
+  for (const lane of SOURCE_LANES) {
+    const incomplete = structuredClone(workflow);
+    incomplete.jobs.deterministic.strategy.matrix.lane = SOURCE_LANES.filter(
+      value => value !== lane
+    );
+    assert.throws(() => assertOriginalJobsRetained(incomplete, legacy));
+  }
+});
+
+test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
+  const steps = workflow.jobs.deterministic.steps;
+  const setup = steps.find(
+    step => step.uses === './.github/actions/setup-node-pnpm'
+  );
+  assert.equal(setup.if, "matrix.lane != 'workflows'");
+  const prime = steps.find(
+    step => step.name === 'Prime workflow download runtime'
+  );
+  const runtime = steps.find(
+    step => step.name === 'Setup workflow download runtime'
+  );
+  const go = steps.find(
+    step => step.name === 'Set up Go for source-pinned actionlint'
+  );
+  const lint = steps.find(
+    step => step.name === 'Lint changed workflows and actions (actionlint)'
+  );
+  assert.deepEqual(prime, {
+    name: 'Prime workflow download runtime',
+    if: "matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''",
+    uses: './.github/actions/prime-node-toolcache',
+  });
+  assert.deepEqual(runtime, {
+    name: 'Setup workflow download runtime',
+    if: "matrix.lane == 'workflows'",
+    uses: 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1',
+    with: { 'node-version-file': '.nvmrc' },
+  });
+  assert.ok(steps.indexOf(prime) < steps.indexOf(runtime));
+  assert.ok(steps.indexOf(runtime) < steps.indexOf(lint));
+  assert.equal(go.with['go-version'], '1.26.10');
+  assert.equal(
+    go.if,
+    "(matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')"
+  );
+  assert.equal(lint.if, go.if);
+  assert.match(lint.run, /\nbash \.github\/scripts\/run-actionlint\.sh\n$/u);
+  assert.equal(lint['continue-on-error'], undefined);
+  assert.equal(lint.env.RELEASE_DOWNLOAD_TOKEN, '${{ github.token }}');
+  for (const step of [prime, runtime, go, lint])
+    assert.equal(step['continue-on-error'], undefined);
+});
+
+test('cold workflow download fallback runs the real pinned-runtime client with no installed packages', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'source-workflow-cold-'));
+  try {
+    mkdirSync(join(dir, 'scripts/lib'), { recursive: true });
+    mkdirSync(join(dir, 'packages'));
+    mkdirSync(join(dir, 'bin'));
+    cpSync(
+      join(root, 'packages/api-client'),
+      join(dir, 'packages/api-client'),
+      {
+        recursive: true,
+        filter: file => !file.split('/').includes('node_modules'),
+      }
+    );
+    cpSync(
+      join(root, 'scripts/lib/github-release-asset.sh'),
+      join(dir, 'scripts/lib/github-release-asset.sh')
+    );
+    const executable = (name, body) =>
+      writeFileSync(join(dir, 'bin', name), `#!/bin/bash\nset -eu\n${body}\n`, {
+        mode: 0o755,
+      });
+    executable('curl', 'printf 504; exit 22');
+    executable(
+      'gh',
+      `printf '%s\\n' "$*" > "$CALLS"
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == -O ]]; then printf 'verified by caller' > "$2"; fi
+  shift
+done`
+    );
+    // Use the actual Node selected by the test runtime; no mock node or package install.
+    symlinkSync(process.execPath, join(dir, 'bin/node'));
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))
+    );
+    const result = spawnSync(
+      'bash',
+      [
+        'scripts/lib/github-release-asset.sh',
+        'https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz',
+        join(dir, 'asset'),
+      ],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          ...env,
+          PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+          JOVIE_API_STATE_DIR: join(dir, 'api-state'),
+          CALLS: join(dir, 'calls'),
+          RELEASE_DOWNLOAD_ATTEMPTS: '1',
+          RELEASE_DOWNLOAD_TOKEN: 'fixture-token',
+          GH_TOKEN: '',
+          GITHUB_TOKEN: '',
+          NODE_PATH: '',
+        },
+      }
+    );
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(
+      readFileSync(join(dir, 'asset'), 'utf8'),
+      'verified by caller'
+    );
+    assert.match(
+      readFileSync(join(dir, 'calls'), 'utf8'),
+      /^release download v0\.11\.0 -R koalaman\/shellcheck -p shellcheck-v0\.11\.0\.linux\.x86_64\.tar\.xz -O .+ --clobber\n$/u
+    );
+    assert.match(
+      result.stderr,
+      /fetched .+ through the authenticated releases API/u
+    );
+    assert.equal(existsSync(join(dir, 'node_modules')), false);
+    assert.equal(
+      existsSync(join(dir, 'packages/api-client/node_modules')),
+      false
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** @param {Workflow} value */
+function sourceContractsStep(value) {
+  const step = value.jobs.unit.steps.find(
+    entry => entry.name === 'Run CI contract tests read from disk'
+  );
+  assert.ok(step?.run);
+  return step;
+}
+
+test('source contracts retain the generated arguments with only two-worker file parallelism', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'source-contract-args-'));
+  try {
+    const output = join(dir, 'args.json');
+    writeFileSync(
+      join(dir, 'pnpm'),
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+fs.writeFileSync(process.env.CONTRACT_ARGS, JSON.stringify(process.argv.slice(2)));
+process.exit(Number(process.env.CONTRACT_STATUS));
+`,
+      { mode: 0o755 }
+    );
+    /** @param {string} run @param {number} [status] */
+    const execute = (run, status = 0) => {
+      const result = spawnSync('bash', ['-euo', 'pipefail', '-c', run], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          ...Object.fromEntries(
+            Object.entries(process.env).filter(
+              ([name]) => !name.startsWith('GIT_')
+            )
+          ),
+          PATH: `${dir}:${process.env.PATH}`,
+          CONTRACT_ARGS: output,
+          CONTRACT_STATUS: String(status),
+        },
+      });
+      assert.equal(result.status, status, result.stdout + result.stderr);
+      return JSON.parse(readFileSync(output, 'utf8'));
+    };
+    const generated = execute(
+      webCiContractTestsCommand(join(root, 'apps/web/tests/quarantine.json'))
+    );
+    const expected = [...generated, '--fileParallelism', '--maxWorkers=2'];
+    assert.deepEqual(execute(sourceContractsStep(workflow).run), expected);
+    assert.deepEqual(execute(sourceContractsStep(workflow).run, 17), expected);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('source contracts normalize only the exact bounded scheduling change', () => {
+  const step = sourceContractsStep(workflow);
+  assert.match(
+    step.run,
+    /bash -c "\$command --fileParallelism --maxWorkers=2"\n$/u
+  );
+  const legacy = structuredClone(workflow);
+  sourceContractsStep(legacy).run = step.run
+    .replace(
+      "# Same selection and quarantine as the merge group's structural web lane.\n# This dedicated runner overlaps two isolated contract files.",
+      "# Same command and quarantine as the merge group's structural web lane."
+    )
+    .replace(' --fileParallelism --maxWorkers=2', '');
+  assertOriginalJobsRetained(workflow, legacy);
+  assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
+  for (const [before, after] of [
+    ['--maxWorkers=2', '--maxWorkers=3'],
+    ['--fileParallelism ', ''],
+    ['--maxWorkers=2', '--maxWorkers=2 --no-isolate'],
+    [
+      'm.webCiContractTestsCommand()',
+      "m.webCiContractTestsCommand(undefined, ['tests/unit/ci/deploy-workflow.test.ts'])",
+    ],
+    [
+      'bash -c "$command --fileParallelism --maxWorkers=2"',
+      'bash -c "$command --fileParallelism --maxWorkers=2" || true',
+    ],
+  ]) {
+    const changed = structuredClone(workflow);
+    sourceContractsStep(changed).run = step.run.replace(before, after);
+    assert.throws(() => assertOriginalJobsRetained(changed, legacy));
+  }
+  const optional = structuredClone(workflow);
+  sourceContractsStep(optional)['continue-on-error'] = true;
+  assert.throws(() => assertOriginalJobsRetained(optional, legacy));
+});

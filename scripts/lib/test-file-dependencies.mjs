@@ -88,21 +88,34 @@ function scanTestDependencies(testFile, root, directCache) {
 
 /** Tests, in input order, whose dependency set intersects the changed files. */
 export function testsAffectedBy(tests, changed, root) {
-  const changes = new Set(changed);
-  if (changes.size === 0) return [];
-  // A shared hub can be reached by hundreds of tests. Parse its direct
-  // imports/reads once for this immutable selection, retaining every test's
-  // complete transitive closure and the catalog's original order/grouping.
-  const directCache = new Map();
-  const testCache = new Map();
-  const dependencies = test => {
-    if (!testCache.has(test))
-      testCache.set(test, scanTestDependencies(test, root, directCache));
-    return testCache.get(test);
-  };
-  return tests.filter(test =>
-    test
-      .split(' ')
-      .some(part => [...dependencies(part)].some(file => changes.has(file)))
-  );
+  const affected = new Set(changed);
+  if (affected.size === 0) return [];
+  // Build the shared graph once instead of traversing the same transitive
+  // closure for every test. Reverse edges also handle cycles without caching
+  // an incomplete result. Everything belongs to this selection, so later
+  // selections observe edited modules and added or removed dependency files.
+  const parents = new Map();
+  const visited = new Set();
+  const pending = tests.flatMap(test => test.split(' '));
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (visited.has(file)) continue;
+    visited.add(file);
+    if (!MODULE.test(file) || !existsSync(join(root, file))) continue;
+    for (const dependency of directDependencies(file, root)) {
+      if (dependency.includes('node_modules/')) continue;
+      if (!parents.has(dependency)) parents.set(dependency, new Set());
+      parents.get(dependency).add(file);
+      if (!visited.has(dependency)) pending.push(dependency);
+    }
+  }
+  const changedPaths = [...affected];
+  while (changedPaths.length > 0) {
+    for (const parent of parents.get(changedPaths.pop()) ?? []) {
+      if (affected.has(parent)) continue;
+      affected.add(parent);
+      changedPaths.push(parent);
+    }
+  }
+  return tests.filter(test => test.split(' ').some(part => affected.has(part)));
 }
