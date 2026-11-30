@@ -68,10 +68,10 @@
         {
           "file": "apps/web/tests/e2e/golden-path.spec.ts",
           "test": "completes one identity from provider recovery through revoked return",
-          "runs": "nightly"
+          "runs": "prod-postdeploy"
         }
       ],
-      "note": "Deployed Preview Golden Path proves the original Checkout Session and its persisted grant. The local nightly variant and fixed canary retain separate synthetic webhook controls."
+      "note": "The post-deploy producer runs on an isolated Preview of the production app SHA and proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls."
     },
     {
       "id": "billing-portal",

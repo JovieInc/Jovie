@@ -2,7 +2,7 @@
  * Ovie Home company row: "are we winning?" in four tiles. Pure presentation
  * over existing reads only: `/api/hud/metrics` (Stripe + Mercury),
  * `/api/admin/hud/founder-funnel` (accounts and first value, 7d) and
- * `/api/ovie/certifications` (the production golden path). Missing sources
+ * `/api/ovie/certifications` (qualified release proof). Missing sources
  * stay "Not measured"; a stub never reads as a real zero.
  */
 
@@ -162,7 +162,7 @@ export function buildCompanyTiles(input: {
     golden = {
       key: 'golden-path',
       label: 'Golden path',
-      value: `${passing} of ${flows.length} pass in prod`,
+      value: `${passing} of ${flows.length} pass checks`,
       was: null,
       tone:
         failing > 0

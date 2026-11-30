@@ -860,6 +860,9 @@ jobs:
           doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET --no-fallback -- \
             env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+      # The harness reads the existing TEST endpoint and anonymous staging build
+      # immediately before payment. It never retargets endpoints, and original
+      # provider delivery must still establish the exact handler-runtime grant.
       - name: Prove fresh signup through original TEST checkout and paid work
         id: preview-journey
         env:
@@ -892,9 +895,10 @@ jobs:
           echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
           # Production DB custody is used solely as the independent host
           # reference. The wrapper discards it, loads stg, proves isolation,
-          # and strips both Doppler tokens before any fixture write or OTP read.
+          # and proves the exact runtime DB via the existing Preview canary root.
+          # CRON custody and both Doppler tokens are stripped before any fixture write or OTP read.
           doppler run --project jovie-web --config prd \
-            --only-secrets=DATABASE_URL --no-fallback -- env -u DOPPLER_TOKEN \
+            --only-secrets=DATABASE_URL,CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
               PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-preview-dynamic-cookie-values" \
               node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" -- \
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
@@ -919,8 +923,8 @@ jobs:
           name: prod-cert-preview-steps-${{ github.run_id }}
           path: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
           retention-days: 3
-      - name: Upload Preview Playwright artifacts on failure
-        if: ${{ failure() && hashFiles('apps/web/test-results/**') != '' }}
+      - name: Retain safe Preview journey evidence
+        if: ${{ always() && hashFiles('apps/web/test-results/**') != '' }}
         uses: ./.github/actions/upload-safe-playwright-artifact
         with:
           name: postdeploy-preview-journey-${{ github.run_id }}
@@ -1380,6 +1384,7 @@ jobs:
         env:
           PROD_CERT_PEN_DIFF_RECEIPT: ${{ runner.temp }}/pen-golden-path/receipt.json
           AUTH_SMOKE_STATUS: ${{ needs.auth-smoke.outputs.auth_smoke_status || (needs.auth-smoke.result == 'success' && 'passed') || 'failed' }}
+          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.result }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}

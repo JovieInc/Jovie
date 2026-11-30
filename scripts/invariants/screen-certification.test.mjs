@@ -4183,8 +4183,10 @@ if (p.endsWith('/zip')) {
     ]);
   });
 
-  it('registers the renders marketing surfaces for changed-surface certification', () => {
+  it('registers marketing and neutral render fixture sources for certification', () => {
     const source = 'apps/web/app/(marketing)/renders/';
+    const neutralSource =
+      'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx';
     const screen = SCREEN_REGISTRY.find(
       entry => entry.id === 'web.marketing-renders'
     );
@@ -4193,17 +4195,15 @@ if (p.endsWith('/zip')) {
       id: 'web.marketing-renders',
       platform: 'web',
       owner: 'marketing-renders',
-      sources: [source],
+      sources: [source, neutralSource],
       viewports: ['desktop', 'mobile'],
     });
 
     const result = evaluateChangedScreens({
       changedFiles: [
-        { path: 'apps/web/app/(marketing)/renders/page.tsx', status: 'M' },
-        {
-          path: 'apps/web/app/(marketing)/renders/[state]/page.tsx',
-          status: 'M',
-        },
+        { path: `${source}page.tsx`, status: 'M' },
+        { path: `${source}[state]/page.tsx`, status: 'M' },
+        { path: neutralSource, status: 'A' },
       ],
       headSha: HEAD,
     });
