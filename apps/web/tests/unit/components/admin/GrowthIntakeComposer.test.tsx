@@ -41,28 +41,6 @@ vi.mock('@jovie/ui', async () => {
     Textarea: (props: React.ComponentProps<'textarea'>) => (
       <textarea {...props} />
     ),
-    SegmentControl: ({
-      value,
-      onValueChange,
-      options,
-    }: {
-      value: string;
-      onValueChange: (value: string) => void;
-      options: Array<{ value: string; label: string }>;
-    }) => (
-      <div>
-        {options.map(option => (
-          <button
-            key={option.value}
-            type='button'
-            aria-pressed={value === option.value}
-            onClick={() => onValueChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    ),
   };
 });
 
@@ -154,7 +132,7 @@ describe('GrowthIntakeComposer', () => {
     const user = userEvent.setup();
     render(<GrowthIntakeComposer />);
 
-    await user.click(screen.getByRole('button', { name: 'Batch URLs' }));
+    await user.click(screen.getByRole('tab', { name: 'Batch URLs' }));
     await user.type(
       screen.getByLabelText('Batch URLs Input'),
       'https://instagram.com/artistone{enter}https://instagram.com/artisttwo'
@@ -182,7 +160,7 @@ describe('GrowthIntakeComposer', () => {
     const user = userEvent.setup();
     render(<GrowthIntakeComposer />);
 
-    await user.click(screen.getByRole('button', { name: 'Spotify' }));
+    await user.click(screen.getByRole('radio', { name: 'Spotify' }));
 
     const resultsPanel = screen.getByRole('button', {
       name: segmentedAccessibleName('Phoebe Bridgers', 'Use'),
@@ -199,7 +177,7 @@ describe('GrowthIntakeComposer', () => {
     const user = userEvent.setup();
     render(<GrowthIntakeComposer />);
 
-    await user.click(screen.getByRole('button', { name: 'Spotify' }));
+    await user.click(screen.getByRole('radio', { name: 'Spotify' }));
     await user.type(screen.getByLabelText('Single Profile Input'), 'phoebe');
 
     await waitFor(() => {

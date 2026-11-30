@@ -185,8 +185,18 @@ describe('FounderFunnelBand', () => {
         <RangeNavigationFixture ready={ready} onUrlUpdate={onUrlUpdate} />
       </QueryClientProvider>
     );
-    const nextTab = screen.getByRole('tab', { name: '30d' });
-    await user.click(nextTab);
+    const group = screen.getByRole('radiogroup', { name: 'Funnel Time Range' });
+    const currentRange = screen.getByRole('radio', {
+      name: '7d',
+      checked: true,
+    });
+    const nextRange = screen.getByRole('radio', { name: '30d' });
+    expect(group).toContainElement(currentRange);
+    expect(nextRange).not.toHaveAttribute('aria-controls');
+    currentRange.focus();
+    await user.keyboard('{ArrowRight>}');
+    await waitFor(() => expect(nextRange).toHaveFocus());
+    await user.keyboard('{/ArrowRight}');
     await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledOnce());
     const event = onUrlUpdate.mock.calls[0][0];
     expect(event.options).toMatchObject({
@@ -198,11 +208,11 @@ describe('FounderFunnelBand', () => {
     expect(event.searchParams.get('funnelStage')).toBe('accounts_created');
     expect(event.searchParams.get('q')).toBe('Ada');
     expect(event.searchParams.getAll('tag')).toEqual(['a', 'b']);
-    expect(screen.getByRole('tab', { name: '7d' })).toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('radio', { name: '7d' })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
-    expect(nextTab).toHaveFocus();
+    expect(nextRange).toHaveFocus();
     expect(screen.getByText('7d customer')).toBeInTheDocument();
     expect(screen.getByText('Updating funnel range…')).toBeInTheDocument();
     const oldLink = screen.getByRole('link', {
@@ -219,11 +229,11 @@ describe('FounderFunnelBand', () => {
       release();
       await ready.promise;
     });
-    expect(screen.getByRole('tab', { name: '30d' })).toHaveAttribute(
-      'aria-selected',
+    expect(screen.getByRole('radio', { name: '30d' })).toHaveAttribute(
+      'aria-checked',
       'true'
     );
-    expect(nextTab).toHaveFocus();
+    expect(nextRange).toHaveFocus();
     expect(screen.getByText('30d customer')).toBeInTheDocument();
     expect(screen.queryByText('7d customer')).not.toBeInTheDocument();
     const stage = screen.getByRole('link', {

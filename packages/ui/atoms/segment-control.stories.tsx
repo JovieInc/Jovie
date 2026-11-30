@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
-import { SegmentControl } from './segment-control';
+import { SegmentControl, Tabs } from './segment-control';
 
 const meta: Meta<typeof SegmentControl> = {
   title: 'UI/Atoms/SegmentControl',
@@ -66,6 +66,36 @@ export const Default: Story = {
   render: () => (
     <div className='w-80'>
       <Demo />
+    </div>
+  ),
+};
+
+function PanelDemo() {
+  const [value, setValue] = useState<'details' | 'activity'>('details');
+
+  return (
+    <SegmentControl
+      value={value}
+      onValueChange={setValue}
+      aria-label='Profile view'
+      options={[
+        { value: 'details', label: 'Details' },
+        { value: 'activity', label: 'Activity' },
+      ]}
+      panels={
+        <div className='mt-3'>
+          <Tabs.Content value='details'>Profile details</Tabs.Content>
+          <Tabs.Content value='activity'>Recent activity</Tabs.Content>
+        </div>
+      }
+    />
+  );
+}
+
+export const WithPanels: Story = {
+  render: () => (
+    <div className='w-80'>
+      <PanelDemo />
     </div>
   ),
 };

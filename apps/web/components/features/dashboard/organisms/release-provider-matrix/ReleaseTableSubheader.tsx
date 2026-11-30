@@ -93,6 +93,7 @@ function ReleaseViewButtons({
       surface='muted'
       className={cn('w-auto', className)}
       triggerClassName='min-w-18 px-3'
+      semantics='radio'
       aria-label='Choose Releases View'
     />
   );

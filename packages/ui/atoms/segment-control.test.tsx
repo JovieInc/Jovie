@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SegmentControl } from './segment-control';
+import { SegmentControl, Tabs } from './segment-control';
 
 const defaultOptions = [
   { value: 'links', label: 'Links' },
@@ -11,6 +11,31 @@ const defaultOptions = [
 ] as const;
 
 describe('SegmentControl', () => {
+  it('binds supplied content in the tab root outside the styled track', () => {
+    render(
+      <SegmentControl
+        value='links'
+        onValueChange={vi.fn()}
+        options={defaultOptions}
+        panels={
+          <>
+            <Tabs.Content value='links'>Manage links</Tabs.Content>
+            <Tabs.Content value='music'>Manage music</Tabs.Content>
+            <Tabs.Content value='videos'>Manage videos</Tabs.Content>
+          </>
+        }
+      />
+    );
+
+    const tab = screen.getByRole('tab', { name: 'Links' });
+    const panel = screen.getByRole('tabpanel', { name: 'Links' });
+    expect(tab).toHaveAttribute('aria-controls', panel.id);
+    expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+    expect(panel).toHaveTextContent('Manage links');
+    expect(tab.closest('[data-semantics]')).not.toContainElement(panel);
+    expect(screen.getAllByRole('tabpanel', { hidden: true })).toHaveLength(3);
+  });
+
   describe('Basic Rendering', () => {
     it('renders all options', () => {
       render(

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { segmentedAccessibleName } from '@/tests/utils/accessible-name';
 import { IngestProfileDropdown } from './IngestProfileDropdown';
@@ -37,7 +38,9 @@ function buildHookState(
     spotifyState: 'success',
     spotifyError: null,
     selectSpotifyArtist: selectSpotifyArtistMock,
-    handleSubmit: vi.fn(async () => undefined),
+    handleSubmit: vi.fn(async event => {
+      event.preventDefault();
+    }),
     ...overrides,
   };
 }
@@ -57,6 +60,33 @@ describe('IngestProfileDropdown', () => {
       screen.getByRole('button', { name: 'Ingest Profile' })
     ).toBeInTheDocument();
     expect(screen.queryByText('Ingest social profile')).not.toBeInTheDocument();
+  });
+
+  it('chooses a network with the radio keyboard behavior without submitting', async () => {
+    const user = userEvent.setup();
+    render(<IngestProfileDropdown />);
+
+    const group = screen.getByRole('radiogroup', {
+      name: 'Select Social Network For Ingestion',
+    });
+    const spotify = screen.getByRole('radio', {
+      name: 'Spotify',
+      checked: true,
+    });
+    const x = screen.getByRole('radio', { name: 'X' });
+    expect(group).toContainElement(spotify);
+    expect(x).not.toHaveAttribute('aria-controls');
+
+    spotify.focus();
+    await user.keyboard('{ArrowRight>}');
+    await waitFor(() => expect(x).toHaveFocus());
+    await user.keyboard('{/ArrowRight}{Enter}');
+    expect(x).toHaveFocus();
+    expect(hookState.setNetwork).toHaveBeenCalledExactlyOnceWith('x');
+    expect(hookState.handleSubmit).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Ingest' }));
+    expect(hookState.handleSubmit).toHaveBeenCalledOnce();
   });
 
   it('renders Spotify results on the defined elevated surface token', () => {

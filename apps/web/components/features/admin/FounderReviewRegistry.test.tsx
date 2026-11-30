@@ -93,11 +93,11 @@ describe('FounderReviewRegistry', () => {
 
     const headerActions = screen.getByTestId('mounted-header-actions');
     expect(
-      within(headerActions).getByRole('tablist', { name: 'Registry Filter' })
+      within(headerActions).getByRole('radiogroup', { name: 'Registry Filter' })
     ).toBeVisible();
     expect(
       within(screen.getByTestId('feature-review-registry')).queryByRole(
-        'tablist',
+        'radiogroup',
         { name: 'Registry Filter' }
       )
     ).not.toBeInTheDocument();
@@ -249,7 +249,15 @@ describe('FounderReviewRegistry', () => {
     );
     mockInventory(items.map(item => registryRow(item)));
     renderRegistry();
-    await user.click(screen.getByRole('tab', { name: 'Ready' }));
+    const all = screen.getByRole('radio', { name: 'All', checked: true });
+    const ready = screen.getByRole('radio', { name: 'Ready' });
+    expect(ready).not.toHaveAttribute('aria-controls');
+    all.focus();
+    await user.keyboard('{ArrowRight>}');
+    await waitFor(() => expect(ready).toHaveFocus());
+    await user.keyboard('{/ArrowRight}');
+    expect(ready).toBeChecked();
+    expect(ready).toHaveFocus();
     const rail = await screen.findByTestId('founder-review-detail-rail');
     await user.click(within(rail).getByTestId('certify-review-item'));
     expect(

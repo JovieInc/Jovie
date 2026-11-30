@@ -302,6 +302,7 @@ export function FounderReviewRegistry({
   const headerActions = useMemo(
     () => (
       <AppSegmentControl<RegistryFilter>
+        semantics='radio'
         aria-label='Registry Filter'
         value={filter}
         onValueChange={setFilter}

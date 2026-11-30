@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -18,23 +19,6 @@ function renderSubheader(ui: ReactNode) {
 }
 
 describe('ReleaseTableSubheader', () => {
-  it('renders the release view segment control when a view handler is set', () => {
-    renderSubheader(
-      <ReleaseTableSubheader
-        releases={[]}
-        allReleases={[]}
-        selectedIds={new Set()}
-        filters={DEFAULT_RELEASE_FILTERS}
-        onFiltersChange={vi.fn()}
-        releaseView='releases'
-        onReleaseViewChange={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText('Tracks')).toBeInTheDocument();
-    expect(screen.getByText('Releases')).toBeInTheDocument();
-  });
-
   it('keeps toolbar glyphs at the shared 14px size', () => {
     renderSubheader(
       <ReleaseTableSubheader
@@ -67,6 +51,39 @@ describe('ReleaseTableSubheader', () => {
     expect(
       screen.getByRole('button', { name: 'Toggle release preview' })
     ).toBeInTheDocument();
+  });
+
+  it('selects the release view with the keyboard when a handler is set', async () => {
+    const user = userEvent.setup();
+    const onReleaseViewChange = vi.fn();
+    renderSubheader(
+      <ReleaseTableSubheader
+        releases={[]}
+        allReleases={[]}
+        selectedIds={new Set()}
+        filters={DEFAULT_RELEASE_FILTERS}
+        onFiltersChange={vi.fn()}
+        releaseView='releases'
+        onReleaseViewChange={onReleaseViewChange}
+      />
+    );
+
+    const group = screen.getByRole('radiogroup', {
+      name: 'Choose Releases View',
+    });
+    const releases = screen.getByRole('radio', {
+      name: 'Releases',
+      checked: true,
+    });
+    const tracks = screen.getByRole('radio', { name: 'Tracks' });
+    expect(group).toContainElement(releases);
+    expect(tracks).not.toHaveAttribute('aria-controls');
+    releases.focus();
+    await user.keyboard('{ArrowRight>}');
+    await waitFor(() => expect(tracks).toHaveFocus());
+    await user.keyboard('{/ArrowRight}');
+    expect(tracks).toHaveFocus();
+    expect(onReleaseViewChange).toHaveBeenCalledExactlyOnceWith('tracks');
   });
 });
 

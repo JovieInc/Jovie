@@ -160,6 +160,8 @@ export interface SegmentControlProps<T extends string = string>
    * Set false when triggers control an external tabpanel via ariaControls.
    */
   readonly renderHiddenPanels?: boolean;
+  /** Real Tabs.Content panels sharing this control's tab context. */
+  readonly panels?: React.ReactNode;
   /**
    * `tabs` (default) is a tablist for a control that switches a tabpanel.
    * `radio` is a radio group for a pure choice with no panel (a filter, a
@@ -208,6 +210,7 @@ export function SegmentControl<T extends string = string>({
   triggerClassName,
   indicatorClassName,
   renderHiddenPanels = true,
+  panels,
   semantics = 'tabs',
 }: SegmentControlProps<T>) {
   const resolvedVariant = variant ?? 'default';
@@ -375,26 +378,36 @@ export function SegmentControl<T extends string = string>({
     );
   }
 
+  const tabList = (
+    <RadixTabs.List ref={listRef} aria-label={ariaLabel} className={listClass}>
+      {indicator}
+      {options.map(option => (
+        <RadixTabs.Trigger
+          key={option.value}
+          {...triggerProps(option)}
+          {...(option.ariaControls
+            ? { 'aria-controls': option.ariaControls }
+            : {})}
+        >
+          {triggerLabel(option)}
+        </RadixTabs.Trigger>
+      ))}
+    </RadixTabs.List>
+  );
+
+  if (panels != null) {
+    const { value, onValueChange, dir, ...trackProps } = rootProps;
+    return (
+      <RadixTabs.Root value={value} onValueChange={onValueChange} dir={dir}>
+        <div {...trackProps}>{tabList}</div>
+        {panels}
+      </RadixTabs.Root>
+    );
+  }
+
   return (
     <RadixTabs.Root {...rootProps}>
-      <RadixTabs.List
-        ref={listRef}
-        aria-label={ariaLabel}
-        className={listClass}
-      >
-        {indicator}
-        {options.map(option => (
-          <RadixTabs.Trigger
-            key={option.value}
-            {...triggerProps(option)}
-            {...(option.ariaControls
-              ? { 'aria-controls': option.ariaControls }
-              : {})}
-          >
-            {triggerLabel(option)}
-          </RadixTabs.Trigger>
-        ))}
-      </RadixTabs.List>
+      {tabList}
       {renderHiddenPanels
         ? options.map(option => (
             <RadixTabs.Content

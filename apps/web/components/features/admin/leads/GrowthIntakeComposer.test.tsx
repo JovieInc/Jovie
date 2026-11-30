@@ -57,6 +57,71 @@ describe('GrowthIntakeComposer', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('selects a social network by keyboard and submits only on the form action', async () => {
+    const user = userEvent.setup();
+    ingestProfile.mockResolvedValue({ profile: { username: 'ari' } });
+    render(<GrowthIntakeComposer />);
+
+    const group = screen.getByRole('radiogroup', {
+      name: 'Select Single Profile Network',
+    });
+    const instagram = screen.getByRole('radio', {
+      name: 'Instagram',
+      checked: true,
+    });
+    const tiktok = screen.getByRole('radio', { name: 'TikTok' });
+    expect(group).toContainElement(instagram);
+    expect(tiktok).not.toHaveAttribute('aria-controls');
+
+    await user.type(screen.getByLabelText('Single Profile Input'), 'ari');
+    instagram.focus();
+    await user.keyboard('{ArrowRight>}');
+    await waitFor(() => expect(tiktok).toHaveFocus());
+    await user.keyboard('{/ArrowRight}{Enter}');
+    expect(tiktok).toHaveFocus();
+    expect(tiktok).toBeChecked();
+    expect(ingestProfile).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Create Profile' }));
+    expect(ingestProfile).toHaveBeenCalledExactlyOnceWith({
+      url: 'https://tiktok.com/@ari',
+    });
+  });
+
+  it('binds intake tabs to the named panels containing their active forms', async () => {
+    const user = userEvent.setup();
+    render(<GrowthIntakeComposer />);
+
+    const modes = [
+      ['Single Profile', 'Single Profile Input'],
+      ['Batch URLs', 'Batch URLs Input'],
+      ['Queue Leads', 'Queue URLs Input'],
+    ] as const;
+    const tabs = modes.map(([name]) => screen.getByRole('tab', { name }));
+    const panels = tabs.map(tab => {
+      const panel = document.getElementById(
+        tab.getAttribute('aria-controls') ?? ''
+      );
+      expect(panel).toHaveAttribute('role', 'tabpanel');
+      expect(panel).toHaveAttribute('aria-labelledby', tab.id);
+      return panel;
+    });
+
+    tabs[0].focus();
+    for (const [index, [name, input]] of modes.entries()) {
+      if (index > 0) await user.keyboard('{ArrowRight}');
+      expect(tabs[index]).toHaveFocus();
+      expect(tabs[index]).toHaveAttribute('aria-selected', 'true');
+      const panel = screen.getByRole('tabpanel', { name });
+      expect(panel).toBe(panels[index]);
+      expect(panel).toContainElement(screen.getByLabelText(input));
+      expect(screen.getAllByRole('tabpanel')).toEqual([panel]);
+    }
+    expect(ingestProfile).not.toHaveBeenCalled();
+    expect(batchIngest).not.toHaveBeenCalled();
+    expect(queueUrls).not.toHaveBeenCalled();
+  });
+
   it('shows the error banner when single ingest fails', async () => {
     const user = userEvent.setup();
     ingestProfile.mockRejectedValue(new Error('Profile already exists'));

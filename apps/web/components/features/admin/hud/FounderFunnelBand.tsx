@@ -96,6 +96,7 @@ function RangeSelector({
       value={value}
       onValueChange={onChange}
       options={RANGE_OPTIONS}
+      semantics='radio'
       aria-label='Funnel Time Range'
     />
   );

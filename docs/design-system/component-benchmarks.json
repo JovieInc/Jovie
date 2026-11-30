@@ -644,9 +644,9 @@
     },
     "packages/ui/atoms/segment-control.tsx": {
       "libraryVersion": 1,
-      "sourceHash": "e51cd7fe7241a604da6976613c526dedccb649a1d79e432e5d344425c13af87e",
+      "sourceHash": "ed6001865d677c67045d115ebfa6087962ea7f943819dfe7a851d4a0d0af3537",
       "reference": "WAI-ARIA APG Tabs (automatic activation); Radix Tabs; shadcn/ui Tabs",
-      "checked": "tablist naming, arrow/Home/End keys, dir, disabled tabs, panel relationship, radio-group semantics",
+      "checked": "tablist naming, arrow/Home/End keys, dir, disabled tabs, hidden and composed tabpanel relationships, radio-group semantics",
       "gaps": [
         {
           "item": "dir was not honored: arrow keys ran LTR in RTL; now a dir prop reaches Radix Tabs",
@@ -662,7 +662,7 @@
           "resolution": "semantics='radio' renders a named Radix radio group with no tabpanels and nothing pointing at one; keys, dir and styling match the tab form"
         },
         {
-          "item": "app callers that offer a pure choice (time range, filters, modes) still use the tab form; move each to semantics='radio'",
+          "item": "adopt radio semantics and confirm caller-specific interaction evidence for app controls that offer a pure choice",
           "decision": "adopt",
           "status": "open",
           "reference": "APG Radio Group"

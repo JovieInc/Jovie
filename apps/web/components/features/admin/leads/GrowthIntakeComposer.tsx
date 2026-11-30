@@ -1,8 +1,8 @@
 'use client';
 
-import { Button, Input, SegmentControl, Textarea } from '@jovie/ui';
+import { Button, Input, SegmentControl, Tabs, Textarea } from '@jovie/ui';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type ComponentType, type FormEvent, useEffect, useState } from 'react';
 import { parseBatchUrls } from '@/features/admin/batch-url-utils';
 import { getNormalizedInputUrl } from '@/features/admin/ingest-profile-dropdown/useIngestProfile';
 import {
@@ -110,12 +110,13 @@ function SingleModeForm({
     <form className='space-y-3' onSubmit={handleSubmit}>
       <SegmentControl
         value={network}
-        onValueChange={value => setNetwork(value as IngestNetworkId)}
+        onValueChange={setNetwork}
         options={INGEST_NETWORKS.map(option => ({
           value: option.id,
           label: option.label,
         }))}
         size='sm'
+        semantics='radio'
         aria-label='Select Single Profile Network'
       />
       <Input
@@ -328,6 +329,12 @@ https://instagram.com/artist'
   );
 }
 
+const MODE_FORMS = {
+  single: SingleModeForm,
+  batch: BatchModeForm,
+  queue: QueueModeForm,
+} satisfies Record<GrowthIntakeMode, ComponentType<ModeCallbacks>>;
+
 export function GrowthIntakeComposer({
   initialMode = 'single',
 }: GrowthIntakeComposerProps) {
@@ -353,56 +360,47 @@ export function GrowthIntakeComposer({
   }
 
   return (
-    <div className='space-y-3' data-testid='admin-growth-view-ingest'>
+    <div data-testid='admin-growth-view-ingest'>
       <SegmentControl
         value={mode}
         onValueChange={value => {
           clearBanner();
-          setMode(value as GrowthIntakeMode);
+          setMode(value);
         }}
-        options={MODE_OPTIONS.map(option => ({
-          value: option.value,
-          label: option.label,
-        }))}
+        options={MODE_OPTIONS}
         size='sm'
         aria-label='Select Intake Mode'
+        panels={
+          <div className='mt-3 space-y-3'>
+            {banner ? (
+              <div
+                className={
+                  banner.tone === 'success'
+                    ? 'rounded-lg border border-success/20 bg-success/10 px-3 py-2 text-xs text-success'
+                    : 'rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs text-error'
+                }
+              >
+                {banner.message}
+              </div>
+            ) : null}
+
+            <div>
+              {MODE_OPTIONS.map(option => {
+                const ModeForm = MODE_FORMS[option.value];
+                return (
+                  <Tabs.Content key={option.value} value={option.value}>
+                    <ModeForm
+                      onStart={clearBanner}
+                      onComplete={handleComplete}
+                      onError={handleError}
+                    />
+                  </Tabs.Content>
+                );
+              })}
+            </div>
+          </div>
+        }
       />
-
-      {banner ? (
-        <div
-          className={
-            banner.tone === 'success'
-              ? 'rounded-lg border border-success/20 bg-success/10 px-3 py-2 text-xs text-success'
-              : 'rounded-lg border border-error/20 bg-error/10 px-3 py-2 text-xs text-error'
-          }
-        >
-          {banner.message}
-        </div>
-      ) : null}
-
-      {mode === 'single' ? (
-        <SingleModeForm
-          onStart={clearBanner}
-          onComplete={handleComplete}
-          onError={handleError}
-        />
-      ) : null}
-
-      {mode === 'batch' ? (
-        <BatchModeForm
-          onStart={clearBanner}
-          onComplete={handleComplete}
-          onError={handleError}
-        />
-      ) : null}
-
-      {mode === 'queue' ? (
-        <QueueModeForm
-          onStart={clearBanner}
-          onComplete={handleComplete}
-          onError={handleError}
-        />
-      ) : null}
     </div>
   );
 }

@@ -107,6 +107,7 @@ export function IngestProfileDropdown({
             onValueChange={value => setNetwork(value)}
             options={networkOptions}
             size='sm'
+            semantics='radio'
             aria-label='Select Social Network For Ingestion'
           />
 
