@@ -1,5 +1,29 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Frame, type Page } from '@playwright/test';
 import type { CardDetails } from './stripe-helpers';
+
+async function fillVisibleStripeInput(
+  frame: Frame,
+  selector: string,
+  value: string
+): Promise<boolean> {
+  const input = frame.locator(selector).filter({ visible: true }).first();
+  try {
+    if (!(await input.isVisible())) return false;
+    await input.fill(value);
+    return true;
+  } catch (error) {
+    // Checkout can replace its iframe while Playwright is probing a field.
+    // A replacement can be detected before the detach event reaches Frame.
+    if (
+      frame.isDetached() ||
+      (error instanceof Error &&
+        /^(?:locator\.\w+: )?Frame was detached\b/i.test(error.message))
+    ) {
+      return false;
+    }
+    throw error;
+  }
+}
 
 /** Fill the ordinary Stripe form only. Challenges/timeouts remain visible failures. */
 export async function fillStripeInput(
@@ -11,14 +35,7 @@ export async function fillStripeInput(
     .poll(
       async () => {
         for (const frame of page.frames()) {
-          const input = frame
-            .locator(selector)
-            .filter({ visible: true })
-            .first();
-          if (await input.count()) {
-            await input.fill(value);
-            return true;
-          }
+          if (await fillVisibleStripeInput(frame, selector, value)) return true;
         }
         return false;
       },
@@ -59,11 +76,11 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     .first();
   if (await name.isVisible()) await name.fill('Jovie Sandbox Certification');
   for (const frame of page.frames()) {
-    const postal = frame
-      .locator('input[name="postal"], input[name="billingPostalCode"]')
-      .filter({ visible: true })
-      .first();
-    if (await postal.isVisible()) await postal.fill(card.postal);
+    await fillVisibleStripeInput(
+      frame,
+      'input[name="postal"], input[name="billingPostalCode"]',
+      card.postal
+    );
   }
   const payButton = page
     .getByRole('button', {
