@@ -385,7 +385,7 @@ describe('OnboardingChat states', () => {
   });
 
   it('preserves the saved reply but removes its historical checkout action', async () => {
-    render(
+    const { container } = render(
       <OnboardingChat
         {...verified}
         initialMessages={[
@@ -412,9 +412,9 @@ describe('OnboardingChat states', () => {
         ]}
       />
     );
-    expect(
-      await screen.findByText('Here is your saved reply.')
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(container).toHaveTextContent('Here is your saved reply.')
+    );
     expect(
       screen.queryByRole('link', { name: 'Continue' })
     ).not.toBeInTheDocument();

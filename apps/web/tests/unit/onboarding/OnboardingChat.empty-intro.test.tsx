@@ -169,7 +169,7 @@ const text = (id: string, role: 'user' | 'assistant', value: string) =>
 
 describe('OnboardingChat empty intro', () => {
   it('gives the sign-up card the handle locked in chat, not the homepage one (JOV-10127)', async () => {
-    const initialMessages: UIMessage[] = [
+    chatMocks.messages = [
       text('u1', 'user', 'I want to claim jov.ie/gpwo879d.'),
       {
         id: 'confirmation',
@@ -206,7 +206,6 @@ describe('OnboardingChat empty intro', () => {
     render(
       <OnboardingChat
         conversationId='saved-conversation'
-        initialMessages={initialMessages}
         turnstileToken='token'
         turnstileStatus='verified'
       />

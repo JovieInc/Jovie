@@ -123,41 +123,12 @@ vi.mock('@/lib/db/schema/chat', () => ({
   },
 }));
 
-vi.mock('@/lib/db/schema/profiles', () => ({
-  creatorProfiles: {
-    bio: 'creator_profiles.bio',
-    id: 'creator_profiles.id',
-    userId: 'creator_profiles.user_id',
-    username: 'creator_profiles.username',
-    usernameNormalized: 'creator_profiles.username_normalized',
-    displayName: 'creator_profiles.display_name',
-    displayNameLocked: 'creator_profiles.display_name_locked',
-    isClaimed: 'creator_profiles.is_claimed',
-    isPublic: 'creator_profiles.is_public',
-    claimedAt: 'creator_profiles.claimed_at',
-    onboardingCompletedAt: 'creator_profiles.onboarding_completed_at',
-    settings: 'creator_profiles.settings',
-    updatedAt: 'creator_profiles.updated_at',
-    avatarLockedByUser: 'creator_profiles.avatar_locked_by_user',
-    avatarUrl: 'creator_profiles.avatar_url',
-    creatorType: 'creator_profiles.creator_type',
-    genres: 'creator_profiles.genres',
-    spotifyFollowers: 'creator_profiles.spotify_followers',
-    spotifyId: 'creator_profiles.spotify_id',
-    spotifyPopularity: 'creator_profiles.spotify_popularity',
-    spotifyUrl: 'creator_profiles.spotify_url',
-    theme: 'creator_profiles.theme',
-    ingestionStatus: 'creator_profiles.ingestion_status',
-  },
-  userProfileClaims: {
-    userId: 'user_profile_claims.user_id',
-    creatorProfileId: 'user_profile_claims.creator_profile_id',
-    role: 'user_profile_claims.role',
-  },
+vi.mock('@/lib/cache/profile', () => ({
+  invalidateSocialLinksCache: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('drizzle-orm', () => ({
-  sql: vi.fn(),
+vi.mock('drizzle-orm', async importOriginal => ({
+  ...(await importOriginal<typeof import('drizzle-orm')>()),
   and: vi.fn((...args: unknown[]) => ({ and: args })),
   desc: vi.fn((col: unknown) => ({ desc: col })),
   eq: vi.fn((col: unknown, val: unknown) => ({ eq: [col, val] })),
@@ -189,7 +160,7 @@ vi.mock('@/lib/tasks/chat-work-record', () => ({
   ensureChatWorkRecord: vi.fn().mockResolvedValue(null),
 }));
 
-import * as profileCache from '@/lib/cache/profile';
+import { invalidateSocialLinksCache } from '@/lib/cache/profile';
 import { captureError } from '@/lib/error-tracking';
 import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-profile';
 
@@ -789,9 +760,6 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
   );
 
   it('writes selected domain links to the existing profile in the claim transaction', async () => {
-    const invalidate = vi
-      .spyOn(profileCache, 'invalidateSocialLinksCache')
-      .mockResolvedValue(undefined);
     const first = advanceOnboardingProfileDraft(emptyOnboardingProfileDraft(), {
       id: 'intro',
       text: 'I am a founder. https://company.example',
@@ -836,8 +804,10 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
       }),
     ]);
     expect(onConflictDoNothing).toHaveBeenCalledOnce();
-    expect(invalidate).toHaveBeenCalledWith('profile_founder', 'mywork');
-    invalidate.mockRestore();
+    expect(invalidateSocialLinksCache).toHaveBeenCalledWith(
+      'profile_founder',
+      'mywork'
+    );
   });
 
   it('creates a hidden, unclaimed profile that holds the handle for the waitlist entry', async () => {
