@@ -3231,7 +3231,7 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'Golden path requires the dedicated real-auth lane'
     );
-    expect(goldenPathSpec).toContain('prepareBetterAuthEmailOtp(page, {');
+    expect(goldenPathSpec).toContain('prepareGoldenPathEmailOtp(page, {');
     // Keep → auth (JOV-14011): approve the app user and record operator
     // proof before the claim response so the mount claim can publish.
     expect(goldenPathSpec).toContain(
@@ -3298,7 +3298,10 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'resetAuthStatePreservingOnboardingSession(page.context())'
     );
-    expect(goldenPathSpec).toContain('completeGoldenPathBillingJourney({');
+    expect(goldenPathSpec).toMatch(
+      /isPreviewCertification\(\)\s*\? completeCertifiedPaidJourney\s*: completeGoldenPathBillingJourney/u
+    );
+    expect(goldenPathSpec).toContain('await completeBilling({');
     expect(goldenPathSpec).toContain('accounts.google.com');
     expect(billingHelper).toContain('getRequiredStripeTestContext()');
     expect(billingHelper).toContain('materializeTestCheckoutCompletion(');

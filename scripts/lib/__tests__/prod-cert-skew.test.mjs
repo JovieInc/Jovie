@@ -3,6 +3,7 @@
 // prod-cert.test.mjs (size-500).
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { loadCertSteps } from '../../prod-cert.mjs';
 import {
@@ -87,35 +88,88 @@ describe('JOV-9854 deploy-skew attribution', () => {
     const specFiles = [
       'apps/web/tests/e2e/smoke-prod-auth.spec.ts',
       'apps/web/tests/e2e/prod-cert-start-chat.spec.ts',
-      'apps/web/tests/e2e/canary-claim-checkout.spec.ts',
+      'apps/web/tests/e2e/helpers/golden-path-cone.ts',
+      'apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts',
     ];
     const declaredBySurface = new Map();
     const walkedSteps = new Set();
 
     for (const relPath of specFiles) {
       const src = readFileSync(resolve(REPO_ROOT, relPath), 'utf8');
-      const capBlock = src.match(
-        /recordCertCapabilities\(\{([\s\S]*?)\}\);/u
-      )?.[1];
-      expect(
-        capBlock,
-        `${relPath} must call recordCertCapabilities`
-      ).toBeTruthy();
-      for (const entry of capBlock.matchAll(
-        /['"]?([a-z-]+)['"]?\s*:\s*\[([^\]]*)\]/gu
-      )) {
-        const surface = entry[1];
-        const set = declaredBySurface.get(surface) ?? new Set();
-        for (const idMatch of entry[2].matchAll(/['"]([a-z0-9-]+)['"]/gu)) {
-          set.add(idMatch[1]);
+      const tree = ts.createSourceFile(
+        relPath,
+        src,
+        ts.ScriptTarget.Latest,
+        true
+      );
+      const constants = new Map();
+      const unwrap = node => {
+        if (ts.isAsExpression(node) || ts.isParenthesizedExpression(node))
+          return unwrap(node.expression);
+        if (ts.isIdentifier(node) && constants.has(node.text))
+          return unwrap(constants.get(node.text));
+        return node;
+      };
+      const visit = (node, fn) => {
+        fn(node);
+        ts.forEachChild(node, child => visit(child, fn));
+      };
+      visit(tree, node => {
+        if (
+          ts.isVariableDeclaration(node) &&
+          ts.isIdentifier(node.name) &&
+          node.initializer
+        )
+          constants.set(node.name.text, node.initializer);
+      });
+      let capabilitiesFound = false;
+      visit(tree, node => {
+        if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression))
+          return;
+        const name = node.expression.text;
+        if (name === 'recordCertCapabilities') {
+          capabilitiesFound = true;
+          const object = unwrap(node.arguments[0]);
+          expect(
+            ts.isObjectLiteralExpression(object),
+            `${relPath} capabilities must resolve to an object`
+          ).toBe(true);
+          for (const property of object.properties) {
+            expect(ts.isPropertyAssignment(property)).toBe(true);
+            const surface = property.name.text;
+            const ids = unwrap(property.initializer);
+            expect(
+              ts.isArrayLiteralExpression(ids),
+              `${relPath}/${surface} capabilities must resolve to an array`
+            ).toBe(true);
+            const set = declaredBySurface.get(surface) ?? new Set();
+            for (const value of ids.elements) {
+              expect(ts.isStringLiteral(value)).toBe(true);
+              set.add(value.text);
+            }
+            declaredBySurface.set(surface, set);
+          }
         }
-        declaredBySurface.set(surface, set);
-      }
-      for (const stepMatch of src.matchAll(
-        /\bcertStep\(\s*['"]([a-z-]+)['"]\s*,\s*['"]([a-z0-9-]+)['"]/gu
-      )) {
-        walkedSteps.add(`${stepMatch[1]}/${stepMatch[2]}`);
-      }
+        if (name === 'step') {
+          // This producer wraps certStep only to retain which steps actually
+          // ran, so downstream blockers cannot overwrite the primary failure.
+          expect(src).toContain('return certStep(surface, id, action)');
+        }
+        if (name === 'certStep' || name === 'step') {
+          const [surface, id] = node.arguments;
+          if (
+            surface &&
+            id &&
+            ts.isStringLiteral(surface) &&
+            ts.isStringLiteral(id)
+          )
+            walkedSteps.add(`${surface.text}/${id.text}`);
+        }
+      });
+      expect(
+        capabilitiesFound,
+        `${relPath} must declare its actual capabilities`
+      ).toBe(true);
     }
 
     expect([...declaredBySurface.keys()].sort()).toEqual(
@@ -125,10 +179,12 @@ describe('JOV-9854 deploy-skew attribution', () => {
       EXPECTED_BROWSER_CHECKS
     )) {
       const declared = [...(declaredBySurface.get(surface) ?? [])].sort();
-      expect(declared, `capability mismatch on ${surface}`).toEqual(
-        [...expectedIds].sort()
+      expect(declared, `required capability missing on ${surface}`).toEqual(
+        expect.arrayContaining([...expectedIds])
       );
-      for (const id of expectedIds) {
+      // Additional registered cone/support checks must also have an actual
+      // executable step; merely declaring a capability cannot certify it.
+      for (const id of declared) {
         expect(
           walkedSteps.has(`${surface}/${id}`),
           `missing certStep('${surface}', '${id}') implementation in E2E specs`

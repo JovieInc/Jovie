@@ -21,6 +21,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  // Checkout creation returns JSON; exact-origin selection validates URLs.
+  // Their route and origin suites prove behavior, with no rendered markup.
+  'apps/web/app/api/stripe/checkout/route.ts',
+  'apps/web/lib/stripe/checkout-return-origin.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',

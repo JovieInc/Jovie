@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { Buffer } from 'node:buffer';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -227,6 +229,22 @@ describe('Golden Path Preview first touch', () => {
     vi.stubEnv('GOLDEN_PATH_PREVIEW_CERTIFICATION', '');
     await preparePreviewLanding(pageAt('http://localhost:3100'));
     expect(mocks.prime).not.toHaveBeenCalled();
+  });
+
+  it('boots protected Preview before the first homepage navigation', () => {
+    const spec = readFileSync(
+      resolve(__dirname, '../../e2e/golden-path.spec.ts'),
+      'utf8'
+    );
+    const landing = spec.indexOf("await page.goto('/',");
+    const bootstrap = spec.indexOf('await preparePreviewLanding(page);');
+    expect(landing).toBeGreaterThan(-1);
+    expect(bootstrap).toBeGreaterThan(-1);
+    expect(bootstrap).toBeLessThan(landing);
+    // Protection admission must not replace the journey's fresh auth state.
+    expect(spec).toContain(
+      'test.use({ storageState: { cookies: [], origins: [] } })'
+    );
   });
 
   function browserRoute(url: string, method = 'POST') {

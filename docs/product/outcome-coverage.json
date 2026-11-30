@@ -66,11 +66,12 @@
       "chatTools": [],
       "checks": [
         {
-          "file": "apps/web/tests/e2e/canary-claim-checkout.spec.ts",
-          "test": "reset \u2192 claim \u2192 test-mode payment \u2192 activation \u2192 reset",
-          "runs": "prod-postdeploy"
+          "file": "apps/web/tests/e2e/golden-path.spec.ts",
+          "test": "completes one identity from provider recovery through revoked return",
+          "runs": "nightly"
         }
-      ]
+      ],
+      "note": "Deployed Preview Golden Path proves the original Checkout Session and its persisted grant. The local nightly variant and fixed canary retain separate synthetic webhook controls."
     },
     {
       "id": "billing-portal",
