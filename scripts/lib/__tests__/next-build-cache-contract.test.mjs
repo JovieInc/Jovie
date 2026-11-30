@@ -107,7 +107,7 @@ describe('Next build cache contract (web and Ovie)', () => {
     // merge-group or workflow_run code can reach the save step.
     const header = warm.slice(0, warm.indexOf('\njobs:'));
     expect(header).toMatch(
-      /^on:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:\n\npermissions:/m
+      /^on:\n {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:\n {4}inputs:/m
     );
     for (const trigger of [
       'pull_request',
@@ -119,7 +119,9 @@ describe('Next build cache contract (web and Ovie)', () => {
       expect(header).not.toMatch(new RegExp(`^\\s+${trigger}:`, 'm'));
     }
     expect(header).toMatch(/^permissions:\n {2}contents: read\n\n/m);
-    expect(header).toContain('group: next-build-cache-warm-${{ github.ref }}');
+    expect(header).toContain(
+      "group: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark && format('next-build-cache-benchmark-{0}', github.ref) || format('next-build-cache-warm-{0}', github.ref) }}"
+    );
     expect(warm).not.toContain('secrets.');
     expect(warm).not.toContain('TURBO_TOKEN');
     expect(warm).toContain('persist-credentials: false');
@@ -143,8 +145,10 @@ describe('Next build cache contract (web and Ovie)', () => {
     // The warmer always compiles cold. Building on top of a restored older
     // entry grew the cache past the 3 GiB save bound (3.51-3.54 GB vs 2.37 GB
     // cold), so the warmer rebuilt on every main push and never saved.
-    expect(warm.match(/actions\/cache\/restore@/g)).toHaveLength(2);
-    expect(job.match(/actions\/cache\/restore@/g)).toHaveLength(1);
+    // The third definition is mutually exclusive with the web lookup and
+    // can only restore the manual benchmark's exact requested key.
+    expect(warm.match(/actions\/cache\/restore@/g)).toHaveLength(3);
+    expect(job.match(/actions\/cache\/restore@/g)).toHaveLength(2);
     expect(warm).not.toContain('restore-keys:');
     const dayRun = step =>
       step.split('\n').find(line => line.trim().startsWith('run:'));
@@ -160,7 +164,7 @@ describe('Next build cache contract (web and Ovie)', () => {
 
     // Lookup-only early exit: nothing heavy runs on an exact-key hit.
     expect(lookup).toContain('lookup-only: true');
-    expect(lookup).not.toMatch(/^\s+if:/m);
+    expect(lookup).toContain("if: matrix.mode == 'warm'");
     const miss = "steps.next-build-cache-lookup.outputs.cache-hit != 'true'";
     const setupAt = warm.indexOf('- uses: ./.github/actions/setup-node-pnpm');
     expect(stepAt("Look up this hour's Next build cache")).toBeLessThan(
@@ -179,7 +183,7 @@ describe('Next build cache contract (web and Ovie)', () => {
     // Same web build and public mock env as the combined head build.
     const build = stepIn(warm, 'Build web for cache');
     expect(build).toContain('run: pnpm turbo build --filter=@jovie/web\n');
-    expect(warm).not.toContain('TURBO_ENGINE_READ_ONLY');
+    expect(build).not.toContain('TURBO_ENGINE_READ_ONLY');
     const envLines = step =>
       step.split('\n').filter(line => /^ {10}NEXT_[A-Z_]+:/.test(line));
     const ciBuild = stepIn(buildLayout, 'Build exact combined head');
@@ -212,7 +216,7 @@ describe('Next build cache contract (web and Ovie)', () => {
       stepAt('Save Next build cache (trusted main only)')
     );
     expect(save).toContain(
-      "if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}"
+      "if: ${{ success() && matrix.mode == 'warm' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}"
     );
     expect(save).toContain('path: apps/web/.next/cache/turbopack');
     expect(save).toContain(

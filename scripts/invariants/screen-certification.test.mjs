@@ -14,6 +14,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { crc32 } from 'node:zlib';
 import { spawnSync } from '../lib/child-process.mjs';
+import { withRecordedTransportFailure } from './__tests__/fixtures/screen-proof-transport-fixture.mjs';
 import {
   readProductReferenceOwner,
   screenNeedsProductReferences,
@@ -2319,18 +2320,12 @@ if (p.endsWith('/zip')) {
   });
 
   it('accepts Next catch-all sources for web.smartlink-release and still rejects traversal', () => {
-    const root = mkdtempSync(join(tmpdir(), 'screen-resolver-catchall-'));
-    const priorPath = process.env.PATH;
-    try {
+    withRecordedTransportFailure(readArguments => {
       const screen = SCREEN_REGISTRY.find(
         entry => entry.id === 'web.smartlink-release'
       );
       assert.ok(screen);
       assert.ok(screen.sources.some(source => source.includes('[...slug]')));
-      const gh = join(root, 'gh');
-      writeFileSync(gh, '#!/bin/sh\nexit 1\n');
-      chmodSync(gh, 0o755);
-      process.env.PATH = `${root}:${priorPath}`;
       const context = {
         headSha: HEAD,
         screenId: screen.id,
@@ -2350,6 +2345,11 @@ if (p.endsWith('/zip')) {
         accepted.findings.join('\n'),
         /controlled resolver request is invalid/
       );
+      const expectedArguments = Array.from({ length: 3 }, () => [
+        'api',
+        'repos/JovieInc/Jovie/actions/artifacts/12045112840',
+      ]).flat();
+      assert.deepEqual(readArguments(), expectedArguments);
 
       const traversed = resolveTrustedScreenProof({
         artifactId: 12045112840,
@@ -2362,10 +2362,8 @@ if (p.endsWith('/zip')) {
         traversed.findings.join('\n'),
         /controlled resolver request is invalid/
       );
-    } finally {
-      process.env.PATH = priorPath;
-      rmSync(root, { force: true, recursive: true });
-    }
+      assert.deepEqual(readArguments(), expectedArguments);
+    });
   });
 
   it('fails resolver requests with specific reasons: forged, stale, wrong-build, incomplete, unavailable', () => {
