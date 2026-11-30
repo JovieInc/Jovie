@@ -59,7 +59,12 @@ export function PageToolbarSearch({
   const written = useRef(query);
   const write = (next: string) => {
     const trimmed = next.trim();
-    written.current = trimmed ? next : '';
+    const nextQuery = trimmed ? next : '';
+    // Pacer also executes for the initial value and external URL echoes.
+    // A redundant history write can restore this route while a sidebar
+    // navigation is pending, cancelling the destination's RSC request.
+    if (next === written.current || nextQuery === written.current) return;
+    written.current = nextQuery;
     void setQuery(trimmed ? next : null);
     onQueryChange?.(trimmed);
   };

@@ -63,6 +63,9 @@ describe('Work render fixture for PR visual capture', () => {
     expect(
       within(surface).getByTestId('library-view-mode-slider')
     ).toBeInTheDocument();
+    expect(
+      within(surface).getByRole('searchbox', { name: 'Search Work' })
+    ).toHaveValue('');
     for (const title of WORK_TITLES)
       expect(
         within(surface).getAllByText(title, { exact: true }).length

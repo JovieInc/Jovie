@@ -6,6 +6,21 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('the shared toolbar search captures the real Work toolbar', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/renders/surfaces/library-work'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('global style sources capture the public home and the loaded app shell', () => {
   assert.deepEqual(
     routeChangedFiles([
