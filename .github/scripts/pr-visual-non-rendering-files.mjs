@@ -14,6 +14,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  // Welcome chat returns the owned thread as JSON. Its route and onboarding
+  // journey check the return, while the chat components remain capture inputs.
+  'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
