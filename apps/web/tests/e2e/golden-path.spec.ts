@@ -14,6 +14,7 @@ import {
 } from './helpers/claim-dogfood-fixtures';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
 import {
+  proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
   proveClaimReset,
 } from './helpers/golden-path-cone';
@@ -713,29 +714,15 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const clientMessageId = requestBody.messages
     ?.toReversed()
     .find(message => message.role === 'user')?.id;
-  expect(
-    clientMessageId,
-    'Anonymous chat request did not include a user message id'
-  ).toBeTruthy();
+  if (!clientMessageId) {
+    throw new Error('Anonymous chat request did not include a user message id');
+  }
 
   const sql = neon(dbUrl);
-  const persistedMessages = await sql`
-    SELECT conversation_id
-    FROM chat_messages
-    WHERE client_message_id = ${clientMessageId}
-      AND role = 'user'
-    ORDER BY created_at DESC
-    LIMIT 2
-  `;
-  expect(
-    persistedMessages.length,
-    'Anonymous chat user message was not persisted exactly once'
-  ).toBe(1);
-  const conversationId = persistedMessages[0]?.conversation_id;
-  expect(
-    conversationId,
-    'Anonymous chat did not reserve a conversation'
-  ).toBeTruthy();
+  const conversationId = await proveAnonymousTranscriptReadback(
+    sql,
+    clientMessageId
+  );
 
   const readConfirmedTurnConversation = async () => {
     const [proof] = await sql`
