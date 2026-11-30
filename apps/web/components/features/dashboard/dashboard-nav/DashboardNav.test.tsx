@@ -355,7 +355,9 @@ describe('DashboardNav route warming', () => {
     expect(newChatAction.closest('nav')?.className).not.toContain(
       'transform-gpu'
     );
-    expect(newChatAction.closest('nav')?.className).toContain('overflow-clip');
+    expect(newChatAction.closest('nav')?.className).toContain(
+      'overflow-y-auto'
+    );
     expect(newChatAction.closest('nav')?.className).toContain(
       'overflow-anchor-none'
     );
