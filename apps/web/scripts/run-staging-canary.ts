@@ -37,6 +37,7 @@ export function prepareStagingCanaryEnvironment(
   }
   const child: NodeJS.ProcessEnv = {
     ...env,
+    NODE_ENV: 'test',
     DOPPLER_TOKEN: env.STAGING_DOPPLER_TOKEN,
     JOVIE_ENV: 'staging',
     PROD_DATABASE_HOST: productionHost,
@@ -58,7 +59,11 @@ export function verifyStagingCanaryEnvironment(
   env: GuardEnv
 ): NodeJS.ProcessEnv {
   requireStagingTarget(env);
-  const child: NodeJS.ProcessEnv = { ...env, JOVIE_ENV: 'staging' };
+  const child: NodeJS.ProcessEnv = {
+    ...env,
+    NODE_ENV: 'test',
+    JOVIE_ENV: 'staging',
+  };
   const verdict = evaluateStagingDbHostGuard({ env: child });
   if (!verdict.active || !verdict.checked || !verdict.ok) {
     throw new Error('Paid canary staging database isolation is unverified.');

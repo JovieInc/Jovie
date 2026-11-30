@@ -34,6 +34,7 @@ describe('staging canary credential boundary', () => {
       PROD_DATABASE_HOSTS: 'untrusted-list.example.test',
     });
     expect(prepared).toMatchObject({
+      NODE_ENV: 'test',
       DOPPLER_TOKEN: source.STAGING_DOPPLER_TOKEN,
       CRON_SECRET: source.CRON_SECRET,
       SYNTHETIC_PASSAGE_KEY: source.SYNTHETIC_PASSAGE_KEY,
@@ -178,6 +179,7 @@ describe('staging canary credential boundary', () => {
     expect(program).toBe('node');
     expect(args).toEqual(['walk.mjs']);
     expect(options.env.DATABASE_URL).toBe(stagingUrl);
+    expect(options.env.NODE_ENV).toBe('test');
     expect(options.env.DOPPLER_TOKEN).toBeUndefined();
     expect(options.env.CRON_SECRET).toBe(source.CRON_SECRET);
   });
