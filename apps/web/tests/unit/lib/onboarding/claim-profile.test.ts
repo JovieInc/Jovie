@@ -5,10 +5,6 @@ import {
 } from '@/lib/onboarding/profile-draft';
 import { claimProfileDbFixtures } from './claim-profile.test-utils';
 
-vi.mock('@/lib/cache/profile', () => ({
-  invalidateSocialLinksCache: vi.fn().mockResolvedValue(undefined),
-}));
-
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
@@ -193,6 +189,7 @@ vi.mock('@/lib/tasks/chat-work-record', () => ({
   ensureChatWorkRecord: vi.fn().mockResolvedValue(null),
 }));
 
+import * as profileCache from '@/lib/cache/profile';
 import { captureError } from '@/lib/error-tracking';
 import { materializeClaimedOnboardingProfile } from '@/lib/onboarding/claim-profile';
 
@@ -792,6 +789,9 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
   );
 
   it('writes selected domain links to the existing profile in the claim transaction', async () => {
+    const invalidate = vi
+      .spyOn(profileCache, 'invalidateSocialLinksCache')
+      .mockResolvedValue(undefined);
     const first = advanceOnboardingProfileDraft(emptyOnboardingProfileDraft(), {
       id: 'intro',
       text: 'I am a founder. https://company.example',
@@ -836,6 +836,8 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
       }),
     ]);
     expect(onConflictDoNothing).toHaveBeenCalledOnce();
+    expect(invalidate).toHaveBeenCalledWith('profile_founder', 'mywork');
+    invalidate.mockRestore();
   });
 
   it('creates a hidden, unclaimed profile that holds the handle for the waitlist entry', async () => {

@@ -65,6 +65,15 @@ describe('ChatProposeNextStepCard states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('withholds signup when the server excludes the action', () => {
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={{ ...payload('waitlist'), projectedAction: null }}
+      />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('offers inline sign-up on instant access and counts the qualification', async () => {
     const { container } = render(
       <ChatProposeNextStepCard

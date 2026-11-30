@@ -373,8 +373,6 @@ describe('OnboardingChat states', () => {
       />
     );
 
-    // The thread remounts its rows once the initial messages settle, so read
-    // the live container rather than holding the first node found.
     await waitFor(() =>
       expect(container).toHaveTextContent(
         'That name is open. What do you release?'
@@ -386,6 +384,41 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('preserves the saved reply but removes its historical checkout action', async () => {
+    render(
+      <OnboardingChat
+        {...verified}
+        initialMessages={[
+          text('u1', 'user', 'What is next?'),
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'text', text: 'Here is your saved reply.' },
+              {
+                type: 'dynamic-tool',
+                toolName: 'proposeCheckout',
+                toolCallId: 'old-checkout',
+                state: 'output-available',
+                input: {},
+                output: {
+                  action: 'propose_checkout',
+                  plan: 'pro',
+                  handoffUrl: '/onboarding/checkout',
+                },
+              },
+            ],
+          },
+        ]}
+      />
+    );
+    expect(
+      await screen.findByText('Here is your saved reply.')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Continue' })
+    ).not.toBeInTheDocument();
+  });
   it('keeps every turn of a long conversation', async () => {
     const turns = Array.from({ length: 6 }, (_, i) => [
       text(
