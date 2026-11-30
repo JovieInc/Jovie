@@ -12,6 +12,26 @@
     "minAbsoluteSeconds": 60
   },
   "entities": {
+    "visual-jury": {
+      "entityId": "GitHub workflow run id, attempt and capture content digest",
+      "description": "Nightly visual regression jury timings for live two-model image reviews.",
+      "stages": [
+        {
+          "id": "image-review",
+          "meaning": "Elapsed time from dispatch through resolution of the two independent model reviews",
+          "producer": "apps/web/scripts/visual-defects/review-regression.ts",
+          "status": "pushed",
+          "source": "visual-jury-receipts"
+        },
+        {
+          "id": "finished",
+          "meaning": "Both model calls resolved or the image review failed",
+          "producer": "apps/web/scripts/visual-defects/review-regression.ts",
+          "status": "pushed",
+          "source": "visual-jury-receipts"
+        }
+      ]
+    },
     "local-review": {
       "entityId": "local review invocation UUID; exact input digest is recorded on its observation",
       "description": "Local advisory routing and Warden process timings; reviewCompleted requires complete structured proof. Process exit alone never proves a clean review. Skips/reuses/unavailable are not completed model reviews. Local snapshot uses the canonical aggregator.",
@@ -926,6 +946,13 @@
     }
   },
   "sources": {
+    "visual-jury-receipts": {
+      "kind": "events",
+      "url": null,
+      "artifact": "visual-jury-receipts/visual-jury-stage-events.ndjson",
+      "workflow": "visual-regression.yml",
+      "owner": "JOV-14449"
+    },
     "local-review-events": {
       "kind": "events",
       "url": null,

@@ -1534,13 +1534,15 @@ jobs:
   # Rendered phone and desktop capture of every routed UI change (homepage,
   # public and app surfaces), with route DOM certification. Required through
   # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
-  # homepage claim bar merged without it. Unprivileged; passes no secrets.
+  # homepage claim bar merged without it. Only the base-branch reviewer receives the Gateway key.
   visual:
     name: Rendered UI (phone + desktop)
     permissions:
       actions: read
       contents: read
     uses: ./.github/workflows/pr-visual-review.yml
+    secrets:
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
   ready:
     name: PR Ready
     if: ${{ always() }}

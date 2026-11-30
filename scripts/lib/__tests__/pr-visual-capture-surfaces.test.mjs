@@ -84,13 +84,15 @@ describe('Contacts surface route', () => {
     expect(
       routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
-    // Stripe webhook and billing reconciliation server code (JOV-14727).
+    // Stripe handlers, billing reconciliation, and the screenshot jury render no UI.
     expect(
       routeChangedFiles([
         'apps/web/app/api/cron/billing-reconciliation/route.ts',
         'apps/web/app/api/stripe/webhooks/route.ts',
         'apps/web/lib/env-server-schema.ts',
         'apps/web/lib/billing/webhook-replay.ts',
+        'apps/web/lib/agent-os/design-taste-jury/jury.ts',
+        'apps/web/lib/agent-os/visual-defects/visual-jury.ts',
         'apps/web/lib/stripe/customer-sync/types.ts',
         'apps/web/lib/stripe/customer-sync/update-status.ts',
         'apps/web/lib/stripe/webhooks/base-handler.ts',
@@ -227,7 +229,7 @@ it('admits Mac-only PRs, routes before Chromium, and preserves unavailable evide
     step => step.name === 'Setup Playwright Chromium'
   );
   for (const folder of ['mac', 'macos']) {
-    expect(workflow.on).toEqual({ workflow_call: null }); // every PR runs it
+    expect(Object.keys(workflow.on)).toEqual(['workflow_call']); // every PR runs it
     expect(steps.indexOf(route)).toBeLessThan(steps.indexOf(chromium));
     const dir = await mkdtemp(join(tmpdir(), 'native-visual-admission-'));
     const out = join(dir, 'artifacts');
