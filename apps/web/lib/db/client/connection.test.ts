@@ -203,7 +203,6 @@ describe('checked-out database client failures (JOV-8523)', () => {
     vi.resetModules();
     vi.clearAllMocks();
     mocks.clients.length = 0;
-    mocks.checkoutDelay = 0;
     mocks.query.mockReset().mockResolvedValue({ rows: [] });
     const { initializeDb } = await import('./connection');
     database = initializeDb();
