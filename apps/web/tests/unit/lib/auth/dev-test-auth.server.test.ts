@@ -239,6 +239,31 @@ describe('dev-test-auth.server', () => {
     ).resolves.toBeNull();
   });
 
+  it('fails closed instead of using a non-UUID bypass id as the app user id', async () => {
+    const { getFallbackActorFromPersona } = await import(
+      '@/lib/auth/dev-test-auth.server'
+    );
+
+    expect(getFallbackActorFromPersona('ba:3xm01abc', 'creator')).toBeNull();
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
+      expect.stringContaining('not an app user UUID'),
+      expect.objectContaining({ authUserId: 'ba:3xm01abc' })
+    );
+  });
+
+  it('keeps the synthetic fallback actor for UUID bypass ids', async () => {
+    const { getFallbackActorFromPersona } = await import(
+      '@/lib/auth/dev-test-auth.server'
+    );
+    const uuid = '0f8b6c1e-2d3a-8b4c-9d5e-6f7a8b9c0d1e';
+
+    expect(getFallbackActorFromPersona(uuid, 'creator')).toMatchObject({
+      dbUserId: uuid,
+      clerkUserId: uuid,
+      persona: 'creator',
+    });
+  });
+
   it('enables local browse auth on trusted hosts when bypass mode is enabled', async () => {
     vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
     vi.stubEnv('NODE_ENV', 'development');

@@ -328,10 +328,28 @@ export function getSyntheticDevTestAuthActor(
   };
 }
 
-function getFallbackActorFromPersona(
+const APP_USER_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Builds the synthetic dev test actor used when no persisted `users` row
+ * matches the bypass id. Its `dbUserId` becomes the app user id
+ * (`users.id` UUID) that `getCachedAuth()` hands to RLS/session helpers, so
+ * a non-UUID bypass id (e.g. a `ba:`-prefixed legacy id) must fail closed
+ * here instead of crashing `validateClerkUserId` downstream with a 500.
+ */
+export function getFallbackActorFromPersona(
   clerkUserId: string,
   persona: DevTestAuthPersona
-): DevTestAuthSession {
+): DevTestAuthSession | null {
+  if (!APP_USER_UUID_PATTERN.test(clerkUserId)) {
+    logger.warn(
+      'Rejecting synthetic dev test auth actor: bypass user id is not an app user UUID',
+      { authUserId: clerkUserId, persona }
+    );
+    return null;
+  }
+
   return {
     ...getSyntheticDevTestAuthActor(persona),
     dbUserId: clerkUserId,
