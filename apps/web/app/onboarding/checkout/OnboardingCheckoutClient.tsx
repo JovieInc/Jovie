@@ -199,8 +199,8 @@ function ProfilePreviewCard({
                 {spotifyFollowers.toLocaleString()} Spotify followers
               </span>
               {'. '}
-              {offerName} analytics shows exactly where they&apos;re listening
-              from.
+              {offerName} analytics shows visits to your Jovie profile and
+              clicks on your links.
             </p>
           </div>
         </ContentSurfaceCard>

@@ -5,7 +5,7 @@ import { useSourceFactsByMessage } from '@/components/jovie/source-evidence-cont
 // @coverage-via apps/web/tests/unit/onboarding/OnboardingChat.empty-intro.test.tsx
 
 import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport, type UIMessage } from 'ai';
+import type { UIMessage } from 'ai';
 import type { ReactNode } from 'react';
 import {
   Suspense,
@@ -59,6 +59,7 @@ import {
   OnboardingComposerAmbientMark,
   type OnboardingEntryMode,
 } from './OnboardingChatEmptyIntro';
+import { OnboardingChatTransport } from './OnboardingChatTransport';
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
 import { OnboardingSecurityCheckRecovery } from './OnboardingSecurityCheckRecovery';
@@ -151,63 +152,6 @@ interface OnboardingChatProps {
    * corner, so the first right-aligned user bubble never renders beneath it.
    */
   readonly headerOverlay?: boolean;
-}
-
-class OnboardingChatTransport extends DefaultChatTransport<UIMessage> {
-  private readonly turnstileState: { token: string | null };
-
-  constructor(conversationId: string | null) {
-    const turnstileState = { token: null as string | null };
-    super({
-      api: '/api/chat',
-      body: {
-        mode: 'onboarding' as const,
-        ...(conversationId ? { onboardingConversationId: conversationId } : {}),
-      },
-      prepareSendMessagesRequest: ({ messages, body }) => ({
-        body: {
-          ...body,
-          mode: 'onboarding' as const,
-          messages: messages.slice(-50),
-          ...(turnstileState.token
-            ? { turnstileToken: turnstileState.token }
-            : {}),
-        },
-      }),
-      fetch: async (input, init) => {
-        // Last-resort guard: if a future AI SDK transport drops `mode`,
-        // anonymous /start must still hit the onboarding gate, not 401.
-        const rawBody = init?.body;
-        if (typeof rawBody === 'string') {
-          try {
-            const parsed: unknown = JSON.parse(rawBody);
-            if (
-              parsed &&
-              typeof parsed === 'object' &&
-              !Array.isArray(parsed) &&
-              (parsed as { mode?: unknown }).mode !== 'onboarding'
-            ) {
-              return await globalThis.fetch(input, {
-                ...init,
-                body: JSON.stringify({
-                  ...(parsed as Record<string, unknown>),
-                  mode: 'onboarding',
-                }),
-              });
-            }
-          } catch {
-            // Leave the original body alone if it is not JSON.
-          }
-        }
-        return await globalThis.fetch(input, init);
-      },
-    });
-    this.turnstileState = turnstileState;
-  }
-
-  setTurnstileToken(token: string | null): void {
-    this.turnstileState.token = token;
-  }
 }
 
 const BLOCKED_TURNSTILE_TOKEN_STATUSES: ReadonlySet<
@@ -979,6 +923,7 @@ export function OnboardingChat({
       const text = composeMessage(chipTray.chips, rawText).trim();
       if (!text || isBusy || localAutomationBypass === null) return;
       if (isAwaitingFirstToken) {
+        setComposerInput(rawText);
         setVerificationRequested(true);
         onTurnstileRequired?.(STARTER_VERIFICATION_INSTRUCTION);
         pendingVerifiedSubmitRef.current = true;

@@ -43,6 +43,37 @@ describe('classifyOnboardingText', () => {
   });
 
   it.each([
+    'Help me plan my next release.',
+    'Plan a release',
+    'I need a marketing plan for my album',
+    'Help me plan a podcast launch',
+    'A promotion plan for my new single',
+  ])('keeps the creative goal out of pricing and artist search: %j', text => {
+    const result = classifyOnboardingText(text, 'role');
+    expect(result.intent).toBe('unclear');
+    expect(result.slot).toBeNull();
+  });
+
+  it.each([
+    'What plans do you offer?',
+    'Which plan should I choose?',
+    'Compare your plans',
+    'Can I upgrade my plan?',
+    'Is there a free plan?',
+    'How much does the release plan cost?',
+    'plans',
+  ])('still answers an explicit plan or pricing question: %j', text => {
+    expect(classifyOnboardingText(text, 'role').intent).toBe('faq_price');
+  });
+
+  it('preserves an artist name containing plan', () => {
+    expect(classifyOnboardingText('Plan B', 'artist_search')).toMatchObject({
+      intent: 'artist_name',
+      slot: 'Plan B',
+    });
+  });
+
+  it.each([
     'I have been making music for a long time and want to figure out how to get my catalog organized somewhere',
     'can you help me with something unrelated?',
     'asdf qwer zxcv uiop hjkl bnm qaz wsx',

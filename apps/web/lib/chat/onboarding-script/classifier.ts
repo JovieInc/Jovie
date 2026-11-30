@@ -53,6 +53,11 @@ const SOCIAL_URL =
 const HANDLE_VALUE = /^@[a-z0-9._]{2,30}$/i;
 const GREETING = /^(hi|hey|hello|yo|sup|hiya|howdy|gm)[\s!.,]*$/i;
 const SKIP = /^(skip|skip it|later|not now|no thanks?|no|nope|pass)[\s!.]*$/i;
+const PLAN_QUESTION =
+  /^plans?[\s?.!]*$|\b(?:what|which) (?:jovie )?plans?\b|\b(?:compare|show|view|change|switch|upgrade|downgrade|cancel) (?:me )?(?:your |my |the |a |to (?:a |the )?)?plans?\b/i;
+const PLANNING = /\bplan(?:s|ning)?\b/i;
+const CREATIVE_GOAL =
+  /\b(release|launch|rollout|campaign|album|single|promotion|marketing|content|video|podcast|book|product)\b/i;
 
 const FAQ_RULES: readonly {
   readonly intent: FaqIntent;
@@ -61,7 +66,7 @@ const FAQ_RULES: readonly {
   {
     intent: 'faq_price',
     pattern:
-      /\b(price|pricing|how much|cost|costs|free|paid|pay|subscription|plan|plans)\b|\$\d/i,
+      /\b(price|pricing|how much|cost|costs|free|paid|pay|subscription)\b|\$\d/i,
   },
   {
     intent: 'faq_time',
@@ -144,11 +149,19 @@ export function classifyOnboardingText(
     if (rule.pattern.test(text)) return result(rule.intent, 0.9);
   }
 
+  // A release plan is a goal, not a billing question or an artist name.
+  // Explicit price/cost questions above still take precedence.
+  const isCreativePlanning = PLANNING.test(text) && CREATIVE_GOAL.test(text);
+  if (PLAN_QUESTION.test(text) && !isCreativePlanning) {
+    return result('faq_price', 0.9);
+  }
+
   if (step === 'contact' && AUDIENCE_SIGNAL.test(text)) {
     return result('audience', 0.9);
   }
 
   if (isArtistStep(step)) {
+    if (isCreativePlanning) return result('unclear', 0.45);
     const introduced = NAME_INTRO.exec(text)?.[1];
     if (introduced && wordCount(introduced) <= 6 && !introduced.includes('?')) {
       return result('artist_name', 0.85, introduced.trim());

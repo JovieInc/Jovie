@@ -9,8 +9,11 @@ import type { UIMessage } from 'ai';
 import { type FormEvent, forwardRef, type ReactNode, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChat } from '@/components/features/onboarding/OnboardingChat';
-import type { OnboardingTurnstileStatus } from '@/components/features/onboarding/OnboardingTurnstile';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import {
+  ControlledStarterHarness,
+  TurnstileHarness,
+} from './fixtures/turnstile-harness';
 
 const chatMocks = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -89,10 +92,17 @@ vi.mock('@ai-sdk/react', () => ({
 
 vi.mock('@/components/jovie/components', () => ({
   ChatEmptyStateComposerRegion: ({
+    above,
     children,
   }: {
+    readonly above?: ReactNode;
     readonly children: ReactNode;
-  }) => <div data-testid='chat-empty-state-composer-region'>{children}</div>,
+  }) => (
+    <div data-testid='chat-empty-state-composer-region'>
+      {above}
+      {children}
+    </div>
+  ),
   ChatInput: forwardRef<
     HTMLTextAreaElement,
     {
@@ -202,74 +212,6 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
   OnboardingSocialLinkCard: () => null,
   OnboardingSpotifyArtistPickerCard: () => null,
 }));
-
-function TurnstileHarness({
-  initialToken = null,
-  onConversationActivity,
-  resetTokenOnRejected = true,
-  onTurnstileRejected = vi.fn(),
-  onTurnstileRequired = vi.fn(),
-  starterPrompt,
-  unverifiedStatus = 'interactive',
-}: Readonly<{
-  initialToken?: string | null;
-  onConversationActivity?: () => void;
-  resetTokenOnRejected?: boolean;
-  onTurnstileRejected?: () => void;
-  onTurnstileRequired?: (message?: string) => void;
-  starterPrompt?: string;
-  unverifiedStatus?: OnboardingTurnstileStatus;
-}>) {
-  const [turnstileToken, setTurnstileToken] = useState(initialToken);
-  const [instruction, setInstruction] = useState<string | null>(null);
-
-  return (
-    <OnboardingChat
-      turnstileToken={turnstileToken}
-      turnstileStatus={turnstileToken ? 'verified' : unverifiedStatus}
-      turnstilePanel={
-        instruction ? (
-          <div data-testid='test-turnstile-panel'>{instruction}</div>
-        ) : null
-      }
-      turnstilePanelVisible={Boolean(instruction)}
-      onTurnstileRequired={message => {
-        onTurnstileRequired(message);
-        setInstruction(message ?? null);
-      }}
-      onTurnstileRejected={() => {
-        onTurnstileRejected();
-        if (resetTokenOnRejected) {
-          setTurnstileToken(null);
-        }
-        setInstruction('One quick check before we send');
-      }}
-      onConversationActivity={onConversationActivity}
-      starterHandoff={
-        starterPrompt ? { kind: 'prompt', prompt: starterPrompt } : null
-      }
-    />
-  );
-}
-
-function ControlledStarterHarness({
-  onTurnstileRequired = vi.fn(),
-  starterPrompt,
-  turnstileToken,
-}: Readonly<{
-  onTurnstileRequired?: (message?: string) => void;
-  starterPrompt: string;
-  turnstileToken: string | null;
-}>) {
-  return (
-    <OnboardingChat
-      turnstileToken={turnstileToken}
-      turnstileStatus={turnstileToken ? 'verified' : 'interactive'}
-      onTurnstileRequired={onTurnstileRequired}
-      starterHandoff={{ kind: 'prompt', prompt: starterPrompt }}
-    />
-  );
-}
 
 describe('OnboardingChat Turnstile gating', () => {
   beforeEach(() => {
@@ -602,6 +544,56 @@ describe('OnboardingChat Turnstile gating', () => {
     expect(chatMocks.sendMessage).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('Chat Message Input')).toHaveValue('');
   });
+
+  it.each([
+    ['the selected prompt', null],
+    ['a later manual edit', 'Help me plan a summer EP release.'],
+  ])(
+    'replays a clicked starter once after verification with %s',
+    async (_case, editedDraft) => {
+      const onTurnstileRequired = vi.fn();
+      const { rerender } = render(
+        <OnboardingChat
+          turnstileToken={null}
+          turnstileStatus='interactive'
+          onTurnstileRequired={onTurnstileRequired}
+        />
+      );
+      const starter = await screen.findByRole('button', {
+        name: 'Plan A Release',
+      });
+      const input = screen.getByLabelText('Chat Message Input');
+      expect(input).toHaveValue('');
+
+      fireEvent.click(starter);
+
+      expect(onTurnstileRequired).toHaveBeenCalledOnce();
+      expect(chatMocks.sendMessage).not.toHaveBeenCalled();
+      const queuedDraft = (input as HTMLTextAreaElement).value;
+      if (editedDraft) {
+        fireEvent.change(input, { target: { value: editedDraft } });
+      }
+
+      const verifiedChat = (
+        <OnboardingChat
+          turnstileToken='fresh-token'
+          turnstileStatus='verified'
+          onTurnstileRequired={onTurnstileRequired}
+        />
+      );
+      rerender(verifiedChat);
+
+      await waitFor(() => expect(chatMocks.sendMessage).toHaveBeenCalledOnce());
+      expect(chatMocks.sendMessage).toHaveBeenCalledWith({
+        text: editedDraft ?? 'Help me plan my next release.',
+      });
+      expect(queuedDraft).toBe('Help me plan my next release.');
+      expect(screen.getByLabelText('Chat Message Input')).toHaveValue('');
+
+      rerender(verifiedChat);
+      expect(chatMocks.sendMessage).toHaveBeenCalledOnce();
+    }
+  );
 
   it('auto-submits a starter prompt once when verification is ready', async () => {
     render(
