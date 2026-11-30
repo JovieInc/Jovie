@@ -681,6 +681,20 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           fi
 
+      # The product checkout may predate this workflow. Keep the isolation
+      # helper and its sole source dependency bound to the trusted workflow.
+      - name: Checkout trusted staging canary custody
+        if: steps.check-creds.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .canary-custody
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/scripts/run-staging-canary.ts
+            apps/web/lib/startup/db-host-guard.ts
+          sparse-checkout-cone-mode: false
+
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check-creds.outputs.skip != 'true'
 
@@ -814,7 +828,9 @@ jobs:
           cd apps/web
           # Stripe TEST fixtures match claim-checkout-dogfood.yml (not Doppler):
           # price + test account are public fixtures; keys come from GH secrets.
-          # Doppler holds CRON_SECRET + DATABASE_URL for canary reset only.
+          # Preserve the reset secret used by the Preview runtime. The wrapper
+          # uses this production DB URL only as an independent host reference,
+          # replaces it from stg, and proves isolation before reading an OTP.
           doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET,DATABASE_URL \
             --no-fallback -- env -u DOPPLER_TOKEN \
@@ -827,7 +843,8 @@ jobs:
               STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET" \
               STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
               STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
-              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+              node --import tsx "$GITHUB_WORKSPACE/.canary-custody/apps/web/scripts/run-staging-canary.ts" -- \
+                node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                 pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --reporter=line --workers=1
         env:
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
@@ -836,6 +853,7 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
 
       # Step names, timestamps and one-line summaries only; no cookies, codes
       # or addresses (the step helper never records them).
