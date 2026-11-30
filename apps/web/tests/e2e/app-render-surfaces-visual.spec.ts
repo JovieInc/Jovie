@@ -57,6 +57,32 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]) {
+  test(`album-art paints both candidate previews at ${viewport.width}px`, async ({
+    page,
+  }, testInfo) => {
+    const {
+      ALBUM_ART_CAPTURE_ROUTE,
+      installAlbumArtCapture,
+      prepareAlbumArtCapture,
+    } = await import(
+      '../../../../.github/scripts/pr-visual-capture-album-art.mjs'
+    );
+    await page.setViewportSize(viewport);
+    await installAlbumArtCapture(page, ALBUM_ART_CAPTURE_ROUTE);
+    const response = await page.goto(ALBUM_ART_CAPTURE_ROUTE);
+    expect(response?.status()).toBe(200);
+    await prepareAlbumArtCapture(page, 30_000);
+    await expectNoDocumentOverflow(
+      page,
+      testInfo,
+      `album-art at ${viewport.width}px`
+    );
+    await testInfo.attach(`album-art-${viewport.width}.png`, {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: 'image/png',
+    });
+  });
+
   for (const [surface, expected] of Object.entries(SURFACES)) {
     test(`${surface} paints its fixture state at ${viewport.width}px`, async ({
       page,
