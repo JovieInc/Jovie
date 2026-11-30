@@ -179,8 +179,9 @@ function previewFetch({
   redirect = false,
 } = {}) {
   const calls = [];
+  /** @type {typeof fetch} */
   const fetchImpl = async (url, options) => {
-    const parsed = new URL(url);
+    const parsed = new URL(url instanceof Request ? url.url : url);
     calls.push({ url: parsed, options });
     let body;
     const headers = new Headers({ 'content-type': 'application/json' });
@@ -202,13 +203,11 @@ function previewFetch({
     else if (parsed.pathname === '/api/stripe/pricing-options')
       body = JSON.stringify({ pricingOptions: [{ priceId: price }] });
     else throw new Error('Unexpected path');
-    return {
-      status: 200,
-      redirected: redirect,
-      url: redirect ? 'https://attacker.test/' : parsed.href,
-      headers,
-      text: async () => body,
-    };
+    const response = new Response(body, { status: 200, headers });
+    return Object.defineProperties(response, {
+      redirected: { value: redirect },
+      url: { value: redirect ? 'https://attacker.test/' : parsed.href },
+    });
   };
   return { calls, fetchImpl };
 }

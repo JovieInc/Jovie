@@ -1,4 +1,5 @@
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,7 +8,37 @@ import {
   completeRunListing,
   resolveStagingReleaseSource,
 } from '../../.github/scripts/staging-release-source.mjs';
-import protectedOrigin from '../../apps/web/scripts/vercel-protected-origin.cjs';
+
+/**
+ * @typedef {{
+ *   signal: AbortSignal,
+ *   run: <T>(operation: () => T | PromiseLike<T>) => Promise<T>,
+ *   dispose: () => void,
+ * }} ProbeDeadline
+ */
+
+// The web verifier is CommonJS. Declare the operations this script uses at the boundary.
+const loadCommonJs = createRequire(import.meta.url);
+/** @type {{
+ *   createAbsoluteDeadline: (timeoutMs: number, label: string) => ProbeDeadline,
+ *   bootstrapOriginBoundAccess: (origin: string, options: {
+ *     fetchImpl: typeof fetch,
+ *     bypassSecret?: string,
+ *     expectedCommitSha: string,
+ *     expectedDeploymentOrigin: string,
+ *     expectedEnvironment: 'preview',
+ *     maskLineWriter?: (line: string) => void,
+ *     deadline: ProbeDeadline,
+ *   }) => Promise<{ buildInfo: { deploymentId?: string }, cookieHeader: string }>,
+ *   buildOriginBoundCookieRequest: (url: URL, options: { cookieHeader: string }) => {
+ *     url: URL,
+ *     options: RequestInit,
+ *   },
+ *   assertExactProbeResponse: (response: Response, requestedUrl: URL) => void,
+ * }} */
+const protectedOrigin = loadCommonJs(
+  '../../apps/web/scripts/vercel-protected-origin.cjs'
+);
 
 const SHA = /^[a-f0-9]{40}$/;
 const DEPLOYMENT = /^dpl_[A-Za-z0-9]+$/;
@@ -97,6 +128,16 @@ export function resolveCertificationPreview({
   );
 }
 
+/**
+ * @template {{ appSha: string, deploymentId: string, origin: string }} Target
+ * @param {{
+ *   target: Target,
+ *   testPrice: string,
+ *   bypassSecret?: string,
+ *   fetchImpl?: typeof fetch,
+ *   maskLineWriter?: (line: string) => void,
+ * }} options
+ */
 export async function verifyCertificationPreview({
   target,
   testPrice,

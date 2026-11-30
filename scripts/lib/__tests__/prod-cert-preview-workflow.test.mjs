@@ -3,13 +3,30 @@ import { resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
-const workflow = load(
-  readFileSync(
-    resolve(
-      import.meta.dirname,
-      '../../../.github/workflows/postdeploy-probes.yml'
-    ),
-    'utf8'
+/** @typedef {{
+ *   id?: string,
+ *   uses?: string,
+ *   with?: { ref?: string, name?: string },
+ *   run?: string,
+ *   env?: Record<string, string>,
+ * }} WorkflowStep */
+/** @typedef {{
+ *   env: Record<string, string>,
+ *   environment: string,
+ *   if: string,
+ *   needs: string[],
+ *   steps: WorkflowStep[],
+ * }} WorkflowJob */
+
+const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
+  load(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        '../../../.github/workflows/postdeploy-probes.yml'
+      ),
+      'utf8'
+    )
   )
 );
 
