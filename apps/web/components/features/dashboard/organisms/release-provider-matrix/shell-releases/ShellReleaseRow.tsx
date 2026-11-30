@@ -347,7 +347,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
           <>
             <span
               aria-hidden='true'
-              className='shrink-0 text-2xs leading-none text-quaternary-token'
+              className='shrink-0 text-2xs leading-none text-tertiary-token'
             >
               ·
             </span>
@@ -366,7 +366,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         ) : null}
         {syncLabel ? (
           <span className='inline-flex shrink-0 items-center text-2xs leading-none text-accent-blue'>
-            <span aria-hidden='true' className='mr-1 text-quaternary-token'>
+            <span aria-hidden='true' className='mr-1 text-tertiary-token'>
               ·
             </span>
             <span className='whitespace-nowrap'>{syncLabel}</span>

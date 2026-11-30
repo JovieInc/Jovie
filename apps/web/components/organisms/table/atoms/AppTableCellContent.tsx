@@ -1,3 +1,4 @@
+import { PlainButton } from '@jovie/ui';
 import { cn } from '@jovie/ui/lib/utils';
 import type {
   ComponentPropsWithoutRef,
@@ -88,13 +89,13 @@ export function AppTableTextCell({
   ComponentPropsWithoutRef<'span'>,
   'className' | 'title' | 'onClick' | 'children'
 >) {
-  const Comp: ElementType = as ?? (copyValue ? 'button' : 'span');
-  const isButton = Comp === 'button';
+  const useCopyButton = Boolean(copyValue) && as == null;
+  const Comp: ElementType = as ?? (useCopyButton ? PlainButton : 'span');
 
   return (
     <Comp
       {...props}
-      type={isButton ? 'button' : undefined}
+      type={useCopyButton ? 'button' : undefined}
       onClick={(event: MouseEvent<HTMLElement>) => {
         // Never stopPropagation — primary row chrome (select / open) must
         // still fire when the user clicks a pasteable meta/title cell.
@@ -128,7 +129,7 @@ export function AppTableTextCell({
           ? APP_TABLE_META_TEXT_CLASSNAME
           : APP_TABLE_TEXT_CLASSNAME,
         truncate ? 'truncate' : 'overflow-visible whitespace-nowrap',
-        isButton &&
+        useCopyButton &&
           'cursor-copy border-0 bg-transparent p-0 text-left hover:text-primary-token',
         className
       )}
@@ -157,7 +158,7 @@ export function AppTableNumericCell({
 >) {
   if (copyValue) {
     return (
-      <button
+      <PlainButton
         {...props}
         type='button'
         data-app-table-cell='numeric'
@@ -183,7 +184,7 @@ export function AppTableNumericCell({
         )}
       >
         {children}
-      </button>
+      </PlainButton>
     );
   }
 
