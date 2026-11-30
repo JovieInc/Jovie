@@ -404,6 +404,27 @@ export function watchKeyframeErrors(page: Page): void {
   if (process.env.GOLDEN_PATH_KEYFRAME_DIR) trackErrors(page);
 }
 
+/** Only report fixed error classes and numeric React codes from a failed page. */
+export function summarizeKeyframeErrors(page: Page) {
+  const errors = pageErrors.get(page) ?? [];
+  const reactCodes = new Set<string>();
+  const errorClasses = new Set<string>();
+  for (const error of errors) {
+    const reactCode = /Minified React error #(\d{1,3})\b/.exec(error)?.[1];
+    if (reactCode) reactCodes.add(reactCode);
+    const errorClass =
+      /\b(TypeError|ReferenceError|RangeError|ChunkLoadError)\b/.exec(
+        error
+      )?.[1];
+    if (errorClass) errorClasses.add(errorClass);
+  }
+  return {
+    errors: errors.length,
+    reactCodes: [...reactCodes],
+    errorClasses: [...errorClasses],
+  };
+}
+
 export async function captureKeyframe(
   page: Page,
   id: string,

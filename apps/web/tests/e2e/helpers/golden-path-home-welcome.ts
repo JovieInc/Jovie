@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+import { waitForStableGeometry } from './golden-path-geometry';
+import { summarizeKeyframeErrors } from './golden-path-keyframes';
 
 export type BoundingBox = NonNullable<
   Awaited<ReturnType<Locator['boundingBox']>>
@@ -55,4 +57,64 @@ export async function openHomeWelcome(
     )
     .not.toBeNull();
   return { initialGreeting, before };
+}
+
+/** Report fixed route categories and shell markers when the composer disappears. */
+export async function waitForHomeComposer(page: Page) {
+  try {
+    await waitForStableGeometry(page, '[data-testid="chat-composer-surface"]');
+  } catch (error) {
+    const location = new URL(page.url());
+    const route =
+      location.pathname === APP_ROUTES.CHAT
+        ? 'chat'
+        : location.pathname.startsWith(`${APP_ROUTES.CHAT}/`)
+          ? 'thread'
+          : location.pathname === APP_ROUTES.START
+            ? 'start'
+            : 'other';
+    const markers = await page
+      .evaluate(() =>
+        [
+          'chat-loading',
+          'chat-error-state',
+          'chat-profile-error-state',
+          'chat-empty-state-greeting-text',
+          'chat-composer-surface',
+        ].filter(id => document.querySelector(`[data-testid="${id}"]`) !== null)
+      )
+      .catch(() => null);
+    console.info(
+      'Home welcome state after geometry failure',
+      JSON.stringify({
+        route,
+        fromOnboarding: location.searchParams.get('from') === 'onboarding',
+        markers,
+        clientErrors: summarizeKeyframeErrors(page),
+      })
+    );
+    throw error;
+  }
+}
+
+/** Measure the greeting against the usable part of its scroll region. */
+export function measureWelcomeCenter(page: Page) {
+  return page.evaluate(() => {
+    const group = document.querySelector(
+      '[data-testid="chat-empty-state-greeting-region"]'
+    );
+    const usable = document.querySelector(
+      '[data-testid="chat-empty-state-above-scroll"]'
+    );
+    if (!group || !usable) return null;
+    const box = group.getBoundingClientRect(),
+      region = usable.getBoundingClientRect();
+    const style = getComputedStyle(usable);
+    const top = region.top + parseFloat(style.paddingTop),
+      bottom = region.bottom - parseFloat(style.paddingBottom);
+    return {
+      delta: Math.abs((box.top + box.bottom) / 2 - (top + bottom) / 2),
+      tolerance: Math.max(4, (bottom - top) * 0.02),
+    };
+  });
 }
