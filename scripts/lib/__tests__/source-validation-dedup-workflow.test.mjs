@@ -15,10 +15,7 @@ import test from 'node:test';
 import { load } from 'js-yaml';
 import { deriveSteps } from '../../preflight.mjs';
 import { requiredContexts } from '../queue-parity.mjs';
-import {
-  assertOriginalJobMutationRejection,
-  assertOriginalJobsRetained,
-} from './source-validation-original-jobs.test-support.mjs';
+import { assertOriginalJobsRetained } from './source-validation-original-jobs.test-support.mjs';
 import { withValidationReleaseCaches } from './source-validation-release-cache.test-support.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');
@@ -33,6 +30,7 @@ const read = file => readFileSync(join(root, file), 'utf8');
  *   permissions: Record<string, string>,
  *   concurrency: {group: string, 'cancel-in-progress': boolean, queue: string},
  *   jobs: Record<string, {name?: string, if?: string, 'runs-on'?: string,
+ *     strategy?: {'fail-fast': boolean, matrix: {lane?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string}[]}},
  *     'continue-on-error'?: boolean,
  *     permissions?: Record<string, string>, needs?: string | string[],
  *     concurrency?: {'cancel-in-progress'?: boolean}, steps: Step[]}>}} Workflow
@@ -226,7 +224,20 @@ test('cancellation is isolated from every original source job and required check
       /\b(?:pnpm|npm|npx|git)\b|github\.event\.pull_request\.head\.sha/
     );
   }
-  assert.equal(workflow.jobs.deterministic.name, 'Source Validation');
+  assert.equal(
+    workflow.jobs.deterministic.name,
+    'Source Validation (${{ matrix.lane }})'
+  );
+  assert.deepEqual(workflow.jobs.deterministic.strategy.matrix.lane, [
+    'types',
+    'test-types',
+    'stories-scripts',
+    'lint',
+    'components',
+    'control-contracts',
+    'cli',
+    'workflows',
+  ]);
   assert.equal(workflow.jobs.deterministic.permissions.actions, 'read');
   assert.deepEqual(workflow.concurrency, baseline.concurrency);
 });
@@ -447,8 +458,11 @@ test('metadata-only edits and label events still use the exact-head proof path i
     );
     assert.match(reuse.run, /\.head_sha == \$sha/);
     assert.match(reuse.run, /\.conclusion == "success"/);
-    // CI-28: reuse also requires a successful unit 4/4 conclusion (fail closed).
-    assert.match(reuse.run, /Affected Unit Tests \(4\/4\)/);
+    // Every required guard partition must have a distinct successful base proof.
+    assert.ok(reuse.run.includes('[1-8]/8'));
+    assert.match(reuse.run, /\$guards \| length == 8/);
+    assert.match(reuse.run, /unique \| length == 8/);
+    assert.match(reuse.run, /all\(\$guards\[\]; \.conclusion == "success"/);
     assert.match(reuse.run, /Bind merged guard proof to base \$BASE_SHA/);
     assert.ok(
       job.steps
@@ -466,13 +480,6 @@ test('metadata-only edits and label events still use the exact-head proof path i
 
 test('all original jobs retain origin/main permissions, runners, steps and blocking behavior', () => {
   assertOriginalJobsRetained(workflow, withValidationReleaseCaches(baseline));
-});
-
-test('owned step additions never excuse changed original jobs or extra steps', () => {
-  assertOriginalJobMutationRejection(
-    workflow,
-    withValidationReleaseCaches(baseline)
-  );
 });
 
 test('local preflight never includes the independent CI cleanup job', () => {

@@ -18,6 +18,7 @@ import {
   WORKFLOW_PATH,
 } from '../golden-path-cert-reuse.mjs';
 import { SURFACE_IDS } from '../prod-cert.mjs';
+import { caseChecks } from './fixtures/prod-cert-fakes.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
 const HEAD = spawnSync('git', ['rev-parse', 'HEAD'], {
@@ -40,7 +41,21 @@ const ledgerOn = (sha, overrides = {}) => ({
   surfaces: Object.fromEntries(
     SURFACE_IDS.map(id => [
       id,
-      { lastPassed: id in overrides ? overrides[id] : pass(sha) },
+      {
+        lastPassed:
+          id in overrides && overrides[id] === null
+            ? null
+            : (() => {
+                const last = overrides[id] ?? pass(sha);
+                return {
+                  ...last,
+                  deploymentId: 'dpl_1',
+                  checks:
+                    last.checks ??
+                    caseChecks(id, last.carriedFrom?.sha ?? last.sha),
+                };
+              })(),
+      },
     ])
   ),
 });

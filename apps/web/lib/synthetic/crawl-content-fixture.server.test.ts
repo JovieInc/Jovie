@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
+import { sql as drizzleSql } from 'drizzle-orm';
 import {
   afterAll,
   beforeAll,
@@ -99,6 +100,59 @@ describe('crawl content fixture reconciler (real Postgres)', () => {
     });
   });
 
+  it('converges staging public-release scope without commerce or trial access', async () => {
+    const scope = 'public-release' as const;
+    expect(
+      (await reconcileCrawlContentFixture({ apply: true, scope })).converged
+    ).toBe(true);
+    expect(
+      (await reconcileCrawlContentFixture({ apply: true, scope })).converged
+    ).toBe(true);
+    const read = await reconcileCrawlContentFixture({ apply: false, scope });
+    expect(read.converged).toBe(true);
+    expect(read.steps.every(step => step.action === 'none')).toBe(true);
+    const user = await client().query<{
+      plan: string;
+      trial_ends_at: Date | null;
+    }>('SELECT plan, trial_ends_at FROM users WHERE email = $1', [f.email]);
+    expect(user.rows).toEqual([{ plan: 'free', trial_ends_at: null }]);
+    const release = await client().query<{ status: string; slug: string }>(
+      'SELECT status, slug FROM discog_releases WHERE id = $1',
+      [f.release.id]
+    );
+    expect(release.rows).toEqual([
+      { status: 'released', slug: f.release.slug },
+    ]);
+    // Prove the actual route's eligibility predicate, not only fixture columns.
+    const [
+      { db },
+      { discogReleases },
+      { publicReleaseEligibilitySqlPredicate },
+    ] = await Promise.all([
+      import('@/lib/db'),
+      import('@/lib/db/schema/content'),
+      import('@/lib/profile/public-release-eligibility'),
+    ]);
+    const eligible = await db
+      .select({ id: discogReleases.id })
+      .from(discogReleases)
+      .where(
+        publicReleaseEligibilitySqlPredicate(
+          drizzleSql`'2026-11-29T00:00:00Z'::timestamptz`
+        )
+      );
+    expect(eligible).toEqual([{ id: f.release.id }]);
+    for (const table of [
+      'promo_downloads',
+      'merch_cards',
+      'library_asset_share_settings',
+    ]) {
+      expect(
+        (await client().query(`SELECT 1 FROM ${table}`)).rows
+      ).toHaveLength(0);
+    }
+  });
+
   it('converges rows that drifted from what the pages need', async () => {
     await reconcileCrawlContentFixture({ apply: true });
     await client().query(
@@ -153,27 +207,30 @@ describe('crawl content fixture reconciler (real Postgres)', () => {
     expect(healed.converged).toBe(true);
   });
 
-  it('refuses the handle when another user owns it, before any write', async () => {
-    await client().query(
-      `INSERT INTO users (clerk_id, email, user_status) VALUES ('someone_else', 'someone@example.com', 'active')`
-    );
-    await client().query(
-      `INSERT INTO creator_profiles (user_id, creator_type, username, username_normalized, display_name)
+  it.each(['crawl-content', 'public-release'] as const)(
+    'refuses another owner before any write in %s scope',
+    async scope => {
+      await client().query(
+        `INSERT INTO users (clerk_id, email, user_status) VALUES ('someone_else', 'someone@example.com', 'active')`
+      );
+      await client().query(
+        `INSERT INTO creator_profiles (user_id, creator_type, username, username_normalized, display_name)
        SELECT id, 'artist', $1, $1, 'Someone' FROM users WHERE clerk_id = 'someone_else'`,
-      [f.handle]
-    );
+        [f.handle]
+      );
 
-    await expect(
-      reconcileCrawlContentFixture({ apply: true })
-    ).rejects.toThrow();
-    const { rows } = await client().query<{ n: number }>(
-      'SELECT count(*)::int AS n FROM users WHERE email = $1',
-      [f.email]
-    );
-    expect(rows[0].n).toBe(0);
-    const merch = await client().query('SELECT 1 FROM merch_cards');
-    expect(merch.rows).toHaveLength(0);
-  });
+      await expect(
+        reconcileCrawlContentFixture({ apply: true, scope })
+      ).rejects.toThrow();
+      const { rows } = await client().query<{ n: number }>(
+        'SELECT count(*)::int AS n FROM users WHERE email = $1',
+        [f.email]
+      );
+      expect(rows[0].n).toBe(0);
+      const merch = await client().query('SELECT 1 FROM merch_cards');
+      expect(merch.rows).toHaveLength(0);
+    }
+  );
 
   it('uses only the fixture identity', async () => {
     await reconcileCrawlContentFixture({ apply: true });

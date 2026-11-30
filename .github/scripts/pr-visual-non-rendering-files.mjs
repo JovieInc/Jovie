@@ -9,6 +9,10 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/agents/profiles/route.ts',
+  // Authenticated runtime database attestation and startup checks return no markup.
+  'apps/web/app/api/health/db/route.ts',
+  'apps/web/lib/startup/db-host-guard.ts',
+  'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
@@ -21,6 +25,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
+  // Checkout creation returns JSON; exact-origin selection validates URLs.
+  // Their route and origin suites prove behavior, with no rendered markup.
+  'apps/web/app/api/stripe/checkout/route.ts',
+  'apps/web/lib/stripe/checkout-return-origin.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
   'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
   'apps/web/app/api/music/mcp/route.ts',
@@ -91,6 +99,14 @@ export const NON_RENDERING_FILES = new Set([
   // Acquisition predicate and generated preview-env list: data, no paint.
   'apps/web/lib/acquisition/eligibility.ts',
   'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  // Receipt validation, carry and status projection return data, not markup.
+  // Ledger/readback suites prove them; Ovie renderers still require capture.
+  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
+  'apps/web/lib/ovie/certifications/golden-path-status.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  'apps/web/lib/ovie/home/company-tiles.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   // Lead intake and batch qualification parse and score data on the server.
@@ -158,6 +174,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
   'apps/web/lib/stripe/webhooks/reconciliation.ts',
+  // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
+  // PGlite/guard suites and the exact-deployment semantic canary prove them.
+  'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
+  'apps/web/lib/synthetic/crawl-content-fixture.ts',
+  'apps/web/lib/synthetic/staging-release-fixture.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',
@@ -256,6 +277,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks-store.server.ts',
   'apps/web/lib/library/version-stacks.server.ts',
   'apps/web/lib/library/version-stacks.ts',
+  // YouTube sync classifies intake metadata before storage and release linking.
+  // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/lib/youtube-library/classify.ts',
   // Spotify outage resilience: the sign-up import retry and the claim reach
   // hold. Queue jobs, the drain cron and server actions whose only UI-facing
   // change is the message returned in the existing verification-pending state.

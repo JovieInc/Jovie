@@ -50,7 +50,7 @@ describe('onboarding tool artifacts', () => {
     mocks.artistSearch.search.mockClear();
     mocks.artistSearch.searchImmediate.mockClear();
     mocks.artistSearch.clear.mockClear();
-    mocks.artistSearch.query = '';
+    mocks.artistSearch.query = 'Test Artist';
     mocks.artistSearch.isPending = false;
     mocks.handleAvailability.data = undefined;
     mocks.handleAvailability.isLoading = false;
@@ -489,12 +489,9 @@ describe('onboarding tool artifacts', () => {
       .filter((field): field is HTMLElement => field instanceof HTMLElement);
     expect(fields).toHaveLength(3);
     for (const field of fields) {
-      expect(field).toHaveClass(
-        'border-subtle',
-        'bg-surface-0',
-        'focus-within:border-focus',
-        'focus-within:ring-focus/16'
-      );
+      expect(field).toHaveClass('composite-field');
+      expect(field).toHaveAttribute('data-component', 'composite-field');
+      expect(field).toHaveAttribute('data-surface', 'field');
       expect(field.className).not.toContain(
         'focus-within:shadow-[0_0_0_3px_rgba(255,255,255,0.035)]'
       );

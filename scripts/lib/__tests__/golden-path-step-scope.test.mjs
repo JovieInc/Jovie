@@ -22,6 +22,7 @@ import {
   withTree,
 } from '../golden-path-step-scope.mjs';
 import { SURFACE_IDS } from '../prod-cert.mjs';
+import { caseChecks } from './fixtures/prod-cert-fakes.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 
@@ -147,7 +148,16 @@ function carryTo(served) {
     ledger: {
       servedSha: shas.base,
       surfaces: Object.fromEntries(
-        SURFACE_IDS.map(id => [id, { lastPassed: { ...pass } }])
+        SURFACE_IDS.map(id => [
+          id,
+          {
+            lastPassed: {
+              ...pass,
+              deploymentId: 'dpl_1',
+              checks: caseChecks(id, pass.sha),
+            },
+          },
+        ])
       ),
     },
     touched: gitTouched({ root: repo, servedSha: served, head: served }),
@@ -335,6 +345,8 @@ describe('carry versus re-certify through git', () => {
             {
               lastPassed: {
                 sha: shas.base,
+                deploymentId: 'dpl_1',
+                checks: caseChecks(id, shas.base),
                 endedAt: '2026-11-01T00:00:00.000Z',
                 runUrl: null,
               },

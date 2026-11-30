@@ -355,3 +355,23 @@ test('rejected ack on a redelivered message is logged, not crashed', async () =>
   };
   assert.equal(await worker.processMessage(message('claude:ack-crash')), true);
 });
+
+test('an Aeon fleet notice cannot fall through to the read-only runtime', async () => {
+  const calls = [];
+  const task = {
+    id: 'jov-123',
+    type: 'task',
+    caps: ['code'],
+    poster: 'summer',
+    title: 'Implement feature (Aeon)',
+  };
+  responses([{ ok: true, claimed: true, task }, { ok: true }], calls);
+  await worker.workTask(task, () =>
+    assert.fail('must use the local fleet route')
+  );
+  assert.deepEqual(calls[1].body, {
+    id: task.id,
+    result: 'Aeon local write executor is disabled',
+    status: 'failed',
+  });
+});

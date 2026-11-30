@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, HostDrawnInput } from '@jovie/ui';
-import { AlertCircle, AtSign, Loader2, Search } from 'lucide-react';
+import { AlertCircle, ArrowRight, AtSign, Loader2, Search } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useId, useState } from 'react';
 import {
@@ -94,11 +94,13 @@ function OnboardingArtistProposal({
   disabled,
   onConfirm,
   onNotMe,
+  onSkip,
 }: {
   readonly artist: SpotifyArtistResult | null;
   readonly disabled: boolean;
   readonly onConfirm: (artist: SpotifyArtistResult) => void;
   readonly onNotMe: () => void;
+  readonly onSkip?: () => void;
 }) {
   const followers = artist
     ? formatFollowers(
@@ -113,12 +115,12 @@ function OnboardingArtistProposal({
 
   return (
     <div
-      className='min-h-40 w-full max-w-md py-1'
+      className='min-h-40 w-full py-1'
       data-testid='onboarding-artist-picker'
       data-mode='proposal'
     >
       <p className='text-sm font-semibold leading-5 tracking-tight text-primary-token'>
-        Is This You?
+        {artist ? 'Is This You?' : 'Finding Your Artist'}
       </p>
       {artist ? (
         <div
@@ -146,7 +148,7 @@ function OnboardingArtistProposal({
           Searching Spotify
         </div>
       )}
-      <div className='mt-3 flex items-center gap-2'>
+      <div className='mt-3 flex flex-wrap items-center gap-2'>
         <Button
           type='button'
           data-testid='onboarding-artist-confirm'
@@ -165,8 +167,18 @@ function OnboardingArtistProposal({
           disabled={disabled}
           onClick={onNotMe}
         >
-          Not Me
+          {artist ? 'Not Me' : 'Search by Name'}
         </Button>
+        {!artist && onSkip ? (
+          <Button
+            type='button'
+            variant='ghost'
+            disabled={disabled}
+            onClick={onSkip}
+          >
+            {CONTINUE_WITHOUT_SPOTIFY_COPY}
+          </Button>
+        ) : null}
       </div>
     </div>
   );
@@ -195,30 +207,35 @@ function ArtistResultRow({
       onClick={onSelect}
       disabled={disabled}
       variant={selected ? 'secondary' : 'ghost'}
-      className='w-full justify-start'
+      className='w-full justify-start [&>span]:w-full'
     >
-      <span className='mr-3 flex'>
-        <ArtistAvatar imageUrl={artist.imageUrl} name={artist.name} size='sm' />
-      </span>
-      <span className='mr-3 min-w-0 flex-1 text-left'>
-        <span className='block truncate text-app font-medium leading-5 text-primary-token'>
-          {artist.name}
+      <span className='flex w-full items-center gap-3'>
+        <span className='flex shrink-0'>
+          <ArtistAvatar
+            imageUrl={artist.imageUrl}
+            name={artist.name}
+            size='sm'
+          />
         </span>
-        {meta ? (
-          <span className='block truncate text-xs leading-5 text-tertiary-token'>
-            {meta}
+        <span className='min-w-0 flex-1 text-left'>
+          <span className='block truncate text-app font-medium leading-5 text-primary-token'>
+            {artist.name}
           </span>
-        ) : null}
-      </span>
-      <span
-        className={cn(
-          'inline-flex h-7 shrink-0 items-center rounded-full border px-2 text-2xs font-medium',
-          selected
-            ? 'border-success text-success'
-            : 'border-subtle text-secondary-token'
-        )}
-      >
-        {selected ? 'Selected' : 'Use'}
+          {meta ? (
+            <span className='block truncate text-xs leading-5 text-tertiary-token'>
+              {meta}
+            </span>
+          ) : null}
+        </span>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1 text-xs font-medium',
+            selected ? 'text-success' : 'text-secondary-token'
+          )}
+        >
+          {selected ? 'Selected' : 'Use'}
+          <ArrowRight className='h-3.5 w-3.5' aria-hidden />
+        </span>
       </span>
     </Button>
   );
@@ -244,7 +261,7 @@ export function OnboardingSpotifyArtistPickerCard({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Pen R6As7U: the agent proposes its top match with one confirm; the full
   // list and search sit behind "Not Me". Low-confidence / lookalike tops skip
-  // proposal and open the 3–5 candidate list (JOV-7823 / JOV-8051).
+  // proposal and open the three to five candidate list (JOV-7823 / JOV-8051).
   const [browsing, setBrowsing] = useState(false);
   const [rejectedIds, setRejectedIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -258,10 +275,8 @@ export function OnboardingSpotifyArtistPickerCard({
 
   // Keep the field prefilled when the tool re-opens with a new query from chat.
   useEffect(() => {
-    if (initialQuery && !query) {
-      setQuery(initialQuery);
-    }
-  }, [initialQuery, query]);
+    setQuery(initialQuery);
+  }, [initialQuery]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -297,16 +312,18 @@ export function OnboardingSpotifyArtistPickerCard({
 
   if (selectedId !== null) return null;
 
-  const results = artistSearch.results;
   const hasQuery = query.trim().length > 0;
-  // The way past the picker stays open when Spotify fails or finds nothing,
-  // so a Spotify outage never strands a sign-up (JOV-16140).
-  const showSkip =
-    results.length > 0 || Boolean(artistSearch.error) || hasQuery;
+  const results = hasQuery ? artistSearch.results : [];
+  // Query identity also covers the render before the debounced hook observes
+  // a keystroke. Previous-query data must never become a selectable identity.
   const isSearching =
     selectedId === null &&
-    (artistSearch.state === 'loading' || artistSearch.isPending);
+    hasQuery &&
+    (query.trim() !== artistSearch.query.trim() ||
+      artistSearch.state === 'loading' ||
+      artistSearch.isPending);
   const selectArtist = (artist: SpotifyArtistResult) => {
+    if (disabled || isSearching || artistSearch.error) return;
     setSelectedId(artist.id);
     onSelectArtist(selectionFromSpotifyResult(artist));
   };
@@ -339,6 +356,7 @@ export function OnboardingSpotifyArtistPickerCard({
         artist={isSearching ? null : proposal}
         disabled={disabled}
         onConfirm={selectArtist}
+        onSkip={onNoneOfThese}
         onNotMe={() => {
           if (proposal) {
             setRejectedIds(prev => new Set([...prev, proposal.id]));
@@ -351,21 +369,20 @@ export function OnboardingSpotifyArtistPickerCard({
 
   return (
     <div
-      className='min-h-40 w-full max-w-md px-1 py-1'
+      className='min-h-40 w-full py-1'
       data-testid='onboarding-artist-picker'
       data-mode='disambiguate'
       data-match-reason={forceDisambiguate ? matchAssessment.reason : undefined}
     >
       <div className='min-w-0 px-0.5'>
         <p className='text-sm font-semibold leading-5 tracking-tight text-primary-token'>
-          Pick the exact Spotify artist
+          Choose Your Artist
         </p>
-        {forceDisambiguate ? (
-          <p className='mt-1 text-xs leading-5 text-secondary-token'>
-            Several close matches — use followers to tell them apart, or None of
-            These.
-          </p>
-        ) : null}
+        <p className='mt-1 min-h-5 text-xs leading-5 text-secondary-token'>
+          {forceDisambiguate
+            ? 'Check the name and photo before choosing a match.'
+            : 'Search by artist name as it appears on Spotify.'}
+        </p>
       </div>
 
       <OnboardingToolField density='picker' htmlFor={fieldId}>
@@ -381,14 +398,19 @@ export function OnboardingSpotifyArtistPickerCard({
             setQuery(event.target.value);
           }}
           placeholder='Search Spotify artists'
+          autoComplete='off'
+          spellCheck={false}
           className='min-w-0 flex-1'
           disabled={disabled}
         />
       </OnboardingToolField>
 
-      <div className='mt-2 space-y-1'>
+      <div className='relative mt-3 min-h-40' aria-busy={isSearching}>
         {isSearching ? (
-          <div className='flex items-center gap-2 px-2 py-3 text-xs text-secondary-token'>
+          <div
+            className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'
+            role='status'
+          >
             <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
             Searching Spotify
           </div>
@@ -431,35 +453,42 @@ export function OnboardingSpotifyArtistPickerCard({
           </div>
         ) : null}
 
-        {results.map(artist => (
-          <ArtistResultRow
-            key={artist.id}
-            artist={artist}
-            query={query}
-            disabled={disabled || selectedId !== null}
-            selected={selectedId === artist.id}
-            onSelect={() => selectArtist(artist)}
-          />
-        ))}
-
-        {!isSearching && onNoneOfThese && showSkip ? (
-          <Button
-            type='button'
-            variant='ghost'
-            onClick={() => {
-              if (disabled) return;
-              onNoneOfThese();
-            }}
-            disabled={disabled || selectedId !== null}
-            className='w-full'
-            data-testid='onboarding-artist-none-of-these'
+        {!artistSearch.error ? (
+          <div
+            className={cn('space-y-2', isSearching && 'invisible')}
+            aria-hidden={isSearching || undefined}
           >
-            {results.length > 0
-              ? NONE_OF_THESE_CTA_LABEL
-              : CONTINUE_WITHOUT_SPOTIFY_COPY}
-          </Button>
+            {results.map(artist => (
+              <ArtistResultRow
+                key={artist.id}
+                artist={artist}
+                query={query}
+                disabled={disabled || isSearching || selectedId !== null}
+                selected={selectedId === artist.id}
+                onSelect={() => selectArtist(artist)}
+              />
+            ))}
+          </div>
         ) : null}
       </div>
+
+      {onNoneOfThese ? (
+        <Button
+          type='button'
+          variant='ghost'
+          onClick={() => {
+            if (disabled) return;
+            onNoneOfThese();
+          }}
+          disabled={disabled || selectedId !== null}
+          className='w-full'
+          data-testid='onboarding-artist-none-of-these'
+        >
+          {!isSearching && results.length > 0
+            ? NONE_OF_THESE_CTA_LABEL
+            : CONTINUE_WITHOUT_SPOTIFY_COPY}
+        </Button>
+      ) : null}
     </div>
   );
 }

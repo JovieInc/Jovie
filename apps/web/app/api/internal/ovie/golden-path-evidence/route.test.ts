@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { caseChecks } from '../../../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 
 const { verifyCronRequestMock, recordMock, readMock } = vi.hoisted(() => ({
   verifyCronRequestMock: vi.fn(),
@@ -44,15 +45,10 @@ function receipt(overrides: Record<string, unknown> = {}) {
     runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
     screenIds: ['web.homepage'],
     identity: 'anonymous',
-    checks: [
-      {
-        id: 'landing-renders',
-        status: 'passed',
-        startedAt: T0,
-        endedAt: T1,
-        summary: 'ok',
-      },
-    ],
+    checks: caseChecks(
+      String(overrides.surface ?? 'landing'),
+      String(overrides.sha ?? SHA)
+    ),
     blocker: null,
     issueUrl: null,
     observations: [],
@@ -259,6 +255,8 @@ describe('GET /api/internal/ovie/golden-path-evidence (certified surfaces)', () 
             endedAt: T1,
             runUrl: null,
             carriedFrom: null,
+            checks: receipt().checks,
+            deploymentId: 'dpl_1',
           },
           history: [],
         },
@@ -290,6 +288,7 @@ describe('GET /api/internal/ovie/golden-path-evidence (certified surfaces)', () 
       certifiedSha: null,
       certified: false,
       lastPassed: null,
+      latest: null,
     });
   });
 

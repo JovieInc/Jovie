@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
@@ -133,5 +133,82 @@ describe('app render fixture producers', () => {
     expect(hasAppFixtureCaptureState(LIBRARY, undefined)).toBe(false);
     expect(hasLaunchCaptureState(METADATA, { state: 'other' })).toBe(false);
     expect(hasAppFixtureCaptureState('/app/chat', undefined)).toBe(true);
+  });
+});
+
+const HOME_SURVEY_ROUTE = '/renders/surfaces/home-survey';
+
+function homeSurveyPageFixture({ reachable = true, completes = true } = {}) {
+  const submit = vi.fn();
+  const locator = id => ({
+    waitFor: async () => {
+      if (id === 'Thanks for answering' && !completes)
+        throw new Error('Survey did not complete');
+    },
+    click: async () => {
+      if (id === 'Send answer') submit();
+    },
+    hover: async () => {},
+    scrollIntoViewIfNeeded: async () => {},
+  });
+  return {
+    getByTestId: locator,
+    getByRole: (_, options) => locator(options.name),
+    getByText: locator,
+    viewportSize: () => ({ width: 390, height: 844 }),
+    setViewportSize: vi.fn(),
+    mouse: { wheel: vi.fn() },
+    waitForFunction: async () => {
+      if (!reachable) throw new Error('Action is clipped');
+    },
+    reload: vi.fn(),
+    submit,
+  };
+}
+
+describe('Home survey capture evidence', () => {
+  it('requires both short-viewport reachability and the completed UI state', async () => {
+    const page = homeSurveyPageFixture();
+    const evidence = await prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE);
+    expect(hasAppFixtureCaptureState(HOME_SURVEY_ROUTE, evidence)).toBe(true);
+    expect(page.setViewportSize).toHaveBeenNthCalledWith(1, {
+      width: 615,
+      height: 407,
+    });
+    expect(page.setViewportSize).toHaveBeenLastCalledWith({
+      width: 390,
+      height: 844,
+    });
+    expect(page.submit).toHaveBeenCalledOnce();
+  });
+
+  it('cannot certify a visible but clipped action', async () => {
+    const page = homeSurveyPageFixture({ reachable: false });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('Action is clipped');
+    expect(page.submit).not.toHaveBeenCalled();
+  });
+
+  it('cannot certify a submission that never completed', async () => {
+    await expect(
+      prepareAppFixtureCapture(
+        homeSurveyPageFixture({ completes: false }),
+        HOME_SURVEY_ROUTE
+      )
+    ).rejects.toThrow('Survey did not complete');
+  });
+
+  it.each([
+    undefined,
+    { state: 'home-survey-scroll-ready' },
+    {
+      state: 'home-survey-scroll-ready',
+      testedViewport: { width: 390, height: 844 },
+      completedPresentation: true,
+      presentationOnly: true,
+    },
+  ])('rejects incomplete or wrong-viewport proof', evidence => {
+    expect(hasAppFixtureCaptureState(HOME_SURVEY_ROUTE, evidence)).toBe(false);
   });
 });

@@ -142,3 +142,44 @@ test('test-account grant files and the admin expiry reads have no rendered surfa
     review_status: 'skipped',
   });
 });
+
+// JOV-9959: fixture plans, SQL reconciliation and DB custody have no renderer.
+// Their PGlite/guard suites and exact-deployment canary prove the behavior.
+const STAGING_FIXTURE_BACKEND_FILES = [
+  'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
+  'apps/web/lib/synthetic/crawl-content-fixture.ts',
+  'apps/web/lib/synthetic/staging-release-fixture.ts',
+];
+
+test('staging fixture backend modules have no standalone rendered surface', () => {
+  assert.deepEqual(routeChangedFiles(STAGING_FIXTURE_BACKEND_FILES), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+test('fixture classification retains failures for unknown neighboring presentation', () => {
+  for (const file of [
+    'apps/web/lib/synthetic/crawl-content-presentation.ts',
+    'apps/web/lib/synthetic/staging-release-fixture-panel.tsx',
+    'apps/web/lib/synthetic/staging-release-fixture.tsx',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([...STAGING_FIXTURE_BACKEND_FILES, file])
+        .missingCoverage,
+      [{ file, reason: 'unsupported-surface' }]
+    );
+  }
+});
+
+test('fixture classification cannot suppress the actual public profile renderer', () => {
+  const result = routeChangedFiles([
+    ...STAGING_FIXTURE_BACKEND_FILES,
+    'apps/web/app/[username]/page.tsx',
+  ]);
+  assert.equal(result.shouldReview, true);
+  assert.deepEqual(result.routes, ['/demo/showcase/public-profile']);
+  assert.equal(result.missingCoverage, undefined);
+});

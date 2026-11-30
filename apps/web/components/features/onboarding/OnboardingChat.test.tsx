@@ -135,7 +135,10 @@ describe('OnboardingChat states', () => {
 
   it('shows the mobile profile peek above the composer without replacing it', async () => {
     // JOV-14243: 390 peek strip sits above the keyboard; inputs stay put.
-    const { container } = render(
+    const { container, rerender } = render(<OnboardingChat {...verified} />);
+    const composer = await screen.findByRole('textbox');
+    await userEvent.type(composer, 'My next release');
+    rerender(
       <OnboardingChat
         {...verified}
         profilePeekState={{
@@ -155,7 +158,9 @@ describe('OnboardingChat states', () => {
     expect(
       await screen.findByTestId('onboarding-profile-peek-strip')
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBe(composer);
+    expect(composer).toHaveValue('My next release');
+    expect(composer).toHaveFocus();
     await expectNoA11yViolations(container);
   });
 

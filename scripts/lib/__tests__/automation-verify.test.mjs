@@ -967,7 +967,7 @@ describe('structural control stage execution', () => {
     if (!Array.isArray(nativeArguments)) {
       throw new TypeError('Expected native control command arguments');
     }
-    expect(buildControlTestCommands()[2]).toEqual(nativeControl);
+    expect(buildControlTestCommands()[0]).toEqual(nativeControl);
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         'lib/__tests__/sentry-validation-observation.test.mjs',
@@ -999,7 +999,7 @@ describe('structural control stage execution', () => {
         : 0;
     }, 1);
     expect(status).toBe(32);
-    expect(visited).toEqual(buildControlTestCommands().slice(0, 3));
+    expect(visited).toEqual(buildControlTestCommands().slice(0, 1));
   });
   it('enforces coverage for public CLI artifact routing in the canonical control stage', () => {
     const [nativeControl] = buildControlCoverageCommands();
@@ -1016,20 +1016,20 @@ describe('structural control stage execution', () => {
       ])
     );
   });
-  it('starts registry, project, control coverage, Dependabot coverage, CLI coverage, web, continuity, and FX stages in order', async () => {
+  it('starts the two long proofs first and preserves every control command and coverage floor', async () => {
     const stages = buildControlTestCommands();
     expect(stages).toHaveLength(24);
-    expect(stages[0]).toEqual(buildCompanyRegistryTestCommand());
-    expect(stages[1]).toEqual(buildProjectCreationTestCommand());
-    expect(stages[2][1]).toContain('lib/__tests__/pr-conflict-event.test.mjs');
-    expect(stages[2][1]).toContain(
+    expect(stages[2]).toEqual(buildCompanyRegistryTestCommand());
+    expect(stages[3]).toEqual(buildProjectCreationTestCommand());
+    expect(stages[0][1]).toContain('lib/__tests__/pr-conflict-event.test.mjs');
+    expect(stages[0][1]).toContain(
       '--coverage.include=lib/pr-conflict-event.mjs'
     );
-    expect(stages[3][1]).toContain(
+    expect(stages[4][1]).toContain(
       '--coverage.include=lib/ownerless-recovery-policy.mjs'
     );
-    expect(stages[4][0]).toBe('pnpm');
-    expect(stages[4][1]).toEqual(
+    expect(stages[5][0]).toBe('pnpm');
+    expect(stages[5][1]).toEqual(
       expect.arrayContaining([
         'lib/__tests__/production-lane-range.test.mjs',
         '--coverage.include=lib/production-lane-range.mjs',
@@ -1041,7 +1041,7 @@ describe('structural control stage execution', () => {
         controlCoverageReportsDirectory('production-lane-range'),
       ])
     );
-    expect(stages[5]).toEqual([
+    expect(stages[6]).toEqual([
       'node',
       [
         '--test',
@@ -1051,7 +1051,7 @@ describe('structural control stage execution', () => {
         'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
       ],
     ]);
-    expect(stages[6]).toEqual([
+    expect(stages[7]).toEqual([
       'pnpm',
       [
         'exec',
@@ -1071,13 +1071,13 @@ describe('structural control stage execution', () => {
         controlCoverageReportsDirectory('dependabot-update-policy'),
       ],
     ]);
-    expect(stages[7][1]).toContain(
+    expect(stages[8][1]).toContain(
       '--coverage.include=pr-conflict-handler.mjs'
     );
-    expect(stages[8][1]).toContain('@jovie/web');
+    expect(stages[9][1]).toContain('@jovie/web');
     for (const [index, include] of [
-      [9, '.github/scripts/production-continuity.mjs'],
-      [10, '.github/scripts/production-continuity-arrival.mjs'],
+      [10, '.github/scripts/production-continuity.mjs'],
+      [11, '.github/scripts/production-continuity-arrival.mjs'],
     ]) {
       expect(stages[index]).toEqual([
         'node',
@@ -1094,11 +1094,11 @@ describe('structural control stage execution', () => {
         ],
       ]);
     }
-    expect(stages[13]).toEqual([
+    expect(stages[14]).toEqual([
       'node',
       ['--test', '.github/scripts/production-continuity-workflow.test.mjs'],
     ]);
-    expect(stages[15]).toEqual([
+    expect(stages[16]).toEqual([
       'node',
       [
         '--test',
@@ -1110,7 +1110,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/vercel-output-manifest.test.mjs',
       ],
     ]);
-    expect(stages[16]).toEqual([
+    expect(stages[17]).toEqual([
       'node',
       [
         '--test',
@@ -1122,7 +1122,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/vercel-output-validate.test.mjs',
       ],
     ]);
-    expect(stages[17]).toEqual([
+    expect(stages[18]).toEqual([
       'node',
       [
         '--test',
@@ -1134,7 +1134,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/production-input-provenance.test.mjs',
       ],
     ]);
-    expect(stages[18]).toEqual([
+    expect(stages[19]).toEqual([
       'node',
       [
         '--test',
@@ -1146,7 +1146,7 @@ describe('structural control stage execution', () => {
         'scripts/publish-coverage-report.test.mjs',
       ],
     ]);
-    expect(stages[19]).toEqual([
+    expect(stages[20]).toEqual([
       'node',
       [
         '--test',
@@ -1158,7 +1158,7 @@ describe('structural control stage execution', () => {
         'scripts/coverage-surface-files.test.mjs',
       ],
     ]);
-    expect(stages[20]).toEqual([
+    expect(stages[21]).toEqual([
       'node',
       [
         '--test',
@@ -1170,7 +1170,7 @@ describe('structural control stage execution', () => {
         'scripts/invariants/sonar-repair-contract.test.mjs',
       ],
     ]);
-    expect(stages[21]).toEqual([
+    expect(stages[22]).toEqual([
       'node',
       [
         '--test',
@@ -1182,7 +1182,7 @@ describe('structural control stage execution', () => {
         'scripts/normalize-sonar-lcov.test.mjs',
       ],
     ]);
-    expect(stages[22]).toEqual([
+    expect(stages[1]).toEqual([
       'node',
       [
         '--test',
@@ -1455,7 +1455,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[0]).toEqual(
+    expect(buildControlTestCommands()[2]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1494,7 +1494,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[1]).toEqual(
+      expect(buildControlTestCommands()[3]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');

@@ -6,6 +6,21 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('the shared toolbar search captures the real Work toolbar', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/renders/surfaces/library-work'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('global style sources capture the public home and the loaded app shell', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -48,6 +63,27 @@ test('dashboard nav rows use the authenticated loaded shell producer', () => {
       review_status: 'advisory',
     }
   );
+});
+
+test('the streamed shell requires its loaded producer alongside Contacts coverage', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
+      'packages/ui/atoms/segment-control.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat', '/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/app/app/(shell)/UnknownShellPanel.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });
 
 test('the dashboards list captures its own signed-in page', () => {

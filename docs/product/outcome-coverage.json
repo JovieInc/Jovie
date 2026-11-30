@@ -66,11 +66,12 @@
       "chatTools": [],
       "checks": [
         {
-          "file": "apps/web/tests/e2e/canary-claim-checkout.spec.ts",
-          "test": "reset \u2192 claim \u2192 test-mode payment \u2192 activation \u2192 reset",
+          "file": "apps/web/tests/e2e/golden-path.spec.ts",
+          "test": "completes one identity from provider recovery through revoked return",
           "runs": "prod-postdeploy"
         }
-      ]
+      ],
+      "note": "The post-deploy producer runs on an isolated Preview of the production app SHA and proves the original Checkout Session, provider-delivered grant, paid action and reset. The local nightly variant and fixed canary retain separate synthetic webhook controls."
     },
     {
       "id": "billing-portal",

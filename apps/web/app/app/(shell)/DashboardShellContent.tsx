@@ -152,7 +152,8 @@ function renderShellFrame({
               <OperatorBannerWrapper isAdmin={showOperatorChrome} />
               <ImpersonationBannerWrapper />
               <DashboardLoadTracker pathname={pathname} userId={userId} />
-              <ProfileCompletionRedirect />
+              {/* A placeholder's null profile is still loading, not missing. */}
+              {!framePlaceholder && <ProfileCompletionRedirect />}
             </>
           )
         }

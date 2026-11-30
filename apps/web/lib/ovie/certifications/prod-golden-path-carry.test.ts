@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CertificationRecordBackend } from '@/lib/agent-os/certification-cas';
+import { caseChecks } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import {
   ledgerServedSha,
   nextLastPassed,
@@ -50,21 +51,16 @@ function receipt(
     surface: 'landing',
     status: 'passed',
     sha: SHA,
-    deploymentId: null,
+    deploymentId: 'dpl_1',
     startedAt: '2026-10-28T20:00:00.000Z',
     endedAt: '2026-10-28T20:00:05.000Z',
     runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
     screenIds: ['web.homepage'],
     identity: 'anonymous',
-    checks: [
-      {
-        id: 'landing-renders',
-        status: 'passed',
-        startedAt: '2026-10-28T20:00:00.000Z',
-        endedAt: '2026-10-28T20:00:05.000Z',
-        summary: 'ok',
-      },
-    ],
+    checks: caseChecks(
+      overrides.surface ?? 'landing',
+      overrides.carriedFrom?.sha ?? overrides.sha ?? SHA
+    ) as ProdGoldenPathReceipt['checks'],
     blocker: null,
     issueUrl: null,
     observations: [],
@@ -92,6 +88,7 @@ describe('release-bound golden-path certification (JOV-14402)', () => {
           endedAt: '2026-10-29T20:00:00.000Z',
           summary: 'untouched',
         },
+        ...caseChecks('public-profile', SHA),
       ],
       carriedFrom: {
         sha: SHA,
@@ -115,6 +112,8 @@ describe('release-bound golden-path certification (JOV-14402)', () => {
       endedAt: '2026-10-29T20:00:00.000Z',
       runUrl: 'https://github.com/JovieInc/Jovie/actions/runs/1',
       carriedFrom: carried.carriedFrom,
+      checks: carried.checks,
+      deploymentId: carried.deploymentId,
     });
     const files = prodGoldenPathPacketFiles(ledger!);
     expect(files[5].packet.operational?.runtimeDogfood?.[0]?.summary).toContain(
@@ -209,6 +208,8 @@ describe('release-bound golden-path certification (JOV-14402)', () => {
       endedAt: passed.endedAt,
       runUrl: passed.runUrl,
       carriedFrom: null,
+      checks: passed.checks,
+      deploymentId: passed.deploymentId,
     });
     const record = { latest: passed, lastPassedSha: SHA, history: [] };
     const blocked = receipt({ status: 'blocked', checks: [], blocker: 'x' });
@@ -224,7 +225,12 @@ describe('release-bound golden-path certification (JOV-14402)', () => {
     expect(surfaceCertifications(null, ['landing'])).toEqual({
       servedSha: null,
       surfaces: {
-        landing: { certifiedSha: null, certified: false, lastPassed: null },
+        landing: {
+          certifiedSha: null,
+          certified: false,
+          lastPassed: null,
+          latest: null,
+        },
       },
     });
     const backend = memoryBackend();

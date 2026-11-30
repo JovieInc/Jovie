@@ -65,6 +65,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/control-stage-order.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -74,6 +75,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -576,6 +579,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/control-stage-order.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -585,6 +589,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -882,6 +888,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -905,6 +913,7 @@ jobs:
             scripts/design-conformance-paths.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/control-stage-order.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -1025,6 +1034,7 @@ jobs:
             scripts/lib/changed-test-coverage.mjs
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
+            scripts/lib/control-stage-order.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -1034,6 +1044,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs

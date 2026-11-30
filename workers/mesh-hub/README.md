@@ -66,6 +66,24 @@ MacBook Air. The mailbox consumer uses `doppler run --project agent-mesh --confi
 
 For an idle-consumer cutover on macOS, stop and disable the old launchd consumer, then run `CODEX_SSH_HOST=<existing-trusted-host> bash workers/mesh-hub/worker/install-worker.sh`. Omit `CODEX_SSH_HOST` for a local executor. Existing SSH host verification stays enabled. `runtime.started`, `runtime.finished` and `reply.sent` record the actual execution and hub receipt; failure leaves the incoming message unhandled. A durable started record precedes model dispatch. An interrupted or unknown runtime outcome holds redelivery for reconciliation; completed output is replaced atomically and retained for idempotent delivery retries. Roll back by unloading the new consumer and restoring the prior service; never run both consumers simultaneously.
 
+The office Air's local Aeon executor supports a write lane. Set
+`AEON_WRITE_REPO` to the absolute path of the dedicated JovieInc/Jovie clone
+when installing the local LaunchAgent. It uses the existing Codex login,
+GitHub CLI and Git authentication, and an existing `LINEAR_API_KEY` supplied
+to the worker. The clone requires the repo's pinned Node and pnpm and Git LFS.
+
+Summer posts a regular board task addressed to `aeon` with the `code`
+capability, a title ending in `(Aeon)`, and one `JOV-N` identifier in the
+title or canonical Linear issue URL in the body. The standard board ID
+`jov-N` can also identify the issue. Aeon checks the authoritative
+claim and confirms the issue still carries the `fleet` label in Linear.
+It uses the current Linear description in one issue worktree and runs local
+preflight before publishing through `pnpm pr:open`. The draft opts into the
+repository's native green-head merge flow. Aeon reports the PR link or the
+failed stage on the board and signs the corresponding Linear comment.
+The worker state directory retains the worktree and receipt for
+reconciliation after failure or interruption.
+
 The hyperagent board bridge lives at `scripts/hyperagent/board_bridge.py` (one canonical copy, not here).
 
 ## Remote MCP (`/mcp`, for claude.ai custom connectors)
