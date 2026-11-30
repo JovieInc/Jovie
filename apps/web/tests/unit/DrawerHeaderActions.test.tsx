@@ -95,6 +95,34 @@ describe('DrawerHeaderActions', () => {
     ]);
   });
 
+  it('keeps the destructive action below its separator when adding Close', () => {
+    render(
+      <DrawerHeaderActions
+        primaryActions={[]}
+        menuItems={[
+          { type: 'action', id: 'copy', label: 'Copy', onClick: vi.fn() },
+          { type: 'separator', id: 'archive-separator' },
+          {
+            type: 'action',
+            id: 'archive',
+            label: 'Archive',
+            variant: 'destructive',
+            onClick: vi.fn(),
+          },
+        ]}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(tableActionMenuSpy).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'copy' }),
+      expect.objectContaining({ id: 'separator-close' }),
+      expect.objectContaining({ id: 'close-drawer' }),
+      expect.objectContaining({ id: expect.stringMatching(/^separator-/) }),
+      expect.objectContaining({ id: 'archive', variant: 'destructive' }),
+    ]);
+  });
+
   it('renders a close-only overflow menu for minimal chrome drawers', () => {
     const onClose = vi.fn();
 

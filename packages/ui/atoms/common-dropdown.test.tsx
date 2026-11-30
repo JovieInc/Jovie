@@ -137,7 +137,7 @@ describe('CommonDropdown', () => {
         ]}
       />
     );
-    expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search...')).toHaveValue('');
     const disabled = screen.getByRole('menuitem', { name: 'Private › Export' });
     expect(disabled).toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(disabled);
