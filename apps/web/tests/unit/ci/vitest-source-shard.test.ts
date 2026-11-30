@@ -31,9 +31,10 @@ const temporaryRoots: string[] = [];
 function fixture() {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'web-source-shard-')));
   temporaryRoots.push(root);
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
-  );
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('GIT_')) delete env[key];
+  }
   execFileSync('git', ['init', '--quiet', root], { env });
   const config = join(root, 'vitest.config.mts');
   writeFileSync(config, 'export default {};\n');
