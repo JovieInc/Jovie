@@ -158,6 +158,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
   'apps/web/lib/stripe/webhooks/reconciliation.ts',
+  // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
+  // PGlite/guard suites and the exact-deployment semantic canary prove them.
+  'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
+  'apps/web/lib/synthetic/crawl-content-fixture.ts',
+  'apps/web/lib/synthetic/staging-release-fixture.ts',
   'apps/web/lib/tasks/agent-assignment-contract.ts',
   'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
   'apps/web/lib/tasks/agent-assignment.server.ts',

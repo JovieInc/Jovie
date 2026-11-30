@@ -201,6 +201,17 @@ jobs:
         # merge commit message. The Slack drift notification in deploy-notify
         # fires when verify fails but deploy proceeds (bypass alert).
         continue-on-error: ${{ contains(github.event.head_commit.message, '[skip-schema-verify]') }}
+      # JOV-9959: schema-only staging has no real artist data. Reconcile only
+      # the reserved synthetic profile + released work before building, so the
+      # canary can retain both profile and release semantics without /tim.
+      - name: Reconcile isolated staging public-release fixture
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+        run: >-
+          doppler run --project jovie-web --config stg
+          --only-secrets=DATABASE_URL --no-fallback --
+          env -u DOPPLER_TOKEN JOVIE_ENV=staging NODE_OPTIONS=--conditions=react-server
+          pnpm --filter=@jovie/web exec tsx scripts/staging-release-fixture-reconcile.ts --apply
       - name: Pull env (staging preview)
         # Always pull project metadata/env; the deploy CLI reads
         # .vercel/project.json even for prebuilt deploys.
