@@ -823,19 +823,21 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     )
       return;
     const teardownSql = neon(process.env.DATABASE_URL);
-    try {
-      await teardownGoldenPathRun(teardownSql, [...GOLDEN_PATH_RUN_EMAILS]);
-      if (isPreviewCertification())
-        await proveClaimReset(process.env.DATABASE_URL, [
-          ...GOLDEN_PATH_RUN_EMAILS,
-        ]);
-    } finally {
-      if (isPreviewCertification())
-        await cleanupPreviewGoldenPathInvitations(
-          async (query, params) => teardownSql.query(query, params),
-          PREVIEW_INVITATIONS
-        );
-    }
+    const emails = [...GOLDEN_PATH_RUN_EMAILS];
+    const cleanup = async () => {
+      try {
+        await teardownGoldenPathRun(teardownSql, emails);
+      } finally {
+        if (isPreviewCertification())
+          await cleanupPreviewGoldenPathInvitations(
+            async (query, params) => teardownSql.query(query, params),
+            PREVIEW_INVITATIONS
+          );
+      }
+    };
+    if (isPreviewCertification())
+      await proveClaimReset(process.env.DATABASE_URL, emails, cleanup);
+    else await cleanup();
   });
 
   test.beforeEach(() => {

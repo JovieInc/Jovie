@@ -1906,28 +1906,6 @@ export const MARKETING_ROUTE_MANIFEST: readonly RouteManifestEntry[] = [
     noindex: true,
   },
   {
-    glob: '(marketing)/renders/surfaces/[surface]/page.tsx',
-    renderedSections: [],
-    bindingEvidence: {
-      status: 'exempt',
-      source: 'sanctioned route manifest exemption',
-    },
-    exempt: {
-      reason:
-        'internal render surface — MarketingRenderSurface capture targets',
-      linearId: 'JOV-4063',
-      approvedBy: 'tw',
-      prUrl: 'https://github.com/JovieInc/Jovie/pull/13460',
-    },
-    status: 'active',
-    specVersion: '1.0.0',
-    url: '/renders/surfaces/*',
-    healthCheck: {
-      path: '/renders/surfaces/profile',
-      expected: 'page',
-    },
-  },
-  {
     glob: '(marketing)/engineering/page.tsx',
     renderedSections: [],
     bindingEvidence: {

@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect } from '@playwright/test';
-import { APP_ROUTES } from '@/constants/routes';
+import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
 import {
   certStep,
   certStepBlocked,
@@ -38,6 +38,26 @@ interface ConeContext extends GoldenPathBillingContext {
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
 }
 
+export function assertImportedReleasesLocation(url: string, origin: string) {
+  expect(new URL(url).href).toBe(
+    new URL(buildLibraryViewRoute('releases'), origin).href
+  );
+}
+
+export function isOwnedWelcomeChatLocation(
+  url: URL,
+  origin: string,
+  conversationId: string
+) {
+  return (
+    url.href ===
+    new URL(
+      `${APP_ROUTES.CHAT}/${encodeURIComponent(conversationId)}?panel=profile&from=onboarding`,
+      origin
+    ).href
+  );
+}
+
 export async function proveAnonymousTranscriptReadback(
   sql: ReturnType<typeof neon<false, false>>,
   clientMessageId: string
@@ -67,10 +87,11 @@ export async function proveAnonymousTranscriptReadback(
   );
 }
 
-/** Confirm the run's exact fixture profiles are unpublished and unbound after teardown. */
+/** Complete fixture cleanup before recording the exact profile reset readback. */
 export async function proveClaimReset(
   databaseUrl: string,
-  emails: readonly string[]
+  emails: readonly string[],
+  cleanup: () => Promise<void>
 ) {
   if (emails.length === 0) {
     certStepBlocked(
@@ -83,6 +104,7 @@ export async function proveClaimReset(
   }
 
   await certStep('claim', 'claim-journey-reset-readback', async () => {
+    await cleanup();
     const sql = neon(databaseUrl);
     const [remaining] = await sql`
       SELECT count(*)::int AS count FROM creator_profiles cp
@@ -223,7 +245,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     'cone-free-no-reentry-imported-info',
     async () => {
       await page.goto(`${origin}${APP_ROUTES.RELEASES}`);
-      expect(new URL(page.url()).pathname).toBe(APP_ROUTES.RELEASES);
+      assertImportedReleasesLocation(page.url(), origin);
       await expect(
         page.getByText(importedReleaseTitle, { exact: true }).first()
       ).toBeVisible();
@@ -272,8 +294,10 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       expect(await readOwnership()).toMatchObject(owned);
     });
     await page.getByTestId('onboarding-checkout-skip').click();
-    await page.waitForURL(url => url.pathname === '/app/chat');
-    expect(new URL(page.url()).origin).toBe(origin);
+    await page.waitForURL(url =>
+      isOwnedWelcomeChatLocation(url, origin, conversationId)
+    );
+    expect(await readOwnership()).toMatchObject(owned);
   });
   await certStep(
     'checkout',
@@ -299,7 +323,10 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
         { name: 'onboarding_upgrade_offer_dismissed' },
       ]);
     await page.goto(offerUrl);
-    await expect(page).toHaveURL(`${origin}/app/chat?from=onboarding`);
+    await expect(page).toHaveURL(url =>
+      isOwnedWelcomeChatLocation(url, origin, conversationId)
+    );
+    expect(await readOwnership()).toMatchObject(owned);
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveCount(0);
     await page.reload();
     expect(await readOffer()).toEqual([

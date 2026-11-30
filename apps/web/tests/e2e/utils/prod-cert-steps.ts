@@ -482,12 +482,5 @@ export function recordCertObservation(observation: {
 }): void {
   const file = process.env.PROD_CERT_STEPS_FILE;
   if (!file || !Number.isFinite(observation.value)) return;
-  try {
-    appendFileSync(
-      file,
-      `${JSON.stringify({ kind: 'observation', sampleSize: 1, ...observation })}\n`
-    );
-  } catch {
-    // Best-effort evidence.
-  }
+  write({ kind: 'observation', sampleSize: 1, ...observation });
 }

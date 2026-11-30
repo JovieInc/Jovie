@@ -1,4 +1,9 @@
 import {
+  hasHomeSurveyCaptureState,
+  prepareHomeSurveyCapture,
+} from './pr-visual-capture-home-survey.mjs';
+import {
+  HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
@@ -171,6 +176,8 @@ async function preparePresenceConnections(page, timeout) {
 }
 
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === HOME_SURVEY_CAPTURE_ROUTE)
+    return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return prepareLibraryCatalog(page, timeout);
   if (route === LIBRARY_WORK_CAPTURE_ROUTE)
@@ -185,6 +192,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === HOME_SURVEY_CAPTURE_ROUTE)
+    return hasHomeSurveyCaptureState(observed);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
     return (
       observed?.state === 'library-catalog-row-states' &&
