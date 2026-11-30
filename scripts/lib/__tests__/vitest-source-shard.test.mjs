@@ -158,7 +158,7 @@ test('project narrowing preserves all settings and keeps literal paths and empty
         exclude: ['quarantined.test.ts'],
         pool: 'forks',
         isolate: true,
-        retry: 1,
+        retry: 0,
         projects: ['node', 'jsdom'].map(name => ({
           extends: true,
           test: {
@@ -184,6 +184,11 @@ test('project narrowing preserves all settings and keeps literal paths and empty
     ];
     expected.test.projects[1].test.include = [];
     assert.deepEqual(narrowed, expected);
+    assert.equal(
+      narrowed.test.retry,
+      0,
+      'narrowing preserves disabled retries'
+    );
     assert.equal(original.test.projects[0].test.include[0], '**/*.test.ts');
     const text = sourceShardConfigText(
       join(root, 'vitest.config.mts'),

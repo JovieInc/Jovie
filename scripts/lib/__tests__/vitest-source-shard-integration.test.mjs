@@ -11,9 +11,7 @@ import {
   runFixture,
 } from './vitest-source-shard.test-support.mjs';
 
-test('real pnpm test:fast partitions the native affected union exactly across eight workers', {
-  timeout: 120_000,
-}, () => {
+test('real pnpm test:fast partitions the native affected union exactly across eight workers', () => {
   const current = fixture();
   try {
     current.write('source.js', 'export const value = 2;\n');
@@ -72,9 +70,7 @@ for (const changed of [
   'vitest.config.mts',
   'force-all.txt',
 ]) {
-  test(`native changed selection retains global trigger ${changed} across every project/shard`, {
-    timeout: 60_000,
-  }, async () => {
+  test(`native changed selection retains global trigger ${changed} across every project/shard`, async () => {
     const current = fixture();
     try {
       const before = existsSync(join(current.root, changed))
@@ -93,9 +89,7 @@ for (const changed of [
   });
 }
 
-test('real runner propagates runtime, discovery, duplicate-config and unsupported-config failures', {
-  timeout: 60_000,
-}, () => {
+test('real runner propagates runtime, discovery, duplicate-config and unsupported-config failures', () => {
   const current = fixture();
   try {
     current.write(
