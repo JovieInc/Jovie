@@ -1,0 +1,42 @@
+/** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
+/** @typedef {{steps: Step[], name?: string, needs?: string | string[], permissions?: Record<string, string>, outputs?: Record<string, string>, 'timeout-minutes'?: number, strategy?: {'fail-fast': boolean, matrix: {lane?: string[], proof?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string, parity_group?: string, parity_shard?: string}[]}}, 'runs-on'?: string}} Job */
+/** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
+
+export const DISK_READ_GUARD =
+  'Validate disk-read source contracts from trusted base';
+export const SETUP_NODE = 'Setup Node.js and pnpm';
+export const SETUP_PLAYWRIGHT = 'Setup Playwright warm path';
+export const CHECKOUT_UNIT =
+  'Checkout exact source head for unit and merged guard proofs';
+export const FETCH_HEAD = 'Fetch head and base history only';
+export const PREPARE_MERGED = 'Prepare merged source guard generation';
+export const PRESERVE_MERGED = 'Preserve merged action generation';
+export const SETUP_MERGED_DEPS = 'Setup merged source dependencies';
+export const SETUP_MERGED_BROWSERS = 'Setup merged source browsers';
+export const MQ_PARITY_TOOLS = 'Resolve MQ parity tools for older source heads';
+export const MQ_PARITY_SCOPE = 'Select MQ parity scope';
+export const TYPECHECK_TWIN = 'Run typecheck lane parity';
+export const REMAINING_TWIN = 'Run remaining lane parity';
+export const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';
+export const TWIN_TSC_RESTORE =
+  'Restore web tsc incremental state for typecheck parity';
+export const UNIT_FLAKY_UPLOAD = 'Preserve retried-then-passed unit tests';
+export const PRODUCT_SCREENSHOTS = 'Pull product screenshots (Git LFS)';
+export const UNIT_QUARANTINE = 'Load quarantined unit tests';
+export const UNIT_WEB = 'Run web unit tests related to the exact PR diff';
+export const BASE_PROOF =
+  'Bind merged guard proof to base ${{ github.event.pull_request.base.sha }}';
+export const WEB_RUNNER_GATE = " && matrix.shard != '4/4'";
+export const REUSE_STEP = 'Reuse exact-head proof for a metadata-only edit';
+
+export const SOURCE_LANES = [
+  'types',
+  'test-types',
+  'lint',
+  'components',
+  'control',
+  'workflows',
+];
+export const SOURCE_CONTRACT = 'Run deterministic source contract';
+export const NOT_REUSED = "steps.reuse.outputs.reuse != 'true'";
+export const GUARD_ROLE = "matrix.role == 'guard-unit'";

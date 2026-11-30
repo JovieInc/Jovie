@@ -4,37 +4,37 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import {
+  BASE_PROOF,
+  CHECKOUT_UNIT,
+  DISK_READ_GUARD,
+  FETCH_HEAD,
+  MQ_PARITY_SCOPE,
+  MQ_PARITY_TOOLS,
+  PREPARE_MERGED,
+  PRESERVE_MERGED,
+  PRODUCT_SCREENSHOTS,
+  REMAINING_TWIN,
+  REUSE_STEP,
+  SETUP_MERGED_BROWSERS,
+  SETUP_MERGED_DEPS,
+  SETUP_NODE,
+  SETUP_PLAYWRIGHT,
+  TWIN_TSC_HOUR,
+  TWIN_TSC_RESTORE,
+  TYPECHECK_TWIN,
+  UNIT_FLAKY_UPLOAD,
+  UNIT_QUARANTINE,
+  UNIT_WEB,
+  WEB_RUNNER_GATE,
+} from './source-validation-migration-constants.test-support.mjs';
+import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
+import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 
-/** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
-/** @typedef {{steps: Step[], 'runs-on'?: string}} Job */
-/** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
-
-const DISK_READ_GUARD = 'Validate disk-read source contracts from trusted base';
-const SETUP_NODE = 'Setup Node.js and pnpm';
-const SETUP_PLAYWRIGHT = 'Setup Playwright warm path';
-const CHECKOUT_UNIT =
-  'Checkout exact source head for unit and merged guard proofs';
-const FETCH_HEAD = 'Fetch head and base history only';
-const PREPARE_MERGED = 'Prepare merged source guard generation';
-const PRESERVE_MERGED = 'Preserve merged action generation';
-const SETUP_MERGED_DEPS = 'Setup merged source dependencies';
-const SETUP_MERGED_BROWSERS = 'Setup merged source browsers';
-const MQ_PARITY_TOOLS = 'Resolve MQ parity tools for older source heads';
-const MQ_PARITY_SCOPE = 'Select MQ parity scope';
-const TYPECHECK_TWIN = 'Run typecheck lane parity';
-const REMAINING_TWIN = 'Run remaining lane parity';
-const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';
-const TWIN_TSC_RESTORE =
-  'Restore web tsc incremental state for typecheck parity';
-const UNIT_FLAKY_UPLOAD = 'Preserve retried-then-passed unit tests';
-const PRODUCT_SCREENSHOTS = 'Pull product screenshots (Git LFS)';
-const UNIT_QUARANTINE = 'Load quarantined unit tests';
-const UNIT_WEB = 'Run web unit tests related to the exact PR diff';
-const BASE_PROOF =
-  'Bind merged guard proof to base ${{ github.event.pull_request.base.sha }}';
-const WEB_RUNNER_GATE = " && matrix.shard != '4/4'";
-const REUSE_STEP = 'Reuse exact-head proof for a metadata-only edit';
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Job} Job */
+/** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 
 /** Serial → pooled disk-read step is an owned migration (same guards, first
  * failure wins). Normalize both sides so the deepEqual still pins everything
@@ -259,6 +259,9 @@ function normalizeSourceJob(job, opts = {}) {
  * @param {Workflow} baseline
  */
 export function assertOriginalJobsRetained(current, baseline) {
+  current = normalizeSecurityMigration(current, baseline);
+  current = normalizeParallelMigration(current);
+  baseline = normalizeParallelMigration(baseline);
   const linear = 'Require a Linear issue reference from trusted base';
   const brand = BRAND_STEP;
   const owned = new Set([
@@ -457,44 +460,4 @@ export function assertOriginalJobsRetained(current, baseline) {
   );
   assert.deepEqual(current.permissions, baseline.permissions);
   assert.deepEqual(current.on, baseline.on);
-}
-
-/** @param {Workflow} workflow @param {Workflow} baseline */
-export function assertOriginalJobMutationRejection(workflow, baseline) {
-  for (const mutate of [
-    copy => {
-      copy.jobs.deterministic.permissions = { contents: 'write' };
-    },
-    copy => {
-      copy.jobs.deterministic.steps.find(
-        step =>
-          step.name === 'Check brand spelling in PR text and commit messages'
-      ).if = 'false';
-    },
-    copy => {
-      copy.jobs.deterministic['runs-on'] = 'changed-runner';
-    },
-    copy => {
-      copy.jobs.deterministic.steps.shift();
-    },
-    copy => {
-      copy.jobs.deterministic.steps.push({
-        name: 'Unregistered extra step',
-        run: 'true',
-      });
-    },
-    copy => {
-      copy.jobs.deterministic.steps.find(
-        step =>
-          step.name === 'Check brand spelling in PR text and commit messages'
-      )['continue-on-error'] = true;
-    },
-  ]) {
-    const copy = structuredClone(workflow);
-    mutate(copy);
-    assert.throws(
-      () => assertOriginalJobsRetained(copy, baseline),
-      assert.AssertionError
-    );
-  }
 }

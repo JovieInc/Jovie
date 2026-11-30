@@ -6,6 +6,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -229,4 +230,46 @@ test('unstack planner declares its bounded REST page including client retries', 
     plan,
     /github.event.action == 'closed' &&\s+github.event.pull_request.merged == true &&\s+github.event.pull_request.base.ref == 'main'/
   );
+});
+
+test('source metadata workers preserve the declared controller budget including retries', () => {
+  const source = readFileSync(
+    new URL('../.github/workflows/source-validation.yml', import.meta.url),
+    'utf8'
+  );
+  const { load } = createRequire(import.meta.url)('js-yaml');
+  const workflow = load(source);
+  const attempts = JSON.parse(
+    readFileSync(
+      new URL('../packages/api-client/providers.json', import.meta.url),
+      'utf8'
+    )
+  ).defaults.maxAttempts;
+  let workers = 0;
+  for (const job of Object.values(workflow.jobs)) {
+    const reuse = job.steps?.find(step => step.id === 'reuse');
+    if (!reuse) continue;
+    assert.match(reuse.run, /gh --priority default --once -- api rate_limit/);
+    assert.doesNotMatch(reuse.if, /synchronize/);
+    const matrix = job.strategy?.matrix;
+    workers += matrix
+      ? Object.entries(matrix)
+          .filter(([key]) => !['include', 'exclude'].includes(key))
+          .reduce((count, [, values]) => count * values.length, 1) +
+        (matrix.include?.length ?? 0)
+      : 1;
+  }
+  assert.match(
+    workflow.jobs['cancel-superseded'].if,
+    /github.event.action == 'synchronize'/
+  );
+  assert.equal(workers, 26);
+  const metadata = workers * (1 + 1 + attempts); // quota once, run list, jobs retry
+  assert.equal(metadata, 156);
+  const cleanup = 10 + 1 + 100 * 2; // pages, initial PR, live-head read + cancel
+  // Rerun body: three attempts plus up to three free quota-reset probes.
+  const otherReads = 2 * attempts + 6 + 1; // PR Ready, rerun body, migration labels
+  assert.equal(declaredBudget(source)?.calls, 230);
+  // Reusable visual has one retryable lookup, only on metadata events.
+  assert.ok(Math.max(cleanup, metadata + attempts) + otherReads <= 230);
 });

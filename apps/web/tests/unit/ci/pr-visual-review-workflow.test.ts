@@ -42,7 +42,7 @@ describe('PR visual review workflow', () => {
       /\n {2}visual:\n {4}name: Rendered UI \(phone \+ desktop\)\n[\s\S]*?uses: \.\/\.github\/workflows\/pr-visual-review\.yml\n/
     );
     expect(caller).toMatch(
-      /needs: \[deterministic, security, migration, coverage, unit, a11y, visual\]/
+      /needs: \[deterministic, security, migration, coverage, unit, a11y, visual, source-base\]/
     );
   });
 

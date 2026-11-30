@@ -28,6 +28,7 @@ export function sourceValidationWorkflow() {
  * @param {string} [options.proofBase]
  * @param {string} [options.proofStepConclusion]
  * @param {string} [options.liveBase]
+ * @param {object[]} [options.unitJobs]
  * @param {boolean} [options.jobsFail]
  */
 export function runProofReuse({
@@ -40,6 +41,7 @@ export function runProofReuse({
   proofStepConclusion = 'success',
   liveBase,
   jobsFail = false,
+  unitJobs,
 }) {
   const step = sourceValidationWorkflow().jobs.deterministic.steps.find(
     candidate => candidate.id === 'reuse'
@@ -66,9 +68,10 @@ export function runProofReuse({
     writeFileSync(
       join(root, 'jobs.json'),
       JSON.stringify({
-        jobs: [
-          {
-            name: 'Affected Unit Tests (4/4)',
+        jobs:
+          unitJobs ??
+          Array.from({ length: 8 }, (_, index) => ({
+            name: `Affected Unit Tests (${index + 1}/8)`,
             conclusion: unitJobConclusion,
             steps: [
               {
@@ -76,8 +79,7 @@ export function runProofReuse({
                 conclusion: proofStepConclusion,
               },
             ],
-          },
-        ],
+          })),
       })
     );
     writeFileSync(

@@ -74,6 +74,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -585,6 +587,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -882,6 +886,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
@@ -1034,6 +1040,8 @@ jobs:
             scripts/lib/ci-typecheck-overlap.mjs
             scripts/lib/source-guard-order.mjs
             scripts/lib/ci-fast-skip-lanes.mjs
+            scripts/lib/ci-source-guard-shard.mjs
+            scripts/lib/ci-fast-lane-shard.mjs
             scripts/lib/ci-source-guard-pool.mjs
             scripts/lib/merged-with-base-pool-config.mjs
             scripts/lib/product-source-guards.mjs
