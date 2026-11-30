@@ -71,9 +71,9 @@ const OPERATOR_SURFACE_FILE =
 // Changes to the session boundary can leave a public route perfectly healthy
 // while making every authenticated surface unusable. Keep this deliberately
 // narrow: these are the files that establish the app-shell session and route
-// guard, not every page under the auth route group.
+// guard, including raw profile readiness, not every page under the auth group.
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
-  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
+  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
 
 // Ordinary colocated tests are not a rendered surface. Stories and visual-QA
 // specs remain candidates; this does not remove their actual component source.
