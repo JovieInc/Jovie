@@ -29,7 +29,10 @@ const loadCommonJs = createRequire(import.meta.url);
  *     expectedEnvironment: 'preview',
  *     maskLineWriter?: (line: string) => void,
  *     deadline: ProbeDeadline,
- *   }) => Promise<{ buildInfo: { deploymentId?: string }, cookieHeader: string }>,
+ *   }) => Promise<{
+ *     buildInfo: { deploymentId?: string, deployedAt?: number | null },
+ *     cookieHeader: string,
+ *   }>,
  *   buildOriginBoundCookieRequest: (url: URL, options: { cookieHeader: string }) => {
  *     url: URL,
  *     options: RequestInit,
@@ -43,6 +46,9 @@ const protectedOrigin = loadCommonJs(
 const SHA = /^[a-f0-9]{40}$/;
 const DEPLOYMENT = /^dpl_[A-Za-z0-9]+$/;
 const ORIGIN = /^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/;
+// JOV-9959 confirmed the staging DATABASE_URL switch by this time. Older
+// immutable Previews keep the runtime configuration they were deployed with.
+const STAGING_DB_CUTOVER_MS = Date.parse('2026-11-29T21:30:32.177Z');
 
 function requireProof(condition, reason) {
   if (!condition) throw new Error(reason);
@@ -172,6 +178,13 @@ export async function verifyCertificationPreview({
     requireProof(
       access.buildInfo.deploymentId === target.deploymentId,
       'Certification Preview served a different deployment.'
+    );
+    const deployedAt = access.buildInfo.deployedAt;
+    requireProof(
+      typeof deployedAt === 'number' &&
+        Number.isSafeInteger(deployedAt) &&
+        deployedAt >= STAGING_DB_CUTOVER_MS,
+      'Certification Preview predates the staging database cutover or has no verified build stamp (JOV-9959).'
     );
     const get = async path => {
       const request = protectedOrigin.buildOriginBoundCookieRequest(
