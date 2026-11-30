@@ -11,6 +11,8 @@ import {
   resolveReleaseTasksPathFromPage,
 } from './dashboard-route-resolvers';
 
+export { EXCLUDED_ROUTES } from './dashboard-route-exclusions';
+
 export type DashboardRouteKind = 'render' | 'redirect' | 'dynamic';
 export type DashboardRouteSurface =
   | 'creator'
@@ -586,83 +588,6 @@ const publicProfileRoutes = [
     performanceBudgetMs: PUBLIC_DEFAULT_BUDGET_MS,
   },
 ] as const satisfies readonly DashboardRouteDescriptor[];
-
-/**
- * Routes intentionally excluded from coverage tracking.
- * These are internal, dev-only, or redirect-only pages.
- */
-export const EXCLUDED_ROUTES: Record<string, string> = {
-  '/sso-callback': 'Clerk internal redirect',
-  '/sentry-example-page': 'Sentry test page',
-  '/spinner-test': 'Dev utility',
-  '/sandbox': 'Dev sandbox',
-  '/hud': 'Dev HUD',
-  '/ui': 'Component showcase root',
-  '/ui/avatars': 'Component showcase',
-  '/ui/badges': 'Component showcase',
-  '/ui/buttons': 'Component showcase',
-  '/ui/checkboxes': 'Component showcase',
-  '/ui/dialogs': 'Component showcase',
-  '/ui/dropdowns': 'Component showcase',
-  '/ui/inputs': 'Component showcase',
-  '/ui/selects': 'Component showcase',
-  '/ui/switches': 'Component showcase',
-  '/ui/tooltips': 'Component showcase',
-  '/demo': 'Internal demo root',
-  '/demo/audience': 'Internal demo',
-  '/demo/dropdowns': 'Internal demo',
-  '/demo/onboarding': 'Internal demo',
-  '/demo/showcase/:surface': 'Internal demo',
-  '/demo/video': 'Internal demo (marketing)',
-  '/demovideo': 'Internal demo video',
-  '/error/user-creation-failed': 'Error page (covered by error.tsx)',
-  '/artist-selection': 'Internal flow',
-  '/artists': 'Internal listing',
-  '/claim/:token': 'One-time claim flow',
-  '/out/:id': 'Redirect-only',
-  '/r/:slug': 'Redirect-only',
-  '/waitlist': 'Legacy',
-  '/unavailable': 'Error state',
-  '/signin': 'Covered by visual-regression.spec.ts',
-  '/signup': 'Covered by visual-regression.spec.ts',
-  '/signin/sso-callback': 'Clerk internal',
-  '/signup/sso-callback': 'Clerk internal',
-  '/auth-return': 'Desktop auth return page',
-  '/desktop-auth': 'Desktop auth handoff page',
-  '/mobile-auth-return': 'Mobile auth return page',
-  '/account': 'Clerk account page',
-  '/investor-portal': 'Investor portal (admin-managed)',
-  '/investor-portal/:slug': 'Investor portal detail',
-  '/investor-portal/respond': 'Investor portal response',
-  '/:username/contact': 'Profile contact form',
-  '/:username/notifications': 'Profile notifications',
-  '/:username/tip': 'Profile tipping',
-  '/:username/claim': 'Profile claim flow',
-  '/:username/:slug': 'Release page (dynamic)',
-  '/:username/:slug/sounds': 'Release sounds (dynamic)',
-  '/:username/:slug/:trackSlug': 'Track page (dynamic)',
-  '/:username/...slug': 'Catch-all profile route',
-  '/:username/profile-mode-render/:profileMode/:marker':
-    'Internal profile render alias (ISR)',
-  '/auth/ios/complete': 'iOS auth handoff page',
-  '/auth/native-complete': 'Native auth completion page',
-  '/auth/native-return': 'Native auth return bounce page',
-  '/demo/founder-video': 'Internal demo',
-  '/drop/:token': 'Token-gated share drop (dynamic)',
-  '/engineering/preview': 'Noindex preview',
-  '/engineering/preview/:slug': 'Noindex preview',
-  '/hud-tv': 'Legacy redirect to /hud',
-  '/hud/wiki': 'Internal admin wiki',
-  '/hud/wiki/...slug': 'Internal admin wiki',
-  '/p/:token': 'Token-gated asset share (dynamic)',
-  '/renders': 'Internal render fixture index',
-  '/renders/:state': 'Internal render fixture',
-  '/renders/profile-admission': 'E2E-only admission fixture',
-  '/renders/surfaces/:surface': 'Internal render fixture',
-  '/ui/parallax': 'Component showcase',
-  '/dev/*': 'Developer utilities',
-  '/exp/*': 'Experimental/concept pages',
-};
 
 const fastHealthPaths = new Set([
   APP_ROUTES.DASHBOARD,

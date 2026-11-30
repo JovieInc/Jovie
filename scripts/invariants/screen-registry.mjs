@@ -82,6 +82,7 @@ web.brand|web|marketing-brand|apps/web/app/brand/page.tsx,apps/web/app/brand/lay
 web.marketing-renders|web|marketing-renders|apps/web/app/(marketing)/renders/|desktop,mobile
 web.profile-admission|web|profile-admission|apps/web/app/(profile-admission)/renders/profile-admission/page.tsx|desktop,mobile
 web.onboarding-renders|web|onboarding-renders|apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx|desktop,mobile
+web.home-survey-render|web|home-survey-render|apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx|desktop,mobile
 web.app-loading|web|app-shell|apps/web/app/app/loading.tsx|desktop,mobile
 web.app-not-found|web|app-shell-not-found|apps/web/app/app/not-found.tsx|desktop,mobile
 web.app-shell|web|app-shell|apps/web/app/app/(shell)/layout.tsx|desktop,mobile

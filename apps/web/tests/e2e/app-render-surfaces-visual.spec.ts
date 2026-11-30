@@ -19,6 +19,10 @@ const DEAD_END_COPY = /unavailable|not available|coming soon/i;
 const SURFACES: Readonly<
   Record<AppRenderSurfaceId, { testId: string; text: readonly string[] }>
 > = {
+  'home-survey': {
+    testId: 'home-survey-render-fixture',
+    text: ['How would you feel if you could no longer use Jovie?'],
+  },
   'library-catalog': {
     testId: 'library-catalog-render-fixture',
     text: ['Take Me Over', 'Night Drive', 'Summer Lights'],

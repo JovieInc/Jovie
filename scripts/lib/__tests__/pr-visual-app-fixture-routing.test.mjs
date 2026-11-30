@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { evaluateChangedScreens } from '../../invariants/screen-certification.mjs';
 
 // JOV-5459: the signed-in audit fixes (DE-01, DE-04) change app components the
 // secretless capture cannot reach on their real routes. Each must route to a
@@ -7,6 +8,10 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // unsupported surface.
 describe('app render fixture routing', () => {
   it.each([
+    [
+      'apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx',
+      '/renders/surfaces/home-survey',
+    ],
     [
       'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
       '/renders/surfaces/home-survey',
@@ -56,6 +61,29 @@ describe('app render fixture routing', () => {
       '/renders/surfaces/metadata-agent',
       '/renders/surfaces/presence-connections',
       '/renders/surfaces/referral-link',
+    ]);
+  });
+
+  it('requires exact-head evidence for the isolated Home fixture owner', () => {
+    const result = evaluateChangedScreens({
+      changedFiles: [
+        {
+          path: 'apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx',
+          status: 'A',
+        },
+      ],
+      headSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      requireExternalEvidence: true,
+    });
+    expect(result.changedScreens).toEqual([
+      {
+        id: 'web.home-survey-render',
+        verdict: 'block',
+        findings: ['missing exact-head proof for web.home-survey-render'],
+      },
+    ]);
+    expect(result.issues).toEqual([
+      'missing exact-head proof for web.home-survey-render',
     ]);
   });
 

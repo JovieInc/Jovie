@@ -138,8 +138,40 @@ describe('app render fixture producers', () => {
 
 const HOME_SURVEY_ROUTE = '/renders/surfaces/home-survey';
 
-function homeSurveyPageFixture({ reachable = true, completes = true } = {}) {
+function homeSurveyPageFixture({
+  reachable = true,
+  completes = true,
+  fixtureTop = 0,
+  keyboardReaches = true,
+} = {}) {
   const submit = vi.fn();
+  let scrollTop = 0;
+  let activeElement = null;
+  const rect = (x, y, width, height) => ({
+    x,
+    y,
+    width,
+    height,
+    top: y,
+    bottom: y + height,
+    left: x,
+    right: x + width,
+  });
+  const button = {
+    getBoundingClientRect: () => rect(40, 460 - scrollTop, 120, 32),
+    contains: target => target === button,
+  };
+  const textarea = {
+    matches: selector =>
+      selector === '[data-testid="pmf-survey-card"] textarea',
+  };
+  const scroll = { getBoundingClientRect: () => rect(0, 48, 615, 303) };
+  const navigation = { getBoundingClientRect: () => rect(0, 351, 615, 56) };
+  const elements = {
+    '[data-testid="pmf-survey-submit"]': button,
+    '[data-testid="opportunity-inbox-scroll"]': scroll,
+    '[data-testid="app-shell-mobile-bottom-surface"]': navigation,
+  };
   const locator = id => ({
     waitFor: async () => {
       if (id === 'Thanks for answering' && !completes)
@@ -147,6 +179,17 @@ function homeSurveyPageFixture({ reachable = true, completes = true } = {}) {
     },
     click: async () => {
       if (id === 'Send answer') submit();
+      if (id === 'Very Disappointed') activeElement = null;
+    },
+    boundingBox: async () => {
+      if (id === 'home-survey-render-fixture')
+        return rect(0, fixtureTop, 615, 407);
+      if (id === 'opportunity-inbox-scroll')
+        return scroll.getBoundingClientRect();
+      if (id === 'app-shell-mobile-bottom-surface')
+        return navigation.getBoundingClientRect();
+      if (id === 'Send answer') return button.getBoundingClientRect();
+      throw new Error(`Unmeasured locator: ${id}`);
     },
     hover: async () => {},
     scrollIntoViewIfNeeded: async () => {},
@@ -157,9 +200,33 @@ function homeSurveyPageFixture({ reachable = true, completes = true } = {}) {
     getByText: locator,
     viewportSize: () => ({ width: 390, height: 844 }),
     setViewportSize: vi.fn(),
-    mouse: { wheel: vi.fn() },
-    waitForFunction: async () => {
-      if (!reachable) throw new Error('Action is clipped');
+    mouse: {
+      wheel: vi.fn(async (_, delta) => {
+        scrollTop += delta;
+      }),
+    },
+    keyboard: {
+      press: vi.fn(async key => {
+        if (key === 'Tab' && keyboardReaches) {
+          activeElement = activeElement === textarea ? button : textarea;
+        }
+        if (key === 'Enter' && activeElement === button) submit();
+      }),
+    },
+    waitForFunction: async (predicate, argument) => {
+      vi.stubGlobal('innerWidth', 615);
+      vi.stubGlobal('innerHeight', 407);
+      vi.stubGlobal('document', {
+        activeElement,
+        querySelector: selector => elements[selector] ?? null,
+        elementFromPoint: () => (reachable ? button : null),
+      });
+      try {
+        if (!predicate(argument))
+          throw new Error('Action or focus is unreachable');
+      } finally {
+        vi.unstubAllGlobals();
+      }
     },
     reload: vi.fn(),
     submit,
@@ -180,13 +247,37 @@ describe('Home survey capture evidence', () => {
       height: 844,
     });
     expect(page.submit).toHaveBeenCalledOnce();
+    expect(page.mouse.wheel).toHaveBeenCalledExactlyOnceWith(0, 149);
+    expect(page.keyboard.press.mock.calls).toEqual([
+      ['Tab'],
+      ['Tab'],
+      ['Enter'],
+    ]);
+    expect(evidence.keyboardCompletedPresentation).toBe(true);
+  });
+
+  it('rejects a fixture shifted outside the app viewport before interaction', async () => {
+    const page = homeSurveyPageFixture({ fixtureTop: 72 });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('fixture must fill the app viewport');
+    expect(page.mouse.wheel).not.toHaveBeenCalled();
+    expect(page.submit).not.toHaveBeenCalled();
+  });
+
+  it('requires native Tab navigation to the optional field and submit', async () => {
+    const page = homeSurveyPageFixture({ keyboardReaches: false });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('Action or focus is unreachable');
+    expect(page.submit).not.toHaveBeenCalled();
   });
 
   it('cannot certify a visible but clipped action', async () => {
     const page = homeSurveyPageFixture({ reachable: false });
     await expect(
       prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
-    ).rejects.toThrow('Action is clipped');
+    ).rejects.toThrow('Action or focus is unreachable');
     expect(page.submit).not.toHaveBeenCalled();
   });
 
@@ -205,6 +296,12 @@ describe('Home survey capture evidence', () => {
     {
       state: 'home-survey-scroll-ready',
       testedViewport: { width: 390, height: 844 },
+      completedPresentation: true,
+      presentationOnly: true,
+    },
+    {
+      state: 'home-survey-scroll-ready',
+      testedViewport: { width: 615, height: 407 },
       completedPresentation: true,
       presentationOnly: true,
     },
