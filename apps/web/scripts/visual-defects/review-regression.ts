@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import {
   type ApiClient,
   createApiClient,
@@ -122,8 +123,10 @@ async function generationCost(
   return null;
 }
 
-async function main(): Promise<void> {
-  const [mode, arg, actuals] = process.argv.slice(2);
+export async function runVisualRegressionReview(
+  args: readonly string[]
+): Promise<number> {
+  const [mode, arg, actuals] = args;
   if (!['pr', 'baseline', 'nightly'].includes(mode))
     throw new Error('Expected pr, baseline or nightly mode');
   const root = process.env.SNAPSHOT_DIR ?? SNAPSHOTS;
@@ -376,11 +379,21 @@ async function main(): Promise<void> {
   }
   if (mode === 'pr' && blocked.length) {
     console.error(details.join('\n'));
-    process.exitCode = 1;
+    return 1;
   }
+  return 0;
 }
 
-void main().catch(error => {
-  console.error(error instanceof Error ? error.message : 'Visual jury failed');
-  process.exitCode = 1;
-});
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  runVisualRegressionReview(process.argv.slice(2)).then(
+    code => {
+      process.exitCode = code;
+    },
+    error => {
+      console.error(
+        error instanceof Error ? error.message : 'Visual jury failed'
+      );
+      process.exitCode = 1;
+    }
+  );
+}

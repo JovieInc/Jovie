@@ -478,6 +478,7 @@ jobs:
             apps/web/lib/agent-os/design-taste-jury
             apps/web/lib/agent-os/visual-defects
             apps/web/scripts/visual-defects
+            ops/registry
             packages/api-client
             scripts/lib
             scripts/screenshot-loop

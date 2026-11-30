@@ -1,10 +1,17 @@
+import capacity from '../../../../../ops/registry/capacity.json' with {
+  type: 'json',
+};
 import { buildDesignTasteJuryConsensus } from '../design-taste-jury/jury.ts';
 import { type DefectFinding, isBlockingFinding } from './checklist.ts';
 import { type DefectVisionTransport, reviewImage } from './review-image.ts';
 
+const families = capacity.modelFamilies.families;
+const sonnet = families['anthropic:sonnet'];
+const sol = families['openai:sol'];
+
 export const VISUAL_JURY_MODELS = [
-  'anthropic/claude-sonnet-5.5',
-  'openai/gpt-5.2',
+  `${sonnet.gatewayPrefix}${sonnet.latest}`,
+  `${sol.gatewayPrefix}${sol.latest}`,
 ] as const;
 
 function sameDefect(left: DefectFinding, right: DefectFinding): boolean {

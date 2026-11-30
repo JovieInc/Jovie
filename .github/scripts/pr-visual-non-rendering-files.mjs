@@ -119,9 +119,11 @@ export const NON_RENDERING_FILES = new Set([
   // the catalog check and scripts; no route renders them (signed-in audit
   // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
   'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/agent-os/design-taste-jury/jury.ts',
   'apps/web/lib/canonical-surfaces.ts',
-  // Model id constants for the screenshot defect review; renders nothing.
+  // Screenshot review parses model output and tallies findings; it renders no UI.
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
+  'apps/web/lib/agent-os/visual-defects/visual-jury.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
