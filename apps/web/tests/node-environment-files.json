@@ -1178,6 +1178,7 @@
   "tests/unit/lib/sentry/set-user-context.test.ts",
   "tests/unit/lib/seo/",
   "tests/unit/lib/services/album-art/ab-test.test.ts",
+  "tests/unit/lib/services/album-art/storage.test.ts",
   "tests/unit/lib/services/channel-intelligence/",
   "tests/unit/lib/services/fan-email/fan-email.test.ts",
   "tests/unit/lib/services/insights/data-aggregator.test.ts",

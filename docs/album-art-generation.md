@@ -52,7 +52,7 @@ The renderer wraps long titles, reduces font size inside style-specific bounds, 
 
 Each preset includes `id`, `label`, `description`, `backgroundPrompt`, and `overlayTheme`. Do not put artist references like Beeple in provider prompts; use descriptive style language only.
 
-## Blob Paths
+## Object Storage
 
 Generated candidates are stored as previews and full-res images:
 
@@ -61,6 +61,20 @@ artwork/generated/{profileId}/{generationId}/{candidateId}.jpg
 artwork/generated/{profileId}/{generationId}/{candidateId}-preview.jpg
 artwork/generated/{profileId}/{generationId}/manifest.json
 ```
+
+Set the following optional server variables to send new candidates and manifests to Cloudflare R2:
+
+```txt
+ALBUM_ART_R2_BUCKET
+ALBUM_ART_R2_ACCOUNT_ID
+ALBUM_ART_R2_ACCESS_KEY_ID
+ALBUM_ART_R2_SECRET_ACCESS_KEY
+ALBUM_ART_R2_PUBLIC_ORIGIN
+```
+
+Use a dedicated bucket with public reads through an HTTPS custom domain and a bucket-scoped R2 object-write credential. Set the public origin to the custom domain with no path. Browser CSP permits images only under its generated-artwork prefix. Configure Cloudflare to bypass CDN caching for manifests so apply can read them immediately.
+
+The bucket setting selects the write backend. An unset bucket keeps new writes on Blob. Apply checks the configured R2 public origin first and falls back to Blob only when R2 returns 404. Existing candidate image URLs are used as stored. To roll back new writes to Blob, unset the bucket and keep the R2 public origin available for candidates already generated there.
 
 Applied release artwork uses the existing release artwork path shape:
 
@@ -92,7 +106,7 @@ metadata.generatedArtwork
 
 The server gate is `canGenerateAlbumArt`; do not use `aiCanUseTools` because free users can currently use chat tools. The UI flag `FEATURE_FLAGS.ALBUM_ART_GENERATION` controls visibility only and is not trusted by API routes.
 
-Rate limits are dedicated to this skill because one chat tool call generates three images and writes Blob objects:
+Rate limits are dedicated to this skill because one chat tool call generates three images and writes candidate objects:
 
 - Daily: `ALBUM_ART_GENERATION_DAILY_LIMIT`, default 6 per user
 - Burst: `ALBUM_ART_GENERATION_BURST_LIMIT`, default 2 per minute per user
@@ -101,7 +115,7 @@ Rate limits are dedicated to this skill because one chat tool call generates thr
 
 ## Troubleshooting
 
-If generation fails immediately, verify Gateway auth: on Vercel, OIDC is injected automatically (`VERCEL=1`); off Vercel, `AI_GATEWAY_API_KEY` must be set. Confirm the configured Gateway image model supports AI SDK `generateImage`. If candidates render but apply fails, verify Blob auth (Vercel OIDC via `BLOB_STORE_ID` in deployed envs, or the static `BLOB_READ_WRITE_TOKEN` in local dev) and that the generated manifest exists under the expected Blob prefix.
+If generation fails immediately, verify Gateway auth: on Vercel, OIDC is injected automatically (`VERCEL=1`); off Vercel, `AI_GATEWAY_API_KEY` must be set. Confirm the configured Gateway image model supports AI SDK `generateImage`. If candidates render but apply fails, check the manifest at the configured public R2 origin. For Blob manifests and applied artwork uploads, verify Blob auth (Vercel OIDC via `BLOB_STORE_ID` in deployed environments, or `BLOB_READ_WRITE_TOKEN` in local development).
 
 ## Known Limitations
 
