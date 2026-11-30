@@ -26,6 +26,7 @@ export function sourceValidationWorkflow() {
  * @param {string} [options.quota]
  * @param {string} [options.unitJobConclusion]
  * @param {string} [options.proofBase]
+ * @param {string} [options.baseSha]
  * @param {string} [options.proofStepConclusion]
  * @param {string} [options.liveBase]
  * @param {object[]} [options.unitJobs]
@@ -38,6 +39,7 @@ export function runProofReuse({
   quota = '5000',
   unitJobConclusion = 'success',
   proofBase = 'b'.repeat(40),
+  baseSha = 'b'.repeat(40),
   proofStepConclusion = 'success',
   liveBase,
   jobsFail = false,
@@ -112,7 +114,7 @@ esac`
         JOVIE_API_STATE_DIR: join(root, 'state'),
         GH_TOKEN: 'test',
         BASE_REF: 'main',
-        BASE_SHA: 'b'.repeat(40),
+        BASE_SHA: baseSha,
         HEAD_SHA: sha,
         HEAD_REF: 'agent/jov-1',
         REPOSITORY: 'JovieInc/Jovie',

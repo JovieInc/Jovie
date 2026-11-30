@@ -6,10 +6,16 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import {
+  contractChildren,
+  contractLines,
+  contractMap,
+  contractScalar,
+  contractSteps,
+} from './lib/source-action-contract.mjs';
 import {
   check,
   countFile,
@@ -237,8 +243,11 @@ test('source metadata workers preserve the declared controller budget including 
     new URL('../.github/workflows/source-validation.yml', import.meta.url),
     'utf8'
   );
-  const { load } = createRequire(import.meta.url)('js-yaml');
-  const workflow = load(source);
+  // Fleet Rules installs nothing. Use the same dependency-free structural
+  // reader as the cold workflow guard, including whole-step anchor aliases.
+  const jobs = contractChildren(contractMap(contractLines(source)).get('jobs'));
+  const lines = source.split(/\r?\n/);
+  const anchors = new Map();
   const attempts = JSON.parse(
     readFileSync(
       new URL('../packages/api-client/providers.json', import.meta.url),
@@ -246,21 +255,62 @@ test('source metadata workers preserve the declared controller budget including 
     )
   ).defaults.maxAttempts;
   let workers = 0;
-  for (const job of Object.values(workflow.jobs)) {
-    const reuse = job.steps?.find(step => step.id === 'reuse');
-    if (!reuse) continue;
-    assert.match(reuse.run, /gh --priority default --once -- api rate_limit/);
-    assert.doesNotMatch(reuse.if, /synchronize/);
-    const matrix = job.strategy?.matrix;
-    workers += matrix
-      ? Object.entries(matrix)
-          .filter(([key]) => !['include', 'exclude'].includes(key))
-          .reduce((count, [, values]) => count * values.length, 1) +
-        (matrix.include?.length ?? 0)
-      : 1;
+  for (const entry of jobs.values()) {
+    const job = contractChildren(entry);
+    if (job.has('uses')) continue; // Reusable visual has its own bound below.
+    const reuse = contractSteps(job.get('steps'), anchors).filter(
+      step =>
+        step.fields.has('id') &&
+        contractScalar(step.fields.get('id')) === 'reuse'
+    );
+    if (!reuse.length) continue;
+    assert.equal(reuse.length, 1);
+    const fields = reuse[0].fields;
+    const run = fields.get('run');
+    assert.equal(run?.value, '|');
+    const indent = lines[run.line].search(/\S/);
+    const body = [];
+    for (const line of lines.slice(run.line + 1)) {
+      if (line.trim() && line.search(/\S/) <= indent) break;
+      body.push(line);
+    }
+    assert.match(
+      body.join('\n'),
+      /gh --priority default --once -- api rate_limit/
+    );
+    assert.doesNotMatch(contractScalar(fields.get('if')), /synchronize/);
+    const strategy = job.get('strategy');
+    if (!strategy) {
+      workers += 1;
+      continue;
+    }
+    const matrix = contractChildren(contractChildren(strategy).get('matrix'));
+    // Reject unsupported matrix shapes instead of silently undercounting them.
+    assert.ok(!matrix.has('exclude'));
+    let combinations = 1;
+    let included = 0;
+    for (const [key, axis] of matrix) {
+      if (key === 'include') {
+        assert.equal(axis.value, '');
+        assert.ok(axis.children.length > 0);
+        for (const row of axis.children) {
+          assert.equal(row.indent, axis.children[0].indent);
+          assert.match(row.text, /^- \{[^{}]*\}$/);
+        }
+        included = axis.children.length;
+      } else {
+        assert.equal(axis.children.length, 0);
+        assert.match(axis.value, /^\[[^\[\]]+\]$/);
+        const values = axis.value.slice(1, -1).split(',');
+        for (const value of values)
+          contractScalar({ value: value.trim(), children: [] });
+        combinations *= values.length;
+      }
+    }
+    workers += combinations + included;
   }
   assert.match(
-    workflow.jobs['cancel-superseded'].if,
+    contractScalar(contractChildren(jobs.get('cancel-superseded')).get('if')),
     /github.event.action == 'synchronize'/
   );
   assert.equal(workers, 26);

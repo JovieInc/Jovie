@@ -1,5 +1,5 @@
 /** @typedef {{name?: string, id?: string, shell?: string, if?: string, run?: string, uses?: string, env?: Record<string, string>, 'continue-on-error'?: boolean, with?: Record<string, unknown>}} Step */
-/** @typedef {{steps: Step[], name?: string, needs?: string | string[], permissions?: Record<string, string>, outputs?: Record<string, string>, 'timeout-minutes'?: number, strategy?: {'fail-fast': boolean, matrix: {lane?: string[], proof?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string, parity_group?: string, parity_shard?: string}[]}}, 'runs-on'?: string}} Job */
+/** @typedef {{steps: Step[], name?: string, needs?: string | string[], env?: Record<string, string>, permissions?: Record<string, string>, outputs?: Record<string, string>, 'timeout-minutes'?: number, strategy?: {'fail-fast': boolean, matrix: {lane?: string[], proof?: string[], shard?: string[], role?: string[], include?: {shard: string, role: string, parity_group?: string, parity_shard?: string}[]}}, 'runs-on'?: string}} Job */
 /** @typedef {{jobs: Record<string, Job>, permissions: unknown, on: unknown}} Workflow */
 
 export const DISK_READ_GUARD =

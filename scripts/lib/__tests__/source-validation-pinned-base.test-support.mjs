@@ -94,7 +94,11 @@ test "$RESULTS" = 'success,success,success,success,success,success,success,succe
     'test "$RESULTS" = \'success,success,success,success,success,success,success\'';
   const unit = workflow.jobs.unit;
   assert.equal(unit.needs, 'source-base');
+  assert.deepEqual(unit.env, {
+    SOURCE_REUSE_BASE_SHA: '${{ needs.source-base.outputs.sha }}',
+  });
   delete unit.needs;
+  delete unit.env;
   for (const step of unit.steps) {
     if (step.name === FETCH_HEAD) {
       assert.equal(step.env.BASE_SHA, '${{ needs.source-base.outputs.sha }}');
@@ -177,7 +181,7 @@ test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       seen.add(step);
       assert.equal(
         step.env.BASE_SHA,
-        "${{ github.job == 'unit' && needs.source-base.outputs.sha || github.job != 'unit' && github.event.pull_request.base.sha }}"
+        "${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}"
       );
       assert.equal(step.env.REQUIRE_LIVE_BASE, "${{ github.job == 'unit' }}");
       step.env.BASE_SHA = '${{ github.event.pull_request.base.sha }}';

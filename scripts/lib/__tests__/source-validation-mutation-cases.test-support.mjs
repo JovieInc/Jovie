@@ -81,6 +81,13 @@ export function assertOriginalJobMutationRejection(workflow, baseline) {
       delete copy.jobs.unit.needs;
     },
     copy => {
+      copy.jobs.unit.env.SOURCE_REUSE_BASE_SHA =
+        '${{ github.event.pull_request.base.sha }}';
+    },
+    copy => {
+      delete copy.jobs.unit.env;
+    },
+    copy => {
       copy.jobs['source-base'].steps[0].run = copy.jobs[
         'source-base'
       ].steps[0].run.replace(

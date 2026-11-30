@@ -221,7 +221,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BASE_REF: ${{ github.base_ref }}
-          BASE_SHA: ${{ github.job == 'unit' && needs.source-base.outputs.sha || github.job != 'unit' && github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
@@ -1028,6 +1028,8 @@ jobs:
   unit:
     name: Affected Unit Tests (${{ matrix.shard }})
     needs: source-base
+    env:
+      SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
