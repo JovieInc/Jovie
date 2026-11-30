@@ -1,6 +1,6 @@
 'use client';
 
-import { PlainButton } from '@jovie/ui';
+import { Button } from '@jovie/ui';
 import Image from 'next/image';
 import { useContext } from 'react';
 import { cn } from '@/lib/utils';
@@ -64,12 +64,19 @@ export function OnboardingProfilePeekStrip({
 
   return (
     <div
-      className={cn('system-b-onboarding-profile-peek', className)}
+      className={cn(
+        'system-b-onboarding-profile-peek',
+        preview && 'flex min-h-11 items-center px-1',
+        className
+      )}
       data-testid='onboarding-profile-peek-strip'
     >
       {preview ? (
-        <PlainButton
-          className='system-b-onboarding-profile-peek-inner w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus'
+        <Button
+          type='button'
+          variant='ghost'
+          size='md'
+          className='w-full justify-start [&>span]:w-full'
           aria-label='Open Profile Preview'
           aria-haspopup={preview.isModal ? 'dialog' : undefined}
           aria-expanded={preview.isOpen}
@@ -78,8 +85,10 @@ export function OnboardingProfilePeekStrip({
           data-rail-toggle='right'
           onClick={preview.open}
         >
-          {content}
-        </PlainButton>
+          <span className='flex w-full min-w-0 items-center gap-2 text-left'>
+            {content}
+          </span>
+        </Button>
       ) : (
         <div
           className='system-b-onboarding-profile-peek-inner'

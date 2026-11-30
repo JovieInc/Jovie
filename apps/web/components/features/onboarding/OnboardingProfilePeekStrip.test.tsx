@@ -40,7 +40,10 @@ function InteractivePeek() {
 }
 
 describe('OnboardingProfilePeekStrip', () => {
-  it('opens the profile from the named native keyboard control', async () => {
+  it.each([
+    { input: 'Enter', key: '{Enter}' },
+    { input: 'Space', key: ' ' },
+  ])('opens the profile with native $input activation', async ({ key }) => {
     const user = userEvent.setup();
     render(<InteractivePeek />);
     const trigger = screen.getByRole('button', {
@@ -49,10 +52,22 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-controls');
     trigger.focus();
-    await user.keyboard('{Enter}');
+    await user.keyboard(key);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-busy', 'true');
     expect(trigger).toHaveTextContent('Opening…');
+  });
+
+  it('opens from the identity row and keeps focus on its single control', async () => {
+    const user = userEvent.setup();
+    render(<InteractivePeek />);
+    const trigger = screen.getByRole('button', {
+      name: 'Open Profile Preview',
+    });
+    expect(trigger).toContainElement(screen.getByText('@testartist'));
+    await user.click(screen.getByText('Test Artist'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveFocus();
   });
 
   it('renders nothing without a preview artist', () => {

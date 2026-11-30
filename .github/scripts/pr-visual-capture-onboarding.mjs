@@ -36,6 +36,7 @@ const COMPONENTS = new Set([
   'WaitlistSuccessView',
 ]);
 const DEPENDENCIES = new Set([
+  'apps/web/components/features/onboarding/OnboardingShell.recovery.stories.tsx',
   'apps/web/components/features/onboarding/OnboardingSessionHeader.module.css',
   'apps/web/app/api/onboarding/conversation/route.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',

@@ -32,6 +32,7 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
+    'apps/web/components/features/onboarding/OnboardingShell.recovery.stories.tsx',
     'apps/web/components/features/onboarding/OnboardingSessionHeader.module.css',
     'apps/web/components/features/onboarding/OnboardingSessionBoundary.tsx',
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
@@ -127,6 +128,7 @@ test('follow-up captures preserve public identity and separate intake from confi
   const result = routeChangedFiles([
     intake,
     catalog,
+    'apps/web/components/features/onboarding/OnboardingShell.recovery.stories.tsx',
     'apps/web/components/features/onboarding/OnboardingProfileRail.module.css',
     'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
     'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
