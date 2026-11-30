@@ -681,6 +681,40 @@ jobs:
             } >> "$GITHUB_OUTPUT"
           fi
 
+      # The product checkout may predate this workflow. Keep the isolation
+      # helper and its sole source dependency bound to the trusted workflow.
+      - name: Materialize trusted staging canary custody
+        if: steps.check-creds.outputs.skip != 'true'
+        env:
+          TRUSTED_WORKFLOW_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${TRUSTED_WORKFLOW_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || {
+            echo '::error::Canary custody requires the exact trusted workflow commit.'
+            exit 1
+          }
+          : "${GH_TOKEN:?Missing read-only repository token}"
+          canary_product_head="$(git rev-parse HEAD)"
+          canary_git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          # The served checkout is shallow. Fetch only the trusted snapshot;
+          # authentication exists only for this read and is never saved by Git.
+          GIT_TERMINAL_PROMPT=0 \
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $canary_git_auth" \
+            git fetch --no-tags --depth=1 --no-write-fetch-head origin "$TRUSTED_WORKFLOW_SHA"
+          unset GH_TOKEN canary_git_auth
+          git cat-file -e "$TRUSTED_WORKFLOW_SHA^{commit}"
+          for canary_path in \
+            apps/web/scripts/run-staging-canary.ts \
+            apps/web/lib/startup/db-host-guard.ts; do
+            mkdir -p ".canary-custody/$(dirname "$canary_path")"
+            git show "$TRUSTED_WORKFLOW_SHA:$canary_path" > ".canary-custody/$canary_path"
+          done
+          test "$(git rev-parse HEAD)" = "$canary_product_head"
+
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check-creds.outputs.skip != 'true'
 
@@ -814,7 +848,9 @@ jobs:
           cd apps/web
           # Stripe TEST fixtures match claim-checkout-dogfood.yml (not Doppler):
           # price + test account are public fixtures; keys come from GH secrets.
-          # Doppler holds CRON_SECRET + DATABASE_URL for canary reset only.
+          # Preserve the reset secret used by the Preview runtime. The wrapper
+          # uses this production DB URL only as an independent host reference,
+          # replaces it from stg, and proves isolation before reading an OTP.
           doppler run --project jovie-web --config prd \
             --only-secrets=CRON_SECRET,DATABASE_URL \
             --no-fallback -- env -u DOPPLER_TOKEN \
@@ -827,7 +863,8 @@ jobs:
               STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET" \
               STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
               STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
-              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+              node --import tsx "$GITHUB_WORKSPACE/.canary-custody/apps/web/scripts/run-staging-canary.ts" -- \
+                node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                 pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --reporter=line --workers=1
         env:
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
@@ -836,6 +873,7 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
 
       # Step names, timestamps and one-line summaries only; no cookies, codes
       # or addresses (the step helper never records them).
