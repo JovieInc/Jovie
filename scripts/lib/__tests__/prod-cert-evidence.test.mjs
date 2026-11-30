@@ -213,6 +213,65 @@ describe('terminal Preview producer qualification', () => {
     });
   });
 
+  it('requires the isolated Preview transcript readback for the free onboarding case', () => {
+    const id = 'onboarding-anonymous-transcript-readback';
+    const target = { appSha: SHA, deploymentId: 'dpl_1' };
+    const transcript = {
+      ...check('passed', id),
+      evidence: evidence(SHA, 'preview'),
+    };
+    expect(
+      qualifyCollectedCheck(transcript, 'onboarding', target, 'success')
+    ).toEqual(transcript);
+    expect(
+      qualifyCollectedCheck(transcript, 'onboarding', target, 'failure')
+    ).toMatchObject({
+      status: 'blocked',
+      failureClass: 'harness',
+    });
+    expect(
+      qualifyCollectedCheck(
+        { ...transcript, evidence: evidence() },
+        'onboarding',
+        target,
+        'success'
+      )
+    ).toMatchObject({
+      status: 'blocked',
+      failureClass: 'evidence',
+    });
+    expect(
+      qualifyCollectedCheck(
+        transcript,
+        'onboarding',
+        { ...target, appSha: HARNESS_SHA },
+        'success'
+      )
+    ).toMatchObject({
+      status: 'blocked',
+      failureClass: 'evidence',
+    });
+    const missing = caseChecks('onboarding').filter(check => check.id !== id);
+    const verdict = certificationVerdict(
+      [
+        {
+          surface: 'onboarding',
+          status: 'passed',
+          sha: SHA,
+          deploymentId: target.deploymentId,
+          checks: missing,
+        },
+      ],
+      { servedSha: SHA }
+    );
+    expect(verdict.notGreen).toContainEqual(
+      expect.objectContaining({
+        surface: 'onboarding',
+        why: expect.stringContaining(id),
+      })
+    );
+  });
+
   it.each(['failed', 'blocked'])(
     'preserves the original %s result and cause from an unsuccessful job',
     status => {
