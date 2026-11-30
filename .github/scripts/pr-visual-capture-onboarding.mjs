@@ -7,6 +7,11 @@ export const ONBOARDING_CAPTURE_ROUTES = [
 ].map(state => `/renders/onboarding/${state}`);
 export const ONBOARDING_INTAKE_CAPTURE_ROUTE =
   '/renders/onboarding/intake-retry';
+export const ONBOARDING_INTAKE_PROOF_FILES = new Set([
+  'apps/web/components/features/waitlist/WaitlistIntakeChat.tsx',
+  'apps/web/tests/e2e/waitlist-intake-retry.spec.ts',
+  '.github/scripts/pr-visual-intake-interaction.mjs',
+]);
 export const ONBOARDING_RESTORED_CAPTURE_ROUTE = '/renders/onboarding/restored';
 const CAPTURE_ROUTES = [
   ...ONBOARDING_CAPTURE_ROUTES,
@@ -41,7 +46,7 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
-  if (file === 'apps/web/components/features/waitlist/WaitlistIntakeChat.tsx')
+  if (ONBOARDING_INTAKE_PROOF_FILES.has(file))
     return [ONBOARDING_INTAKE_CAPTURE_ROUTE];
   if (file === 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts')
     return [ONBOARDING_RESTORED_CAPTURE_ROUTE];
