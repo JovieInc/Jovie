@@ -50,7 +50,11 @@ export function AudienceTableLoadingShell() {
           <div className='flex-1 min-h-0 overflow-hidden sm:hidden'>
             <div className='divide-y divide-subtle'>
               {AUDIENCE_MOBILE_ROW_KEYS.map(key => (
-                <div key={key} className='flex items-center gap-3 px-4 py-3'>
+                <div
+                  key={key}
+                  data-testid='audience-mobile-loading-row'
+                  className='flex items-center gap-3 px-4 py-3'
+                >
                   <LoadingSkeleton
                     height='h-9'
                     width='w-9'
@@ -77,7 +81,7 @@ export function AudienceTableLoadingShell() {
               columns={AUDIENCE_LOADING_COLUMNS}
               skeletonRows={SKELETON_ROW_COUNT.TABLE}
               skeletonColumnConfig={AUDIENCE_TABLE_SKELETON_COLUMN_CONFIG}
-              rowMode='dense'
+              rowMode='list'
               minWidth='800px'
               className='text-app'
               containerClassName={AUDIENCE_TABLE_CONTAINER_CLASS}

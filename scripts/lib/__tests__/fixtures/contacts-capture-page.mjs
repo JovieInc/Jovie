@@ -1,4 +1,7 @@
 export function createContactsCapturePage({
+  rowMode = 'list',
+  heights = [44, 44],
+  mobileCount = 3,
   loaded = true,
   matchingRail = true,
   authenticated = true,
@@ -16,6 +19,15 @@ export function createContactsCapturePage({
     getByText: text => locator(`${path}/match:${text}`),
     innerText: async () => 'Priya Anand',
     click: async () => events.push('select-existing-contact'),
+    getAttribute: async name =>
+      name === 'data-table-row-mode' ? rowMode : null,
+    count: async () => mobileCount,
+    evaluateAll: async measure =>
+      measure(
+        heights.map(height => ({
+          getBoundingClientRect: () => ({ height }),
+        }))
+      ),
     waitFor: async options => {
       if (!authenticated && path.includes('contacts-workspace'))
         throw new Error('Authenticated Contacts workspace unavailable');

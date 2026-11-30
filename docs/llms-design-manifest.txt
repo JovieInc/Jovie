@@ -62,7 +62,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (295 contract tokens; 602 total in CSS)
+## Design Tokens (299 contract tokens; 606 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -189,12 +189,16 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--system-b-cinematic-black`: #06070a
 - `--system-b-duration-fast`: var(--ds-motion-subtle-duration)
 - `--system-b-ease`: var(--ds-motion-subtle-easing)
-- `--system-b-entity-chip-artist-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-event-accent`: var(--color-accent-orange)
+- `--system-b-entity-chip-artist-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-event-accent`: var(--system-b-entity-events-accent)
 - `--system-b-entity-chip-on-light-text`: var(--system-b-chat-user-bubble-text)
-- `--system-b-entity-chip-profile-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-release-accent`: var(--color-accent)
-- `--system-b-entity-chip-track-accent`: var(--color-accent-blue)
+- `--system-b-entity-chip-profile-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-release-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-chip-track-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-events-accent`: var(--color-accent-pink)
+- `--system-b-entity-neutral-accent`: var(--color-accent-gray)
+- `--system-b-entity-people-accent`: var(--color-accent-purple)
+- `--system-b-entity-work-accent`: var(--color-accent-blue)
 - `--system-b-header-height`: var(--linear-header-height)
 - `--system-b-onboarding-step-dsp`: var(--geist-cyan-solid)
 - `--system-b-onboarding-step-handle`: var(--geist-purple-solid)

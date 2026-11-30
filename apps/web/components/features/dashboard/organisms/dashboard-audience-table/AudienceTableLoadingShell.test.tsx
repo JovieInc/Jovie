@@ -39,12 +39,16 @@ describe('AudienceTableLoadingShell', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('lays the skeleton table out in the dense row mode', () => {
+  it('matches the 44px primary rows during loading', () => {
     const { container } = render(<AudienceTableLoadingShell />);
-    const modeNodes = container.querySelectorAll('[data-table-row-mode]');
-    expect(modeNodes.length).toBeGreaterThan(0);
-    for (const node of modeNodes) {
-      expect(node).toHaveAttribute('data-table-row-mode', 'dense');
+    const table = container.querySelector('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'list');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    const rows = table?.querySelectorAll('tbody tr') ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).toHaveClass('system-b-table-row-height');
+      expect(row).toHaveStyle({ height: '44px' });
     }
   });
 });
