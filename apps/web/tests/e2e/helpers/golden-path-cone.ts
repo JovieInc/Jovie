@@ -179,23 +179,56 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     WHERE r.creator_profile_id=${profileId} AND r.source_type='ingested' AND r.deleted_at IS NULL
     ORDER BY r.id, pl.id
   `;
-  const catalog = await readCatalog();
   await certStep('claim', 'cone-claim-intent-survives-auth', async () => {
     expect(previewText).toContain(artistName);
     expect(await readOwnership()).toMatchObject(owned);
   });
-  await certStep('claim', 'cone-claim-imported-state-preserved', async () => {
-    // This title was visible in the anonymous preview BEFORE OTP; the run
-    // does not insert any catalog rows or ask the artist to re-enter them.
-    expect(previewText).toContain(importedReleaseTitle);
-    expect(catalog.length).toBeGreaterThan(0);
-    expect(catalog.some(row => row.title === importedReleaseTitle)).toBe(true);
-    expect(
-      catalog.every(row =>
-        /^https:\/\/open\.spotify\.com\/album\//.test(String(row.spotifyUrl))
-      )
-    ).toBe(true);
-  });
+  const catalog = await certStep(
+    'claim',
+    'cone-claim-imported-state-preserved',
+    async () => {
+      // The claim schedules Spotify import in the background. Its completion
+      // event is written after the last release, so a partial catalog never
+      // becomes the baseline for the persistence checks below.
+      await expect
+        .poll(
+          async () => {
+            const [receipt] = await sql`
+              SELECT EXISTS (
+                SELECT 1 FROM server_analytics_events
+                WHERE source_entity_type = 'creator_profile'
+                  AND source_entity_id = ${profileId}
+                  AND event_name = 'releases_synced'
+                  AND properties->>'source' = 'spotify_onboarding_chat'
+                  AND properties->'isInitialConnect' = 'true'::jsonb
+              ) AS completed
+            `;
+            return receipt?.completed;
+          },
+          {
+            message:
+              'Spotify onboarding import did not finish for the claimed profile',
+            timeout: 180_000,
+            intervals: [2_000, 5_000, 10_000],
+          }
+        )
+        .toBe(true);
+      const importedCatalog = await readCatalog();
+      // This title was visible in the anonymous preview before OTP. The app
+      // imported it during onboarding without any manual entry.
+      expect(previewText).toContain(importedReleaseTitle);
+      expect(importedCatalog.length).toBeGreaterThan(0);
+      expect(
+        importedCatalog.some(row => row.title === importedReleaseTitle)
+      ).toBe(true);
+      expect(
+        importedCatalog.every(row =>
+          /^https:\/\/open\.spotify\.com\/album\//.test(String(row.spotifyUrl))
+        )
+      ).toBe(true);
+      return importedCatalog;
+    }
+  );
   await certStep(
     'claim',
     'cone-claim-refresh-back-retry-recoverable',
