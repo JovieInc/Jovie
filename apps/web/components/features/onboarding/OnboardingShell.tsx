@@ -312,7 +312,7 @@ export function OnboardingShell({
                   visible={claimStatus === 'error'}
                 />
               </div>
-              <div className='system-b-onboarding-preview-column w-95 shrink-0'>
+              <div className='system-b-onboarding-preview-column w-96 shrink-0'>
                 {sideProfileRail}
               </div>
             </div>

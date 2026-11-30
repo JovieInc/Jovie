@@ -202,7 +202,7 @@ describe('OnboardingProfilePreviewDrawer', () => {
       name: 'Profile Preview',
     });
     expect(drawer).toHaveClass(
-      'max-lg:pt-[env(safe-area-inset-top)]',
+      'max-lg:pt-safe',
       'pb-[env(safe-area-inset-bottom)]'
     );
     await expectNoA11yViolations(drawer);

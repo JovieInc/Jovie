@@ -87,13 +87,9 @@ describe('claim artist search rows', () => {
     expect(taken).toHaveTextContent('Claimed');
   });
 
-  it('keeps the rows in place while a new search runs', async () => {
+  it('withholds prior claim links until the current query resolves and reuses cached rows', async () => {
     await searchFor('artist');
     const before = screen.getByTestId('claim-artist-results');
-    const textBefore = before.textContent;
-    const linksBefore = Array.from(before.querySelectorAll('a'), link =>
-      link.getAttribute('href')
-    );
     let respond!: (response: Response) => void;
     vi.mocked(globalThis.fetch).mockImplementation(
       () =>
@@ -107,24 +103,47 @@ describe('claim artist search rows', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400);
     });
-    // No status line is inserted above the rows; they dim where they are.
-    expect(screen.queryByText('Searching…')).toBeNull();
-    const list = screen.getByTestId('claim-artist-results');
-    expect(list).toBe(before);
-    expect(list.textContent).toBe(textBefore);
-    expect(
-      Array.from(list.querySelectorAll('a'), link => link.getAttribute('href'))
-    ).toEqual(linksBefore);
-    expect(list.parentElement).toHaveAttribute('aria-busy', 'true');
-    expect(list.className).toContain('opacity-90');
+    expect(screen.getByText('Searching…').parentElement).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
+    expect(before).not.toBeInTheDocument();
+    expect(screen.queryByTestId('claim-artist-option')).toBeNull();
+    expect(screen.queryByTestId('claim-artist-owned')).toBeNull();
+    expect(screen.queryByTestId('claim-artist-claimed')).toBeNull();
 
     await act(async () => {
-      respond(Response.json([{ ...RESULTS[0], name: 'Updated Artist' }]));
+      respond(
+        Response.json([
+          { ...RESULTS[0], id: 'updated-1', name: 'Updated Artist' },
+        ])
+      );
     });
-    await screen.findByText('Updated Artist');
-    expect(screen.getByTestId('claim-artist-results')).toBe(before);
+    const latest = await screen.findByTestId('claim-artist-option');
+    expect(latest).toHaveTextContent('Updated Artist');
+    expect(latest).toHaveAttribute(
+      'href',
+      `${APP_ROUTES.CLAIM_START}?spotify=updated-1`
+    );
+    const list = screen.getByTestId('claim-artist-results');
     expect(list.parentElement).toHaveAttribute('aria-busy', 'false');
     expect(list.className).not.toContain('opacity-90');
+
+    fireEvent.change(screen.getByTestId('claim-artist-search'), {
+      target: { value: 'artist' },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(await screen.findByTestId('claim-artist-option')).toHaveAttribute(
+      'href',
+      `${APP_ROUTES.CLAIM_START}?spotify=open-1`
+    );
+    expect(screen.getByTestId('claim-artist-owned')).toHaveAttribute(
+      'href',
+      APP_ROUTES.DASHBOARD
+    );
+    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 
   it('says it is searching before the first results arrive', async () => {
@@ -153,9 +172,13 @@ describe('claim artist search rows', () => {
     fireEvent.change(screen.getByTestId('claim-artist-search'), {
       target: { value: 'artists' },
     });
-    expect(
-      screen.getByTestId('claim-artist-results').parentElement
-    ).toHaveAttribute('aria-busy', 'true');
+    await waitFor(() =>
+      expect(screen.getByText('Searching…').parentElement).toHaveAttribute(
+        'aria-busy',
+        'true'
+      )
+    );
+    expect(screen.queryByTestId('claim-artist-results')).toBeNull();
     fireEvent.change(screen.getByTestId('claim-artist-search'), {
       target: { value: '' },
     });

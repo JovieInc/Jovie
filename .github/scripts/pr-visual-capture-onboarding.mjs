@@ -52,7 +52,11 @@ const DEPENDENCIES = new Set([
 export function onboardingCaptureRoutes(file) {
   if (ONBOARDING_INTAKE_PROOF_FILES.has(file))
     return [ONBOARDING_INTAKE_CAPTURE_ROUTE];
-  if (file === 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts')
+  if (
+    file === 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts' ||
+    file ===
+      'apps/web/components/features/onboarding/OnboardingProfileRail.module.css'
+  )
     return [ONBOARDING_RESTORED_CAPTURE_ROUTE];
   if (
     /^apps\/web\/components\/features\/onboarding\/(?:OnboardingProfilePeekStrip|OnboardingProfilePreviewDrawer|onboarding-profile-preview)(?:\.stories)?\.tsx?$/.test(

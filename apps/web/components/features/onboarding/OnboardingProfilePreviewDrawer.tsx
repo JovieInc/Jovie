@@ -39,7 +39,7 @@ export function OnboardingProfilePreviewDrawer({
       }
       contentBleed
       scrollStrategy='shell'
-      drawerClassName='max-lg:pt-[env(safe-area-inset-top)]'
+      drawerClassName='max-lg:pt-safe'
       data-testid='onboarding-mobile-profile-preview'
     >
       <OnboardingProfileRail state={state} placement='inline' />

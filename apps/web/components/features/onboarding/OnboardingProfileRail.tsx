@@ -10,6 +10,7 @@ import { getDisplaySpotifyFollowers } from '@/lib/onboarding/canonical-metrics';
 import { toPreviewPublicReleases } from '@/lib/onboarding/catalog-preview';
 import { cn } from '@/lib/utils';
 import type { Artist, LegacySocialLink } from '@/types/db';
+import styles from './OnboardingProfileRail.module.css';
 import {
   formatCompactCount,
   formatGenreLabel,
@@ -341,7 +342,8 @@ export function OnboardingProfileRail({
     'bg-(--app-shell-content-surface) text-primary-token',
     isInline
       ? 'relative z-0 w-full'
-      : 'relative z-30 h-full w-95 overflow-x-hidden overflow-y-auto overscroll-contain border-l border-(--app-shell-border)'
+      : 'relative z-30 h-full w-96 overflow-x-hidden overflow-y-auto overscroll-contain border-l border-(--app-shell-border)',
+    isInline && styles.inlinePreview
   );
 
   if (!artist) {
@@ -409,7 +411,7 @@ export function OnboardingProfileRail({
           // definite chain (h-full) so the preview bento can flex to it and
           // its phone preview can fit the scrollport at rest instead of
           // running past the fold.
-          isInline ? 'w-full py-2' : 'h-full min-h-full w-95 px-4 pb-4'
+          isInline ? 'w-full py-2' : 'h-full min-h-full w-96 px-4 pb-4'
         )}
       >
         <div className='flex h-full min-h-0 w-full flex-col items-center'>

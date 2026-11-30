@@ -1,0 +1,19 @@
+/* The inline preview keeps enlarged text readable within the shared rail. */
+.inlinePreview :global(.profile-mode-card) h2 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.inlinePreview :global(.profile-mode-card) a {
+  height: auto;
+  min-height: var(--space-11);
+}
+
+.inlinePreview :global(.profile-mode-card) a > span {
+  height: auto;
+  min-height: var(--space-7);
+  padding-block: var(--space-1-5);
+  overflow-wrap: anywhere;
+  text-align: center;
+  white-space: normal;
+}

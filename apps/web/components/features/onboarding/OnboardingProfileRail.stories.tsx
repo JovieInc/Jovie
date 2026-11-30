@@ -172,7 +172,7 @@ export const FounderDraft: Story = {
   render: args => (
     <>
       <OnboardingProfileRail {...args} placement='inline' />
-      <div className='h-170 w-95 max-lg:hidden'>
+      <div className='h-170 w-96 max-lg:hidden'>
         <OnboardingProfileRail {...args} placement='side' />
       </div>
     </>
