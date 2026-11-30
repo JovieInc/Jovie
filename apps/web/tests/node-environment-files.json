@@ -152,6 +152,7 @@
   "lib/discography/",
   "lib/dsp-enrichment/",
   "lib/e2e/runtime.test.ts",
+  "lib/email/jobs/trial-reminder.test.ts",
   "lib/email/paid-welcome.test.ts",
   "lib/email/templates/paid-welcome.test.ts",
   "lib/engineering-publication.test.ts",

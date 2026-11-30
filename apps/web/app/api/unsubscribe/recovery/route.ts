@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
   }
   const form = `<form method="post" action="?token=${encodeURIComponent(token)}"><button type="submit">Unsubscribe</button></form>`;
   return new NextResponse(
-    page('Stop emails from Jovie about your signup?', form),
+    page('Unsubscribe from Jovie account updates?', form),
     {
       headers: HEADERS,
     }

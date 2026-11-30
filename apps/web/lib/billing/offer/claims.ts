@@ -14,6 +14,10 @@ export type ClaimId =
   | 'price.pro'
   | 'currency'
   | 'trial.summary'
+  | 'trial.reminder_subject'
+  | 'trial.final_reminder_subject'
+  | 'trial.reminder_timing'
+  | 'trial.final_reminder_timing'
   | 'trial.no_card'
   | 'trial.ends_to_free'
   | 'trial.never_charged_automatically'
@@ -61,6 +65,29 @@ const DEFS: readonly ClaimDef[] = [
     appliesTo: trialOn,
     render: o =>
       `New profiles start with a ${o.trial.days}-day ${o.plans.pro.displayName} trial.`,
+  },
+  {
+    id: 'trial.reminder_subject',
+    appliesTo: trialOn,
+    render: o =>
+      `Want to keep Jovie ${o.plans.pro.displayName} after your trial?`,
+  },
+  {
+    id: 'trial.final_reminder_subject',
+    appliesTo: trialOn,
+    render: o => `Your Jovie ${o.plans.pro.displayName} trial ends soon`,
+  },
+  {
+    id: 'trial.reminder_timing',
+    appliesTo: trialOn,
+    render: o =>
+      `Your Jovie ${o.plans.pro.displayName} trial is coming to an end.`,
+  },
+  {
+    id: 'trial.final_reminder_timing',
+    appliesTo: trialOn,
+    render: o =>
+      `Your Jovie ${o.plans.pro.displayName} trial is in its final day.`,
   },
   {
     id: 'trial.no_card',
