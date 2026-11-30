@@ -12,6 +12,7 @@ import {
 } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
+import { createContactsCapturePage } from './fixtures/contacts-capture-page.mjs';
 
 describe('Contacts surface route', () => {
   it.each([
@@ -113,58 +114,48 @@ describe('Contacts surface route', () => {
 });
 
 describe('Contacts capture state contract', () => {
-  function pageFixture({
-    loaded = true,
-    matchingRail = true,
-    authenticated = true,
-  } = {}) {
-    const events = [];
-    const locator = path => ({
-      filter: options =>
-        locator(`${path}:${options.hasText ? 'loaded' : 'filtered'}`),
-      first: () => locator(path),
-      getByTestId: id => locator(`${path}/${id}`),
-      getByRole: role => locator(`${path}/${role}`),
-      locator: selector => locator(`${path}/${selector}`),
-      getByText: text => locator(`${path}/match:${text}`),
-      innerText: async () => 'Priya Anand',
-      click: async () => events.push('select-existing-contact'),
-      waitFor: async () => {
-        if (!authenticated && path.includes('contacts-workspace'))
-          throw new Error('Authenticated Contacts workspace unavailable');
-        if (!loaded && path.includes('contacts-toolbar-count'))
-          throw new Error('Contacts data unavailable');
-        if (!matchingRail && path.includes('match:'))
-          throw new Error('Selected contact detail missing');
-        events.push(path);
-      },
-    });
-    return { page: locator('page'), events };
-  }
-
   it('requires populated data, selects an existing contact, and verifies matching detail', async () => {
-    const { page, events } = pageFixture();
+    const { page, events, railWaits } = createContactsCapturePage();
     expect(await prepareContactsCapture(page)).toEqual({
       state: 'contacts-selected-detail',
       selectedContact: 'Priya Anand',
     });
     expect(events).toContain('select-existing-contact');
-    expect(events.at(-1)).toContain('match:Priya Anand');
+    expect(events.some(event => event.includes('match:Priya Anand'))).toBe(
+      true
+    );
+    expect(events.at(-1)).toContain(
+      '[aria-label="Contact details"][data-rail-phase="open"]'
+    );
+    expect(railWaits).toEqual([{ state: 'visible', timeout: 30_000 }]);
+  });
+
+  it('cannot certify an opening rail merely because its matching header is visible', async () => {
+    const fixture = createContactsCapturePage({ railPhase: 'opening' });
+    await expect(
+      prepareContactsCapture(fixture.page, { timeout: 1_200 })
+    ).rejects.toThrow('Contact details still opening');
+    expect(
+      fixture.events.some(event => event.includes('match:Priya Anand'))
+    ).toBe(true);
+    expect(fixture.railWaits).toEqual([{ state: 'visible', timeout: 1_200 }]);
   });
 
   it('cannot certify an empty/error table or an unrelated detail rail', async () => {
-    const loading = pageFixture({ loaded: false });
+    const loading = createContactsCapturePage({ loaded: false });
     await expect(prepareContactsCapture(loading.page)).rejects.toThrow(
       'Contacts data unavailable'
     );
     expect(loading.events).not.toContain('select-existing-contact');
     await expect(
-      prepareContactsCapture(pageFixture({ matchingRail: false }).page)
+      prepareContactsCapture(
+        createContactsCapturePage({ matchingRail: false }).page
+      )
     ).rejects.toThrow('Selected contact detail missing');
   });
 
   it('cannot certify an unauthenticated page as Contacts coverage', async () => {
-    const fixture = pageFixture({ authenticated: false });
+    const fixture = createContactsCapturePage({ authenticated: false });
     await expect(prepareContactsCapture(fixture.page)).rejects.toThrow(
       'Authenticated Contacts workspace unavailable'
     );

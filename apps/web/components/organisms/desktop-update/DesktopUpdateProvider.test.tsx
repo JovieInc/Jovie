@@ -1,9 +1,7 @@
 /**
  * @vitest-environment jsdom
- * JOV-6683: the update modal opens once per version when an update becomes
- * available, "Later" snoozes that version, and web builds render nothing.
- * JOV-9023: "Later" on the ready prompt also snoozes that version, so a
- * workspace switch (which remounts this provider) cannot re-present it.
+ * Passive update events must preserve the person's work and focus. Details
+ * open only from an explicit action, including after a workspace remount.
  */
 
 import { readFileSync } from 'node:fs';
@@ -28,6 +26,8 @@ function ContextProbe() {
   return (
     <div>
       <span data-testid='update-state'>{ctx?.state.state ?? 'no-context'}</span>
+      <label htmlFor='working-draft'>Message</label>
+      <input id='working-draft' />
       <button type='button' onClick={() => ctx?.openModal()}>
         Open modal
       </button>
@@ -80,46 +80,64 @@ describe('DesktopUpdateProvider', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('auto-opens once per version and Later snoozes it', async () => {
+  it('keeps typing uninterrupted throughout passive update events', async () => {
     const { emit } = installBridge({ state: 'idle' });
     render(
       <DesktopUpdateProvider>
         <ContextProbe />
       </DesktopUpdateProvider>
     );
+    // Wait for the real deferred module, not a machine-speed-dependent
+    // first-time Vite transform inside Testing Library's dialog timeout.
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
 
-    act(() => emit(available('26.9.16')));
+    const draft = screen.getByRole('textbox', { name: 'Message' });
+    await userEvent.type(draft, 'A message in progress');
+
+    for (const phase of [
+      { state: 'checking' } as const,
+      available('26.9.16'),
+      downloadingUpdate(42),
+      { state: 'ready', version: '26.9.16' } as const,
+      { state: 'error', message: 'offline', retryable: true } as const,
+      available('26.9.17'),
+    ]) {
+      act(() => emit(phase));
+      expect(screen.getByTestId('update-state')).toHaveTextContent(phase.state);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(draft).toHaveFocus();
+      expect(draft).toHaveValue('A message in progress');
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open modal' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Update Available')).toBeInTheDocument();
-    expect(screen.getByTitle('26.9.16')).toBeInTheDocument();
+    expect(screen.getByTitle('26.9.17')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-
-    // Same version stays snoozed.
-    act(() => emit({ state: 'checking' }));
-    act(() => emit(available('26.9.16')));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
-
-    // A new version reopens.
-    act(() => emit({ state: 'checking' }));
-    act(() => emit(available('26.9.17')));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-
-    // The download phase carries no version; the modal keeps the accepted one.
+    // Explicitly opened details may follow a download without losing its version.
     act(() => emit(downloadingUpdate(10)));
     expect(await screen.findByText('Downloading Update')).toBeInTheDocument();
     expect(screen.getByTitle('26.9.17')).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Continue Working' })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    );
+
+    await userEvent.click(draft);
+    // Re-checks and newer versions continue quietly after details are closed.
+    act(() => emit({ state: 'checking' }));
+    act(() => emit(available('26.9.18')));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(draft).toHaveFocus();
+    expect(draft).toHaveValue('A message in progress');
   });
 
-  it('keeps a ready-prompt Later dismissed across a remount until a newer version', async () => {
-    // JOV-9023: a workspace switch remounts the provider. "Later" pressed on
-    // the ready prompt must record that version, so the re-check that follows
-    // (which replays available for the same build) cannot interrupt again.
+  it('keeps ready updates quiet across a workspace remount and opens on request', async () => {
     const { emit } = installBridge({ state: 'idle' });
     const view = render(
       <DesktopUpdateProvider>
@@ -128,6 +146,7 @@ describe('DesktopUpdateProvider', () => {
     );
 
     act(() => emit(available('26.10.17')));
+    await userEvent.click(screen.getByRole('button', { name: 'Open modal' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Download' }));
     act(() => emit(downloadingUpdate(50)));
@@ -139,10 +158,6 @@ describe('DesktopUpdateProvider', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
-    // The ready prompt records its version like the available prompt does.
-    expect(
-      window.sessionStorage.getItem('jovie:desktop-update:dismissed')
-    ).toBe('26.10.17');
 
     // Workspace switch: the shell remounts this provider in the same session.
     view.unmount();
@@ -158,15 +173,17 @@ describe('DesktopUpdateProvider', () => {
     act(() => emit({ state: 'ready', version: '26.10.17' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    // A newer version still opens once.
+    // A new build also stays in the sidebar until explicitly opened.
     act(() => emit({ state: 'checking' }));
     act(() => emit(available('26.10.18')));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open modal' }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText('Update Available')).toBeInTheDocument();
     expect(screen.getByTitle('26.10.18')).toBeInTheDocument();
   });
 
-  it('queues a passive update behind permission but permits explicit update recovery', async () => {
+  it('leaves notices untouched and permits explicit update recovery', async () => {
     const { emit } = installBridge({ state: 'idle' });
     render(
       <DesktopUpdateProvider>
@@ -180,8 +197,7 @@ describe('DesktopUpdateProvider', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(banner.getActiveBanner()?.id).toBe('permission');
     act(() => banner.dismiss('permission'));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     act(() => {
       emit({ state: 'error', message: 'offline', retryable: true });
       banner.error('Update failed', { id: 'sidebar-update-error' });
@@ -212,4 +228,71 @@ describe('DesktopUpdateProvider', () => {
     act(() => emit(downloadingUpdate(42)));
     expect(await screen.findByRole('progressbar')).toBeInTheDocument();
   });
+
+  it('releases a queued notice while explicit retry is checking without visible details', async () => {
+    const { emit } = installBridge({ state: 'idle' });
+    render(
+      <DesktopUpdateProvider>
+        <ContextProbe />
+      </DesktopUpdateProvider>
+    );
+    act(() => {
+      banner.warning('Review notification permission', { id: 'permission' });
+      emit({ state: 'error', message: 'offline', retryable: true });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Open modal' }));
+    await screen.findByRole('dialog');
+    expect(banner.getActiveBanner()?.id).toBe('desktop-update-modal');
+    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    act(() => emit({ state: 'checking' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(banner.getActiveBanner()?.id).toBe('permission');
+
+    // The ongoing explicit check may still show the details it discovers.
+    act(() => emit(available('26.11.20')));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it.each(['idle', 'not-available', 'unsupported'] as const)(
+    'closes the explicit request after %s and leaves later passive updates quiet',
+    async terminal => {
+      const { bridge, emit } = installBridge({ state: 'idle' });
+      const view = render(
+        <DesktopUpdateProvider>
+          <ContextProbe />
+        </DesktopUpdateProvider>
+      );
+      act(() => {
+        banner.warning('Review notification permission', { id: 'permission' });
+        emit({ state: 'error', message: 'offline', retryable: true });
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Open modal' }));
+      await screen.findByRole('dialog');
+      await userEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+      act(() => emit({ state: 'checking' }));
+      if (terminal === 'unsupported') {
+        uninstallDesktopUpdateBridge();
+        view.rerender(
+          <DesktopUpdateProvider>
+            <ContextProbe />
+          </DesktopUpdateProvider>
+        );
+        Object.defineProperty(window, 'jovieDesktop', {
+          configurable: true,
+          writable: true,
+          value: { updates: bridge },
+        });
+      } else act(() => emit({ state: terminal }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(banner.getActiveBanner()?.id).toBe('permission');
+
+      const draft = screen.getByRole('textbox', { name: 'Message' });
+      await userEvent.type(draft, 'Back to work');
+      act(() => emit(available('26.11.21')));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(draft).toHaveFocus();
+      expect(draft).toHaveValue('Back to work');
+      expect(banner.getActiveBanner()?.id).toBe('permission');
+    }
+  );
 });
