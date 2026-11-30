@@ -23,6 +23,8 @@ const NOT_PAINTED_BY_WORK =
 
 // Shared Work components LibrarySurface paints in the captured state.
 const WORK_COMPONENT_FILES = new Set([
+  // The real Work toolbar renders this search, including its URL lifecycle.
+  'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
   // The Files tab Versions section: its component and stories here, and its
   // row labels, stack read and the fixture's seeded stack further down. The
   // Add Version row paints at the foot of that section.

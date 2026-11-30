@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useQueryState } from 'nuqs';
 import { NuqsTestingAdapter, type UrlUpdateEvent } from 'nuqs/adapters/testing';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,103 @@ function withUrl(
   return UrlWrapper;
 }
 
+function ExternalSearchWriter() {
+  const [, setQuery] = useQueryState('q');
+  return (
+    <button type='button' onClick={() => void setQuery('daylight')}>
+      Restore search
+    </button>
+  );
+}
+
 describe('PageToolbarSearch', () => {
+  it.each(['', '?q=midnight', '?q=%20%20'])(
+    'does not rewrite the URL when an untouched search mounts (%s)',
+    async searchParams => {
+      vi.useFakeTimers();
+      const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
+      const onQueryChange = vi.fn();
+      const { unmount } = render(
+        <PageToolbarSearch
+          label='Search library'
+          onQueryChange={onQueryChange}
+        />,
+        { wrapper: withUrl(searchParams, onUrlUpdate) }
+      );
+      try {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1_000);
+        });
+        expect(onUrlUpdate).not.toHaveBeenCalled();
+        expect(onQueryChange).not.toHaveBeenCalled();
+      } finally {
+        unmount();
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it('reflects external URL changes without writing them back', async () => {
+    vi.useFakeTimers();
+    const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
+    const onQueryChange = vi.fn();
+    const { unmount } = render(
+      <>
+        <ExternalSearchWriter />
+        <PageToolbarSearch
+          label='Search library'
+          onQueryChange={onQueryChange}
+        />
+      </>,
+      { wrapper: withUrl('?q=midnight', onUrlUpdate) }
+    );
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Restore search' }));
+      expect(screen.getByLabelText('Search library')).toHaveValue('daylight');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(onUrlUpdate).toHaveBeenCalledTimes(1);
+      expect(onUrlUpdate.mock.lastCall?.[0].searchParams.get('q')).toBe(
+        'daylight'
+      );
+      expect(onQueryChange).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not flush a pending edit after unmount', async () => {
+    vi.useFakeTimers();
+    const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
+    const onQueryChange = vi.fn();
+    const { unmount } = render(
+      <PageToolbarSearch
+        label='Search library'
+        onQueryChange={onQueryChange}
+      />,
+      { wrapper: withUrl('', onUrlUpdate) }
+    );
+    try {
+      fireEvent.change(screen.getByLabelText('Search library'), {
+        target: { value: 'unsubmitted' },
+      });
+      unmount();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_000);
+      });
+      expect(onUrlUpdate).not.toHaveBeenCalled();
+      expect(onQueryChange).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it('writes the query to ?q= with replace, never a new history entry', async () => {
     const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>();
     const onQueryChange = vi.fn();
