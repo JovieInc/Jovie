@@ -19,18 +19,20 @@ const source = readCiWorkflowShellSource(
 const workflow = parseYaml(source) as {
   jobs: Record<string, { environment: string; steps: Step[] }>;
 };
-const job = workflow.jobs['auth-smoke']!;
+const job = workflow.jobs['preview-certification']!;
 const step = (name: string) => job.steps.find(item => item.name === name)!;
 
 describe('staging paid canary workflow custody', () => {
   it('binds OTP database resolution to existing staging custody before the guarded browser', () => {
-    const walk = step('Run canary claim checkout walk (JOV-9826)');
+    const walk = step(
+      'Prove fresh signup through original TEST checkout and paid work'
+    );
     expect(job.environment).toBe('Preview – jovie');
     expect(walk.env?.STAGING_DOPPLER_TOKEN).toBe(
       '${{ secrets.DOPPLER_TOKEN_STG }}'
     );
     expect(walk.run).toContain(
-      'node --import tsx "$GITHUB_WORKSPACE/.canary-custody/apps/web/scripts/run-staging-canary.ts" --'
+      'node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" --'
     );
     expect(walk.run).toContain(
       'node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run --'
@@ -46,23 +48,35 @@ describe('staging paid canary workflow custody', () => {
     );
   });
 
-  it('materializes the complete custody helper independently of an older served build', () => {
-    const custody = step('Materialize trusted staging canary custody');
-    expect(custody).toBeDefined();
-    expect(custody.uses).toBeUndefined();
-    expect(custody.env).toEqual({
-      TRUSTED_WORKFLOW_SHA: '${{ github.sha }}',
-      GH_TOKEN: '${{ github.token }}',
+  it('checks out the trusted Preview harness without persisting Git credentials', () => {
+    const checkout = job.steps[0];
+    expect(checkout.uses).toMatch(/^actions\/checkout@[a-f0-9]{40}$/);
+    expect(checkout.with).toEqual({
+      ref: '${{ github.sha }}',
+      'fetch-depth': 1,
+      'persist-credentials': false,
     });
-    expect(
-      job.steps.filter(item => item.uses?.startsWith('actions/checkout@'))
-    ).toHaveLength(1);
-    expect(job.steps.indexOf(custody)).toBeLessThan(
-      job.steps.indexOf(step('Run canary claim checkout walk (JOV-9826)'))
+    const resolvePreview = step('Resolve the authenticated same-build Preview');
+    expect(resolvePreview).toBeDefined();
+    expect(job.steps.indexOf(resolvePreview)).toBeLessThan(
+      job.steps.indexOf(
+        step('Prove fresh signup through original TEST checkout and paid work')
+      )
     );
-    expect(job.steps[0]?.with).toMatchObject({
+  });
+
+  it('keeps the production auth smoke checkout bound to the served build', () => {
+    const authSmoke = workflow.jobs['auth-smoke'];
+    const checkouts = authSmoke.steps.filter(item =>
+      item.uses?.startsWith('actions/checkout@')
+    );
+    expect(checkouts).toHaveLength(1);
+    expect(checkouts[0]?.with).toMatchObject({
       ref: '${{ needs.resolve-target.outputs.commit_sha }}',
       'persist-credentials': false,
     });
+    expect(
+      authSmoke.steps.some(item => item.run?.includes('run-staging-canary.ts'))
+    ).toBe(false);
   });
 });
