@@ -34,6 +34,7 @@ describe('isolated onboarding render admission', () => {
       { surface: 'picker' },
       { surface: 'recovery' },
       { surface: 'waitlist-reserved' },
+      { surface: 'waitlist-artist-search' },
     ]);
   });
   it('rejects the fixture when the existing environment guard denies admission', async () => {
@@ -57,7 +58,12 @@ describe('isolated onboarding render admission', () => {
       OnboardingRenderPage({ params: Promise.resolve({ surface }) })
     ).rejects.toThrow('NEXT_NOT_FOUND');
   });
-  it.each(['picker', 'recovery', 'waitlist-reserved'])(
+  it.each([
+    'picker',
+    'recovery',
+    'waitlist-reserved',
+    'waitlist-artist-search',
+  ])(
     'keeps the real %s fixture reachable for targeted review',
     async surface => {
       render(
