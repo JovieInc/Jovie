@@ -1,17 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { caseChecks } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
-import type { ProdGoldenPathReceipt } from './prod-golden-path-ledger';
+import {
+  caseChecks,
+  T,
+} from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
+import {
+  PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
+  type ProdGoldenPathReceipt,
+} from './prod-golden-path-ledger';
 import { runtimeState, summarize } from './prod-golden-path-projection';
 
 const sha = 'a'.repeat(40);
-const receipt = {
+const receipt: ProdGoldenPathReceipt = {
+  schema: PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
   surface: 'claim',
   status: 'passed',
   sha,
   deploymentId: 'dpl_1',
+  startedAt: T,
+  endedAt: T,
+  runUrl: null,
+  screenIds: ['web.claim'],
   checks: caseChecks('claim'),
   identity: 'new-user',
-} as ProdGoldenPathReceipt;
+  blocker: null,
+  issueUrl: null,
+  observations: [],
+};
 
 describe('release proof readback', () => {
   it('names the actual environments instead of calling isolated Preview checks production', () => {

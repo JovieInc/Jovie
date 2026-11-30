@@ -4,9 +4,16 @@
 import { requiredCheckIds } from '../../prod-cert-evidence.mjs';
 import { CONE_CASE_PRODUCERS } from '../../prod-cone-cases.mjs';
 
+/** @typedef {import('../../prod-cert-evidence.mjs').CertEvidence} CertEvidence */
+
 export const SHA = 'a'.repeat(40);
 export const T = '2026-10-28T20:00:00.000Z';
 export const HARNESS_SHA = 'f'.repeat(40);
+/**
+ * @param {string} [sha]
+ * @param {CertEvidence['environment']} [environment]
+ * @returns {CertEvidence}
+ */
 export const evidence = (sha = SHA, environment = 'production') => ({
   environment,
   appSha: sha,
@@ -37,7 +44,9 @@ export const caseChecks = (surface, sha = SHA) => [
         evidence: evidence(
           sha,
           producer.environments?.includes('production') === false
-            ? producer.environments[0]
+            ? /** @type {CertEvidence['environment']} */ (
+                producer.environments[0]
+              )
             : 'production'
         ),
       }))
