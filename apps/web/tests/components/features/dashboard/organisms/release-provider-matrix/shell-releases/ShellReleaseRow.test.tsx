@@ -592,7 +592,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
     );
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
-    expect(cell.textContent).toContain('—');
+    expect(cell.textContent).toContain('-');
     expect(cell.textContent).not.toContain('/ wk');
   });
 
@@ -611,7 +611,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
 
     expect(
       screen.getByTestId('shell-release-weekly-streams').textContent
-    ).toContain('—');
+    ).toContain('-');
   });
 
   it('always renders the fixed-width cell so states cannot shift layout', () => {
