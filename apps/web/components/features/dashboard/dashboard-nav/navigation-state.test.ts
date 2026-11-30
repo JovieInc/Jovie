@@ -50,29 +50,48 @@ describe('isNavigationItemActive', () => {
     ).toBe(true);
   });
 
-  it('keeps Audience active while contextual filters change', () => {
-    expect(
-      isNavigationItemActive(
-        audienceNavItem,
-        APP_ROUTES.CONTACTS,
-        new URLSearchParams('tab=audience&view=identified')
-      )
-    ).toBe(true);
-    expect(
-      isNavigationItemActive(
-        audienceNavItem,
-        APP_ROUTES.CONTACTS,
-        new URLSearchParams('tab=contacts')
-      )
-    ).toBe(false);
-
+  it('keeps Audience selected across Contacts, Audience and Insights', () => {
     for (const route of [
+      APP_ROUTES.CONTACTS,
+      APP_ROUTES.AUDIENCE,
       APP_ROUTES.INSIGHTS,
+      APP_ROUTES.DASHBOARD_CONTACTS,
+      APP_ROUTES.DASHBOARD_AUDIENCE,
+      APP_ROUTES.LEGACY_DASHBOARD_INSIGHTS,
+      `${APP_ROUTES.CONTACTS}/`,
       `${APP_ROUTES.INSIGHTS}/priority/high`,
     ]) {
+      for (const query of [
+        '',
+        'tab=contacts',
+        'tab=audience&view=identified',
+      ]) {
+        expect(
+          isNavigationItemActive(
+            audienceNavItem,
+            route,
+            new URLSearchParams(query)
+          ),
+          `${route}?${query}`
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('does not select Audience for another workspace or a similar route prefix', () => {
+    for (const route of [
+      APP_ROUTES.LIBRARY,
+      APP_ROUTES.SETTINGS_CONTACTS,
+      `${APP_ROUTES.CONTACTS}-import`,
+      `${APP_ROUTES.INSIGHTS}-archive`,
+    ]) {
       expect(
-        isNavigationItemActive(audienceNavItem, route, new URLSearchParams())
-      ).toBe(true);
+        isNavigationItemActive(
+          audienceNavItem,
+          route,
+          new URLSearchParams('tab=audience')
+        )
+      ).toBe(false);
     }
   });
 

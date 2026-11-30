@@ -177,6 +177,19 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  [
+    new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
+  // Contacts renders both Audience's root selection and its segmented views.
+  [
+    new Set([
+      'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
+      'packages/ui/atoms/segment-control.tsx',
+      'packages/ui/atoms/segment-control.stories.tsx',
+    ]),
+    CONTACTS_CAPTURE_ROUTE,
+  ],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [

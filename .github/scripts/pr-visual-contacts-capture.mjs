@@ -35,5 +35,9 @@ export async function prepareContactsCapture(page, { timeout = 30_000 } = {}) {
     .getByText(selectedContact, { exact: true })
     .first()
     .waitFor({ state: 'visible', timeout });
+  // A visible header can still be clipped by the rail's opening animation.
+  await visible(
+    page.locator('[aria-label="Contact details"][data-rail-phase="open"]')
+  ).waitFor({ state: 'visible', timeout });
   return { state: 'contacts-selected-detail', selectedContact };
 }

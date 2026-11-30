@@ -16,8 +16,6 @@ import {
   useDesktopUpdate,
 } from '@/lib/desktop/desktop-updates';
 
-const DISMISSED_VERSION_KEY = 'jovie:desktop-update:dismissed';
-
 /**
  * JOV-12023: the update modal (radix dialog, download progress, lucide icons)
  * is desktop-only; #24725 named this provider the other remaining eager edge.
@@ -44,25 +42,10 @@ export function useDesktopUpdateContext(): DesktopUpdateContextValue | null {
   return useContext(DesktopUpdateContext);
 }
 
-function readDismissedVersion(): string | null {
-  try {
-    return globalThis.window?.sessionStorage.getItem(DISMISSED_VERSION_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeDismissedVersion(version: string): void {
-  try {
-    globalThis.window?.sessionStorage.setItem(DISMISSED_VERSION_KEY, version);
-  } catch {
-    // Private mode: dismissal is in-memory only, still once per version.
-  }
-}
-
 /**
- * Owns the desktop update modal and its once-per-version auto-open; renders
- * nothing when the updates bridge is unsupported (web builds, stale binaries).
+ * Updates stay in the sidebar until the person opens their details. A passive
+ * availability or progress event must never interrupt typing or trap focus.
+ * Unsupported web builds render only their children.
  */
 export function DesktopUpdateProvider({
   children,
@@ -71,10 +54,6 @@ export function DesktopUpdateProvider({
 }) {
   const update = useDesktopUpdate();
   const [open, setOpen] = useState(false);
-  const [modalPriority, setModalPriority] = useState(400);
-  const [dismissedVersion, setDismissedVersion] = useState<string | null>(
-    readDismissedVersion
-  );
 
   const activeNotice = useSyncExternalStore(
     banner.subscribe,
@@ -82,50 +61,33 @@ export function DesktopUpdateProvider({
     () => null
   );
   const state = update.state;
+  const hasDetails =
+    state.state === 'available' ||
+    state.state === 'downloading' ||
+    state.state === 'ready' ||
+    state.state === 'error';
   useEffect(() => {
-    if (open && state.state !== 'unsupported')
+    // Checking may still complete an explicit request. A terminal phase
+    // ends it, so a later passive update cannot reopen the old request.
+    if (open && !hasDetails && state.state !== 'checking') setOpen(false);
+  }, [open, hasDetails, state.state]);
+  useEffect(() => {
+    // Only a visible details phase can occupy the shared notice slot.
+    if (open && hasDetails)
       banner.show({
         id: 'desktop-update-modal',
         title: 'Update Jovie',
-        priority: modalPriority,
+        priority: 1100,
         placement: 'modal',
       });
     return () => banner.dismiss('desktop-update-modal');
-  }, [open, state.state, modalPriority]);
-  const availableVersion = state.state === 'available' ? state.version : null;
-
-  // Auto-open once per version. "Later" (and Esc) record the version so the
-  // modal does not reopen until a newer version becomes available.
-  useEffect(() => {
-    if (availableVersion && availableVersion !== dismissedVersion) {
-      setModalPriority(400);
-      setOpen(true);
-    }
-  }, [availableVersion, dismissedVersion]);
-
-  const later = () => {
-    setOpen(false);
-    // JOV-9023: the ready prompt names the version too. Later on it must
-    // record that version, or the next re-check replays available for the
-    // same build (a workspace switch remounts this provider) and the modal
-    // interrupts again minutes after the person said Later.
-    const deferredVersion =
-      state.state === 'available' || state.state === 'ready'
-        ? state.version
-        : null;
-    if (deferredVersion) {
-      setDismissedVersion(deferredVersion);
-      writeDismissedVersion(deferredVersion);
-    }
-  };
+  }, [open, hasDetails]);
 
   const value = useMemo<DesktopUpdateContextValue>(
     () => ({
       state,
       openModal: () => {
-        // Explicit recovery yields the user's requested details; passive update
-        // announcements still wait behind permission/error notices.
-        setModalPriority(1100);
+        // An explicit request can surface details above a queued notice.
         setOpen(true);
       },
     }),
@@ -142,7 +104,7 @@ export function DesktopUpdateProvider({
           onDownload={update.download}
           onInstall={update.install}
           onRetry={update.check}
-          onLater={later}
+          onLater={() => setOpen(false)}
         />
       ) : null}
     </DesktopUpdateContext.Provider>

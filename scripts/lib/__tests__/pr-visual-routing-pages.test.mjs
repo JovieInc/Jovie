@@ -50,6 +50,27 @@ test('dashboard nav rows use the authenticated loaded shell producer', () => {
   );
 });
 
+test('the streamed shell requires its loaded producer alongside Contacts coverage', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
+      'packages/ui/atoms/segment-control.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat', '/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/app/app/(shell)/UnknownShellPanel.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
 test('the dashboards list captures its own signed-in page', () => {
   assert.deepEqual(
     routeChangedFiles([
