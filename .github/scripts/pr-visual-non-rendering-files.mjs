@@ -263,6 +263,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/releases/actions.ts',
   'apps/web/app/onboarding/actions/connect-spotify.ts',
   'apps/web/lib/claim/claim-verification.server.ts',
+  // Pure claim/payment/proof records; their transition tests prove behavior.
+  'apps/web/lib/claim/claim-verification.ts',
   'apps/web/lib/claim/reach-hold.ts',
   'apps/web/lib/claim/reach-recheck-queue.server.ts',
   'apps/web/lib/claim/reach-recheck.server.ts',
