@@ -683,17 +683,37 @@ jobs:
 
       # The product checkout may predate this workflow. Keep the isolation
       # helper and its sole source dependency bound to the trusted workflow.
-      - name: Checkout trusted staging canary custody
+      - name: Materialize trusted staging canary custody
         if: steps.check-creds.outputs.skip != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          path: .canary-custody
-          persist-credentials: false
-          sparse-checkout: |
-            apps/web/scripts/run-staging-canary.ts
-            apps/web/lib/startup/db-host-guard.ts
-          sparse-checkout-cone-mode: false
+        env:
+          TRUSTED_WORKFLOW_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "${TRUSTED_WORKFLOW_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || {
+            echo '::error::Canary custody requires the exact trusted workflow commit.'
+            exit 1
+          }
+          : "${GH_TOKEN:?Missing read-only repository token}"
+          canary_product_head="$(git rev-parse HEAD)"
+          canary_git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          # The served checkout is shallow. Fetch only the trusted snapshot;
+          # authentication exists only for this read and is never saved by Git.
+          GIT_TERMINAL_PROMPT=0 \
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+          GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $canary_git_auth" \
+            git fetch --no-tags --depth=1 --no-write-fetch-head origin "$TRUSTED_WORKFLOW_SHA"
+          unset GH_TOKEN canary_git_auth
+          git cat-file -e "$TRUSTED_WORKFLOW_SHA^{commit}"
+          for canary_path in \
+            apps/web/scripts/run-staging-canary.ts \
+            apps/web/lib/startup/db-host-guard.ts; do
+            mkdir -p ".canary-custody/$(dirname "$canary_path")"
+            git show "$TRUSTED_WORKFLOW_SHA:$canary_path" > ".canary-custody/$canary_path"
+          done
+          test "$(git rev-parse HEAD)" = "$canary_product_head"
 
       - uses: ./.github/actions/setup-node-pnpm
         if: steps.check-creds.outputs.skip != 'true'

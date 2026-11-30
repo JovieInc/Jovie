@@ -47,25 +47,22 @@ describe('staging paid canary workflow custody', () => {
   });
 
   it('materializes the complete custody helper independently of an older served build', () => {
-    const custody = step('Checkout trusted staging canary custody');
+    const custody = step('Materialize trusted staging canary custody');
     expect(custody).toBeDefined();
-    expect(custody.with).toMatchObject({
-      ref: '${{ github.sha }}',
-      path: '.canary-custody',
-      'persist-credentials': false,
-      'sparse-checkout-cone-mode': false,
+    expect(custody.uses).toBeUndefined();
+    expect(custody.env).toEqual({
+      TRUSTED_WORKFLOW_SHA: '${{ github.sha }}',
+      GH_TOKEN: '${{ github.token }}',
     });
     expect(
-      String(custody.with?.['sparse-checkout']).trim().split('\n')
-    ).toEqual([
-      'apps/web/scripts/run-staging-canary.ts',
-      'apps/web/lib/startup/db-host-guard.ts',
-    ]);
+      job.steps.filter(item => item.uses?.startsWith('actions/checkout@'))
+    ).toHaveLength(1);
     expect(job.steps.indexOf(custody)).toBeLessThan(
       job.steps.indexOf(step('Run canary claim checkout walk (JOV-9826)'))
     );
-    expect(job.steps[0]?.with?.ref).toBe(
-      '${{ needs.resolve-target.outputs.commit_sha }}'
-    );
+    expect(job.steps[0]?.with).toMatchObject({
+      ref: '${{ needs.resolve-target.outputs.commit_sha }}',
+      'persist-credentials': false,
+    });
   });
 });
