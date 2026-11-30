@@ -10,6 +10,16 @@ export const METADATA_AGENT_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/release-tasks/MetadataAgentPanel.tsx',
   'apps/web/lib/screen-cert/MetadataAgentRenderFixture.tsx',
 ]);
+// Connections settings: the card, the client that lists it and the server
+// availability whose copy it renders (signed-in audit IA-07, CON-01).
+export const CONNECTORS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+  'apps/web/components/features/connectors/ConnectorCard.states.stories.tsx',
+  'apps/web/components/features/connectors/ConnectorCard.tsx',
+  'apps/web/lib/connectors/availability-copy.ts',
+  'apps/web/lib/connectors/availability.server.ts',
+  'apps/web/lib/screen-cert/ConnectorsRenderFixture.tsx',
+]);
 // The fixture composes the route's section, loaded row and reserved row.
 export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/settings/referral/ReferralCodeCopyClient.tsx',

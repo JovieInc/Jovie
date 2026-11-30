@@ -163,25 +163,30 @@ describe('ConnectorsClient', () => {
     expect(push).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps unavailable and identity-less providers visible without offering usable connections', async () => {
+  it('keeps not-offered and identity-less providers visible without offering a dead connect', async () => {
     renderClient({
       connectors: {
         ...disconnectedConnectors,
         spotify: {
           status: 'not_connected',
           available: false,
-          unavailableReason: 'Setup unavailable',
+          unavailableReason: "Jovie doesn't offer this connection.",
         },
       },
       creatorProfileId: null,
     });
     expect(
-      screen.getByRole('button', { name: 'Connect Spotify' })
-    ).toBeDisabled();
-    expect(screen.getByText('Setup unavailable')).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Connect Spotify' })
+    ).toBeNull();
     expect(
-      youtubeRow().getByRole('button', { name: 'Connect YouTube' })
-    ).toBeDisabled();
+      screen.getByText("Jovie doesn't offer this connection.")
+    ).toBeInTheDocument();
+    expect(
+      youtubeRow().queryByRole('button', { name: 'Connect YouTube' })
+    ).toBeNull();
+    expect(
+      youtubeRow().getByText('Select an identity to connect this account.')
+    ).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
 

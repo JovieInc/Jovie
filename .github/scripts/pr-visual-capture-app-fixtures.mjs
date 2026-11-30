@@ -1,4 +1,5 @@
 import {
+  CONNECTORS_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
@@ -113,6 +114,30 @@ async function prepareMetadataAgent(page, timeout) {
   };
 }
 
+/** Actual Connections client over explicit state; no OAuth request runs. */
+async function prepareConnectors(page, timeout) {
+  const fixture = visible(page.getByTestId('connectors-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  await fixture
+    .getByRole('heading', { name: 'Connections', exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await fixture
+    .getByRole('status', { name: 'Spotify status: Not Offered', exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await visible(
+    fixture.getByRole('button', { name: 'Connect YouTube', exact: true })
+  ).waitFor({ state: 'visible', timeout });
+  if (await fixture.getByRole('button', { name: /Connect Spotify/ }).count())
+    throw new Error('Connections offered a connector Jovie cannot start');
+  if (await fixture.getByText(DEAD_END_COPY).count())
+    throw new Error('Connections rendered dead-end copy');
+  return {
+    state: 'connectors-offered-and-not-offered',
+    notOffered: ['Spotify'],
+    presentationOnly: true,
+  };
+}
+
 // The referral program records and pays nothing yet (signed-in audit TRU-02).
 const PAYOUT_CLAIM = /earn|commission|payout|%/i;
 
@@ -177,6 +202,8 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareLibraryWork(page, timeout);
   if (route === METADATA_AGENT_CAPTURE_ROUTE)
     return prepareMetadataAgent(page, timeout);
+  if (route === CONNECTORS_CAPTURE_ROUTE)
+    return prepareConnectors(page, timeout);
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)
     return prepareReferralLink(page, timeout);
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
@@ -202,6 +229,12 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'metadata-agent-prepared-package' &&
       observed.releaseTitle === 'Take Me Over' &&
+      observed.presentationOnly === true
+    );
+  if (route === CONNECTORS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'connectors-offered-and-not-offered' &&
+      observed.notOffered?.includes('Spotify') === true &&
       observed.presentationOnly === true
     );
   if (route === REFERRAL_LINK_CAPTURE_ROUTE)

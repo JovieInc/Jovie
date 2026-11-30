@@ -137,14 +137,15 @@ describe('ConnectorCard certificate', () => {
       />
     );
     expect(
-      screen.getByRole('status', { name: 'Gmail status: Unavailable' })
+      screen.getByRole('status', { name: 'Gmail status: Not Checked' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('connector-detail-gmail')).toHaveTextContent(
-      'Connection is unavailable. Try again later.'
+      "Couldn't check this connection. Try again later."
     );
+    // Offline offers no Reconnect rather than a disabled one (JOV-INV-046).
     expect(
-      screen.getByRole('button', { name: 'Reconnect Gmail' })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: 'Reconnect Gmail' })
+    ).toBeNull();
     await expectNoA11yViolations(container);
   });
 

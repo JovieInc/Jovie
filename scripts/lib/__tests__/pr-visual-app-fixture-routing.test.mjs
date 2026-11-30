@@ -16,6 +16,18 @@ describe('app render fixture routing', () => {
       '/renders/surfaces/metadata-agent',
     ],
     [
+      'apps/web/components/features/connectors/ConnectorCard.tsx',
+      '/renders/surfaces/connectors',
+    ],
+    [
+      'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+      '/renders/surfaces/connectors',
+    ],
+    [
+      'apps/web/lib/connectors/availability.server.ts',
+      '/renders/surfaces/connectors',
+    ],
+    [
       'apps/web/app/app/(shell)/settings/referral/page.tsx',
       '/renders/surfaces/referral-link',
     ],
@@ -34,6 +46,7 @@ describe('app render fixture routing', () => {
       routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
         .routes
     ).toEqual([
+      '/renders/surfaces/connectors',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',

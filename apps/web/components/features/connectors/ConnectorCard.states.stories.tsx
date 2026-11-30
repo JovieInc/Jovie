@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { fn } from 'storybook/test';
+import { CONNECTOR_NOT_OFFERED_REASON } from '@/lib/connectors/availability-copy';
 import { GOOGLE_OAUTH_SCOPE } from '@/lib/connectors/registry';
 import { ConnectorCard } from './ConnectorCard';
 
@@ -84,6 +85,16 @@ export const OfflineUnavailable: Story = {
     available: false,
     unavailableReason:
       'You are offline. Connections will load when you are back online.',
+  },
+};
+
+/** Not offered: Jovie's server setup for this connector is missing (CON-01). */
+export const NotOffered: Story = {
+  args: {
+    provider: 'spotify',
+    status: 'not_connected',
+    offered: false,
+    unavailableReason: CONNECTOR_NOT_OFFERED_REASON,
   },
 };
 
