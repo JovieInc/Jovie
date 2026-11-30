@@ -85,15 +85,15 @@ export function runStagingCanary(
   run: typeof spawnSync = spawnSync
 ): number {
   const isolated = args[0] === '--isolated';
-  const command = args.slice(isolated ? 2 : 1);
-  if (args[isolated ? 1 : 0] !== '--' || !command[0]) {
+  const [program, ...programArgs] = args.slice(isolated ? 2 : 1);
+  if (args[isolated ? 1 : 0] !== '--' || !program) {
     throw new Error('Paid canary requires an explicit command.');
   }
   const childEnv = isolated
     ? verifyStagingCanaryEnvironment(env)
     : prepareStagingCanaryEnvironment(env);
-  const invocation = isolated
-    ? command
+  const invocation: [string, ...string[]] = isolated
+    ? [program, ...programArgs]
     : [
         'doppler',
         'run',
@@ -113,9 +113,10 @@ export function runStagingCanary(
         fileURLToPath(import.meta.url),
         '--isolated',
         '--',
-        ...command,
+        program,
+        ...programArgs,
       ];
-  const result = run(invocation[0]!, invocation.slice(1), {
+  const result = run(invocation[0], invocation.slice(1), {
     env: childEnv,
     stdio: 'inherit',
   });
