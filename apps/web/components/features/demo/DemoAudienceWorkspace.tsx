@@ -1,14 +1,18 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useMemo } from 'react';
 import { toast } from '@/components/feedback';
+import { APP_ROUTES } from '@/constants/routes';
 import { AudiencePanelProvider } from '@/features/dashboard/organisms/AudiencePanelContext';
+import { ContactsTable } from '@/features/dashboard/organisms/contacts-table/ContactsTable';
+import { ContactsTableSkeleton } from '@/features/dashboard/organisms/contacts-table/ContactsTableSkeleton';
 import { DashboardAudienceWorkspace } from '@/features/dashboard/organisms/DashboardAudienceWorkspace';
 import {
   type AudienceActionAdapter,
   DEFAULT_AUDIENCE_FILTERS,
 } from '@/features/dashboard/organisms/dashboard-audience-table';
+import { AudienceTableLoadingShell } from '@/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell';
 import { copyTextToClipboard } from '@/features/dashboard/organisms/dashboard-audience-table/utils';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
 import { downloadBlob } from '@/lib/utils/download';
@@ -28,17 +32,23 @@ type AudienceCaptureMode =
   | 'quality'
   | 'crm'
   | 'geo'
-  | 'retargeting';
+  | 'retargeting'
+  | 'loading'
+  | 'contacts-loading'
+  | 'contacts-skeleton';
 
 function isAudienceCaptureMode(
   value: string | null
 ): value is AudienceCaptureMode {
   return (
-    value === null ||
+    value === 'default' ||
     value === 'quality' ||
     value === 'crm' ||
     value === 'geo' ||
-    value === 'retargeting'
+    value === 'retargeting' ||
+    value === 'loading' ||
+    value === 'contacts-loading' ||
+    value === 'contacts-skeleton'
   );
 }
 
@@ -121,20 +131,51 @@ const DEMO_AUDIENCE_ACTION_ADAPTER: AudienceActionAdapter = {
   },
 };
 
-export function DemoAudienceWorkspace() {
+export function DemoAudienceWorkspace({
+  capture,
+}: {
+  /** Explicit state for Storybook; public demo routes keep using the URL. */
+  readonly capture?: AudienceCaptureMode;
+}) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const profile = INTERNAL_DJ_DEMO_PERSONA.profile;
   const profileUrl = `https://jov.ie/${profile.handle}`;
-  const requestedCapture = searchParams.get('capture');
+  const requestedCapture = capture ?? searchParams.get('capture');
   const captureMode: AudienceCaptureMode = isAudienceCaptureMode(
     requestedCapture
   )
-    ? (requestedCapture ?? 'default')
+    ? requestedCapture
     : 'default';
   const rows = useMemo(
     () => getAudienceCaptureRows(captureMode),
     [captureMode]
   );
+  if (
+    captureMode === 'loading' ||
+    captureMode === 'contacts-skeleton' ||
+    captureMode === 'contacts-loading'
+  ) {
+    return (
+      <DemoAuthShell>
+        {captureMode === 'loading' ? (
+          <AudienceTableLoadingShell />
+        ) : captureMode === 'contacts-skeleton' ? (
+          <ContactsTableSkeleton />
+        ) : (
+          <ContactsTable
+            contacts={[]}
+            artistName={profile.displayName}
+            isLoading
+            onUpdate={() => {}}
+            onSave={async () => undefined}
+            onDelete={() => {}}
+            onAddContact={() => router.push(APP_ROUTES.CONTACTS)}
+          />
+        )}
+      </DemoAuthShell>
+    );
+  }
   const initialPanelMode =
     captureMode === 'quality' ||
     captureMode === 'crm' ||

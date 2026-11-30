@@ -313,12 +313,28 @@
       "dense": {
         "$type": "dimension",
         "$value": "32px"
+      },
+      "compact": {
+        "$type": "dimension",
+        "$value": "40px"
+      },
+      "list": {
+        "$type": "dimension",
+        "$value": "44px"
       }
     },
     "rowContent": {
       "dense": {
         "$type": "dimension",
         "$value": "24px"
+      },
+      "compact": {
+        "$type": "dimension",
+        "$value": "32px"
+      },
+      "list": {
+        "$type": "dimension",
+        "$value": "36px"
       }
     }
   },

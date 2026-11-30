@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect } from 'storybook/test';
 import { ContactsTableSkeleton } from './ContactsTableSkeleton';
 
 const meta = {
@@ -16,7 +17,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The contacts frame while the table chunk loads on a client navigation. */
-export const LoadingContacts: Story = {};
+export const LoadingContacts: Story = {
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows).toHaveLength(20);
+    for (const row of rows) {
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+    }
+  },
+};
 
 /** At phone width the table keeps its min width and scrolls sideways. */
 export const LoadingNarrow: Story = {
