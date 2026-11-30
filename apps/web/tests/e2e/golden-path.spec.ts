@@ -1230,6 +1230,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     await interceptGoldenPathTrackingCalls(fanPage);
 
     try {
+      await preparePreviewLanding(fanPage);
       await expect(async () => {
         const response = await fanPage.goto(`/${uniqueHandle}?mode=listen`, {
           waitUntil: 'domcontentloaded',
@@ -1305,6 +1306,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         try {
           const mobilePage = await mobileContext.newPage();
           watchKeyframeErrors(mobilePage);
+          await preparePreviewLanding(mobilePage);
           await mobilePage.goto(`/${uniqueHandle}`, {
             waitUntil: 'domcontentloaded',
             timeout: 60_000,
