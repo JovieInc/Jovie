@@ -138,20 +138,22 @@ export function parseLast30days(
     const complete = reports.every(
       ({ result }) => result.status === 'ok' || result.status === 'no-results'
     );
-    const usage = reports.every(
-      ({ result }) => result.usage !== null && result.usage !== undefined
-    )
-      ? reports.reduce(
-          (sum, { result }) => ({
-            calls: sum.calls + result.usage!.calls,
-            promptTokens: sum.promptTokens + result.usage!.promptTokens,
-            completionTokens:
-              sum.completionTokens + result.usage!.completionTokens,
-            totalTokens: sum.totalTokens + result.usage!.totalTokens,
-          }),
-          { calls: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0 }
-        )
-      : null;
+    let usage: SourceOutput['usage'] = {
+      calls: 0,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+    };
+    for (const { result } of reports) {
+      if (!result.usage) {
+        usage = null;
+        break;
+      }
+      usage.calls += result.usage.calls;
+      usage.promptTokens += result.usage.promptTokens;
+      usage.completionTokens += result.usage.completionTokens;
+      usage.totalTokens += result.usage.totalTokens;
+    }
     return {
       hits,
       sourceStatus,
