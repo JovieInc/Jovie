@@ -406,6 +406,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx",
+      "kind": "page",
+      "route": "/renders/onboarding/[surface]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",
