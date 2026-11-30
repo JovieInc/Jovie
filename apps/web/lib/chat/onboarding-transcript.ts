@@ -82,7 +82,7 @@ function textOf(message: UIMessage): string {
     .join('');
 }
 
-interface LatestUserMessage {
+export interface LatestUserMessage {
   readonly clientMessageId: string;
   readonly text: string;
 }

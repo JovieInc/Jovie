@@ -10,7 +10,10 @@ import {
   projectOnboardingNextStep,
 } from '@/lib/chat/onboarding-actions';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
-import { decideOnboardingTurnAccess } from '@/lib/chat/tools/onboarding-access-eval';
+import {
+  type AccessDecision,
+  decideOnboardingTurnAccess,
+} from '@/lib/chat/tools/onboarding-access-eval';
 import {
   type InterviewSignal,
   interviewSignalSchema,

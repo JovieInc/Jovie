@@ -46,6 +46,7 @@ import {
 import {
   extractUIMessageText,
   getLatestUserMessage,
+  type LatestUserMessage,
   type PersistedOnboardingMessage,
   resumeOnboardingTranscript,
 } from '@/lib/chat/onboarding-transcript';
