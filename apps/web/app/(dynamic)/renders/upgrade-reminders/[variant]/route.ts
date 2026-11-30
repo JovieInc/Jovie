@@ -7,7 +7,7 @@ import {
 
 export async function GET(
   request: Request,
-  { params }: RouteContext<'/renders/upgrade-reminders/[variant]'>
+  { params }: { readonly params: Promise<{ readonly variant: string }> }
 ) {
   if (!isRenderFixtureEnabled()) return new Response(null, { status: 404 });
   const { variant } = await params;
