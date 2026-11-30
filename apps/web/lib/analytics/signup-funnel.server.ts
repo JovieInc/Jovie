@@ -2,9 +2,10 @@ import 'server-only';
 
 import { and, sql as drizzleSql, eq, gte } from 'drizzle-orm';
 import { realJourneyJ } from '@/lib/acquisition/synthetic-traffic';
+import { getRetentionDays } from '@/lib/analytics/data-retention';
 import { db } from '@/lib/db';
 import { serverAnalyticsEvents } from '@/lib/db/schema/analytics';
-import { trackServerEvent } from '@/lib/server-analytics';
+import { ONBOARDING_FIRST_VALUE_DEFINITION } from '@/lib/onboarding/first-value';
 import type { AccountMetricCohort } from '@/lib/utils/email';
 import {
   buildDelightReport,
@@ -13,42 +14,14 @@ import {
   type DelightReport,
 } from './golden-path-delight';
 import {
-  isSignupFunnelStep,
-  normalizeFunnelTimingMs,
-  normalizeSignupFunnelReason,
   SIGNUP_FUNNEL_CONTRACT_VERSION,
   SIGNUP_FUNNEL_IDS,
   SIGNUP_FUNNEL_STEPS,
   type SignupFunnelId,
-  type SignupFunnelStepInput,
 } from './signup-funnel';
+import { verifiedSignupValueCondition } from './signup-funnel-recorder.server';
 
-/**
- * Record one signup funnel step in the first-party server analytics store.
- * Never throws: funnel telemetry must not break the product path it measures.
- */
-export async function recordFunnelStep<F extends SignupFunnelId>(
-  input: SignupFunnelStepInput<F>
-): Promise<void> {
-  if (!isSignupFunnelStep(input.funnel, input.step)) return;
-  try {
-    await trackServerEvent('funnel_step', {
-      funnel_id: input.funnel,
-      step: input.step,
-      outcome: input.outcome ?? 'reached',
-      surface: input.surface ?? 'server',
-      reason:
-        input.outcome && input.outcome !== 'reached'
-          ? normalizeSignupFunnelReason(input.reason)
-          : undefined,
-      cohort: input.cohort ?? 'unattributed',
-      step_ms: normalizeFunnelTimingMs(input.stepMs),
-      entry_ms: normalizeFunnelTimingMs(input.entryMs),
-    });
-  } catch {
-    // trackServerEvent reports its own failures to Sentry.
-  }
-}
+export { recordFunnelStep } from './signup-funnel-recorder.server';
 
 // ---------------------------------------------------------------------------
 // Summer aggregate
@@ -130,6 +103,12 @@ export interface SummerFunnelResponse {
   readonly eventContract: typeof SIGNUP_FUNNEL_CONTRACT_VERSION;
   readonly observedAt: string;
   readonly unit: 'events';
+  readonly firstValueMeasurement: {
+    readonly definition: typeof ONBOARDING_FIRST_VALUE_DEFINITION;
+    readonly windowDays: 7;
+    readonly clock: 'onboarding_completed_to_saved_draft';
+    readonly status: 'defined' | 'unavailable_retention';
+  };
   /** Customer-only view used for business reporting. */
   readonly metricScope: 'customer_only';
   readonly windows: Readonly<Record<FunnelWindowKey, FunnelWindowReport>>;
@@ -288,6 +267,12 @@ export function buildSummerFunnelResponse(
     eventContract: SIGNUP_FUNNEL_CONTRACT_VERSION,
     observedAt: now.toISOString(),
     unit: 'events',
+    firstValueMeasurement: {
+      definition: ONBOARDING_FIRST_VALUE_DEFINITION,
+      windowDays: 7,
+      clock: 'onboarding_completed_to_saved_draft',
+      status: getRetentionDays() >= 7 ? 'defined' : 'unavailable_retention',
+    },
     metricScope: 'customer_only',
     windows,
     rawWindows: buildWindows(rows, timingRows),
@@ -430,6 +415,8 @@ export async function getSummerFunnel(
   const reason = drizzleSql<string | null>`${props}->>'reason'`;
   const cohort = drizzleSql<AccountMetricCohort | null>`${props}->>'cohort'`;
 
+  const verifiedValue = verifiedSignupValueCondition();
+
   const rows = await db
     .select({
       funnelId,
@@ -444,7 +431,8 @@ export async function getSummerFunnel(
     .where(
       and(
         eq(serverAnalyticsEvents.eventName, 'funnel_step'),
-        gte(serverAnalyticsEvents.occurredAt, since7d)
+        gte(serverAnalyticsEvents.occurredAt, since7d),
+        verifiedValue
       )
     )
     .groupBy(funnelId, step, outcome, reason, cohort);
@@ -468,6 +456,7 @@ export async function getSummerFunnel(
       and(
         eq(serverAnalyticsEvents.eventName, 'funnel_step'),
         gte(serverAnalyticsEvents.occurredAt, since7d),
+        verifiedValue,
         drizzleSql`${props} ? 'step_ms'`
       )
     )

@@ -2,8 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   trackServerEvent: vi.fn(),
+  retention: vi.fn(() => 90),
 }));
 
+vi.mock('@/lib/analytics/data-retention', () => ({
+  getRetentionDays: mocks.retention,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/server-analytics', () => ({
@@ -49,6 +53,44 @@ describe('recordFunnelStep', () => {
       reason: undefined,
       cohort: 'unattributed',
     });
+  });
+
+  it('rejects first value without authoritative versioned proof and a stable identity', async () => {
+    await recordFunnelStep({
+      funnel: 'artist_signup',
+      step: 'first_value',
+      surface: 'server',
+    });
+    expect(mocks.trackServerEvent).not.toHaveBeenCalled();
+  });
+
+  it('writes coarse artifact proof and the stable identity for authoritative first value', async () => {
+    await recordFunnelStep(
+      {
+        funnel: 'artist_signup',
+        step: 'first_value',
+        surface: 'server',
+        cohort: 'customer',
+      },
+      {
+        eventIdentity: 'proof:123',
+        firstValueDefinition: 'source_backed_private_draft_v1',
+      }
+    );
+    expect(mocks.trackServerEvent).toHaveBeenCalledWith(
+      'funnel_step',
+      expect.objectContaining({
+        value_definition: 'source_backed_private_draft_v1',
+        source_kind: 'release',
+        artifact_kind: 'creator_document',
+        intentional_action: 'save_preview',
+        step: 'first_value',
+        surface: 'server',
+        cohort: 'customer',
+      }),
+      undefined,
+      expect.objectContaining({ eventIdentity: 'proof:123' })
+    );
   });
 
   it('records sane step timings and drops hostile ones', async () => {
@@ -112,6 +154,16 @@ describe('normalizeSignupFunnelReason', () => {
 });
 
 describe('buildSummerFunnelResponse', () => {
+  it('marks the candidate unknown when configured retention is shorter than its cohort window', () => {
+    mocks.retention.mockReturnValueOnce(2);
+    expect(
+      buildSummerFunnelResponse([], NOW).firstValueMeasurement
+    ).toMatchObject({
+      status: 'unavailable_retention',
+      windowDays: 7,
+      clock: 'onboarding_completed_to_saved_draft',
+    });
+  });
   it('reports every step in order with per-step conversion', () => {
     const response = buildSummerFunnelResponse(
       [
@@ -125,7 +177,7 @@ describe('buildSummerFunnelResponse', () => {
 
     expect(response).toMatchObject({
       contractVersion: 'summer-funnel/v2',
-      eventContract: 'signup-funnel/v2',
+      eventContract: 'signup-funnel/v3',
       observedAt: NOW.toISOString(),
       unit: 'events',
       metricScope: 'customer_only',

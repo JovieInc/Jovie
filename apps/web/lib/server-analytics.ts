@@ -262,8 +262,8 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'billing',
     properties: ['stripeEventId'],
   },
-  // signup-funnel/v2: no source entity, so a step can never be joined back
-  // to a profile, user, or visitor.
+  // Signup steps carry no source entity or raw actor identifiers. First value
+  // uses a server-derived opaque identity for dedup and coarse proof metadata.
   first_dashboard_ready: {
     category: 'funnel',
     properties: [
@@ -281,6 +281,11 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'funnel',
     properties: [
       'funnel_id',
+      'value_definition',
+      'source_kind',
+      'artifact_kind',
+      'intentional_action',
+      'readiness',
       'step',
       'outcome',
       'surface',

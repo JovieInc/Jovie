@@ -22,6 +22,7 @@ import {
   SIGNUP_FUNNEL_OUTCOMES,
   SIGNUP_FUNNEL_SURFACES,
 } from '@/lib/analytics/signup-funnel';
+import { ONBOARDING_FIRST_VALUE_DEFINITION } from '@/lib/onboarding/first-value';
 import { ACCOUNT_METRIC_COHORTS } from '@/lib/utils/email';
 
 export const UUID_PROPERTY_NAMES = new Set([
@@ -71,6 +72,11 @@ export const SAFE_TOKEN_PROPERTY_NAMES = new Set([
 export const ENUM_PROPERTY_VALUES: Readonly<
   Record<string, ReadonlySet<string>>
 > = {
+  value_definition: new Set([ONBOARDING_FIRST_VALUE_DEFINITION]),
+  source_kind: new Set(['release']),
+  artifact_kind: new Set(['creator_document']),
+  intentional_action: new Set(['save_preview']),
+  readiness: new Set(['server_offered']),
   card_placement: new Set(LIMITED_DROP_CARD_PLACEMENTS),
   channel: new Set(['email', 'sms']),
   client: new Set(['web', 'ios', 'electron']),
@@ -314,7 +320,7 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     events: ['first_dashboard_ready'],
   },
   {
-    path: 'lib/analytics/signup-funnel.server.ts',
+    path: 'lib/analytics/signup-funnel-recorder.server.ts',
     invocations: 1,
     events: ['funnel_step'],
   },
