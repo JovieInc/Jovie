@@ -69,9 +69,9 @@ const SKELETON_CELL_SOURCE = readFileSync(
 );
 
 describe('table System B style exports', () => {
-  it('shares primary people-row geometry without changing existing table defaults', () => {
-    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
-    expect(resolveTableRowHeightPx()).toBe(32);
+  it('shares primary people-row geometry while the broader workspace migration uses compact defaults', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('compact');
+    expect(resolveTableRowHeightPx()).toBe(40);
     expect(TABLE_ROW_MODES.dense).toEqual({ rowHeight: 32, contentHeight: 24 });
     expect(TABLE_ROW_MODES.compact).toEqual({
       rowHeight: 40,
@@ -124,7 +124,7 @@ describe('table System B style exports', () => {
     expect(source).not.toMatch(/group-(?:hover|focus-visible)\/task-row:bg-/);
   });
 
-  it('keeps reduced motion and the dense 32px row invariant in the canonical stylesheet', () => {
+  it('keeps reduced motion and the table-row-height CSS invariant', () => {
     const designSystemSource = readFileSync(
       join(process.cwd(), 'styles/system-b-app.css'),
       'utf8'
