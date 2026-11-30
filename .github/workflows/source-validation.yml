@@ -1251,9 +1251,10 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ci == 'true' && matrix.shard == 'contracts'
         run: |
           set -euo pipefail
-          # Same command and quarantine as the merge group's structural web lane.
+          # Same selection and quarantine as the merge group's structural web lane.
+          # This dedicated runner overlaps two isolated contract files.
           command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
-          bash -c "$command"
+          bash -c "$command --fileParallelism --maxWorkers=2"
       - name: Run packages/ui unit tests
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && matrix.shard == '1/8'
         run: pnpm turbo test --filter=@jovie/ui

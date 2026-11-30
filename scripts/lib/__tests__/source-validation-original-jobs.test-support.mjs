@@ -263,6 +263,7 @@ export function assertOriginalJobsRetained(current, baseline) {
   current = normalizeParallelMigration(current, {
     requireSourcePrepartition: true,
     requireSplitSourceLanes: true,
+    requireContractParallelism: true,
   });
   baseline = normalizeParallelMigration(baseline);
   const linear = 'Require a Linear issue reference from trusted base';

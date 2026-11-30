@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
+import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -213,4 +214,93 @@ done`
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/** @param {Workflow} value */
+function sourceContractsStep(value) {
+  const step = value.jobs.unit.steps.find(
+    entry => entry.name === 'Run CI contract tests read from disk'
+  );
+  assert.ok(step?.run);
+  return step;
+}
+
+test('source contracts retain the generated arguments with only two-worker file parallelism', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'source-contract-args-'));
+  try {
+    const output = join(dir, 'args.json');
+    writeFileSync(
+      join(dir, 'pnpm'),
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+fs.writeFileSync(process.env.CONTRACT_ARGS, JSON.stringify(process.argv.slice(2)));
+process.exit(Number(process.env.CONTRACT_STATUS));
+`,
+      { mode: 0o755 }
+    );
+    /** @param {string} run @param {number} [status] */
+    const execute = (run, status = 0) => {
+      const result = spawnSync('bash', ['-euo', 'pipefail', '-c', run], {
+        cwd: root,
+        encoding: 'utf8',
+        env: {
+          ...Object.fromEntries(
+            Object.entries(process.env).filter(
+              ([name]) => !name.startsWith('GIT_')
+            )
+          ),
+          PATH: `${dir}:${process.env.PATH}`,
+          CONTRACT_ARGS: output,
+          CONTRACT_STATUS: String(status),
+        },
+      });
+      assert.equal(result.status, status, result.stdout + result.stderr);
+      return JSON.parse(readFileSync(output, 'utf8'));
+    };
+    const generated = execute(
+      webCiContractTestsCommand(join(root, 'apps/web/tests/quarantine.json'))
+    );
+    const expected = [...generated, '--fileParallelism', '--maxWorkers=2'];
+    assert.deepEqual(execute(sourceContractsStep(workflow).run), expected);
+    assert.deepEqual(execute(sourceContractsStep(workflow).run, 17), expected);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('source contracts normalize only the exact bounded scheduling change', () => {
+  const step = sourceContractsStep(workflow);
+  assert.match(
+    step.run,
+    /bash -c "\$command --fileParallelism --maxWorkers=2"\n$/u
+  );
+  const legacy = structuredClone(workflow);
+  sourceContractsStep(legacy).run = step.run
+    .replace(
+      "# Same selection and quarantine as the merge group's structural web lane.\n# This dedicated runner overlaps two isolated contract files.",
+      "# Same command and quarantine as the merge group's structural web lane."
+    )
+    .replace(' --fileParallelism --maxWorkers=2', '');
+  assertOriginalJobsRetained(workflow, legacy);
+  assert.throws(() => assertOriginalJobsRetained(legacy, legacy));
+  for (const [before, after] of [
+    ['--maxWorkers=2', '--maxWorkers=3'],
+    ['--fileParallelism ', ''],
+    ['--maxWorkers=2', '--maxWorkers=2 --no-isolate'],
+    [
+      'm.webCiContractTestsCommand()',
+      "m.webCiContractTestsCommand(undefined, ['tests/unit/ci/deploy-workflow.test.ts'])",
+    ],
+    [
+      'bash -c "$command --fileParallelism --maxWorkers=2"',
+      'bash -c "$command --fileParallelism --maxWorkers=2" || true',
+    ],
+  ]) {
+    const changed = structuredClone(workflow);
+    sourceContractsStep(changed).run = step.run.replace(before, after);
+    assert.throws(() => assertOriginalJobsRetained(changed, legacy));
+  }
+  const optional = structuredClone(workflow);
+  sourceContractsStep(optional)['continue-on-error'] = true;
+  assert.throws(() => assertOriginalJobsRetained(optional, legacy));
 });
