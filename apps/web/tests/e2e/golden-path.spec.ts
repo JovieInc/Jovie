@@ -17,11 +17,11 @@ import {
   proveClaimFreeAndOfferCone,
   proveClaimReset,
 } from './helpers/golden-path-cone';
+import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
 import {
   captureKeyframe,
   inspectEssentialViewport,
-  waitForStableGeometry,
   watchKeyframeErrors,
 } from './helpers/golden-path-keyframes';
 import { completeCertifiedPaidJourney } from './helpers/golden-path-paid-checkout';
