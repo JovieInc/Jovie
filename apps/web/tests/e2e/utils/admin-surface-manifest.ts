@@ -135,6 +135,15 @@ const renderSurfaces = [
     includeInFastHealth: true,
   },
   {
+    id: 'agents',
+    name: 'Admin Agents',
+    path: APP_ROUTES.ADMIN_AGENTS,
+    rootTestId: 'admin-agents-page',
+    snapshotSlug: 'admin-agents',
+    utilityRoot: false,
+    includeInFastHealth: true,
+  },
+  {
     id: 'people-contacts',
     name: 'Admin People Customers',
     path: buildAdminPeopleHref('contacts'),

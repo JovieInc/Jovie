@@ -11,6 +11,12 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     nextjs: { navigation: { pathname: '/app/ov/agents' } },
+    docs: {
+      description: {
+        component:
+          'Fleet Agents at /app/ov/agents (rewrites to /app/admin/agents). Display names and readiness gaps are local stub UI until Neon profiles and live probes land.',
+      },
+    },
   },
   decorators: [
     Story => (

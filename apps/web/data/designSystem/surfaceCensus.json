@@ -907,7 +907,7 @@
       "source": "apps/web/app/app/(shell)/admin/agents/page.tsx",
       "from": null,
       "to": "migrating",
-      "at": "2026-11-24T02:50:00Z",
+      "at": "2026-11-30T23:40:00Z",
       "evidence": "AO-12 Ovie Agents first slice: roster table + contact-style rail shell; source registration only, not rendered certification."
     }
   ]

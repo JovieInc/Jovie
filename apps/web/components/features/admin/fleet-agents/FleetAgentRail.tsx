@@ -116,6 +116,9 @@ export function FleetAgentRail({
       </DrawerSection>
 
       <DrawerSection title='Readiness gaps'>
+        <p className='mb-2 text-2xs text-tertiary-token'>
+          Stub gate labels only; not a live readiness verdict.
+        </p>
         <ul
           className='flex flex-col gap-2'
           data-testid='fleet-agent-readiness-gaps'

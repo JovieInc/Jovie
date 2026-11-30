@@ -18,7 +18,15 @@ const row: FleetAgentTableRow = {
 const meta = {
   title: 'Features/Admin/FleetAgents/FleetAgentRail',
   component: FleetAgentRail,
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        component:
+          'Contact-style rail: display name edits stay in this session; readiness gaps are illustrative stubs, not live verdicts.',
+      },
+    },
+  },
   decorators: [
     Story => (
       <RightPanelProvider>

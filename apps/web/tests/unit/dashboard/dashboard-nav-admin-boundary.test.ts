@@ -89,19 +89,27 @@ describe('exclusive customer vs OV navigation', () => {
     );
   });
 
-  it('keeps five daily destinations primary with Company and Tools collapsed', () => {
+  it('keeps daily destinations primary with Company and Tools collapsed', () => {
     expect(ADMIN_PRIMARY_WORKSPACE_IDS).toEqual([
       'overview',
       'inbox',
       'shipping',
       'operations',
+      'agents',
       'costs',
     ]);
     expect(
       ADMIN_NAV_REGISTRY.filter(item => item.section === 'workspaces').map(
         item => item.label
       )
-    ).toEqual(['Home', 'Operator Inbox', 'Shipping', 'Fleet', 'Costs']);
+    ).toEqual([
+      'Home',
+      'Operator Inbox',
+      'Shipping',
+      'Fleet',
+      'Agents',
+      'Costs',
+    ]);
     expect(ADMIN_NAV_REGISTRY.map(item => item.id)).not.toContain('needs_you');
     expect(
       ADMIN_NAV_REGISTRY.filter(item => item.section === 'business').map(

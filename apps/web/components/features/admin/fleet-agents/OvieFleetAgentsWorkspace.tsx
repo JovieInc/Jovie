@@ -3,7 +3,6 @@
 import { UserAvatar } from '@jovie/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
-import { PageShell } from '@/components/organisms/PageShell';
 import { rowState } from '@/components/organisms/table';
 import { AdminDataTable } from '@/features/admin/table/AdminDataTable';
 import { AdminTableShell } from '@/features/admin/table/AdminTableShell';
@@ -137,7 +136,7 @@ export function OvieFleetAgentsWorkspace({
   useRegisterRightPanel(rail);
 
   return (
-    <PageShell className='min-h-0 flex-1'>
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
       <AdminTableShell testId='ovie-fleet-agents-table'>
         {() => (
           <AdminDataTable
@@ -165,7 +164,8 @@ export function OvieFleetAgentsWorkspace({
         )}
       >
         Roster source: fleet-room contract until agent profiles persist in Neon.
+        Readiness counts and gap labels are stub data, not live probes.
       </p>
-    </PageShell>
+    </div>
   );
 }
