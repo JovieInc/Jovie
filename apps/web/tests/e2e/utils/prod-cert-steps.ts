@@ -1,5 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { certEvidenceFromEnvironment } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 
 /**
  * Production golden-path certification steps (JOV-9625). Each wrapped step is
@@ -17,6 +18,14 @@ export interface ProdCertStep {
   readonly startedAt: string;
   readonly endedAt: string;
   readonly summary: string;
+  readonly evidence?: ReturnType<typeof certEvidenceFromEnvironment>;
+  readonly failureClass?:
+    | 'product'
+    | 'environment'
+    | 'provider'
+    | 'harness'
+    | 'evidence'
+    | 'unknown';
 }
 
 /**
@@ -57,7 +66,10 @@ function write(step: ProdCertStepRecord): void {
   const file = process.env.PROD_CERT_STEPS_FILE;
   if (!file) return;
   try {
-    appendFileSync(file, `${JSON.stringify(step)}\n`);
+    appendFileSync(
+      file,
+      `${JSON.stringify({ ...step, evidence: certEvidenceFromEnvironment(process.env) })}\n`
+    );
   } catch {
     // Evidence is best-effort; the test result is authoritative.
   }
@@ -86,6 +98,7 @@ export async function certStep<T>(
       surface,
       id,
       status: 'failed',
+      failureClass: 'unknown',
       startedAt,
       endedAt: new Date().toISOString(),
       summary: String((error as Error)?.message ?? error)
@@ -99,13 +112,15 @@ export async function certStep<T>(
 export function certStepBlocked(
   surface: string,
   id: string,
-  summary: string
+  summary: string,
+  failureClass: ProdCertStep['failureClass'] = 'unknown'
 ): void {
   const at = new Date().toISOString();
   write({
     surface,
     id,
     status: 'blocked',
+    failureClass,
     startedAt: at,
     endedAt: at,
     summary,

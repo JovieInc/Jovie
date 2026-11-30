@@ -210,6 +210,33 @@ test('the golden-path evidence ingest route is not a rendered surface', () => {
   );
 });
 
+test('certificate data modules do not exempt Ovie UI or unknown neighbors', () => {
+  const files = [
+    'golden-path-status',
+    'prod-golden-path-carry',
+    'prod-golden-path-ledger',
+    'prod-golden-path-projection',
+  ].map(name => `apps/web/lib/ovie/certifications/${name}.ts`);
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  for (const file of [
+    'apps/web/lib/ovie/company-history/shipping-chart.tsx',
+    'apps/web/lib/ovie/certifications/golden-path-status.tsx',
+    'apps/web/lib/ovie/certifications/unknown-presentation.ts',
+  ]) {
+    const routed = routeChangedFiles([...files, file]);
+    assert.equal(routed.shouldReview, true, file);
+    assert.equal(routed.review_status, 'unavailable', file);
+    assert.deepEqual(routed.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
 test('non-rendering inputs cannot hide unsupported admin or native surfaces', () => {
   const unsupported = [
     'apps/web/app/(admin)/page.tsx',

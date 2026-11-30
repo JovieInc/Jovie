@@ -172,26 +172,7 @@ export const CONE_CASE_COUNT = CONE_CASE_IDS.length;
  * claim walks need the JOV-9826 canary reset (no public profile per run),
  * payment walks need the sanctioned canary checkout producer.
  */
-export const CONE_UNCOVERED_REASONS = Object.freeze({
-  'cone-claim-intent-survives-auth':
-    'no producer: an authenticated claim walk on production needs the JOV-9826 canary reset (a real claim per run would publish a public profile); case stays uncovered, never passed',
-  'cone-claim-imported-state-preserved':
-    'no producer: the catalog-import preservation walk needs the JOV-9826 canary reset on production',
-  'cone-claim-refresh-back-retry-recoverable':
-    'no producer on the landed-production cert: start-entry-continuity covers this in the ephemeral-DB CI lane only; fold it into the production smoke specs to cover',
-  'cone-claim-duplicate-ownership-prevented':
-    'no producer: duplicate-ownership prevention needs an authenticated second-claim attempt (JOV-9826 canary reset)',
-  'cone-free-ownership-understood':
-    'no producer: needs the authenticated dashboard walk beyond first-value (JOV-9826 canary reset)',
-  'cone-free-no-reentry-imported-info':
-    'no producer: needs the claim-to-onboarding continuity walk (JOV-9826 canary reset)',
-  'cone-offer-context-skippable':
-    'no producer: skippability needs the authenticated offer-context walk (JOV-9826 canary reset)',
-  'cone-offer-free-state-not-falsely-degraded':
-    'no producer: needs the authenticated free-vs-offer comparison walk (JOV-9826 canary reset)',
-  'cone-offer-one-time-state-correct':
-    'no producer: one-time offer state needs the authenticated onboarding walk (JOV-9826 canary reset)',
-});
+export const CONE_UNCOVERED_REASONS = Object.freeze({});
 
 /**
  * Cases with a producer on the cert. `checks` maps case id -> check id on
@@ -199,7 +180,56 @@ export const CONE_UNCOVERED_REASONS = Object.freeze({
  * scripts/lib/prod-cert.mjs (anonymous checks) or is produced by the
  * post-deploy browser smoke (folded in as steps).
  */
+/** @type {Readonly<Record<string, { surface: string, checkId: string, environments?: string[], requiredCheckIds?: string[] }>>} */
 export const CONE_CASE_PRODUCERS = Object.freeze({
+  // Executed by golden-path.spec on an isolated, identical-build Preview.
+  // Registering a producer never turns absent/unexecuted evidence into a pass.
+  'cone-claim-intent-survives-auth': {
+    surface: 'claim',
+    checkId: 'cone-claim-intent-survives-auth',
+    environments: ['preview'],
+  },
+  'cone-claim-imported-state-preserved': {
+    surface: 'claim',
+    checkId: 'cone-claim-imported-state-preserved',
+    environments: ['preview'],
+  },
+  'cone-claim-refresh-back-retry-recoverable': {
+    surface: 'claim',
+    checkId: 'cone-claim-refresh-back-retry-recoverable',
+    environments: ['preview'],
+  },
+  'cone-claim-duplicate-ownership-prevented': {
+    surface: 'claim',
+    checkId: 'cone-claim-duplicate-ownership-prevented',
+    environments: ['preview'],
+    requiredCheckIds: ['claim-journey-reset-readback'],
+  },
+  'cone-free-ownership-understood': {
+    surface: 'onboarding',
+    checkId: 'cone-free-ownership-understood',
+    environments: ['preview'],
+  },
+  'cone-free-no-reentry-imported-info': {
+    surface: 'onboarding',
+    checkId: 'cone-free-no-reentry-imported-info',
+    environments: ['preview'],
+  },
+  'cone-offer-context-skippable': {
+    surface: 'checkout',
+    checkId: 'cone-offer-context-skippable',
+    environments: ['preview'],
+  },
+  'cone-offer-free-state-not-falsely-degraded': {
+    surface: 'checkout',
+    checkId: 'cone-offer-free-state-not-falsely-degraded',
+    environments: ['preview'],
+  },
+  'cone-offer-one-time-state-correct': {
+    surface: 'checkout',
+    checkId: 'cone-offer-one-time-state-correct',
+    environments: ['preview'],
+  },
   'cone-entry-landing-renders': {
     surface: 'landing',
     checkId: 'landing-renders',
@@ -242,7 +272,8 @@ export const CONE_CASE_PRODUCERS = Object.freeze({
   },
   'cone-checkout-launches-owned-context': {
     surface: 'checkout',
-    checkId: 'checkout-entry-renders',
+    checkId: 'cone-checkout-launches-owned-context',
+    environments: ['preview'],
   },
   // JOV-9826 canary-claim-checkout.spec.ts (Stripe TEST mode only) — check
   // ids match the case ids the producer emits via certStep.
@@ -265,6 +296,8 @@ export const CONE_CASE_PRODUCERS = Object.freeze({
   'cone-checkout-entitlement-agrees': {
     surface: 'checkout',
     checkId: 'cone-checkout-entitlement-agrees',
+    environments: ['preview'],
+    requiredCheckIds: ['paid-journey-reset-readback'],
   },
   'cone-checkout-retry-idempotent': {
     surface: 'checkout',
@@ -298,7 +331,7 @@ const CASE_STATUSES = ['passed', 'failed', 'blocked', 'uncovered'];
  * Build the fixed-denominator scoreboard from one cert run's receipts.
  * A case's status is the status of its produced check; a missing producer
  * is `uncovered` (never passed, never silently absent).
- * @param {ReadonlyArray<{surface: string, status: string, blocker: string | null, checks: ReadonlyArray<{id: string, status: string, summary: string}>}>} receipts
+ * @param {ReadonlyArray<{surface: string, status: string, blocker?: string | null, checks: ReadonlyArray<{id: string, status: string, summary: string}>}>} receipts
  */
 export function coneScoreboard(receipts) {
   const checkIndex = new Map();
@@ -349,14 +382,37 @@ export function coneScoreboard(receipts) {
         summary: `producer registered (${producer.surface}:${producer.checkId}) but no such check ran on this receipt`,
       };
     }
+    const support = (producer.requiredCheckIds ?? []).map(
+      checkId =>
+        checkIndex.get(`${producer.surface}:${checkId}`) ?? {
+          id: checkId,
+          status: 'blocked',
+          summary: 'required supporting check did not run',
+          failureClass: 'harness',
+        }
+    );
+    const all = [check, ...support];
+    const blocking =
+      all.find(row => row.status === 'failed') ??
+      all.find(row => row.status !== 'passed');
     return {
       id,
       phase: meta.phase,
       requirement: meta.requirement,
-      status: check.status,
+      status: blocking?.status ?? check.status,
       checkId: producer.checkId,
       surface: producer.surface,
-      summary: check.summary ?? '',
+      summary:
+        blocking && blocking !== check
+          ? `${blocking.id}: ${blocking.summary}`
+          : (check.summary ?? ''),
+      evidence: check.evidence ?? null,
+      failureClass: blocking?.failureClass ?? check.failureClass ?? null,
+      supportingChecks: support.map(row => ({
+        id: row.id,
+        status: row.status,
+        evidence: row.evidence ?? null,
+      })),
     };
   });
   const counts = { total: cases.length };
