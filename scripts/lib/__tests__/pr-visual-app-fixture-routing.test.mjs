@@ -8,6 +8,22 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 describe('app render fixture routing', () => {
   it.each([
     [
+      'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
+      'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
+      '/renders/surfaces/home-survey',
+    ],
+    [
       'apps/web/components/features/library/library-catalog-columns.tsx',
       '/renders/surfaces/library-catalog',
     ],
@@ -34,6 +50,7 @@ describe('app render fixture routing', () => {
       routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
         .routes
     ).toEqual([
+      '/renders/surfaces/home-survey',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',
