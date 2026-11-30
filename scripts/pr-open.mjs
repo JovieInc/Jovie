@@ -10,6 +10,7 @@ import { scrubPrText } from './lib/pr-prose.mjs';
 import {
   runGithub as gh,
   publicationPriority,
+  publishHead,
   recordPublication,
 } from './lib/pr-publication.mjs';
 import { wipGate, withSessionMarker } from './lib/pr-wip-gate.mjs';
@@ -367,6 +368,7 @@ function parse(argv) {
     else if (f === '--wip-override') a.wipOverride = v();
     else if (f === '--dry-run') a.dryRun = true;
     else if (f === '--no-push') a.noPush = true;
+    else if (f === '--expected-head') a.expectedHead = v() ?? '';
     else if (f === '--no-repair-reserve') a.noRepairReserve = true;
     else if (f.startsWith('--no-repair-reserve='))
       a.priorityError = '--no-repair-reserve takes no value';
@@ -587,7 +589,23 @@ export async function main(
     log('FAIL  target: update requires a positive PR number');
     return 2;
   }
+  if (
+    a.expectedHead !== undefined &&
+    (a.cmd !== 'open' || a.number || !/^[0-9a-f]{40}$/.test(a.expectedHead))
+  ) {
+    log(
+      'FAIL  publication-head: --expected-head requires open and a full commit SHA'
+    );
+    return 2;
+  }
   try {
+    if (
+      a.expectedHead &&
+      git(['rev-parse', 'HEAD']).stdout.trim() !== a.expectedHead
+    )
+      throw new Error(
+        'publication-head: checkout does not match --expected-head'
+      );
     let pr;
     if (a.number || (!a.bodyFile && a.cmd !== 'open')) {
       const target =
@@ -611,7 +629,7 @@ export async function main(
       throw new Error('target: GitHub returned a different PR');
     let files,
       subjects = [],
-      head = 'HEAD',
+      head = a.expectedHead ?? 'HEAD',
       baseRef = `origin/${a.base}`;
     if (pr && a.number) {
       const pages = githubJson(
@@ -645,8 +663,8 @@ export async function main(
       }
     } else {
       const { changedFiles } = await import('./preflight-changed.mjs');
-      files = changedFiles(a.repo, baseRef).files;
-      subjects = git(['log', '--format=%s', `origin/${a.base}..HEAD`])
+      files = changedFiles(a.repo, baseRef, a.expectedHead).files;
+      subjects = git(['log', '--format=%s', `${baseRef}..${head}`])
         .stdout.trim()
         .split('\n')
         .filter(Boolean);
@@ -654,7 +672,7 @@ export async function main(
         if (f.status === 'modified' && /\.(?:test|spec)\./.test(f.filename))
           f.patch = git([
             'diff',
-            `origin/${a.base}...HEAD`,
+            `${baseRef}...${head}`,
             '--',
             f.filename,
           ]).stdout;
@@ -788,48 +806,9 @@ export async function main(
     try {
       const bodyFile = path.join(dir, 'body.md');
       writeFileSync(bodyFile, withSessionMarker(body));
-      const branchResult = git(['branch', '--show-current']);
-      const branch = branchResult.stdout.trim();
-      const local = git(['rev-parse', 'HEAD']);
-      const expectedHead = local.stdout.trim();
-      if (
-        branchResult.status !== 0 ||
-        !branch ||
-        local.status !== 0 ||
-        !/^[0-9a-f]{40}$/.test(expectedHead)
-      )
-        throw new Error(
-          'publication-head: cannot resolve the intended branch and commit'
-        );
-      if (!a.noPush) {
-        const push = git(['push', '-u', 'origin', 'HEAD'], {
-          stdio: 'inherit',
-        });
-        if (push.status !== 0) return push.status ?? 1;
-      }
-      // A narrow origin.fetch may not map this branch to @{upstream}: prove the
-      // remote head and name it; never re-push or bypass publication gates.
-      const remoteRef = `refs/heads/${branch}`;
-      const published = git(
-        ['ls-remote', '--exit-code', '--heads', 'origin', remoteRef],
-        { timeout: 30_000 }
-      );
-      if (published.status !== 0)
-        throw new Error(
-          `publication-head: remote head unavailable for ${branch}`
-        );
-      const refs = published.stdout
-        .trim()
-        .split(/\r?\n/)
-        .map(line => line.trim().split(/\s+/));
-      if (
-        refs.length !== 1 ||
-        refs[0][0] !== expectedHead ||
-        refs[0][1] !== remoteRef
-      )
-        throw new Error(
-          `publication-head: remote head does not match the intended commit for ${branch}`
-        );
+      const published = publishHead(git, a);
+      if ('status' in published) return published.status;
+      const { branch } = published;
       const made = github(
         a.repo,
         [
