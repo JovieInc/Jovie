@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import OnboardingRenderPage from './page';
+import OnboardingRenderPage, {
+  dynamicParams,
+  generateStaticParams,
+} from './page';
 
 const guard = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@/lib/render-fixture-policy', () => ({
@@ -24,6 +27,14 @@ vi.mock('@/lib/screen-cert/OnboardingRenderFixture', () => ({
 describe('isolated onboarding render admission', () => {
   beforeEach(() => {
     guard.enabled = true;
+  });
+  it('prerenders only the bounded fixture states and denies runtime fallback', () => {
+    expect(dynamicParams).toBe(false);
+    expect(generateStaticParams()).toEqual([
+      { surface: 'picker' },
+      { surface: 'recovery' },
+      { surface: 'waitlist-reserved' },
+    ]);
   });
   it('rejects the fixture when the existing environment guard denies admission', async () => {
     guard.enabled = false;

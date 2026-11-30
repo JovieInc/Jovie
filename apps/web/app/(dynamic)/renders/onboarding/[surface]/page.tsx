@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { ClientProviders } from '@/components/providers/ClientProviders';
 import {
   isRenderFixtureEnabled,
@@ -7,7 +8,12 @@ import {
 import { OnboardingRenderFixture } from '@/lib/screen-cert/OnboardingRenderFixture';
 
 export const metadata = RENDER_FIXTURE_METADATA;
+export const dynamicParams = false;
 const ONBOARDING_RENDER_STATES = ['picker', 'recovery', 'waitlist-reserved'];
+
+export function generateStaticParams() {
+  return ONBOARDING_RENDER_STATES.map(surface => ({ surface }));
+}
 
 export default async function OnboardingRenderPage({
   params,
@@ -16,8 +22,10 @@ export default async function OnboardingRenderPage({
   const { surface } = await params;
   if (!ONBOARDING_RENDER_STATES.includes(surface)) notFound();
   return (
-    <ClientProviders forceSignedOutDefaults skipCoreProviders>
-      <OnboardingRenderFixture surfaceId={`onboarding-${surface}`} />
-    </ClientProviders>
+    <Suspense fallback={null}>
+      <ClientProviders forceSignedOutDefaults skipCoreProviders>
+        <OnboardingRenderFixture surfaceId={`onboarding-${surface}`} />
+      </ClientProviders>
+    </Suspense>
   );
 }
