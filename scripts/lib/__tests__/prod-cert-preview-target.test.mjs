@@ -191,6 +191,7 @@ function previewFetch({
         commitSha: sha,
         deploymentId: target.deploymentId,
         environment: 'preview',
+        deployedAt: Date.parse('2026-11-30T01:00:00Z'),
         ...identity,
       });
       headers.set(
@@ -228,6 +229,24 @@ describe('exact Preview TEST surface guard', () => {
       true
     );
   });
+
+  it.each([Date.parse('2026-11-29T10:04:46Z'), null, undefined])(
+    'stops before the browser when staging database isolation is unverified: %s',
+    async deployedAt => {
+      const f = previewFetch({ identity: { deployedAt } });
+      await expect(
+        verifyCertificationPreview({
+          target,
+          testPrice,
+          bypassSecret: 'fixture-bypass',
+          fetchImpl: f.fetchImpl,
+        })
+      ).rejects.toThrow('staging database cutover');
+      expect(
+        f.calls.every(call => call.url.pathname === '/api/health/build-info')
+      ).toBe(true);
+    }
+  );
 
   it.each([
     { identity: { commitSha: 'b'.repeat(40) } },

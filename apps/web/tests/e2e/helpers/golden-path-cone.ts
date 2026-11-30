@@ -1,7 +1,11 @@
 import { neon } from '@neondatabase/serverless';
 import { type BrowserContext, expect } from '@playwright/test';
 import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
-import { certStep, recordCertCapabilities } from '../utils/prod-cert-steps';
+import {
+  certStep,
+  certStepBlocked,
+  recordCertCapabilities,
+} from '../utils/prod-cert-steps';
 import { getBillingStatus } from './billing-status';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 
@@ -54,15 +58,53 @@ export function isOwnedWelcomeChatLocation(
   );
 }
 
+export async function proveAnonymousTranscriptReadback(
+  sql: ReturnType<typeof neon<false, false>>,
+  clientMessageId: string
+): Promise<string> {
+  return certStep(
+    'onboarding',
+    'onboarding-anonymous-transcript-readback',
+    async () => {
+      const persistedMessages = await sql`
+        SELECT conversation_id
+        FROM chat_messages
+        WHERE client_message_id = ${clientMessageId}
+          AND role = 'user'
+        ORDER BY created_at DESC
+        LIMIT 2
+      `;
+      expect(
+        persistedMessages.length,
+        'Anonymous chat user message was not persisted exactly once'
+      ).toBe(1);
+      const conversationId = persistedMessages[0]?.conversation_id;
+      if (typeof conversationId !== 'string' || !conversationId) {
+        throw new Error('Anonymous chat did not reserve a conversation');
+      }
+      return conversationId;
+    }
+  );
+}
+
 /** Complete fixture cleanup before recording the exact profile reset readback. */
 export async function proveClaimReset(
   databaseUrl: string,
   emails: readonly string[],
   cleanup: () => Promise<void>
 ) {
+  if (emails.length === 0) {
+    certStepBlocked(
+      'claim',
+      'claim-journey-reset-readback',
+      'The journey stopped before it reached a claim fixture identity.',
+      'evidence'
+    );
+    return;
+  }
+
   await certStep('claim', 'claim-journey-reset-readback', async () => {
     await cleanup();
-    expect(emails.length).toBeGreaterThan(0);
     const sql = neon(databaseUrl);
     const [remaining] = await sql`
       SELECT count(*)::int AS count FROM creator_profiles cp

@@ -63,8 +63,8 @@ function legacySixLanes() {
           'if selected control; then'
         )
         .replace(
-          '  pnpm --filter @jovie/web run typecheck:tests\nfi\nif selected stories-scripts; then\n',
-          '  pnpm --filter @jovie/web run typecheck:tests\n'
+          '  WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests\nfi\nif selected stories-scripts; then\n',
+          '  WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests\n'
         );
     }
   }
@@ -214,6 +214,56 @@ done`
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('source command normalization permits only the exact web-test compiler observation', () => {
+  const command = 'pnpm --filter @jovie/web run typecheck:tests';
+  const observed = 'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + command;
+  /** @param {Workflow} value */
+  const contract = value => {
+    const step = value.jobs.deterministic.steps.find(
+      entry => entry.name === 'Run deterministic source contract'
+    );
+    assert.ok(step?.run);
+    return step;
+  };
+  const run = contract(workflow).run;
+  assert.equal(run.split(observed).length, 2);
+  const legacy = structuredClone(workflow);
+  contract(legacy).run = run.replace(observed, command);
+  assertOriginalJobsRetained(workflow, legacy);
+  assertOriginalJobsRetained(legacy, legacy);
+
+  for (const [name, replacement] of [
+    ['disabled flag', 'WEB_TEST_TYPECHECK_DIAGNOSTICS=0 ' + command],
+    ['wrong variable', 'WEB_STORIES_TYPECHECK_DIAGNOSTICS=1 ' + command],
+    ['ignored failure', observed + ' || true'],
+    ['extra compiler argument', observed + ' --noCheck'],
+  ]) {
+    const changed = structuredClone(workflow);
+    contract(changed).run = run.replace(observed, replacement);
+    assert.throws(() => assertOriginalJobsRetained(changed, legacy), name);
+  }
+  for (const other of [
+    'pnpm typecheck',
+    'pnpm --filter @jovie/web run typecheck:stories',
+  ]) {
+    const changed = structuredClone(legacy);
+    const original = contract(changed).run;
+    contract(changed).run = original.replace(
+      other + '\n',
+      'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + other + '\n'
+    );
+    assert.notEqual(contract(changed).run, original);
+    assert.throws(() => assertOriginalJobsRetained(changed, legacy), other);
+  }
+  const changedStep = structuredClone(workflow);
+  const lint = changedStep.jobs.deterministic.steps.find(
+    entry => entry.name === 'Lint changed workflows and actions (actionlint)'
+  );
+  assert.ok(lint?.run);
+  lint.run += '\necho unowned-source-step-change\n';
+  assert.throws(() => assertOriginalJobsRetained(changedStep, legacy));
 });
 
 /** @param {Workflow} value */

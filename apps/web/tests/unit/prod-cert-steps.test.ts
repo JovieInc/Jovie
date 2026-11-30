@@ -12,6 +12,7 @@ import {
 import {
   assertImportedReleasesLocation,
   isOwnedWelcomeChatLocation,
+  proveAnonymousTranscriptReadback,
   proveClaimReset,
 } from '../e2e/helpers/golden-path-cone';
 import {
@@ -287,5 +288,39 @@ describe('certification browser evidence provenance', () => {
         )
       ).toBe(false);
     }
+  });
+
+  it('blocks claim reset when the journey stops before reaching a fixture identity', async () => {
+    const cleanup = vi.fn();
+    await proveClaimReset('unused-database-url', [], cleanup);
+
+    expect(neon).not.toHaveBeenCalled();
+    expect(cleanup).not.toHaveBeenCalled();
+    expect(appendFileSync).toHaveBeenCalledTimes(1);
+    expect(row()).toMatchObject({
+      surface: 'claim',
+      id: 'claim-journey-reset-readback',
+      status: 'blocked',
+      failureClass: 'evidence',
+    });
+  });
+
+  it('records the missing transcript as the onboarding failure', async () => {
+    const query = vi.fn().mockResolvedValue([]);
+    const sql = query as unknown as ReturnType<typeof neon<false, false>>;
+
+    await expect(
+      proveAnonymousTranscriptReadback(sql, 'client-message')
+    ).rejects.toThrow(
+      'Anonymous chat user message was not persisted exactly once'
+    );
+
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(row()).toMatchObject({
+      surface: 'onboarding',
+      id: 'onboarding-anonymous-transcript-readback',
+      status: 'failed',
+      failureClass: 'unknown',
+    });
   });
 });

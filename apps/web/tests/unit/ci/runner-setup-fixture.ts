@@ -68,6 +68,7 @@ export const coldHosted = {
   'steps.node-modules-cache.outcome': 'success',
   'steps.node-modules-cache.outputs.cache-hit': 'false',
   'steps.node-modules-cache.outputs.cache-matched-key': '',
+  'steps.pnpm-tool-cache-prepare.outputs.ready': 'true',
   'github.event_name': 'push',
   'github.repository': 'JovieInc/Jovie',
   'github.event.pull_request.head.repo.full_name': 'JovieInc/Jovie',
