@@ -1,33 +1,29 @@
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: TimWhite
-# necessary-trust-boundary: PR Ready may only need jobs inside Source Validation, and this lane runs PR-controlled code with no secrets and read-only permissions, so Source Validation calls it as a job instead of copying its steps.
+# necessary-trust-boundary: PR Ready may only need jobs inside Source Validation. Capture runs PR-controlled code without secrets, and the jury runs base-branch code with a scoped Gateway credential.
 # removal-trigger: Remove when the capture steps move into source-validation.yml as a native job under its size cap.
-# github-token-budget: 1 calls/run - one read-only run lookup reuses the exact-head capture on a metadata-only edit
+# github-token-budget: 2 calls/run - one exact-head run lookup and one Git LFS batch for changed baselines
 name: PR Visual Review
-
-# Bounded UI evidence lane. Capture runs on PR code without secrets;
-# JOV-6232: automatic paid model review is retired. Keep capture and uploads.
+# Bounded UI evidence lane. Capture runs on PR code without secrets.
 # JOV-5459: missing capture evidence (ENOENT) fails the capture job.
 # Trust boundary: this lane builds and executes PR-controlled code, so it runs
 # only on the unprivileged `pull_request` event with a read-only token. Never
 # move it to a privileged PR-target or chained-run trigger: those contexts carry
-# repo secrets, a write-capable token, and the base-branch cache scope. Nothing here
-# needs a privileged step (no comments or checks are posted); evidence ships as
-# a PR-scoped artifact bound to the exact PR head SHA.
+# repo secrets, a write-capable token, and the base-branch cache scope. Evidence
+# ships as a PR-scoped artifact bound to the exact PR head SHA.
 # Required since 2026-11-29: Source Validation calls this lane as its
 # "Rendered UI (phone + desktop)" job and PR Ready needs it, so no UI change
 # merges without a rendered capture. The caller runs on unprivileged
-# `pull_request`; this lane receives no secrets (none are passed) and keeps a
-# read-only token. Route selection below decides what renders; a PR with no
-# UI files records a skipped review in seconds of routing.
+# `pull_request` with a read-only token. Route selection decides what renders.
+# The separate jury job uses the Gateway credential only with base-branch code.
 on:
   workflow_call:
-
+    secrets:
+      AI_GATEWAY_API_KEY:
+        required: false
 permissions: {}
-
 env:
   PR_VISUAL_OUT: pr-visual-artifacts
-
 jobs:
   # A PR body edit or label change re-runs Source Validation at an unchanged
   # head. When the newest earlier Source Validation run for the exact head and
@@ -91,7 +87,6 @@ jobs:
             echo "No successful earlier run at $HEAD_SHA; capturing again."
             echo 'reused=false' >> "$GITHUB_OUTPUT"
           fi
-
   capture:
     # Capture evidence remains fail-closed (JOV-5459).
     name: Capture changed UI (desktop + mobile)
@@ -457,3 +452,45 @@ jobs:
             echo "::error::Visual evidence upload failed. Visual ENOENT is FAIL, not advisory (JOV-5459)."
             exit 1
           fi
+
+  jury:
+    name: Review changed captures with the visual jury
+    needs: [reuse, capture]
+    if: >-
+      !cancelled() && needs.capture.result == 'success' &&
+      needs.reuse.outputs.reused != 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the base-branch reviewer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            .github/actions/visual-regression-jury
+            apps/web/lib/agent-os/design-taste-jury
+            apps/web/lib/agent-os/visual-defects
+            apps/web/scripts/visual-defects
+            packages/api-client
+            scripts/lib
+            scripts/screenshot-loop
+      - name: Locate the base-branch reviewer
+        id: reviewer
+        run: |
+          if [[ -f apps/web/scripts/visual-defects/review-regression.ts ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The visual jury becomes active when its implementation reaches the base branch." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Review changed captures
+        if: steps.reviewer.outputs.available == 'true'
+        uses: ./.github/actions/visual-regression-jury
+        with:
+          gateway-key: ${{ secrets.AI_GATEWAY_API_KEY }}

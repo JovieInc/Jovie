@@ -403,7 +403,7 @@ describe('bounded PR visual review contract', () => {
     });
   });
 
-  it('keeps automatic capture bounded and artifact-retained without paid review', () => {
+  it('keeps capture secret-free and paid review isolated on the base branch', () => {
     const workflow = readFileSync(
       '.github/workflows/pr-visual-review.yml',
       'utf8'
@@ -419,9 +419,25 @@ describe('bounded PR visual review contract', () => {
     expect(workflow).not.toContain('github-ai-orchestrator.yml');
     expect(workflow).toContain('review_status');
     expect(workflow).toContain('Capture changed UI (desktop + mobile)');
-    expect(workflow).not.toMatch(
+    const capture = workflow.slice(
+      workflow.indexOf('  capture:'),
+      workflow.indexOf('  jury:')
+    );
+    expect(capture).not.toMatch(
       /secrets\.|API_KEY|api\.x\.ai|api\.openai\.com/
     );
+    const jury = workflow.slice(workflow.indexOf('  jury:'));
+    expect(jury).toContain('head.repo.full_name == github.repository');
+    expect(jury).toContain('uses: ./.github/actions/visual-regression-jury');
+    const action = readFileSync(
+      '.github/actions/visual-regression-jury/action.yml',
+      'utf8'
+    );
+    expect(action).toContain(
+      'node "$GITHUB_WORKSPACE/apps/web/scripts/visual-defects/review-regression.ts"'
+    );
+    expect(action).toContain('persist-credentials: false');
+    expect(jury).toContain('secrets.AI_GATEWAY_API_KEY');
     expect(workflow).not.toMatch(
       /pr-visual-review\.mjs review|reviewWithConfiguredBackends|reviewWithBackend/
     );
@@ -435,6 +451,7 @@ describe('bounded PR visual review contract', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  jury:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');

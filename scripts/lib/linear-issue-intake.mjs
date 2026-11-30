@@ -287,7 +287,7 @@ export async function ensureLinearLabel({
 export async function findLinearLabelId({
   name,
   apiKey,
-  fetchImpl,
+  fetchImpl = fetch,
   teamId = JOVIE_TEAM_ID,
   ignoreCase = false,
 }) {
@@ -335,12 +335,12 @@ export async function upsertLinearIssueByTitleFingerprint({
   // files into Backlog: admission is the only Backlog -> Todo writer.
   createStateName = null,
   // Optional label ids applied only when a new issue is created.
-  createLabelIds = [],
+  createLabelIds = /** @type {string[]} */ ([]),
   // Optional label ids kept on create and on every update or reopen.
   keepLabelIds = [],
   // undefined distinguishes "omitted" from an explicit false. A stable
   // labelKey reopens unless the caller opts out.
-  reopenTerminal = undefined,
+  reopenTerminal = /** @type {boolean | undefined} */ (undefined),
   preserveOpenState = false,
   labelKey = null,
   apiKey = process.env.LINEAR_API_KEY,

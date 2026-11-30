@@ -13,7 +13,7 @@ import {
   type ReviewImageOptions,
   ReviewUnavailableError,
   reviewImage,
-} from '../../lib/agent-os/visual-defects/review-image';
+} from '../../lib/agent-os/visual-defects/review-image.ts';
 
 type Env = Record<string, string | undefined>;
 
@@ -22,8 +22,13 @@ interface VisionProvider {
   available(): boolean;
   analyze(
     path: string,
-    prompt: string
-  ): Promise<{ ok: boolean; text?: string; reason?: string }>;
+    prompt: string,
+    fetchImpl?: typeof fetch
+  ): Promise<{
+    ok: boolean;
+    text?: string;
+    reason?: string;
+  }>;
 }
 
 interface VisionProviderModule {
@@ -43,7 +48,8 @@ export function hasVisionKey(env: Env = process.env): boolean {
 }
 
 export function providerTransport(
-  env: Env = process.env
+  env: Env = process.env,
+  fetchImpl?: typeof fetch
 ): DefectVisionTransport {
   return async ({ model, system, prompt, images }) => {
     const mod: unknown = await import(
@@ -65,7 +71,8 @@ export function providerTransport(
       if (!provider.available()) continue;
       const result = await provider.analyze(
         images[0],
-        `${system}\n\n${prompt}`
+        `${system}\n\n${prompt}`,
+        fetchImpl
       );
       if (result.ok) return result.text ?? '';
       reasons.push(`${provider.name}:${result.reason}`);

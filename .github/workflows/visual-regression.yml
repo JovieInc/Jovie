@@ -396,6 +396,13 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Pull visual regression baselines for nightly review
+        if: github.event_name == 'schedule'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/tests/e2e/__snapshots__/**'
+          cache: 'restore'
+
       # Every matrix entry uploads its receipt with if: always(), and the
       # refresh script treats a missing directory as no suites.
       - name: Download suite results
@@ -404,8 +411,7 @@ jobs:
           pattern: visual-suite-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/visual-suites
 
-      - name: Check for baseline changes (refresh only)
-        id: diff
+      - name: Apply refreshed baselines
         if: ${{ env.REFRESH_MODE == 'true' && github.ref == 'refs/heads/main' }}
         run: |
           # Baselines are Git LFS files: the clean filter turns a refreshed
@@ -420,6 +426,27 @@ jobs:
             git status --porcelain --untracked-files=all
             exit 1
           fi
+
+      - name: Review baselines before publication
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          VISUAL_JURY_PROOF: ${{ github.event_name == 'schedule' }}
+          VISUAL_JURY_STAGE_EVENTS: ${{ github.event_name == 'schedule' && format('{0}/visual-jury-stage-events.ndjson', runner.temp) || '' }}
+          LINEAR_API_KEY: ${{ github.event_name == 'schedule' && secrets.LINEAR_API_KEY || '' }}
+        run: node apps/web/scripts/visual-defects/review-regression.ts "${{ github.event_name == 'schedule' && 'nightly' || 'baseline' }}"
+
+      - name: Upload nightly jury stage timings
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-jury-receipts
+          path: ${{ runner.temp }}/visual-jury-stage-events.ndjson
+          if-no-files-found: ignore
+          retention-days: 29
+
+      - name: Check approved baseline changes
+        id: diff
+        run: |
           if [ -z "$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_DIR")" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No baseline changes detected."
@@ -542,7 +569,6 @@ jobs:
           path: ${{ runner.temp }}/visual-suites
 
       - name: Apply refreshed baselines (named specs only, homepage excluded)
-        id: diff
         env:
           BASELINE_SPECS: ${{ inputs.baseline_specs }}
         run: |
@@ -573,6 +599,15 @@ jobs:
             git status --porcelain --untracked-files=all
             exit 1
           fi
+
+      - name: Review refreshed branch baselines
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: node apps/web/scripts/visual-defects/review-regression.ts baseline
+
+      - name: Check approved branch baseline changes
+        id: diff
+        run: |
           if [ -z "$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_DIR")" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No baseline changes to commit."
@@ -750,7 +785,6 @@ jobs:
           E2E_CLERK_USER_ID: user_test
 
       - name: Keep only homepage baselines
-        id: diff
         run: |
           set -euo pipefail
           # Baselines are Git LFS files: the clean filter turns a refreshed
@@ -773,7 +807,16 @@ jobs:
             git status --porcelain --untracked-files=all
             exit 1
           fi
-          if [ -n "$CHANGED" ]; then
+
+      - name: Review refreshed homepage baselines
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: node apps/web/scripts/visual-defects/review-regression.ts baseline
+
+      - name: Check approved homepage baseline changes
+        id: diff
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_DIR")" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"

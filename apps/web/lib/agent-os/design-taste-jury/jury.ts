@@ -12,7 +12,7 @@ import type {
   DesignTasteJuryConsensus,
   DesignTasteJuryCriterion,
   DesignTasteJuryDisposition,
-} from './types';
+} from './types.ts';
 
 interface AggregatedFinding {
   readonly id: string;

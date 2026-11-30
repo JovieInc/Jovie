@@ -13,7 +13,9 @@ const workflowPath = resolve(
 function jobBlock(workflow: string, jobId: string) {
   const start = workflow.indexOf(`  ${jobId}:`);
   expect(start, `missing ${jobId} job`).toBeGreaterThanOrEqual(0);
-  return workflow.slice(start);
+  const body = workflow.slice(start + jobId.length + 3);
+  const end = body.search(/^  [a-z][a-z_-]*:$/m);
+  return end === -1 ? body : body.slice(0, end);
 }
 
 describe('PR visual review workflow', () => {
@@ -46,17 +48,19 @@ describe('PR visual review workflow', () => {
     );
   });
 
-  it('retires automatic paid model review and keeps capture plus uploads (JOV-6232)', () => {
+  it('keeps capture and uploads separate from the paid jury (JOV-14449)', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
 
-    expect(workflow).toContain(
-      'JOV-6232: automatic paid model review is retired. Keep capture and uploads.'
-    );
+    const capture = jobBlock(workflow, 'capture');
+    const jury = jobBlock(workflow, 'jury');
+    expect(jury).toContain('needs: [reuse, capture]');
+    expect(jury).toContain('github.event.pull_request.base.ref');
+    expect(jury).toContain('secrets.AI_GATEWAY_API_KEY');
     expect(workflow).not.toContain('--paginate --slurp');
     expect(workflow).not.toContain('Call Grok');
     expect(workflow).not.toContain('Codex fallback');
     expect(workflow).not.toContain('pull-requests: write');
-    expect(workflow).not.toMatch(
+    expect(capture).not.toMatch(
       /secrets\.|API_KEY|api\.x\.ai|api\.openai\.com/
     );
     expect(workflow).not.toMatch(
@@ -66,6 +70,7 @@ describe('PR visual review workflow', () => {
       '  workflow_call:',
       '  reuse:',
       '  capture:',
+      '  jury:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');
     expect(workflow).toContain('actions/upload-artifact@');
@@ -138,7 +143,7 @@ describe('PR visual review workflow', () => {
       const capture = jobBlock(workflow, 'capture');
       expect(capture).toMatch(/permissions:\n {6}contents: read\n/);
       expect(workflow).not.toMatch(/:\s*write\b/);
-      expect(workflow).not.toMatch(/secrets\.|secrets: inherit/);
+      expect(capture).not.toMatch(/secrets\.|secrets: inherit/);
       expect(workflow).toContain('persist-credentials: false');
       expect(workflow).not.toMatch(/actions\/cache(\/save)?@/);
     });

@@ -12,7 +12,7 @@ import {
   buildDefectSystemPrompt,
   type DefectFinding,
   parseDefectFindings,
-} from './checklist';
+} from './checklist.ts';
 
 /** Structurally the same as VisionTransport in scripts/design-ci-judge-dispatch.ts. */
 export type DefectVisionTransport = (request: {

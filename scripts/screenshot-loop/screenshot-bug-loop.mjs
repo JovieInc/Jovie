@@ -258,7 +258,7 @@ export function gatewayProvider(env = process.env) {
           },
           body: JSON.stringify({
             model: env.GATEWAY_VISION_MODEL ?? 'openai/gpt-5-mini',
-            max_tokens: 512,
+            max_tokens: Number(env.GATEWAY_VISION_MAX_TOKENS ?? 512),
             messages: [
               {
                 role: 'user',
