@@ -260,7 +260,10 @@ function normalizeSourceJob(job, opts = {}) {
  */
 export function assertOriginalJobsRetained(current, baseline) {
   current = normalizeSecurityMigration(current, baseline);
-  current = normalizeParallelMigration(current);
+  current = normalizeParallelMigration(current, {
+    requireSourcePrepartition: true,
+    requireSplitSourceLanes: true,
+  });
   baseline = normalizeParallelMigration(baseline);
   const linear = 'Require a Linear issue reference from trusted base';
   const brand = BRAND_STEP;

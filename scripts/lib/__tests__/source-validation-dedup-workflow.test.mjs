@@ -231,9 +231,11 @@ test('cancellation is isolated from every original source job and required check
   assert.deepEqual(workflow.jobs.deterministic.strategy.matrix.lane, [
     'types',
     'test-types',
+    'stories-scripts',
     'lint',
     'components',
-    'control',
+    'control-contracts',
+    'cli',
     'workflows',
   ]);
   assert.equal(workflow.jobs.deterministic.permissions.actions, 'read');

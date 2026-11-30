@@ -12,13 +12,37 @@ class RequiredCheckMatrixTest(unittest.TestCase):
         self.addCleanup(self.case.doCleanups)
         self.case.setUp()
 
-    def use_source_matrix(self):
+    def use_source_matrix(self, legacy=False):
         self.case.checks = [check for check in self.case.checks if check["name"] != "Source Validation"]
-        names = ["Source Validation (types)", "Source Validation (test-types)", "Source Validation (lint)",
-                 "Source Validation (components)", "Source Validation (control)", "Source Validation (workflows)"]
+        lanes = (["types", "test-types", "lint", "components", "control", "workflows"] if legacy else
+                 ["types", "test-types", "stories-scripts", "lint", "components", "control-contracts", "cli", "workflows"])
+        names = [f"Source Validation ({lane})" for lane in lanes]
         self.case.checks.extend({"id": 200 + i, "name": name, "head_sha": self.case.sha, "status": "completed",
                             "conclusion": "success", "app": {"slug": "github-actions"}} for i, name in enumerate(names))
         return names
+    def test_complete_legacy_six_lane_matrix_remains_valid(self):
+        self.use_source_matrix(legacy=True)
+        self.assertTrue(self.case.reconcile()["reconciled"])
+    def test_every_legacy_six_lane_member_is_still_required(self):
+        names = self.use_source_matrix(legacy=True)
+        baseline = copy.deepcopy(self.case.checks)
+        for missing in names:
+            with self.subTest(missing=missing):
+                self.case.checks = [check for check in baseline if check["name"] != missing]
+                self.case.blocked("required-check-missing")
+    def test_new_generation_cannot_be_completed_by_legacy_six_lane_evidence(self):
+        self.use_source_matrix(legacy=True)
+        legacy = copy.deepcopy(self.case.checks)
+        for new_lane in ["stories-scripts", "control-contracts", "cli"]:
+            with self.subTest(new_lane=new_lane):
+                self.case.checks = legacy + [{"id": 999, "name": f"Source Validation ({new_lane})",
+                    "head_sha": self.case.sha, "status": "completed", "conclusion": "success", "app": {"slug": "github-actions"}}]
+                self.case.blocked("required-check-missing")
+    def test_all_new_lanes_missing_cannot_masquerade_as_legacy_control(self):
+        self.use_source_matrix()
+        new_names = {f"Source Validation ({lane})" for lane in ["stories-scripts", "control-contracts", "cli"]}
+        self.case.checks = [check for check in self.case.checks if check["name"] not in new_names]
+        self.case.blocked("required-check-missing")
     def test_complete_source_matrix_reconciles_and_records_every_lane(self):
         names = self.use_source_matrix()
         result = self.case.reconcile()

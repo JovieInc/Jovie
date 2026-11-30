@@ -117,9 +117,11 @@ test('required parallel source lanes execute exactly the complete serial contrac
   assert.deepEqual(lanes, [
     'types',
     'test-types',
+    'stories-scripts',
     'lint',
     'components',
-    'control',
+    'control-contracts',
+    'cli',
     'workflows',
   ]);
   assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
@@ -152,12 +154,33 @@ test('each assigned command fails its required source lane and unknown lanes fai
   assert.notEqual(execute('unknown').status, 0);
 });
 
+test('residual source workers own the exact bounded command groups', () => {
+  for (const [lane, commands] of [
+    ['test-types', ['pnpm --filter @jovie/web run typecheck:tests']],
+    [
+      'stories-scripts',
+      [
+        'pnpm --filter @jovie/web run typecheck:stories',
+        'pnpm run typecheck:scripts',
+      ],
+    ],
+    ['control-contracts', ['pnpm ci:control:test']],
+    ['cli', []],
+    ['workflows', []],
+  ]) {
+    const result = execute(lane);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.commands, commands);
+  }
+  assert.notEqual(execute('control').status, 0);
+});
+
 test('hosted control selection cannot narrow nested source-contract regressions', () => {
   for (const command of [
     'pnpm typecheck',
     'pnpm --filter @jovie/web run typecheck:stories',
   ]) {
-    const result = execute('control', command, true);
+    const result = execute('control-contracts', command, true);
     assert.equal(result.status, 23, result.stdout + result.stderr);
     assert.ok(result.selectors.every(selector => selector === 'unset'));
     assert.ok(result.commands.includes(command));
@@ -281,14 +304,14 @@ for (const [testsStatus, storiesStatus] of [
     ).find(item => item.name === 'Run deterministic source contract');
     assert.ok(step);
     const sourceStatements = splitStatements(step.run);
-    const group = sourceStatements.find(statement =>
-      statement.includes('if selected test-types; then')
+    const groups = sourceStatements.filter(statement =>
+      /if selected (?:test-types|stories-scripts); then/.test(statement)
     );
     const dispatch = sourceStatements.find(statement =>
       statement.startsWith('selected()')
     );
-    assert.ok(group && dispatch);
-    assert.match(group, /typecheck:tests[\s\S]*typecheck:stories/);
+    assert.ok(groups.length === 2 && dispatch);
+    assert.match(groups.join('\n'), /typecheck:tests[\s\S]*typecheck:stories/);
     const dir = mkdtempSync(path.join(tmpdir(), 'pf-background-'));
     try {
       const shell = `pnpm() {
@@ -302,7 +325,7 @@ for (const [testsStatus, storiesStatus] of [
 }
 `;
       const statements = splitStatements(
-        `${group}\npnpm later-gate\npnpm final-success\n`
+        `${groups.join('\n')}\npnpm later-gate\npnpm final-success\n`
       );
       const result = spawnSync(
         'bash',
@@ -333,7 +356,7 @@ for (const [testsStatus, storiesStatus] of [
       );
       const commands = readFileSync(path.join(dir, 'commands'), 'utf8');
       assert.match(commands, /typecheck:tests/);
-      if (!testsStatus) assert.match(commands, /typecheck:stories/);
+      assert.match(commands, /typecheck:stories/);
       assert.match(commands, /later-gate\nfinal-success/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
