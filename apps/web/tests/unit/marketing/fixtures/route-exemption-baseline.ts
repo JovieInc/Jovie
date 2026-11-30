@@ -27,7 +27,6 @@ export const SANCTIONED_EXEMPTION_BASELINE = [
   '(marketing)/renders/page.tsx',
   '(marketing)/renders/[state]/page.tsx',
   '(profile-admission)/renders/profile-admission/page.tsx',
-  '(marketing)/renders/surfaces/[surface]/page.tsx',
   '(marketing)/engineering/page.tsx',
   '(marketing)/engineering/[slug]/page.tsx',
   '(marketing)/engineering/preview/page.tsx',

@@ -37,7 +37,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { importClosure, routeEntries } from './component-import-closure.mjs';
+import {
+  createImportClosureReader,
+  importClosure,
+  routeEntries,
+} from './component-import-closure.mjs';
 import { producerFiles } from './golden-path-cert-reuse.mjs';
 import { SURFACE_IDS } from './prod-cert.mjs';
 
@@ -240,9 +244,10 @@ function pageEntries(root, page) {
  * found; a scope with any is not trusted.
  * @param {string} root tree to read the pages and imports from
  * @param {string} surface
- * @param {{ config?: ReturnType<typeof loadStepScopeConfig> }} [options]
+ * @param {{ config?: ReturnType<typeof loadStepScopeConfig>, readImports?: ReturnType<typeof createImportClosureReader> }} [options]
  */
-export function stepScope(root, surface, { config } = {}) {
+export function stepScope(root, surface, { config, readImports } = {}) {
+  const imports = readImports ?? createImportClosureReader(root);
   const { steps, screens } = config ?? loadStepScopeConfig(root);
   const step = steps[surface];
   if (!step) throw new Error(`unknown Golden Path step ${surface}`);
@@ -256,7 +261,7 @@ export function stepScope(root, surface, { config } = {}) {
   const routes = apiRoutes(root);
   const taken = new Set();
   const texts = new Map();
-  let closure = importClosure(root, [...new Set(entries)]);
+  let closure = imports([...new Set(entries)]);
   // Add the routes the reachable files fetch by URL, then what those routes
   // import and fetch, until nothing new is reached.
   for (;;) {
@@ -277,7 +282,7 @@ export function stepScope(root, surface, { config } = {}) {
       taken.add(route.dir);
       entries.push(...routeCode(root, route.dir));
     }
-    closure = importClosure(root, [...new Set(entries)]);
+    closure = imports([...new Set(entries)]);
   }
   return {
     surface,
@@ -376,9 +381,14 @@ export function touchedSteps(changedPaths, roots, options = {}) {
     files: new Set(globals.flatMap(scope => scope.files)),
     prefixes: globals[0].prefixes,
   };
+  const readers = new Map(
+    trees.map(tree => [tree, createImportClosureReader(tree)])
+  );
   const scopes = [];
   for (const surface of SURFACE_IDS) {
-    const perTree = trees.map(tree => stepScope(tree, surface, { config }));
+    const perTree = trees.map(tree =>
+      stepScope(tree, surface, { config, readImports: readers.get(tree) })
+    );
     const unresolved = perTree.flatMap(scope => scope.unresolved);
     if (unresolved.length)
       return everyStep(`${surface} scope is unresolved: ${unresolved[0]}`);

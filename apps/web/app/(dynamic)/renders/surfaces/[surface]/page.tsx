@@ -1,4 +1,6 @@
 import { notFound } from 'next/navigation';
+import MarketingLayout from '@/app/(marketing)/layout';
+import { ClientProviders } from '@/components/providers/ClientProviders';
 import {
   isMarketingRenderRouteSurfaceId,
   MarketingRenderSurface,
@@ -19,7 +21,7 @@ function getSearchParam(
   return Array.isArray(value) ? value[0] : value;
 }
 
-export default async function MarketingSurfaceRenderPage({
+export default async function SurfaceRenderPage({
   params,
   searchParams,
 }: {
@@ -30,7 +32,11 @@ export default async function MarketingSurfaceRenderPage({
 
   const { surface } = await params;
   if (isAppRenderSurfaceId(surface)) {
-    return <AppRenderSurface surfaceId={surface} />;
+    return (
+      <ClientProviders forceSignedOutDefaults>
+        <AppRenderSurface surfaceId={surface} />
+      </ClientProviders>
+    );
   }
 
   const resolvedSearchParams = await searchParams;
@@ -45,20 +51,22 @@ export default async function MarketingSurfaceRenderPage({
   }
 
   return (
-    <div
-      className='flex min-h-screen items-center justify-center bg-black dark:bg-black'
-      style={{ padding: '2rem' }}
-    >
+    <MarketingLayout>
       <div
-        style={{
-          width: `${Number.isFinite(width) ? width : 430}px`,
-          maxWidth: '100%',
-        }}
-        data-testid='marketing-surface-render'
-        data-hide-chrome={hideChrome}
+        className='flex min-h-screen items-center justify-center bg-black dark:bg-black'
+        style={{ padding: '2rem' }}
       >
-        <MarketingRenderSurface surfaceId={surface} hideChrome={hideChrome} />
+        <div
+          style={{
+            width: `${Number.isFinite(width) ? width : 430}px`,
+            maxWidth: '100%',
+          }}
+          data-testid='marketing-surface-render'
+          data-hide-chrome={hideChrome}
+        >
+          <MarketingRenderSurface surfaceId={surface} hideChrome={hideChrome} />
+        </div>
       </div>
-    </div>
+    </MarketingLayout>
   );
 }

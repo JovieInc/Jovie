@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { decideCarry } from '../golden-path-cert-reuse.mjs';
-import { runProductionCertification, SURFACE_IDS } from '../prod-cert.mjs';
+import {
+  certificationVerdict,
+  EXPECTED_BROWSER_CHECKS,
+  runProductionCertification,
+  SURFACE_IDS,
+} from '../prod-cert.mjs';
+import { carriedReceipts } from '../prod-cert-carry.mjs';
 import {
   certEvidenceFromEnvironment,
   evidenceProblem,
   isCertEvidence,
   qualifyCheck,
+  qualifyCollectedCheck,
 } from '../prod-cert-evidence.mjs';
 import {
   caseChecks,
+  check,
   evidence,
+  fakeFetch,
   HARNESS_SHA,
   SHA,
   T,
@@ -136,5 +145,164 @@ describe('release evidence identity', () => {
     expect(
       plan.recertify.every(row => row.why.includes('lacks reusable proof'))
     ).toBe(true);
+  });
+});
+
+describe('terminal Preview producer qualification', () => {
+  const browserSteps = () =>
+    SURFACE_IDS.flatMap(surface => {
+      const checks = new Map(caseChecks(surface).map(row => [row.id, row]));
+      for (const id of EXPECTED_BROWSER_CHECKS[surface] ?? []) {
+        if (!checks.has(id)) checks.set(id, check('passed', id));
+      }
+      return [...checks.values()].map(row => ({ surface, ...row }));
+    });
+  const collect = previewJobStatus =>
+    runProductionCertification({
+      fetchImpl: fakeFetch(),
+      now: () => T,
+      producerSourceSha: HARNESS_SHA,
+      authStatus: 'passed',
+      previewJobStatus,
+      steps: browserSteps(),
+    });
+
+  it.each(['failure', 'cancelled', 'skipped', 'unknown', undefined])(
+    'keeps observed Preview passes provisional after terminal result %s',
+    async status => {
+      const { receipts } = await collect(status);
+      const checks = receipts.flatMap(receipt => receipt.checks);
+      const preview = checks.filter(
+        row => row.evidence?.environment === 'preview'
+      );
+      expect(preview.length).toBeGreaterThan(0);
+      for (const row of preview) {
+        expect(row).toMatchObject({
+          status: 'blocked',
+          failureClass: 'harness',
+          evidence: evidence(SHA, 'preview'),
+        });
+        expect(row.summary).toContain(
+          `Preview producer job ${status ?? 'unknown'}`
+        );
+        expect(row.summary).toContain('observed passed:');
+      }
+      expect(
+        checks
+          .filter(row => row.evidence?.environment === 'production')
+          .every(row => row.status === 'passed')
+      ).toBe(true);
+      const persisted = JSON.parse(JSON.stringify(receipts));
+      // The API uses this same verdict over persisted latest checks. Even a
+      // stale aggregate pass cannot reconstruct green from blocked rows.
+      const verdict = certificationVerdict(
+        persisted.map(receipt => ({ ...receipt, status: 'passed' })),
+        { servedSha: SHA }
+      );
+      expect(verdict.certified).toBe(false);
+      expect(verdict.scoreboard.counts.total).toBe(31);
+      expect(verdict.scoreboard.counts.blocked).toBeGreaterThan(0);
+    }
+  );
+
+  it('qualifies all 31 cases only after the entire Preview job succeeds', async () => {
+    const { receipts } = await collect('success');
+    expect(certificationVerdict(receipts, { servedSha: SHA })).toMatchObject({
+      certified: true,
+      scoreboard: { counts: { total: 31, passed: 31 } },
+    });
+  });
+
+  it.each(['failed', 'blocked'])(
+    'preserves the original %s result and cause from an unsuccessful job',
+    status => {
+      const original = {
+        ...caseChecks('claim').find(
+          row => row.id === 'cone-claim-intent-survives-auth'
+        ),
+        status,
+        failureClass: 'provider',
+        summary: 'original operation did not complete',
+      };
+      expect(
+        qualifyCollectedCheck(
+          original,
+          'claim',
+          { appSha: SHA, deploymentId: 'dpl_1' },
+          'failure'
+        )
+      ).toEqual(original);
+    }
+  );
+
+  it('retains Preview measurements but blocks their provisional jank pass', async () => {
+    const { receipts } = await runProductionCertification({
+      fetchImpl: fakeFetch(),
+      producerSourceSha: HARNESS_SHA,
+      previewJobStatus: 'failure',
+      surfaces: ['claim'],
+      steps: [
+        {
+          kind: 'observation',
+          surface: 'claim',
+          contractId: 'jank.cls',
+          dimension: 'responsiveness:claim',
+          value: 0,
+          unit: 'ratio',
+          evidence: evidence(SHA, 'preview'),
+        },
+      ],
+    });
+    expect(receipts[0].observations[0]).toMatchObject({
+      contractId: 'jank.cls',
+      value: 0,
+    });
+    expect(receipts[0].checks.find(row => row.id === 'jank.cls')).toMatchObject(
+      {
+        status: 'blocked',
+        failureClass: 'harness',
+        evidence: evidence(SHA, 'preview'),
+      }
+    );
+  });
+
+  it('keeps valid carried Preview proof independent of this producer result', async () => {
+    const older = 'b'.repeat(40);
+    const plan = decideCarry({
+      servedSha: SHA,
+      touched: () => ({ all: false, steps: ['landing'] }),
+      ledger: {
+        servedSha: older,
+        surfaces: Object.fromEntries(
+          SURFACE_IDS.map(surface => [
+            surface,
+            {
+              lastPassed: {
+                sha: older,
+                deploymentId: 'dpl_1',
+                endedAt: T,
+                runUrl: null,
+                checks: caseChecks(surface, older),
+              },
+            },
+          ])
+        ),
+      },
+    });
+    const { receipts, served } = await runProductionCertification({
+      fetchImpl: fakeFetch(),
+      producerSourceSha: HARNESS_SHA,
+      previewJobStatus: 'failure',
+      surfaces: ['landing'],
+      steps: browserSteps().filter(row => row.surface === 'landing'),
+    });
+    const carried = carriedReceipts(plan, { served, now: () => T });
+    expect(carried).toHaveLength(7);
+    expect(
+      certificationVerdict([...receipts, ...carried], { servedSha: SHA })
+    ).toMatchObject({
+      certified: true,
+      scoreboard: { counts: { total: 31, passed: 31 } },
+    });
   });
 });

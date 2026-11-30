@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   apiLiterals,
   STEP_SCOPE_FILE,
@@ -85,6 +86,108 @@ describe('API routes a step fetches by URL', () => {
     'apps/web/lib/guard.ts':
       "export const isApi = p => p.startsWith('/api/unused/');\n",
   };
+
+  const shared = 'apps/web/lib/shared.mts';
+  const leaf = 'apps/web/lib/leaf.mts';
+  const sharedFiles = {
+    ...files,
+    'apps/web/components/Hero.tsx':
+      "import { Shared } from '@/lib/shared'; export const Hero = Shared;\n",
+    'apps/web/components/Pay.tsx':
+      "import { Shared } from '@/lib/shared'; export const Pay = Shared;\n",
+    [shared]: "import { Leaf } from './leaf'; export const Shared = Leaf;\n",
+    [leaf]: 'export const Leaf = 1;\n',
+  };
+
+  it('parses and resolves a shared module once while preserving both step scopes', () => {
+    const dir = scoped(sharedFiles);
+    const read = vi.spyOn(fs, 'readFileSync');
+    const stat = vi.spyOn(fs, 'statSync');
+    syncBuiltinESMExports();
+    try {
+      expect(touched(dir, leaf)).toEqual(['landing', 'checkout']);
+      expect(
+        read.mock.calls.filter(([file]) => String(file) === join(dir, shared))
+      ).toHaveLength(1);
+      expect(
+        stat.mock.calls.filter(([file]) => String(file) === join(dir, leaf))
+      ).toHaveLength(1);
+    } finally {
+      read.mockRestore();
+      stat.mockRestore();
+      syncBuiltinESMExports();
+    }
+  });
+
+  it('keeps named barrel reachability separate for each step', () => {
+    const left = 'apps/web/lib/left.mts';
+    const right = 'apps/web/lib/right.mts';
+    const dir = scoped({
+      ...sharedFiles,
+      'apps/web/components/Hero.tsx':
+        "import { Left } from '@/lib/shared'; export const Hero = Left;\n",
+      'apps/web/components/Pay.tsx':
+        "import { Right } from '@/lib/shared'; export const Pay = Right;\n",
+      [shared]:
+        "export { Left } from './left'; export { Right } from './right';\n",
+      [left]: 'export const Left = 1;\n',
+      [right]: 'export const Right = 1;\n',
+    });
+    expect(touched(dir, left)).toEqual(['landing']);
+    expect(touched(dir, right)).toEqual(['checkout']);
+  });
+
+  it('rereads changed modules and resolves deleted or restored files on the next call', () => {
+    const first = 'apps/web/lib/first.ts';
+    const second = 'apps/web/lib/second.ts';
+    const dir = scoped({
+      ...sharedFiles,
+      [shared]: "export { Value as Shared } from './first';\n",
+      [first]: 'export const Value = 1;\n',
+      [second]: 'export const Value = 2;\n',
+    });
+    expect(touched(dir, first)).toEqual(['landing', 'checkout']);
+    writeFileSync(
+      join(dir, shared),
+      "export { Value as Shared } from './second';\n"
+    );
+    expect(touched(dir, first)).toEqual([]);
+    expect(touched(dir, second)).toEqual(['landing', 'checkout']);
+
+    rmSync(join(dir, second));
+    expect(touchedSteps([first], dir)).toMatchObject({
+      all: true,
+      steps: [...SURFACE_IDS],
+      reason: `landing scope is unresolved: ${shared} -> ./second`,
+    });
+    writeFileSync(join(dir, second), 'export const Value = 3;\n');
+    expect(touched(dir, second)).toEqual(['landing', 'checkout']);
+    rmSync(join(dir, shared));
+    expect(touchedSteps([second], dir)).toMatchObject({
+      all: true,
+      steps: [...SURFACE_IDS],
+      reason:
+        'landing scope is unresolved: apps/web/components/Hero.tsx -> @/lib/shared',
+    });
+  });
+
+  it('reads each tree independently when the same module has different imports', () => {
+    const added = 'apps/web/lib/added.mts';
+    const oldTree = scoped(sharedFiles);
+    const newTree = scoped({
+      ...sharedFiles,
+      [shared]: "export { Added as Shared } from './added';\n",
+      [added]: 'export const Added = 1;\n',
+    });
+    expect(touchedSteps([added], [oldTree, newTree])).toMatchObject({
+      all: false,
+      steps: ['landing', 'checkout'],
+    });
+    expect(touchedSteps([leaf], [newTree, oldTree])).toMatchObject({
+      all: false,
+      steps: ['landing', 'checkout'],
+    });
+  });
 
   it('maps a route to the step whose code fetches its URL', () => {
     const dir = scoped(files);

@@ -99,7 +99,15 @@ export function runStagingCanary(
     ? verifyStagingCanaryEnvironment(env)
     : prepareStagingCanaryEnvironment(env);
   const invocation: [string, ...string[]] = isolated
-    ? [program, ...programArgs]
+    ? [
+        'node',
+        '--import',
+        'tsx',
+        fileURLToPath(new URL('./verify-staging-runtime.ts', import.meta.url)),
+        '--',
+        program,
+        ...programArgs,
+      ]
     : [
         'doppler',
         'run',

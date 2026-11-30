@@ -414,6 +414,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/[surface]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/renders/upgrade-reminders/[variant]/route.ts",
       "kind": "handler",
       "route": "/renders/upgrade-reminders/[variant]",
@@ -833,14 +841,6 @@
       "source": "apps/web/app/(marketing)/renders/page.tsx",
       "kind": "page",
       "route": "/renders",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx",
-      "kind": "page",
-      "route": "/renders/surfaces/[surface]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

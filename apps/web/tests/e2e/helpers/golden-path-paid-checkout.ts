@@ -25,6 +25,7 @@ import {
   TEST_CARD_DECLINE,
   TEST_CARD_SUCCESS,
 } from './stripe-helpers';
+import { assertStripeProviderRoute } from './stripe-provider-route';
 
 const PAID_CHECKS = {
   checkout: [
@@ -241,6 +242,16 @@ export async function completeCertifiedPaidJourney(
       'checkout',
       'cone-checkout-payment-is-authority',
       async () => {
+        await assertStripeProviderRoute({
+          stripeClient: stripeContext.stripeClient,
+          appSha: process.env.EXPECTED_COMMIT_SHA,
+          deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID,
+          record: receipt =>
+            test.info().attach('stripe-provider-route.json', {
+              contentType: 'application/json',
+              body: JSON.stringify(receipt),
+            }),
+        });
         await completeCardPayment(page, TEST_CARD_SUCCESS);
         expect(new URL(page.url()).origin).toBe(origin);
         const original = await readOriginalCheckoutProof(
@@ -359,13 +370,14 @@ export async function completeCertifiedPaidJourney(
       ).toHaveCount(0);
     });
     await step('onboarding', 'cone-activation-visible-path', async () => {
-      await freshPage
+      const toolbar = freshPage.getByTestId('tasks-workspace-subheader');
+      await toolbar
         .getByRole('button', { name: 'New Task', exact: true })
         .click();
-      await freshPage
+      await toolbar
         .getByRole('textbox', { name: 'New Task Name', exact: true })
         .fill(taskTitle);
-      await freshPage
+      await toolbar
         .getByRole('button', { name: 'Create', exact: true })
         .click();
       await expect

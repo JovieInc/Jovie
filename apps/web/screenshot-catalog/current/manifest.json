@@ -11,8 +11,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-29T04:50:22.399Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:49:05.542Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "marketing-home-desktop.png"
   },
   {
@@ -44,8 +44,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-24T15:38:18.970Z",
-    "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
+    "capturedAt": "2026-11-30T05:49:16.237Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "release-landing-mobile.png",
     "publicExportPath": "release-take-me-over-phone.png"
   },
@@ -114,8 +114,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-29T04:50:52.918Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:49:39.411Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "artist-profile-hero-section-desktop.png"
   },
   {
@@ -127,8 +127,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-29T04:50:58.664Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:49:45.757Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "artist-profile-outcomes-section-desktop.png"
   },
   {
@@ -166,8 +166,8 @@
     "viewport": "desktop",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-29T04:51:16.745Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:50:06.265Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "artist-profile-final-cta-section-desktop.png"
   },
   {
@@ -261,8 +261,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "investor-ready"],
-    "capturedAt": "2026-11-29T04:51:45.336Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:50:37.613Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "tim-white-profile-listen-fallback-mobile.png"
   },
   {
@@ -288,8 +288,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-24T15:39:41.158Z",
-    "gitSha": "b87d48941a15debaa675d8aefde96ba050db1074",
+    "capturedAt": "2026-11-30T05:50:45.383Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "profile-state-shows-mobile.png",
     "publicExportPath": "profile-state-shows.png"
   },
@@ -316,8 +316,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-27T03:43:41.567Z",
-    "gitSha": "da9b55a92bc99a589a57f5556a87a5f85d03b893",
+    "capturedAt": "2026-11-30T05:50:54.179Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "tim-white-profile-listen-mobile.png",
     "publicExportPath": "tim-white-profile-listen-phone.png"
   },
@@ -372,8 +372,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-29T04:52:16.131Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:51:11.111Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "tim-white-profile-subscribe-mobile.png",
     "publicExportPath": "tim-white-profile-subscribe-phone.png"
   },
@@ -400,8 +400,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-29T04:52:23.556Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:51:19.050Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "tim-white-profile-tour-nearby-mobile.png",
     "publicExportPath": "tim-white-profile-tour-nearby-phone.png"
   },
@@ -414,8 +414,8 @@
     "viewport": "mobile",
     "theme": "dark",
     "consumers": ["admin", "marketing-export", "investor-ready"],
-    "capturedAt": "2026-11-29T04:52:27.114Z",
-    "gitSha": "bbb562ba358eef69ad6c3f1809e1b005bb8c152a",
+    "capturedAt": "2026-11-30T05:51:22.901Z",
+    "gitSha": "460ae3372326adc92059d34256a0ccf1e54cdb0e",
     "imagePath": "tim-white-profile-alerts-fallback-mobile.png",
     "publicExportPath": "tim-white-profile-alerts-fallback-phone.png"
   },
