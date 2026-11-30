@@ -26,6 +26,7 @@ vi.mock('@/lib/error-tracking', () => ({ captureError: vi.fn() }));
 vi.mock('@/lib/utils/logger', () => ({ logger: { info: vi.fn() } }));
 vi.mock('@/lib/db', () => ({
   db: {
+    insert: () => ({ values: vi.fn() }),
     select: () => ({
       from: () => ({
         where: () => ({

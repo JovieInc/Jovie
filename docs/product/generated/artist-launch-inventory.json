@@ -3604,7 +3604,7 @@
       "source": "apps/web/app/api/internal/ovie/summer-company/demand-allocation/route.ts",
       "kind": "handler",
       "route": "/api/internal/ovie/summer-company/demand-allocation",
-      "methods": ["POST"],
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },

@@ -50,7 +50,15 @@ async function readResult(
 }
 
 /** Transport adapter only. The existing resolver owns provider business logic. */
-export function createMusicMcpServer(requestSignal?: AbortSignal) {
+export function createMusicMcpServer(
+  requestSignal?: AbortSignal,
+  observe?: (
+    tool: string,
+    args: unknown,
+    startedAt: number,
+    result: CallToolResult
+  ) => Promise<void>
+) {
   const server = new Server(
     { name: 'jovie-music-identity', version: '0.1.0' },
     {
@@ -102,7 +110,10 @@ export function createMusicMcpServer(requestSignal?: AbortSignal) {
       },
     ],
   }));
-  server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+  const execute = async (
+    params: z.infer<typeof CallToolRequestSchema>['params'],
+    sdkSignal: AbortSignal
+  ) => {
     if (params.name === 'resolve') {
       const input = musicResolveSchema.safeParse(params.arguments);
       if (!input.success)
@@ -112,7 +123,7 @@ export function createMusicMcpServer(requestSignal?: AbortSignal) {
       return readResult(
         signal => resolvePublicMusic(input.data, signal),
         requestSignal,
-        extra.signal
+        sdkSignal
       );
     }
 
@@ -132,7 +143,7 @@ export function createMusicMcpServer(requestSignal?: AbortSignal) {
             : musicSearchOutputSchema.parse(result);
         },
         requestSignal,
-        extra.signal
+        sdkSignal
       );
     }
     if (params.name === 'fetch') {
@@ -149,10 +160,16 @@ export function createMusicMcpServer(requestSignal?: AbortSignal) {
             : musicFetchOutputSchema.parse(result);
         },
         requestSignal,
-        extra.signal
+        sdkSignal
       );
     }
     return toolResult({ error: { code: 'UNKNOWN_TOOL', retryable: false } });
+  };
+  server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
+    const startedAt = Date.now();
+    const response = await execute(params, extra.signal);
+    await observe?.(params.name, params.arguments, startedAt, response);
+    return response;
   });
   return server;
 }

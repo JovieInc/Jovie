@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   eligibility: vi.fn(),
   backend: vi.fn(),
   govern: vi.fn(),
+  read: vi.fn(),
   capture: vi.fn(),
 }));
 vi.mock('@/lib/ovie/summer-oidc.server', () => ({
@@ -16,6 +17,9 @@ vi.mock('@/lib/acquisition/eligibility.server', () => ({
 vi.mock('@/lib/ovie/mcp/postgres-backend', () => ({
   postgresRecordBackend: mocks.backend,
 }));
+vi.mock('@/lib/demand/agent-demand.server', () => ({
+  readAgentDemand: mocks.read,
+}));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.capture }));
 vi.mock('@/lib/demand/allocation-governor', async importOriginal => ({
   ...(await importOriginal<
@@ -26,7 +30,7 @@ vi.mock('@/lib/demand/allocation-governor', async importOriginal => ({
 
 import { DemandAllocationError } from '@/lib/demand/allocation-governor';
 import { OutcomeCompilerError } from '@/lib/demand/outcome-compiler';
-import { POST } from './route';
+import { GET, POST } from './route';
 
 const url = 'https://jov.ie/api/internal/ovie/summer-company/demand-allocation';
 const request = (body: unknown) =>
@@ -180,4 +184,19 @@ it('accepts the bounded compiler command through the existing authenticated dura
   expect(mocks.govern).toHaveBeenCalledWith(
     expect.objectContaining({ command })
   );
+});
+
+it('requires Summer identity before exposing receipts and forwards the cursor', async () => {
+  const request = new Request(url + '?cursor=page');
+  mocks.verify.mockResolvedValueOnce(false);
+  expect((await GET(request)).status).toBe(401);
+  expect(mocks.read).not.toHaveBeenCalled();
+
+  const page = { receipts: [], clusters: [], nextCursor: null };
+  mocks.read.mockResolvedValueOnce(page).mockResolvedValueOnce(null);
+  const response = await GET(request);
+  expect(await response.json()).toEqual(page);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(mocks.read).toHaveBeenCalledWith('page');
+  expect((await GET(request)).status).toBe(400);
 });

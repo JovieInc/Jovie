@@ -12,6 +12,26 @@
     "minAbsoluteSeconds": 60
   },
   "entities": {
+    "agent-demand": {
+      "entityId": "agent demand receipt UUID",
+      "endToEnd": [["request-observed", "answer-observed"]],
+      "stages": [
+        {
+          "id": "request-observed",
+          "meaning": "CLI or agent request admitted to tool handling",
+          "producer": "agent-demand.server.ts",
+          "status": "derived",
+          "source": "agent-demand-receipts"
+        },
+        {
+          "id": "answer-observed",
+          "meaning": "Tool response classified and attached to the receipt",
+          "producer": "agent-demand.server.ts",
+          "status": "derived",
+          "source": "agent-demand-receipts"
+        }
+      ]
+    },
     "local-review": {
       "entityId": "local review invocation UUID; exact input digest is recorded on its observation",
       "description": "Local advisory routing and Warden process timings; reviewCompleted requires complete structured proof. Process exit alone never proves a clean review. Skips/reuses/unavailable are not completed model reviews. Local snapshot uses the canonical aggregator.",
@@ -926,6 +946,11 @@
     }
   },
   "sources": {
+    "agent-demand-receipts": {
+      "kind": "derived",
+      "description": "Timestamped request and answer stages from the Summer-authenticated Demand Allocation evidence feed.",
+      "owner": "apps/web/lib/demand/agent-demand.server.ts"
+    },
     "local-review-events": {
       "kind": "events",
       "url": null,

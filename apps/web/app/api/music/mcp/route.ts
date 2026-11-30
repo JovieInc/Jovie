@@ -1,6 +1,10 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { BASE_URL } from '@/constants/app';
 import { createMusicMcpServer } from '@/lib/agent-acquisition/music-mcp';
+import {
+  classifyAgentDemandResult,
+  recordAgentDemand,
+} from '@/lib/demand/agent-demand.server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import {
@@ -97,7 +101,25 @@ export async function POST(request: Request) {
     clearTimeout(timer);
   }
   if (!body.ok) return body.response;
-  const server = createMusicMcpServer(request.signal);
+  const server = createMusicMcpServer(
+    request.signal,
+    (tool, args, startedAt, response) => {
+      const supported = ['resolve', 'search', 'fetch'].includes(tool);
+      const outcome = supported
+        ? classifyAgentDemandResult(response.structuredContent ?? {})
+        : { answer: 'none' as const, result: 'unsupported-tool' };
+      return recordAgentDemand(
+        request,
+        'mcp',
+        tool,
+        args,
+        startedAt,
+        supported,
+        outcome.answer,
+        outcome.result
+      );
+    }
+  );
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

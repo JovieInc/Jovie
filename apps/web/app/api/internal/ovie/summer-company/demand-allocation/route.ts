@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { unknownAcquisitionEligibility } from '@/lib/acquisition/eligibility';
 import { getAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import { parseBoundedJsonBody } from '@/lib/cron/evidence-route';
+import { readAgentDemand } from '@/lib/demand/agent-demand.server';
 import { demandAllocationCommandSchema } from '@/lib/demand/allocation-contract';
 import {
   DemandAllocationError,
@@ -17,6 +18,30 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const ROUTE = '/api/internal/ovie/summer-company/demand-allocation';
+
+/** Inspect the evidence feed used by the Demand Map and artist profile loop. */
+export async function GET(request: Request) {
+  if (!(await verifySummerOidcRequest(request))) {
+    return NextResponse.json(
+      { error: 'unauthorized' },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
+  }
+  try {
+    const page = await readAgentDemand(
+      new URL(request.url).searchParams.get('cursor')
+    );
+    return NextResponse.json(page ?? { error: 'invalid_cursor' }, {
+      status: page ? 200 : 400,
+      headers: NO_STORE_HEADERS,
+    });
+  } catch {
+    return NextResponse.json(
+      { error: 'demand_unavailable' },
+      { status: 503, headers: NO_STORE_HEADERS }
+    );
+  }
+}
 
 /** Summer's bounded pull queue. Workers claim before acting and report proof
  * afterward; source allocation never authorizes production, spend or outbound.

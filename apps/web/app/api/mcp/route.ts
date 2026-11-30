@@ -9,6 +9,10 @@ import {
   reportAgentFailure,
 } from '@/lib/agent-acquisition/api';
 import {
+  classifyAgentDemandResult,
+  recordAgentDemand,
+} from '@/lib/demand/agent-demand.server';
+import {
   MCP_SUPPORTED_PROTOCOL_VERSIONS,
   negotiateMcpProtocolVersion,
 } from '@/lib/mcp/protocol';
@@ -34,6 +38,7 @@ const rpcError = (
 
 /** Stateless JSON Streamable HTTP; drafts carry their own scoped capability. */
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   let requestId: string | number | null = null;
   try {
     const blocked = await guardAgentRequest(request);
@@ -80,11 +85,21 @@ export async function POST(request: Request) {
     if (method !== 'tools/call')
       return rpcError(-32601, 'Method not found', id, 200);
     const call = callSchema.safeParse(params);
-    if (
-      !call.success ||
-      !AGENT_DRAFT_TOOLS.some(tool => tool.name === call.data.name)
-    )
+    if (!call.success)
       return rpcError(-32602, 'Unknown tool or invalid arguments', id, 200);
+    if (!AGENT_DRAFT_TOOLS.some(tool => tool.name === call.data.name)) {
+      await recordAgentDemand(
+        request,
+        'mcp',
+        call.data.name,
+        call.data.arguments,
+        startedAt,
+        false,
+        'none',
+        'unsupported-tool'
+      );
+      return rpcError(-32602, 'Unknown tool or invalid arguments', id, 200);
+    }
     const writeBlocked = await guardAgentRequest(
       request,
       true,
@@ -94,6 +109,17 @@ export async function POST(request: Request) {
     const result = await executeAgentDraftTool(
       call.data.name,
       call.data.arguments
+    );
+    const outcome = classifyAgentDemandResult(result);
+    await recordAgentDemand(
+      request,
+      'mcp',
+      call.data.name,
+      call.data.arguments,
+      startedAt,
+      true,
+      outcome.answer,
+      outcome.result
     );
     return ok({
       content: [{ type: 'text', text: JSON.stringify(result) }],

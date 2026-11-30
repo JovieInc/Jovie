@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { recordAgentDemand } from '@/lib/demand/agent-demand.server';
 import { captureError } from '@/lib/error-tracking';
 import {
   NO_STORE_HEADERS,
@@ -92,6 +93,7 @@ function extractionFailure(error: ExtractionError) {
 
 /** Read an existing linked profile before attempting available extraction. */
 export async function GET(request: Request) {
+  const startedAt = Date.now();
   const rateLimit = await agentCreatorLookupLimiter.limit(getClientIP(request));
   if (!rateLimit.success) {
     return rateLimit.unavailable
@@ -117,7 +119,24 @@ export async function GET(request: Request) {
     );
   }
 
-  const validated = validateCreatorUrl(parsed.data.url);
+  const url = parsed.data.url;
+  const response = await lookup(url);
+  const supported = response.status !== 422;
+  await recordAgentDemand(
+    request,
+    'agent-api',
+    'creator.lookup',
+    { url },
+    startedAt,
+    supported,
+    response.ok ? 'full' : 'none',
+    response.ok ? 'creator-found' : supported ? 'failed' : 'unsupported-source'
+  );
+  return response;
+}
+
+async function lookup(url: string) {
+  const validated = validateCreatorUrl(url);
   if (!validated) {
     return fail(422, 'UNSUPPORTED_URL', UNSUPPORTED_URL_MESSAGE);
   }
@@ -144,7 +163,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const creator = await lookupCreator(parsed.data.url);
+    const creator = await lookupCreator(url);
     if (!creator) {
       return fail(422, 'UNSUPPORTED_URL', UNSUPPORTED_URL_MESSAGE);
     }

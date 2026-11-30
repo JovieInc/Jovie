@@ -24,6 +24,9 @@ vi.mock('@/lib/ingestion/creator-lookup', () => ({
 vi.mock('@/lib/ingestion/creator-profile-match', () => ({
   findProfileForSource: hoisted.match,
 }));
+vi.mock('@/lib/demand/agent-demand.server', () => ({
+  recordAgentDemand: vi.fn(),
+}));
 vi.mock('@/lib/error-tracking', () => ({
   captureError: hoisted.captureError,
 }));

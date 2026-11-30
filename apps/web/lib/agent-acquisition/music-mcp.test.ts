@@ -24,9 +24,6 @@ vi.mock('@/lib/spotify/client', () => ({
 vi.mock('@/lib/music-resolver/resolve-parity.server', () => ({
   scheduleResolveParity: () => false,
 }));
-vi.mock('@/lib/spotify/blacklist', () => ({
-  isBlacklistedSpotifyId: () => false,
-}));
 vi.mock('@/lib/dsp-enrichment/providers/apple-music', () => ({
   getArtist: mocks.appleGet,
   searchArtist: mocks.appleSearch,
@@ -40,6 +37,7 @@ vi.mock('@/lib/rate-limit', () => ({
   getClientIP: () => '192.0.2.1',
   createRateLimitHeaders: () => ({ 'Retry-After': '60' }),
 }));
+vi.mock('@/lib/db', () => ({ db: { insert: () => ({ values: vi.fn() }) } }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.capture }));
 vi.mock('@/lib/agent-acquisition/draft-capability', () => ({
   mintDraftCapability: mocks.draft,

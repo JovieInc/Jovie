@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { recordAgentDemand } from '@/lib/demand/agent-demand.server';
 import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { NO_STORE_HEADERS, RETRY_AFTER_SERVICE } from '@/lib/http/headers';
@@ -84,6 +85,7 @@ function profilePayload(profile: {
  * artist ID; otherwise creates an unclaimed profile the human can claim.
  */
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   if (!(await getAppFlagValue('AGENT_PROFILE_CREATE'))) {
     return fail(
       503,
@@ -117,6 +119,28 @@ export async function POST(request: Request) {
   }
 
   const { url } = parsed.data;
+  const response = await createProfile(request, url);
+  const supported = response.status !== 422;
+  await recordAgentDemand(
+    request,
+    'agent-api',
+    'profile.create',
+    { url },
+    startedAt,
+    supported,
+    response.ok ? 'full' : 'none',
+    response.status === 201
+      ? 'profile-created'
+      : response.ok
+        ? 'profile-found'
+        : supported
+          ? 'failed'
+          : 'unsupported-source'
+  );
+  return response;
+}
+
+async function createProfile(request: Request, url: string) {
   const handle =
     detectPlatform(url).platform.id === 'spotify'
       ? extractHandleFromSocialUrl(url)

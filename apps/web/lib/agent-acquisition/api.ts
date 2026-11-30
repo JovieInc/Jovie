@@ -4,6 +4,10 @@ import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { BASE_URL } from '@/constants/app';
+import {
+  classifyAgentDemandResult,
+  recordAgentDemand,
+} from '@/lib/demand/agent-demand.server';
 import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
@@ -349,16 +353,48 @@ export async function reportAgentFailure() {
 }
 
 export async function handleAgentDraftPost(request: Request) {
+  const startedAt = Date.now();
   try {
     const blocked = await guardAgentRequest(request, true);
     if (blocked) return blocked;
     const body = await readAgentJson(request);
     if (!body.ok) return body.response;
     const call = callSchema.safeParse(body.data);
-    if (!call.success) return agentJson(invalidInputError(call.error), 400);
+    if (!call.success) {
+      const candidate = z
+        .object({ tool: z.string(), arguments: z.unknown() })
+        .safeParse(body.data);
+      if (
+        candidate.success &&
+        !AGENT_DRAFT_TOOLS.some(tool => tool.name === candidate.data.tool)
+      ) {
+        await recordAgentDemand(
+          request,
+          'agent-api',
+          candidate.data.tool,
+          candidate.data.arguments,
+          startedAt,
+          false,
+          'none',
+          'unsupported-tool'
+        );
+      }
+      return agentJson(invalidInputError(call.error), 400);
+    }
     const result = await executeAgentDraftTool(
       call.data.tool,
       call.data.arguments
+    );
+    const outcome = classifyAgentDemandResult(result);
+    await recordAgentDemand(
+      request,
+      'agent-api',
+      call.data.tool,
+      call.data.arguments,
+      startedAt,
+      true,
+      outcome.answer,
+      outcome.result
     );
     return agentJson(
       result,
