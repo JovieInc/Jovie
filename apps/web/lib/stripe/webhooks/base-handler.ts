@@ -13,6 +13,7 @@
 import type Stripe from 'stripe';
 
 import { captureCriticalError } from '@/lib/error-tracking';
+import { getDeployedBuildInfo } from '@/lib/observability/build-info';
 import {
   type CheckoutCorrelation,
   extractCheckoutCorrelation,
@@ -237,6 +238,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
 
@@ -343,6 +346,8 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
 

@@ -31,9 +31,12 @@ describe('Golden Path teardown scope', () => {
     expect(queries).toEqual([]);
   });
 
-  it('releases and unpublishes only the identities this run created', async () => {
+  it.each([
+    'gp-abc+e2e@test.jovie.com',
+    'browse-ready+synthetic-prodcert-owned-run@jov.ie',
+  ])('releases and unpublishes only this run identity: %s', async email => {
     const { queries, sql } = fakeSql();
-    const emails = ['gp-abc+e2e@test.jovie.com'];
+    const emails = [email];
     await teardownGoldenPathRun(
       sql as unknown as Parameters<typeof teardownGoldenPathRun>[0],
       emails
@@ -57,9 +60,18 @@ describe('Golden Path teardown scope', () => {
     expect(afterAll).toContain('teardownGoldenPathRun(');
     expect(afterAll).not.toContain('releaseGoldenPathTestBindings(');
     expect(afterAll).not.toContain('unpublishGoldenPathTestProfiles(');
+    expect(afterAll).toContain(
+      'teardownGoldenPathRun(teardownSql, [...GOLDEN_PATH_RUN_EMAILS])'
+    );
+    expect(afterAll).toContain(
+      'isPreviewCertification() && !previewFixturesReady'
+    );
+    expect(afterAll?.indexOf('!previewFixturesReady')).toBeLessThan(
+      afterAll?.indexOf('neon(process.env.DATABASE_URL)') ?? -1
+    );
     // Every generated journey identity is recorded for teardown.
     expect(spec).toMatch(
-      /const email = `gp-\$\{Date\.now\(\)\.toString\(36\)\}\+e2e@test\.jovie\.com`;\n\s*GOLDEN_PATH_RUN_EMAILS\.add\(email\);/
+      /const email = freshGoldenPathEmail\(\);\n\s*GOLDEN_PATH_RUN_EMAILS\.add\(email\);/
     );
   });
 });

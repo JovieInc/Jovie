@@ -21,6 +21,7 @@ import {
   claimStateHref,
 } from '@/lib/claim/artist-offer-claim';
 import { publicEnv } from '@/lib/env-public';
+import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { parseJsonBody } from '@/lib/http/parse-json';
 import { captureRevenueSpineFailure } from '@/lib/observability/revenue-spine';
@@ -42,6 +43,7 @@ import {
   checkExistingPlanSubscription,
   getCheckoutErrorResponse,
 } from '@/lib/stripe/checkout-helpers';
+import { checkoutReturnOrigin } from '@/lib/stripe/checkout-return-origin';
 import { createCheckoutSession } from '@/lib/stripe/client';
 import {
   getActivePriceIds,
@@ -328,7 +330,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const baseUrl = publicEnv.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const baseUrl = checkoutReturnOrigin(
+      request.url,
+      publicEnv.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+      env
+    );
     const idempotencyBucket = Math.floor(Date.now() / (5 * 60 * 1000));
 
     // Self-serve claim (/claim/start) returns to the billing success state,
