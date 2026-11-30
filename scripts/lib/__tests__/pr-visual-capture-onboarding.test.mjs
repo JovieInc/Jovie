@@ -10,6 +10,7 @@ import {
 } from '../../../.github/scripts/pr-visual-capture-onboarding.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
+import { capturePage } from './helpers/onboarding-capture-page.mjs';
 
 const reviewRoutes = ['picker', 'recovery', 'waitlist-reserved'].map(
   state => `/renders/onboarding/${state}`
@@ -31,6 +32,7 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
+    'apps/web/components/features/onboarding/OnboardingSessionHeader.module.css',
     'apps/web/components/features/onboarding/OnboardingSessionBoundary.tsx',
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
@@ -147,98 +149,6 @@ test('unknown onboarding neighbours still fail closed', () => {
     { file, reason: 'unsupported-surface' },
   ]);
 });
-
-function capturePage({
-  missing = '',
-  stale = false,
-  query = '',
-  width = 1440,
-  catalog = '1',
-  decoded = true,
-  previewState = 'empty',
-  activeStep,
-  phase = 'open',
-  peekVisible,
-  profileMounted = previewState === 'ready',
-  previewWidth = 380,
-  clearDraftOnClose = false,
-} = {}) {
-  const actions = [];
-  let value = query;
-  let fontSize = '';
-  let drawerPhase = phase;
-  const locator = path => ({
-    actions,
-    viewportSize: () => ({ width, height: 900 }),
-    first: () => locator(path),
-    locator: selector => locator(`${path}/${selector}`),
-    getAttribute: async name =>
-      name === 'data-catalog-releases' ? catalog : previewState,
-    getByRole: (role, options) => locator(`${path}/${role}:${options?.name}`),
-    getByTestId: id => locator(`${path}/${id}`),
-    getByText: text => locator(`${path}/${text}`),
-    waitFor: async () => {
-      if (missing && path.includes(missing))
-        throw new Error(`Missing ${missing}`);
-      if (path.includes('/onboarding-profile-rail') && !profileMounted)
-        throw new Error('Unconfirmed profile rail is not mounted');
-      const expectedStep = path.match(/data-active-step="([^"]+)"/)?.[1];
-      if (
-        expectedStep &&
-        expectedStep !==
-          (activeStep ?? (previewState === 'ready' ? 'claim' : 'find'))
-      )
-        throw new Error(
-          `Onboarding fixture did not represent the ${expectedStep} step`
-        );
-      if (path.includes('data-rail-phase="open"') && drawerPhase !== 'open')
-        throw new Error('Profile drawer has not settled');
-      if (path.includes('data-rail-phase="closed"') && drawerPhase !== 'closed')
-        throw new Error('Profile drawer did not close');
-    },
-    inputValue: async () => value,
-    fill: async next => {
-      value = next;
-      actions.push({ fill: next });
-    },
-    click: async () => {
-      actions.push({ click: path });
-      if (path.includes('Open Profile Preview')) drawerPhase = phase;
-    },
-    isEnabled: async () => true,
-    boundingBox: async () => ({ width: previewWidth, height: 900 }),
-    isVisible: async () =>
-      path.includes('Open Profile Preview')
-        ? (peekVisible ?? (width < 1024 || fontSize === '32px'))
-        : true,
-    count: async () =>
-      path.includes('onboarding-profile-rail') ||
-      path.includes('onboarding-profile-peek-strip')
-        ? Number(profileMounted)
-        : Number(stale),
-    evaluate: async callback =>
-      callback({
-        decode: async () => {},
-        complete: true,
-        naturalWidth: decoded ? 640 : 0,
-      }),
-  });
-  return {
-    ...locator('page'),
-    keyboard: {
-      press: async key => {
-        actions.push({ key });
-        if (key === 'Escape') drawerPhase = 'closed';
-        if (clearDraftOnClose) value = '';
-      },
-    },
-    evaluate: async (_callback, next) => {
-      if (next === undefined) return fontSize;
-      fontSize = next;
-      actions.push({ fontSize });
-    },
-  };
-}
 
 test('captures require the actual state and reject stale selectable artists', async () => {
   for (const route of reviewRoutes) {
@@ -359,6 +269,43 @@ test('automatic intake capture completes the real questions and stops before its
     },
   });
   assert.equal(aborted, true, 'Automatic capture cannot write an intake');
+  assert.deepEqual(
+    page.actions.filter(action => action.key).map(action => action.key),
+    ['Home', 'End']
+  );
+  assert.equal(observed.intakeLayoutVerified, true);
+});
+
+test('intake capture rejects document growth, unbounded messages, and clipped save controls', async () => {
+  for (const options of [
+    { viewportFits: false },
+    { conversationScrolls: false },
+    { clipped: 'Request Access' },
+    { clipped: 'What would make Jovie' },
+    { clipped: 'Save request' },
+  ])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage(options),
+        ONBOARDING_INTAKE_CAPTURE_ROUTE
+      ),
+      /viewport|bounded scroll area/
+    );
+});
+
+test('expanded profile capture rejects thumbnail width, clipped titles, and unreachable listening', async () => {
+  for (const options of [
+    { profileFillsWidth: false },
+    { titleFits: false },
+    { clipped: 'Listen now' },
+  ])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width: 390, previewState: 'ready', ...options }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /thumbnail width|clipped/
+    );
 });
 
 test('confirmed profile proof requires decoded catalog artwork in the side rail or settled drawer', async () => {
@@ -418,13 +365,22 @@ test('confirmed profile proof requires decoded catalog artwork in the side rail 
     ONBOARDING_RESTORED_CAPTURE_ROUTE
   );
   assert.equal(largeText.profileEvidence, 'expanded-catalog-artwork-decoded');
-  await assert.rejects(
-    prepareOnboardingCapture(
-      capturePage({ previewState: 'ready', clearDraftOnClose: true }),
-      ONBOARDING_RESTORED_CAPTURE_ROUTE
-    ),
-    /changed the composer draft/
-  );
+  for (const width of [390, 1440]) {
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width, previewState: 'ready', clearDraftOnClose: true }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /changed the composer draft/
+    );
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width, previewState: 'ready', focusReturned: false }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /return focus/
+    );
+  }
   for (const options of [{ catalog: '0' }, { decoded: false }])
     await assert.rejects(
       prepareOnboardingCapture(
@@ -443,14 +399,18 @@ test('catalog capture serves the existing WebP for the exact fixture URL', async
   );
   const artworkUrl =
     'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
-  let fulfilled;
+  /** @type {Array<{contentType?: string, path?: string, json?: object}>} */
+  const responses = [];
   await routes.get(artworkUrl)({
     fulfill: async value => {
-      fulfilled = value;
+      responses.push(value);
     },
   });
-  assert.equal(fulfilled.contentType, 'image/webp');
-  const bytes = readFileSync(fulfilled.path);
+  const artwork = responses.shift();
+  assert.ok(artwork);
+  assert.equal(artwork.contentType, 'image/webp');
+  assert.ok(artwork.path);
+  const bytes = readFileSync(artwork.path);
   assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
   assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
   assert.ok(
@@ -464,8 +424,10 @@ test('catalog capture serves the existing WebP for the exact fixture URL', async
   );
   await routes.get('**/api/handle/check?handle=timwhite')({
     fulfill: async value => {
-      fulfilled = value;
+      responses.push(value);
     },
   });
-  assert.deepEqual(fulfilled.json, { available: true, handle: 'timwhite' });
+  const handle = responses.shift();
+  assert.ok(handle);
+  assert.deepEqual(handle.json, { available: true, handle: 'timwhite' });
 });

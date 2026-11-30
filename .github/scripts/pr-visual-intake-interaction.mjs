@@ -61,7 +61,7 @@ export async function runIntakeInteractionProof(
         '--project=chromium',
         '--workers=1',
         '--retries=0',
-        '--reporter=line,json',
+        `--reporter=line,${join(cwd, '.github/scripts/pr-visual-intake-reporter.mjs')}`,
         `--output=${output}`,
       ],
       {
@@ -107,7 +107,9 @@ export async function runIntakeInteractionProof(
     // Only fixed counts enter the uploaded visual artifact. The canonical
     // producer guard owns raw reports/attachments, including failure evidence.
     try {
-      const { stats, errors } = JSON.parse(await readReport(report, 'utf8'));
+      const { stats, suites, status, errorCount } = JSON.parse(
+        await readReport(report, 'utf8')
+      );
       const counts = ['expected', 'unexpected', 'flaky', 'skipped'].map(
         key => stats?.[key]
       );
@@ -118,11 +120,23 @@ export async function runIntakeInteractionProof(
             counts[i],
           ])
         );
+      const tests = suites.flatMap(suite =>
+        suite.specs.flatMap(spec => spec.tests)
+      );
       if (
         counts[0] === 2 &&
         counts.slice(1).every(value => value === 0) &&
-        Array.isArray(errors) &&
-        errors.length === 0
+        status === 'passed' &&
+        errorCount === 0 &&
+        tests.length === 2 &&
+        tests.every(
+          test =>
+            test.projectName === 'chromium' &&
+            test.status === 'expected' &&
+            test.results.length === 1 &&
+            test.results[0].status === 'passed' &&
+            test.results[0].retry === 0
+        )
       )
         receipt.status = 'passed';
     } catch {
@@ -135,7 +149,7 @@ export async function runIntakeInteractionProof(
   );
   if (receipt.status !== 'passed')
     throw new Error(
-      'Intake fixture interaction proof did not pass both viewports.'
+      'Intake fixture interaction proof or artifact verification failed.'
     );
   return receipt;
 }

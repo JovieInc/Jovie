@@ -30,6 +30,29 @@ describe('WaitlistIntakeChat', () => {
     }
   });
 
+  it('lets keyboard users enter the conversation and return to their unsent answer', async () => {
+    const user = userEvent.setup();
+    render(<WaitlistIntakeChat userEmail={null} />);
+    const conversation = screen.getByRole('log', {
+      name: 'Access Request Conversation',
+    });
+    await user.tab();
+    expect(conversation).toHaveFocus();
+    expect(conversation).toHaveAttribute('aria-live', 'polite');
+    await user.tab();
+    const answer = screen.getByRole('textbox');
+    expect(answer).toHaveFocus();
+    await user.type(answer, 'artist');
+    await user.tab({ shift: true });
+    expect(conversation).toHaveFocus();
+    await user.tab();
+    expect(answer).toHaveFocus();
+    expect(answer).toHaveValue('artist');
+    expect(
+      screen.getByRole('form', { name: 'Access Request Answer' })
+    ).toContainElement(answer);
+  });
+
   it('draws the answer field as a host-drawn input in the shared shell', async () => {
     const user = userEvent.setup();
     const { container } = render(<WaitlistIntakeChat userEmail={null} />);

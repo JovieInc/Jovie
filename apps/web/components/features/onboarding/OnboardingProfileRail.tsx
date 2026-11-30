@@ -338,10 +338,10 @@ export function OnboardingProfileRail({
   }, [isInline, hasArtist]);
 
   const railClassName = cn(
-    'overflow-x-hidden bg-(--app-shell-content-surface) text-primary-token',
+    'bg-(--app-shell-content-surface) text-primary-token',
     isInline
-      ? 'relative z-0 w-full overflow-y-hidden'
-      : 'relative z-30 h-full w-95 overflow-y-auto overscroll-contain border-l border-(--app-shell-border)'
+      ? 'relative z-0 w-full'
+      : 'relative z-30 h-full w-95 overflow-x-hidden overflow-y-auto overscroll-contain border-l border-(--app-shell-border)'
   );
 
   if (!artist) {
@@ -409,7 +409,7 @@ export function OnboardingProfileRail({
           // definite chain (h-full) so the preview bento can flex to it and
           // its phone preview can fit the scrollport at rest instead of
           // running past the fold.
-          isInline ? 'h-full px-0 py-2' : 'h-full min-h-full w-95 px-4 pb-4'
+          isInline ? 'w-full py-2' : 'h-full min-h-full w-95 px-4 pb-4'
         )}
       >
         <div className='flex h-full min-h-0 w-full flex-col items-center'>
@@ -464,12 +464,12 @@ export function OnboardingProfileRail({
               // Side placement fills the rail's height around the draft
               // header and tagline (JOV-12045) so the phone preview inside
               // can size to the remaining hero box.
-              isInline ? 'max-w-86' : 'min-h-0 flex-1 max-w-87'
+              !isInline && 'min-h-0 flex-1 max-w-87'
             )}
             heroClassName={cn(
               'w-full',
               isInline
-                ? 'min-h-114 p-4'
+                ? 'min-h-0 p-4'
                 : 'system-b-onboarding-rail-hero min-h-0 max-h-170 px-5'
             )}
             // Width only: the screen keeps its 402:874 aspect, so a fixed frame
@@ -477,9 +477,7 @@ export function OnboardingProfileRail({
             // width comes from .system-b-onboarding-rail-phone so the whole
             // preview fits the rail at short viewports.
             phoneFrameClassName={
-              isInline
-                ? 'w-50 sm:w-57'
-                : 'w-auto system-b-onboarding-rail-phone'
+              isInline ? 'w-full' : 'w-auto system-b-onboarding-rail-phone'
             }
             topRight={
               <span

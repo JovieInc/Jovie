@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OnboardingChatEmptyIntro } from '@/components/features/onboarding/OnboardingChatEmptyIntro';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
 import { APP_ROUTES } from '@/constants/routes';
@@ -31,11 +31,44 @@ vi.mock('@/components/features/onboarding/OnboardingTurnstile', () => ({
   resolveTurnstileSiteKey: () => null,
 }));
 
+const claimState = vi.hoisted(() => ({ value: 'idle' }));
 vi.mock('@/components/features/onboarding/useOnboardingClaim', () => ({
-  useOnboardingClaim: () => 'idle',
+  useOnboardingClaim: () => claimState.value,
 }));
 
 describe('onboarding sign-in placement', () => {
+  beforeEach(() => {
+    claimState.value = 'idle';
+  });
+
+  it('keeps the existing header when async conflict arrives and opens details only on request', () => {
+    const { rerender } = render(<OnboardingShell sessionLabel='stable' />);
+    const slot = screen.getByTestId('onboarding-identity-recovery-slot');
+    const leading = slot.querySelector('[data-header-leading]');
+    const actions = slot.querySelector('[data-header-actions]');
+    const options = screen.getByRole('button', { name: 'Onboarding options' });
+    claimState.value = 'identity-conflict';
+    rerender(<OnboardingShell sessionLabel='stable' />);
+    expect(screen.getByTestId('onboarding-identity-recovery-slot')).toBe(slot);
+    expect(leading).toContainElement(
+      screen.getByTestId('onboarding-start-step-rail')
+    );
+    expect(actions).toContainElement(
+      screen.getByRole('button', { name: 'Profile Conflict' })
+    );
+    expect(actions).toContainElement(options);
+    expect(screen.getByRole('button', { name: 'Onboarding options' })).toBe(
+      options
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Sign In with Original Account' })
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Profile Conflict' }));
+    expect(
+      screen.getByRole('link', { name: 'Sign In with Original Account' })
+    ).toBeVisible();
+  });
+
   it('keeps the options trigger in flow above chat and sign-in in its menu', async () => {
     render(<OnboardingShell sessionLabel='pending' />);
 

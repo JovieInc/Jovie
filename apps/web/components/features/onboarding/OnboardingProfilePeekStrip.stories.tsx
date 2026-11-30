@@ -53,6 +53,7 @@ export const Empty: Story = {
 };
 
 export const OpenIdentityPreviewFromChat: Story = {
+  args: { state: PREVIEW_STATE },
   render: () => (
     <div className='flex h-dvh flex-col'>
       <OnboardingShell

@@ -112,9 +112,8 @@ function ArtistRow({ artist }: ArtistRowProps) {
 
 /** Spotify artist search → `/claim/start`, which decides the next step. */
 export function ClaimArtistSearch() {
-  // The canonical search hook owns the debounce and the query cache: retyping
-  // a previous query is served from cache, and the last results stay on screen
-  // while the next query loads.
+  // The canonical hook owns debounce and cache reuse. It exposes only the
+  // current query's rows, so an earlier artist cannot be claimed while loading.
   const { query, results, search, state } = useArtistSearchQuery({
     debounceMs: SEARCH_DEBOUNCE_MS,
     limit: SEARCH_LIMIT,
@@ -146,7 +145,7 @@ export function ClaimArtistSearch() {
         aria-busy={state === 'loading'}
         className='min-h-6'
       >
-        {/* Keep existing rows in place while the next search loads. */}
+        {/* Different queries wait without exposing stale claim links. */}
         {state === 'loading' && results.length === 0 ? (
           <p className='text-xs text-tertiary-token'>Searching…</p>
         ) : null}

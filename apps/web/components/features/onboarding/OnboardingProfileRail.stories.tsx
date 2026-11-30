@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import '@/styles/system-b-app.css';
 import {
   advanceOnboardingProfileDraft,
@@ -123,12 +124,28 @@ export const InlineClearance: Story = {
     placement: 'inline',
     state: CATALOG_ARTIST_STATE,
   },
-  parameters: { chromatic: { viewports: [390, 1440] } },
+  parameters: { layout: 'fullscreen', chromatic: { viewports: [390, 1440] } },
   render: () => (
-    <div data-testid='onboarding-rail-clearance-fixture' style={{ width: 360 }}>
+    <div
+      data-testid='onboarding-rail-clearance-fixture'
+      style={{ maxWidth: 390, width: '100%' }}
+    >
       <OnboardingProfileRail placement='inline' state={CATALOG_ARTIST_STATE} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rail = canvas.getByTestId('onboarding-profile-rail-inline');
+    const phone = canvas.getByTestId('onboarding-phone-preview');
+    await expect(phone.getBoundingClientRect().width).toBeGreaterThan(
+      rail.getBoundingClientRect().width * 0.9
+    );
+    const title = canvas.getByText('Newest Single', { exact: true });
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
+    const listen = canvas.getByRole('link', { name: 'Listen now' });
+    listen.scrollIntoView({ block: 'nearest' });
+    await expect(listen).toBeVisible();
+  },
 };
 
 const founderDraft = advanceOnboardingProfileDraft(
