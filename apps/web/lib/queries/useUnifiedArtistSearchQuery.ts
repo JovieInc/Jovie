@@ -36,6 +36,7 @@ interface UseUnifiedArtistSearchQueryReturn<TResult> {
   clear: () => void;
   query: string;
   isPending: boolean;
+  isPaused: boolean;
 }
 
 const DEFAULT_LIMIT = 5;
@@ -74,6 +75,8 @@ export function useUnifiedArtistSearchQuery<TResult>(
     data,
     isLoading,
     isFetching,
+    isPaused,
+    isPlaceholderData,
     error: queryError,
     refetch,
   } = useQuery<TResult[]>({
@@ -97,7 +100,7 @@ export function useUnifiedArtistSearchQuery<TResult>(
     if (!debouncedQuery || debouncedQuery.length < minQueryLength) {
       return 'idle';
     }
-    if (isLoading || isFetching || isPending) {
+    if (isLoading || isFetching || isPending || isPaused || isPlaceholderData) {
       return 'loading';
     }
     if (queryError) {
@@ -115,6 +118,8 @@ export function useUnifiedArtistSearchQuery<TResult>(
     minQueryLength,
     isLoading,
     isFetching,
+    isPaused,
+    isPlaceholderData,
     queryError,
     data,
     isPending,
@@ -191,10 +196,15 @@ export function useUnifiedArtistSearchQuery<TResult>(
   }
 
   return {
-    // keepPreviousData keeps the last result set attached to the observer even
-    // after clear() empties debouncedQuery, so gate on the enabled condition —
-    // an idle search must never surface stale artists.
-    results: debouncedQuery.length >= minQueryLength ? (data ?? []) : [],
+    // Paused queries can hold a previous query's placeholder while neither
+    // isLoading nor isFetching is true. Never expose those as current rows.
+    results:
+      debouncedQuery.length >= minQueryLength &&
+      debouncedQuery === inputQuery.trim() &&
+      !isPlaceholderData &&
+      !isPaused
+        ? (data ?? [])
+        : [],
     state,
     error: errorMessage,
     search,
@@ -202,5 +212,6 @@ export function useUnifiedArtistSearchQuery<TResult>(
     clear,
     query: inputQuery,
     isPending,
+    isPaused: debouncedQuery.length >= minQueryLength && isPaused,
   };
 }

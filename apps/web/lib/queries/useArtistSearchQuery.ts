@@ -46,6 +46,8 @@ export interface UseArtistSearchQueryReturn {
   query: string;
   /** Whether the debounce is pending */
   isPending: boolean;
+  /** Whether the request is waiting for a network connection */
+  isPaused: boolean;
 }
 
 const DEFAULT_MIN_QUERY_LENGTH = 1;

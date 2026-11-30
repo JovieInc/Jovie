@@ -1,5 +1,7 @@
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { onlineManager } from '@tanstack/react-query';
+import { expect, within } from 'storybook/test';
 import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPickerCard';
 
 const meta = {
@@ -64,6 +66,33 @@ export const Partial: Story = {
 
 export const Offline: Story = {
   args: { state: 'output-error', inputQuery: 'Alex Example' },
+};
+
+export const PausedConnection: Story = {
+  args: {
+    state: 'output-available',
+    output: { action: 'open_artist_picker', query: 'Fixture Offline Artist' },
+    onNoneOfThese: () => {},
+  },
+  beforeEach: () => {
+    const wasOnline = onlineManager.isOnline();
+    onlineManager.setOnline(false);
+    return () => onlineManager.setOnline(wasOnline);
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(
+        'Waiting for connection. Search resumes automatically.'
+      )
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: "That's Me" })
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole('button', { name: 'Continue Without Spotify' })
+    ).toBeEnabled();
+  },
 };
 
 export const PermissionDenied: Story = {

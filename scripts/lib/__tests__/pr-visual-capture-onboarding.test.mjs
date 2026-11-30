@@ -36,6 +36,8 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
+    'apps/web/lib/queries/useArtistSearchQuery.ts',
+    'apps/web/lib/queries/useUnifiedArtistSearchQuery.ts',
   ]) {
     const result = routeChangedFiles([file]);
     assert.deepEqual(result.routes, reviewRoutes, file);

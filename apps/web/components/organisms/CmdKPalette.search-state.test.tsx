@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     error: null,
     query: '',
     isPending: false,
+    isPaused: false,
     search: vi.fn(),
     searchImmediate: vi.fn(),
     clear: vi.fn(),
