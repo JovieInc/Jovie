@@ -43,6 +43,11 @@ describe('founder durable-work routing', () => {
     'Look at the queue and take exactly one issue',
     'Thanks. Now finish that issue.',
     'Please dispatch one issue',
+    'Could you please ship the fix?',
+    'Would you please take exactly one issue through Done?',
+    'please, take exactly one issue',
+    'Look at the queue, take exactly one issue',
+    'Look at the queue; take exactly one issue',
   ])('routes an authorized founder ask to Eve: %s', async userText => {
     let called = 0;
     const speaker = createFallbackSummerSpeaker({
@@ -84,6 +89,45 @@ describe('founder durable-work routing', () => {
     ]);
   });
 
+  it.each(['ok what is the queue depth', 'again, how is shipping'])(
+    'keeps a new question after a durable turn on the fast speaker: %s',
+    async userText => {
+      let called = 0;
+      const speaker = createFallbackSummerSpeaker({
+        eve,
+        fetchChat: async () => {
+          called++;
+          return sse([
+            ['delta', { text: 'fast' }],
+            ['done', { requestId: 'chat_3', route: 'chat', model: 'm' }],
+          ]);
+        },
+        actorAuthorized: true,
+      });
+      const history = [
+        {
+          role: 'user' as const,
+          text: 'Summer, please take exactly one issue through Done',
+        },
+      ];
+      expect(await collect(speaker, userText, history)).toEqual([
+        { type: 'text-delta', text: 'fast' },
+        {
+          type: 'ack',
+          ack: {
+            requestId: 'chat_3',
+            route: 'chat',
+            model: 'm',
+            ttftMs: null,
+            totalMs: null,
+          },
+        },
+      ]);
+      expect(called).toBe(1);
+      expect(selectsDurableSpeaker({ userText, history }, true)).toBe(false);
+    }
+  );
+
   it.each([
     'how is shipping',
     'what is the queue depth',
@@ -92,6 +136,9 @@ describe('founder durable-work routing', () => {
     'He wrote "take exactly one issue" in the note',
     "The ticket says 'please ship the fix' and nothing else",
     'yes',
+    'Can you take a look at the queue?',
+    'please take stock of the queue',
+    'please finish the thought',
   ])(
     'keeps informational and quoted text on the fast speaker: %s',
     async userText => {

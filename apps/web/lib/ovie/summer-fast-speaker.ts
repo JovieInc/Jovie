@@ -38,12 +38,19 @@ export type FastChatFetch = (
 const DURABLE_VERB =
   'create|file|open|close|transition|move|assign|approve|reject|merge|deploy|revert|rollback|retry|rerun|re-run|pause|resume|enable|disable|set|change|update|delete|remove|cancel|send|post|dispatch|spend|pay|buy|release|take|finish|ship';
 
-/** Address, politeness, and discourse markers before a durable verb. */
-const CLAUSE_LEAD =
-  /^(?:(?:summer|@summer)\b(?:\s*[,:])?\s+)?(?:(?:please|pls|now|next|ok|okay|so|just|also)\s+)*(?:(?:can|could|would)\s+you\s+)?(?:go\s+)?/i;
+const POLITE = 'please|pls|now|next|ok|okay|so|just|also';
+
+/**
+ * Address, then politeness, then "could you", then politeness again.
+ * "Could you please ship" and "please, take" both leave the verb at the start.
+ */
+const CLAUSE_LEAD = new RegExp(
+  `^(?:(?:summer|@summer)\\b(?:\\s*[,:])?\\s+)?(?:(?:${POLITE})\\s*,?\\s+)*(?:(?:can|could|would)\\s+you\\s+)?(?:(?:${POLITE})\\s*,?\\s+)*(?:go\\s+)?`,
+  'i'
+);
 
 const VERB_AT_START = new RegExp(
-  `^(?:${DURABLE_VERB})\\b(?!\\s+(?:me|us)\\b)`,
+  `^(?:${DURABLE_VERB})\\b(?!\\s+(?:me|us)\\b)(?!\\s+a\\s+look\\b)(?!\\s+stock\\b)(?!\\s+the\\s+thought\\b)`,
   'i'
 );
 
@@ -51,8 +58,12 @@ const VERB_AT_START = new RegExp(
 const QUOTED_INSTRUCTION =
   /`[^`]*`|"[^"]*"|“[^”]*”|(?:^|[\s([{])'[^'\n]*'(?=[\s)\].,!?]|$)/g;
 
-const FOLLOW_UP =
-  /^(?:yes|yeah|yep|ok|okay|do that|do it|go ahead|same again|replay(?: that)?|again|repeat that|same one)\b/i;
+const FOLLOW_UP_LEAD =
+  /^(?:yes|yeah|yep|ok|okay|do that|do it|go ahead|same again|replay(?: that)?|again|repeat that|same one)\b[\s,.]*/i;
+
+/** A confirmation tail. Anything else after the lead is a new utterance. */
+const FOLLOW_UP_TAIL =
+  /^(?:do that|do it|go ahead|same again|replay(?: that)?|again|repeat that|same one|please)\b[.!]?$/i;
 
 function withoutQuotedInstructions(text: string): string {
   return text.replace(QUOTED_INSTRUCTION, ' ');
@@ -65,7 +76,7 @@ function clauseRequestsWork(clause: string): boolean {
 export function needsDurableWork(text: string): boolean {
   const visible = withoutQuotedInstructions(text);
   for (const sentence of visible.split(/[\n.!?]+/)) {
-    for (const clause of sentence.split(/\s+(?:and|then)\s+/i)) {
+    for (const clause of sentence.split(/\s*(?:[,;]|\b(?:and|then)\b)\s+/i)) {
       if (clauseRequestsWork(clause)) return true;
     }
   }
@@ -73,7 +84,10 @@ export function needsDurableWork(text: string): boolean {
 }
 
 function confirmsPriorDurableWork(turn: SummerSpeakInput): boolean {
-  if (!FOLLOW_UP.test(turn.userText.trim())) return false;
+  const lead = FOLLOW_UP_LEAD.exec(turn.userText.trim());
+  if (!lead) return false;
+  const rest = turn.userText.trim().slice(lead[0].length).trim();
+  if (rest !== '' && !FOLLOW_UP_TAIL.test(rest)) return false;
   return turn.history.some(
     item => item.role === 'user' && needsDurableWork(item.text)
   );
