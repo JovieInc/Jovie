@@ -10,8 +10,14 @@ import {
 } from '../lib/startup/db-host-guard';
 
 function requireStagingTarget(env: GuardEnv): void {
+  const exactPreview =
+    /^https:\/\/jovie-[a-z0-9-]+-jovie\.vercel\.app$/.test(
+      env.BASE_URL ?? ''
+    ) &&
+    /^dpl_[A-Za-z0-9]+$/.test(env.PROD_CERT_DEPLOYMENT_ID ?? '') &&
+    /^[1-9][0-9]*$/.test(env.PROD_CERT_STAGING_ARTIFACT_ID ?? '');
   if (
-    env.BASE_URL !== 'https://staging.jov.ie' ||
+    (env.BASE_URL !== 'https://staging.jov.ie' && !exactPreview) ||
     env.PLAYWRIGHT_TEST_BASE_URL !== env.BASE_URL ||
     env.EXPECTED_VERCEL_DEPLOYMENT_ORIGIN !== env.BASE_URL ||
     env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||

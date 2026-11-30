@@ -33,6 +33,7 @@ const FIXTURE_PAGE_SOURCES: Record<
     | '/renders/[state]'
     | '/renders/profile-admission'
     | '/renders/surfaces/[surface]'
+    | '/renders/onboarding/[surface]'
   >,
   string
 > = {
@@ -42,6 +43,8 @@ const FIXTURE_PAGE_SOURCES: Record<
     'app/(profile-admission)/renders/profile-admission/page.tsx',
   '/renders/surfaces/[surface]':
     'app/(marketing)/renders/surfaces/[surface]/page.tsx',
+  '/renders/onboarding/[surface]':
+    'app/(dynamic)/renders/onboarding/[surface]/page.tsx',
 };
 
 const PROFILE_MODE_RENDER_PAGE =
@@ -54,6 +57,7 @@ describe('render fixture route contract (JOV-5813)', () => {
       '/renders/[state]': '/renders/catalog',
       '/renders/profile-admission': '/renders/profile-admission',
       '/renders/surfaces/[surface]': '/renders/surfaces/profile',
+      '/renders/onboarding/[surface]': '/renders/onboarding/picker',
       '/{username}/profile-mode-render/{profileMode}/{marker}':
         '/some-handle/profile-mode-render/listen/__profile-mode-alias',
     };
@@ -185,6 +189,7 @@ describe('render fixture route contract (JOV-5813)', () => {
       '/renders/catalog',
       '/renders/profile-admission',
       '/renders/surfaces/profile',
+      '/renders/onboarding/picker',
     ];
     for (const url of fixtureUrls) {
       expect(isSitemapIndexableMarketingRoute({ url, status: 'active' })).toBe(

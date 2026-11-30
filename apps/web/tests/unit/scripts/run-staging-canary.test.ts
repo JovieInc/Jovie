@@ -25,6 +25,43 @@ const source = {
 };
 
 describe('staging canary credential boundary', () => {
+  it('admits an immutable Preview selected from an authenticated staging receipt', () => {
+    const origin = 'https://jovie-exact123-jovie.vercel.app';
+    const prepared = prepareStagingCanaryEnvironment({
+      ...source,
+      BASE_URL: origin,
+      PLAYWRIGHT_TEST_BASE_URL: origin,
+      EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: origin,
+      PROD_CERT_DEPLOYMENT_ID: 'dpl_exact123',
+      PROD_CERT_STAGING_ARTIFACT_ID: '123',
+    });
+    expect(prepared.BASE_URL).toBe(origin);
+    expect(prepared.DATABASE_URL).toBeUndefined();
+    expect(prepared.PROD_DATABASE_HOST).toBe('ep-production.example.test');
+  });
+
+  it.each([
+    { PROD_CERT_DEPLOYMENT_ID: '' },
+    { PROD_CERT_STAGING_ARTIFACT_ID: '' },
+    { BASE_URL: 'https://jovie-exact123-jovie.vercel.app.attacker.test' },
+  ])(
+    'does not load staging credentials for an unbound Preview: %j',
+    changed => {
+      const origin = 'https://jovie-exact123-jovie.vercel.app';
+      expect(() =>
+        prepareStagingCanaryEnvironment({
+          ...source,
+          BASE_URL: origin,
+          PLAYWRIGHT_TEST_BASE_URL: origin,
+          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: origin,
+          PROD_CERT_DEPLOYMENT_ID: 'dpl_exact123',
+          PROD_CERT_STAGING_ARTIFACT_ID: '123',
+          ...changed,
+        })
+      ).toThrow('exact staging preview target');
+    }
+  );
+
   it('retains reset custody while discarding production DB credentials before stg resolution', () => {
     const prepared = prepareStagingCanaryEnvironment({
       ...source,

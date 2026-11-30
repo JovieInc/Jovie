@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-format';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -33,13 +33,25 @@ vi.mock('@/lib/queries/useHandleAvailabilityQuery', () => ({
 }));
 
 describe('OnboardingToolArtifacts', () => {
-  it('keeps what the visitor typed in the artist search field', async () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.assign(artistSearch, {
+      results: [],
+      state: 'idle',
+      error: null,
+      query: '',
+      isPending: false,
+    });
+  });
+
+  it('keeps the typed artist name through pending and empty search results', async () => {
     const user = userEvent.setup();
-    const { container } = render(
+    const onSelectArtist = vi.fn();
+    const { container, rerender } = render(
       <OnboardingSpotifyArtistPickerCard
         state='output-available'
         output={{ action: 'open_artist_picker', query: null }}
-        onSelectArtist={vi.fn()}
+        onSelectArtist={onSelectArtist}
       />
     );
 
@@ -47,9 +59,24 @@ describe('OnboardingToolArtifacts', () => {
     expect(input).toHaveAttribute('data-host-drawn');
     await user.type(input, 'Alex Example');
     expect(input).toHaveValue('Alex Example');
+    expect(screen.getByRole('status')).toHaveTextContent('Searching Spotify');
+    expect(screen.queryByText(/No exact match yet/)).toBeNull();
+
+    Object.assign(artistSearch, { query: 'Alex Example', state: 'empty' });
+    rerender(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: null }}
+        onSelectArtist={onSelectArtist}
+      />
+    );
+    expect(screen.getByPlaceholderText('Search Spotify artists')).toBe(input);
+    expect(input).toHaveValue('Alex Example');
+    expect(screen.queryByRole('status')).toBeNull();
     expect(
       screen.getByText(/No exact match yet/, { exact: false })
     ).toBeInTheDocument();
+    expect(onSelectArtist).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
