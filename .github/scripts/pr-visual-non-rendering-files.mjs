@@ -277,4 +277,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/library/version-stacks-store.server.ts',
   'apps/web/lib/library/version-stacks.server.ts',
   'apps/web/lib/library/version-stacks.ts',
+  // YouTube sync classifies intake metadata before storage and release linking.
+  // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/lib/youtube-library/classify.ts',
 ]);

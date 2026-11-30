@@ -63,7 +63,8 @@ test('signup entry changes require the actual /start surface', () => {
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
-const TASK_SERVER_REGRESSION = [
+const SERVER_ONLY_REGRESSION = [
+  'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
   'apps/web/lib/chat/tool-schemas.ts',
@@ -78,8 +79,8 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
-  assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
+test('server-only changes do not request unrelated or nonexistent screenshots', () => {
+  assert.deepEqual(routeChangedFiles(SERVER_ONLY_REGRESSION), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -197,6 +198,7 @@ test('known data modules do not create a blanket library or neighboring-file exe
     'apps/web/lib/tasks/types.tsx',
     'apps/web/lib/chat/system-prompt.tsx',
     'apps/web/lib/db/client/connection-widget.tsx',
+    'apps/web/lib/youtube-library/VideoPreview.tsx',
     'apps/web/app/api/unmapped/route.ts',
   ]) {
     assert.deepEqual(routeChangedFiles([file]).missingCoverage, [
@@ -277,7 +279,7 @@ test('non-rendering inputs cannot hide unsupported admin or native surfaces', ()
     'apps/macos/Jovie/ContactsView.swift',
   ];
   const actual = routeChangedFiles([
-    ...TASK_SERVER_REGRESSION,
+    ...SERVER_ONLY_REGRESSION,
     ...unsupported,
     'apps/web/app/(home)/page.tsx',
   ]);
