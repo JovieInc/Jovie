@@ -17,6 +17,7 @@ import {
   proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
   proveClaimReset,
+  visitGoldenPathDashboard,
 } from './helpers/golden-path-cone';
 import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
@@ -1054,41 +1055,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     expect(claimedProfile?.conversationProfileId).toBe(profileId);
     expect(claimedProfile?.conversationUserId).toBe(claimedProfile?.appUserId);
 
-    // STEP 7: Dashboard loaded — profile is sufficiently complete
-    await expect(async () => {
-      const response = await page.goto('/app/chat', {
-        waitUntil: 'commit',
+    const previewCertification = isPreviewCertification();
+    if (!previewCertification) {
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+      await page.goto(APP_ROUTES.RELEASES, {
+        waitUntil: 'domcontentloaded',
         timeout: 90_000,
       });
+    }
 
-      expect(
-        response?.status() ?? 0,
-        'Dashboard route should respond after profile completion'
-      ).toBeLessThan(400);
-    }).toPass({
-      timeout: 240_000,
-      intervals: [5_000, 10_000, 20_000],
-    });
-
-    const currentUrl = page.url();
-    expect(
-      currentUrl,
-      'Redirected to onboarding — profile not saved'
-    ).not.toContain('/onboarding');
-    expect(currentUrl, 'Redirected to signin — auth lost').not.toContain(
-      '/sign-in'
-    );
-    await captureKeyframe(page, 'dashboard');
-
-    // JOV-9758 / JOV-9771: a real user never clicks "Sync from Spotify"
-    // after signing up. Onboarding itself must import the matched artist's
-    // catalog, so the journey only opens the releases page and waits for the
-    // real import to land. The test never writes profile or catalog rows.
-    await page.goto(APP_ROUTES.RELEASES, {
-      waitUntil: 'domcontentloaded',
-      timeout: 90_000,
-    });
-
+    // JOV-9758 / JOV-9771: the real onboarding import must land without a
+    // manual Spotify sync. In Preview, leave the browser on the automatic
+    // offer so the journey can prove its first impression before navigating.
     await expect
       .poll(
         async () => {
@@ -1154,7 +1133,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       LIMIT 1
     `;
     expect(importedRelease, 'Imported catalog proof disappeared').toBeTruthy();
-    if (isPreviewCertification()) {
+    if (previewCertification) {
       await proveClaimFreeAndOfferCone({
         appUserId,
         betterAuthUserId,
@@ -1172,6 +1151,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         importedReleaseTitle: String(importedRelease.title),
         onboardingCookies,
       });
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
     }
 
     if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {

@@ -214,6 +214,7 @@ export const CONE_CASE_PRODUCERS = Object.freeze({
     surface: 'onboarding',
     checkId: 'cone-free-no-reentry-imported-info',
     environments: ['preview'],
+    requiredCheckIds: ['onboarding-anonymous-transcript-readback'],
   },
   'cone-offer-context-skippable': {
     surface: 'checkout',

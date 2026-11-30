@@ -7,7 +7,7 @@ vi.mock('@neondatabase/serverless', () => ({ neon: vi.fn() }));
 
 afterEach(() => vi.unstubAllEnvs());
 
-it('takes the catalog snapshot after the claimed profile import completes', async () => {
+it('reads the completed catalog before checking the automatic offer', async () => {
   const origin = 'https://preview-example.vercel.app';
   vi.stubEnv('EXPECTED_VERCEL_ENVIRONMENT', 'preview');
   vi.stubEnv('EXPECTED_VERCEL_DEPLOYMENT_ORIGIN', origin);
@@ -59,10 +59,13 @@ it('takes the catalog snapshot after the claimed profile import completes', asyn
   );
   vi.mocked(neon).mockReturnValue(sql as unknown as ReturnType<typeof neon>);
 
-  const recordedSnapshot = new Error('Beginning the refresh check');
+  const recordedSnapshot = new Error('Beginning the automatic offer check');
+  const waitForURL = vi.fn().mockRejectedValue(recordedSnapshot);
+  const goto = vi.fn().mockRejectedValue(new Error('Left the automatic offer'));
   const page = {
     url: () => origin,
-    goto: vi.fn().mockRejectedValue(recordedSnapshot),
+    waitForURL,
+    goto,
   } as unknown as Page;
 
   await expect(
@@ -86,4 +89,8 @@ it('takes the catalog snapshot after the claimed profile import completes', asyn
   ).rejects.toThrow(recordedSnapshot);
 
   expect(catalogSizes).toEqual([2]);
+  expect(waitForURL).toHaveBeenCalledWith(`${origin}/onboarding/checkout`, {
+    timeout: 60_000,
+  });
+  expect(goto).not.toHaveBeenCalled();
 });
