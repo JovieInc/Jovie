@@ -597,6 +597,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git fetch --no-tags origin "${{ github.base_ref }}"
           lane="${SOURCE_VALIDATION_LANE:-all}"
+          # Select this worker once; nested contract fixtures need their own default.
+          unset SOURCE_VALIDATION_LANE
           case "$lane" in
             all|types|test-types|lint|components|control|workflows) ;;
             *) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;
@@ -1391,10 +1393,11 @@ jobs:
               listAllChangedFiles(process.cwd(), process.env.SOURCE_GUARD_TRUSTED_REF)
             );
             const shard = process.env.SOURCE_GUARD_SHARD;
-            if (!/^[1-8]\/8$/.test(shard ?? "")) throw new Error("Invalid required guard shard");
+            if (shard !== "1/1" && !/^[1-8]\/8$/.test(shard ?? "")) throw new Error("Invalid required guard shard");
             // The PR cannot supply its own trusted guard implementation. During
             // bootstrap an older base runs the complete original suite once.
-            if (SOURCE_GUARD_SHARD_VERSION !== 1 && shard !== "1/8") {
+            // Full-contract callers may run all guards through the single 1/1 worker.
+            if (SOURCE_GUARD_SHARD_VERSION !== 1 && shard !== "1/8" && shard !== "1/1") {
               console.log("Legacy trusted base: the full guard suite runs on 1/8.");
             } else {
               const { code } = await runSourceGuards(guards,

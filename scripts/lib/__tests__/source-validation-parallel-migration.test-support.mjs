@@ -262,12 +262,12 @@ export function normalizeParallelMigration(workflow) {
       );
       assert.ok(
         step.run.includes(
-          'if (!/^[1-8]\\/8$/.test(shard ?? "")) throw new Error("Invalid required guard shard");'
+          'if (shard !== "1/1" && !/^[1-8]\\/8$/.test(shard ?? "")) throw new Error("Invalid required guard shard");'
         )
       );
       assert.ok(
         step.run.includes(
-          'if (SOURCE_GUARD_SHARD_VERSION !== 1 && shard !== "1/8")'
+          'if (SOURCE_GUARD_SHARD_VERSION !== 1 && shard !== "1/8" && shard !== "1/1")'
         )
       );
       assert.ok(
@@ -324,6 +324,7 @@ function normalizeSourceCommands(run, parallel) {
       'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
       'git fetch --no-tags origin "${{ github.base_ref }}"',
       'lane="${SOURCE_VALIDATION_LANE:-all}"',
+      'unset SOURCE_VALIDATION_LANE',
       'case "$lane" in',
       'all|types|test-types|lint|components|control|workflows) ;;',
       '*) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;',

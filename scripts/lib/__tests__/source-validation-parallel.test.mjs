@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { SOURCE_GUARDS } from '../../ci-fast-lanes.mjs';
 import {
   buildPreflightEnv,
   buildProgram,
@@ -17,6 +25,7 @@ import {
 import { proofRun, runProofReuse } from './source-proof-reuse.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
+const ROOT = path.resolve(import.meta.dirname, '../../..');
 const workflow = load(
   readFileSync('.github/workflows/source-validation.yml', 'utf8')
 );
@@ -47,11 +56,15 @@ test('local preflight resolves the hosted source matrix to its complete union', 
   }
 });
 
-function execute(lane, fail = '') {
+function execute(lane, fail = '', nested = false) {
   const dir = mkdtempSync(join(tmpdir(), 'source-parallel-'));
   try {
     const log = join(dir, 'commands');
     writeFileSync(log, '');
+    const selectors = join(dir, 'selectors');
+    writeFileSync(selectors, '');
+    const contract = join(dir, 'contract.sh');
+    writeFileSync(contract, script);
     writeFileSync(
       join(dir, 'git'),
       '#!/bin/sh\n[ "$1" != rev-parse ] || printf "%s" "$EXPECTED_HEAD"\n',
@@ -60,7 +73,15 @@ function execute(lane, fail = '') {
     for (const name of ['node', 'pnpm']) {
       writeFileSync(
         join(dir, name),
-        `#!/bin/sh\nprintf '%s\\n' '${name}'\" $*\" >> "$COMMAND_LOG"\n[ '${name}'\" $*\" != "$FAIL_COMMAND" ] || exit 23\n`,
+        `#!/bin/sh
+printf '%s\\n' '${name}'\" $*\" >> "$COMMAND_LOG"
+printf '%s\\n' "\${SOURCE_VALIDATION_LANE-unset}" >> "$SELECTOR_LOG"
+[ '${name}'\" $*\" != "$FAIL_COMMAND" ] || exit 23
+if [ '${name}' = pnpm ] && [ "$*" = ci:control:test ] && [ "$FIXTURE_NESTED_CONTRACT" = true ] && [ "\${FIXTURE_NESTED_ACTIVE:-}" != true ]; then
+  FIXTURE_NESTED_ACTIVE=true bash "$FIXTURE_CONTRACT"
+  exit "$?"
+fi
+`,
         { mode: 0o755 }
       );
     }
@@ -71,13 +92,20 @@ function execute(lane, fail = '') {
         PATH: `${dir}:${process.env.PATH}`,
         EXPECTED_HEAD: 'a'.repeat(40),
         COMMAND_LOG: log,
+        SELECTOR_LOG: selectors,
         FAIL_COMMAND: fail,
         SOURCE_VALIDATION_LANE: lane,
+        FIXTURE_NESTED_CONTRACT: String(nested),
+        FIXTURE_CONTRACT: contract,
       },
     });
     return {
       ...result,
       commands: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean),
+      selectors: readFileSync(selectors, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean),
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -97,9 +125,11 @@ test('required parallel source lanes execute exactly the complete serial contrac
   assert.ok(workflow.jobs.ready.needs.includes('deterministic'));
   const all = execute('all');
   assert.equal(all.status, 0, all.stderr);
+  assert.deepEqual(execute(undefined).commands, all.commands);
   const commands = lanes.flatMap(lane => {
     const result = execute(lane);
     assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.selectors.every(selector => selector === 'unset'));
     return result.commands;
   });
   assert.deepEqual(commands.sort(), all.commands.sort());
@@ -120,6 +150,81 @@ test('each assigned command fails its required source lane and unknown lanes fai
     }
   }
   assert.notEqual(execute('unknown').status, 0);
+});
+
+test('hosted control selection cannot narrow nested source-contract regressions', () => {
+  for (const command of [
+    'pnpm typecheck',
+    'pnpm --filter @jovie/web run typecheck:stories',
+  ]) {
+    const result = execute('control', command, true);
+    assert.equal(result.status, 23, result.stdout + result.stderr);
+    assert.ok(result.selectors.every(selector => selector === 'unset'));
+    assert.ok(result.commands.includes(command));
+    assert.deepEqual(
+      result.commands.filter(command => command === 'pnpm ci:control:test'),
+      ['pnpm ci:control:test']
+    );
+  }
+});
+
+test('full source-guard mode runs every guard for current and legacy trusted bases', () => {
+  const step = workflow.jobs.unit.steps.find(
+    step =>
+      step.name === 'Validate disk-read source contracts from trusted base'
+  );
+  const program = step.run.match(
+    /<<'SOURCE_GUARDS'\n([\s\S]+?)\n\s*SOURCE_GUARDS/u
+  )?.[1];
+  assert.ok(program, 'real workflow guard program is required');
+  const dir = mkdtempSync(join(tmpdir(), 'source-full-guards-'));
+  const module = join(dir, 'ci-fast-lanes.mjs');
+  const pool = join(dir, 'lib/ci-source-guard-pool.mjs');
+  const sourceUrl = pathToFileURL(join(ROOT, 'scripts/ci-fast-lanes.mjs')).href;
+  const poolUrl = pathToFileURL(
+    join(ROOT, 'scripts/lib/ci-source-guard-pool.mjs')
+  ).href;
+  try {
+    mkdirSync(join(dir, 'lib'));
+    writeFileSync(
+      module,
+      `import { SOURCE_GUARDS } from ${JSON.stringify(sourceUrl)};\nexport const selectSourceGuards = () => SOURCE_GUARDS;\nexport const listAllChangedFiles = () => [];\n`
+    );
+    const invoke = shard =>
+      spawnSync(process.execPath, ['--input-type=module', '-e', program], {
+        cwd: ROOT,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          SOURCE_GUARD_MODULE: module,
+          SOURCE_GUARD_SHARD: shard,
+          SOURCE_GUARD_TRUSTED_REF: 'b'.repeat(40),
+        },
+      });
+    for (const version of ['1', 'undefined']) {
+      writeFileSync(
+        pool,
+        `import { runSourceGuards as run } from ${JSON.stringify(poolUrl)};\nexport const SOURCE_GUARD_SHARD_VERSION = ${version};\nexport const runSourceGuards = (guards, options) => run(guards, { ...options, execute: () => ({ code: 0, output: '' }) });\n`
+      );
+      const full = invoke('1/1');
+      assert.equal(full.status, 0, full.stdout + full.stderr);
+      const guards = [
+        ...full.stdout.matchAll(/^\[source-guards\] ([\w-]+): exit 0;/gmu),
+      ].map(match => match[1]);
+      assert.deepEqual(
+        guards.sort(),
+        SOURCE_GUARDS.map(guard => guard.id).sort()
+      );
+      for (const invalid of ['', '2/1', '1/2', '1/4', '1/7', '0/8', '9/8']) {
+        const rejected = invoke(invalid);
+        assert.notEqual(rejected.status, 0, invalid);
+        assert.match(rejected.stderr, /Invalid required guard shard/u);
+        assert.doesNotMatch(rejected.stdout, /\[source-guards\]/u);
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('proof reuse requires every unique successful guard shard at the same base', () => {
@@ -162,8 +267,6 @@ test('proof reuse requires every unique successful guard shard at the same base'
     }
   }
 });
-
-const ROOT = path.resolve(import.meta.dirname, '../../..');
 
 // Execute the real workflow's typecheck lane without running tsc.
 // This must keep the first failure even when the last command would succeed.
