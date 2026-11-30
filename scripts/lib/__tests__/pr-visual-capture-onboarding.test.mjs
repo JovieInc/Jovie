@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   hasOnboardingCaptureState,
+  installOnboardingCapture,
+  ONBOARDING_INTAKE_CAPTURE_ROUTE,
+  ONBOARDING_RESTORED_CAPTURE_ROUTE,
   prepareOnboardingCapture,
 } from '../../../.github/scripts/pr-visual-capture-onboarding.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
@@ -97,6 +100,45 @@ test('navigation and shared segmented controls render in populated Contacts', ()
   );
 });
 
+test('follow-up captures preserve public identity and separate intake from confirmed catalog within twelve images', () => {
+  const intake = 'apps/web/components/features/waitlist/WaitlistIntakeChat.tsx';
+  const catalog = 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts';
+  assert.deepEqual(routeChangedFiles([intake]).routes, [
+    ONBOARDING_INTAKE_CAPTURE_ROUTE,
+  ]);
+  assert.deepEqual(routeChangedFiles([catalog]).routes, [
+    ONBOARDING_RESTORED_CAPTURE_ROUTE,
+  ]);
+  for (const name of [
+    'OnboardingProfilePeekStrip.tsx',
+    'OnboardingProfilePreviewDrawer.tsx',
+    'onboarding-profile-preview.ts',
+  ])
+    assert.deepEqual(
+      routeChangedFiles([`apps/web/components/features/onboarding/${name}`])
+        .routes,
+      [ONBOARDING_RESTORED_CAPTURE_ROUTE]
+    );
+  const result = routeChangedFiles([
+    intake,
+    catalog,
+    'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
+    'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
+    'apps/web/components/features/profile/ProfileIdentityHeader.tsx',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.deepEqual(
+    result.routes,
+    [
+      '/demo/showcase/public-profile',
+      ...reviewRoutes,
+      ONBOARDING_INTAKE_CAPTURE_ROUTE,
+      ONBOARDING_RESTORED_CAPTURE_ROUTE,
+    ].sort()
+  );
+  assert.equal(result.routes.length * 2, 12);
+});
+
 test('unknown onboarding neighbours still fail closed', () => {
   const file = 'apps/web/components/features/onboarding/FutureStage.tsx';
   assert.deepEqual(routeChangedFiles([file]).missingCoverage, [
@@ -104,23 +146,96 @@ test('unknown onboarding neighbours still fail closed', () => {
   ]);
 });
 
-function capturePage({ missing = '', stale = false, query = '' } = {}) {
+function capturePage({
+  missing = '',
+  stale = false,
+  query = '',
+  width = 1440,
+  catalog = '1',
+  decoded = true,
+  previewState = 'empty',
+  activeStep,
+  phase = 'open',
+  peekVisible,
+  profileMounted = previewState === 'ready',
+  previewWidth = 380,
+  clearDraftOnClose = false,
+} = {}) {
+  const actions = [];
+  let value = query;
+  let fontSize = '';
+  let drawerPhase = phase;
   const locator = path => ({
-    viewportSize: () => ({ width: 1440, height: 900 }),
+    actions,
+    viewportSize: () => ({ width, height: 900 }),
     first: () => locator(path),
-    getAttribute: async () => 'ready',
+    locator: selector => locator(`${path}/${selector}`),
+    getAttribute: async name =>
+      name === 'data-catalog-releases' ? catalog : previewState,
     getByRole: (role, options) => locator(`${path}/${role}:${options?.name}`),
     getByTestId: id => locator(`${path}/${id}`),
     getByText: text => locator(`${path}/${text}`),
     waitFor: async () => {
       if (missing && path.includes(missing))
         throw new Error(`Missing ${missing}`);
+      if (path.includes('/onboarding-profile-rail') && !profileMounted)
+        throw new Error('Unconfirmed profile rail is not mounted');
+      const expectedStep = path.match(/data-active-step="([^"]+)"/)?.[1];
+      if (
+        expectedStep &&
+        expectedStep !==
+          (activeStep ?? (previewState === 'ready' ? 'claim' : 'find'))
+      )
+        throw new Error(
+          `Onboarding fixture did not represent the ${expectedStep} step`
+        );
+      if (path.includes('data-rail-phase="open"') && drawerPhase !== 'open')
+        throw new Error('Profile drawer has not settled');
+      if (path.includes('data-rail-phase="closed"') && drawerPhase !== 'closed')
+        throw new Error('Profile drawer did not close');
     },
-    inputValue: async () => query,
-    fill: async () => {},
-    count: async () => (stale ? 1 : 0),
+    inputValue: async () => value,
+    fill: async next => {
+      value = next;
+      actions.push({ fill: next });
+    },
+    click: async () => {
+      actions.push({ click: path });
+      if (path.includes('Open Profile Preview')) drawerPhase = phase;
+    },
+    isEnabled: async () => true,
+    boundingBox: async () => ({ width: previewWidth, height: 900 }),
+    isVisible: async () =>
+      path.includes('Open Profile Preview')
+        ? (peekVisible ?? (width < 1024 || fontSize === '32px'))
+        : true,
+    count: async () =>
+      path.includes('onboarding-profile-rail') ||
+      path.includes('onboarding-profile-peek-strip')
+        ? Number(profileMounted)
+        : Number(stale),
+    evaluate: async callback =>
+      callback({
+        decode: async () => {},
+        complete: true,
+        naturalWidth: decoded ? 640 : 0,
+      }),
   });
-  return locator('page');
+  return {
+    ...locator('page'),
+    keyboard: {
+      press: async key => {
+        actions.push({ key });
+        if (key === 'Escape') drawerPhase = 'closed';
+        if (clearDraftOnClose) value = '';
+      },
+    },
+    evaluate: async (_callback, next) => {
+      if (next === undefined) return fontSize;
+      fontSize = next;
+      actions.push({ fontSize });
+    },
+  };
 }
 
 test('captures require the actual state and reject stale selectable artists', async () => {
@@ -145,6 +260,13 @@ test('captures require the actual state and reject stale selectable artists', as
   );
   await assert.rejects(
     prepareOnboardingCapture(
+      capturePage({ activeStep: 'claim' }),
+      '/renders/onboarding/picker'
+    ),
+    /did not represent the find step/
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
       capturePage({ missing: 'Open Jovie' }),
       '/renders/onboarding/recovery'
     ),
@@ -166,9 +288,182 @@ test('captures require the actual state and reject stale selectable artists', as
   );
   await assert.rejects(
     prepareOnboardingCapture(
-      capturePage({ missing: 'onboarding-profile-rail' }),
+      capturePage({ missing: 'system-b-onboarding-preview-column' }),
       '/renders/onboarding/picker'
     ),
-    /Missing onboarding-profile-rail/
+    /Missing system-b-onboarding-preview-column/
   );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ previewWidth: 0 }),
+      '/renders/onboarding/picker'
+    ),
+    /did not reserve its preview column/
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ profileMounted: true }),
+      '/renders/onboarding/picker'
+    ),
+    /showed a claimed profile/
+  );
+});
+
+test('automatic intake capture completes the real questions and stops before its first POST', async () => {
+  const page = capturePage();
+  const observed = await prepareOnboardingCapture(
+    page,
+    ONBOARDING_INTAKE_CAPTURE_ROUTE
+  );
+  assert.equal(observed.intakeEvidence, 'before-first-save');
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_INTAKE_CAPTURE_ROUTE, observed),
+    true
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_INTAKE_CAPTURE_ROUTE, {
+      state: 'onboarding-intake-retry',
+      presentationOnly: true,
+    }),
+    false
+  );
+  assert.deepEqual(
+    page.actions.filter(action => action.fill).map(action => action.fill),
+    [
+      'artist',
+      'https://instagram.com/artist',
+      'A new single rollout',
+      'Keeping assets organized',
+      'Reach more listeners',
+    ]
+  );
+  assert.equal(
+    page.actions.filter(action => action.click?.endsWith('button:Skip')).length,
+    2
+  );
+  assert.equal(
+    page.actions.some(action => action.click?.includes('Save request')),
+    false
+  );
+  const routes = new Map();
+  await installOnboardingCapture(
+    { route: async (url, handler) => routes.set(url, handler) },
+    ONBOARDING_INTAKE_CAPTURE_ROUTE
+  );
+  let aborted = false;
+  await routes.get('**/api/onboarding/intake')({
+    abort: async () => {
+      aborted = true;
+    },
+  });
+  assert.equal(aborted, true, 'Automatic capture cannot write an intake');
+});
+
+test('confirmed profile proof requires decoded catalog artwork in the side rail or settled drawer', async () => {
+  const desktop = await prepareOnboardingCapture(
+    capturePage({ previewState: 'ready' }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(desktop.profileEvidence, 'catalog-artwork-decoded');
+  assert.equal(desktop.largeTextVerified, true);
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, desktop),
+    true
+  );
+  const mobile = await prepareOnboardingCapture(
+    capturePage({ width: 390, previewState: 'ready' }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(mobile.profileEvidence, 'expanded-catalog-artwork-decoded');
+  assert.equal(mobile.largeTextVerified, false);
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, mobile),
+    true
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+    }),
+    false
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+      profileEvidence: 'identity-only',
+    }),
+    false
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+      profileEvidence: 'catalog-artwork-decoded',
+      largeTextVerified: false,
+    }),
+    false
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ width: 390, previewState: 'ready', phase: 'opening' }),
+      ONBOARDING_RESTORED_CAPTURE_ROUTE
+    ),
+    /has not settled/
+  );
+  const largeText = await prepareOnboardingCapture(
+    capturePage({ width: 1440, previewState: 'ready', peekVisible: true }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(largeText.profileEvidence, 'expanded-catalog-artwork-decoded');
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ previewState: 'ready', clearDraftOnClose: true }),
+      ONBOARDING_RESTORED_CAPTURE_ROUTE
+    ),
+    /changed the composer draft/
+  );
+  for (const options of [{ catalog: '0' }, { decoded: false }])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ ...options, previewState: 'ready' }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /catalog/
+    );
+});
+
+test('catalog capture serves the existing WebP for the exact fixture URL', async () => {
+  const routes = new Map();
+  await installOnboardingCapture(
+    { route: async (url, handler) => routes.set(url, handler) },
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  const artworkUrl =
+    'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
+  let fulfilled;
+  await routes.get(artworkUrl)({
+    fulfill: async value => {
+      fulfilled = value;
+    },
+  });
+  assert.equal(fulfilled.contentType, 'image/webp');
+  const bytes = readFileSync(fulfilled.path);
+  assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+  assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+  assert.ok(
+    readFileSync(
+      new URL(
+        '../../../apps/web/lib/screen-cert/onboarding-confirmed-profile.ts',
+        import.meta.url
+      ),
+      'utf8'
+    ).includes(artworkUrl)
+  );
+  await routes.get('**/api/handle/check?handle=timwhite')({
+    fulfill: async value => {
+      fulfilled = value;
+    },
+  });
+  assert.deepEqual(fulfilled.json, { available: true, handle: 'timwhite' });
 });

@@ -9,7 +9,13 @@ import { OnboardingRenderFixture } from '@/lib/screen-cert/OnboardingRenderFixtu
 
 export const metadata = RENDER_FIXTURE_METADATA;
 export const dynamicParams = false;
-const ONBOARDING_RENDER_STATES = ['picker', 'recovery', 'waitlist-reserved'];
+const ONBOARDING_RENDER_STATES = [
+  'picker',
+  'recovery',
+  'waitlist-reserved',
+  'intake-retry',
+  'restored',
+];
 
 export function generateStaticParams() {
   return ONBOARDING_RENDER_STATES.map(surface => ({ surface }));

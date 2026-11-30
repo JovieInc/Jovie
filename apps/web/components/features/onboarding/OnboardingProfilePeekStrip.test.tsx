@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
+import {
+  OnboardingProfilePreviewContext,
+  useOnboardingProfilePreviewControls,
+} from './onboarding-profile-preview';
 import {
   EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
   type OnboardingProfileBuilderState,
@@ -25,7 +30,31 @@ const PREVIEW_STATE: OnboardingProfileBuilderState = {
   },
 };
 
+function InteractivePeek() {
+  const controls = useOnboardingProfilePreviewControls();
+  return (
+    <OnboardingProfilePreviewContext.Provider value={controls}>
+      <OnboardingProfilePeekStrip state={PREVIEW_STATE} />
+    </OnboardingProfilePreviewContext.Provider>
+  );
+}
+
 describe('OnboardingProfilePeekStrip', () => {
+  it('opens the profile from the named native keyboard control', async () => {
+    const user = userEvent.setup();
+    render(<InteractivePeek />);
+    const trigger = screen.getByRole('button', {
+      name: 'Open Profile Preview',
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-controls');
+    trigger.focus();
+    await user.keyboard('{Enter}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(trigger).toHaveAttribute('aria-busy', 'true');
+    expect(trigger).toHaveTextContent('Opening…');
+  });
+
   it('renders nothing without a preview artist', () => {
     const { container } = render(
       <OnboardingProfilePeekStrip

@@ -101,7 +101,7 @@ export function ProfileIdentityHeader({
       data-testid='profile-identity-header'
     >
       <ViewTransition
-        name={artistAvatarTransitionName(handle)}
+        name={Heading === 'h1' ? artistAvatarTransitionName(handle) : undefined}
         share='jovie-morph'
         default='none'
       >
@@ -122,7 +122,7 @@ export function ProfileIdentityHeader({
       </ViewTransition>
 
       <ViewTransition
-        name={artistTitleTransitionName(handle)}
+        name={Heading === 'h1' ? artistTitleTransitionName(handle) : undefined}
         share='jovie-morph'
         default='none'
       >

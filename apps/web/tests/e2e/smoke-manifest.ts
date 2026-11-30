@@ -28,6 +28,7 @@ export const DESKTOP_SMOKE_SPECS = [
   // CHAT_LLM_FAILURE_INJECTION=1 + SESSION_SECRET + UPSTASH_REDIS_* for it.
   'start-onboarding-llm-failure.spec.ts',
   'onboarding-robot.smoke.spec.ts',
+  'waitlist-intake-retry.spec.ts',
   'signup-funnel.smoke.spec.ts',
   'signup-handle-availability.spec.ts',
   'claim-prebuilt.smoke.spec.ts',

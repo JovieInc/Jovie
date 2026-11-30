@@ -41,6 +41,11 @@ import {
   OnboardingTurnstile,
   type OnboardingTurnstileState,
 } from './OnboardingTurnstile';
+import {
+  OnboardingProfilePreviewContext,
+  renderOnboardingProfilePreview,
+  useOnboardingProfilePreviewControls,
+} from './onboarding-profile-preview';
 import { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
@@ -78,6 +83,7 @@ export function OnboardingShell({
   actionError = null,
   onBusyChange,
 }: OnboardingShellProps) {
+  const profilePreview = useOnboardingProfilePreviewControls();
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [profileBuilderState, setProfileBuilderState] =
     useState<OnboardingProfileBuilderState>(
@@ -241,6 +247,7 @@ export function OnboardingShell({
           flushContent
           containerClassName={ONBOARDING_FRAME_CLASS}
           contentClassName='overflow-clip!'
+          rightPanel={renderOnboardingProfilePreview(profilePreview, railState)}
           main={
             <div className='system-b-onboarding-frame flex min-h-0 min-w-0 flex-1'>
               <div
@@ -263,25 +270,29 @@ export function OnboardingShell({
                     />
                   ) : null}
                 </OnboardingIdentityConflict>
-                <OnboardingChat
-                  initialMessages={initialMessages}
-                  conversationId={conversationId}
-                  interactionDisabled={actionPending}
-                  onBusyChange={onBusyChange}
-                  intentId={intentId}
-                  onConversationActivity={handleConversationActivity}
-                  onProfileBuilderChange={setProfileBuilderState}
-                  profilePeekState={railState}
-                  starterHandoff={starterHandoff}
-                  entryProfile={entryProfile}
-                  turnstileToken={failOpen.token}
-                  turnstileStatus={failOpen.status}
-                  turnstilePanel={turnstilePanel}
-                  turnstilePanelVisible={turnstilePanelVisible}
-                  turnstileHasSiteKey={Boolean(turnstileSiteKey)}
-                  onTurnstileRequired={handleTurnstileRequired}
-                  onTurnstileRejected={handleTurnstileRejected}
-                />
+                <OnboardingProfilePreviewContext.Provider
+                  value={profilePreview}
+                >
+                  <OnboardingChat
+                    initialMessages={initialMessages}
+                    conversationId={conversationId}
+                    interactionDisabled={actionPending}
+                    onBusyChange={onBusyChange}
+                    intentId={intentId}
+                    onConversationActivity={handleConversationActivity}
+                    onProfileBuilderChange={setProfileBuilderState}
+                    profilePeekState={railState}
+                    starterHandoff={starterHandoff}
+                    entryProfile={entryProfile}
+                    turnstileToken={failOpen.token}
+                    turnstileStatus={failOpen.status}
+                    turnstilePanel={turnstilePanel}
+                    turnstilePanelVisible={turnstilePanelVisible}
+                    turnstileHasSiteKey={Boolean(turnstileSiteKey)}
+                    onTurnstileRequired={handleTurnstileRequired}
+                    onTurnstileRejected={handleTurnstileRejected}
+                  />
+                </OnboardingProfilePreviewContext.Provider>
 
                 <OnboardingShellStatus
                   kind='error'
@@ -300,7 +311,7 @@ export function OnboardingShell({
                   visible={claimStatus === 'error'}
                 />
               </div>
-              <div className='system-b-onboarding-preview-column shrink-0'>
+              <div className='system-b-onboarding-preview-column w-95 shrink-0'>
                 {sideProfileRail}
               </div>
             </div>

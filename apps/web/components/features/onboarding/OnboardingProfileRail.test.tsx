@@ -243,14 +243,14 @@ describe('OnboardingProfileRail', () => {
     expect(screen.queryByText(/enrichment|\(source:/i)).toBeNull();
   });
 
-  it('renders the inline rail variant at mobile widths', () => {
+  it('lets its shell place the inline rail at phone or compact desktop widths', () => {
     render(
       <OnboardingProfileRail placement='inline' state={CONFIRMED_STATE} />
     );
 
-    expect(
-      screen.getByTestId('onboarding-profile-rail-inline')
-    ).toBeInTheDocument();
+    const rail = screen.getByTestId('onboarding-profile-rail-inline');
+    expect(rail).toBeInTheDocument();
+    expect(rail).not.toHaveClass('lg:hidden');
   });
 
   it('lets keyboard users enter the side preview scroll region', async () => {

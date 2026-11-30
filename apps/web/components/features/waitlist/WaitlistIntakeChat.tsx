@@ -279,7 +279,7 @@ export function WaitlistIntakeChat({
     setAnswers(nextAnswers);
 
     const nextTranscript = [
-      ...transcript,
+      ...transcript.filter(entry => entry.questionId !== step.id),
       {
         questionId: step.id,
         prompt: step.prompt,

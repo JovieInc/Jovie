@@ -1,6 +1,9 @@
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
+import { OnboardingShell } from './OnboardingShell';
+import { IdentityPreviewKeepsDraft } from './OnboardingShell.stories';
 import {
   EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
   type OnboardingProfileBuilderState,
@@ -27,11 +30,14 @@ const meta = {
     chromatic: { viewports: [390] },
   },
   decorators: [
-    Story => (
-      <div className='system-b-onboarding-frame w-90 bg-(--app-shell-content-surface) p-4 text-primary-token'>
+    (Story, { parameters }) =>
+      parameters.fullRouteFrame ? (
         <Story />
-      </div>
-    ),
+      ) : (
+        <div className='system-b-onboarding-frame w-90 bg-(--app-shell-content-surface) p-4 text-primary-token'>
+          <Story />
+        </div>
+      ),
   ],
 } satisfies Meta<typeof OnboardingProfilePeekStrip>;
 
@@ -44,4 +50,33 @@ export const WithDraftIdentity: Story = {
 
 export const Empty: Story = {
   args: { state: EMPTY_ONBOARDING_PROFILE_BUILDER_STATE },
+};
+
+export const OpenIdentityPreviewFromChat: Story = {
+  render: () => (
+    <div className='flex h-dvh flex-col'>
+      <OnboardingShell
+        {...IdentityPreviewKeepsDraft.args}
+        sessionLabel='peek-story'
+      />
+    </div>
+  ),
+  parameters: {
+    fullRouteFrame: true,
+    layout: 'fullscreen',
+    viewport: { defaultViewport: 'mobile1' },
+  },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('button', {
+      name: 'Open Profile Preview',
+    });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const drawer = await within(canvasElement.ownerDocument.body).findByTestId(
+      'onboarding-mobile-profile-preview'
+    );
+    await expect(
+      within(drawer).getByTestId('onboarding-profile-rail-inline')
+    ).toBeVisible();
+  },
 };

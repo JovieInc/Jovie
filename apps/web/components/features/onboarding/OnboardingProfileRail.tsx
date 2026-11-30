@@ -340,7 +340,7 @@ export function OnboardingProfileRail({
   const railClassName = cn(
     'overflow-x-hidden bg-(--app-shell-content-surface) text-primary-token',
     isInline
-      ? 'relative z-0 w-full overflow-y-hidden lg:hidden'
+      ? 'relative z-0 w-full overflow-y-hidden'
       : 'relative z-30 h-full w-95 overflow-y-auto overscroll-contain border-l border-(--app-shell-border)'
   );
 

@@ -4,13 +4,22 @@ import '@/styles/system-b-app.css';
 import type { UIMessage } from 'ai';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
+import { WaitlistIntakeChat } from '@/components/features/waitlist/WaitlistIntakeChat';
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
+import { ONBOARDING_CONFIRMED_PROFILE_MESSAGES } from './onboarding-confirmed-profile';
 
 export function OnboardingRenderFixture({
   surfaceId,
 }: Readonly<{ surfaceId: string }>) {
   const state = surfaceId.replace('onboarding-', '');
+  if (state === 'intake-retry') {
+    return (
+      <div data-testid={surfaceId}>
+        <WaitlistIntakeChat userEmail='artist@example.com' />
+      </div>
+    );
+  }
   if (state === 'waitlist-reserved') {
     return (
       <div className='min-h-dvh' data-testid={surfaceId}>
@@ -53,23 +62,15 @@ export function OnboardingRenderFixture({
         <JovieAuthValuesProvider>
           <OnboardingSessionBoundary sessionLabel='render-fixture' isSignedIn />
         </JovieAuthValuesProvider>
+      ) : state === 'restored' ? (
+        <OnboardingShell
+          sessionLabel='render-fixture'
+          initialMessages={ONBOARDING_CONFIRMED_PROFILE_MESSAGES}
+        />
       ) : (
         <OnboardingShell
           sessionLabel='render-fixture'
           initialMessages={messages}
-          entryProfile={{
-            status: 'claimable',
-            handle: 'alexrivers',
-            displayName: 'Alex Rivers',
-            avatarUrl: null,
-            spotifyId: '0VjIjW4GlUZAMYd2vXMi3b',
-            spotifyUrl:
-              'https://open.spotify.com/artist/0VjIjW4GlUZAMYd2vXMi3b',
-            genres: [],
-            socialLinks: [],
-            linkPlatforms: ['spotify'],
-            linkCount: 1,
-          }}
         />
       )}
     </div>

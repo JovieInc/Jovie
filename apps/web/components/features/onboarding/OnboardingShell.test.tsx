@@ -414,6 +414,7 @@ describe('OnboardingShell status', () => {
       <OnboardingShell sessionLabel='pending' entryProfile={MEGARAN_ENTRY} />
     );
     expect(await screen.findByTestId(RAIL_TEST_ID)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows the draft profile for an open handle from the first paint (Pen R6As7U)', async () => {

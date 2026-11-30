@@ -1,8 +1,20 @@
+import { fileURLToPath } from 'node:url';
+
 export const ONBOARDING_CAPTURE_ROUTES = [
   'picker',
   'recovery',
   'waitlist-reserved',
 ].map(state => `/renders/onboarding/${state}`);
+export const ONBOARDING_INTAKE_CAPTURE_ROUTE =
+  '/renders/onboarding/intake-retry';
+export const ONBOARDING_RESTORED_CAPTURE_ROUTE = '/renders/onboarding/restored';
+const CAPTURE_ROUTES = [
+  ...ONBOARDING_CAPTURE_ROUTES,
+  ONBOARDING_INTAKE_CAPTURE_ROUTE,
+  ONBOARDING_RESTORED_CAPTURE_ROUTE,
+];
+const RESTORED_ARTWORK_URL =
+  'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
 
 const COMPONENTS = new Set([
   'OnboardingShell',
@@ -29,6 +41,16 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (file === 'apps/web/components/features/waitlist/WaitlistIntakeChat.tsx')
+    return [ONBOARDING_INTAKE_CAPTURE_ROUTE];
+  if (file === 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts')
+    return [ONBOARDING_RESTORED_CAPTURE_ROUTE];
+  if (
+    /^apps\/web\/components\/features\/onboarding\/(?:OnboardingProfilePeekStrip|OnboardingProfilePreviewDrawer|onboarding-profile-preview)(?:\.stories)?\.tsx?$/.test(
+      file
+    )
+  )
+    return [ONBOARDING_RESTORED_CAPTURE_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
       file
@@ -45,7 +67,25 @@ export function onboardingCaptureRoutes(file) {
 }
 
 export async function installOnboardingCapture(page, route) {
-  if (!ONBOARDING_CAPTURE_ROUTES.includes(route)) return;
+  if (!CAPTURE_ROUTES.includes(route)) return;
+  if (route === ONBOARDING_INTAKE_CAPTURE_ROUTE)
+    await page.route('**/api/onboarding/intake', request => request.abort());
+  if (route === ONBOARDING_RESTORED_CAPTURE_ROUTE) {
+    await page.route('**/api/handle/check?handle=timwhite', request =>
+      request.fulfill({ json: { available: true, handle: 'timwhite' } })
+    );
+    await page.route(RESTORED_ARTWORK_URL, request =>
+      request.fulfill({
+        path: fileURLToPath(
+          new URL(
+            '../../apps/web/public/img/releases/take-me-over-remix.webp',
+            import.meta.url
+          )
+        ),
+        contentType: 'image/webp',
+      })
+    );
+  }
   await page.route('**/api/auth/get-session*', request =>
     request.fulfill({
       json: {
@@ -89,11 +129,121 @@ export async function installOnboardingCapture(page, route) {
   });
 }
 
+async function requireConfirmedProfile(page, visible) {
+  const trigger = page.getByRole('button', { name: 'Open Profile Preview' });
+  const expanded = await trigger.isVisible();
+  let preview = page.getByTestId('onboarding-profile-rail');
+  if (expanded) {
+    await trigger.click();
+    const drawer = page.locator(
+      '[data-testid="onboarding-mobile-profile-preview"][data-rail-phase="open"]'
+    );
+    await visible(drawer);
+    preview = drawer.getByTestId('onboarding-profile-rail-inline');
+  }
+  await visible(preview);
+  await visible(preview.getByText('Tim White', { exact: true }).first());
+  if (
+    (await preview.getAttribute('data-preview-state')) !== 'ready' ||
+    (await preview.getAttribute('data-catalog-releases')) !== '1'
+  )
+    throw new Error('Confirmed profile did not restore its catalog');
+  await visible(preview.getByText('Take Me Over', { exact: true }));
+  const artwork = preview.getByRole('img', { name: 'Take Me Over artwork' });
+  await visible(artwork);
+  const decoded = await artwork.evaluate(async image => {
+    await image.decode();
+    return image.complete && image.naturalWidth > 0;
+  });
+  if (!decoded) throw new Error('Confirmed catalog artwork did not decode');
+  return expanded;
+}
+
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
-  if (!ONBOARDING_CAPTURE_ROUTES.includes(route)) return null;
+  if (!CAPTURE_ROUTES.includes(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
   await page.getByTestId(state).waitFor({ state: 'visible', timeout });
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
+  const expectedStep = state.endsWith('picker')
+    ? 'find'
+    : state.endsWith('restored')
+      ? 'claim'
+      : null;
+  if (expectedStep)
+    await page
+      .locator(
+        `[data-testid="onboarding-start-step-rail"][data-active-step="${expectedStep}"]`
+      )
+      .waitFor({ state: 'visible', timeout });
+  if (route === ONBOARDING_INTAKE_CAPTURE_ROUTE) {
+    const fixture = page.getByTestId(state);
+    const answer = async value => {
+      await fixture.getByRole('textbox').fill(value);
+      await fixture.getByRole('button', { name: 'Send answer' }).click();
+    };
+    await answer('artist');
+    await answer('https://instagram.com/artist');
+    await fixture.getByRole('button', { name: 'Skip' }).click();
+    await fixture.getByRole('button', { name: 'Skip' }).click();
+    await answer('A new single rollout');
+    await answer('Keeping assets organized');
+    const goal = fixture.getByRole('textbox', {
+      name: 'What would make Jovie obviously useful for you this quarter?',
+    });
+    await goal.fill('Reach more listeners');
+    const save = fixture.getByRole('button', { name: 'Save request' });
+    await visible(save);
+    if (
+      !(await save.isEnabled()) ||
+      (await goal.inputValue()) !== 'Reach more listeners'
+    )
+      throw new Error('Intake was not ready for its first save');
+    return {
+      state,
+      intakeEvidence: 'before-first-save',
+      presentationOnly: true,
+    };
+  }
+  if (route === ONBOARDING_RESTORED_CAPTURE_ROUTE) {
+    const composer = page.getByRole('textbox', { name: 'Chat Message Input' });
+    await visible(composer);
+    const draft = 'I want to plan my next release.';
+    await composer.fill(draft);
+    const expanded = await requireConfirmedProfile(page, visible);
+    let largeTextVerified = false;
+    if (!expanded) {
+      const fontSize = await page.evaluate(
+        () => document.documentElement.style.fontSize
+      );
+      await page.evaluate(value => {
+        document.documentElement.style.fontSize = value;
+      }, '32px');
+      await visible(page.getByRole('button', { name: 'Open Profile Preview' }));
+      if (!(await requireConfirmedProfile(page, visible)))
+        throw new Error('Large text did not expose a full profile preview');
+      await page.keyboard.press('Escape');
+      await page
+        .locator(
+          '[data-testid="onboarding-mobile-profile-preview"][data-rail-phase="closed"]'
+        )
+        .waitFor({ state: 'attached', timeout });
+      if ((await composer.inputValue()) !== draft)
+        throw new Error('Profile preview changed the composer draft');
+      await page.evaluate(value => {
+        document.documentElement.style.fontSize = value;
+      }, fontSize);
+      await visible(page.getByTestId('onboarding-profile-rail'));
+      largeTextVerified = true;
+    }
+    return {
+      state,
+      profileEvidence: expanded
+        ? 'expanded-catalog-artwork-decoded'
+        : 'catalog-artwork-decoded',
+      largeTextVerified,
+      presentationOnly: true,
+    };
+  }
   if (state.includes('picker')) {
     const field = page.getByRole('textbox', { name: 'Search Spotify artists' });
     await visible(field);
@@ -125,18 +275,20 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
     );
   }
   if (state.includes('picker')) {
-    const preview = page.getByTestId(
-      page.viewportSize().width < 1024
-        ? 'onboarding-profile-peek-strip'
-        : 'onboarding-profile-rail'
-    );
-    await visible(preview);
-    await visible(preview.getByText('Alex Rivers', { exact: true }).first());
     if (
-      page.viewportSize().width >= 1024 &&
-      (await preview.getAttribute('data-preview-state')) !== 'ready'
+      (await page.getByTestId('onboarding-profile-peek-strip').count()) ||
+      (await page.getByTestId('onboarding-profile-rail').count())
     )
-      throw new Error('Profile rail did not contain an artist');
+      throw new Error('Unconfirmed picker showed a claimed profile');
+    if (page.viewportSize().width >= 1024) {
+      const preview = page.locator('.system-b-onboarding-preview-column');
+      await visible(preview);
+      const bounds = await preview.boundingBox();
+      if (!bounds || bounds.width <= 0)
+        throw new Error(
+          'Unconfirmed picker did not reserve its preview column'
+        );
+    }
     await visible(page.getByRole('textbox', { name: 'Chat Message Input' }));
   }
   return { state, presentationOnly: true };
@@ -144,8 +296,14 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
 
 export function hasOnboardingCaptureState(route, observed) {
   return (
-    !ONBOARDING_CAPTURE_ROUTES.includes(route) ||
+    !CAPTURE_ROUTES.includes(route) ||
     (observed?.state === `onboarding-${route.split('/').at(-1)}` &&
-      observed.presentationOnly === true)
+      observed.presentationOnly === true &&
+      (route !== ONBOARDING_INTAKE_CAPTURE_ROUTE ||
+        observed.intakeEvidence === 'before-first-save') &&
+      (route !== ONBOARDING_RESTORED_CAPTURE_ROUTE ||
+        observed.profileEvidence === 'expanded-catalog-artwork-decoded' ||
+        (observed.profileEvidence === 'catalog-artwork-decoded' &&
+          observed.largeTextVerified === true)))
   );
 }

@@ -1,6 +1,7 @@
 import '../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { ONBOARDING_CONFIRMED_PROFILE_MESSAGES } from '@/lib/screen-cert/onboarding-confirmed-profile';
 import { OnboardingOverflowMenu, OnboardingShell } from './OnboardingShell';
 
 /**
@@ -62,6 +63,60 @@ export const SignedIn: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('link', { name: 'Sign in' })).toBeNull();
+  },
+};
+
+// Storybook has no image-request interceptor for the capture fixture's
+// synthetic cover URL. Keep these interactions explicitly identity-only.
+const identityMessages = ONBOARDING_CONFIRMED_PROFILE_MESSAGES.map(message => ({
+  ...message,
+  parts: message.parts.map(part =>
+    part.type === 'dynamic-tool' &&
+    part.toolName === 'confirmSpotifyArtist' &&
+    part.state === 'output-available' &&
+    part.output &&
+    typeof part.output === 'object'
+      ? { ...part, output: { ...part.output, catalog: null } }
+      : part
+  ),
+}));
+
+/** An identity-only preview closes back to the same draft. */
+export const IdentityPreviewKeepsDraft: Story = {
+  args: { initialMessages: identityMessages },
+  parameters: {
+    chromatic: { viewports: [390] },
+    viewport: { defaultViewport: 'mobile1' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const input = await canvas.findByRole('textbox', {
+      name: 'Chat Message Input',
+    });
+    await userEvent.type(input, 'Keep this draft');
+    const trigger = canvas.getByRole('button', {
+      name: 'Open Profile Preview',
+    });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const drawer = await body.findByTestId('onboarding-mobile-profile-preview');
+    await waitFor(() =>
+      expect(drawer).toHaveAttribute('data-rail-phase', 'open')
+    );
+    await expect(
+      within(drawer).getByText('Tim White', { exact: true })
+    ).toBeVisible();
+    await expect(
+      within(drawer).getByTestId('onboarding-profile-rail-inline')
+    ).toHaveAttribute('data-catalog-releases', '0');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(input).toHaveValue('Keep this draft');
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(drawer).toHaveAttribute('data-rail-phase', 'open')
+    );
   },
 };
 

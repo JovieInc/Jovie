@@ -117,12 +117,13 @@ export const WithRealCatalog: Story = {
   ),
 };
 
-/** Golden-path mobile width (390×844) uses the inline rail. */
+/** Inline content also serves a compact rail when desktop text is enlarged. */
 export const InlineClearance: Story = {
   args: {
     placement: 'inline',
     state: CATALOG_ARTIST_STATE,
   },
+  parameters: { chromatic: { viewports: [390, 1440] } },
   render: () => (
     <div data-testid='onboarding-rail-clearance-fixture' style={{ width: 360 }}>
       <OnboardingProfileRail placement='inline' state={CATALOG_ARTIST_STATE} />

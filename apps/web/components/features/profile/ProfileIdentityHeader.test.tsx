@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Children, isValidElement, ViewTransition } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
@@ -33,6 +34,44 @@ function renderHeader(
 }
 
 describe('ProfileIdentityHeader', () => {
+  it('allows two same-artist previews beside the page without transition-name collisions', () => {
+    const errors = vi.spyOn(console, 'error');
+    try {
+      const props = {
+        name: 'Tim White',
+        handle: 'tim',
+        imageUrl: null,
+        profileHref: '/tim',
+        listenHref: '/tim/listen',
+      };
+      render(
+        <>
+          <ProfileIdentityHeader {...props} />
+          <ProfileIdentityHeader {...props} headingAs='p' />
+          <ProfileIdentityHeader {...props} headingAs='p' />
+        </>
+      );
+      expect(screen.getAllByTestId('profile-identity-header')).toHaveLength(3);
+      expect(errors.mock.calls.flat().join(' ')).not.toContain(
+        'same name mounted'
+      );
+      const names = Children.toArray(
+        ProfileIdentityHeader(props).props.children
+      )
+        .filter(
+          child =>
+            isValidElement<{ name?: string }>(child) &&
+            child.type === ViewTransition
+        )
+        .map(child =>
+          isValidElement<{ name?: string }>(child) ? child.props.name : null
+        );
+      expect(names).toEqual(['artist-avatar-tim', 'artist-title-tim']);
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
   it('renders the portrait, name heading, and jov.ie handle', () => {
     renderHeader();
 
