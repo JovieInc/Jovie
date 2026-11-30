@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  caseChecks,
+  evidence,
+} from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import { goldenPathStatus } from './golden-path-status';
 import type {
   ProdGoldenPathLedger,
@@ -17,7 +21,7 @@ const receipt = (
     surface,
     status,
     sha: 'a'.repeat(40),
-    deploymentId: null,
+    deploymentId: 'dpl_1',
     startedAt: endedAt,
     endedAt,
     runUrl: null,
@@ -34,7 +38,10 @@ const receipt = (
               summary: 'x',
             },
           ]
-        : [],
+        : caseChecks(
+            surface,
+            extra.carriedFrom?.sha ?? extra.sha ?? 'a'.repeat(40)
+          ),
     blocker: status === 'blocked' ? 'no fixture' : null,
     issueUrl: null,
     observations: [],
@@ -104,6 +111,9 @@ describe('golden-path steps from checks[] (prod-cert receipts, 2026-11-01 run on
         startedAt: at,
         endedAt: at,
         summary: '',
+        evidence: evidence(
+          extra.carriedFrom?.sha ?? extra.sha ?? 'a'.repeat(40)
+        ),
       })),
     }) as unknown as ProdGoldenPathReceipt;
   it('counts the ten steps, holds skipped outreach, and links the fix PR', () => {
@@ -224,7 +234,7 @@ describe('golden-path steps from checks[] (prod-cert receipts, 2026-11-01 run on
     expect(surfacesById.smartlink?.status).toBe('certified');
   });
 
-  it('counts a carried receipt as the pass of every check it carries', () => {
+  it('does not invent missing journey proof from a carried surface marker', () => {
     const carried = {
       ...receipt('chat', 'passed', '2026-11-01T11:00:00.000Z'),
       checks: [
@@ -251,7 +261,7 @@ describe('golden-path steps from checks[] (prod-cert receipts, 2026-11-01 run on
       }),
       NOW
     );
-    expect(out.steps.find(s => s.id === 'first-use')?.status).toBe('passed');
-    expect(out.surfaces.find(s => s.id === 'chat')?.status).toBe('certified');
+    expect(out.steps.find(s => s.id === 'first-use')?.status).toBe('missing');
+    expect(out.surfaces.find(s => s.id === 'chat')?.status).toBe('blocked');
   });
 });

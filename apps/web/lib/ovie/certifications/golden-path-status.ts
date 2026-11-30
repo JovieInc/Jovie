@@ -1,10 +1,13 @@
+import { evidenceProblem } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 import {
+  goldenPathCertificate,
   isSurfaceCertifiedOn,
   ledgerServedSha,
 } from './prod-golden-path-carry';
 import {
   PROD_GOLDEN_PATH_SURFACE_IDS,
   PROD_GOLDEN_PATH_SURFACES,
+  type ProdGoldenPathCheck,
   type ProdGoldenPathLedger,
   type ProdGoldenPathReceipt,
   type ProdGoldenPathSurfaceId,
@@ -72,6 +75,8 @@ export type GoldenPathStatus = {
   readonly total: number;
   readonly certified: number;
   readonly surfaces: readonly GoldenPathStatusSurface[];
+  /** All 31 required cases with the actual environment/build for each proof. */
+  readonly certificate: ReturnType<typeof goldenPathCertificate>;
 };
 
 export type ProdCertStepCheckSource = {
@@ -132,14 +137,22 @@ const STEP_PRIORITY: Readonly<Record<GoldenPathStepStatus, number>> = {
 
 /** A passed check counts for the served release only (JOV-14402). */
 function checkToStepStatus(
-  checkStatus: string,
+  check: ProdGoldenPathCheck,
   receipt: ProdGoldenPathReceipt,
   servedSha: string | null
 ): GoldenPathStepStatus {
+  const checkStatus = check.status;
   if (checkStatus === 'skipped') return 'held';
   if (checkStatus === 'blocked') return 'blocked';
   if (checkStatus === 'passed') {
-    return receipt.sha === servedSha ? 'passed' : 'expired';
+    if (receipt.sha !== servedSha) return 'expired';
+    return evidenceProblem(check, receipt.surface, {
+      appSha: receipt.sha,
+      deploymentId: receipt.deploymentId,
+      carriedFrom: receipt.carriedFrom?.sha,
+    })
+      ? 'blocked'
+      : 'passed';
   }
   return 'failed';
 }
@@ -164,7 +177,7 @@ function projectStep(
     const receipt = record.latest;
     const direct = receipt.checks.find(c => c.id === id);
     if (!direct) continue;
-    const status = checkToStepStatus(direct.status, receipt, servedSha);
+    const status = checkToStepStatus(direct, receipt, servedSha);
     return {
       id,
       status,
@@ -191,11 +204,7 @@ function projectStep(
       let status: GoldenPathStepStatus = 'missing';
       if (check && receipt) {
         sawAnyMappedCheck = true;
-        status = checkToStepStatus(check.status, receipt, servedSha);
-      } else if (receipt?.carriedFrom && receipt.status === 'passed') {
-        // A carried receipt stands for every check of the pass it carries.
-        sawAnyMappedCheck = true;
-        status = checkToStepStatus('passed', receipt, servedSha);
+        status = checkToStepStatus(check, receipt, servedSha);
       } else if (receipt?.status === 'blocked') {
         sawAnyMappedCheck = true;
         status = 'blocked';
@@ -241,7 +250,9 @@ export function goldenPathStatus(
         receipt.status === 'passed'
           ? isSurfaceCertifiedOn(ledger?.surfaces[id], servedSha)
             ? 'certified'
-            : 'expired'
+            : receipt.sha === servedSha
+              ? 'blocked'
+              : 'expired'
           : receipt.status;
       return {
         id,
@@ -269,5 +280,6 @@ export function goldenPathStatus(
     total: surfaces.length,
     certified: surfaces.filter(s => s.status === 'certified').length,
     surfaces,
+    certificate: goldenPathCertificate(ledger),
   };
 }

@@ -9,6 +9,11 @@
  * surface that was not exercised is `blocked` with a reason, never passed.
  */
 
+import {
+  missingCaseChecks,
+  qualifyCheck,
+  servedBuildBlocker,
+} from './prod-cert-evidence.mjs';
 // Cone probes and HTTP helpers live in prod-cert-probes.mjs (size baseline).
 import {
   looksMark,
@@ -24,6 +29,7 @@ import {
   get,
   missingBrowserChecks,
   readServedBuild,
+  runCheck,
 } from './prod-cert-probes.mjs';
 import {
   forReceipt,
@@ -32,6 +38,7 @@ import {
   strangerChecks,
   truthChecks,
 } from './prod-cert-truth.mjs';
+import { releaseVerdict } from './prod-cert-verdict.mjs';
 
 export const RECEIPT_SCHEMA = 'jovie.prod-golden-path-receipt/v1';
 
@@ -114,30 +121,6 @@ export function buildReceipt({
     screenshot,
     adminInventoryReadback,
   };
-}
-
-/** Time one check. Never throws: an exception is a failed check. */
-export async function runCheck(id, fn, now = () => new Date().toISOString()) {
-  const startedAt = now();
-  try {
-    const outcome = await fn();
-    const status = outcome?.status ?? 'passed';
-    return {
-      id,
-      status,
-      startedAt,
-      endedAt: now(),
-      summary: outcome?.summary ?? 'ok',
-    };
-  } catch (error) {
-    return {
-      id,
-      status: 'failed',
-      startedAt,
-      endedAt: now(),
-      summary: String(error?.message ?? error).split('\n')[0],
-    };
-  }
 }
 
 async function ogImageCheck(origin, html, fetchImpl, what) {
@@ -383,6 +366,8 @@ export function stepChecks(
       startedAt: step.startedAt,
       endedAt: step.endedAt,
       summary: step.summary ?? '',
+      evidence: step.evidence ?? null,
+      ...(step.failureClass ? { failureClass: step.failureClass } : {}),
     };
     const prior = checks.findIndex(c => c.id === step.id);
     if (prior === -1) checks.push(record);
@@ -403,7 +388,12 @@ export function stepChecks(
 }
 
 // Browser-check contract lives in prod-cert-probes.mjs; re-exported for consumers.
-export { EXPECTED_BROWSER_CHECKS, missingBrowserChecks, readServedBuild };
+export {
+  EXPECTED_BROWSER_CHECKS,
+  missingBrowserChecks,
+  readServedBuild,
+  runCheck,
+};
 
 /** Build one receipt per surface in launch order. */
 export async function runProductionCertification({
@@ -423,6 +413,14 @@ export async function runProductionCertification({
   surfaces = SURFACE_IDS,
 } = {}) {
   const served = await readServedBuild(origin, fetchImpl);
+  const target = { appSha: served.sha, deploymentId: served.deploymentId };
+  const probeEvidence = {
+    environment: 'production',
+    appSha: served.sha,
+    harnessSha: producerSourceSha,
+    deploymentId: served.deploymentId,
+    origin: new URL(origin).origin,
+  };
   const pen = await loadPenInputs();
   const stepState = stepChecks(steps, authStatus, now);
   const probes = anonymousChecks({
@@ -437,24 +435,30 @@ export async function runProductionCertification({
   for (const surface of SURFACE_IDS.filter(id => surfaces.includes(id))) {
     const startedAt = now();
     let checks = [];
-    if (expectedSha && served.sha !== expectedSha) {
-      const at = now();
-      checks = [
-        {
-          id: 'served-sha-matches-promotion',
-          status: 'blocked',
-          startedAt: at,
-          endedAt: at,
-          summary: `production serves ${served.sha.slice(0, 8)}, promotion was ${expectedSha.slice(0, 8)}; no evidence recorded for the promoted build`,
-        },
-      ];
+    const targetBlocker = servedBuildBlocker(served, expectedSha, now());
+    if (targetBlocker) {
+      checks = [targetBlocker];
     } else {
       if (probes[surface])
-        checks.push(...(await Promise.all(probes[surface]())));
-      const present = stepState.bySurface[surface] ?? [];
+        checks.push(
+          ...(await Promise.all(probes[surface]())).map(check =>
+            qualifyCheck({ ...check, evidence: probeEvidence }, surface, target)
+          )
+        );
+      const present = (stepState.bySurface[surface] ?? []).map(check =>
+        qualifyCheck(check, surface, target)
+      );
       checks.push(
         ...present,
-        ...truthChecks(surface, stepState.observationsBySurface[surface], pen),
+        ...truthChecks(
+          surface,
+          stepState.observationsBySurface[surface],
+          pen
+        ).map(check =>
+          check.id.startsWith('pen.')
+            ? check
+            : qualifyCheck(check, surface, target)
+        ),
         ...missingBrowserChecks({
           surface,
           present,
@@ -465,6 +469,7 @@ export async function runProductionCertification({
           servedSha: served.sha,
         })
       );
+      if (coneCases) checks.push(...missingCaseChecks(surface, checks, now()));
     }
     receipts.push(
       buildReceipt({
@@ -492,23 +497,7 @@ export async function runProductionCertification({
   return { served, receipts };
 }
 
-/**
- * One verdict for everything that depends on the production golden path
- * (recovery email gate, marketplace listing, launch certification): every
- * surface passed, or carried a pass forward, on the served SHA. A
- * certification belongs to its release and never ages out (JOV-14402).
- * @param {any[]} receipts
- * @param {{ servedSha: string }} options
- */
-export function certificationVerdict(receipts, { servedSha }) {
-  const bySurface = new Map(receipts.map(r => [r.surface, r]));
-  const notGreen = [];
-  for (const surface of SURFACE_IDS) {
-    const r = bySurface.get(surface);
-    if (!r) notGreen.push({ surface, why: 'no receipt' });
-    else if (r.status !== 'passed') notGreen.push({ surface, why: r.status });
-    else if (r.sha !== servedSha)
-      notGreen.push({ surface, why: `passed on ${r.sha.slice(0, 8)}` });
-  }
-  return { certified: notGreen.length === 0, servedSha, notGreen };
+/** One shared release verdict for runner, ledger readback and recovery. */
+export function certificationVerdict(receipts, options) {
+  return releaseVerdict(receipts, options, SURFACE_IDS);
 }
