@@ -65,14 +65,18 @@ export async function waitForHomeComposer(page: Page) {
     await waitForStableGeometry(page, '[data-testid="chat-composer-surface"]');
   } catch (error) {
     const location = new URL(page.url());
+    // Project only route identifiers from the checked-in table. Dynamic
+    // path segments and URL values can contain account or session data.
+    const knownRoute = Object.entries(APP_ROUTES).find(
+      ([, path]) => path === location.pathname
+    )?.[0];
     const route =
-      location.pathname === APP_ROUTES.CHAT
-        ? 'chat'
-        : location.pathname.startsWith(`${APP_ROUTES.CHAT}/`)
-          ? 'thread'
-          : location.pathname === APP_ROUTES.START
-            ? 'start'
-            : 'other';
+      knownRoute ??
+      (location.pathname.startsWith(`${APP_ROUTES.CHAT}/`)
+        ? 'CHAT_THREAD'
+        : location.pathname.startsWith(`${APP_ROUTES.ONBOARDING}/`)
+          ? 'ONBOARDING_SUBROUTE'
+          : 'OTHER');
     const markers = await page
       .evaluate(() =>
         [
@@ -88,6 +92,9 @@ export async function waitForHomeComposer(page: Page) {
       'Home welcome state after geometry failure',
       JSON.stringify({
         route,
+        loopback: ['localhost', '127.0.0.1', '[::1]'].includes(
+          location.hostname
+        ),
         fromOnboarding: location.searchParams.get('from') === 'onboarding',
         markers,
         clientErrors: summarizeKeyframeErrors(page),
