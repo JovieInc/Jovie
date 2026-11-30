@@ -1,4 +1,17 @@
-import { type ConsoleMessage, expect, type Page } from '@playwright/test';
+import {
+  type ConsoleMessage,
+  expect,
+  type Frame,
+  type Page,
+  type Request,
+  type Response,
+} from '@playwright/test';
+import {
+  createNavigationDiagnostics,
+  navigationDiagnosticPath,
+  reachedSidebarDestination,
+  readNavigationShellState,
+} from './dashboard-navigation-diagnostics';
 
 /**
  * Click-driven dashboard navigation proof.
@@ -7,7 +20,7 @@ import { type ConsoleMessage, expect, type Page } from '@playwright/test';
  * never exercises the App Router's client-side transition, so a shell whose
  * sidebar links stop moving between pages still passes every goto-based tab
  * check. This helper clicks the sidebar's own links from the signed-in
- * dashboard and requires each click to change the route without a full
+ * dashboard and requires each click to reach its destination without a full
  * document reload.
  */
 
@@ -24,6 +37,10 @@ export interface ClickNavigationResult {
   readonly hardReload: boolean;
   readonly clickError?: string;
   readonly topElementAtLink?: string;
+  readonly diagnostics?: ReturnType<
+    ReturnType<typeof createNavigationDiagnostics>['snapshot']
+  >;
+  readonly shellState?: ReturnType<typeof readNavigationShellState>;
 }
 
 function pathOf(href: string, origin: string): string {
@@ -46,18 +63,31 @@ async function describeTopElement(
       if (!top) return 'nothing at link center';
       if (top === link || link.contains(top)) return 'link itself';
       const describe = (node: Element) => {
-        const id = node.id ? `#${node.id}` : '';
         const marks = ['data-testid', 'data-slot', 'data-sidebar', 'role']
-          .map(name => {
-            const value = node.getAttribute(name);
-            return value ? `[${name}=${value}]` : '';
-          })
+          .map(name => (node.hasAttribute(name) ? `[${name}]` : ''))
           .join('');
-        const className =
-          typeof node.className === 'string' && node.className
-            ? `.${node.className.trim().split(/\s+/).slice(0, 4).join('.')}`
-            : '';
-        return `${node.tagName.toLowerCase()}${id}${marks}${className}`;
+        // Attribute values, IDs and classes can carry identity. Report only
+        // known element types and marker presence, never arbitrary DOM text.
+        const tag = node.tagName.toLowerCase();
+        const safeTag = [
+          'a',
+          'button',
+          'div',
+          'span',
+          'nav',
+          'aside',
+          'header',
+          'main',
+          'section',
+          'svg',
+          'path',
+          'dialog',
+          'input',
+          'form',
+        ].includes(tag)
+          ? tag
+          : 'element';
+        return `${safeTag}${marks}`;
       };
       // Name the covering element and its nearest marked ancestors, so a
       // failure says which surface sits on the link, not just "div".
@@ -77,7 +107,7 @@ async function describeTopElement(
 /**
  * Click up to four sidebar destinations in turn and fail with a diagnostic
  * (per-click outcome, the element covering the link, page errors) when any
- * click leaves the route unchanged or falls back to a hard reload.
+ * click misses its exact destination or falls back to a hard reload.
  */
 export async function assertSidebarClickNavigation(
   page: Page,
@@ -85,15 +115,37 @@ export async function assertSidebarClickNavigation(
   minDestinations = 2
 ): Promise<readonly ClickNavigationResult[]> {
   const errors: string[] = [];
-  const onPageError = (error: Error) =>
-    errors.push(`pageerror: ${error.message.slice(0, 300)}`);
+  const onPageError = () => {
+    if (errors.length < 10) errors.push('pageerror');
+  };
   const onConsole = (message: ConsoleMessage) => {
-    if (message.type() === 'error') {
-      errors.push(`console: ${message.text().slice(0, 300)}`);
+    if (message.type() === 'error' && errors.length < 10) {
+      errors.push('console:error');
     }
+  };
+  let diagnostics: ReturnType<typeof createNavigationDiagnostics> | undefined;
+  const onRequest = (request: Request) =>
+    diagnostics?.recordRequest('request', request);
+  const onResponse = (response: Response) =>
+    diagnostics?.recordRequest(
+      'response',
+      response.request(),
+      response.status()
+    );
+  const onRequestFinished = (request: Request) =>
+    diagnostics?.recordRequest('finished', request);
+  const onRequestFailed = (request: Request) =>
+    diagnostics?.recordRequest('failed', request);
+  const onFrameNavigated = (frame: Frame) => {
+    if (frame === page.mainFrame()) diagnostics?.recordRoute(frame.url());
   };
   page.on('pageerror', onPageError);
   page.on('console', onConsole);
+  page.on('request', onRequest);
+  page.on('response', onResponse);
+  page.on('requestfinished', onRequestFinished);
+  page.on('requestfailed', onRequestFailed);
+  page.on('framenavigated', onFrameNavigated);
 
   const results: ClickNavigationResult[] = [];
   try {
@@ -125,7 +177,7 @@ export async function assertSidebarClickNavigation(
     }
     expect(
       targets.length,
-      `Expected at least ${minDestinations} sidebar destinations, saw ${JSON.stringify(hrefs)}`
+      `Expected at least ${minDestinations} sidebar destinations, saw ${JSON.stringify(hrefs.map(href => navigationDiagnosticPath(href, origin)))}`
     ).toBeGreaterThanOrEqual(minDestinations);
 
     for (const href of targets) {
@@ -136,21 +188,20 @@ export async function assertSidebarClickNavigation(
           true;
       });
       const topElementAtLink = await describeTopElement(page, selector);
+      diagnostics = createNavigationDiagnostics(origin);
       let clickError: string | undefined;
       await page
         .locator(selector)
         .first()
         .click({ timeout: CLICK_TIMEOUT_MS })
-        .catch((error: Error) => {
-          clickError = error.message.split('\n')[0]?.slice(0, 300);
+        .catch(() => {
+          clickError = 'click failed';
         });
       const moved = await page
         .waitForURL(
           url =>
-            url.origin === origin &&
             url.pathname !== fromPath &&
-            !url.pathname.includes('sign-in') &&
-            !url.pathname.includes('signin'),
+            reachedSidebarDestination(url, href, origin),
           { timeout: ROUTE_CHANGE_TIMEOUT_MS }
         )
         .then(() => true)
@@ -164,19 +215,26 @@ export async function assertSidebarClickNavigation(
             )
             .catch(() => false)
         : false;
+      const shellState = await page
+        .evaluate(readNavigationShellState, selector)
+        .catch(() => undefined);
       results.push({
-        href,
-        fromPath,
-        finalPath: new URL(page.url()).pathname,
+        href: navigationDiagnosticPath(href, origin),
+        fromPath: navigationDiagnosticPath(fromPath, origin),
+        finalPath: navigationDiagnosticPath(page.url(), origin),
         moved,
         hardReload,
         ...(clickError ? { clickError } : {}),
         ...(topElementAtLink ? { topElementAtLink } : {}),
+        diagnostics: diagnostics.snapshot(),
+        ...(shellState ? { shellState } : {}),
       });
       if (!moved) break;
     }
 
-    const failed = results.filter(result => !result.moved || result.hardReload);
+    const failed = results.filter(
+      result => !result.moved || result.hardReload || result.clickError
+    );
     expect(
       failed,
       `Sidebar click navigation failed.\nResults: ${JSON.stringify(results)}\nPage errors: ${JSON.stringify(errors.slice(0, 10))}`
@@ -185,5 +243,10 @@ export async function assertSidebarClickNavigation(
   } finally {
     page.off('pageerror', onPageError);
     page.off('console', onConsole);
+    page.off('request', onRequest);
+    page.off('response', onResponse);
+    page.off('requestfinished', onRequestFinished);
+    page.off('requestfailed', onRequestFailed);
+    page.off('framenavigated', onFrameNavigated);
   }
 }
