@@ -462,5 +462,11 @@ function normalizeSourceCommands(run, lanes) {
     ]);
     lines = lines.filter(line => !background.has(line));
   }
+  // Owned compiler observation: normalize only this complete command. The
+  // original-job comparison still pins every other command and step field.
+  const webTests = 'pnpm --filter @jovie/web run typecheck:tests';
+  lines = lines.map(line =>
+    line === 'WEB_TEST_TYPECHECK_DIAGNOSTICS=1 ' + webTests ? webTests : line
+  );
   return lines.sort().join('\n');
 }

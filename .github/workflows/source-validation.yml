@@ -629,7 +629,7 @@ jobs:
             pnpm typecheck
           fi
           if selected test-types; then
-            pnpm --filter @jovie/web run typecheck:tests
+            WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests
           fi
           if selected stories-scripts; then
             pnpm --filter @jovie/web run typecheck:stories
