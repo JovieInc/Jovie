@@ -48,18 +48,35 @@ describe('staging paid canary workflow custody', () => {
     );
   });
 
-  it('materializes the complete current harness independently of an older served build', () => {
-    const custody = job.steps[0];
-    expect(custody).toBeDefined();
-    expect(custody.with).toMatchObject({
+  it('checks out the trusted Preview harness without persisting Git credentials', () => {
+    const checkout = job.steps[0];
+    expect(checkout.uses).toMatch(/^actions\/checkout@[a-f0-9]{40}$/);
+    expect(checkout.with).toEqual({
       ref: '${{ github.sha }}',
+      'fetch-depth': 1,
       'persist-credentials': false,
     });
-    expect(job.steps.indexOf(custody)).toBeLessThan(
+    const resolvePreview = step('Resolve the authenticated same-build Preview');
+    expect(resolvePreview).toBeDefined();
+    expect(job.steps.indexOf(resolvePreview)).toBeLessThan(
       job.steps.indexOf(
         step('Prove fresh signup through original TEST checkout and paid work')
       )
     );
-    expect(job.steps[0]?.with?.ref).toBe('${{ github.sha }}');
+  });
+
+  it('keeps the production auth smoke checkout bound to the served build', () => {
+    const authSmoke = workflow.jobs['auth-smoke'];
+    const checkouts = authSmoke.steps.filter(item =>
+      item.uses?.startsWith('actions/checkout@')
+    );
+    expect(checkouts).toHaveLength(1);
+    expect(checkouts[0]?.with).toMatchObject({
+      ref: '${{ needs.resolve-target.outputs.commit_sha }}',
+      'persist-credentials': false,
+    });
+    expect(
+      authSmoke.steps.some(item => item.run?.includes('run-staging-canary.ts'))
+    ).toBe(false);
   });
 });
