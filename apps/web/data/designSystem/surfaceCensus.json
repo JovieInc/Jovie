@@ -720,6 +720,7 @@
     "sources": [
       "apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx",
       "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx",
       "apps/web/app/(marketing)/demo/video/page.tsx",
       "apps/web/app/(marketing)/demovideo/page.tsx",
       "apps/web/app/(marketing)/engineering/preview/[slug]/page.tsx",

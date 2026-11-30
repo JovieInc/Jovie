@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 
 // JOV-5459: the signed-in audit fixes (DE-01, DE-04) change app components the
@@ -129,5 +130,34 @@ describe('app render fixture routing', () => {
         },
       ],
     });
+  });
+});
+
+describe('album-art storage visual evidence', () => {
+  const route = '/renders/surfaces/album-art';
+
+  it.each([
+    'apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx',
+    'apps/web/lib/security/content-security-policy.ts',
+    'apps/web/lib/services/album-art/public-origin.ts',
+    'apps/web/lib/services/album-art/storage.ts',
+    'apps/web/lib/screen-cert/AlbumArtRenderFixture.tsx',
+  ])('requires the populated album-art card for %s', file => {
+    expect(routeChangedFiles([file])).toEqual({
+      shouldReview: true,
+      routes: [route],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
+  it('requires evidence that the generated previews loaded', () => {
+    expect(hasLaunchCaptureState(route, {})).toBe(false);
+    expect(
+      hasLaunchCaptureState(route, {
+        state: 'album-art-candidate-previews-loaded',
+        presentationOnly: true,
+      })
+    ).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { AlbumArtRenderFixture } from './AlbumArtRenderFixture';
 import { isAppRenderSurfaceId } from './app-render-surfaces';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
@@ -30,6 +31,19 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
       within(fixture).getByRole('img', { name: 'Length: Not Set' })
     ).toBeInTheDocument();
     expect(fixture.textContent).not.toMatch(DEAD_END);
+  });
+
+  it('renders both candidate previews from the fixture R2 origin', () => {
+    render(<AlbumArtRenderFixture />);
+    const fixture = within(screen.getByTestId('album-art-render-fixture'));
+    expect(fixture.getByRole('img', { name: /Neo Pop/ })).toHaveAttribute(
+      'src',
+      'https://album-art.example.test/artwork/generated/fixture/capture/candidate-1-preview.jpg'
+    );
+    expect(fixture.getByRole('img', { name: /Chrome Noir/ })).toHaveAttribute(
+      'src',
+      'https://album-art.example.test/artwork/generated/fixture/capture/candidate-2-preview.jpg'
+    );
   });
 
   it('renders the populated metadata panel without a request', () => {

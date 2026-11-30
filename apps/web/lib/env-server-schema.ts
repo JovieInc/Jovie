@@ -404,6 +404,11 @@ export const ServerEnvSchema = z.object({
   // AI_GATEWAY_API_KEY).
   XAI_API_KEY: z.string().optional(),
   /** Optional Gateway image-model override (`provider/model`). Bare ids are ignored. */
+  ALBUM_ART_R2_ACCOUNT_ID: z.string().optional(),
+  ALBUM_ART_R2_ACCESS_KEY_ID: z.string().optional(),
+  ALBUM_ART_R2_SECRET_ACCESS_KEY: z.string().optional(),
+  ALBUM_ART_R2_BUCKET: z.string().optional(),
+  ALBUM_ART_R2_PUBLIC_ORIGIN: z.string().optional(),
   ALBUM_ART_IMAGE_MODEL: z.string().optional(),
   ALBUM_ART_GENERATION_DAILY_LIMIT: z.string().optional(),
   ALBUM_ART_GENERATION_BURST_LIMIT: z.string().optional(),
@@ -719,6 +724,11 @@ export const ENV_KEYS = [
   'EVE_CORE_CHAT_URL',
   'EVE_CORE_CHAT_AUTH_TOKEN',
   'XAI_API_KEY',
+  'ALBUM_ART_R2_ACCOUNT_ID',
+  'ALBUM_ART_R2_ACCESS_KEY_ID',
+  'ALBUM_ART_R2_SECRET_ACCESS_KEY',
+  'ALBUM_ART_R2_BUCKET',
+  'ALBUM_ART_R2_PUBLIC_ORIGIN',
   'ALBUM_ART_IMAGE_MODEL',
   'ALBUM_ART_GENERATION_DAILY_LIMIT',
   'ALBUM_ART_GENERATION_BURST_LIMIT',

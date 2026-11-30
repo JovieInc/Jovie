@@ -1,4 +1,8 @@
 import {
+  ALBUM_ART_CAPTURE_ROUTE,
+  prepareAlbumArtCapture,
+} from './pr-visual-capture-album-art.mjs';
+import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
 } from './pr-visual-capture-app-fixtures.mjs';
@@ -117,6 +121,8 @@ export async function prepareLaunchCapture(
   route,
   { timeout = 30_000 } = {}
 ) {
+  if (route === ALBUM_ART_CAPTURE_ROUTE)
+    return prepareAlbumArtCapture(page, timeout);
   if (route === ACCOUNT_CAPTURE_ROUTE) return prepareAccount(page, timeout);
   if (route === TASKS_CAPTURE_ROUTE || route === RECORDING_HOST_CAPTURE_ROUTE)
     return prepareTaskStateCapture(page, route, timeout);
@@ -132,6 +138,11 @@ export async function prepareLaunchCapture(
 }
 
 export function hasLaunchCaptureState(route, observed) {
+  if (route === ALBUM_ART_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'album-art-candidate-previews-loaded' &&
+      observed.presentationOnly === true
+    );
   if (route === ACCOUNT_CAPTURE_ROUTE)
     return (
       observed?.state === 'account-api-keys-loaded' &&

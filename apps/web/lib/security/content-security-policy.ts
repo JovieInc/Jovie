@@ -3,6 +3,10 @@ import {
   getCspImgSrcDomains,
   getCspMediaSrcDomains,
 } from '@/constants/platforms/cdn-domains';
+import {
+  ALBUM_ART_OBJECT_PREFIX,
+  getAlbumArtR2PublicOrigin,
+} from '@/lib/services/album-art/public-origin';
 import { isDevelopment } from '@/lib/utils/platform-detection/environment';
 import { CSP_REPORT_GROUP, getCspReportUri } from './csp-reporting';
 
@@ -198,6 +202,8 @@ const buildCspDirectives = ({
     ? `${STATIC_CSP_PARTS.frameSrcBase} https://vercel.live`
     : STATIC_CSP_PARTS.frameSrcBase;
 
+  const albumArtOrigin = getAlbumArtR2PublicOrigin();
+
   return [
     STATIC_CSP_PARTS.defaultSrc,
     STATIC_CSP_PARTS.baseUri,
@@ -206,7 +212,9 @@ const buildCspDirectives = ({
     STATIC_CSP_PARTS.formAction,
     scriptSrc,
     STATIC_CSP_PARTS.styleSrc,
-    STATIC_CSP_PARTS.imgSrc,
+    albumArtOrigin
+      ? `${STATIC_CSP_PARTS.imgSrc} ${albumArtOrigin}/${ALBUM_ART_OBJECT_PREFIX}/`
+      : STATIC_CSP_PARTS.imgSrc,
     connectSrc,
     STATIC_CSP_PARTS.fontSrc,
     frameSrc,

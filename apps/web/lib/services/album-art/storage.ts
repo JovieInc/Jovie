@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { list, put } from '@vercel/blob';
 import {
   getBlobCommandOptions,
@@ -7,10 +8,50 @@ import {
 } from '@/lib/blob-config';
 import { env } from '@/lib/env-server';
 import { logger } from '@/lib/utils/logger';
+import {
+  ALBUM_ART_OBJECT_PREFIX,
+  getAlbumArtR2PublicOrigin,
+} from './public-origin';
 import type { AlbumArtCandidate, AlbumArtManifest } from './types';
 
 function fallbackBlobUrl(path: string): string {
   return `https://blob.vercel-storage.com/${path}`;
+}
+
+const IMAGE_CACHE_MAX_AGE = 60 * 60 * 24 * 365;
+
+let r2Client: S3Client | undefined;
+
+function getR2Writer() {
+  const bucket = env.ALBUM_ART_R2_BUCKET?.trim();
+  if (!bucket) return null;
+
+  const accountId = env.ALBUM_ART_R2_ACCOUNT_ID?.trim();
+  const accessKeyId = env.ALBUM_ART_R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = env.ALBUM_ART_R2_SECRET_ACCESS_KEY?.trim();
+  const origin = getAlbumArtR2PublicOrigin();
+  if (
+    !accountId ||
+    !/^[a-f0-9]{32}$/i.test(accountId) ||
+    !accessKeyId ||
+    !secretAccessKey ||
+    !origin
+  ) {
+    throw new TypeError('Invalid album-art R2 storage configuration');
+  }
+
+  r2Client ??= new S3Client({
+    region: 'auto',
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    forcePathStyle: true,
+    credentials: { accessKeyId, secretAccessKey },
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+  });
+  return { bucket, origin, client: r2Client };
+}
+
+function r2ObjectUrl(origin: string, path: string): string {
+  return `${origin}/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 function sanitizeManifestForUpload(
@@ -31,6 +72,23 @@ async function uploadPublicBuffer(params: {
   readonly buffer: Buffer;
   readonly contentType: string;
 }): Promise<string> {
+  const r2 = getR2Writer();
+  if (r2) {
+    await r2.client.send(
+      new PutObjectCommand({
+        Bucket: r2.bucket,
+        Key: params.path,
+        Body: params.buffer,
+        ContentType: params.contentType,
+        CacheControl:
+          params.contentType === 'application/json'
+            ? 'no-store'
+            : `public, max-age=${IMAGE_CACHE_MAX_AGE}`,
+      })
+    );
+    return r2ObjectUrl(r2.origin, params.path);
+  }
+
   if (!isBlobStorageConfigured()) {
     if (env.NODE_ENV === 'production') {
       throw new TypeError('Blob storage not configured');
@@ -48,7 +106,7 @@ async function uploadPublicBuffer(params: {
     access: 'public',
     ...getBlobCommandOptions(),
     contentType: params.contentType,
-    cacheControlMaxAge: 60 * 60 * 24 * 365,
+    cacheControlMaxAge: IMAGE_CACHE_MAX_AGE,
     addRandomSuffix: false,
   });
 
@@ -66,7 +124,7 @@ export async function uploadAlbumArtCandidate(params: {
   readonly fullRes: Buffer;
   readonly preview: Buffer;
 }): Promise<{ readonly fullResUrl: string; readonly previewUrl: string }> {
-  const basePath = `artwork/generated/${params.profileId}/${params.generationId}/${params.candidateId}`;
+  const basePath = `${ALBUM_ART_OBJECT_PREFIX}/${params.profileId}/${params.generationId}/${params.candidateId}`;
   const [fullResUrl, previewUrl] = await Promise.all([
     uploadPublicBuffer({
       path: `${basePath}.jpg`,
@@ -86,7 +144,7 @@ export async function uploadAlbumArtCandidate(params: {
 export async function uploadAlbumArtManifest(
   manifest: AlbumArtManifest
 ): Promise<string> {
-  const path = `artwork/generated/${manifest.profileId}/${manifest.generationId}/manifest.json`;
+  const path = `${ALBUM_ART_OBJECT_PREFIX}/${manifest.profileId}/${manifest.generationId}/manifest.json`;
   return uploadPublicBuffer({
     path,
     buffer: Buffer.from(
@@ -101,7 +159,21 @@ export async function fetchAlbumArtManifest(params: {
   readonly profileId: string;
   readonly generationId: string;
 }): Promise<AlbumArtManifest> {
-  const pathname = `artwork/generated/${params.profileId}/${params.generationId}/manifest.json`;
+  const pathname = `${ALBUM_ART_OBJECT_PREFIX}/${params.profileId}/${params.generationId}/manifest.json`;
+  const origin = getAlbumArtR2PublicOrigin();
+  if (origin) {
+    const response = await fetch(r2ObjectUrl(origin, pathname), {
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (response.ok) return (await response.json()) as AlbumArtManifest;
+    if (response.status !== 404) {
+      throw new Error(
+        `Generated artwork manifest read failed (${response.status})`
+      );
+    }
+  }
+
   const url = isBlobStorageConfigured()
     ? ((
         await list({

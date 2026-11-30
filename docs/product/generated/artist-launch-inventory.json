@@ -422,6 +422,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/album-art/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/album-art",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",
