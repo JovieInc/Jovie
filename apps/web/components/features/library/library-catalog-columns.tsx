@@ -357,8 +357,6 @@ export const LIBRARY_CATALOG_TABLE_COLUMNS = [
       // this column and long titles truncate instead of pushing trailing
       // columns out of the container.
       <AppTableTextCell
-        copyValue={row.original.title}
-        copyLabel='Title'
         title={row.original.title}
         className='system-b-library-release-title system-b-library-fluid-cell'
       >
