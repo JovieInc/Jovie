@@ -1,53 +1,53 @@
-/**
- * Welcome Message Builder
- *
- * Constructs the first assistant message for new artists after onboarding.
- * Extracted from the welcome-chat API route for testability.
- */
-
-function formatCount(value: number, singular: string, plural = `${singular}s`) {
-  return `${value} ${value === 1 ? singular : plural}`;
-}
-
-function getFirstName(displayName: string): string {
-  const trimmed = displayName.trim();
-  return trimmed.split(/\s+/)[0] ?? '';
-}
+import { APP_ROUTES } from '@/constants/routes';
 
 export interface WelcomeMessageParams {
-  displayName: string;
-  releaseCount: number;
-  trackCount: number;
-  dspCount: number;
-  socialCount: number;
-  careerHighlights: string | null;
+  readonly displayName: string;
+  readonly outcome?: string | null;
+  readonly hasMultipleReleases?: boolean;
+  readonly workReason?: 'access' | 'role' | 'no_release';
+  readonly release?: { readonly id: string; readonly title: string } | null;
 }
 
+/** Persisted creator text stays text; only our action becomes a link. */
+function inlineText(value: string): string {
+  return value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[\\`*_{}[\]()<>#!|]/g, '\\$&');
+}
+
+/** A continuation of saved setup, with one action the product can perform. */
 export function buildWelcomeMessage({
   displayName,
-  releaseCount,
-  trackCount,
-  dspCount,
-  socialCount,
-  careerHighlights,
-}: WelcomeMessageParams) {
-  const resolvedName = getFirstName(displayName) || 'there';
-  const musicSummary =
-    trackCount > 0
-      ? formatCount(trackCount, 'track')
-      : formatCount(releaseCount, 'release');
+  outcome,
+  release,
+  hasMultipleReleases,
+  workReason,
+}: WelcomeMessageParams): string {
+  const name = inlineText(displayName.trim().split(/\s+/)[0] || 'there');
+  const lines = [`Welcome to Jovie, ${name}. Your saved conversation is here.`];
+  if (outcome?.trim()) lines.push(`Your goal: ${inlineText(outcome)}.`);
 
-  const lines = [
-    `Welcome to Jovie, ${resolvedName}.`,
-    `I can already see ${musicSummary}, ${formatCount(dspCount, 'connected DSP')}, and ${formatCount(socialCount, 'active social link')}.`,
-  ];
-
-  if (!careerHighlights?.trim()) {
+  if (release) {
     lines.push(
-      'If you share your career highlights — streaming milestones, press coverage, playlist placements — I can write sharper pitches for you.'
+      `Start with “${inlineText(release.title)}” from your work. Add an angle, preview the copy, then save a private promotion draft.`,
+      `[Draft a promotion](${APP_ROUTES.LIBRARY}?promotion=${encodeURIComponent(release.id)})`
+    );
+  } else if (hasMultipleReleases) {
+    lines.push(
+      'Choose the release you want to work on, then select Draft Private Promotion from its menu. You can preview and edit the copy before saving it privately.',
+      `[Choose a release to promote](${APP_ROUTES.LIBRARY}?preset=releases)`
+    );
+  } else {
+    lines.push(
+      workReason === 'access'
+        ? 'Open your work to continue with this profile. Your goal and conversation stay here.'
+        : workReason === 'role'
+          ? 'Open your work to add your source or save a first idea. Your goal and conversation stay here.'
+          : 'There isn’t an available release for a promotion draft yet. Open your work to add a source or save an idea; your goal and conversation stay here.',
+      `[Open your work](${APP_ROUTES.LIBRARY})`
     );
   }
 
-  lines.push('What would you like to work on first?');
-  return lines.join(' ');
+  return lines.join('\n\n');
 }

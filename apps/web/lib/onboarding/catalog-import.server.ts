@@ -2,6 +2,7 @@ import 'server-only';
 
 import { invalidateReleaseCaches } from '@/lib/cache/releases';
 import { db } from '@/lib/db';
+import { refreshExistingOnboardingFirstAction } from '@/lib/db/refresh-onboarding-first-action';
 import { syncReleasesFromSpotify } from '@/lib/discography/spotify-import';
 import {
   processDspArtistDiscoveryJobStandalone,
@@ -57,6 +58,20 @@ export async function runOnboardingCatalogImport(
       }
     );
     return { imported: 0, total: result.total };
+  }
+
+  // Catalog import can finish after the first chat has already opened.
+  // Refresh only that owner's existing handoff; never create background chats.
+  try {
+    await refreshExistingOnboardingFirstAction({
+      userId: input.userId,
+      profileId: input.profileId,
+    });
+  } catch (error) {
+    await captureError('Onboarding source handoff refresh failed', error, {
+      action: 'runOnboardingCatalogImport',
+      creatorProfileId: input.profileId,
+    });
   }
 
   await trackServerEvent('releases_synced', {

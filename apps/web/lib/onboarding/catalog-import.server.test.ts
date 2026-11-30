@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   track: vi.fn(),
   capture: vi.fn(),
   invalidate: vi.fn(),
+  refreshHandoff: vi.fn(),
   scheduleAfter: vi.fn((task: () => unknown) => {
     void task();
     return true;
@@ -15,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   flag: vi.fn(() => true),
 }));
 
+vi.mock('@/lib/db/refresh-onboarding-first-action', () => ({
+  refreshExistingOnboardingFirstAction: mocks.refreshHandoff,
+}));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/db', () => ({ db: {} }));
 vi.mock('@/lib/discography/spotify-import', () => ({
@@ -55,6 +59,7 @@ describe('runOnboardingCatalogImport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.flag.mockReturnValue(true);
+    mocks.refreshHandoff.mockResolvedValue(null);
   });
 
   it('imports releases with tracks, then discovers DSP links', async () => {
@@ -86,6 +91,29 @@ describe('runOnboardingCatalogImport', () => {
       'releases_synced',
       expect.objectContaining({ profileId: 'profile_1', imported: 22 })
     );
+  });
+
+  it('refreshes the existing handoff when a delayed import finally commits real releases', async () => {
+    let finish: (result: unknown) => void = () => {};
+    mocks.sync.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      })
+    );
+    const imported = runOnboardingCatalogImport(input);
+    expect(mocks.refreshHandoff).not.toHaveBeenCalled();
+    finish({
+      success: true,
+      imported: 1,
+      total: 1,
+      releases: [{}],
+      errors: [],
+    });
+    await imported;
+    expect(mocks.refreshHandoff).toHaveBeenCalledWith({
+      userId: input.userId,
+      profileId: input.profileId,
+    });
   });
 
   it('reports an empty import instead of silently succeeding', async () => {

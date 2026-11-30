@@ -11,10 +11,12 @@ import {
 } from '@/contexts/FounderDoorContext';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import { fastRender } from '@/tests/utils/fast-render';
+import { registerOnboardingTests } from './ChatPageClient.onboarding.test-support';
 import { baseDashboardData } from './chat-page.test-fixtures';
 
 // Controllable mocks
 const mockReplace = vi.fn();
+const mockInvalidateQueries = vi.fn().mockResolvedValue(undefined);
 const mockSetHeaderBadge = vi.fn();
 const mockSetHeaderActions = vi.fn();
 const mockSuccessNotification = vi.fn();
@@ -97,7 +99,7 @@ vi.mock('@tanstack/react-query', async () => {
   return {
     ...actual,
     useQueryClient: () => ({
-      invalidateQueries: vi.fn().mockResolvedValue(undefined),
+      invalidateQueries: mockInvalidateQueries,
     }),
   };
 });
@@ -648,43 +650,13 @@ describe('ChatPageClient', () => {
     );
   });
 
-  it('announces welcome chat bootstrap progress without changing layout', async () => {
-    mockSearchParams = new URLSearchParams('from=onboarding');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>(() => {}))
-    );
-
-    renderChatPage();
-
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Starting your onboarding chat.'
-    );
-  });
-
-  it('does not show a destructive toast after welcome chat bootstrap retries exhaust', async () => {
-    vi.useFakeTimers();
-    mockSearchParams = new URLSearchParams('from=onboarding');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(null, {
-            status: 503,
-            statusText: 'Service Unavailable',
-          })
-        )
-      )
-    );
-
-    renderChatPage();
-
-    // 1500 + 3000 + 5000ms retry delays, plus buffer for fetch microtasks.
-    await vi.advanceTimersByTimeAsync(10_000);
-    await vi.runOnlyPendingTimersAsync();
-
-    expect(mockErrorNotification).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
+  registerOnboardingTests({
+    renderChatPage,
+    mockInvalidateQueries,
+    mockErrorNotification,
+    setSearchParams: params => {
+      mockSearchParams = params;
+    },
   });
 
   it('keeps /app/chat on Jovie and omits chatMode when not entitled', () => {

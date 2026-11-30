@@ -1,93 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import { buildWelcomeMessage } from '@/lib/services/onboarding/welcome-message';
 
-const BASE_PARAMS = {
-  displayName: 'Test Artist',
-  releaseCount: 5,
-  trackCount: 20,
-  dspCount: 2,
-  socialCount: 3,
-};
-
 describe('buildWelcomeMessage', () => {
-  describe('career highlights prompt', () => {
-    it('includes career highlights prompt when careerHighlights is null', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: null,
-      });
-      expect(message).toContain('career highlights');
-      expect(message).toContain('sharper pitches');
+  it('carries the saved goal into one private action on actual selected work', () => {
+    const message = buildWelcomeMessage({
+      displayName: 'Test Artist',
+      outcome: 'Bring listeners to my new single',
+      release: { id: 'owned-release', title: 'New Light' },
     });
 
-    it('includes career highlights prompt when careerHighlights is empty string', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: '',
-      });
-      expect(message).toContain('career highlights');
-    });
-
-    it('includes career highlights prompt when careerHighlights is whitespace only', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: '   ',
-      });
-      expect(message).toContain('career highlights');
-    });
-
-    it('does NOT include career highlights prompt when careerHighlights has content', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: '500K+ monthly listeners on Spotify',
-      });
-      expect(message).not.toContain('career highlights');
-      expect(message).not.toContain('sharper pitches');
-    });
+    expect(message).toContain('Bring listeners to my new single');
+    expect(message).toContain('New Light');
+    expect(message).toContain(
+      '[Draft a promotion](/app/library?promotion=owned-release)'
+    );
+    expect(message).toContain('private');
+    expect(message).not.toContain('career highlights');
+    expect(message).not.toContain('What would you like to work on first?');
+    expect(message).not.toMatch(/is live|published|ready to share/i);
+    expect(message.match(/\]\(/g)).toHaveLength(1);
   });
 
-  describe('basic message structure', () => {
-    it('greets with the first name from the artist display name', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: null,
-      });
-      expect(message).toContain('Welcome to Jovie, Test.');
-      expect(message).not.toContain('Welcome to Jovie, Test Artist.');
+  it('asks for source choice when several releases are eligible', () => {
+    const message = buildWelcomeMessage({
+      displayName: 'Artist',
+      hasMultipleReleases: true,
+    });
+    expect(message).toContain(
+      '[Choose a release to promote](/app/library?preset=releases)'
+    );
+    expect(message).toContain('Draft Private Promotion');
+    expect(message).not.toContain('?promotion=');
+    expect(message.match(/\]\(/g)).toHaveLength(1);
+  });
+
+  it('offers the real Work surface when there is no usable release', () => {
+    const message = buildWelcomeMessage({
+      displayName: '',
+      outcome: 'Build a readership for my essays',
+      release: null,
     });
 
-    it('falls back to "there" for empty display name', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        displayName: '',
-        careerHighlights: null,
-      });
-      expect(message).toContain('Welcome to Jovie, there.');
+    expect(message).toContain('Build a readership for my essays');
+    expect(message).toContain('[Open your work](/app/library)');
+    expect(message).toContain('saved conversation');
+    expect(message).not.toContain('?promotion=');
+    expect(message).not.toContain('0 tracks');
+    expect(message).not.toContain('Spotify');
+  });
+
+  it('keeps source titles and goals as text instead of new markdown actions', () => {
+    const message = buildWelcomeMessage({
+      displayName: '[Name](https://example.com)',
+      outcome: '[Click](https://example.com)\n# Promote',
+      release: { id: 'owned-release', title: '[Title](https://example.com)' },
     });
 
-    it('shows track count when tracks exist', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: 'some highlights',
-      });
-      expect(message).toContain('20 tracks');
-    });
-
-    it('shows release count when no tracks', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        trackCount: 0,
-        careerHighlights: 'some highlights',
-      });
-      expect(message).toContain('5 releases');
-    });
-
-    it('always ends with the call to action', () => {
-      const message = buildWelcomeMessage({
-        ...BASE_PARAMS,
-        careerHighlights: null,
-      });
-      expect(message).toContain('What would you like to work on first?');
-    });
+    expect(message).not.toContain('[Click](https://example.com)');
+    expect(message).not.toContain('[Title](https://example.com)');
+    expect(message).not.toContain('\n# Promote');
+    expect(message).toContain(
+      '[Draft a promotion](/app/library?promotion=owned-release)'
+    );
   });
 });
