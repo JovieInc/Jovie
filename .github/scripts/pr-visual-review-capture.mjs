@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { installAlbumArtCapture } from './pr-visual-capture-album-art.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -164,6 +165,7 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       await installOnboardingCapture(page, route);
+      await installAlbumArtCapture(page, route);
       page.on('console', message => {
         if (
           message.type() === 'error' &&

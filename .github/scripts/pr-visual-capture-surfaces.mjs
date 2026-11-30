@@ -4,6 +4,7 @@ import {
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import { ALBUM_ART_CAPTURE_ROUTE } from './pr-visual-capture-album-art.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
@@ -178,6 +179,17 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  [
+    new Set([
+      'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
+      'apps/web/components/jovie/components/ChatAlbumArtCard.tsx',
+      'apps/web/lib/screen-cert/AlbumArtRenderFixture.tsx',
+      'apps/web/lib/security/content-security-policy.ts',
+      'apps/web/lib/services/album-art/public-origin.ts',
+      'apps/web/lib/services/album-art/storage.ts',
+    ]),
+    ALBUM_ART_CAPTURE_ROUTE,
+  ],
   [
     new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,

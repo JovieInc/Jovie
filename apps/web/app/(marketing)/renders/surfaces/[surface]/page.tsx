@@ -29,6 +29,12 @@ export default async function MarketingSurfaceRenderPage({
   if (!isRenderFixtureEnabled()) notFound();
 
   const { surface } = await params;
+  if (surface === 'album-art') {
+    const { AlbumArtRenderFixture } = await import(
+      '@/lib/screen-cert/AlbumArtRenderFixture'
+    );
+    return <AlbumArtRenderFixture />;
+  }
   if (isAppRenderSurfaceId(surface)) {
     return <AppRenderSurface surfaceId={surface} />;
   }
