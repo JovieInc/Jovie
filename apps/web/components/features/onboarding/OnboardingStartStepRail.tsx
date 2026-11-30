@@ -1,6 +1,6 @@
 'use client';
 
-import { TransitionPanel } from '@/components/ui/transition-panel';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { OnboardingProfileBuilderState } from './onboardingProfileRailState';
 import {
@@ -14,21 +14,21 @@ export interface OnboardingStartStepRailProps {
 }
 
 /**
- * Quiet three-step rail for /start (JOV-14243). Labels only; active step is
- * readable, completed steps contract, future steps stay quiet. Step panel
- * content cross-fades via Motion Primitives Transition Panel.
+ * A stable progress rail: the current step is named and numbered, and a
+ * completed step never changes the width of its neighboring controls.
  */
 export function OnboardingStartStepRail({
   state,
   className,
 }: OnboardingStartStepRailProps) {
   const activeIndex = resolveOnboardingStartStepIndex(state);
+  const activeStep = ONBOARDING_START_STEPS[activeIndex];
 
   return (
     <div
       className={cn('system-b-onboarding-step-rail', className)}
       data-testid='onboarding-start-step-rail'
-      data-active-step={ONBOARDING_START_STEPS[activeIndex]?.id}
+      data-active-step={activeStep?.id}
     >
       <ol
         className='system-b-onboarding-step-rail-list'
@@ -46,8 +46,15 @@ export function OnboardingStartStepRail({
               key={step.id}
               className='system-b-onboarding-step-rail-item'
               data-status={status}
+              aria-current={status === 'active' ? 'step' : undefined}
               data-testid={`onboarding-start-step-${step.id}`}
             >
+              <span
+                className='system-b-onboarding-step-rail-number tabular-nums'
+                aria-hidden='true'
+              >
+                {status === 'done' ? <Check className='h-3 w-3' /> : index + 1}
+              </span>
               <span className='system-b-onboarding-step-rail-label'>
                 {step.label}
               </span>
@@ -56,19 +63,12 @@ export function OnboardingStartStepRail({
         })}
       </ol>
       <div className='system-b-onboarding-step-rail-panel'>
-        <TransitionPanel
-          activeIndex={activeIndex}
+        <p
+          className='system-b-onboarding-step-rail-hint text-balance'
           data-testid='onboarding-start-step-panel'
         >
-          {ONBOARDING_START_STEPS.map(step => (
-            <p
-              key={step.id}
-              className='system-b-onboarding-step-rail-hint text-balance'
-            >
-              {step.hint}
-            </p>
-          ))}
-        </TransitionPanel>
+          {activeStep?.hint}
+        </p>
       </div>
     </div>
   );

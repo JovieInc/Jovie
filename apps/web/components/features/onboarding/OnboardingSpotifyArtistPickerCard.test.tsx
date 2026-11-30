@@ -1,25 +1,37 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPickerCard';
 
-const search = vi.hoisted(() => ({ error: null as string | null }));
+const search = vi.hoisted(() => ({
+  error: null as string | null,
+  query: '',
+  search: vi.fn(),
+  searchImmediate: vi.fn(),
+  clear: vi.fn(),
+}));
 
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
   useArtistSearchQuery: () => ({
     results: [],
     state: search.error ? 'error' : 'idle',
     error: search.error,
-    search: vi.fn(),
-    searchImmediate: vi.fn(),
-    clear: vi.fn(),
-    query: '',
+    search: search.search,
+    searchImmediate: search.searchImmediate,
+    clear: search.clear,
+    query: search.query,
     isPending: false,
   }),
 }));
 
 describe('OnboardingSpotifyArtistPickerCard', () => {
+  beforeEach(() => {
+    search.error = null;
+    search.query = '';
+    vi.clearAllMocks();
+  });
+
   it('keeps the typed query in a host-drawn field', async () => {
     const user = userEvent.setup();
     const { container } = render(
@@ -50,6 +62,7 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
 
   it('offers a way past the picker when Spotify search fails (JOV-16140)', async () => {
     search.error = 'Search temporarily unavailable';
+    search.query = 'Night Owls';
     const onNoneOfThese = vi.fn();
     const user = userEvent.setup();
     render(
@@ -67,20 +80,23 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
       screen.getByRole('button', { name: 'Continue Without Spotify' })
     );
     expect(onNoneOfThese).toHaveBeenCalledTimes(1);
-    search.error = null;
   });
 
-  it('hides the way past the picker before anything is searched', () => {
+  it('lets someone without Spotify continue before searching', async () => {
+    const onNoneOfThese = vi.fn();
+    const user = userEvent.setup();
     render(
       <OnboardingSpotifyArtistPickerCard
         state='output-available'
         output={{ action: 'open_artist_picker', query: null }}
         onSelectArtist={vi.fn()}
-        onNoneOfThese={vi.fn()}
+        onNoneOfThese={onNoneOfThese}
       />
     );
-    expect(
-      screen.queryByTestId('onboarding-artist-none-of-these')
-    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    );
+    expect(onNoneOfThese).toHaveBeenCalledOnce();
+    expect(search.search).not.toHaveBeenCalled();
   });
 });

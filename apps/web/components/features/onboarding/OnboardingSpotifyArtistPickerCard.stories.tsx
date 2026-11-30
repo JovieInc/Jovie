@@ -12,7 +12,13 @@ const meta = {
   args: { onSelectArtist: () => {} },
   decorators: [
     Story => (
-      <div style={{ width: 640, padding: 24 }}>
+      <div
+        style={{
+          width: 'min(640px, calc(100vw - 32px))',
+          padding: 24,
+          boxSizing: 'border-box',
+        }}
+      >
         <Story />
       </div>
     ),

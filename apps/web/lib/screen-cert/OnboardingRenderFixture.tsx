@@ -1,0 +1,77 @@
+'use client';
+
+import '@/styles/system-b-app.css';
+import type { UIMessage } from 'ai';
+import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
+import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
+import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
+import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
+
+export function OnboardingRenderFixture({
+  surfaceId,
+}: Readonly<{ surfaceId: string }>) {
+  const state = surfaceId.replace('onboarding-', '');
+  if (state === 'waitlist-reserved') {
+    return (
+      <div className='min-h-dvh' data-testid={surfaceId}>
+        <WaitlistSuccessView
+          outcome='pending'
+          reservedHandle='alexrivers'
+          email='artist@example.com'
+        />
+      </div>
+    );
+  }
+  const messages: UIMessage[] = [
+    {
+      id: 'fixture-user',
+      role: 'user',
+      parts: [{ type: 'text', text: 'music' }],
+    },
+    {
+      id: 'fixture-assistant',
+      role: 'assistant',
+      parts: [
+        {
+          type: 'text',
+          // Pin the shipped get_artist:v5 seed for this presentation fixture.
+          text: 'Search Spotify for the act, then pick the matching row.',
+        },
+        {
+          type: 'tool-searchSpotifyArtist',
+          toolCallId: 'fixture-picker',
+          state: 'output-available',
+          input: { query: '' },
+          output: { action: 'open_artist_picker', query: null },
+        },
+      ],
+    },
+  ];
+  return (
+    <div className='flex h-dvh flex-col' data-testid={surfaceId}>
+      {state === 'recovery' ? (
+        <JovieAuthValuesProvider>
+          <OnboardingSessionBoundary sessionLabel='render-fixture' isSignedIn />
+        </JovieAuthValuesProvider>
+      ) : (
+        <OnboardingShell
+          sessionLabel='render-fixture'
+          initialMessages={messages}
+          entryProfile={{
+            status: 'claimable',
+            handle: 'alexrivers',
+            displayName: 'Alex Rivers',
+            avatarUrl: null,
+            spotifyId: '0VjIjW4GlUZAMYd2vXMi3b',
+            spotifyUrl:
+              'https://open.spotify.com/artist/0VjIjW4GlUZAMYd2vXMi3b',
+            genres: [],
+            socialLinks: [],
+            linkPlatforms: ['spotify'],
+            linkCount: 1,
+          }}
+        />
+      )}
+    </div>
+  );
+}

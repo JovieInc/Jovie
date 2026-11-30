@@ -5,6 +5,7 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
+import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
@@ -223,6 +224,11 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const onboarding = onboardingCaptureRoutes(file);
+    if (onboarding) {
+      for (const route of onboarding) routes.add(route);
+      continue;
+    }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);

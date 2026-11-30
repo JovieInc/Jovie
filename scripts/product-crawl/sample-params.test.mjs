@@ -10,6 +10,7 @@ import {
   skipSignedIn,
   uncoveredEntry,
 } from './accepted-uncovered.mjs';
+import { onboardingFixtureSample } from './onboarding-fixture-sample.mjs';
 import { productReady, routeCoverage } from './ready-gate.mjs';
 import { aliasLandings } from './redirect-aliases.mjs';
 import {
@@ -58,6 +59,23 @@ test('every dynamic page route has a sample source or a reviewed exception', () 
   }
 });
 
+test('onboarding samples follow the admitted state and never invent a missing one', () => {
+  assert.deepEqual(
+    onboardingFixtureSample(
+      () => "const ONBOARDING_RENDER_STATES = ['recovery', 'picker'];"
+    ),
+    {
+      target: '/renders/onboarding/recovery',
+      source: 'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
+    }
+  );
+  for (const source of [null, '', 'const ONBOARDING_RENDER_STATES = [];'])
+    assert.equal(
+      onboardingFixtureSample(() => source),
+      null
+    );
+});
+
 test('repo samples are the constants the pages check, on public URLs', () => {
   const get = r => repo.samples.get(r)?.target;
   const surfaces = io.read(
@@ -67,6 +85,14 @@ test('repo samples are the constants the pages check, on public URLs', () => {
   assert.match(surfaces, new RegExp(`'${surface}'`));
   assert.equal(get('/renders/[state]'), '/renders/mock-home');
   assert.equal(get('/renders/surfaces/[surface]'), '/renders/surfaces/profile');
+  assert.equal(
+    get('/renders/onboarding/[surface]'),
+    '/renders/onboarding/picker'
+  );
+  assert.match(
+    io.read('apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx'),
+    /ONBOARDING_RENDER_STATES\s*=\s*\[\s*'picker'/
+  );
   const story = get('/engineering/preview/[slug]').split('/').pop();
   assert.ok(io.exists(`apps/web/content/engineering/${story}.md`));
   // next.config.js rewrites these public URLs to the two private routes.

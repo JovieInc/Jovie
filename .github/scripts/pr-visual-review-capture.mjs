@@ -11,6 +11,7 @@ import {
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
+import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
@@ -162,6 +163,7 @@ try {
       });
       tracingStarted = true;
       page = await context.newPage();
+      await installOnboardingCapture(page, route);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
