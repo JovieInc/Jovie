@@ -100,3 +100,18 @@ export const RtlWaitlist: Story = {
     ),
   ],
 };
+
+/** The server withheld signup while it verifies the current account and profile. */
+export const PartialActionUnavailable: Story = {
+  args: {
+    payload: {
+      action: 'propose_next_step',
+      projectedAction: null,
+      decision: {
+        kind: 'waitlist',
+        rationale: 'controlled_access_gate_enabled',
+        score: 100,
+      },
+    },
+  },
+};

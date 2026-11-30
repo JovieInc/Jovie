@@ -1,4 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import {
+  advanceOnboardingProfileDraft,
+  emptyOnboardingProfileDraft,
+} from '@/lib/onboarding/profile-draft';
 
 const mocks = vi.hoisted(() => ({
   interval: undefined as string | undefined,
@@ -137,6 +141,26 @@ it.each([null, { selectedProfile: { ...PROFILE, isClaimed: false } }])(
     expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
   }
 );
+
+it('rejects a historical artist offer when the claimed draft is for another job', async () => {
+  const profileDraft = advanceOnboardingProfileDraft(
+    emptyOnboardingProfileDraft(),
+    {
+      id: 'role',
+      text: 'I am a founder',
+    }
+  );
+  mocks.profile.mockResolvedValue({
+    selectedProfile: {
+      ...PROFILE,
+      settings: { onboarding: { profileDraft } },
+    },
+  });
+  await expect(
+    Page({ searchParams: Promise.resolve({ plan: 'pro' }) })
+  ).rejects.toThrow('redirect:/app');
+  expect(mocks.recordOfferEvent).not.toHaveBeenCalled();
+});
 
 it('still serves explicit paid intent without a live profile', async () => {
   const page = await Page({

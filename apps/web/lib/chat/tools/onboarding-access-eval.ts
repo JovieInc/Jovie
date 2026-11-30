@@ -331,6 +331,9 @@ export function decideOnboardingAccess(
       goldenPathHold,
     };
   }
+  if (!musicJob) {
+    return { kind: 'waitlist', rationale: 'role_request_access', score: 100 };
+  }
   const recordedAt = new Date().toISOString();
   const signals = input.signals.map(signal => ({ ...signal, recordedAt }));
   if (input.extraBand) {

@@ -9,6 +9,7 @@ import {
 import { and, asc, desc, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { APP_ROUTES } from '@/constants/routes';
 import { isAiGatewayAvailable } from '@/lib/ai/gateway-availability';
 import {
   classifyGatewayAlert,
@@ -19,7 +20,9 @@ import {
 import { getAppUserByBetterAuthId } from '@/lib/auth/app-user';
 import { auth } from '@/lib/auth/better-auth';
 import { checkUserStatus } from '@/lib/auth/status-checker';
+import { isSelfServiceOffer } from '@/lib/billing/offer-truth';
 import { validateChatMessageParts } from '@/lib/chat/attachment-policy';
+import { projectOnboardingAction } from '@/lib/chat/onboarding-actions';
 import {
   confirmSelectedArtist,
   decideFallbackTurn,
@@ -51,15 +54,19 @@ import {
   type PersistedToolEvent,
   toolEventToMessagePart,
 } from '@/lib/chat/tool-events';
+import type { AccessDecision } from '@/lib/chat/tools/onboarding-access-eval';
 import {
   buildOnboardingTools,
   createOnboardingTurnState,
 } from '@/lib/chat/tools/onboarding-tool-impls';
 import type { ChatTelemetry } from '@/lib/chat/types';
+import { PRICING } from '@/lib/config/pricing';
 import { runAfterResponse } from '@/lib/customer-voice/after-response';
 import { isFeedbackTurn } from '@/lib/customer-voice/classify';
 import { db } from '@/lib/db';
+import { users } from '@/lib/db/schema/auth';
 import { chatConversations, chatMessages } from '@/lib/db/schema/chat';
+import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getEntitlements } from '@/lib/entitlements/registry';
 import { publicEnv } from '@/lib/env-public';
 import { env, isSecureEnv } from '@/lib/env-server';
@@ -734,7 +741,6 @@ export async function tryHandleAnonymousOnboardingChat(
     goldenPathHold: goldenPath.holdReason,
     messages: serverToolHistory,
   });
-  const tools = buildOnboardingTools(onboardingState);
 
   // JOV-7134: confirm real Spotify id from message metadata before streaming.
   const serverArtistConfirmation = await confirmSelectedArtist(
@@ -808,9 +814,25 @@ export async function tryHandleAnonymousOnboardingChat(
       { status: 503, headers: corsHeaders }
     );
   }
+  const decisionMessages = uiMessages
+    .map(message => ({
+      ...message,
+      parts: message.parts.filter(
+        part =>
+          !('toolCallId' in part) ||
+          !['tool-proposeNextStep', 'tool-proposeCheckout'].includes(
+            part.type === 'dynamic-tool' ? `tool-${part.toolName}` : part.type
+          )
+      ),
+    }))
+    .filter(message => message.parts.length > 0);
   const modelUiMessages = serverArtistConfirmation
-    ? [...uiMessages, draftMessage, serverArtistConfirmation.historyMessage]
-    : [...uiMessages, draftMessage];
+    ? [
+        ...decisionMessages,
+        draftMessage,
+        serverArtistConfirmation.historyMessage,
+      ]
+    : [...decisionMessages, draftMessage];
 
   // --- Telemetry hooks (mirror authenticated chat) ---
   const telemetry: ChatTelemetry = {
@@ -859,6 +881,33 @@ export async function tryHandleAnonymousOnboardingChat(
       buildSessionCookieHeader(mintedSessionCookie);
   }
 
+  const reconcileScriptActions = (turn: FallbackTurn): FallbackTurn => {
+    const toolEvents: FallbackTurn['toolEvents'][number][] = [];
+    let decision: AccessDecision | null = null;
+    for (const event of turn.toolEvents) {
+      if (event.toolName === 'proposeNextStep') {
+        decision = event.output.decision as AccessDecision;
+        const projectedAction =
+          decision.kind === 'needs_more_info'
+            ? null
+            : (onboardingState.projectAction?.(
+                decision.kind === 'instant_access' ? 'start_access' : 'sign_in',
+                decision
+              ) ?? null);
+        toolEvents.push({
+          ...event,
+          output: { ...event.output, projectedAction },
+        });
+      } else if (
+        event.toolName !== 'proposeCheckout' ||
+        (decision && onboardingState.projectAction?.('upgrade', decision))
+      ) {
+        toolEvents.push(event);
+      }
+    }
+    return { ...turn, toolEvents };
+  };
+
   // Deterministic scripted fallback (JOV-3806): serves the onboarding rail
   // without the LLM. Fresh state derivation — the LLM turn may have partially
   // mutated `onboardingState` before failing.
@@ -877,7 +926,7 @@ export async function tryHandleAnonymousOnboardingChat(
     fallbackState.publicProfileUrl =
       profileDraft.selectedSource?.url ?? fallbackState.publicProfileUrl;
     const turn: FallbackTurn = await decideFallbackTurn({
-      uiMessages,
+      uiMessages: decisionMessages,
       state: fallbackState,
     });
     const built = buildScriptedFallbackResponse({
@@ -885,7 +934,7 @@ export async function tryHandleAnonymousOnboardingChat(
         ...turn,
         toolEvents: [
           { toolName: 'recordInterviewSignal', input: {}, output: draftOutput },
-          ...turn.toolEvents,
+          ...reconcileScriptActions(turn).toolEvents,
         ],
       },
       reason,
@@ -922,7 +971,7 @@ export async function tryHandleAnonymousOnboardingChat(
     const { turn } = routed;
     const buildMs = performance.now() - enteredAt;
     const built = buildScriptedFallbackResponse({
-      turn,
+      turn: reconcileScriptActions(turn),
       reason: 'system1',
       headers: {
         ...responseHeaders,
@@ -960,7 +1009,7 @@ export async function tryHandleAnonymousOnboardingChat(
   // Check the canonical Spotify identity on every turn, including a new
   // picker/URL confirmation. Neither client history nor a matching artist
   // can authorize a claim, handle change, or checkout suggestion.
-  if (onboardingState.spotifyArtistId) {
+  if (profileDraft.activeRole === 'artist' && onboardingState.spotifyArtistId) {
     let identityConflict: boolean;
     try {
       identityConflict = await hasSpotifyProfileIdentityConflict(
@@ -1038,6 +1087,76 @@ export async function tryHandleAnonymousOnboardingChat(
     }
   }
   try {
+    const [owner] =
+      verifiedAppUserId && ownedConversation && profileDraft.activeRole
+        ? await db
+            .select({
+              id: creatorProfiles.id,
+              spotifyId: creatorProfiles.spotifyId,
+              plan: users.plan,
+              isPro: users.isPro,
+            })
+            .from(chatConversations)
+            .innerJoin(
+              creatorProfiles,
+              eq(creatorProfiles.id, chatConversations.creatorProfileId)
+            )
+            .innerJoin(users, eq(users.id, creatorProfiles.userId))
+            .where(
+              and(
+                eq(chatConversations.id, conversationId),
+                eq(chatConversations.userId, verifiedAppUserId),
+                eq(creatorProfiles.userId, verifiedAppUserId),
+                eq(creatorProfiles.isClaimed, true)
+              )
+            )
+            .limit(1)
+        : [];
+    onboardingState.projectAction = (requested, decision, checkoutHref) => {
+      const artistId =
+        profileDraft.activeRole === 'artist'
+          ? onboardingState.spotifyArtistId
+          : null;
+      const matchesOwner =
+        owner &&
+        (profileDraft.activeRole !== 'artist' ||
+          (artistId && owner.spotifyId === artistId));
+      const offerAvailable = Boolean(
+        artistId &&
+          decision.kind === 'instant_access' &&
+          isSelfServiceOffer('pro') &&
+          PRICING.pro.monthly.priceId
+      );
+      return projectOnboardingAction(
+        {
+          signedIn: signedInSession ? (verifiedAppUserId ? true : null) : false,
+          identity: matchesOwner
+            ? { status: 'owned', subjectId: owner.id }
+            : artistId
+              ? { status: 'unclaimed', subjectId: artistId }
+              : { status: 'unknown' },
+          canClaim: false,
+          canEdit: Boolean(matchesOwner),
+          canPublish: false,
+          offerAvailable:
+            offerAvailable &&
+            !owner?.isPro &&
+            (owner?.plan == null || owner.plan === 'free'),
+          access: decision.kind,
+          routes: {
+            sign_in: APP_ROUTES.SIGNIN,
+            start_access: APP_ROUTES.SIGNUP,
+            edit_profile: APP_ROUTES.DASHBOARD_PROFILE,
+            upgrade: checkoutHref ?? APP_ROUTES.ONBOARDING_CHECKOUT,
+          },
+        },
+        matchesOwner &&
+          (requested === 'start_access' || requested === 'sign_in')
+          ? 'edit_profile'
+          : requested
+      );
+    };
+    const tools = buildOnboardingTools(onboardingState);
     if (forcedFallbackReason) {
       return await serveScriptedFallback(forcedFallbackReason);
     }
@@ -1048,7 +1167,7 @@ export async function tryHandleAnonymousOnboardingChat(
     let llmGuardedStep = 'unknown';
     if (env.ONBOARDING_SYSTEM1_ENGINE !== 'off') {
       const routed = await routeOnboardingTurn({
-        uiMessages,
+        uiMessages: decisionMessages,
         state: onboardingState,
         artistConfirmation: serverArtistConfirmation,
       });

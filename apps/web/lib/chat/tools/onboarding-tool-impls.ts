@@ -5,6 +5,10 @@ import { z } from 'zod';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { getPublicPriceClaim } from '@/lib/billing/offer-truth';
+import type {
+  OnboardingAction,
+  OnboardingActionKind,
+} from '@/lib/chat/onboarding-actions';
 import { TOOL_SCHEMAS } from '@/lib/chat/tool-schemas';
 import {
   type AccessDecision,
@@ -86,6 +90,11 @@ import type {
 export interface OnboardingTurnState {
   /** Server-persisted interview; public evidence never grants ownership/access. */
   profileDraft?: OnboardingProfileDraft | null;
+  projectAction?: (
+    requested: OnboardingActionKind,
+    decision: AccessDecision,
+    checkoutHref?: string
+  ) => OnboardingAction | null;
   sessionId: string;
   /** DB-backed controlled-access state resolved once by the request handler. */
   accessControlled: boolean;
@@ -643,6 +652,19 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
         const payload: NextStepCardPayload = {
           action: 'propose_next_step',
           decision,
+          ...(state.projectAction
+            ? {
+                projectedAction:
+                  decision.kind === 'needs_more_info'
+                    ? null
+                    : state.projectAction(
+                        decision.kind === 'instant_access'
+                          ? 'start_access'
+                          : 'sign_in',
+                        decision
+                      ),
+              }
+            : {}),
         };
         return {
           ...payload,
@@ -670,7 +692,8 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
         });
         if (
           decision.kind !== 'instant_access' ||
-          (plan && !getPublicPriceClaim(plan).selfService)
+          (plan && !getPublicPriceClaim(plan).selfService) ||
+          (state.projectAction && plan === 'free')
         )
           return {
             action: 'checkout_unavailable',
@@ -680,6 +703,16 @@ export function buildOnboardingTools(state: OnboardingTurnState): ToolSet {
         const handoffUrl = plan
           ? `/onboarding/checkout?plan=${encodeURIComponent(plan)}`
           : '/onboarding/checkout';
+        if (
+          state.projectAction &&
+          !state.projectAction('upgrade', decision, handoffUrl)
+        ) {
+          return {
+            action: 'checkout_unavailable',
+            summary:
+              'Checkout is unavailable for the current account and profile.',
+          };
+        }
         const payload: CheckoutCardPayload = {
           action: 'propose_checkout',
           plan: plan ?? null,

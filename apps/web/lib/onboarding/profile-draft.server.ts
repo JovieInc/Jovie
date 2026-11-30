@@ -14,12 +14,19 @@ export async function prepareOnboardingProfileDraft(
   if (confirmedArtistId && !draft.roles.includes('artist')) {
     draft.roles = [...draft.roles, 'artist' as const].sort();
     draft.activeRole = draft.roles.length === 1 ? 'artist' : null;
+    if (!draft.activeRole) {
+      draft.outcome = null;
+      draft.selectedSource = null;
+      draft.sourceCandidates = [];
+      draft.sourceSkipped = false;
+    }
     draft.awaiting = draft.activeRole ? 'outcome' : 'priority';
   }
   if (
     confirmedArtistId &&
     draft.activeRole === 'artist' &&
-    !draft.selectedSource
+    !draft.selectedSource &&
+    !draft.sourceSkipped
   ) {
     const url = `https://open.spotify.com/artist/${encodeURIComponent(confirmedArtistId)}`;
     draft.sourceCandidates = [

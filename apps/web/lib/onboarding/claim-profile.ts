@@ -5,6 +5,7 @@ import { cookies } from 'next/headers';
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
 import { recordFunnelStep } from '@/lib/analytics/signup-funnel.server';
 import { withDbSessionTx } from '@/lib/auth/session';
+import { invalidateSocialLinksCache } from '@/lib/cache/profile';
 import { requiresClaimVerification } from '@/lib/claim/claim-verification';
 import {
   getClaimVerificationReach,
@@ -42,12 +43,17 @@ import {
   describeArtistProfileForVisitor,
   requireVerifiedOwnerForReservation,
 } from '@/lib/onboarding/ownership-gate';
+import {
+  ONBOARDING_ROLE_ADAPTERS,
+  onboardingProfileLinks,
+} from '@/lib/onboarding/profile-draft';
 import { reserveOnboardingHandle } from '@/lib/onboarding/reserved-handle';
 import {
   assertSpotifyProfileIdentityAvailable,
   lockSpotifyProfileIdentity,
   SpotifyProfileIdentityConflictError,
 } from '@/lib/profile/spotify-profile-identity';
+import { appendProfileLinksInTx } from '@/lib/services/social-links/mutations';
 import { ensureChatWorkRecord } from '@/lib/tasks/chat-work-record';
 import { ACQUISITION_COOKIE_NAME } from '@/lib/tracking/consent';
 import {
@@ -315,6 +321,7 @@ async function persistClaimedProfileWithHandleRetry({
   profileId: string;
   handle: string;
   status: 'created' | 'updated';
+  linksAdded: boolean;
 }> {
   const cleanedProposedHandle = pickInitialProfileHandle(state.handle);
   let handle =
@@ -363,7 +370,7 @@ async function persistClaimedProfileWithHandleRetry({
               existingProfile?.id ?? null
             );
           }
-          return persistClaimedProfileRow({
+          const profile = await persistClaimedProfileRow({
             creatorType: state.profileDraft?.activeRole
               ? state.profileDraft.activeRole === 'artist'
                 ? 'artist'
@@ -402,6 +409,20 @@ async function persistClaimedProfileWithHandleRetry({
             unproven,
             waitlistEntryId,
           });
+          // The catalog owns music identity and its generated links. For other
+          // jobs, attach selected destinations using the existing profile link surface.
+          const links = state.profileDraft
+            ? onboardingProfileLinks(state.profileDraft).filter(
+                link =>
+                  !ONBOARDING_ROLE_ADAPTERS.artist.sourceRole(new URL(link.url))
+              )
+            : [];
+          const linksAdded =
+            !reserved &&
+            !unproven &&
+            links.length > 0 &&
+            (await appendProfileLinksInTx(tx, profile.profileId, links));
+          return { ...profile, linksAdded };
         },
         { clerkUserId: userId }
       );
@@ -491,7 +512,7 @@ async function materializeProfile({
 
   const now = new Date();
   const musicFetch = await fetchMusicFetchProfile(state);
-  const { profileId, handle, status } =
+  const { profileId, handle, status, linksAdded } =
     await persistClaimedProfileWithHandleRetry({
       userId: verifiedUserId,
       state,
@@ -503,6 +524,8 @@ async function materializeProfile({
       unproven,
       waitlistEntryId,
     });
+
+  if (linksAdded) await invalidateSocialLinksCache(profileId, handle);
 
   // JOV-9758: import catalog for attached identities; held identities import on approval.
   if (state.artist?.id && profileId) {

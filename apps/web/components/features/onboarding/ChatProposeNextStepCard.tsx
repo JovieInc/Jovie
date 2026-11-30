@@ -2,12 +2,14 @@
 
 // @coverage-via apps/web/tests/components/features/onboarding/ChatProposeNextStepCard.test.tsx
 import { Button, Input } from '@jovie/ui';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
 import { useAuthSafe, useCanRenderClerkUi } from '@/hooks/useClerkSafe';
 import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
 import { track } from '@/lib/analytics';
+import type { OnboardingAction } from '@/lib/chat/onboarding-actions';
 import type { AudienceBand } from '@/lib/chat/tools/onboarding-signals';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import {
@@ -53,6 +55,7 @@ import {
 
 export interface NextStepCardPayload {
   readonly action: 'propose_next_step';
+  readonly projectedAction?: OnboardingAction | null;
   readonly decision: {
     readonly kind: 'instant_access' | 'waitlist' | 'needs_more_info';
     readonly rationale: string;
@@ -347,6 +350,24 @@ export function ChatProposeNextStepCard({
   // Memoise the auth surface so the inline form looks at home on the
   // dark onboarding canvas. AuthShell's `compact` mode renders the
   // provider grid + email OTP form without the full-page chrome.
+
+  if (
+    payload.projectedAction?.kind === 'recover_profile' ||
+    (isSignedIn && payload.projectedAction?.kind === 'edit_profile')
+  ) {
+    return (
+      <Link href={payload.projectedAction.href}>
+        {payload.projectedAction.label}
+      </Link>
+    );
+  }
+
+  if (
+    !isSignedIn &&
+    (payload.projectedAction === null ||
+      payload.projectedAction?.kind === 'edit_profile')
+  )
+    return null;
 
   if (kind === 'needs_more_info') {
     // No visible card — the LLM keeps the conversation going.

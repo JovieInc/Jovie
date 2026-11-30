@@ -9,6 +9,7 @@ import {
   emptyOnboardingProfileDraft,
   ONBOARDING_ROLE_ADAPTERS,
   type OnboardingRole,
+  onboardingProfileLinks,
   profileDraftUrls,
   readOnboardingProfileDraft,
 } from './profile-draft';
@@ -161,6 +162,35 @@ describe('adaptive onboarding recorded conversations', () => {
     }
   );
 
+  it.each(conversations)(
+    'keeps %s module destinations separate from identity',
+    (role, label, url) => {
+      const draft = advanceOnboardingProfileDraft(
+        emptyOnboardingProfileDraft(),
+        {
+          id: 'role',
+          text: `I am a ${label}. ${url}`,
+        }
+      );
+      const sections = ONBOARDING_ROLE_ADAPTERS[role].sections;
+      const next = advanceOnboardingProfileDraft(draft, {
+        id: 'modules',
+        text: sections
+          .map((section, index) => `${section}: https://work.example/${index}`)
+          .join('\n'),
+      });
+      expect(next.selectedSource?.url).toBe(url);
+      expect(next.outcome).toBe(draft.outcome);
+      expect(onboardingProfileLinks(next)).toEqual([
+        ...sections.map((section, index) => ({
+          url: `https://work.example/${index}`,
+          displayText: section,
+        })),
+        { url, displayText: null },
+      ]);
+    }
+  );
+
   it('never opens Spotify for an unknown visitor on a later turn', async () => {
     const state = createOnboardingTurnState({
       sessionId: 'unknown',
@@ -200,6 +230,13 @@ describe('adaptive onboarding recorded conversations', () => {
     });
     expect(draft.roles).toEqual(['artist', 'founder']);
     expect(draft.activeRole).toBe('artist');
+    expect(draft.selectedSource).toBeNull();
+    expect(draft.sourceCandidates).toEqual([]);
+    draft = advanceOnboardingProfileDraft(draft, {
+      id: 'return',
+      text: 'Founder first',
+    });
+    expect(draft.selectedSource?.url).toBe('https://other.example/');
   });
 
   it('remembers each job outcome without applying the music goal to a company', () => {

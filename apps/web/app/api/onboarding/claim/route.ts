@@ -26,6 +26,11 @@ import { deriveClaimedOnboardingStateFromMessageRows } from '@/lib/onboarding/cl
 import { isOnboardingOwnershipError } from '@/lib/onboarding/ownership-gate';
 import type { PostKeepEnrichmentNotes } from '@/lib/onboarding/post-keep-enrichment-notes';
 import {
+  type OnboardingProfileDraft,
+  onboardingDraftActionKey,
+  readOnboardingProfileDraft,
+} from '@/lib/onboarding/profile-draft';
+import {
   clearOnboardingSessionCookie,
   getCurrentOnboardingSessionId,
 } from '@/lib/onboarding/session';
@@ -73,18 +78,33 @@ function deriveTerminalDecisionKind(
   rows: readonly { toolCalls: unknown }[]
 ): 'instant_access' | 'waitlist' | null {
   const events = rows.flatMap(row => decodeToolEvents(row.toolCalls).events);
-  for (const event of events.toReversed()) {
+  let lastDraftKey: string | null = null;
+  let activeRole: OnboardingProfileDraft['activeRole'] | undefined;
+  let terminal: 'instant_access' | 'waitlist' | null = null;
+  for (const event of events) {
+    const draft = readOnboardingProfileDraft(event.output);
+    if (draft) {
+      activeRole = draft.activeRole;
+      const key = onboardingDraftActionKey(draft);
+      if (key !== lastDraftKey) terminal = null;
+      lastDraftKey = key;
+    }
     if (event.toolName !== 'proposeNextStep' || event.state !== 'succeeded') {
       continue;
     }
     const output = isRecord(event.output) ? event.output : null;
     if (output?.action !== 'propose_next_step') continue;
     const decision = isRecord(output.decision) ? output.decision : null;
-    return decision?.kind === 'instant_access' || decision?.kind === 'waitlist'
-      ? decision.kind
-      : null;
+    terminal =
+      decision?.kind === 'instant_access' || decision?.kind === 'waitlist'
+        ? decision.kind
+        : null;
   }
-  return null;
+  return terminal === 'instant_access' &&
+    activeRole !== undefined &&
+    activeRole !== 'artist'
+    ? null
+    : terminal;
 }
 
 async function loadConversationMessageRows(conversationId: string) {
@@ -106,6 +126,7 @@ interface ClaimHandoff {
   /** Admitted by the golden path, page private until ownership is proven. */
   readonly proofPending?: boolean;
   readonly handleReservationFailed?: boolean;
+  readonly artistOffer?: boolean;
 }
 
 const EMPTY_CLAIM_HANDOFF: ClaimHandoff = {
@@ -123,6 +144,10 @@ async function resolveClaimHandoff(params: {
   readonly userAgent: string | null;
   readonly enrichment: PostKeepEnrichmentNotes | null;
 }): Promise<ClaimHandoff> {
+  const draft = deriveClaimedOnboardingStateFromMessageRows(
+    params.messageRows
+  ).profileDraft;
+  const artistOffer = !draft || draft.activeRole === 'artist';
   if (!params.mustWaitlist) {
     // A retry, a recovered response or an already-approved user must not
     // publish what a golden-path admission left private.
@@ -137,6 +162,7 @@ async function resolveClaimHandoff(params: {
       }),
       waitlist: null,
       waitlistIntakeRequired: false,
+      artistOffer,
       ...(proofPending ? { proofPending: true } : {}),
     };
   }
@@ -223,19 +249,23 @@ async function resolveClaimHandoff(params: {
     }),
     waitlist: null,
     waitlistIntakeRequired: false,
+    artistOffer,
     ...(proofPending ? { proofPending: true } : {}),
   };
 }
 
 function claimHandoffPayload(
   handoff: ClaimHandoff,
-  terminalKind: 'instant_access' | 'waitlist' | null
+  terminalKind: 'instant_access' | 'waitlist' | null,
+  canEvaluateOffer: boolean
 ) {
   // Checkout handoff requires a terminal instant-access outcome: a materialized
   // public profile and no pending waitlist receipt. A skipped materialization
   // (profileId null) or a durable waitlist entry never unlocks checkout.
   const readyForCheckout =
     terminalKind !== null &&
+    handoff.artistOffer &&
+    canEvaluateOffer &&
     !handoff.waitlist &&
     !handoff.profileError &&
     Boolean(handoff.profile?.profileId);
@@ -383,7 +413,11 @@ export async function POST(req: Request) {
             claimed: 0,
             conversationId: alreadyClaimed.id,
             alreadyClaimed: true,
-            ...claimHandoffPayload(handoff, terminalKind),
+            ...claimHandoffPayload(
+              handoff,
+              terminalKind,
+              currentDbUser?.isPro === false
+            ),
           },
           { status: handoff.profileError ? 409 : 200 }
         );
@@ -472,7 +506,11 @@ export async function POST(req: Request) {
             claimed: 0,
             conversationId: primary.id,
             alreadyClaimed: true,
-            ...claimHandoffPayload(handoff, terminalKind),
+            ...claimHandoffPayload(
+              handoff,
+              terminalKind,
+              currentDbUser?.isPro === false
+            ),
           },
           { status: handoff.profileError ? 409 : 200 }
         );
@@ -550,7 +588,11 @@ export async function POST(req: Request) {
         {
           claimed: candidates.length,
           conversationId: primary.id,
-          ...claimHandoffPayload(handoff, terminalKind),
+          ...claimHandoffPayload(
+            handoff,
+            terminalKind,
+            currentDbUser?.isPro === false
+          ),
         },
         { status: handoff.profileError ? 409 : 200 }
       );

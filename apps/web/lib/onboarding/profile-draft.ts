@@ -105,15 +105,33 @@ const sourceSchema = z.object({
   fetchedAt: z.string().datetime().nullable(),
 });
 
+const jobSourcesSchema = z.object({
+  sourceCandidates: z.array(draftUrlSchema).max(8),
+  selectedSource: sourceSchema.nullable(),
+  sourceSkipped: z.boolean(),
+  moduleLinks: z
+    .array(
+      z.object({
+        section: z.string().max(40),
+        url: draftUrlSchema,
+      })
+    )
+    .max(8)
+    .optional(),
+});
+
 export const onboardingProfileDraftSchema = z.object({
   version: z.literal(1),
   roles: z.array(onboardingRoleSchema).max(5),
   activeRole: onboardingRoleSchema.nullable(),
   outcome: z.string().max(1000).nullable(),
   outcomes: z.partialRecord(onboardingRoleSchema, z.string().max(1000)),
-  sourceCandidates: z.array(draftUrlSchema).max(8),
-  selectedSource: sourceSchema.nullable(),
-  sourceSkipped: z.boolean(),
+  sourceCandidates: jobSourcesSchema.shape.sourceCandidates,
+  selectedSource: jobSourcesSchema.shape.selectedSource,
+  sourceSkipped: jobSourcesSchema.shape.sourceSkipped,
+  sourcesByRole: z
+    .partialRecord(onboardingRoleSchema, jobSourcesSchema)
+    .optional(),
   awaiting: z.enum(['role', 'priority', 'source', 'outcome', 'review']),
   lastUserMessageId: z.string().max(200).nullable(),
 });
@@ -169,9 +187,30 @@ export function advanceOnboardingProfileDraft(
   const draft = structuredClone(previous);
   draft.lastUserMessageId = message.id;
   const text = message.text.trim();
-  const urls = profileDraftUrls(text);
+  const sources = (draft.sourcesByRole ??= {});
+  if (previous.activeRole) {
+    sources[previous.activeRole] = {
+      ...sources[previous.activeRole],
+      sourceCandidates: draft.sourceCandidates,
+      selectedSource: draft.selectedSource,
+      sourceSkipped: draft.sourceSkipped,
+    };
+  }
+  const narrative = text
+    .split(/\r?\n/)
+    .filter(
+      line =>
+        !Object.values(ONBOARDING_ROLE_ADAPTERS).some(adapter =>
+          adapter.sections.some(section =>
+            line.toLowerCase().trimStart().startsWith(`${section}:`)
+          )
+        )
+    )
+    .join('\n')
+    .trim();
+  const urls = profileDraftUrls(narrative);
   // URLs and negated roles are not self-descriptions.
-  const roleText = text
+  const roleText = narrative
     .replace(/https?:\/\/\S+/gi, '')
     .replace(/\bnot\s+(?:(?:really\s+)?an?\s+)?\w+/gi, '');
   const rawMentioned = onboardingRoleSchema.options.filter(role =>
@@ -202,6 +241,12 @@ export function advanceOnboardingProfileDraft(
     draft.activeRole = detected[0] ?? null;
   else if (detected.some(role => !previous.roles.includes(role)))
     draft.activeRole = null;
+  if (previous.activeRole !== draft.activeRole && previous.roles.length) {
+    const activeSources = draft.activeRole ? sources[draft.activeRole] : null;
+    draft.sourceCandidates = activeSources?.sourceCandidates ?? [];
+    draft.selectedSource = activeSources?.selectedSource ?? null;
+    draft.sourceSkipped = activeSources?.sourceSkipped ?? false;
+  }
   draft.outcome = draft.activeRole
     ? (draft.outcomes[draft.activeRole] ?? null)
     : null;
@@ -225,6 +270,7 @@ export function advanceOnboardingProfileDraft(
     /^(skip|no (?:site|source|website|link)(?: yet)?)[.!]?$/i.test(text)
   ) {
     draft.sourceSkipped = true;
+    draft.selectedSource = null;
   }
   const introducesDifferentRole = mentioned.some(
     role => role !== previous.activeRole
@@ -232,21 +278,42 @@ export function advanceOnboardingProfileDraft(
   const isPrioritySwitch =
     /\b(first|focus|prioriti[sz]e|priority|also)\b/i.test(roleText);
   const outcome = /\b(?:i want(?: to)?|my goal is|i need(?: to)?)\s+(.+)/i.exec(
-    text
+    narrative
   )?.[1];
   if (outcome && draft.activeRole) draft.outcome = outcome.slice(0, 1000);
   else if (
     previous.awaiting === 'outcome' &&
-    text.length > 5 &&
+    narrative.length > 5 &&
     !/^(ok(?:ay)?|yes|no|skip|continue|next)[.!]?$/i.test(text) &&
     !urls.length &&
     !introducesDifferentRole &&
     !isPrioritySwitch
   )
-    draft.outcome = text.slice(0, 1000);
+    draft.outcome = narrative.slice(0, 1000);
   if (draft.activeRole && draft.outcome)
     draft.outcomes[draft.activeRole] = draft.outcome;
 
+  if (draft.activeRole) {
+    const sections: readonly string[] =
+      ONBOARDING_ROLE_ADAPTERS[draft.activeRole].sections;
+    const moduleLinks = new Map(
+      sources[draft.activeRole]?.moduleLinks?.map(link => [link.section, link])
+    );
+    for (const line of text.split(/\r?\n/)) {
+      const section = sections.find(name =>
+        line.toLowerCase().trimStart().startsWith(`${name}:`)
+      );
+      if (!section) continue;
+      const [url, secondUrl] = profileDraftUrls(line);
+      if (url && !secondUrl) moduleLinks.set(section, { section, url });
+    }
+    sources[draft.activeRole] = {
+      moduleLinks: [...moduleLinks.values()].slice(-8),
+      sourceCandidates: draft.sourceCandidates,
+      selectedSource: draft.selectedSource,
+      sourceSkipped: draft.sourceSkipped,
+    };
+  }
   draft.awaiting = !draft.roles.length
     ? 'role'
     : !draft.activeRole
@@ -286,5 +353,48 @@ export function onboardingDraftQuestion(draft: OnboardingProfileDraft): string {
     return draft.sourceCandidates.length > 1
       ? 'Which one of those links represents the work you want this profile to lead with?'
       : `What is your ${ONBOARDING_ROLE_ADAPTERS[draft.activeRole!].source} URL, or would you like to skip it?`;
-  return ONBOARDING_ROLE_ADAPTERS[draft.activeRole!].question;
+  const adapter = ONBOARDING_ROLE_ADAPTERS[draft.activeRole!];
+  if (draft.awaiting === 'review')
+    return `Any links to add? Use one per line, such as "${adapter.sections[0]}: https://…".`;
+  return adapter.question;
+}
+
+/** Materialize only explicitly selected URLs as existing profile links. */
+export function onboardingProfileLinks(draft: OnboardingProfileDraft) {
+  const roles = draft.activeRole
+    ? [
+        draft.activeRole,
+        ...draft.roles.filter(role => role !== draft.activeRole),
+      ]
+    : draft.roles;
+  const links = new Map<string, { url: string; displayText: string | null }>();
+  for (const role of roles) {
+    const source =
+      role === draft.activeRole
+        ? draft.selectedSource
+        : draft.sourcesByRole?.[role]?.selectedSource;
+    const sections: readonly string[] = ONBOARDING_ROLE_ADAPTERS[role].sections;
+    for (const link of draft.sourcesByRole?.[role]?.moduleLinks ?? []) {
+      if (sections.includes(link.section) && !links.has(link.url)) {
+        links.set(link.url, { url: link.url, displayText: link.section });
+      }
+    }
+    // Page metadata describes the link destination only, never the profile owner.
+    if (source && !links.has(source.url)) {
+      links.set(source.url, { url: source.url, displayText: source.title });
+    }
+  }
+  return [...links.values()];
+}
+
+export function onboardingDraftActionKey(
+  draft: OnboardingProfileDraft
+): string {
+  return JSON.stringify([
+    draft.activeRole,
+    draft.outcome,
+    draft.selectedSource?.url ?? null,
+    draft.sourceSkipped,
+    onboardingProfileLinks(draft).map(link => link.url),
+  ]);
 }

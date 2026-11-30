@@ -5,9 +5,9 @@
  */
 
 import { eq } from 'drizzle-orm';
-import { db } from '@/lib/db';
+import { type DbOrTransaction, db } from '@/lib/db';
 import { batchUpdateSortOrder } from '@/lib/db/batch';
-import { socialLinks } from '@/lib/db/schema/links';
+import { type NewSocialLink, socialLinks } from '@/lib/db/schema/links';
 import type {
   CreateLinkData,
   DashboardSocialLink,
@@ -57,6 +57,28 @@ export async function createLink(
     evidence: newLink.evidence as DashboardSocialLink['evidence'],
     version: newLink.version ?? 1,
   };
+}
+
+/** Append explicitly selected links within an owning profile transaction. */
+export async function appendProfileLinksInTx(
+  tx: DbOrTransaction,
+  profileId: string,
+  links: readonly Pick<NewSocialLink, 'url' | 'displayText'>[]
+): Promise<boolean> {
+  const inserted = await tx
+    .insert(socialLinks)
+    .values(
+      links.map((link, sortOrder) => ({
+        ...link,
+        creatorProfileId: profileId,
+        platform: 'website',
+        platformType: 'custom',
+        sortOrder,
+      }))
+    )
+    .onConflictDoNothing()
+    .returning({ id: socialLinks.id });
+  return inserted.length > 0;
 }
 
 /**

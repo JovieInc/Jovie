@@ -69,6 +69,15 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
     ).toBeInTheDocument();
   });
 
+  it('withholds signup when the current server projection excludes the action', () => {
+    render(
+      <ChatProposeNextStepCard
+        payload={{ ...waitlistPayload, projectedAction: null }}
+      />
+    );
+    expect(screen.queryByTestId('waitlist-signup')).not.toBeInTheDocument();
+  });
+
   it('shows a non-terminal preparing state after authentication (ONB-46 idle)', () => {
     authState.isSignedIn = true;
     render(<ChatProposeNextStepCard payload={waitlistPayload} />);

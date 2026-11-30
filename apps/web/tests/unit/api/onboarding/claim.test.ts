@@ -1,5 +1,9 @@
 import fc from 'fast-check';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  advanceOnboardingProfileDraft,
+  emptyOnboardingProfileDraft,
+} from '@/lib/onboarding/profile-draft';
 
 // Hoisted mocks (must be before imports of SUT)
 const {
@@ -396,6 +400,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       orgId: null,
     });
     mockGetDbUser.mockResolvedValue({
+      isPro: false,
       id: '3a53ba3e-150c-4ab5-8e73-2d2499764e2c',
       userStatus: 'waitlist_pending',
     });
@@ -645,6 +650,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       if (pending) setupInsertAudit(true);
       if (!pending)
         mockGetDbUser.mockResolvedValue({
+          isPro: false,
           id: '3a53ba3e-150c-4ab5-8e73-2d2499764e2c',
           userStatus: 'waitlist_approved',
         });
@@ -773,6 +779,44 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
       claimed: 1,
       conversationId: 'conv_needs_info',
     });
+    expect(mockMaterializeClaimedOnboardingProfile).not.toHaveBeenCalled();
+    expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
+  });
+
+  it('does not reuse an instant-access card after the draft changes jobs', async () => {
+    const draft = advanceOnboardingProfileDraft(emptyOnboardingProfileDraft(), {
+      id: 'artist',
+      text: 'I am an artist',
+    });
+    const multiRole = advanceOnboardingProfileDraft(draft, {
+      id: 'founder',
+      text: 'I am also a founder. Founder first.',
+    });
+    const artifact = (profileDraft: typeof draft) => ({
+      toolCalls: [
+        {
+          schemaVersion: 2,
+          toolCallId: profileDraft.lastUserMessageId,
+          toolName: 'recordInterviewSignal',
+          state: 'succeeded',
+          uiHint: 'status',
+          output: { action: 'profile_draft_recorded', profileDraft },
+        },
+      ],
+    });
+    setupDbSelectForCandidates(
+      [{ id: 'conv_changed', createdAt: new Date('2026-05-01') }],
+      [
+        artifact(draft),
+        ...instantAccessDecisionMessageRows(),
+        artifact(multiRole),
+      ]
+    );
+    setupUpdateForPrimary(1);
+    setupInsertAudit(true);
+    const res = await POST(makeRequest());
+    expect(res.status).toBe(200);
+    expect(await res.json()).not.toHaveProperty('readyForCheckout');
     expect(mockMaterializeClaimedOnboardingProfile).not.toHaveBeenCalled();
     expect(mockClearOnboardingSessionCookie).not.toHaveBeenCalled();
   });
@@ -910,6 +954,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
 
     it('still materializes unproven on the already-approved retry path', async () => {
       mockGetDbUser.mockResolvedValue({
+        isPro: false,
         id: '3a53ba3e-150c-4ab5-8e73-2d2499764e2c',
         userStatus: 'waitlist_approved',
       });
@@ -957,6 +1002,7 @@ describe('POST /api/onboarding/claim — race, idempotency, failure paths', () =
 
   it('continues profile onboarding when the user already passed the waitlist gate', async () => {
     mockGetDbUser.mockResolvedValue({
+      isPro: false,
       id: '3a53ba3e-150c-4ab5-8e73-2d2499764e2c',
       userStatus: 'waitlist_approved',
     });

@@ -159,7 +159,19 @@ export function deriveClaimedOnboardingStateFromToolEvents(
   return {
     ...(profileDraft ? { profileDraft } : {}),
     ...(catalogPreview ? { catalogPreview } : {}),
-    artist,
+    artist:
+      profileDraft &&
+      (profileDraft.activeRole !== 'artist' ||
+        profileDraft.sourceSkipped ||
+        (profileDraft.selectedSource &&
+          new URL(profileDraft.selectedSource.url).hostname ===
+            'open.spotify.com' &&
+          new URL(profileDraft.selectedSource.url).pathname.replace(
+            /\/$/,
+            ''
+          ) !== `/artist/${artist?.id}`))
+        ? null
+        : artist,
     handle,
     socialLinks: Array.from(
       new Set([

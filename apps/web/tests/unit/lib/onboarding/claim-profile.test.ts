@@ -4,6 +4,10 @@ import {
   emptyOnboardingProfileDraft,
 } from '@/lib/onboarding/profile-draft';
 
+vi.mock('@/lib/cache/profile', () => ({
+  invalidateSocialLinksCache: vi.fn().mockResolvedValue(undefined),
+}));
+
 const mockRevenueFailure = vi.hoisted(() => vi.fn());
 const claimVerification = vi.hoisted(() => ({
   getReach: vi.fn().mockResolvedValue(null),
@@ -853,6 +857,53 @@ describe('materializeClaimedOnboardingProfile — reserved waitlist hold (JOV-72
       );
     }
   );
+
+  it('writes selected domain links to the existing profile in the claim transaction', async () => {
+    const first = advanceOnboardingProfileDraft(emptyOnboardingProfileDraft(), {
+      id: 'intro',
+      text: 'I am a founder. https://company.example',
+    });
+    const profileDraft = advanceOnboardingProfileDraft(first, {
+      id: 'links',
+      text: 'product launches: https://company.example/product',
+    });
+    mockDeriveClaimedOnboardingStateFromMessageRows.mockReturnValue({
+      artist: null,
+      handle: 'mywork',
+      socialLinks: [],
+      interviewSignals: [],
+      profileDraft,
+    });
+    setupOwnedConversationAndMessages();
+    setupExistingProfileSelect(null);
+    queueProfileInsert({ id: 'profile_founder' });
+    const onConflictDoNothing = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: 'link' }]),
+    });
+    const linkValues = vi.fn().mockReturnValue({ onConflictDoNothing });
+    mockDbInsert.mockReturnValueOnce({ values: linkValues });
+    queuePostPersistWrites();
+
+    await materializeClaimedOnboardingProfile({
+      userId: 'user_1',
+      conversationId: 'conv_1',
+      ipAddress: null,
+      userAgent: null,
+    });
+
+    expect(linkValues).toHaveBeenCalledWith([
+      expect.objectContaining({
+        creatorProfileId: 'profile_founder',
+        url: 'https://company.example/product',
+        displayText: 'product launches',
+      }),
+      expect.objectContaining({
+        creatorProfileId: 'profile_founder',
+        url: 'https://company.example/',
+      }),
+    ]);
+    expect(onConflictDoNothing).toHaveBeenCalledOnce();
+  });
 
   it('creates a hidden, unclaimed profile that holds the handle for the waitlist entry', async () => {
     setupOwnedConversationAndMessages();

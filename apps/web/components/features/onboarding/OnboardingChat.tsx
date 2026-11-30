@@ -530,7 +530,13 @@ function OnboardingMessageList({
       <div className='flex flex-col pb-4'>
         {displayMessages.map((message, index) => {
           const text = getMessageText(message);
-          const toolParts = getToolParts(message);
+          const toolParts = getToolParts(message).filter(part => {
+            const name = getToolName(part);
+            return (
+              (name !== 'proposeNextStep' && name !== 'proposeCheckout') ||
+              (!isStreaming && index === displayMessages.length - 1)
+            );
+          });
           const isThinking = message.id === THINKING_PLACEHOLDER_ID;
           const shouldRenderMessage =
             isThinking || Boolean(text) || toolParts.length === 0;
@@ -890,7 +896,18 @@ export function OnboardingChat({
 
   const { messages, sendMessage, setMessages, status, stop } = useChat({
     id: conversationId ?? 'onboarding',
-    messages: initialMessages,
+    messages: initialMessages.map(message => ({
+      ...message,
+      parts: message.parts.filter(part => {
+        const tool = part.type === 'dynamic-tool' ? part.toolName : part.type;
+        return ![
+          'proposeNextStep',
+          'proposeCheckout',
+          'tool-proposeNextStep',
+          'tool-proposeCheckout',
+        ].includes(tool);
+      }),
+    })),
     transport,
     onError: error => {
       const type = getErrorType(error);

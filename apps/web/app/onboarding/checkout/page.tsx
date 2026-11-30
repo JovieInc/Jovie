@@ -24,6 +24,7 @@ import {
 import { PRICING } from '@/lib/config/pricing';
 import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview';
 import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-preview.server';
+import { readOnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
   hasOnboardingUpgradeOfferState,
@@ -178,6 +179,7 @@ export default async function OnboardingCheckoutPage({
   // JOV-8068: a truthful "your profile is live" upsell requires a claimed,
   // completed, public profile — not just any row selected by the dashboard.
   let profileLive = false;
+  let artistOffer = true;
   let storedCatalog: OnboardingCatalogPreview | null = null;
   let heldLowReachSpotifyId: string | null = null;
 
@@ -187,6 +189,10 @@ export default async function OnboardingCheckoutPage({
     if (profile) {
       const settings = (profile as Record<string, unknown>).settings;
       storedCatalog = readStoredCatalogPreview(settings);
+      const onboarding = (settings as { onboarding?: unknown } | null)
+        ?.onboarding;
+      const draft = readOnboardingProfileDraft(onboarding);
+      artistOffer = !draft || draft.activeRole === 'artist';
       const heldVerification = readClaimVerification(settings);
       if (
         heldVerification &&
@@ -244,7 +250,12 @@ export default async function OnboardingCheckoutPage({
   // already active — never a premature offer over an empty preview.
   // Explicit paid intent (source=intent) is unaffected — it is
   // artist-initiated checkout, not an offer impression.
-  if (isDefaultUpsell && !profileLive && !proofPending) {
+  if (
+    isDefaultUpsell &&
+    (!artistOffer ||
+      authResult.context?.isPro ||
+      (!profileLive && !proofPending))
+  ) {
     redirect(getRedirectForState(authResult.state) ?? APP_ROUTES.START);
   }
 

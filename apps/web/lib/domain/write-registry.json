@@ -104,7 +104,13 @@
       "id": "social-links",
       "entity": "link",
       "module": "apps/web/lib/services/social-links/mutations.ts",
-      "exports": ["createLink", "updateLink", "deleteLink", "reorderLinks"],
+      "exports": [
+        "createLink",
+        "updateLink",
+        "deleteLink",
+        "reorderLinks",
+        "appendProfileLinksInTx"
+      ],
       "tables": ["socialLinks"]
     },
     {
