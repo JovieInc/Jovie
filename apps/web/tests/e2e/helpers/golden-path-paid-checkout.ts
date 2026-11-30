@@ -130,11 +130,12 @@ export async function completeCertifiedPaidJourney(
     });
   };
   const assertReturnOrigin = (url: string | null) => {
-    expect(url, 'Checkout omitted its return URL').toBeTruthy();
+    if (!url) throw new Error('Checkout omitted its return URL');
     expect(
-      new URL(url!).origin,
+      new URL(url).origin,
       'Checkout must return to the exact certified Preview'
     ).toBe(origin);
+    return url;
   };
   try {
     const stripeContext = await getRequiredStripeTestContext();
@@ -174,14 +175,16 @@ export async function completeCertifiedPaidJourney(
         run_id: `${conversationId}-${suffix}`,
       });
       assertReturnOrigin(session.success_url);
-      assertReturnOrigin(session.cancel_url);
+      const cancelUrl = assertReturnOrigin(session.cancel_url);
       expect(new URL(checkout.url).hostname).toBe('checkout.stripe.com');
-      customerId =
+      const sessionCustomerId =
         typeof session.customer === 'string'
           ? session.customer
           : (session.customer?.id ?? null);
-      expect(customerId).toBeTruthy();
-      return { ...checkout, session };
+      if (!sessionCustomerId)
+        throw new Error('Original Checkout omitted its customer');
+      customerId = sessionCustomerId;
+      return { ...checkout, session, cancelUrl, customerId: sessionCustomerId };
     };
     const cancel = await step(
       'checkout',
@@ -194,7 +197,7 @@ export async function completeCertifiedPaidJourney(
     await step('checkout', 'cone-checkout-cancel-truthful', async () => {
       await page.goto(cancel.url);
       // The original Session's own cancel destination is used; no success redirect.
-      await page.goto(cancel.session.cancel_url!);
+      await page.goto(cancel.cancelUrl);
       expect(new URL(page.url()).origin).toBe(origin);
       await expireRunOwnedTestCheckoutSession(
         stripeContext.stripeClient,
@@ -230,7 +233,7 @@ export async function completeCertifiedPaidJourney(
     const expected = {
       sessionId: checkout.sessionId,
       appUserId,
-      customerId: customerId!,
+      customerId: checkout.customerId,
       priceId,
       runId: `${conversationId}-paid`,
     };

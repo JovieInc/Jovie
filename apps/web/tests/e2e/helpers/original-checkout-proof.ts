@@ -112,11 +112,12 @@ export async function readOriginalCheckoutProof(
     {},
     request
   );
+  const subscriptionId = id(session.subscription);
   if (
     session.livemode !== false ||
     session.status !== 'complete' ||
     session.payment_status !== 'paid' ||
-    !id(session.subscription)
+    !subscriptionId
   ) {
     throw new Error('Original TEST Checkout Session must be complete and paid');
   }
@@ -151,7 +152,7 @@ export async function readOriginalCheckoutProof(
     );
   }
   const subscription = await stripe.subscriptions.retrieve(
-    id(session.subscription)!,
+    subscriptionId,
     {},
     request
   );
