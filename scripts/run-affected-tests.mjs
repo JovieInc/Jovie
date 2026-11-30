@@ -315,28 +315,29 @@ const SUMMER_COMMISSIONING_LANE = new Set([
   ...SUMMER_COMMISSIONING_PRIMARY_INPUTS,
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
 ]);
+const CAPABILITY_BENCHMARK_NODE_TESTS = [
+  'scripts/capability-benchmark/capability-benchmark.test.mjs',
+  'scripts/capability-benchmark/computer-use-decision.test.mjs',
+  'scripts/capability-benchmark/capability-reconciliation.test.mjs',
+  'scripts/capability-benchmark/marketplace-radar.test.mjs',
+];
 const CAPABILITY_BENCHMARK_PRIMARY_INPUTS = new Set([
   'scripts/capability-benchmark/capability-benchmark-registry.json',
   'scripts/capability-benchmark/decision-routing-benchmark.json',
   'scripts/capability-benchmark/computer-use-decision.jsonl',
   'scripts/capability-benchmark/computer-use-decision.mjs',
-  'scripts/capability-benchmark/computer-use-decision.test.mjs',
   'scripts/capability-benchmark/capability-reconciliation.mjs',
-  'scripts/capability-benchmark/capability-reconciliation.test.mjs',
   'scripts/capability-benchmark/capability-benchmark.mjs',
-  'scripts/capability-benchmark/capability-benchmark.test.mjs',
   'docs/operations/CAPABILITY_BENCHMARK.md',
+  'docs/operations/MARKETPLACE_RADAR.md',
+  'scripts/capability-benchmark/marketplace-radar.mjs',
+  ...CAPABILITY_BENCHMARK_NODE_TESTS,
 ]);
 const CAPABILITY_BENCHMARK_LANE = new Set([
   ...CAPABILITY_BENCHMARK_PRIMARY_INPUTS,
   'scripts/ci-fast-lanes.mjs',
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
 ]);
-const CAPABILITY_BENCHMARK_NODE_TESTS = [
-  'scripts/capability-benchmark/capability-benchmark.test.mjs',
-  'scripts/capability-benchmark/computer-use-decision.test.mjs',
-  'scripts/capability-benchmark/capability-reconciliation.test.mjs',
-];
 const SUMMER_COMMISSIONING_NODE_TESTS = [
   'scripts/summer-commissioning/company-registry.test.mjs',
   'scripts/summer-commissioning/project-creation-policy.test.mjs',

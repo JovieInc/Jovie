@@ -899,6 +899,7 @@ describe('affected-test selector inventory', () => {
       'scripts/capability-benchmark/capability-benchmark.test.mjs',
       'scripts/capability-benchmark/computer-use-decision.test.mjs',
       'scripts/capability-benchmark/capability-reconciliation.test.mjs',
+      'scripts/capability-benchmark/marketplace-radar.test.mjs',
     ]);
   });
 
