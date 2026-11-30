@@ -68,7 +68,10 @@ export function certEvidenceFromEnvironment(
   return isCertEvidence(evidence) ? evidence : null;
 }
 
-/** Case ownership declares where a proof can run; public serving stays live. */
+/**
+ * Case ownership declares where a proof can run; public serving stays live.
+ * @returns {CertEvidence['environment'][]}
+ */
 export function checkEnvironments(
   /** @type {string} */ surface,
   /** @type {string} */ checkId
@@ -99,7 +102,11 @@ export function checkEnvironments(
         explicit ?? (publicCheck ? ['production'] : ['production', 'preview']);
       return allowed.filter(environment => environments.includes(environment));
     },
-    ['production', 'preview', 'local']
+    /** @type {CertEvidence['environment'][]} */ ([
+      'production',
+      'preview',
+      'local',
+    ])
   );
 }
 
