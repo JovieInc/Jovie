@@ -125,6 +125,48 @@ describe('UnifiedSidebar header', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps admin setup and primary navigation together outside the footer on Work', () => {
+    electronRuntimeMock.isElectronRuntime = false;
+    const { container } = renderUnifiedSidebar({
+      pathname: APP_ROUTES.LIBRARY,
+      section: 'library',
+      isAdmin: true,
+      data: {
+        profileCompletion: {
+          percentage: 75,
+          completedCount: 3,
+          totalCount: 4,
+          profileIsLive: false,
+          steps: [
+            {
+              id: 'music-links',
+              label: 'Add Your Music Platforms',
+              description:
+                'Help listeners stream your music on major platforms',
+              href: APP_ROUTES.CHAT_PROFILE_PANEL,
+            },
+          ],
+        },
+      },
+    });
+
+    const setup = screen.getByRole('link', {
+      name: /Add Your Music Platforms/,
+    });
+    const content = container.querySelector('[data-sidebar="content"]');
+    expect(content).toContainElement(screen.getByTestId('dashboard-nav'));
+    expect(content).toContainElement(setup);
+    expect(setup).toHaveAttribute('href', APP_ROUTES.CHAT_PROFILE_PANEL);
+    expect(
+      container.querySelector('[data-sidebar="footer"]')
+    ).not.toContainElement(setup);
+    expect(
+      screen.queryByRole('button', {
+        name: 'Dismiss Profile Completion Card',
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it('stages browser header chrome without dropping the expanded toggle (JOV-4522)', () => {
     electronRuntimeMock.isElectronRuntime = false;
 

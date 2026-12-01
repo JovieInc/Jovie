@@ -462,8 +462,9 @@ export function unitStepEnabledOnReuse({
     // Remaining web parity still warms early.
     return row.parity_group === 'remaining' && web === 'true';
   if (name === 'Setup Playwright warm path after units')
-    // Aff/guard-unit Chromium warm after jsdom units (script-contracts).
-    return row.role === 'guard-unit';
+    // Aff/guard-unit Chromium warm after jsdom units when web=true
+    // (scripts-only Aff skips; JOV-16231 #27393).
+    return row.role === 'guard-unit' && web === 'true';
   return true;
 }
 

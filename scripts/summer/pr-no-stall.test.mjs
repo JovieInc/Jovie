@@ -377,4 +377,63 @@ describe('open PR listing (JOV-13876)', () => {
     assert.equal(fresh.rollupSkipped, 0);
     assert.equal(fresh.prs.filter(pr => pr.statusCheckRollup).length, 0);
   });
+
+  it('retries transient GitHub GraphQL 502/503/504 errors up to 3 attempts and fails fast on 4xx', async () => {
+    const { runGhJsonWithRetry } = await import('./pr-no-stall-list.mjs');
+    const sleeps = [];
+    let attempts = 0;
+    const recovered = runGhJsonWithRetry(['pr', 'list', '--state', 'open'], {
+      sleep: ms => sleeps.push(ms),
+      run: () => {
+        attempts += 1;
+        if (attempts < 3) {
+          return {
+            status: 1,
+            stdout: '',
+            stderr: 'HTTP 502: 502 Bad Gateway (graphql)',
+          };
+        }
+        return { status: 0, stdout: '[{"number":42}]', stderr: '' };
+      },
+    });
+    assert.equal(attempts, 3);
+    assert.deepEqual(sleeps, [1500, 3000]);
+    assert.deepEqual(recovered, [{ number: 42 }]);
+
+    // Persistent 502 stops after 3 attempts and throws.
+    let persistentCalls = 0;
+    assert.throws(
+      () =>
+        runGhJsonWithRetry(['pr', 'list'], {
+          sleep: () => {},
+          run: () => {
+            persistentCalls += 1;
+            return {
+              status: 1,
+              stdout: '',
+              stderr: 'HTTP 504 Gateway Timeout',
+            };
+          },
+        }),
+      /HTTP 504/
+    );
+    assert.equal(persistentCalls, 3);
+
+    // 4xx/auth errors never retry.
+    let authCalls = 0;
+    const authSleeps = [];
+    assert.throws(
+      () =>
+        runGhJsonWithRetry(['pr', 'list'], {
+          sleep: ms => authSleeps.push(ms),
+          run: () => {
+            authCalls += 1;
+            return { status: 1, stdout: '', stderr: 'HTTP 403 Forbidden' };
+          },
+        }),
+      /HTTP 403/
+    );
+    assert.equal(authCalls, 1);
+    assert.deepEqual(authSleeps, []);
+  });
 });

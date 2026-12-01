@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 /**
  * Script contracts (SCRIPT_CONTRACT_NODE_TESTS and SCRIPT_CONTRACT_VITEST_TESTS)
- * run only in ci-fast's structural lane, i.e. merge groups and main pushes.
- * In the 7 days to 2026-10-12 they failed about 37 merge-group runs after a
- * green PR CI: production-environment-secrets (13), the biome rule contracts
- * after a Biome bump (8), deprecation-clearance, backlog and pr-size-guard
- * contracts. This runs the affected ones at PR time.
+ * run the full catalogs in ci-fast's structural lane (merge groups + main
+ * pushes). Aff PR Source Validation runs this selector so PRs pay only for
+ * contracts whose derived reads they touch (JOV-16231).
  *
- * Selection: a diff under .github/, or of the root package.json, the lockfile,
- * biome.json, or a non-test JS/TS file under scripts/, can change any
- * contract's inputs or toolchain, so it runs both full lists. That is the
- * 2026-10-12 rule (37 merge-group failures after a green PR). Python, data,
- * and other non-JS paths under scripts/ cannot change those inputs, so they
- * use the derived selector (testsAffectedBy), same as any other diff. Package
- * changes also run sparse-checkout closure: its recursive reads cannot be
- * inferred from literal imports, including newly added declaration files.
- * A scannable route or feature tsx is not an import of the shell IA contract,
- * so that ratchet is unioned the same way as the copy inventory. The node
- * and vitest lists run concurrently.
+ * History: in the 7 days to 2026-10-12 ~37 merge-group runs failed after green
+ * PR CI (production-environment-secrets, biome rule contracts, …). PR Aff
+ * then ran both full lists whenever a non-test scripts/ file changed. That
+ * kept dynamic readers covered on the PR, but Aff script-contracts became the
+ * Ready wall (~40–72s shards on full 270+261 catalogs). Equivalent full-list
+ * validation stays on the structural / merge_group / main boundary; PR Aff
+ * uses dependency selection so hosted Ready can move under 120s without
+ * skipping required contracts at land time.
+ *
+ * Selection: toolchain diffs (.github/, root package.json, lockfile,
+ * biome.json) still force both full lists — they rewrite every contract's
+ * runner or inputs. Every other path, including non-test JS/TS under
+ * scripts/, uses testsAffectedBy (plus the copy-inventory / shell-IA /
+ * sparse-closure unions below). Package changes still pull sparse-checkout
+ * closure: its recursive reads cannot be inferred from literal imports.
+ * The node and vitest lists run concurrently.
+ *
+ * Remasure note (JOV-16231 #27400): Aff scripts-only PRs no longer set
+ * web=true, so empty web vitest prepartition and late Playwright warm are
+ * skipped. This module stays under scripts/ so a scripts-touch remasure PR
+ * exercises that path without touching .github (which would force web=true).
  *
  * Usage: node scripts/lib/script-contract-affected.mjs [--list] [changed paths...]
  * With no paths it reads the PR diff via ci-fast-lanes.mjs.
@@ -46,22 +54,16 @@ import {
 // The CLI runs from the checkout root; Source Validation may load this file
 // from a trusted base archive elsewhere on disk.
 const REPO_ROOT = process.cwd();
-// Non-test JS/TS under scripts/ stays on the full list (header above). A
-// .py / other non-JS path, or a test / __tests__ file, does not: those cannot
-// change every contract's toolchain or inputs, and treating *.test.mjs as a
-// full-run trigger made a two-file Mut floor PR run 240+242 contracts (~205s)
-// while the same affected selection is ~35+43 (~60s) and frees CPU for the
-// parallel merged-with-base pole.
+// Only toolchain rewrites force the full catalogs on Aff PR. Scripts/ edits
+// (test or non-test) use derived selection; structural MQ/main still runs
+// every contract. Treating every non-test scripts/ path as full made Aff
+// shards pay ~40–72s on 270+261 catalogs (JOV-16231 #27377 remasure).
 const FULL_RUN_TOOLCHAIN =
   /^(?:\.github\/.+|package\.json|pnpm-lock\.yaml|biome\.json)$/u;
-const FULL_RUN_SCRIPTS_SRC = /^scripts\/.+\.(?:mjs|cjs|js|ts|mts|tsx)$/u;
-const SCRIPT_TEST_PATH = /(?:^|\/)__tests__\/|\.(?:test|spec)\./u;
 
 /** @param {string} file */
 export function forcesScriptContractFullRun(file) {
-  if (FULL_RUN_TOOLCHAIN.test(file)) return true;
-  if (!FULL_RUN_SCRIPTS_SRC.test(file)) return false;
-  return !SCRIPT_TEST_PATH.test(file);
+  return FULL_RUN_TOOLCHAIN.test(file);
 }
 
 // extract.mjs is at the size ceiling, so this predicate lives with the
@@ -159,8 +161,8 @@ export function selectScriptContracts(changed, options = {}) {
   const node = options.node ?? SCRIPT_CONTRACT_NODE_TESTS;
   const vitest = options.vitest ?? SCRIPT_CONTRACT_VITEST_TESTS;
   // derivedOnly is the local pre-push scope: contracts whose files or
-  // importers changed. CI never passes it, so CI keeps the full-list rule
-  // for toolchain / non-test scripts/ diffs (forcesScriptContractFullRun).
+  // importers changed. CI never passes it; Aff CI still full-runs only on
+  // toolchain diffs (forcesScriptContractFullRun).
   if (
     !options.derivedOnly &&
     (changed === null || changed.some(forcesScriptContractFullRun))
@@ -251,12 +253,17 @@ async function main(args) {
   const base = parseSourceGuardBase(baseArgs[0]?.slice('--base='.length));
   const changed =
     paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
+  // Selection wall (ms) is for hosted remasure receipts: Aff disk-read logs
+  // must show affected vs full without relying on trusted-base archives alone
+  // (JOV-16231 fair after for #27387).
+  const selectStarted = performance.now();
   const selection = selectScriptContracts(changed, { derivedOnly });
+  const selectMs = Math.round(performance.now() - selectStarted);
   const full = selection.full;
   const node = partitionSourceGuardEntries(selection.node, shard);
   const vitest = partitionSourceGuardEntries(selection.vitest, shard);
   console.log(
-    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
+    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest select=${selectMs}ms${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
   );
   if (args.includes('--list')) {
     for (const test of [...node, ...vitest]) console.log(test);

@@ -4,7 +4,11 @@ import { env } from '@/lib/env-server';
 import { getConnectorDefinitions } from './registry';
 import type { ConnectorAvailability, ConnectorProviderId } from './types';
 
-/** Only booleans and user copy cross the server boundary; never credentials. */
+/** Shared user copy for missing OAuth client setup. Never names env vars. */
+export const CONNECTOR_DEPLOYMENT_SETUP_REASON =
+  'Connection setup is unavailable. This connector cannot be connected yet.';
+
+/** Only booleans, reason codes, and user copy cross the server boundary; never credentials. */
 export function getConnectorAvailability(): Record<
   ConnectorProviderId,
   ConnectorAvailability
@@ -19,14 +23,18 @@ export function getConnectorAvailability(): Record<
     spotify: Boolean(env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET),
   };
   return Object.fromEntries(
-    getConnectorDefinitions().map(definition => [
-      definition.id,
-      {
-        available: configured[definition.oauthBundle],
-        reason: configured[definition.oauthBundle]
-          ? undefined
-          : 'Connection setup is unavailable. This connector cannot be connected yet.',
-      },
-    ])
+    getConnectorDefinitions().map(definition => {
+      const available = configured[definition.oauthBundle];
+      return [
+        definition.id,
+        available
+          ? { available: true }
+          : {
+              available: false,
+              reason: CONNECTOR_DEPLOYMENT_SETUP_REASON,
+              reasonCode: 'deployment_setup' as const,
+            },
+      ];
+    })
   ) as Record<ConnectorProviderId, ConnectorAvailability>;
 }

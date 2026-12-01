@@ -10,6 +10,7 @@ import {
   EXPECTED_BROWSER_CHECKS,
   runProductionCertification,
 } from '../prod-cert.mjs';
+import { CHECKOUT_CONTROL_CHECK_IDS } from '../prod-cert-preview-tracks.mjs';
 import { PEN_IDS } from './fixtures/pen-green-env.mjs';
 import { fakeFetch, SHA, T } from './fixtures/prod-cert-fakes.mjs';
 
@@ -90,6 +91,7 @@ describe('JOV-9854 deploy-skew attribution', () => {
       'apps/web/tests/e2e/prod-cert-start-chat.spec.ts',
       'apps/web/tests/e2e/helpers/golden-path-cone.ts',
       'apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts',
+      'apps/web/tests/e2e/helpers/golden-path-checkout-controls.ts',
     ];
     const declaredBySurface = new Map();
     const walkedSteps = new Set();
@@ -143,6 +145,12 @@ describe('JOV-9854 deploy-skew attribution', () => {
               `${relPath}/${surface} capabilities must resolve to an array`
             ).toBe(true);
             const set = declaredBySurface.get(surface) ?? new Set();
+            if (relPath.endsWith('/golden-path-checkout-controls.ts')) {
+              expect(surface).toBe('checkout');
+              expect(ids.elements.map(value => value.text)).toEqual(
+                CHECKOUT_CONTROL_CHECK_IDS
+              );
+            }
             for (const value of ids.elements) {
               expect(ts.isStringLiteral(value)).toBe(true);
               set.add(value.text);

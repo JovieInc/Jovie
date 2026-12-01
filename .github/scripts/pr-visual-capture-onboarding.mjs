@@ -21,6 +21,9 @@ const COMPONENTS = new Set([
   'OnboardingSpotifyArtistPickerCard',
   'OnboardingStartStepRail',
   'OnboardingToolField',
+  'OnboardingToolStatusCards',
+  // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
+  'ChatProposeNextStepCard',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
@@ -29,6 +32,7 @@ const COMPONENTS = new Set([
 const DEPENDENCIES = new Set([
   'apps/web/app/api/onboarding/conversation/route.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
+  'apps/web/lib/onboarding/handle-availability.ts',
   'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
   'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
   'apps/web/lib/render-fixture-policy.ts',

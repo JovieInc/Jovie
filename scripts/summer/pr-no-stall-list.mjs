@@ -15,6 +15,51 @@ export const LIST_FIELDS =
 export const LIST_LIMIT = 1000;
 /** Keeps the run inside its declared 8-call token budget (two list pages + six reads). */
 export const MAX_ROLLUP_READS = 6;
+export const GH_TRANSIENT_MAX_ATTEMPTS = 3;
+export const GH_TRANSIENT_BASE_DELAY_MS = 1500;
+
+const TRANSIENT_GH_ERROR_RE =
+  /\bHTTP 50[234]\b|\b50[234]\s+(?:Bad Gateway|Service Unavailable|Gateway Timeout)|Something went wrong while executing your query/i;
+
+/**
+ * @param {string} output
+ */
+export function isTransientGhError(output) {
+  return TRANSIENT_GH_ERROR_RE.test(String(output ?? ''));
+}
+
+function defaultSleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Run `gh ...` and parse JSON, retrying bounded transient 502/503/504 GraphQL
+ * gateway failures (JOV-15006) without retrying 4xx or client errors.
+ * @param {string[]} args
+ * @param {{ run: (cmd: string, args: string[], opts?: object) => { status: number | null, stdout?: string, stderr?: string }, maxAttempts?: number, baseDelayMs?: number, sleep?: (ms: number) => void }} opts
+ */
+export function runGhJsonWithRetry(args, opts) {
+  const maxAttempts = Math.max(
+    1,
+    Math.min(5, opts.maxAttempts ?? GH_TRANSIENT_MAX_ATTEMPTS)
+  );
+  const baseDelayMs = opts.baseDelayMs ?? GH_TRANSIENT_BASE_DELAY_MS;
+  const sleep = opts.sleep ?? defaultSleepSync;
+  for (let attempt = 1; ; attempt += 1) {
+    const done = opts.run('gh', args, {
+      encoding: 'utf8',
+      env: process.env,
+    });
+    if (done.status === 0) {
+      return JSON.parse(done.stdout || '[]');
+    }
+    const detail = done.stderr || done.stdout || '';
+    if (attempt >= maxAttempts || !isTransientGhError(detail)) {
+      throw new Error(`gh ${args.join(' ')} failed: ${detail.slice(0, 400)}`);
+    }
+    sleep(baseDelayMs * 2 ** (attempt - 1));
+  }
+}
 
 /**
  * The classifier only acts on checks for ready, conflict-free, same-repo PRs

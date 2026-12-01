@@ -17,12 +17,14 @@ import {
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
 import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
+  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -267,6 +269,13 @@ try {
         result.assertion.expectedOutcome =
           'Populated Contacts table and selected contact detail rail render together.';
       }
+      if (route === '/app/links') {
+        observed.requiredState = 'links-inspector-tabs';
+        actions.push('await-populated-links-and-open-inspector');
+        Object.assign(observed, await prepareLinksCapture(page));
+        result.assertion.expectedOutcome =
+          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
+      }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
         actions.push('assert-populated-launch-presentation');
@@ -274,6 +283,18 @@ try {
           requiredState: launchState.state,
         });
         result.assertion.expectedOutcome = `Actual source presentation: ${launchState.state}. No mutation or runtime execution is certified.`;
+      }
+      const peopleState = await preparePeopleCapture(page, route, {
+        viewport: viewportName,
+        timeout: CAPTURE_TIMEOUT_MS,
+      });
+      if (peopleState) {
+        actions.push('assert-primary-people-presentation');
+        Object.assign(observed, peopleState, {
+          requiredState: peopleState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
       }
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);

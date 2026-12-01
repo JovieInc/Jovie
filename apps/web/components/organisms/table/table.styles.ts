@@ -182,15 +182,17 @@ export const presets = {
 } as const;
 
 /**
- * Canonical table row geometry (DRI-21 / taste #7).
- * One row height for every customer/dashboard (and admin) table — no density forks.
+ * Existing consumers retain their default geometry. Primary people tables
+ * select the named list mode; operator tables keep the dense mode.
  */
 export const TABLE_CANONICAL_ROW_MODE = 'dense' as const;
 
 /** Fixed content budgets shared by real rows, loading rows, and virtualization. */
 export const TABLE_ROW_MODES = {
-  /** Sole mode: 32px row / 24px stable cell content; matches header `h-8`. */
+  /** 32px row / 24px stable cell content; matches header `h-8`. */
   dense: { rowHeight: 32, contentHeight: 24 },
+  compact: { rowHeight: 40, contentHeight: 32 },
+  list: { rowHeight: 44, contentHeight: 36 },
 } as const;
 
 export type TableRowMode = keyof typeof TABLE_ROW_MODES;

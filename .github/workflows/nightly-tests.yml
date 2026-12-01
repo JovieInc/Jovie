@@ -424,6 +424,7 @@ jobs:
     needs: [knip, unit-tests, e2e-tests]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_CI_CHANNEL_ID: ${{ vars.SLACK_CI_CHANNEL_ID }}

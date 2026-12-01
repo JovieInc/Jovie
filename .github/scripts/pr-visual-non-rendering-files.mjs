@@ -22,6 +22,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/connectors/google/authorize/route.ts',
   'apps/web/app/api/connectors/spotify/authorize/route.ts',
   'apps/web/app/api/connectors/youtube/authorize/route.ts',
+  // Settings Connections loaders/availability/token vault/types: server-only
+  // data. ConnectorsClient + ConnectorCard capture the painted surface.
+  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+  'apps/web/lib/connectors/availability.server.ts',
+  'apps/web/lib/connectors/token-vault.ts',
+  'apps/web/lib/connectors/types.ts',
   // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
   'apps/web/app/api/cron/billing-reconciliation/route.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
@@ -110,10 +116,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
-  // Speaker choice and the chat HTTP handler return events, not markup.
-  // The speaker tests prove which speaker is selected (JOV-14997).
+  // Speaker choice, Eve admission, and the chat HTTP handler return events,
+  // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
   'apps/web/app/api/chat/route.ts',
+  'apps/web/lib/ovie/summer-eve-speaker.ts',
+  'apps/web/lib/ovie/summer-failure.ts',
+  'apps/web/lib/ovie/summer-forbidden-fallbacks.ts',
   'apps/web/lib/ovie/summer-fast-speaker.ts',
+  'apps/web/lib/ovie/summer-stream.ts',
+  'apps/web/lib/ovie/summer-transport.ts',
+  'apps/web/lib/ovie/summer-turn-admission.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   // Lead intake and batch qualification parse and score data on the server.
@@ -145,6 +157,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
+  // adapters over route-DOM artifacts; no route renders them. Unit suites
+  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  'apps/web/lib/agent-distribution/readiness.ts',
+  'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',

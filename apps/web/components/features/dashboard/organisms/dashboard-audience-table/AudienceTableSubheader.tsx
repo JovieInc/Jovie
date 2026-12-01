@@ -129,6 +129,10 @@ export const AudienceTableSubheader = memo(function AudienceTableSubheader({
 
   return (
     <PageToolbar
+      data-testid='audience-table-toolbar'
+      className='max-sm:flex-wrap'
+      startClassName='max-sm:basis-full'
+      endClassName='max-sm:ml-0'
       start={<AudienceWorkspaceSwitch value='audience' />}
       end={
         <>

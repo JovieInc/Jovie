@@ -1140,9 +1140,12 @@ jobs:
           echo "base=$base_sha" >> "$GITHUB_OUTPUT"
           changed() { ! git diff --quiet "$base_sha" HEAD -- "$@"; }
           web=false; ui=false; ovie=false; ci=false
-          # Web unit tests also import scripts/ and .github/ modules, so
-          # those paths select their related tests too.
-          if changed apps/web packages pnpm-lock.yaml package.json turbo.json scripts .github; then web=true; fi
+          # Web units follow apps/web + packages + lockfile/tooling + workflow
+          # YAML. Repo-root scripts/ no longer force web=true: Aff scripts-only
+          # PRs paid ~20s vitest prepartition (6407→802) then "No affected test
+          # files" plus Playwright warm (#27393 Ready 253s / Aff4 133s).
+          # scripts/.github still set ci=true for disk-read contract suites.
+          if changed apps/web packages pnpm-lock.yaml package.json turbo.json .github; then web=true; fi
           if changed packages/ui; then ui=true; fi
           if changed apps/ovie; then ovie=true; fi
           # tests/unit/ci read workflow YAML and scripts from disk, outside
@@ -1273,12 +1276,15 @@ jobs:
           key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
-      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Disk-read
-      # script-contracts still launch component-rendered-evaluator. Kept before
-      # the merged-guard transaction so dependency-generation fixtures stay
-      # unchanged; when dependency_changed, merge browsers re-warm below.
+      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Gate on
+      # web=true: scripts-only Aff PRs (ci=true, web=false) selected no
+      # browser contracts on #27393 but still paid ~15s Playwright+LFS warm
+      # before disk-read. Browser-needing script-contracts ride web path
+      # changes (apps/web) or .github/tooling that still set web=true.
+      # Kept before the merged-guard transaction; dependency_changed still
+      # re-warms browsers below.
       - name: Setup Playwright warm path after units
-        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         uses: ./.github/actions/setup-playwright
       # Every guard shard first verifies its exact-head unit partition, then owns
       # its merged checkout. The installed dependency generation

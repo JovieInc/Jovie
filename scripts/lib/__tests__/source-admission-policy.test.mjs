@@ -1386,11 +1386,12 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           continue;
         }
         if (step.name === 'Setup Playwright warm path after units') {
-          // Aff/guard-unit warms after jsdom units (JOV-16231). Disk-read
-          // script-contracts still launch component-rendered-evaluator.
+          // Aff/guard-unit warms after jsdom units when web=true (JOV-16231).
+          // Scripts-only Aff (web=false) skips Chromium+LFS; browser contracts
+          // still ride apps/web / .github paths that set web=true.
           assert.equal(
             step.if,
-            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'"
+            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'"
           );
           continue;
         }
@@ -1602,11 +1603,12 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
     );
     expectScope(['apps/ovie/app/page.tsx'], 'false', 'false', 'true', 'false');
     expectScope(['pnpm-lock.yaml'], 'true', 'false', 'false', 'false');
-    // Web tests import scripts/ and .github/ modules, and tests/unit/ci read
-    // workflow YAML from disk: both select tests (review finding on #22360).
+    // Repo-root scripts/ set ci=true only (JOV-16231 #27400): Aff scripts-only
+    // no longer force web units or late PW warm. .github still selects web + ci.
+    // Hosted remasure PR after #27400 must stay scripts-only (no .github).
     expectScope(
       ['scripts/ci-fast-lanes.mjs'],
-      'true',
+      'false',
       'false',
       'false',
       'true'
