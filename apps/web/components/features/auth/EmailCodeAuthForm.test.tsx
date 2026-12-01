@@ -439,6 +439,15 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
       ).toBeEnabled()
     );
   });
+
+  it('marks Send as the onboarding primary CTA for Reply-composer clearance (ONB-94)', async () => {
+    renderForm();
+
+    const send = await screen.findByRole('button', {
+      name: 'Send sign-in code',
+    });
+    expect(send).toHaveAttribute('data-onboarding-auth-primary-cta');
+  });
 });
 
 describe('EmailCodeAuthForm align prop', () => {
