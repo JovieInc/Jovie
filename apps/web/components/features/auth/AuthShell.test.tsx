@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 // State and accessibility coverage for each AuthShell surface. The full
@@ -268,5 +269,42 @@ describe('AuthShell states', () => {
     expect(theme).toMatch(
       /\[data-auth-surface=["']overlay["']\] \[data-auth-method-divider\]/
     );
+  });
+
+  it('honors chat continue-with-google via compact CTA bridge (ONB-74)', async () => {
+    render(<AuthShell mode='sign-up' compact suppressOneTap />);
+    await findEnabledGoogleButton();
+
+    expect(
+      dispatchOnboardingAuthCta({ kind: 'oauth', provider: 'google' })
+    ).toBe(true);
+
+    await waitFor(() => {
+      expect(signInSocialMock).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'google' })
+      );
+    });
+  });
+
+  it('fills email and sends OTP from chat email CTA on compact shell (ONB-74)', async () => {
+    render(<AuthShell mode='sign-up' compact suppressOneTap />);
+    await findEnabledGoogleButton();
+
+    expect(
+      dispatchOnboardingAuthCta({
+        kind: 'email',
+        email: 'user@example.com',
+      })
+    ).toBe(true);
+
+    await waitFor(() => {
+      expect(sendOtpMock).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'user@example.com' })
+      );
+    });
+    // Successful send advances to the OTP step (same as Submit on Email).
+    expect(
+      await screen.findByRole('button', { name: 'Change email' })
+    ).toBeInTheDocument();
   });
 });

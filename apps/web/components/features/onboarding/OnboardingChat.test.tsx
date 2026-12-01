@@ -29,8 +29,7 @@ const chat = vi.hoisted(() => ({
   onError: undefined as undefined | ((error: Error) => void),
 }));
 
-// The chat transport is the only stand-in: the composer, message rows and
-// recovery rows below are the real components.
+// Transport stand-in only; ONB-74 auth CTA: OnboardingChat.auth-cta.test.tsx.
 vi.mock('next/dynamic', async () => {
   const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
   return { default: dynamic };

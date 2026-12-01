@@ -6,6 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthProviderButtonSlot } from '@/features/auth/AuthProviderButtons';
+import {
+  getAuthStartErrorMessage,
+  useCompactOnboardingAuthOauthCta,
+} from '@/features/auth/useCompactOnboardingAuthOauthCta';
 import { track } from '@/lib/analytics';
 import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
 import {
@@ -378,6 +382,8 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     ]
   );
 
+  useCompactOnboardingAuthOauthCta(compact, handleProviderSelect);
+
   const hasNoEnabledProviders = enabledOAuthProviders.length === 0;
 
   // If absolutely no OAuth providers are gated on, the email-code form is
@@ -415,6 +421,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           redirectUrl={resolvedRedirect}
           initialEmailAddress={props.initialValues?.emailAddress}
           onOtpStepChange={handleOtpStepChange}
+          acceptChatCta={compact}
           isPageSurface={!compact && !marketingCapture}
         />
       </div>
@@ -465,16 +472,11 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         redirectUrl={resolvedRedirect}
         initialEmailAddress={props.initialValues?.emailAddress}
         onOtpStepChange={handleOtpStepChange}
+        acceptChatCta={compact}
         isPageSurface={!compact && !marketingCapture}
       />
     </div>
   );
-}
-
-function getAuthStartErrorMessage(mode: AuthShellMode): string {
-  return mode === 'sign-up'
-    ? 'Could not start sign-up. Please try again.'
-    : 'Could not start sign-in. Please try again.';
 }
 
 function AuthQuietBackLink({ href, label }: Readonly<AuthShellBackLink>) {
@@ -498,7 +500,6 @@ function AuthShellIdentity({
   intent: AuthShellIntent;
   claimHandle?: string;
   back: AuthShellBackLink | null;
-  /** Full-page shells read left-aligned and tight (Linear/Frame.io benchmark). */
   align?: 'left' | 'center';
 }>) {
   return (
@@ -510,7 +511,6 @@ function AuthShellIdentity({
       )}
     >
       {back ? <AuthQuietBackLink href={back.href} label={back.label} /> : null}
-      {/* Pen oaz9c: the O-mark is off; the heading alone opens the column. */}
       <h1 className='max-w-full wrap-anywhere text-balance text-xl font-semibold leading-6 tracking-tight text-primary-token'>
         {getAuthShellHeading(intent, claimHandle)}
       </h1>
@@ -534,6 +534,7 @@ function AuthOAuthStartSurface({
   redirectUrl,
   initialEmailAddress,
   onOtpStepChange,
+  acceptChatCta = false,
   isPageSurface = false,
 }: Readonly<{
   mode: AuthShellMode;
@@ -545,21 +546,15 @@ function AuthOAuthStartSurface({
   forceHardNavigation: boolean;
   providers: readonly PrimaryAuthOAuthProvider[];
   pendingProvider: PrimaryAuthOAuthProvider | null;
-  /**
-   * False until the client hydrates React event handlers. Keeps OAuth buttons
-   * disabled on SSR/first paint so a click cannot be a silent no-op.
-   */
+  /** False until hydration — avoids silent no-op OAuth clicks. */
   interactive: boolean;
   errorMessage: string | null;
   onProviderSelect: (provider: PrimaryAuthOAuthProvider) => void;
   redirectUrl: string;
   initialEmailAddress?: string;
   onOtpStepChange?: (active: boolean) => void;
-  /**
-   * Full-page routes render one hairline-bordered focal card with tight
-   * left-aligned type. Intercepted modals and the marketing email capture
-   * keep their centered overlay presentation.
-   */
+  /** Compact onboarding: chat email CTA (ONB-74). */
+  acceptChatCta?: boolean;
   isPageSurface?: boolean;
 }>) {
   const hasProviders = providers.length > 0;
@@ -617,6 +612,7 @@ function AuthOAuthStartSurface({
             initialEmailAddress={initialEmailAddress}
             onOtpStepChange={onOtpStepChange}
             align={align}
+            acceptChatCta={acceptChatCta}
           />
         </div>
 

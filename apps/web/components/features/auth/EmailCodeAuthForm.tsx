@@ -24,6 +24,7 @@ import {
   isSpentCodeError,
   reportUnmappedVerifyError,
 } from '@/lib/auth/email-code-errors';
+import { subscribeOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
 import {
   isSameDocumentRedirect,
   startPostAuthHardNavigation,
@@ -69,6 +70,11 @@ interface EmailCodeAuthFormProps {
    * their centered presentation.
    */
   readonly align?: 'left' | 'center';
+  /**
+   * Compact onboarding AuthShell (ONB-74): honor chat free-text that is a
+   * whole-message email by filling this field and sending the code.
+   */
+  readonly acceptChatCta?: boolean;
 }
 
 // ============================================================================
@@ -82,6 +88,7 @@ export function EmailCodeAuthForm({
   initialEmailAddress,
   onOtpStepChange,
   align = 'center',
+  acceptChatCta = false,
 }: EmailCodeAuthFormProps) {
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuthSafe();
   // Match SSR on the first client pass. Better Auth can expose a cached
@@ -148,80 +155,96 @@ export function EmailCodeAuthForm({
     }, 1000);
   }, []);
 
-  const sendCode = useCallback(async () => {
-    const trimmedEmail = emailAddress.trim();
-    if (isPending || (isAuthLoaded && isSignedIn)) {
-      return;
-    }
-    if (!trimmedEmail) {
-      setErrorMessage(AUTH_EMAIL_EMPTY_ERROR);
-      return;
-    }
-    if (!isAuthEmailAddress(trimmedEmail)) {
-      setErrorMessage(AUTH_EMAIL_INVALID_ERROR);
-      return;
-    }
+  const sendCode = useCallback(
+    async (overrideEmail?: string) => {
+      const trimmedEmail = (overrideEmail ?? emailAddress).trim();
+      if (isPending || (isAuthLoaded && isSignedIn)) {
+        return;
+      }
+      if (!trimmedEmail) {
+        setErrorMessage(AUTH_EMAIL_EMPTY_ERROR);
+        return;
+      }
+      if (!isAuthEmailAddress(trimmedEmail)) {
+        setErrorMessage(AUTH_EMAIL_INVALID_ERROR);
+        return;
+      }
 
-    setIsPending(true);
-    setErrorMessage(null);
-    const isSignupFunnel = mode === 'sign-up';
-    if (isSignupFunnel) {
-      trackFunnelStep({
-        funnel: 'artist_signup',
-        step: 'auth_start',
-        surface: 'signup',
-      });
-    }
-
-    try {
-      // `emailOtp.sendVerificationOtp({ email })` triggers the server-side
-      // `sendVerificationOTP` hook (better-auth.ts) which sends the 6-digit
-      // code via Resend. In E2E test mode (`E2E_TEST_MODE=1`, test-email
-      // pattern only) the server returns the deterministic `424242` and
-      // nothing is sent.
-      // Better Auth client calls resolve with `{ data, error }` instead of
-      // throwing — an unchecked error here silently advances to the code
-      // step with no OTP in flight.
-      const { error: sendError } =
-        await authClient.emailOtp.sendVerificationOtp({
-          email: trimmedEmail,
-          type: 'sign-in',
-        });
-      if (sendError) throw sendError;
-
-      setCode('');
-      setStep('code');
-      startResendCooldown();
-    } catch (error) {
-      setErrorMessage(getSendErrorMessage(error));
+      if (overrideEmail !== undefined) {
+        setEmailAddress(trimmedEmail);
+      }
+      setIsPending(true);
+      setErrorMessage(null);
+      const isSignupFunnel = mode === 'sign-up';
       if (isSignupFunnel) {
         trackFunnelStep({
           funnel: 'artist_signup',
           step: 'auth_start',
-          outcome: 'error',
           surface: 'signup',
-          reason: 'otp_send_failed',
         });
       }
-      logger.warn(
-        'Email OTP send failed',
-        {
-          mode,
-          error: error instanceof Error ? error.message : String(error),
-        },
-        'EmailCodeAuthForm'
-      );
-    } finally {
-      setIsPending(false);
-    }
-  }, [
-    emailAddress,
-    isAuthLoaded,
-    isPending,
-    isSignedIn,
-    mode,
-    startResendCooldown,
-  ]);
+
+      try {
+        // `emailOtp.sendVerificationOtp({ email })` triggers the server-side
+        // `sendVerificationOTP` hook (better-auth.ts) which sends the 6-digit
+        // code via Resend. In E2E test mode (`E2E_TEST_MODE=1`, test-email
+        // pattern only) the server returns the deterministic `424242` and
+        // nothing is sent.
+        // Better Auth client calls resolve with `{ data, error }` instead of
+        // throwing — an unchecked error here silently advances to the code
+        // step with no OTP in flight.
+        const { error: sendError } =
+          await authClient.emailOtp.sendVerificationOtp({
+            email: trimmedEmail,
+            type: 'sign-in',
+          });
+        if (sendError) throw sendError;
+
+        setCode('');
+        setStep('code');
+        startResendCooldown();
+      } catch (error) {
+        setErrorMessage(getSendErrorMessage(error));
+        if (isSignupFunnel) {
+          trackFunnelStep({
+            funnel: 'artist_signup',
+            step: 'auth_start',
+            outcome: 'error',
+            surface: 'signup',
+            reason: 'otp_send_failed',
+          });
+        }
+        logger.warn(
+          'Email OTP send failed',
+          {
+            mode,
+            error: error instanceof Error ? error.message : String(error),
+          },
+          'EmailCodeAuthForm'
+        );
+      } finally {
+        setIsPending(false);
+      }
+    },
+    [
+      emailAddress,
+      isAuthLoaded,
+      isPending,
+      isSignedIn,
+      mode,
+      startResendCooldown,
+    ]
+  );
+
+  // ONB-74: chat email on the auth step fills Email + sends the code.
+  useEffect(() => {
+    if (!acceptChatCta || step !== 'email') return;
+    return subscribeOnboardingAuthCta(intent => {
+      if (intent.kind !== 'email') return false;
+      void sendCode(intent.email);
+      return true;
+    });
+  }, [acceptChatCta, sendCode, step]);
 
   const verifyCode = useCallback(
     async (submittedCode: string) => {

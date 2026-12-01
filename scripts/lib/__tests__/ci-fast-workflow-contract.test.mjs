@@ -173,23 +173,30 @@ describe('ci-fast bounded parallel workflow', () => {
       const report = join(outputDir, 'files.json');
       // --filesOnly uses the real config/project selection without importing
       // or executing test bodies. One unsharded list checks the intended union.
-      const selected = spawnSync(
-        process.execPath,
-        [
-          resolve(webRoot, 'node_modules/vitest/vitest.mjs'),
-          'list',
-          ...runnerArgs,
-          '--filesOnly',
-          `--json=${report}`,
-        ],
-        {
+      // Merge-group remaining shards share the runner with many unit jobs;
+      // vitest list has timed out at 20s under that load (ETIMEDOUT on
+      // spawnSync; #27404 / JOV-6620). Budget matches the assurance spawn
+      // below and retries once on timeout only.
+      const listArgs = [
+        resolve(webRoot, 'node_modules/vitest/vitest.mjs'),
+        'list',
+        ...runnerArgs,
+        '--filesOnly',
+        `--json=${report}`,
+      ];
+      const spawnList = () =>
+        spawnSync(process.execPath, listArgs, {
           cwd: webRoot,
           encoding: 'utf8',
           env: { ...process.env, CI: 'true' },
-          timeout: 20_000,
-        }
-      );
-      expect(selected.error).toBeUndefined();
+          timeout: 60_000,
+        });
+      let selected = spawnList();
+      // Node types spawnSync error as Error; timeout uses message ETIMEDOUT.
+      if (selected.error?.message.includes('ETIMEDOUT')) {
+        selected = spawnList();
+      }
+      expect(selected.error, selected.error?.message).toBeUndefined();
       expect(selected.status, selected.stdout + selected.stderr).toBe(0);
       const files = JSON.parse(readFileSync(report, 'utf8')).map(
         entry => entry.file
@@ -206,7 +213,8 @@ describe('ci-fast bounded parallel workflow', () => {
     } finally {
       rmSync(outputDir, { recursive: true, force: true });
     }
-  });
+    // 60s list + one ETIMEDOUT retry leaves headroom for asserts under MG load.
+  }, 150_000);
 
   it('discovers assurance behavior tests and executes them once with structural coverage', async () => {
     const test = 'scripts/invariants/assurance-matrix.test.mjs';

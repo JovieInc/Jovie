@@ -1,0 +1,98 @@
+import { TooltipProvider } from '@jovie/ui/atoms/tooltip';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render as rtlRender, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { UIMessage } from 'ai';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  resetOnboardingAuthCtaListenersForTests,
+  subscribeOnboardingAuthCta,
+} from '@/lib/auth/onboarding-auth-cta-bridge';
+import { OnboardingChat } from './OnboardingChat';
+
+const chat = vi.hoisted(() => ({
+  messages: [] as UIMessage[],
+  status: 'ready' as 'ready' | 'submitted' | 'streaming',
+  sendMessage: vi.fn(),
+  setMessages: vi.fn(),
+  stop: vi.fn(),
+}));
+
+vi.mock('next/dynamic', async () => {
+  const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
+  return { default: dynamic };
+});
+
+vi.mock('ai', async importOriginal => ({
+  ...(await importOriginal<typeof import('ai')>()),
+  DefaultChatTransport: class DefaultChatTransport {
+    constructor(readonly options: unknown) {}
+  },
+}));
+
+vi.mock('@ai-sdk/react', () => ({
+  useChat: (options: { messages?: UIMessage[] }) => ({
+    messages: options.messages?.length ? options.messages : chat.messages,
+    sendMessage: chat.sendMessage,
+    setMessages: chat.setMessages,
+    status: chat.status,
+    stop: chat.stop,
+  }),
+}));
+
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
+vi.mock('@/lib/flags/client', () => ({ useAppFlag: () => false }));
+
+function render(ui: React.ReactElement) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return rtlRender(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <TooltipProvider>{children}</TooltipProvider>
+      </QueryClientProvider>
+    ),
+  });
+}
+
+const verified = {
+  turnstileToken: 'turnstile-token',
+  turnstileStatus: 'verified',
+} as const;
+
+describe('OnboardingChat auth CTA (ONB-74)', () => {
+  beforeEach(() => {
+    chat.messages = [];
+    chat.status = 'ready';
+    chat.sendMessage.mockClear();
+    resetOnboardingAuthCtaListenersForTests();
+  });
+
+  it('routes auth-step CTA free-text to the AuthShell bridge instead of chat', async () => {
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingAuthCta(handled);
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+    document.body.appendChild(anchor);
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+      await user.type(composer, 'continue with google');
+      await user.keyboard('{Enter}');
+
+      expect(handled).toHaveBeenCalledWith({
+        kind: 'oauth',
+        provider: 'google',
+      });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+      expect(composer).toHaveValue('');
+    } finally {
+      unsubscribe();
+      resetOnboardingAuthCtaListenersForTests();
+      anchor.remove();
+    }
+  });
+});
