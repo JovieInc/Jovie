@@ -45,7 +45,7 @@ const payload = (
   decision: { kind, rationale: 'fixture', score: 0.8 },
 });
 
-describe('ChatProposeNextStepCard enrichment CTA (ONB-78)', () => {
+describe('ChatProposeNextStepCard enrichment CTA (ONB-78/80)', () => {
   beforeEach(() => {
     authState.isSignedIn = false;
     authState.canRenderClerkUi = true;
@@ -114,6 +114,69 @@ describe('ChatProposeNextStepCard enrichment CTA (ONB-78)', () => {
       expect(
         screen.getByTestId('onboarding-enrichment-social-panel')
       ).toBeInTheDocument();
+    } finally {
+      resetOnboardingEnrichmentCtaListenersForTests();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('opens audience expand and notes a band from chat CTA bridge', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    });
+
+    try {
+      render(
+        <ChatProposeNextStepCard
+          payload={payload('waitlist')}
+          claimHandle='daftpunk'
+        />
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('onboarding-enrichment-audience-chip')
+        ).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        expect(dispatchOnboardingEnrichmentCta({ kind: 'open-audience' })).toBe(
+          true
+        );
+      });
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('onboarding-enrichment-audience-panel')
+        ).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        expect(
+          dispatchOnboardingEnrichmentCta({
+            kind: 'audience-band',
+            band: '5k_to_50k',
+          })
+        ).toBe(true);
+      });
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId('onboarding-enrichment-audience-panel')
+        ).not.toBeInTheDocument();
+      });
+      expect(
+        screen.getByTestId('onboarding-enrichment-audience-chip')
+      ).toHaveTextContent('Audience Noted');
+      expect(store.get('jovie:onboarding:enrichment:v1')).toContain(
+        '5k_to_50k'
+      );
+      expect(screen.getByTestId('signup-surface')).toBeInTheDocument();
     } finally {
       resetOnboardingEnrichmentCtaListenersForTests();
       vi.unstubAllGlobals();

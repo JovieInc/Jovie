@@ -155,6 +155,7 @@ function PostKeepEnrichmentChips() {
     {
       setSavedPlatform,
       setSavedSocialUrl,
+      setSavedBand,
       setUrlDraft,
       setUrlInvalidHint,
       setOpenPanel,

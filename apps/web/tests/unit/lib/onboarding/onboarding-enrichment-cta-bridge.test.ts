@@ -26,6 +26,9 @@ describe('onboarding-enrichment-cta-bridge', () => {
     });
 
     expect(dispatchOnboardingEnrichmentCta({ kind: 'open-social' })).toBe(true);
+    expect(dispatchOnboardingEnrichmentCta({ kind: 'open-audience' })).toBe(
+      true
+    );
   });
 
   it('returns false when no subscriber handles the intent', () => {
@@ -36,6 +39,12 @@ describe('onboarding-enrichment-cta-bridge', () => {
         platform: 'tiktok',
       })
     ).toBe(false);
+    expect(
+      dispatchOnboardingEnrichmentCta({
+        kind: 'audience-band',
+        band: 'under_500',
+      })
+    ).toBe(false);
   });
 
   it('stops notifying after unsubscribe', () => {
@@ -43,6 +52,9 @@ describe('onboarding-enrichment-cta-bridge', () => {
     const unsubscribe = subscribeOnboardingEnrichmentCta(listener);
     unsubscribe();
     expect(dispatchOnboardingEnrichmentCta({ kind: 'open-social' })).toBe(
+      false
+    );
+    expect(dispatchOnboardingEnrichmentCta({ kind: 'open-audience' })).toBe(
       false
     );
     expect(listener).not.toHaveBeenCalled();

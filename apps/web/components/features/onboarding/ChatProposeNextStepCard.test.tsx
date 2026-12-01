@@ -147,6 +147,7 @@ describe('ChatProposeNextStepCard states', () => {
       'socialUrl'
     );
 
+    // Tap path (ONB-21); free-text CTA: ChatProposeNextStepCard.enrichment-cta.test.tsx (ONB-80).
     await user.click(screen.getByTestId('onboarding-enrichment-audience-chip'));
     await user.click(
       screen.getByTestId('onboarding-enrichment-audience-5k_to_50k')

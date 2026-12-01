@@ -997,8 +997,8 @@ export function OnboardingChat({
       // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
       // (and honest save-spot) drives those CTAs instead of the LLM refuse /
       // dishonest waitlist path. Unrelated chat still sends.
-      // ONB-78: Instagram / TikTok expand free-text opens optional chips
-      // instead of inventing Attach Account signup progress.
+      // ONB-78/80: Instagram / TikTok / Share Audience Size free-text opens
+      // optional chips instead of inventing Attach Account or follower Q&A.
       if (!metadata) {
         const authVisible = isOnboardingAuthStepVisible();
         const authCta = parseAuthStepCtaIntent(text);
