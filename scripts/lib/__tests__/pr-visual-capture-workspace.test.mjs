@@ -17,4 +17,22 @@ describe('Workspace selection capture', () => {
       });
     });
   }
+
+  // JOV-16085: Links inspector / workspace changes must capture /app/links,
+  // never fail closed as unsupported-surface.
+  for (const file of [
+    'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
+    'apps/web/app/app/(shell)/links/page.tsx',
+    'apps/web/app/app/(shell)/links/links-data.ts',
+    'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
+  ]) {
+    it(`captures the Links workspace for ${file}`, () => {
+      assert.deepEqual(routeChangedFiles([file]), {
+        shouldReview: true,
+        routes: ['/app/links'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      });
+    });
+  }
 });

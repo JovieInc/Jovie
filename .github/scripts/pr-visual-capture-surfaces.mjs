@@ -9,6 +9,7 @@ import {
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
@@ -34,6 +35,7 @@ const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
@@ -113,6 +115,20 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/task-readback.ts',
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
+]);
+// JOV-16085: signed-in Links workspace — Capture changed UI must route these
+// to /app/links instead of unsupported-surface.
+const LINKS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
+  'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
+  'apps/web/app/app/(shell)/links/LinksRouteSkeleton.tsx',
+  'apps/web/app/app/(shell)/links/links-columns.tsx',
+  'apps/web/app/app/(shell)/links/links-data.ts',
+  'apps/web/app/app/(shell)/links/links-model.ts',
+  'apps/web/app/app/(shell)/links/links-stewardship-actions.ts',
+  'apps/web/app/app/(shell)/links/links-tracked.ts',
+  'apps/web/app/app/(shell)/links/page.tsx',
+  'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
@@ -294,6 +310,10 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
+    if (LINKS_CAPTURE_FILES.has(file)) {
+      routes.add(LINKS_CAPTURE_ROUTE);
+      continue;
+    }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
@@ -359,3 +379,4 @@ export function routeChangedFiles(files) {
 }
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
+export { prepareLinksCapture } from './pr-visual-links-capture.mjs';
