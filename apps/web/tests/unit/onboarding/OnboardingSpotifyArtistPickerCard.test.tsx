@@ -308,7 +308,7 @@ describe('OnboardingSpotifyArtistPickerCard match guard', () => {
 
     expect(screen.queryByText('Is This You?')).toBeNull();
     expect(
-      screen.getByText(/Similar names only — check the photo before choosing/i)
+      screen.getByText(/Similar names only\. Check the photo before choosing/i)
     ).toBeDefined();
     expect(screen.getByText('Hiphop Tamizha')).toBeDefined();
     expect(screen.getByText(/^Similar · /)).toBeDefined();

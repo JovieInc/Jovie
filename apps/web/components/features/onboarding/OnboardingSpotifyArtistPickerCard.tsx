@@ -383,7 +383,7 @@ export function OnboardingSpotifyArtistPickerCard({
           {forceDisambiguate
             ? hasExactNameMatch
               ? 'Check the name and photo before choosing a match.'
-              : 'Similar names only — check the photo before choosing.'
+              : 'Similar names only. Check the photo before choosing.'
             : 'Search by artist name as it appears on Spotify.'}
         </p>
       </div>
