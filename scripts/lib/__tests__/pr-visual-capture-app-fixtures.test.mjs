@@ -11,7 +11,15 @@ const REFERRAL = '/renders/surfaces/referral-link';
 const CONNECTORS = '/renders/surfaces/settings-connectors';
 const WORK = '/renders/surfaces/library-work';
 
-function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
+function pageFixture({
+  missing = '',
+  present = [],
+  clicks = [],
+  documentOverflow = 0,
+  overflow = 'auto',
+  endVisible = true,
+  textFits = true,
+} = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
@@ -28,6 +36,23 @@ function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
     click: async () => {
       clicks.push(path);
     },
+    evaluate: async () =>
+      path === 'page'
+        ? documentOverflow
+        : path.includes('USABC2600001')
+          ? {
+              left: 300,
+              right: endVisible ? 370 : 410,
+              width: 70,
+              start: 16,
+              end: 374,
+              textFits,
+            }
+          : { left: 0, range: 0, overflow },
+    evaluateHandle: async () => ({
+      evaluate: async () => {},
+      dispose: async () => {},
+    }),
   });
   return locator('page');
 }
@@ -41,6 +66,7 @@ describe('app render fixture producers', () => {
       trackTitle: 'Take Me Over (Extended Mix)',
       trackModes: ['table', 'stack'],
       shellReleaseTitle: 'All This Noise EP',
+      tableViewport: { documentOverflow: 0, horizontalEndReachable: true },
       presentationOnly: true,
     });
     expect(hasLaunchCaptureState(LIBRARY, observed)).toBe(true);
@@ -53,6 +79,15 @@ describe('app render fixture producers', () => {
     expect(
       hasLaunchCaptureState(LIBRARY, { ...observed, shellReleaseTitle: null })
     ).toBe(false);
+    for (const tableViewport of [
+      undefined,
+      { documentOverflow: 35, horizontalEndReachable: true },
+      { documentOverflow: Number.NaN, horizontalEndReachable: true },
+      { documentOverflow: 0, horizontalEndReachable: false },
+    ])
+      expect(
+        hasLaunchCaptureState(LIBRARY, { ...observed, tableViewport })
+      ).toBe(false);
     for (const missing of [
       'catalog-shell-release',
       'catalog-track-table',
@@ -74,6 +109,17 @@ describe('app render fixture producers', () => {
         LIBRARY
       )
     ).rejects.toThrow('no data source');
+  });
+
+  it.each([
+    [{ documentOverflow: 35 }, 'overflowed the document viewport'],
+    [{ overflow: 'hidden' }, 'not a usable horizontal scroll region'],
+    [{ endVisible: false }, 'clipped its final metadata cell'],
+    [{ textFits: false }, 'clipped its final metadata cell'],
+  ])('rejects incomplete catalog reachability: %o', async (geometry, error) => {
+    await expect(
+      prepareAppFixtureCapture(pageFixture(geometry), LIBRARY)
+    ).rejects.toThrow(error);
   });
 
   it('requires the prepared metadata package and no dead-end copy', async () => {
