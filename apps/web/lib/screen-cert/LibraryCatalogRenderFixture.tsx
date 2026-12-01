@@ -6,6 +6,7 @@ import { TrackRow } from '@/components/features/dashboard/organisms/release-prov
 import { ShellReleaseRow } from '@/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow';
 import { LIBRARY_CATALOG_TABLE_COLUMNS } from '@/components/features/library/library-catalog-columns';
 import { UnifiedTable } from '@/components/organisms/table';
+import { TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ReleaseViewModel, TrackViewModel } from '@/lib/discography/types';
 
@@ -143,16 +144,26 @@ export function LibraryCatalogRenderFixture() {
             onSelect={selectFixtureRelease}
           />
         </ul>
-        <table className='w-full' data-testid='catalog-track-table'>
-          <tbody>
-            <TrackRow
-              track={FIXTURE_TRACK}
-              providerConfig={PROVIDER_CONFIG}
-              allProviders={[]}
-              columnCount={9}
-            />
-          </tbody>
-        </table>
+        <section
+          aria-label='Release track table'
+          data-testid='catalog-track-viewport'
+          className='relative min-w-0 overflow-x-auto'
+        >
+          <table
+            className='w-full'
+            style={{ minWidth: TABLE_MIN_WIDTHS.LARGE }}
+            data-testid='catalog-track-table'
+          >
+            <tbody>
+              <TrackRow
+                track={FIXTURE_TRACK}
+                providerConfig={PROVIDER_CONFIG}
+                allProviders={[]}
+                columnCount={9}
+              />
+            </tbody>
+          </table>
+        </section>
         <div data-testid='catalog-track-stack'>
           <TrackRow
             track={FIXTURE_TRACK}
