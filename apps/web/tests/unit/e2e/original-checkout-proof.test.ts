@@ -2,6 +2,7 @@ import type Stripe from 'stripe';
 import { describe, expect, it, vi } from 'vitest';
 import {
   assertOriginalCheckoutProof,
+  readOriginalCheckoutDecline,
   readOriginalCheckoutProof,
 } from '../../e2e/helpers/original-checkout-proof';
 
@@ -189,4 +190,52 @@ describe('original hosted Checkout proof', () => {
     );
     expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
   });
+});
+
+describe('original hosted Checkout decline', () => {
+  it.each([
+    ['original', {}, true],
+    ['another customer', { customer: 'cus_other' }, false],
+    ['before Checkout opened', { created: 99 }, false],
+    ['live attempt', { livemode: true }, false],
+    ['different amount', { amount: 1500 }, false],
+    [
+      'different error',
+      { last_payment_error: { code: 'incorrect_cvc' } },
+      false,
+    ],
+  ] as const)(
+    'checks the provider decline for %s',
+    async (_, override, match) => {
+      const session = {
+        ...proof().session,
+        created: 100,
+        status: 'open',
+        payment_status: 'unpaid',
+        subscription: null,
+      } as const;
+      const list = vi.fn().mockResolvedValue({
+        data: [
+          {
+            livemode: false,
+            customer: expected.customerId,
+            created: 101,
+            amount: session.amount_total,
+            currency: session.currency,
+            status: 'requires_payment_method',
+            last_payment_error: { code: 'card_declined' },
+            ...override,
+          },
+        ],
+      });
+      const stripe = { paymentIntents: { list } } as unknown as Stripe;
+      await expect(readOriginalCheckoutDecline(stripe, session)).resolves.toBe(
+        match
+      );
+      expect(list).toHaveBeenCalledWith(
+        { customer: expected.customerId, created: { gte: 100 }, limit: 10 },
+        { timeout: 5000, maxNetworkRetries: 0 }
+      );
+    }
+  );
 });

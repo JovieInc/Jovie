@@ -351,7 +351,10 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
   await submitOrdinaryCheckoutForm(page, billingNameFilled, postalCodeFilled);
 }
 
-export async function expectHostedCardDecline(page: Page) {
+export async function expectHostedCardDecline(
+  page: Page,
+  readProviderDecline?: () => Promise<boolean>
+) {
   try {
     await expect
       .poll(
@@ -360,7 +363,9 @@ export async function expectHostedCardDecline(page: Page) {
             hostedStripeFrames(page).map(async frame => {
               try {
                 return await frame
-                  .getByText(/\bcard (?:was |has been )?declined\b/i)
+                  .getByText(
+                    /\b(?:card|payment) (?:was |has been )?declined\b/i
+                  )
                   .filter({ visible: true })
                   .count();
               } catch (error) {
@@ -376,18 +381,40 @@ export async function expectHostedCardDecline(page: Page) {
       .toBe(true);
   } catch (error) {
     const frames = hostedStripeFrames(page);
-    const alerts = await Promise.allSettled(
-      frames.map(frame =>
-        frame.getByRole('alert').filter({ visible: true }).count()
-      )
+    const [alerts, providerDeclined] = await Promise.all([
+      Promise.allSettled(
+        frames.map(async frame => {
+          const visible = frame.getByRole('alert').filter({ visible: true });
+          const [count, retry] = await Promise.all([
+            visible.count(),
+            visible
+              .filter({
+                hasText:
+                  /\b(?:try|use) (?:a )?(?:different|another) (?:card|payment method)\b/i,
+              })
+              .count(),
+          ]);
+          return { count, retry };
+        })
+      ),
+      readProviderDecline?.().catch(() => null) ?? null,
+    ]);
+    const messages = alerts.flatMap(result =>
+      result.status === 'fulfilled' ? [result.value] : []
     );
-    const visibleAlerts = alerts.reduce(
-      (total, result) =>
-        total + (result.status === 'fulfilled' ? result.value : 0),
+    const visibleAlerts = messages.reduce(
+      (total, message) => total + message.count,
       0
     );
+    const retryAlerts = messages.reduce(
+      (total, message) => total + message.retry,
+      0
+    );
+    // An alert advising another payment method is truthful decline feedback
+    // only when Stripe also records that this TEST payment was declined.
+    if (retryAlerts > 0 && providerDeclined === true) return;
     throw new Error(
-      `Stripe TEST decline message unavailable (frames=${frames.length}, alerts=${visibleAlerts})`,
+      `Stripe TEST decline message unavailable (frames=${frames.length}, alerts=${visibleAlerts}, retry alerts=${retryAlerts}, provider decline=${providerDeclined ?? 'unavailable'})`,
       { cause: error }
     );
   }
