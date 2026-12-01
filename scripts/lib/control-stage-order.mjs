@@ -39,6 +39,10 @@
  * (Ready 123s). Promote mg-wf into ranked first-wave; demote short
  * admission-disk-merge (~12s) so concurrency-6 is native + admission×3 +
  * golden-matrix + mg-wf (JOV-16231; STOP +1 concurrency).
+ *
+ * Hosted #27455: mg-wf first-wave promote worked (started t+0) but Ready
+ * regressed to 139s / control 123s; misc C ~18s floored the tail. Misc packs
+ * split 3→4 in control-coverage-commands (JOV-16231; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
