@@ -29,6 +29,12 @@ export const JOURNEYS_MANIFEST_PATH = join(
 
 /** @typedef {{
  *   schemaVersion: number,
+ *   note?: string,
+ *   tooling?: Record<string, string>,
+ *   sequencing?: {
+ *     payFirstAfter?: string,
+ *     otherJourneysAfter?: string,
+ *   },
  *   journeys: Record<string, BillingMutationJourney>,
  * }} BillingMutationJourneysManifest */
 

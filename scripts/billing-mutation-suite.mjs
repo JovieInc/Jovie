@@ -42,7 +42,7 @@ const manifest = loadBillingMutationJourneys();
 const validation = validateBillingMutationJourneys(manifest);
 if (!validation.ok) {
   console.error('billing-mutation-journeys validation failed:');
-  for (const err of validation.errors) console.error(`  - ${err}`);
+  for (const err of validation.errors ?? []) console.error(`  - ${err}`);
   process.exit(1);
 }
 
