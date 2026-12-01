@@ -141,16 +141,22 @@ export function buildControlCoverageCommands({
   const nativeCoverageFiles = residualFiles.filter(file =>
     coveragePack.has(file)
   );
-  // Split the misc residual into two packs so they overlap under
-  // CONTROL_TEST_CONCURRENCY instead of one ~48s hosted serial Vitest
-  // (JOV-16231 control wall after #27407).
+  // Split the misc residual into three packs so they overlap under
+  // CONTROL_TEST_CONCURRENCY. Hosted #27424: two-pack A was ~38s while B
+  // was ~20s — the Ready-critical control wall after mq-backend peel
+  // (JOV-16231; STOP +1 concurrency).
   const nativeMiscFiles = residualFiles
     .filter(file => !coveragePack.has(file))
     .slice()
     .sort((left, right) => left.localeCompare(right));
-  const nativeMiscMidpoint = Math.ceil(nativeMiscFiles.length / 2);
-  const nativeMiscPackA = nativeMiscFiles.slice(0, nativeMiscMidpoint);
-  const nativeMiscPackB = nativeMiscFiles.slice(nativeMiscMidpoint);
+  const nativeMiscCut1 = Math.ceil(nativeMiscFiles.length / 3);
+  const nativeMiscCut2 = Math.ceil((2 * nativeMiscFiles.length) / 3);
+  const nativeMiscPackA = nativeMiscFiles.slice(0, nativeMiscCut1);
+  const nativeMiscPackB = nativeMiscFiles.slice(
+    nativeMiscCut1,
+    nativeMiscCut2
+  );
+  const nativeMiscPackC = nativeMiscFiles.slice(nativeMiscCut2);
   const automationVerifyCommand = [
     'pnpm',
     [
@@ -222,10 +228,11 @@ export function buildControlCoverageCommands({
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeVitestArgs(nativeCoverageFiles, 'native-queue', true)],
-    // Two misc residual packs overlap the coverage pack + peeled heavies
-    // under concurrency 6 (JOV-16231 Ready pole after #27407/#27408).
+    // Three misc residual packs overlap the coverage pack + peeled heavies
+    // under concurrency 6 (JOV-16231 Ready pole after #27424).
     ['pnpm', nativeVitestArgs(nativeMiscPackA, 'native-residual-a', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackB, 'native-residual-b', false)],
+    ['pnpm', nativeVitestArgs(nativeMiscPackC, 'native-residual-c', false)],
     automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],

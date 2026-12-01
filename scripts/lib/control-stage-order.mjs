@@ -14,10 +14,11 @@ export function prioritizeControlProofs(commands) {
     if (args.includes('--coverage.include=lib/native-queue-eval.mjs'))
       return true;
     // Misc residual packs (no coverage includes) still start in the first wave.
-    // Two packs overlap under CONTROL_TEST_CONCURRENCY (JOV-16231 after #27408).
+    // Three packs overlap under CONTROL_TEST_CONCURRENCY (JOV-16231 after #27424).
     if (
       !args.includes('--coverage') &&
       (args.includes('lib/__tests__/ci-script-test-inventory.test.mjs') ||
+        args.includes('lib/__tests__/design-exception-registry.test.mjs') ||
         args.includes('lib/__tests__/preview-env-contract.test.mjs'))
     )
       return true;
