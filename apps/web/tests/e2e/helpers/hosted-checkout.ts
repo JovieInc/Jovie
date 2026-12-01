@@ -76,12 +76,11 @@ function autocompleteSelector(field: RequiredCardField) {
   return `input[autocomplete~="${field.autocomplete}"]`;
 }
 
-async function fillStripeAutocomplete(
+async function fillUniqueStripeInput(
   page: Page,
-  field: RequiredCardField,
+  selector: string,
   value: string
 ) {
-  const selector = autocompleteSelector(field);
   const input = await findUniqueStripeControl(page, frame =>
     frame.locator(selector)
   );
@@ -161,7 +160,14 @@ export async function fillStripeInput(
             if (await fillVisibleStripeInput(frame, selector, value))
               return true;
           }
-          if (field && (await fillStripeAutocomplete(page, field, value)))
+          if (
+            field &&
+            (await fillUniqueStripeInput(
+              page,
+              autocompleteSelector(field),
+              value
+            ))
+          )
             return true;
           if (field?.name === 'card number' && !attemptedCardSelection) {
             attemptedCardSelection = await openOrdinaryCardForm(page);
@@ -183,6 +189,48 @@ export async function fillStripeInput(
       cause: error,
     });
   }
+}
+
+async function submitOrdinaryCheckoutForm(
+  page: Page,
+  billingNameFilled: boolean,
+  postalCodeFilled: boolean
+) {
+  if (URL.parse(page.url())?.origin !== 'https://checkout.stripe.com') {
+    throw new Error(
+      'Stripe TEST Checkout left its hosted origin before submission'
+    );
+  }
+  const buttons = page
+    .getByRole('button', {
+      name: /^(?:pay(?!\s+(?:with|without)\b)|subscribe|complete order|start trial|place order)\b/i,
+    })
+    .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
+    .filter({ visible: true });
+  const nativeSubmit = buttons.and(
+    page.locator('button[type="submit"], input[type="submit"]')
+  );
+  const submit = (await nativeSubmit.count()) > 0 ? nativeSubmit : buttons;
+  try {
+    await expect(submit).toBeEnabled({ timeout: 10_000 });
+  } catch (error) {
+    const [visible, native, invalid] = await Promise.all([
+      buttons.count().catch(() => null),
+      nativeSubmit.count().catch(() => null),
+      page
+        .locator(
+          'input:invalid, select:invalid, input[aria-invalid="true"], select[aria-invalid="true"]'
+        )
+        .filter({ visible: true })
+        .count()
+        .catch(() => null),
+    ]);
+    throw new Error(
+      `Stripe TEST submit unavailable (buttons=${visible}, native=${native}, invalid=${invalid}, name filled=${billingNameFilled}, postal filled=${postalCodeFilled})`,
+      { cause: error }
+    );
+  }
+  await submit.click();
 }
 
 export async function submitCardPayment(page: Page, card: CardDetails) {
@@ -210,26 +258,35 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     card.cvc,
     { name: 'security code', autocomplete: 'cc-csc' }
   );
-  const name = page
-    .locator('input[name="billingName"]')
-    .filter({ visible: true })
-    .first();
-  if (await name.isVisible()) await name.fill('Jovie Sandbox Certification');
+  const billingName = 'Jovie Sandbox Certification';
+  const billingNameFilled =
+    (await fillVisibleStripeInput(
+      page.mainFrame(),
+      'input[name="billingName"]',
+      billingName
+    )) ||
+    (await fillUniqueStripeInput(
+      page,
+      'input[autocomplete~="cc-name"], input[autocomplete~="billing"][autocomplete~="name"]',
+      billingName
+    ));
+  let postalCodeFilled = false;
   for (const frame of page.frames()) {
-    await fillVisibleStripeInput(
+    const filled = await fillVisibleStripeInput(
       frame,
       'input[name="postal"], input[name="billingPostalCode"]',
       card.postal
     );
+    postalCodeFilled ||= filled;
   }
-  const payButton = page
-    .getByRole('button', {
-      name: /pay|subscribe|complete order|start trial|place order/i,
-    })
-    .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
-    .first();
-  await expect(payButton).toBeEnabled({ timeout: 10_000 });
-  await payButton.click();
+  if (!postalCodeFilled) {
+    postalCodeFilled = await fillUniqueStripeInput(
+      page,
+      'input[autocomplete~="postal-code"]',
+      card.postal
+    );
+  }
+  await submitOrdinaryCheckoutForm(page, billingNameFilled, postalCodeFilled);
 }
 
 /**
