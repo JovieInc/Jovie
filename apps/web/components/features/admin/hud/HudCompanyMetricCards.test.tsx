@@ -34,7 +34,7 @@ describe('HudCompanyMetricCards', () => {
 
     const growth = screen.getByTestId('ovie-core-metric-primary-outcome');
     expect(within(growth).getByText('Week Over Week')).toBeInTheDocument();
-    expect(growth).toHaveTextContent('$42K MRR · 900 paying');
+    expect(growth).toHaveTextContent('$42.0K MRR · 900 paying');
 
     const shipping = screen.getByTestId('hud-metric-shipping');
     expect(within(shipping).getByText('12')).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('HudCompanyMetricCards', () => {
     );
     expect(
       screen.getByTestId('ovie-core-metric-company-survival')
-    ).toHaveTextContent('$500K cash · no finite runway');
+    ).toHaveTextContent('$500.0K cash · no finite runway');
   });
 
   it('shows a dash when merges are not measured', () => {
