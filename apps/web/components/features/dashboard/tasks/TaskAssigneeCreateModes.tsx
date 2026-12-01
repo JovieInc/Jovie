@@ -174,7 +174,7 @@ export function TaskAssigneeCreateModes({
           <Button
             type='submit'
             size='sm'
-            disabled={createAgentMutation.isPending || !agentName.trim()}
+            disabled={createAgentMutation.isPending}
           >
             Connect
           </Button>
@@ -264,7 +264,8 @@ export function TaskAssigneeCreateModes({
           required
         />
         <Input
-          type='email'
+          type='text'
+          inputMode='email'
           value={personEmail}
           onChange={e => setPersonEmail(e.target.value)}
           placeholder='Optional email'
@@ -283,11 +284,7 @@ export function TaskAssigneeCreateModes({
           <Button
             type='submit'
             size='sm'
-            disabled={
-              createCollaboratorMutation.isPending ||
-              !personName.trim() ||
-              !personRole.trim()
-            }
+            disabled={createCollaboratorMutation.isPending}
           >
             Add & Assign
           </Button>
