@@ -28,7 +28,6 @@
   "inline-style::app/(marketing)/renders/[state]/MarketingStateRenderClient.tsx": 1,
   "inline-style::app/(marketing)/renders/[state]/page.tsx": 1,
   "inline-style::app/(marketing)/renders/profile-admission/ProfileAdmissionFixtureClient.tsx": 4,
-  "inline-style::app/(marketing)/renders/surfaces/[surface]/page.tsx": 2,
   "inline-style::app/(marketing)/smart-links/SmartLinksDemo.tsx": 1,
   "inline-style::components/atoms/BrandLogo.tsx": 1,
   "inline-style::components/atoms/DspLogo.tsx": 1,

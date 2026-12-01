@@ -15,6 +15,7 @@ const ONBOARDING_RENDER_STATES = [
   'waitlist-reserved',
   'intake-retry',
   'restored',
+  'waitlist-artist-search',
 ];
 
 export function generateStaticParams() {

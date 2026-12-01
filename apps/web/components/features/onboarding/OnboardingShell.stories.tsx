@@ -83,65 +83,55 @@ const identityMessages = ONBOARDING_CONFIRMED_PROFILE_MESSAGES.map(message => ({
   ),
 }));
 
-function signupMessages(kind: 'waitlist' | 'instant_access'): UIMessage[] {
-  return [
-    ...identityMessages,
-    {
-      id: 'fixture-kept-handle',
-      role: 'user',
-      parts: [{ type: 'text', text: 'Keep @timwhite' }],
-    },
-    {
-      id: `fixture-${kind}-signup`,
-      role: 'assistant',
-      parts: [
-        {
-          type: 'dynamic-tool',
-          toolName: 'checkHandle',
-          toolCallId: 'fixture-confirmed-handle',
-          state: 'output-available',
-          input: { handle: 'timwhite' },
-          output: { action: 'handle_confirmed', handle: 'timwhite' },
+const signupMessages = (kind: 'waitlist' | 'instant_access'): UIMessage[] => [
+  ...identityMessages,
+  {
+    id: 'fixture-kept-handle',
+    role: 'user',
+    parts: [{ type: 'text', text: 'Keep @timwhite' }],
+  },
+  {
+    id: `fixture-${kind}-signup`,
+    role: 'assistant',
+    parts: [
+      {
+        type: 'dynamic-tool',
+        toolName: 'checkHandle',
+        toolCallId: 'fixture-confirmed-handle',
+        state: 'output-available',
+        input: { handle: 'timwhite' },
+        output: { action: 'handle_confirmed', handle: 'timwhite' },
+      },
+      {
+        type: 'dynamic-tool',
+        toolName: 'proposeNextStep',
+        toolCallId: 'fixture-signup-decision',
+        state: 'output-available',
+        input: {},
+        output: {
+          action: 'propose_next_step',
+          decision: { kind, rationale: 'Storybook fixture', score: 0 },
         },
-        {
-          type: 'dynamic-tool',
-          toolName: 'proposeNextStep',
-          toolCallId: 'fixture-signup-decision',
-          state: 'output-available',
-          input: {},
-          output: {
-            action: 'propose_next_step',
-            decision: { kind, rationale: 'Storybook fixture', score: 0 },
-          },
-        },
-      ],
-    },
-  ];
-}
+      },
+    ],
+  },
+];
 
-// The route mounts the live provider; the preview's get-session response is
-// signed out. This keeps the real AuthShell enabled without creating a session.
+// Use the live provider with Storybook's signed-out get-session response.
 const withSignedOutAuth: Decorator = Story => (
   <JovieAuthValuesProvider>
     <Story />
   </JovieAuthValuesProvider>
 );
 
-/** The real signup card shares the transcript height with the docked composer. */
 export const WaitlistSignup: Story = {
   decorators: [withSignedOutAuth],
   args: { initialMessages: signupMessages('waitlist') },
-  parameters: {
-    chromatic: { viewports: [390, 1280] },
-  },
 };
 
 export const InstantSignup: Story = {
-  decorators: [withSignedOutAuth],
+  ...WaitlistSignup,
   args: { initialMessages: signupMessages('instant_access') },
-  parameters: {
-    chromatic: { viewports: [390, 1280] },
-  },
 };
 
 /** An identity-only preview closes back to the same draft. */

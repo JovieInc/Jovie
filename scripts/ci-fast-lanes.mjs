@@ -1013,9 +1013,11 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/lib/__tests__/vitest-source-shard.test.mjs scripts/lib/__tests__/vitest-source-shard-integration.test.mjs',
   // RSI ASR-042..046 fixtures run once via the anti-slop lane command above; do not also list the file here or the suite double-runs per PR.
   'scripts/lib/__tests__/source-docs-scope.test.mjs',
+  'scripts/lib/__tests__/pr-visual-people-capture.test.mjs',
   'scripts/ios-certification-config.test.mjs',
   'scripts/schedule-trigger-guard.test.mjs', // JOV-12720 event-driven guard.
   'scripts/resolve-main-sha.test.mjs', // JOV-12497 SIGPIPE regression.
+  '.github/scripts/lighthouse-build-baseline.test.mjs',
   'scripts/dogfood-truth-intake.test.mjs', // JOV-7140 dogfood loop intake.
   'scripts/chat-outcome-intake.test.mjs', // Daily chat outcome judge intake.
   'scripts/desktop-stamp-ownership.test.mjs',
@@ -1047,7 +1049,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/invariants/duplicate-literals.test.mjs',
   'scripts/invariants/jump-policy-pin.test.mjs',
   'scripts/lib/__tests__/source-drift.test.mjs',
-  'scripts/lib/__tests__/typecheck-slot.test.mjs',
+  'scripts/lib/__tests__/typecheck-slot.test.mjs scripts/typecheck-web-tests.test.mjs',
   'scripts/typecheck-native-qualification.test.mjs',
   'scripts/lib/native-typecheck-evidence.test.mjs',
   'scripts/lib/native-typecheck-graph.test.mjs',
@@ -1348,7 +1350,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/test-quality-rank.test.mjs',
   'scripts/lib/__tests__/knip-web-tooling.test.mjs',
   'scripts/lib/__tests__/actions-cache-supersede.test.mjs',
-  'scripts/lib/__tests__/next-build-cache-contract.test.mjs',
+  'scripts/lib/__tests__/next-build-cache-contract.test.mjs scripts/lib/__tests__/next-build-benchmark.test.mjs',
   'scripts/lib/__tests__/ci-dependency-workspace.test.mjs',
   'scripts/lib/__tests__/agent-branch-pattern.test.mjs scripts/lib/__tests__/apple-post-queue-selection.test.mjs',
   'scripts/lib/__tests__/authenticated-performance-graduation.test.mjs',
@@ -2250,7 +2252,10 @@ function runWebTestsTypecheck() {
   }
   // Own lock so it overlaps app tsc instead of queueing behind it.
   return shellAsync(
-    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${WEB_TESTS_TYPECHECK_COMMAND}`
+    `TYPECHECK_SINGLEFLIGHT_DIR=.cache/typecheck-singleflight-tests ${WEB_TESTS_TYPECHECK_COMMAND}`,
+    process.env.GITHUB_ACTIONS === 'true'
+      ? { ...process.env, WEB_TEST_TYPECHECK_DIAGNOSTICS: '1' }
+      : process.env
   );
 }
 

@@ -87,6 +87,7 @@ test('the combined onboarding diff fits twelve captures and preserves existing r
     'apps/web/lib/screen-cert/app-render-surfaces.ts',
   ])
     assert.deepEqual(routeChangedFiles([file]).routes, [
+      '/renders/surfaces/home-survey',
       '/renders/surfaces/library-catalog',
       '/renders/surfaces/library-work',
       '/renders/surfaces/metadata-agent',
@@ -145,6 +146,23 @@ test('follow-up captures preserve public identity and separate intake from confi
     ].sort()
   );
   assert.equal(result.routes.length * 2, 12);
+});
+
+test('retained waitlist artist search routes to its own picker capture', () => {
+  const route = '/renders/onboarding/waitlist-artist-search';
+  const result = routeChangedFiles([
+    'apps/web/components/features/waitlist/WaitlistSpotifySearch.tsx',
+  ]);
+  assert.deepEqual(result.routes, [route]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.equal(hasOnboardingCaptureState(route, undefined), false);
+  assert.equal(
+    hasOnboardingCaptureState(route, {
+      state: 'onboarding-waitlist-artist-search',
+      presentationOnly: true,
+    }),
+    true
+  );
 });
 
 test('unknown onboarding neighbours still fail closed', () => {

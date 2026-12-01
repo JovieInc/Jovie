@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { apply } from '../../main-red-eject.mjs';
+import { runGh } from '../../../packages/api-client/gh.ts';
+import { MemoryLedgerStore } from '../../../packages/api-client/store.ts';
+import { apply, plan } from '../../main-red-eject.mjs';
 
 vi.mock('../../../packages/api-client/gh.ts', () => ({
   runGh: vi.fn(() => {
@@ -34,6 +36,67 @@ const CENSUS_LOG = [
 const sig = failureSignature([CENSUS_LOG]);
 const commit = (sha, evidence) => ({ sha, evidence });
 const here = dirname(fileURLToPath(import.meta.url));
+
+it('retries a reset Actions jobs stream and finishes the eject plan', async () => {
+  const actual =
+    /** @type {typeof import('../../../packages/api-client/gh.ts')} */ (
+      await vi.importActual('../../../packages/api-client/gh.ts')
+    );
+  const store = new MemoryLedgerStore();
+  const runs = [
+    { id: 2, conclusion: 'failure' },
+    { id: 1, conclusion: 'failure' },
+    { id: 0, conclusion: 'success' },
+  ];
+  let jobAttempts = 0;
+  let now = 0;
+
+  await vi.mocked(runGh).withImplementation(
+    (args, options) => {
+      expect(options.env).toBeUndefined();
+      return actual.runGh(args, {
+        ...options,
+        store,
+        now: () => now,
+        random: () => 0.5,
+        sleep: async delay => {
+          now += delay;
+        },
+        run: async argv => {
+          const path = argv.at(-1);
+          if (path.includes('/actions/workflows/ci.yml/runs?')) {
+            const workflow_runs = path.endsWith('&page=1') ? runs : [];
+            return {
+              code: 0,
+              stdout: JSON.stringify({ workflow_runs }),
+              stderr: '',
+            };
+          }
+          if (path.endsWith('/actions/runs/2/jobs?per_page=100')) {
+            jobAttempts += 1;
+            if (jobAttempts === 1)
+              return {
+                code: 1,
+                stdout: '',
+                stderr: 'stream error: stream ID 1; CANCEL; received from peer',
+              };
+          } else if (!path.endsWith('/actions/runs/1/jobs?per_page=100')) {
+            throw new Error(`unexpected GitHub call: ${path}`);
+          }
+          return { code: 0, stdout: '{"jobs":[]}', stderr: '' };
+        },
+      });
+    },
+    async () => {
+      const result = await plan({ mode: 'dry', now });
+      expect(result).toMatchObject({
+        action: 'none',
+        reason: 'failures-do-not-share-a-signature',
+      });
+      expect(jobAttempts).toBe(2);
+    }
+  );
+});
 
 describe('failureSignature', () => {
   it('names the failing test file, not the truncated command', () => {

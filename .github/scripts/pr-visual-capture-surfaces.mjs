@@ -1,5 +1,6 @@
 import {
   APP_FIXTURE_SHARED_FILES,
+  HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
@@ -9,7 +10,9 @@ import {
   ONBOARDING_INTAKE_PROOF_FILES,
   onboardingCaptureRoutes,
 } from './pr-visual-capture-onboarding.mjs';
+import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
   profileCaptureRoute,
@@ -22,6 +25,7 @@ import {
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
+export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
@@ -31,7 +35,7 @@ export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
-export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
+export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
@@ -185,15 +189,18 @@ const EXACT_CAPTURE_ROUTES = [
     new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
-  // Contacts renders both Audience's root selection and its segmented views.
+  // Contacts renders the shared sidebar, Audience root, and segmented views.
   [
     new Set([
+      'apps/web/components/organisms/UnifiedSidebar.tsx',
+      'apps/web/components/organisms/UnifiedSidebar.stories.tsx',
       'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
       'packages/ui/atoms/segment-control.tsx',
       'packages/ui/atoms/segment-control.stories.tsx',
     ]),
     CONTACTS_CAPTURE_ROUTE,
   ],
+  [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
   [
@@ -246,6 +253,11 @@ export function routeChangedFiles(files) {
       for (const route of onboarding) routes.add(route);
       continue;
     }
+    const people = peopleCaptureRoutes(file);
+    if (people) {
+      for (const route of people) routes.add(route);
+      continue;
+    }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);
@@ -282,6 +294,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);

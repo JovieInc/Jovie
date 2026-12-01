@@ -18,6 +18,7 @@ import {
 } from './pr-visual-capture-shell.mjs';
 import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
 import { runIntakeInteractionProof } from './pr-visual-intake-interaction.mjs';
+import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
@@ -275,6 +276,18 @@ try {
           requiredState: launchState.state,
         });
         result.assertion.expectedOutcome = `Actual source presentation: ${launchState.state}. No mutation or runtime execution is certified.`;
+      }
+      const peopleState = await preparePeopleCapture(page, route, {
+        viewport: viewportName,
+        timeout: CAPTURE_TIMEOUT_MS,
+      });
+      if (peopleState) {
+        actions.push('assert-primary-people-presentation');
+        Object.assign(observed, peopleState, {
+          requiredState: peopleState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
       }
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);

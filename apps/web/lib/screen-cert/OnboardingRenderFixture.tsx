@@ -5,6 +5,7 @@ import type { UIMessage } from 'ai';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
 import { WaitlistIntakeChat } from '@/components/features/waitlist/WaitlistIntakeChat';
+import { WaitlistSpotifySearch } from '@/components/features/waitlist/WaitlistSpotifySearch';
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 import { ONBOARDING_CONFIRMED_PROFILE_MESSAGES } from './onboarding-confirmed-profile';
@@ -17,6 +18,21 @@ export function OnboardingRenderFixture({
     return (
       <div data-testid={surfaceId}>
         <WaitlistIntakeChat userEmail='artist@example.com' />
+      </div>
+    );
+  }
+  if (state === 'waitlist-artist-search') {
+    return (
+      <div className='mx-auto max-w-md px-4 py-10' data-testid={surfaceId}>
+        <WaitlistSpotifySearch
+          spotifyUrl=''
+          onUrlChange={() => undefined}
+          onArtistNameChange={() => undefined}
+          fieldErrors={{}}
+          isSubmitting={false}
+          isHydrating={false}
+          setInputRef={() => undefined}
+        />
       </div>
     );
   }

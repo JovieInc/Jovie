@@ -388,9 +388,8 @@ export function ChatProposeNextStepCard({
           your name and profile. You are not on the list until the confirmation
           appears.
         </p>
-        {/* Keep the preamble in the transcript, above the action pin. Its
-         * extra lines otherwise push email signup behind the docked composer.
-         * ONB-30: optional chips still share the title's Keep pin viewport. */}
+        {/* Pin chips and heading after the preamble so the email path clears
+         * the composer, retaining the ONB-27/30 Keep pin contract. */}
         <div className='space-y-3' data-onboarding-auth-anchor>
           <PostKeepEnrichmentChips />
           <AuthShell
@@ -440,8 +439,6 @@ export function ChatProposeNextStepCard({
       <p className='mb-3 text-mid leading-7 text-primary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
-      {/* ONB-27/30: pin optional chips and the Claim heading together, after
-       * the preamble, leaving room for the email path above the composer. */}
       <div className='space-y-3' data-onboarding-auth-anchor>
         <PostKeepEnrichmentChips />
         <AuthShell

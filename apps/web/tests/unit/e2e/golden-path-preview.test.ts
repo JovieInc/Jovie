@@ -247,6 +247,29 @@ describe('Golden Path Preview first touch', () => {
     );
   });
 
+  it.each([
+    ['fanContext', 'fanPage'],
+    ['mobileContext', 'mobilePage'],
+  ])(
+    'admits %s before navigating its signed-out profile page',
+    (context, page) => {
+      const spec = readFileSync(
+        resolve(__dirname, '../../e2e/golden-path.spec.ts'),
+        'utf8'
+      );
+      const start = spec.indexOf(`const ${page} = await ${context}.newPage();`);
+      expect(start).toBeGreaterThan(-1);
+      const admission = spec.indexOf(
+        `await preparePreviewLanding(${page});`,
+        start
+      );
+      const navigation = spec.indexOf(`await ${page}.goto(`, start);
+      expect(navigation).toBeGreaterThan(start);
+      expect(admission).toBeGreaterThan(start);
+      expect(admission).toBeLessThan(navigation);
+    }
+  );
+
   function browserRoute(url: string, method = 'POST') {
     const fallback = vi
       .fn<(options?: { headers?: Record<string, string> }) => Promise<void>>()

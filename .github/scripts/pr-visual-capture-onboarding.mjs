@@ -23,6 +23,14 @@ const CAPTURE_ROUTES = [
 const RESTORED_ARTWORK_URL =
   'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
 
+const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
+const WAITLIST_SEARCH_FILE =
+  /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
+
+function isOnboardingCaptureRoute(route) {
+  return route === WAITLIST_SEARCH_ROUTE || CAPTURE_ROUTES.includes(route);
+}
+
 const COMPONENTS = new Set([
   'OnboardingShell',
   'OnboardingSessionBoundary',
@@ -65,6 +73,7 @@ export function onboardingCaptureRoutes(file) {
     )
   )
     return [ONBOARDING_RESTORED_CAPTURE_ROUTE];
+  if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
       file
@@ -81,7 +90,7 @@ export function onboardingCaptureRoutes(file) {
 }
 
 export async function installOnboardingCapture(page, route) {
-  if (!CAPTURE_ROUTES.includes(route)) return;
+  if (!isOnboardingCaptureRoute(route)) return;
   if (route === ONBOARDING_INTAKE_CAPTURE_ROUTE)
     await page.route('**/api/onboarding/intake', request => request.abort());
   if (route === ONBOARDING_RESTORED_CAPTURE_ROUTE) {
@@ -129,12 +138,14 @@ export async function installOnboardingCapture(page, route) {
         {
           id: 'alex-rivers',
           name: 'Alex Rivers',
+          url: 'https://open.spotify.com/artist/alex-rivers',
           followers: 12300,
           popularity: 40,
         },
         {
           id: 'alex-rivera',
           name: 'Alex Rivera',
+          url: 'https://open.spotify.com/artist/alex-rivera',
           followers: 4200,
           popularity: 30,
         },
@@ -281,7 +292,7 @@ async function requireConfirmedProfile(page, visible) {
 }
 
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
-  if (!CAPTURE_ROUTES.includes(route)) return null;
+  if (!isOnboardingCaptureRoute(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
   await page.getByTestId(state).waitFor({ state: 'visible', timeout });
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
@@ -380,7 +391,23 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
       presentationOnly: true,
     };
   }
-  if (state.includes('picker')) {
+  if (route === WAITLIST_SEARCH_ROUTE) {
+    const field = page.getByRole('combobox', {
+      name: 'Search Spotify artists',
+    });
+    const results = page.getByRole('listbox', {
+      name: 'Spotify Artist Results',
+    });
+    await field.fill('Alex');
+    await visible(page.getByRole('button', { name: /Alex Rivers/ }));
+    await field.press('ArrowDown');
+    const activeId = await field.getAttribute('aria-activedescendant');
+    const active = results.getByRole('option', { name: /Alex Rivers/ });
+    if (!activeId || (await active.getAttribute('id')) !== activeId)
+      throw new Error('Waitlist search did not expose the highlighted option');
+    if ((await results.getAttribute('tabindex')) !== '-1')
+      throw new Error('Hidden waitlist results are in the Tab order');
+  } else if (state.includes('picker')) {
     const field = page.getByRole('textbox', { name: 'Search Spotify artists' });
     await visible(field);
     if (await field.inputValue())
@@ -432,7 +459,7 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
 
 export function hasOnboardingCaptureState(route, observed) {
   return (
-    !CAPTURE_ROUTES.includes(route) ||
+    !isOnboardingCaptureRoute(route) ||
     (observed?.state === `onboarding-${route.split('/').at(-1)}` &&
       observed.presentationOnly === true &&
       (route !== ONBOARDING_INTAKE_CAPTURE_ROUTE ||

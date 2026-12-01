@@ -131,30 +131,32 @@ export async function OpportunityInboxRoute({
     : [];
 
   return (
-    <>
-      {isAdmin ? (
-        <div className='h-24 shrink-0 px-6 py-2'>
-          <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
-        </div>
-      ) : null}
-      {showPmfSurvey ? (
-        <div className='shrink-0 px-6 pt-3'>
-          <div className='max-w-xl'>
-            <PmfSurveyCard
-              onDismiss={dismissPmfSurvey}
-              onSubmit={submitPmfSurveyAnswer}
-            />
-          </div>
-        </div>
-      ) : null}
-      <OpportunityInboxPageClient
-        key={`${clerkUserId}:${profileRailSeed.profileId ?? 'no-profile'}`}
-        inbox={inbox}
-        profileId={profileRailSeed.profileId}
-        initialView={initialView}
-        initialLinks={initialLinks}
-        connectedDSPs={connectedDSPs}
-      />
-    </>
+    <OpportunityInboxPageClient
+      key={`${clerkUserId}:${profileRailSeed.profileId ?? 'no-profile'}`}
+      inbox={inbox}
+      profileId={profileRailSeed.profileId}
+      initialView={initialView}
+      initialLinks={initialLinks}
+      connectedDSPs={connectedDSPs}
+      notices={
+        <>
+          {isAdmin ? (
+            <div className='h-24 shrink-0 px-6 py-2'>
+              <PipelineBottleneckBannerLazy isAdmin={isAdmin} />
+            </div>
+          ) : null}
+          {showPmfSurvey ? (
+            <div className='shrink-0 px-6 pt-3'>
+              <div className='max-w-xl'>
+                <PmfSurveyCard
+                  onDismiss={dismissPmfSurvey}
+                  onSubmit={submitPmfSurveyAnswer}
+                />
+              </div>
+            </div>
+          ) : null}
+        </>
+      }
+    />
   );
 }

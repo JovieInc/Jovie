@@ -9,6 +9,7 @@ import {
   PUBLIC_PROFILE_CAPTURE_ROUTE,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
+import { hasPeopleCaptureState } from './pr-visual-people-capture.mjs';
 
 export {
   prepareContactsCapture,
@@ -195,6 +196,8 @@ export function validateCaptureManifest(manifest, expected = {}) {
         failures.push(`missing selected Contacts detail ${key}`);
       if (!hasLaunchCaptureState(route, capture.observed))
         failures.push(`missing populated launch presentation ${key}`);
+      if (!hasPeopleCaptureState(route, capture.observed, viewport))
+        failures.push(`missing primary people-table presentation ${key}`);
       if (typeof capture.path !== 'string' || capture.path.length === 0)
         failures.push(`missing artifact path ${key}`);
     }

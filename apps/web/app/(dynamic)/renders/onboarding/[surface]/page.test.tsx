@@ -36,6 +36,7 @@ describe('isolated onboarding render admission', () => {
       { surface: 'waitlist-reserved' },
       { surface: 'intake-retry' },
       { surface: 'restored' },
+      { surface: 'waitlist-artist-search' },
     ]);
   });
   it('rejects the fixture when the existing environment guard denies admission', async () => {
@@ -66,6 +67,7 @@ describe('isolated onboarding render admission', () => {
     'waitlist-reserved',
     'intake-retry',
     'restored',
+    'waitlist-artist-search',
   ])(
     'keeps the real %s fixture reachable for targeted review',
     async surface => {

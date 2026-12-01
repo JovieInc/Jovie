@@ -411,16 +411,15 @@ export function OnboardingSpotifyArtistPickerCard({
         />
       </OnboardingToolField>
 
-      <div className='relative mt-3 min-h-40' aria-busy={isSearching}>
-        {isSearching ? (
-          <div
-            className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'
-            role='status'
-          >
-            <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
-            {searchStatus}
-          </div>
-        ) : null}
+      <div className='relative mt-3 min-h-40'>
+        <div role='status'>
+          {isSearching ? (
+            <div className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'>
+              <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
+              {searchStatus}
+            </div>
+          ) : null}
+        </div>
 
         {!isSearching && artistSearch.error ? (
           <div

@@ -1,7 +1,7 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { OnboardingRenderFixture } from './OnboardingRenderFixture';
 import { ONBOARDING_RESTORED_ARTWORK_URL } from './onboarding-confirmed-profile';
 
@@ -29,6 +29,17 @@ describe('onboarding source render fixtures', () => {
       'find'
     );
     expect(screen.queryByTestId('onboarding-profile-peek-strip')).toBeNull();
+  });
+
+  it('renders the retained waitlist artist search with an empty query', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingRenderFixture surfaceId='onboarding-waitlist-artist-search' />
+      </QueryClientProvider>
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Search Spotify artists' })
+    ).toHaveValue('');
   });
 
   it('renders the server-confirmed address only in the reserved fixture', () => {
@@ -62,6 +73,8 @@ describe('onboarding source render fixtures', () => {
         </TooltipProvider>
       </QueryClientProvider>
     );
+    // Settle the real lazy profile module before checking its fixture state.
+    await act(async () => vi.dynamicImportSettled());
     const rail = await screen.findByTestId('onboarding-profile-rail');
     expect(rail).toHaveAttribute('data-preview-state', 'ready');
     expect(rail).toHaveAttribute('data-catalog-releases', '1');

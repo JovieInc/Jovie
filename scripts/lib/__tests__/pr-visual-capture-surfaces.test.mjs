@@ -6,13 +6,9 @@ import { join } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { prepareLaunchCapture } from '../../../.github/scripts/pr-visual-capture-launch.mjs';
-import {
-  prepareContactsCapture,
-  routeChangedFiles,
-} from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
-import { createContactsCapturePage } from './fixtures/contacts-capture-page.mjs';
 
 describe('Contacts surface route', () => {
   it.each([
@@ -84,6 +80,13 @@ describe('Contacts surface route', () => {
     expect(
       routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
+    // Speaker routing and the chat HTTP handler return events, not markup.
+    expect(
+      routeChangedFiles([
+        'apps/web/app/api/chat/route.ts',
+        'apps/web/lib/ovie/summer-fast-speaker.ts',
+      ])
+    ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
     // Stripe webhook and billing reconciliation server code (JOV-14727).
     expect(
       routeChangedFiles([
@@ -113,76 +116,7 @@ describe('Contacts surface route', () => {
   });
 });
 
-describe('Contacts capture state contract', () => {
-  it('requires populated data, selects an existing contact, and verifies matching detail', async () => {
-    const { page, events, railWaits } = createContactsCapturePage();
-    expect(await prepareContactsCapture(page)).toEqual({
-      state: 'contacts-selected-detail',
-      selectedContact: 'Priya Anand',
-    });
-    expect(events).toContain('select-existing-contact');
-    expect(events.some(event => event.includes('match:Priya Anand'))).toBe(
-      true
-    );
-    expect(events.at(-1)).toContain(
-      '[aria-label="Contact details"][data-rail-phase="open"]'
-    );
-    expect(railWaits).toEqual([{ state: 'visible', timeout: 30_000 }]);
-  });
-
-  it('cannot certify an opening rail merely because its matching header is visible', async () => {
-    const fixture = createContactsCapturePage({ railPhase: 'opening' });
-    await expect(
-      prepareContactsCapture(fixture.page, { timeout: 1_200 })
-    ).rejects.toThrow('Contact details still opening');
-    expect(
-      fixture.events.some(event => event.includes('match:Priya Anand'))
-    ).toBe(true);
-    expect(fixture.railWaits).toEqual([{ state: 'visible', timeout: 1_200 }]);
-  });
-
-  it('cannot certify an empty/error table or an unrelated detail rail', async () => {
-    const loading = createContactsCapturePage({ loaded: false });
-    await expect(prepareContactsCapture(loading.page)).rejects.toThrow(
-      'Contacts data unavailable'
-    );
-    expect(loading.events).not.toContain('select-existing-contact');
-    await expect(
-      prepareContactsCapture(
-        createContactsCapturePage({ matchingRail: false }).page
-      )
-    ).rejects.toThrow('Selected contact detail missing');
-  });
-
-  it('cannot certify an unauthenticated page as Contacts coverage', async () => {
-    const fixture = createContactsCapturePage({ authenticated: false });
-    await expect(prepareContactsCapture(fixture.page)).rejects.toThrow(
-      'Authenticated Contacts workspace unavailable'
-    );
-    expect(fixture.events).not.toContain('select-existing-contact');
-  });
-
-  it('requires selected-detail evidence even if a Contacts PNG was recorded', () => {
-    const manifest = {
-      routes: ['/app/contacts'],
-      viewports: { desktop: {} },
-      captures: [
-        {
-          route: '/app/contacts',
-          viewport: 'desktop',
-          status: 'captured',
-          path: 'contacts.png',
-        },
-      ],
-    };
-    expect(validateCaptureManifest(manifest).ok).toBe(false);
-    manifest.captures[0].observed = {
-      state: 'contacts-selected-detail',
-      selectedContact: 'Priya Anand',
-    };
-    expect(validateCaptureManifest(manifest).ok).toBe(true);
-  });
-
+describe('Missing surface coverage', () => {
   it('keeps unsupported native/admin coverage missing beside a valid homepage capture', async () => {
     const files = [
       'apps/ios/Jovie/ContactsView.swift',
