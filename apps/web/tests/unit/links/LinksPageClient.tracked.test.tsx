@@ -39,6 +39,11 @@ describe('LinksPageClient tracked copy', () => {
     toastErrorMock.mockReset();
   });
 
+  async function openWhereToShare(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    return screen.getByTestId('links-copy-tracked-link');
+  }
+
   it('one-tap copies a tracked campaign URL for a release row', async () => {
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
@@ -46,7 +51,9 @@ describe('LinksPageClient tracked copy', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
+    const copyTracked = await openWhereToShare(user);
+    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
+    await user.click(copyTracked);
 
     const expected = buildOneTapTrackedUrl(linksBaseRow);
     expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
@@ -72,7 +79,7 @@ describe('LinksPageClient tracked copy', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/s/tour-abc12345' })
     );
-    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
+    await user.click(await openWhereToShare(user));
 
     expect(copyToClipboardMock).toHaveBeenCalledWith(
       'https://jov.ie/s/tour-abc12345'
@@ -93,7 +100,7 @@ describe('LinksPageClient tracked copy', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
+    await user.click(await openWhereToShare(user));
 
     expect(toastErrorMock).toHaveBeenCalled();
     expect(
