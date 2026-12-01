@@ -1165,11 +1165,12 @@ jobs:
       - name: Setup Node.js and pnpm
         if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
-      # Aff/guard-unit still runs script-contracts (component-rendered-evaluator
-      # launches Chromium). Warm for guard-unit + remaining web parity; do not
-      # treat test:fast jsdom as the only Aff workload.
+      # Remaining web parity may launch Chromium; warm before those lanes.
+      # Aff/guard-unit test:fast is jsdom — defer its Chromium warm until after
+      # units so ~12s Playwright install overlaps the unit wall (JOV-16231).
+      # script-contracts still need browsers before disk-read (see late warm).
       - name: Setup Playwright warm path
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'
         uses: ./.github/actions/setup-playwright
       - name: Run remaining lane parity
         # Cheap remaining lanes only; structural subsets stay on dedicated
@@ -1272,6 +1273,13 @@ jobs:
           key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
+      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Disk-read
+      # script-contracts still launch component-rendered-evaluator. Kept before
+      # the merged-guard transaction so dependency-generation fixtures stay
+      # unchanged; when dependency_changed, merge browsers re-warm below.
+      - name: Setup Playwright warm path after units
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        uses: ./.github/actions/setup-playwright
       # Every guard shard first verifies its exact-head unit partition, then owns
       # its merged checkout. The installed dependency generation
       # must follow the merged tree and then be restored.

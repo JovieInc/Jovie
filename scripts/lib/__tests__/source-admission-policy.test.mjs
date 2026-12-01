@@ -1378,11 +1378,19 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           continue; // Full truth table covers reused/no-diff cases.
         }
         if (step.name === 'Setup Playwright warm path') {
-          // Aff/guard-unit script-contracts still launch Chromium
-          // (component-rendered-evaluator); remaining web parity also warms.
+          // Remaining web parity still warms early.
           assert.equal(
             step.if,
-            "steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))"
+            "steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'"
+          );
+          continue;
+        }
+        if (step.name === 'Setup Playwright warm path after units') {
+          // Aff/guard-unit warms after jsdom units (JOV-16231). Disk-read
+          // script-contracts still launch component-rendered-evaluator.
+          assert.equal(
+            step.if,
+            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'"
           );
           continue;
         }
