@@ -111,11 +111,9 @@ export const STALL_EVIDENCE_FAILURES = Object.freeze(
   )
 );
 
-// biome-ignore format: compact queue projection keys for the PR size guard
-const QUEUE_KEYS = ['repository', 'issue', 'issueKey', 'pr', 'stallClass', 'mode', 'owner', 'outcome', 'reason', 'state', 'nextProofAt', 'dispatchState', 'headSha', 'leaseKey', 'action', 'observedAt', 'terminal'];
-
 // biome-ignore format: compact No Unattended Red implementation for the PR size guard
 function createApi() {
+  const QUEUE_KEYS = ['repository', 'issue', 'issueKey', 'pr', 'stallClass', 'mode', 'owner', 'outcome', 'reason', 'state', 'nextProofAt', 'dispatchState', 'headSha', 'leaseKey', 'action', 'observedAt', 'terminal'];
   const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const text = value => typeof value === 'string' && value.trim() ? value.trim() : null;
   const repoName = value => { const n = text(value); return n && /^[^/\s]+\/[^/\s]+$/.test(n) ? n : null; };
