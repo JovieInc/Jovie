@@ -76,13 +76,23 @@ async function main(): Promise<number> {
   }
   const judgePath = arg('judge');
   if (judgePath) {
-    const judge = JSON.parse(await readFile(resolve(judgePath), 'utf8')) as
-      | Record<string, readonly JudgeFinding[]>
-      | { screens?: Record<string, readonly JudgeFinding[]> };
-    const byRoute: Record<string, readonly JudgeFinding[]> =
-      judge && typeof judge === 'object' && 'screens' in judge && judge.screens
-        ? judge.screens
-        : (judge as Record<string, readonly JudgeFinding[]>);
+    const parsed: unknown = JSON.parse(
+      await readFile(resolve(judgePath), 'utf8')
+    );
+    const screens =
+      parsed &&
+      typeof parsed === 'object' &&
+      'screens' in parsed &&
+      parsed.screens &&
+      typeof parsed.screens === 'object' &&
+      !Array.isArray(parsed.screens)
+        ? (parsed.screens as Record<string, readonly JudgeFinding[]>)
+        : null;
+    const byRoute =
+      screens ??
+      ((parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed
+        : {}) as Record<string, readonly JudgeFinding[]>);
     extras.push(...expandJudgeFindings(byRoute));
   }
 
