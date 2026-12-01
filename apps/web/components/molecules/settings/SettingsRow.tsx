@@ -103,7 +103,7 @@ export function SettingsRow({
                 'mt-0.5 text-xs text-pretty sm:truncate',
                 state === 'idle'
                   ? 'text-secondary-token'
-                  : 'text-quaternary-token'
+                  : 'text-tertiary-token'
               )}
             >
               {description}

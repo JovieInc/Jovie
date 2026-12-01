@@ -515,6 +515,17 @@ jobs:
           if [ -s "$ledger" ]; then
             shas="$shas $(jq -r '[.surfaces[]? | .lastPassed? // empty | (.carriedFrom.sha? // .sha)] | unique | .[] | select(test("^[0-9a-f]{40}$"))' "$ledger" 2>/dev/null | tr '\n' ' ')"
           fi
+          # A step already certified on the served SHA is re-judged when the
+          # checker changed since the run that judged it: look up the commit
+          # each such run checked out and fetch it too. An unknown checker
+          # re-certifies the step.
+          checkers="$RUNNER_TEMP/golden-path-checkers.json"
+          rm -f "$checkers"
+          if [ -s "$ledger" ]; then
+            shas="$shas $(node scripts/golden-path-cert-reuse.mjs checkers \
+              --ledger "$ledger" --repository "$REPOSITORY" --out "$checkers" |
+              grep -E '^[0-9a-f]{40}$' | tr '\n' ' ')"
+          fi
           git_basic_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           echo "::add-mask::$git_basic_auth"
           for attempt in 1 2 3; do
@@ -533,6 +544,7 @@ jobs:
           unset git_basic_auth
           node scripts/golden-path-cert-reuse.mjs decide \
             --served-sha "$TARGET_COMMIT_SHA" --ledger "$ledger" \
+            --checkers "$checkers" \
             --force "$FORCE_RECERTIFY" --github-output "$GITHUB_OUTPUT" ||
             echo "::warning::Carry decision did not finish; certifying every step."
 
@@ -620,11 +632,8 @@ jobs:
     needs: [resolve-target]
     # Probes still need it; a run where no step re-certifies (JOV-14402) does not.
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && (needs.resolve-target.outputs.should_probe == 'true' || (needs.resolve-target.outputs.cert_all_current != 'true' && (needs.resolve-target.outputs.cert_recertify != '' || needs.resolve-target.outputs.cert_plan_b64 == ''))) }}
-    # JOV-9826: Stripe TEST keys live on Preview – jovie (same custody as
-    # claim-checkout-dogfood / CI golden-path). Without this environment the
-    # job sees empty STRIPE_SECRET_KEY/STRIPE_WEBHOOK_SECRET, Playwright
-    # soft-skips the canary walk, and prod-cert-steps only get capability
-    # mapping — not cone-* receipts (postdeploy 44941778256).
+    # Production auth smoke uses the existing protected environment for its
+    # Doppler and Vercel access. The paid journey has a separate Preview job.
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -641,6 +650,9 @@ jobs:
           ref: ${{ needs.resolve-target.outputs.commit_sha }}
           fetch-depth: 1
           persist-credentials: false
+      - name: Record the browser harness identity
+        id: harness-identity
+        run: echo "PROD_CERT_HARNESS_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-doppler
 
       - name: Check for production auth credentials
@@ -722,107 +734,20 @@ jobs:
               BASE_URL="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$PRODUCTION_BASE_URL" \
               EXPECTED_VERCEL_ENVIRONMENT=production \
+              PERFORMANCE_AUTH_STATE_PATH="$RUNNER_TEMP/connector-outcome-auth.json" \
               PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-dynamic-cookie-values" \
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test "${specs[@]}" --project=chromium --reporter=line --workers=1
           echo "auth_smoke_status=passed" >> "$GITHUB_OUTPUT"
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.resolve-target.outputs.deployment_id }}
           # JOV-9625: browser steps for the golden-path certification receipts.
           PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
           PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
           PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-
-      # JOV-9826: canary claim→checkout→activation (Stripe TEST only). Soft-skip if spec missing.
-      # Paid walk targets the Stripe TEST-safe Preview alias (staging.jov.ie), not
-      # Production (pk_live / live price). Fail closed unless public JS is pk_test
-      # and pricing-options allowlists the dogfood TEST price — no live money.
-      - name: Run canary claim checkout walk (JOV-9826)
-        id: canary-checkout
-        if: steps.check-creds.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
-          if [ ! -f apps/web/tests/e2e/canary-claim-checkout.spec.ts ]; then
-            echo "::notice::Landed build predates canary-claim-checkout.spec.ts; JOV-9826 walk skipped for it."
-            exit 0
-          fi
-          CANARY_BASE_URL='https://staging.jov.ie'
-          CANARY_TEST_PRICE='price_1USkjzASl9B9udHvEYkZLYZp'
-          # Fail-closed TEST surface probe (node already provisioned in this job).
-          CANARY_EXPECTED_COMMIT_SHA="$(
-            CANARY_BASE_URL="$CANARY_BASE_URL" CANARY_TEST_PRICE="$CANARY_TEST_PRICE" node - <<'NODE'
-          const host = process.env.CANARY_BASE_URL.replace(/\/$/, '');
-          const price = process.env.CANARY_TEST_PRICE;
-          const get = async (path) => {
-            const res = await fetch(`${host}${path}`, { signal: AbortSignal.timeout(30_000) });
-            if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
-            return res;
-          };
-          const html = await (await get('/')).text();
-          const srcs = [...html.matchAll(/\/_next\/static\/[^"']+\.js/g)].map((m) => m[0]).slice(0, 60);
-          const mode = new Set();
-          for (const src of srcs) {
-            try {
-              const body = await (await get(src)).text();
-              if (body.includes('pk_test_')) mode.add('pk_test');
-              if (body.includes('pk_live_')) mode.add('pk_live');
-            } catch {
-              /* ignore chunk fetch errors */
-            }
-          }
-          if (!mode.has('pk_test') || mode.has('pk_live')) {
-            console.error(
-              `::error::Canary TEST surface is not pk_test-only (saw ${[...mode].sort().join(',') || 'none'}); refusing paid walk.`
-            );
-            process.exit(1);
-          }
-          const options = await (await get('/api/stripe/pricing-options')).json();
-          const ids = (options.pricingOptions || []).map((o) => o.priceId);
-          if (!ids.includes(price)) {
-            console.error(
-              `::error::Canary TEST surface pricing-options missing dogfood TEST price ${price}; refusing paid walk.`
-            );
-            process.exit(1);
-          }
-          const bi = await (await get('/api/health/build-info')).json();
-          const sha = bi.commitSha || '';
-          if (!sha) {
-            console.error('::error::Canary TEST surface build-info missing commitSha.');
-            process.exit(1);
-          }
-          console.error(
-            `canary_test_surface_ok origin=${host} sha=${sha} env=${bi.environment} price=${price}`
-          );
-          process.stdout.write(sha);
-          NODE
-          )"
-          cd apps/web
-          # Stripe TEST fixtures match claim-checkout-dogfood.yml (not Doppler):
-          # price + test account are public fixtures; keys come from GH secrets.
-          # Doppler holds CRON_SECRET + DATABASE_URL for canary reset only.
-          doppler run --project jovie-web --config prd \
-            --only-secrets=CRON_SECRET,DATABASE_URL \
-            --no-fallback -- env -u DOPPLER_TOKEN \
-              CI=true BASE_URL="$CANARY_BASE_URL" PLAYWRIGHT_TEST_BASE_URL="$CANARY_BASE_URL" E2E_SKIP_WEB_SERVER=1 \
-              EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$CANARY_BASE_URL" \
-              EXPECTED_VERCEL_ENVIRONMENT=preview \
-              EXPECTED_COMMIT_SHA="$CANARY_EXPECTED_COMMIT_SHA" \
-              PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-dynamic-cookie-values" \
-              STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY" \
-              STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET" \
-              STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
-              STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
-              node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-                pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --reporter=line --workers=1
-        env:
-          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-steps.jsonl
-          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
-          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
 
       # Step names, timestamps and one-line summaries only; no cookies, codes
       # or addresses (the step helper never records them).
@@ -856,6 +781,295 @@ jobs:
             apps/web/test-results/
           retention-days: 3
           allow-markdown: 'true'
+
+      # Connector outcomes (2026-11-28): the crawl's 200 on Settings passed
+      # while every Google-backed Connect was disabled. This proves each
+      # connector reaches its provider's consent screen, signed in as the
+      # session the smoke sign-in saved. It stops before provider sign-in and
+      # writes nothing. It runs last so certification uploads never wait on it.
+      - name: Prove every connector reaches its provider
+        if: ${{ always() && steps.check-creds.outputs.skip != 'true' }}
+        env:
+          PRODUCTION_BASE_URL_B64: ${{ needs.resolve-target.outputs.deployment_url_b64 }}
+        run: |
+          set -euo pipefail
+          state="$RUNNER_TEMP/connector-outcome-auth.json"
+          trap 'rm -f "$state"' EXIT
+          PRODUCTION_BASE_URL="$(printf '%s' "$PRODUCTION_BASE_URL_B64" | base64 --decode)"
+          [[ "$PRODUCTION_BASE_URL" =~ ^https://jovie-[a-z0-9-]+-jovie\.vercel\.app$ ]] || {
+            echo "::error::Exact production deployment URL is missing or invalid."
+            exit 1
+          }
+          if [ ! -f apps/web/scripts/connector-outcome-probe.ts ]; then
+            echo "::notice::Landed build predates the connector outcome probe."
+            exit 0
+          fi
+          state_args=()
+          if [ -s "$state" ]; then state_args=(--storage-state "$state"); fi
+          pnpm --filter=@jovie/web exec tsx scripts/connector-outcome-probe.ts \
+            --origin "$PRODUCTION_BASE_URL" --canonical-origin https://jov.ie \
+            "${state_args[@]}"
+
+  # Fresh signup, ownership and paid work need an isolated database and Stripe
+  # TEST mode. Keep their producer independent of production auth smoke, pin
+  # the same app SHA, and preserve the Preview identity in every receipt.
+  preview-certification-target:
+    name: Resolve the same-build Checkout Preview
+    needs: [resolve-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      origin: ${{ steps.preview-target.outputs.origin }}
+      deployment_id: ${{ steps.preview-target.outputs.deployment_id }}
+      staging_artifact_id: ${{ steps.preview-target.outputs.staging_artifact_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Resolve the authenticated same-build Preview
+        id: preview-target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+        run: node scripts/lib/prod-cert-preview-target.mjs
+
+  preview-certification:
+    name: Golden Path (Same-Build Isolated Preview, paid)
+    needs: [resolve-target, preview-certification-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    # The canonical journey has one 15-minute deadline and zero retries.
+    # Setup, exact target resolution, cleanup and evidence upload have 10 minutes.
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      GOLDEN_PATH_CHECKOUT_TRACK: paid
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Record the browser harness identity
+        id: harness-identity
+        run: echo "PROD_CERT_HARNESS_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-doppler
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+      - name: Derive the canary passage key
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          # The existing Preview runtime's canary root has this custody;
+          # only the domain-separated passage key reaches the browser job.
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET --no-fallback -- \
+            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+      # The harness reads the existing TEST endpoint and anonymous staging build
+      # immediately before payment. It never retargets endpoints, and original
+      # provider delivery must still establish the exact handler-runtime grant.
+      - name: Prove fresh signup and the assigned original TEST Checkout journey
+        id: preview-journey
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          BASE_URL: ${{ needs.preview-certification-target.outputs.origin }}
+          PLAYWRIGHT_TEST_BASE_URL: ${{ needs.preview-certification-target.outputs.origin }}
+          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ needs.preview-certification-target.outputs.origin }}
+          EXPECTED_VERCEL_ENVIRONMENT: preview
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
+          PROD_CERT_STAGING_ARTIFACT_ID: ${{ needs.preview-certification-target.outputs.staging_artifact_id }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          GOLDEN_PATH_REQUIRED: '1'
+          GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
+          FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
+          FEATURE_PUBLIC_SIGNUP_CLOSED: 'true'
+          CI: 'true'
+          E2E_SKIP_WEB_SERVER: '1'
+        run: |
+          set -euo pipefail
+          cd apps/web
+          mkdir -p tests/.auth
+          echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
+          # Production DB custody is used solely as the independent host
+          # reference. The wrapper discards it, loads stg, proves isolation,
+          # and proves the exact runtime DB via the existing Preview canary root.
+          # CRON custody and both Doppler tokens are stripped before any fixture write or OTP read.
+          doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
+              PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-preview-dynamic-cookie-values" \
+              node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" -- \
+                node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                  pnpm exec playwright test tests/e2e/golden-path.spec.ts \
+                    --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Check same-build Preview certification steps
+        id: check-cert-steps
+        if: ${{ always() }}
+        env:
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          if [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload same-build Preview certification steps
+        id: upload-cert-steps
+        if: ${{ always() && steps.check-cert-steps.outputs.available == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prod-cert-preview-steps-${{ github.run_id }}-${{ env.GOLDEN_PATH_CHECKOUT_TRACK }}
+          path: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+          retention-days: 3
+          overwrite: true
+      - name: Retain safe Preview journey evidence
+        if: ${{ always() && hashFiles('apps/web/test-results/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: postdeploy-preview-journey-${{ github.run_id }}-${{ env.GOLDEN_PATH_CHECKOUT_TRACK }}
+          path: apps/web/test-results/
+          retention-days: 3
+          allow-markdown: 'true'
+
+  preview-certification-controls:
+    name: Golden Path (Same-Build Isolated Preview, controls)
+    needs: [resolve-target, preview-certification-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+      GOLDEN_PATH_CHECKOUT_TRACK: controls
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Record the browser harness identity
+        id: harness-identity
+        run: echo "PROD_CERT_HARNESS_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-node-pnpm
+      - uses: ./.github/actions/setup-doppler
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+      - name: Derive the canary passage key
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          # The existing Preview runtime's canary root has this custody;
+          # only the domain-separated passage key reaches the browser job.
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET --no-fallback -- \
+            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+      # The harness reads the existing TEST endpoint and anonymous staging build
+      # immediately before payment. It never retargets endpoints, and original
+      # provider delivery must still establish the exact handler-runtime grant.
+      - name: Prove fresh signup and the assigned original TEST Checkout journey
+        id: preview-journey
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          BASE_URL: ${{ needs.preview-certification-target.outputs.origin }}
+          PLAYWRIGHT_TEST_BASE_URL: ${{ needs.preview-certification-target.outputs.origin }}
+          EXPECTED_VERCEL_DEPLOYMENT_ORIGIN: ${{ needs.preview-certification-target.outputs.origin }}
+          EXPECTED_VERCEL_ENVIRONMENT: preview
+          PROD_CERT_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
+          PROD_CERT_STAGING_ARTIFACT_ID: ${{ needs.preview-certification-target.outputs.staging_artifact_id }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          STAGING_DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
+          STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
+          GOLDEN_PATH_REQUIRED: '1'
+          GOLDEN_PATH_PREVIEW_CERTIFICATION: '1'
+          FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'
+          FEATURE_PUBLIC_SIGNUP_CLOSED: 'true'
+          CI: 'true'
+          E2E_SKIP_WEB_SERVER: '1'
+        run: |
+          set -euo pipefail
+          cd apps/web
+          mkdir -p tests/.auth
+          echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
+          # Production DB custody is used solely as the independent host
+          # reference. The wrapper discards it, loads stg, proves isolation,
+          # and proves the exact runtime DB via the existing Preview canary root.
+          # CRON custody and both Doppler tokens are stripped before any fixture write or OTP read.
+          doppler run --project jovie-web --config prd \
+            --only-secrets=DATABASE_URL,CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN \
+              PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$RUNNER_TEMP/playwright-preview-dynamic-cookie-values" \
+              node --import tsx "$GITHUB_WORKSPACE/apps/web/scripts/run-staging-canary.ts" -- \
+                node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                  pnpm exec playwright test tests/e2e/golden-path.spec.ts \
+                    --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Check same-build Preview certification steps
+        id: check-cert-steps
+        if: ${{ always() }}
+        env:
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          if [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload same-build Preview certification steps
+        id: upload-cert-steps
+        if: ${{ always() && steps.check-cert-steps.outputs.available == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prod-cert-preview-steps-${{ github.run_id }}-${{ env.GOLDEN_PATH_CHECKOUT_TRACK }}
+          path: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+          retention-days: 3
+          overwrite: true
+      - name: Retain safe Preview journey evidence
+        if: ${{ always() && hashFiles('apps/web/test-results/**') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: postdeploy-preview-journey-${{ github.run_id }}-${{ env.GOLDEN_PATH_CHECKOUT_TRACK }}
+          path: apps/web/test-results/
+          retention-days: 3
+          allow-markdown: 'true'
+
 
   # Step zero before artist outreach: crawl every page of the landed build as
   # a stranger and signed in as the sanctioned smoke identity, and judge it
@@ -968,8 +1182,21 @@ jobs:
           # This job uploads only from the guard's producer stage, so the
           # crawl writes its receipt under the guard too. Run outside it, the
           # receipt never reached the stage and every upload was refused.
+          # Only this crawl run keeps images (the sign-in runs above do not):
+          # its signed-in screenshots (COV-01), with email-like text and
+          # contact inputs masked in every capture. A landed build from
+          # before the screenshots writes no screens folder, and a guard path
+          # that matches nothing fails the shard as an inspection-error
+          # (runs 46219651224 to 46236892000), so the folder is staged only
+          # when the landed crawl takes pictures.
+          artifact_paths='product-crawl-receipt/*.json'
+          if [ -f scripts/product-crawl/screens.mjs ]; then
+            artifact_paths+=$'\nproduct-crawl-receipt/screens'
+          fi
           PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$dynamic_secrets_file" \
-            PLAYWRIGHT_ARTIFACT_PATHS='product-crawl-receipt/*.json' \
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES=true \
+            PLAYWRIGHT_ARTIFACT_PATHS="$artifact_paths" \
             node .github/scripts/guard-playwright-artifacts.mjs --run -- \
               node scripts/product-crawl/crawl.mjs --origin "$PRODUCTION_BASE_URL" \
                 --out product-crawl-receipt "${state_args[@]}"
@@ -980,6 +1207,16 @@ jobs:
         with:
           name: product-crawl-shard-${{ matrix.shard }}-${{ github.run_id }}
           path: product-crawl-receipt/*.json
+          retention-days: 7
+      # One desktop and one phone screenshot of each signed-in /app page this
+      # shard loaded, plus screens/index.json naming route, URL and landing.
+      - name: Upload signed-in screenshots
+        if: ${{ always() && steps.has-crawl.outputs.skip != 'true' && hashFiles('product-crawl-receipt/screens/index.json') != '' }}
+        uses: ./.github/actions/upload-safe-playwright-artifact
+        with:
+          name: product-crawl-screens-shard-${{ matrix.shard }}-${{ github.run_id }}
+          path: product-crawl-receipt/screens
+          allow-images: 'true'
           retention-days: 7
 
   # One verdict for the whole crawl: combine the four shard receipts and judge
@@ -1138,10 +1375,47 @@ jobs:
   # receipt per surface to the Ovie certification ledger and files or closes
   # one owned Linear issue per failing surface. Read-only against production
   # apart from the sanctioned synthetic identity's own sign-in.
+  # A run resolves the release production serves, then spends minutes on the
+  # browser walk. When production moves on meanwhile (a superseded or retried
+  # promotion), certifying would only record every step as blocked on a
+  # build this run never walked, and end green. Check the build jov.ie serves
+  # right before certifying: when it moved, the cert job is skipped
+  # (skipped-superseded, never a pass) and the newer build is certified by
+  # its own run. prod-cert repeats the check and fails a run that production
+  # leaves mid-certification.
+  golden-path-served:
+    name: Golden Path served release check
+    needs: [resolve-target, auth-smoke, preview-certification, preview-certification-controls]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      superseded: ${{ steps.served.outputs.superseded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Check production still serves the resolved release
+        id: served
+        env:
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: |
+          node scripts/golden-path-served-check.mjs \
+            --expected-sha "$EXPECTED_COMMIT_SHA" --github-output "$GITHUB_OUTPUT"
+
   golden-path-cert:
     name: Golden Path Certification (Landed Production)
-    needs: [resolve-target, auth-smoke]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    needs: [resolve-target, auth-smoke, preview-certification-target, preview-certification, preview-certification-controls, golden-path-served]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' && needs.golden-path-served.outputs.superseded != 'true' }}
     runs-on: ubuntu-24.04  # Playwright (pen-golden-path.mjs) has no ubuntu 26.04 build
     timeout-minutes: 10
     permissions:
@@ -1161,6 +1435,20 @@ jobs:
         with:
           name: prod-cert-steps-${{ github.run_id }}
           path: ${{ runner.temp }}/prod-cert
+
+      - name: Download paid Preview certification steps
+        if: ${{ always() && needs.preview-certification.outputs.cert_steps_uploaded == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prod-cert-preview-steps-${{ github.run_id }}-paid
+          path: ${{ runner.temp }}/prod-cert-preview-paid
+
+      - name: Download controls Preview certification steps
+        if: ${{ always() && needs.preview-certification-controls.outputs.cert_steps_uploaded == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prod-cert-preview-steps-${{ github.run_id }}-controls
+          path: ${{ runner.temp }}/prod-cert-preview-controls
 
       - name: Resolve CRON_SECRET for the Ovie ledger
         env:
@@ -1242,6 +1530,10 @@ jobs:
         env:
           PROD_CERT_PEN_DIFF_RECEIPT: ${{ runner.temp }}/pen-golden-path/receipt.json
           AUTH_SMOKE_STATUS: ${{ needs.auth-smoke.outputs.auth_smoke_status || (needs.auth-smoke.result == 'success' && 'passed') || 'failed' }}
+          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.result }}
+          PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.result }}
+          PROD_CERT_PINNED_PREVIEW_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
+          PROD_CERT_PINNED_PREVIEW_ORIGIN: ${{ needs.preview-certification-target.outputs.origin }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
@@ -1259,17 +1551,27 @@ jobs:
           fi
           steps_file="${RUNNER_TEMP}/prod-cert/prod-cert-steps.jsonl"
           steps_json="${RUNNER_TEMP}/prod-cert-steps.json"
-          if [ -s "$steps_file" ]; then
-            jq -s '.' "$steps_file" > "$steps_json"
-          else
-            echo '[]' > "$steps_json"
-          fi
+          paid_json="${RUNNER_TEMP}/prod-cert-preview-paid.json"
+          controls_json="${RUNNER_TEMP}/prod-cert-preview-controls.json"
+          as_json_array() {
+            if [ -s "$1" ]; then jq -s '.' "$1" > "$2"; else echo '[]' > "$2"; fi
+          }
+          as_json_array "$steps_file" "$steps_json"
+          as_json_array "${RUNNER_TEMP}/prod-cert-preview-paid/prod-cert-preview-steps.jsonl" "$paid_json"
+          as_json_array "${RUNNER_TEMP}/prod-cert-preview-controls/prod-cert-preview-steps.jsonl" "$controls_json"
           status=0
           node scripts/prod-cert.mjs \
             --origin https://jov.ie \
             --steps "$steps_json" \
+            --preview-paid-steps "$paid_json" \
+            --preview-controls-steps "$controls_json" \
             --out "${RUNNER_TEMP}/prod-cert-receipts.json" \
             --post --file-issues "${carry_args[@]}" || status=$?
+          if [ "$status" -eq 3 ]; then
+            echo "::error title=Golden path skipped-superseded::Production moved off the resolved release during this run; nothing was certified, posted or filed. The newer build is certified by its own run."
+            { echo "### Golden path skipped-superseded"; echo "Production moved off the resolved release during this run; nothing was certified, posted or filed."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           if [ "$status" -eq 1 ]; then
             echo "::error title=Golden path not certified::Receipts recorded; see the job summary and the prod-cert-receipts artifact."
             if [ -s "${RUNNER_TEMP}/prod-cert-receipts.json" ]; then
@@ -1289,6 +1591,68 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
+
+  # Production page review: one report-only pass over the public routes as
+  # production renders them (header, footer, container edge, 404 design,
+  # claims registry, accent pack). Plain GETs to https://jov.ie, at most 25
+  # page loads, no browser and no model calls. A red rule files or updates one
+  # deduped Linear issue (Todo) and the next landed review resolves it when the
+  # rule is green. Report only: it never blocks, rolls back or gates a deploy,
+  # and no other job needs it.
+  prod-page-review:
+    name: Production Page Review (report only)
+    needs: [resolve-target]
+    if: ${{ always() && needs.resolve-target.result == 'success' && (needs.resolve-target.outputs.should_probe == 'true' || needs.resolve-target.outputs.should_certify == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve-target.outputs.commit_sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check the landed build has the reviewer
+        id: has-reviewer
+        run: |
+          if [ -f scripts/prod-review/review.mjs ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Landed build predates the production page reviewer."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/prime-node-toolcache
+        if: steps.has-reviewer.outputs.skip != 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.has-reviewer.outputs.skip != 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Review production pages
+        id: review
+        if: steps.has-reviewer.outputs.skip != 'true'
+        run: |
+          set -uo pipefail
+          status=0
+          node scripts/prod-review/review.mjs --json "$RUNNER_TEMP/prod-review.json" \
+            | tee "$RUNNER_TEMP/prod-review.txt" || status=$?
+          { echo "### Production page review"; echo '```text'
+            grep -E '^(FAIL|PASS|WARN|prod-review:)' "$RUNNER_TEMP/prod-review.txt" | head -n 120
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # 0 green, 1 red (the issues carry the work), 2 production unreadable.
+          if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+            echo "::error title=Production page review could not read production::exit $status"
+            exit "$status"
+          fi
+      - name: File or resolve one Linear issue per rule
+        if: steps.has-reviewer.outputs.skip != 'true'
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          PROD_REVIEW_REPORT: ${{ runner.temp }}/prod-review.json
+          PROD_REVIEW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PROD_REVIEW_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+        run: node scripts/prod-review/intake.mjs
 
   remediation:
     name: File post-deploy probe remediation

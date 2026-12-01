@@ -23,6 +23,7 @@ import { AboutSection } from '@/features/profile/AboutSection';
 import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ProfileInlineNotificationsCTA } from '@/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA';
+import { describeUpdateTopics } from '@/features/profile/artist-notifications-cta/update-topics';
 import type {
   ProfileMode,
   ProfilePrimaryTab,
@@ -74,7 +75,7 @@ import { useOverlayAnchor } from './useOverlayAnchor';
 
 // JOV-6201: reuse the 360px track at 1180px with min-w-0 on every desktop listen branch.
 export const PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME =
-  'grid min-h-0 min-w-0 flex-1 items-start gap-3.5 [@media(min-width:1180px)]:grid-cols-[minmax(0,1.3fr)_360px]';
+  'grid min-h-0 min-w-0 flex-none items-start gap-3.5 [@media(min-width:1180px)]:grid-cols-[minmax(0,1.3fr)_360px]';
 
 export const PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME =
   'min-h-0 min-w-0 overflow-hidden isolate';
@@ -775,7 +776,9 @@ export function ProfileDesktopSurface({
 
       <div
         className={cn(
-          'min-h-0 min-w-0 grid-cols-1 gap-3.5',
+          // content-start: the rail sits beside the tall hero card; without it
+          // the grid stretches its rows and splits Get updates from Pay.
+          'min-h-0 min-w-0 grid-cols-1 content-start gap-3.5',
           canGetUpdates
             ? 'grid [@media(min-width:1180px)]:col-start-3 [@media(min-width:1180px)]:row-start-1'
             : 'hidden'
@@ -794,7 +797,7 @@ export function ProfileDesktopSurface({
             subtitle={
               isSubscribed
                 ? 'Manage what you hear about.'
-                : 'New music, shows, and merch.'
+                : describeUpdateTopics({ hasShows: hasTourDates })
             }
             testId={
               isSubscribed
@@ -1103,7 +1106,7 @@ export function ProfileDesktopSurface({
             {nonHomeContent}
             {!hideJovieBranding ? (
               <div
-                className='mt-auto flex justify-center pb-1 pt-2'
+                className='flex justify-center pb-1 pt-2'
                 data-testid='profile-jovie-branding'
               >
                 <FooterBranding

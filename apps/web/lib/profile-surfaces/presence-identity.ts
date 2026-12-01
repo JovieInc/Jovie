@@ -232,10 +232,12 @@ export function getPresenceEntityName(
 }
 
 /**
- * Inventory-row title. Rows name the platform, not the artist (the photo
- * carries identity), so a link title auto-generated as "<artist> on
- * <platform>" becomes the platform's display name ("Spotify"); custom
- * titles stay as written.
+ * Inventory-row title. Every row names the identity, with the platform in the
+ * subtitle, so the list reads "Tim White · Beatport" all the way down. A row
+ * whose only label restates the platform ("Genius") or is a generated
+ * "<artist> on <platform>" title takes the artist name, matching the rail's
+ * entity name; a provider-reported name that differs from the artist stays
+ * as written, so a wrong match is visible at a glance (JOV-7140 dogfood).
  */
 export function getPresenceRowTitle(
   subject: Pick<PresenceIdentitySubject, 'platform' | 'label'>,
@@ -244,53 +246,17 @@ export function getPresenceRowTitle(
   const label = subject.label.trim();
   const platformName = platformDisplayName(subject.platform);
   const artist = artistName.trim();
-  if (!label) return platformName;
+  if (!label) return artist || platformName;
   if (
-    // A platform-restating label ("spotify", "TikTok") is not a custom title.
     isPlatformRestatingLabel(label, subject.platform) ||
     (artist && isGeneratedArtistTitle(label, artist, subject.platform))
   ) {
-    return platformName;
+    return artist || platformName;
   }
   return label;
 }
 
-// "/artist" on a DSP provider is a resource route ("/artist?id=…"), never
-// a username; on username-rooted social platforms it IS one. Suppression
-// therefore applies only to DSP-kind subjects.
-const GENERIC_DSP_PATH_SEGMENTS = new Set(['artist']);
-
-export function getPresenceHandle(
-  subject: Pick<PresenceIdentitySubject, 'kind' | 'handle' | 'url'>
-): string | null {
-  const handle = subject.handle?.trim() ?? '';
-  if (handle) {
-    if (handle.includes(' ') || handle.includes('@') || handle.includes('.')) {
-      return handle;
-    }
-    if (subject.kind === 'social' || subject.kind === 'jovie') {
-      return `@${handle.replace(/^@/, '')}`;
-    }
-    return handle;
-  }
-
-  try {
-    const url = new URL(subject.url);
-    const segments = url.pathname.split('/').filter(Boolean);
-    const atSegment = segments.find(segment => segment.startsWith('@'));
-    if (atSegment) return decodeURIComponent(atSegment);
-    if (segments.length === 1) {
-      const value = decodeURIComponent(segments[0] ?? '').replace(/^@/, '');
-      const genericDsp =
-        subject.kind === 'dsp' &&
-        GENERIC_DSP_PATH_SEGMENTS.has(value.toLowerCase());
-      if (value && !genericDsp) return `@${value}`;
-    }
-  } catch {
-    return handle || null;
-  }
-  return null;
-}
+export { getPresenceHandle } from './presence-handle';
 
 export function getPresencePlatformLabel(
   subject: Pick<PresenceIdentitySubject, 'platform'>

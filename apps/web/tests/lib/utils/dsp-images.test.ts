@@ -34,14 +34,17 @@ describe('shouldBypassImageOptimization', () => {
     });
   });
 
-  describe('non-Spotify DSP domains (non-proxiable — should bypass)', () => {
-    it('bypasses Apple Music CDN (is.mzstatic.com)', () => {
-      // Apple Music images are NOT in next.config.js remotePatterns — bypass is correct.
+  describe('Apple Music CDN (proxiable — must NOT bypass)', () => {
+    // Regression: /dualipa/listen loaded ~20MB because 44px release rows
+    // pulled the stored 1000x1000 Apple original (~450KB each) directly.
+    // *.mzstatic.com is in next.config.js remotePatterns, so Next/Image can
+    // size it to the rendered width (JOV-8737 public-profile budgets).
+    it('does NOT bypass is1-ssl.mzstatic.com', () => {
       expect(
         shouldBypassImageOptimization(
-          'https://is1-ssl.mzstatic.com/image/thumb/Music/abc/cover.jpg/300x300bb.jpg'
+          'https://is1-ssl.mzstatic.com/image/thumb/Music/abc/cover.jpg/1000x1000bb.jpg'
         )
-      ).toBe(true);
+      ).toBe(false);
     });
   });
 

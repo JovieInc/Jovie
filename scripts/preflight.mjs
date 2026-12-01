@@ -155,6 +155,7 @@ export function expressionValues({ base, headSha, runnerTemp, env }) {
     'github.event.pull_request.base.ref': base,
     'github.event.pull_request.head.sha': headSha,
     'github.event_name': 'pull_request',
+    'matrix.lane': 'all',
     'runner.temp': runnerTemp,
     'github.workspace': ROOT,
     'github.token': env.GH_TOKEN || env.GITHUB_TOKEN || '',
@@ -190,8 +191,7 @@ export function deriveSteps(workflowText, jobId = JOB_ID) {
   const job = doc?.jobs?.[jobId];
   if (!job || !Array.isArray(job.steps))
     throw new Error(`workflow has no job "${jobId}" with steps`);
-  // Merged-source guards share the fourth required unit runner. Keep deriving
-  // their real commands locally after the hosted partition changes ownership.
+  // Keep deriving merged-source guard commands after hosted ownership changes.
   const unitSteps = doc?.jobs?.unit?.steps ?? [];
   const start = unitSteps.findIndex(step => step.id === 'source_guard_merge');
   const end = unitSteps.findIndex(step => step.id === 'source_guard_proof');

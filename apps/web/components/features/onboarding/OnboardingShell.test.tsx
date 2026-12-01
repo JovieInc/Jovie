@@ -314,7 +314,7 @@ describe('OnboardingShell status', () => {
     ).toBeVisible();
   });
 
-  it('renders the claim-error status with the error token, not raw red-* (JOV-6773)', () => {
+  it('renders claim-error with error token (JOV-6773; ONB-36 handoff publishes same status)', () => {
     render(<OnboardingShell sessionLabel='pending' />);
 
     const alert = screen.getByRole('alert');
@@ -387,12 +387,12 @@ describe('OnboardingShell status', () => {
     expect(chatProps.current?.turnstileToken).toBe('jv-unverified:error');
   });
 
-  it('passes headerOverlay to the chat while the visitor is anonymous (JOV-7192)', () => {
+  it('keeps anonymous chat below the in-flow header without a clipping overlay', () => {
     render(<OnboardingShell sessionLabel='pending' />);
 
     expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
       'data-header-overlay',
-      'true'
+      'false'
     );
   });
 
@@ -426,7 +426,7 @@ describe('OnboardingShell status', () => {
 
     const rail = await screen.findByTestId(RAIL_TEST_ID);
     expect(
-      within(rail).getByRole('heading', { name: 'Your Draft Profile' })
+      within(rail).getByRole('heading', { name: 'Your Profile' })
     ).toBeInTheDocument();
     expect(within(rail).getByText('jov.ie/newartist')).toBeInTheDocument();
   });

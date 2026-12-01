@@ -55,7 +55,7 @@ describe('buildCompanyTiles', () => {
       tone: 'good',
     });
     expect(byKey['golden-path']).toMatchObject({
-      value: '2 of 2 pass in prod',
+      value: '2 of 2 pass checks',
       target: '0 of 2 founder-certified',
       tone: 'warn',
     });
@@ -67,7 +67,7 @@ describe('buildCompanyTiles', () => {
       funnel: null,
       goldenPath: [flow('working', 'failed'), flow('shipped', 'passed')],
     }).find(tile => tile.key === 'golden-path');
-    expect(golden).toMatchObject({ value: '1 of 2 pass in prod', tone: 'bad' });
+    expect(golden).toMatchObject({ value: '1 of 2 pass checks', tone: 'bad' });
   });
 
   it('never shows stub finance or a missing source as a real number', () => {

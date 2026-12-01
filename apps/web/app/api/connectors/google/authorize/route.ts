@@ -61,12 +61,21 @@ export async function GET(request: Request) {
       );
     }
 
+    // Settings disables Connect when either credential is missing; a direct
+    // hit must not send the user to Google with an empty client_id either.
+    const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
+    if (!clientId || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
+      const target = new URL(returnTo, origin);
+      target.searchParams.set('error', 'google_not_configured');
+      return NextResponse.redirect(target, { status: 302 });
+    }
+
     const state = signGoogleOAuthState({ userId: dbUser.id, returnTo });
 
     const redirectUri = `${env.GOOGLE_OAUTH_REDIRECT_URI_BASE ?? origin + '/api/connectors/google'}/callback`;
 
     const params = new URLSearchParams({
-      client_id: env.GOOGLE_OAUTH_CLIENT_ID ?? '',
+      client_id: clientId,
       redirect_uri: redirectUri,
       response_type: 'code',
       access_type: 'offline',

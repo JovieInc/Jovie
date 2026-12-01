@@ -657,6 +657,24 @@ class JudgeTest(unittest.TestCase):
             (Path(tmp) / "yc-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": list("abcdefg")}}))
             self.assertEqual(doctor.yc_corpus_observation(Path(tmp))["lastRun"]["failures"], list("abcde"))
 
+    def test_canon_corpus_refresh_failures_and_staleness_open_an_alert(self):
+        def judged(corpus=None, state=None, **tick):
+            return doctor.judge(obs(canonCorpusState=state, tick={"at": "x", "unhealthy": [], "error": None, **tick,
+                                                                  **({"canonCorpus": corpus} if corpus else {})}))
+        fresh = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 600), "failures": []}}
+        self.assertNotIn("canon-corpus-refresh", judged(fresh))
+        self.assertNotIn("canon-corpus-refresh", judged({"status": "not-owner", "owner": "gem"}))
+        missed = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 600),
+                                                   "failures": ["canon:ci: knowledge/canon/ci/automation: gbrain write failed: x"]}}
+        self.assertIn("canon/ci/automation", judged(missed)["canon-corpus-refresh"])
+        stale = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 8 * 3600)}}
+        self.assertIn("last run 8h ago", judged(stale)["canon-corpus-refresh"])
+        self.assertIn("last run 8h ago", judged(state=stale)["canon-corpus-refresh"])  # tick never reached it
+        self.assertIn("Boom", judged(canonCorpusError="RuntimeError: Boom")["canon-corpus-refresh"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "canon-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": ["a"]}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp), "canon-corpus.json")["lastRun"]["failures"], ["a"])
+
     def test_repairs_spent_without_work_name_their_infrastructure_causes(self):
         quiet = doctor.judge(obs(noWorkRepairs24h={"target-state-unavailable": doctor.NO_WORK_REPAIR_ALERT - 1}))
         self.assertNotIn("repairs-without-work", quiet)
@@ -973,29 +991,6 @@ class JudgeTest(unittest.TestCase):
                                                 now=now))["automation-liveness-silent"])
         for unknown in ({"installed": False}, {"installed": None}):  # not merged yet, or unreadable
             self.assertNotIn("automation-liveness-silent", doctor.judge(obs(automationLiveness=unknown, now=now)))
-
-    def test_liveness_read_distinguishes_missing_workflow_from_unreadable(self):
-        def fake(code, stdout="", stderr=""):
-            return types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                         sh=lambda *a, **k: types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr))
-        self.assertEqual(doctor.automation_liveness(fake(0, '["2026-10-20T21:30:00Z"]'), 0),
-                         {"installed": True, "lastRunAt": "2026-10-20T21:30:00Z"})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="gh: Not Found (HTTP 404)"), 0), {"installed": False})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="timeout"), 0), {"installed": None})
-
-    def test_liveness_counts_only_successful_main_runs(self):
-        # Most runs are job-skipped (every 5th Production Continuity Guard run does work).
-        calls = []
-        lane = types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                     sh=lambda args, **k: calls.append(args) or types.SimpleNamespace(
-                                         returncode=0, stdout='[""]', stderr=""))
-        self.assertEqual(doctor.automation_liveness(lane, 0), {"installed": True, "lastRunAt": None})
-        self.assertIn("status=success", calls[0][2])
-        self.assertIn("branch=main", calls[0][2])
-        # Installed but never succeeded reads as silent, not alive.
-        now = doctor.datetime(2026, 10, 20, 22, 0, tzinfo=doctor.timezone.utc).timestamp()
-        self.assertIn("automation-liveness-silent", doctor.judge(obs(
-            automationLiveness={"installed": True, "lastRunAt": None}, now=now)))
 
     def test_a_failed_status_gist_publish_raises_status_feed_stale(self):
         failed = doctor.judge(obs(), {"statusFeedError": "RuntimeError: status-gist-publish-unconfirmed"})

@@ -393,6 +393,7 @@ needs an auditable PR-body marker line — `api-breaking: <reason>`.
 | `/api/library/documents/[id]/claims` | POST | `auth` | Attach a sourced evidence claim to the current private revision |
 | `/api/library/documents/[id]/review` | POST | `auth` | Freeze factual evidence for the exact current script revision |
 | `/api/library/documents/[id]/approve` | POST | `auth` (owner) | Approve and hand off the exact reviewed script revision for capture |
+| `/api/library/versions` | GET, POST | `auth` | List a work's version stack (legacy files as implicit v1) or append an immutable version from a verified audio blob |
 | `/api/library/relationships` | POST, DELETE | `auth` | Confirm or remove merch-in-video library relationships |
 
 ### Library Post-Release

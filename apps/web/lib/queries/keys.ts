@@ -291,6 +291,13 @@ export const queryKeys = {
       ] as const,
   },
 
+  // Work library queries (version stacks per release or recording)
+  library: {
+    all: ['library'] as const,
+    workVersions: (workType: string, workId: string) =>
+      [...queryKeys.library.all, 'work-versions', workType, workId] as const,
+  },
+
   // Link wrapping queries
   links: {
     all: ['links'] as const,

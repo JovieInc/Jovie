@@ -19,7 +19,11 @@ import {
 
 const testDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDir, '..', '..', '..', '..', '..');
-const ci = readFileSync(resolve(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+// JOV-16161: the Golden Path lane runs in its own workflow beside main CI.
+const ci = readFileSync(
+  resolve(repoRoot, '.github/workflows/golden-path.yml'),
+  'utf8'
+);
 const nightly = readFileSync(
   resolve(repoRoot, '.github/workflows/golden-path-nightly.yml'),
   'utf8'
@@ -46,6 +50,16 @@ const parsedCi = parseYaml(ci) as {
   >;
 };
 
+// Evidence probes plus the certificate writer: each runs after any earlier failure.
+const EVIDENCE_STEP_IDS = [
+  'canonical_revenue',
+  'canonical_claim_contract',
+  'canonical_waitlist',
+  'canonical_profile',
+  'canonical_navigation',
+  'canonical_certification',
+];
+
 describe('JOV-6572 canonical artist-site certification workflow', () => {
   it('runs the exact approved profile and outbound journey on the daily lane', () => {
     const command = packageJson.scripts['test:e2e:golden-path:ci'];
@@ -69,7 +83,7 @@ describe('JOV-6572 canonical artist-site certification workflow', () => {
     expect(cronGapMinutes(workflowTriggers(nightly)).max).toBeLessThanOrEqual(
       1440
     );
-    expect(nightly).toContain('workflow run ci.yml');
+    expect(nightly).toContain('workflow run golden-path.yml');
   });
 
   it('keeps journey keyframes when later Playwright runs clear their output', () => {
@@ -187,7 +201,7 @@ node -e 'process.stdout.write(process.env.URL_ENCRYPTION_KEY)'`,
     expect(navigation?.run).toContain(
       'guard-playwright-artifacts.mjs --run --'
     );
-    expect(navigation?.['continue-on-error']).toBe(true);
+    expect(navigation?.['continue-on-error']).toBeFalsy();
     expect(ci).toContain("steps.canonical_navigation.outcome || 'skipped'");
     const certify = ci.slice(
       ci.indexOf('id: canonical_certification'),
@@ -336,22 +350,20 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(reportSteps.at(-1)?.name).toBe(
       'File or resolve the Golden Path Linear issue'
     );
-    expect(step('canonical_journey')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_claim_contract')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_waitlist')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_revenue')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_profile')?.['continue-on-error']).toBe(true);
-    expect(step('canonical_navigation')?.['continue-on-error']).toBe(true);
-    expect(step('visual_review')?.['continue-on-error']).toBeFalsy();
-    expect(step('canonical_certification')?.['continue-on-error']).toBeFalsy();
-    for (const stepId of [
-      'canonical_revenue',
-      'canonical_claim_contract',
-      'canonical_waitlist',
-      'canonical_profile',
-      'canonical_navigation',
-      'canonical_certification',
-    ]) {
+    // No Golden Path step swallows its own failure: each red step turns the
+    // job red where it happens, and later steps still run on always().
+    for (const [jobId, job] of Object.entries(parsedCi.jobs)) {
+      for (const candidate of job.steps ?? []) {
+        expect(
+          candidate['continue-on-error'],
+          `${jobId}/${candidate.name} must fail loudly`
+        ).toBeFalsy();
+      }
+    }
+    expect(reportSteps.find(s => s.id === 'canonical_certificate')?.if).toBe(
+      "${{ needs.ci-golden-path.outputs.certification_outcome != '' }}"
+    );
+    for (const stepId of EVIDENCE_STEP_IDS) {
       expect(
         step(stepId)?.if,
         `${stepId} must run after visual_review failure`
@@ -378,11 +390,9 @@ process.stdout.write('${source}\\n${live}\\n');
           steps: {
             canonical_journey: { outcome: 'success' },
             'neon-branch': { outputs: { branch_id: '' } },
+            ui_diff: { outputs: { no_ui_diff: 'false' } },
           },
-          needs: {
-            'ci-path-changes': { outputs: { golden_path_no_ui_diff: 'false' } },
-            'neon-db': { result: 'success' },
-          },
+          needs: {},
           hashFiles: () => 'hash',
         })
       );
@@ -446,35 +456,36 @@ process.stdout.write('${source}\\n${live}\\n');
     });
     expect(certFailureRun.conclusion).toBe('failure');
 
+    // A failed probe or journey fails the job at that step, and every later
+    // probe plus the certificate writer still run.
+    for (const failed of ['canonical_journey', 'canonical_revenue']) {
+      const probeFailureRun = simulateJobAfterJourney({ [failed]: 'failure' });
+      expect(probeFailureRun.conclusion, failed).toBe('failure');
+      expect(probeFailureRun.executedIds).toEqual(
+        expect.arrayContaining(EVIDENCE_STEP_IDS)
+      );
+    }
+
     // Cancelled runs must skip the canonical evidence probes and writer.
     const cancelledRun = simulateJobAfterJourney({}, true);
-    for (const stepId of [
-      'canonical_revenue',
-      'canonical_claim_contract',
-      'canonical_waitlist',
-      'canonical_profile',
-      'canonical_navigation',
-      'canonical_certification',
-    ]) {
+    for (const stepId of EVIDENCE_STEP_IDS) {
       expect(cancelledRun.executedIds).not.toContain(stepId);
     }
   });
 
   it('still certifies when the shared database lane fails (JOV-8614)', () => {
+    // Its own ephemeral branch and no needs: a red shared database lane, or
+    // any other CI job, cannot skip the certification (JOV-16161).
+    const job = parsedCi.jobs['ci-golden-path'] as { needs?: unknown };
+    expect(job?.needs).toBeUndefined();
     const gate = parsedCi.jobs['ci-golden-path']?.if ?? '';
-    expect(gate).toContain('always()');
-    expect(gate).toContain('!cancelled()');
     expect(gate).toContain("github.event_name == 'workflow_dispatch'");
     expect(gate).toContain(
       "github.event_name == 'push' && github.ref == 'refs/heads/main'"
     );
-    expect(gate).toContain("needs.neon-db.result == 'success'");
-    expect(gate).toContain("needs.neon-db.result == 'failure'");
+    expect(gate).not.toContain('neon-db');
     expect(gate).not.toContain("'merge_group'");
-    const report = ci.slice(
-      ci.indexOf('  ci-golden-path-report:'),
-      ci.indexOf('  ci-admin-smoke:')
-    );
+    const report = ci.slice(ci.indexOf('  ci-golden-path-report:'));
     expect(report).toContain(
       'PRODUCER_RESULT: ${{ needs.ci-golden-path.result }}'
     );

@@ -55,6 +55,46 @@ export const DATA_CLASSES: DataClass[] = [
       'deletedAt set) rather than hard-deleted; the row acts as the erasure fence.',
   },
   {
+    id: 'test-account-leases',
+    title: 'Agent test-account leases',
+    purpose:
+      'Record which agent run leased which production test account, and ' +
+      'until when, so the scheduled cleanup removes only expired leased ' +
+      'accounts.',
+    owner: 'ops/test-accounts',
+    classification: 'compliance',
+    tables: ['test_account_leases'],
+    retention:
+      'Open leases until they expire (at most seven days), then the cleanup ' +
+      'job removes the account and closes the lease. Closed leases stay as ' +
+      'the audit record of what the job removed.',
+    deletion: ['expires-at'],
+    export: ['none'],
+    notes:
+      'Addresses are server-minted synthetic prodcert addresses, never a ' +
+      "customer's; only a sha256 of the release token is stored.",
+  },
+  {
+    id: 'test-account-grants',
+    title: 'Time-boxed grants on production test fixtures',
+    purpose:
+      'Record which agent run gave a production test fixture admin, a ' +
+      'time-boxed plan or seeded rows, and until when, so the scheduled cleanup ' +
+      'ends each grant.',
+    owner: 'ops/test-accounts',
+    classification: 'compliance',
+    tables: ['test_account_grants'],
+    retention:
+      'Open grants until they end (at most seven days), then the cleanup ' +
+      'job clears the role, plan or seeded rows and closes the grant. Closed ' +
+      'grants stay as the audit record.',
+    deletion: ['expires-at'],
+    export: ['none'],
+    notes:
+      'Addresses are the fixed internal fixture addresses in the grant ' +
+      "service's spec, never a customer's.",
+  },
+  {
     id: 'creator-profile',
     title: 'Creator profiles and claims',
     purpose:
@@ -318,6 +358,7 @@ export const DATA_CLASSES: DataClass[] = [
       'webhook_events',
       'creator_email_quotas',
       'creator_sending_reputation',
+      'release_email_monthly_usage',
     ],
     retention:
       'Suppressions persist until expiry (CAN-SPAM/GDPR suppression duty); ' +

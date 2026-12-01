@@ -115,6 +115,8 @@ exec "$SOURCE_FIXTURE_NODE" "$@"
           GITHUB_EVENT_NAME: 'pull_request',
           GITHUB_BASE_REF: 'main',
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
+          SOURCE_BASE_SHA: git('rev-parse', 'origin/main'),
+          SOURCE_GUARD_SHARD: '1/1',
           RUNNER_TEMP: runner,
           SOURCE_CHECKOUT: repo,
           SOURCE_FIXTURE_NODE: process.execPath,
@@ -223,6 +225,8 @@ exec "$SOURCE_FIXTURE_NODE" "$@"
           GITHUB_EVENT_NAME: 'pull_request',
           GITHUB_BASE_REF: 'main',
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
+          SOURCE_BASE_SHA: git('rev-parse', 'origin/main'),
+          SOURCE_GUARD_SHARD: '1/1',
           RUNNER_TEMP: runner,
           SOURCE_FIXTURE_NODE: process.execPath,
         },
@@ -346,7 +350,7 @@ test('trusted UI admission rejects hover-only affordances even when the head lac
   assert.ok(step, 'UI source rules must run before queue admission');
   assert.equal(
     step.if,
-    undefined,
+    "matrix.lane == 'components'",
     'metadata reuse must not skip current UI policy'
   );
   const root = mkdtempSync(join(tmpdir(), 'source-ui-bootstrap-'));
@@ -387,6 +391,8 @@ test('trusted UI admission rejects hover-only affordances even when the head lac
           ...process.env,
           BASE_BRANCH: 'main',
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
+          SOURCE_BASE_SHA: git('rev-parse', 'origin/main'),
+          SOURCE_GUARD_SHARD: '1/8',
           RUNNER_TEMP: runner,
         },
       });
@@ -1168,6 +1174,7 @@ test('trusted context guard works for old heads and still rejects oversized merg
 // 262 of 303 same-head Source Validation reruns in 24h were PR body edits.
 test('a metadata-only edit reuses the newest green exact-head proof', () => {
   const result = runProofReuse({
+    liveBase: 'b'.repeat(40),
     runs: [
       proofRun(300, 'success'),
       proofRun(400, 'success'),
@@ -1209,12 +1216,16 @@ test('healthy or unreadable quota never bypasses exact-head proof selection', ()
   }
 });
 
-test('exact-head proof without a successful unit 4/4 fails closed to full validation', () => {
-  /** @type {Array<[string, { guardJobConclusion?: string, jobsFail?: boolean }]>} */
+test('exact-head proof without every successful guard shard at the same base fails closed to full validation', () => {
+  /** @type {Array<[string, Partial<Parameters<typeof runProofReuse>[0]>]>} */
   const cases = [
-    ['missing 4/4 job', { guardJobConclusion: '' }],
-    ['failed 4/4 job', { guardJobConclusion: 'failure' }],
-    ['skipped 4/4 job', { guardJobConclusion: 'skipped' }],
+    ['missing 4/4 job', { unitJobConclusion: '' }],
+    ['failed 4/4 job', { unitJobConclusion: 'failure' }],
+    ['skipped 4/4 job', { unitJobConclusion: 'skipped' }],
+    ['wrong base', { proofBase: 'a'.repeat(40) }],
+    ['skipped base receipt', { proofStepConclusion: 'skipped' }],
+    ['advanced base', { liveBase: 'a'.repeat(40) }],
+    ['unreadable base', { liveBase: '' }],
     ['jobs inventory unreadable', { jobsFail: true }],
   ];
   for (const [name, options] of cases) {
@@ -1305,6 +1316,29 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     // none may run on a reused metadata-only edit. Check every handoff case
     // rather than accepting an arbitrary condition after the reuse predicate.
     for (const step of rest) {
+      if (job === 'coverage') {
+        const buildProofs = [
+          'Resolve Next build cache hour',
+          'Restore Next build cache (read-only)',
+          'Pull product screenshots (Git LFS)',
+          'Build exact PR head',
+          'Enforce authed route initial JS budgets',
+          'Enforce route render modes and HTML weight',
+          'Certify marketing SEO against prerendered HTML',
+        ];
+        let expected = gate;
+        if (step.name === 'Select build-affecting diff') {
+          expected = `matrix.proof == 'build' && ${gate}`;
+        } else if (step.name === 'Run changed-behavior coverage ratchet') {
+          expected = `matrix.proof == 'coverage' && ${gate}`;
+        } else if (step.uses === './.github/actions/setup-node-pnpm') {
+          expected = `${gate} && (matrix.proof == 'coverage' || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))`;
+        } else if (buildProofs.includes(step.name)) {
+          expected = `matrix.proof == 'build' && ${gate} && steps.scope.outputs.build == 'true'`;
+        }
+        assert.equal(step.if, expected, step.name ?? step.uses);
+        continue;
+      }
       if (job === 'unit') {
         const guardStart = rest.findIndex(
           item => item.id === 'source_guard_merge'
@@ -1319,11 +1353,11 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           ) {
             assert.equal(
               step.if,
-              `matrix.shard == '4/4' && ${gate}`,
+              `matrix.role == 'guard-unit' && ${gate}`,
               step.name
             );
           } else {
-            assert.match(step.if, /matrix\.shard == '4\/4'/, step.name);
+            assert.match(step.if, /matrix\.role == 'guard-unit'/, step.name);
           }
           continue; // Executable matrix/cleanup coverage lives in the generation suite.
         }
@@ -1336,16 +1370,29 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           assert.equal(step.if, gate);
           continue;
         }
-        if (
-          ['Setup Node.js and pnpm', 'Setup Playwright warm path'].includes(
-            step.name
-          )
-        ) {
+        if (step.name === 'Setup Node.js and pnpm') {
           assert.match(
             step.if,
-            /^steps\.reuse\.outputs\.reuse != 'true' && \(matrix\.shard == '4\/4' \|\| /
+            /^steps\.reuse\.outputs\.reuse != 'true' && \(matrix\.role == 'guard-unit' \|\| /
           );
           continue; // Full truth table covers reused/no-diff cases.
+        }
+        if (step.name === 'Setup Playwright warm path') {
+          // Remaining web parity still warms early.
+          assert.equal(
+            step.if,
+            "steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'"
+          );
+          continue;
+        }
+        if (step.name === 'Setup Playwright warm path after units') {
+          // Aff/guard-unit warms after jsdom units (JOV-16231). Disk-read
+          // script-contracts still launch component-rendered-evaluator.
+          assert.equal(
+            step.if,
+            "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'"
+          );
+          continue;
         }
       }
       if (
@@ -1409,8 +1456,8 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     assert.ok(step, name);
     assert.equal(
       step.if,
-      undefined,
-      `${name} must run on a metadata-only edit`
+      `matrix.lane == '${name === 'Setup Playwright (Chromium)' ? 'components' : 'types'}'`,
+      `${name} must run on its owner lane even for metadata-only edits`
     );
   }
   assert.equal(
@@ -1427,95 +1474,21 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
     assert.ok(setup >= 0 && names.indexOf(name) > setup, name);
     const step = deterministic[names.indexOf(name)];
     assert.ok(
-      deterministic[setup].if === undefined ||
-        step.if === deterministic[setup].if,
-      `${name} can run without Playwright`
+      deterministic[setup].if === "matrix.lane == 'components'" &&
+        step.run.includes('if selected components; then'),
+      `${name} must provision Playwright on its component lane`
     );
   }
   assert.equal(
     workflow.jobs.ready.steps[0].run,
-    'test "$RESULTS" = \'success,success,success,success,success,success\''
+    'set -euo pipefail\n' +
+      'test "$RESULTS" = \'success,success,success,success,success,success,success,success\'\n' +
+      '[[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\n'
   );
-});
-
-test('route budgets build only when the diff can change build output', () => {
-  const workflow = sourceValidationWorkflow();
-  // Exact-head Coverage carries the build so PR Ready requires it.
-  const job = workflow.jobs.coverage;
-  assert.ok(workflow.jobs.ready.needs.includes('coverage'));
-  const names = job.steps.map(step => step.name);
-  for (const name of [
-    'Build exact PR head',
-    'Enforce authed route initial JS budgets',
-    'Certify marketing SEO against prerendered HTML',
-  ])
-    assert.ok(names.includes(name), name);
   assert.equal(
-    job.steps.find(
-      step => step.name === 'Enforce authed route initial JS budgets'
-    ).run,
-    'node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next'
+    workflow.jobs.ready.steps[0].env.SOURCE_BASE_SHA,
+    '${{ needs.source-base.outputs.sha }}'
   );
-  const script = job.steps
-    .find(step => step.id === 'scope')
-    .run.replace(/\$\{\{\s*github.base_ref\s*\}\}/g, 'main');
-  const root = mkdtempSync(join(tmpdir(), 'source-route-budgets-'));
-  const repo = join(root, 'repo');
-  mkdirSync(repo, { recursive: true });
-  const git = (...args) =>
-    execFileSync('/usr/bin/git', args, { cwd: repo, encoding: 'utf8' }).trim();
-  const write = path => {
-    mkdirSync(join(repo, path, '..'), { recursive: true });
-    writeFileSync(join(repo, path), `${path}\n`);
-  };
-  try {
-    git('init', '--quiet', '--initial-branch=main');
-    git('config', 'user.name', 'Route budget test');
-    git('config', 'user.email', 'route-budget@example.invalid');
-    write('README.md');
-    git('add', '.');
-    git('commit', '--quiet', '-m', 'base');
-    git('remote', 'add', 'origin', repo);
-    git('update-ref', 'refs/remotes/origin/main', git('rev-parse', 'HEAD'));
-    const scope = paths => {
-      git('checkout', '--quiet', '-B', 'head', 'origin/main');
-      for (const path of paths) write(path);
-      git('add', '.');
-      git('commit', '--quiet', '--allow-empty', '-m', 'head');
-      const output = join(root, `output-${Math.random()}`);
-      const result = spawnSync('/bin/bash', ['-c', script], {
-        cwd: repo,
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          EXPECTED_HEAD: git('rev-parse', 'HEAD'),
-          GITHUB_OUTPUT: output,
-        },
-      });
-      assert.equal(result.status, 0, result.stdout + result.stderr);
-      return readFileSync(output, 'utf8').trim();
-    };
-    for (const path of [
-      'apps/web/components/admin/Panel.tsx',
-      'apps/web/scripts/route-js-budgets.json',
-      'packages/ui/src/button.tsx',
-      'pnpm-lock.yaml',
-    ])
-      assert.equal(scope([path]), 'build=true', path);
-    assert.equal(
-      scope([
-        'apps/web/tests/unit/routes/shell-nav-coverage.test.ts',
-        'apps/web/components/admin/Panel.test.tsx',
-        'apps/web/components/admin/Panel.stories.tsx',
-        'apps/web/lib/__tests__/helper.ts',
-        'scripts/ci-fast-lanes.mjs',
-        'apps/ios/Jovie/App.swift',
-      ]),
-      'build=false'
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
 });
 
 test('affected unit tests gate PR Ready and select only unit-affecting diffs (JOV-6834)', () => {
@@ -1525,7 +1498,10 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
   // enqueue instead of ejecting the PR from the merge queue.
   assert.ok(workflow.jobs.ready.needs.includes('unit'));
   assert.equal(workflow.on.pull_request.types.includes('synchronize'), true);
-  assert.deepEqual(job.strategy.matrix.shard, ['1/4', '2/4', '3/4', '4/4']);
+  assert.deepEqual(
+    job.strategy.matrix.shard,
+    Array.from({ length: 8 }, (_, i) => `${i + 1}/8`)
+  );
   const names = job.steps.map(step => step.name);
   for (const name of [
     'Run web unit tests related to the exact PR diff',
@@ -1536,20 +1512,23 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
     assert.ok(names.includes(name), name);
   // Whole-suite extras run on exactly one shard each.
   const shardOf = name =>
-    /matrix\.shard == '(\d\/4)'/.exec(
+    /matrix\.shard == '([^']+)'/.exec(
       job.steps.find(step => step.name === name).if
     )?.[1];
-  assert.equal(shardOf('Run packages/ui unit tests'), '1/4');
-  assert.equal(shardOf('Run Ovie route and private-boundary coverage'), '2/4');
-  assert.equal(shardOf('Run CI contract tests read from disk'), '3/4');
-  const web = job.steps.find(
+  assert.equal(shardOf('Run packages/ui unit tests'), '1/8');
+  assert.equal(shardOf('Run Ovie route and private-boundary coverage'), '2/8');
+  assert.equal(shardOf('Run CI contract tests read from disk'), 'contracts');
+  const webStep = job.steps.find(
     step => step.name === 'Run web unit tests related to the exact PR diff'
-  ).run;
+  );
+  const web = webStep.run;
+  assert.match(webStep.if, /matrix\.role == 'guard-unit'/);
+  assert.equal(webStep.env.UNIT_RUNNER, '${{ matrix.shard }}');
   // Same fast config and quarantine as the merge-group shards, narrowed to
   // the module graph the exact diff reaches.
   assert.match(web, /pnpm --filter @jovie\/web test:fast --/);
   assert.match(web, /--changed "\$BASE_SHA"/);
-  assert.match(web, /--shard=\$\{\{ matrix\.shard \}\}/);
+  assert.match(web, /--shard="\$UNIT_RUNNER"/);
   assert.match(web, /unit_excludes/);
   // The merge-group Unit Tests job is unchanged: the combined head still owns
   // exact integration evidence.
@@ -1590,6 +1569,7 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
         env: {
           ...process.env,
           EXPECTED_HEAD: git('rev-parse', 'HEAD'),
+          SOURCE_BASE_SHA: git('rev-parse', 'origin/main'),
           GITHUB_OUTPUT: output,
         },
       });
@@ -1658,6 +1638,8 @@ test('UI-path axe gate blocks PR Ready and stays quiet for non-UI diffs', () => 
     'coverage',
     'unit',
     'a11y',
+    'visual',
+    'source-base',
   ]);
   const run = job.steps.find(
     step => step.name === 'Run rendered WCAG 2.2 AA gate'

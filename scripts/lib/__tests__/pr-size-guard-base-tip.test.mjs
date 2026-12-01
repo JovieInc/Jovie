@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from '../child-process.mjs';
+import { importPrSizeShallowHistory } from './fixtures/pr-size-shallow-history.mjs';
 
 const WORKFLOW = readFileSync(
   resolve(import.meta.dirname, '../../../.github/workflows/pr-size-guard.yml'),
@@ -131,32 +132,25 @@ function shallowFixture(mainCommits = 80) {
   git(source, ['remote', 'add', 'origin', `file://${remote}`]);
   const fixtureLib = join(source, 'scripts/lib');
   mkdirSync(fixtureLib, { recursive: true });
-  for (const file of [
+  const policyFiles = [
     'projected-tree-budget.mjs',
     'merge-group-member-policy.mjs',
     'pr-size-exclusions.mjs',
     'pr-size-guard-policy.mjs',
     'repo-hygiene-limits.mjs',
-  ])
+  ];
+  for (const file of policyFiles)
     copyFileSync(
       resolve(import.meta.dirname, '..', file),
       join(fixtureLib, file)
     );
-  const rootSha = commit(source, 'root');
-  git(source, ['checkout', '-q', '-b', 'feature']);
-  const head = commit(source, 'feature');
-  git(source, ['checkout', '-q', 'main']);
-  const historicCommit = commit(source, 'historical-only');
+  const [rootSha, head, historicCommit, base, unrelated] =
+    importPrSizeShallowHistory(source, policyFiles, mainCommits);
   const historicBlob = git(source, [
     'rev-parse',
     `${historicCommit}:historical-only.txt`,
   ]);
-  git(source, ['rm', '-q', 'historical-only.txt']);
-  git(source, ['commit', '-q', '-m', 'remove historical file']);
-  for (let i = 0; i < mainCommits; i++) commit(source, `main-${i}`);
-  const base = git(source, ['rev-parse', 'HEAD']);
-  git(source, ['checkout', '-q', '--orphan', 'unrelated']);
-  const unrelated = commit(source, 'unrelated');
+  git(source, ['checkout', '-q', '--force', 'unrelated']);
   git(source, ['tag', 'unrelated-tag']);
   git(source, [
     'push',

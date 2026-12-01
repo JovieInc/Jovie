@@ -3,9 +3,13 @@
 import { PlainButton } from '@jovie/ui';
 import { X } from 'lucide-react';
 import Image from 'next/image';
-import { type CSSProperties } from 'react';
+import { type CSSProperties, type MouseEvent, useState } from 'react';
 import { ENTITY_KIND_LABEL, type EntityKind } from '@/lib/chat/tokens';
-import { ENTITY_KIND_ACCENT_VAR } from './entity-accent';
+import {
+  ENTITY_KIND_ACCENT_GROUP,
+  ENTITY_KIND_ACCENT_VAR,
+  ENTITY_KIND_ICON,
+} from './entity-accent';
 
 export interface EntityChipData {
   readonly kind: EntityKind;
@@ -14,21 +18,17 @@ export interface EntityChipData {
   readonly thumbnail?: string;
 }
 
+/** Surface tone for the skill and attachment chips that share chip rows. */
 export type EntityChipTone = 'onLight' | 'onDark';
 
 interface EntityChipProps {
   readonly data: EntityChipData;
+  /** `input` is the composer density (28px); `transcript` sits in a bubble (24px). */
   readonly variant?: 'input' | 'transcript';
-  /**
-   * Surface the chip renders on. `onDark` (default) matches the dark composer
-   * tray and assistant transcript. `onLight` matches the white user-message
-   * bubble. Tone drives bg/border/text mixing so a release chip stays
-   * accent-tinted but readable on whichever surface it lands on.
-   */
-  readonly tone?: EntityChipTone;
   /** Marks chip atomic for contenteditable: sets contentEditable="false" + data attributes so input handlers can detect it. */
   readonly isInputChip?: boolean;
-  readonly onRemove?: () => void;
+  /** Receives the click so a keyboard removal (detail 0) can move focus on. */
+  readonly onRemove?: (event: MouseEvent<HTMLButtonElement>) => void;
   readonly removeLabel?: string;
 }
 
@@ -38,16 +38,25 @@ interface EntityChipProps {
  * `PopoverTrigger asChild` or another button is how the chip becomes
  * actionable. This split exists so the chip can be safely composed inside
  * triggers without creating nested interactive elements.
+ *
+ * Greys carry the chip and the label takes the surface's own ink, so it reads
+ * in the composer and in either bubble, light or dark. The group accent shows
+ * only as the kind glyph, a thin ring around the thumbnail and the hover edge.
  */
 export function EntityChip({
   data,
   variant = 'input',
-  tone = 'onDark',
   isInputChip = false,
   onRemove,
   removeLabel,
 }: EntityChipProps) {
-  const prefix = ENTITY_KIND_LABEL[data.kind];
+  const [imageFailed, setImageFailed] = useState(false);
+  const kindLabel = ENTITY_KIND_LABEL[data.kind];
+  const group = ENTITY_KIND_ACCENT_GROUP[data.kind];
+  const label = data.label.trim() || kindLabel;
+  const KindIcon = ENTITY_KIND_ICON[data.kind];
+  const showImage =
+    Boolean(data.thumbnail) && group !== 'events' && !imageFailed;
   const inputChipAttributes = isInputChip
     ? {
         contentEditable: false,
@@ -61,48 +70,53 @@ export function EntityChip({
     '--jovie-entity-accent': `var(${ENTITY_KIND_ACCENT_VAR[data.kind]})`,
   } as CSSProperties;
 
-  const commonClassName = 'system-b-entity-chip';
-
-  const thumbSize = variant === 'transcript' ? 16 : 14;
-
   return (
     <span
       {...inputChipAttributes}
-      className={commonClassName}
+      className='system-b-entity-chip'
       style={accentStyle}
       data-testid='entity-chip'
       data-entity-kind={data.kind}
-      data-entity-tone={tone}
+      data-entity-group={group}
       data-entity-variant={variant}
-      title={`${prefix}: ${data.label}`}
+      title={`${kindLabel}: ${label}`}
     >
-      {data.thumbnail ? (
-        <Image
-          src={data.thumbnail}
-          alt=''
-          width={thumbSize}
-          height={thumbSize}
-          className='system-b-entity-chip-thumbnail'
-          aria-hidden
-        />
-      ) : (
-        <span aria-hidden className='system-b-entity-chip-dot' />
-      )}
-      <span className='min-w-0 truncate'>{data.label}</span>
+      <span aria-hidden className='system-b-entity-chip-media'>
+        {showImage && data.thumbnail ? (
+          <Image
+            src={data.thumbnail}
+            alt=''
+            width={16}
+            height={16}
+            className='system-b-entity-chip-thumbnail'
+            data-testid='entity-chip-thumbnail'
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <KindIcon
+            className='size-3.5'
+            strokeWidth={1.6}
+            data-testid='entity-chip-kind-icon'
+          />
+        )}
+      </span>
+      <span className='system-b-entity-chip-label' dir='auto'>
+        {label}
+      </span>
       {onRemove ? (
         <PlainButton
           type='button'
-          aria-label={removeLabel ?? `Remove ${data.label}`}
+          aria-label={removeLabel ?? `Remove ${label}`}
           onMouseDown={event => {
             event.preventDefault();
           }}
           onClick={event => {
             event.preventDefault();
-            onRemove();
+            onRemove(event);
           }}
           className='system-b-entity-chip-remove'
         >
-          <X className='h-3 w-3' />
+          <X aria-hidden className='size-3' />
         </PlainButton>
       ) : null}
     </span>

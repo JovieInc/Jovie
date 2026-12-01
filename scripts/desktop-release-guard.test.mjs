@@ -33,8 +33,16 @@ import {
   formatReleaseStampFailureDetails,
   readGitObjectContent,
 } from './desktop-release-guard.mjs';
+import {
+  deterministicReleaseStampFiles,
+  releaseStampContents,
+  releaseStampManifests,
+  releaseStampNextVersion,
+} from './lib/__tests__/fixtures/desktop-release-stamp.mjs';
 import { execFileSync, spawnSync } from './lib/child-process.mjs';
-import { discoverVersionedManifests, planStamp } from './version-stamp.mjs';
+import { readCustomerNote } from './lib/daily-changelog-publication.mjs';
+import { evaluateFleetRules } from './pr-fleet-rules.mjs';
+import { draftBody, gate } from './pr-open.mjs';
 
 const desktopRequire = createRequire(
   new URL('../apps/desktop/package.json', import.meta.url)
@@ -169,66 +177,6 @@ function desktopReleaseFixture(environment = 'production') {
     ),
   };
   return { buffers, environment, release, releaseSha, version };
-}
-
-const releaseStampManifests = discoverVersionedManifests();
-const deterministicReleaseStampFiles = [
-  'CHANGELOG.md',
-  'VERSION',
-  'version.json',
-  ...releaseStampManifests,
-];
-const releaseStampBaseVersion = '26.8.1';
-const releaseStampNextVersion = '26.8.2';
-const releaseStampDateISO = '2026-08-31';
-
-function releaseManifest(path, version = releaseStampBaseVersion) {
-  return `${JSON.stringify(
-    {
-      name: path === 'package.json' ? 'jovie-monorepo' : path.split('/')[1],
-      version,
-      private: true,
-      scripts: { test: 'node --test' },
-    },
-    null,
-    2
-  )}\n`;
-}
-
-function releaseStampContents(headOverrides = {}) {
-  const base = {
-    'CHANGELOG.md':
-      '# Changelog\n\n## [Unreleased]\n\n### Fixed\n- Guard repair.\n\n## [26.8.1] - 2026-08-30\n',
-    VERSION: `${releaseStampBaseVersion}\n`,
-    'version.json': `${JSON.stringify(
-      { version: releaseStampBaseVersion },
-      null,
-      2
-    )}\n`,
-  };
-  for (const manifest of releaseStampManifests) {
-    base[manifest] = releaseManifest(manifest);
-  }
-
-  const head = { ...base };
-  for (const write of planStamp({
-    currentVersion: releaseStampBaseVersion,
-    nextVersion: releaseStampNextVersion,
-    manifests: releaseStampManifests.map(path => ({
-      content: base[path],
-      path,
-    })),
-    versionFile: base.VERSION,
-    changelog: base['CHANGELOG.md'],
-    dateISO: releaseStampDateISO,
-  })) {
-    head[write.path] = write.content;
-  }
-
-  return {
-    getBaseContent: path => base[path],
-    getHeadContent: path => ({ ...head, ...headOverrides })[path],
-  };
 }
 
 test('desktop builder can parse Electron macOS property lists', () => {
@@ -908,6 +856,43 @@ test('passes explicit release deterministic fan-out with desktop package only', 
   assert.deepEqual(result.desktopFiles, ['apps/desktop/package.json']);
   assert.deepEqual(result.releaseStampMissingFiles, []);
   assert.deepEqual(result.releaseStampExtraFiles, []);
+});
+
+test('generated desktop stamp evidence passes the canonical Fleet and changelog evaluators', () => {
+  const { getBaseContent, getHeadContent } = releaseStampContents();
+  const files = deterministicReleaseStampFiles
+    .filter(path => getBaseContent(path) !== getHeadContent(path))
+    .map(filename => ({ filename, status: 'modified' }));
+
+  assert.deepEqual(
+    files.map(file => file.filename),
+    deterministicReleaseStampFiles
+  );
+  assert.ok(
+    files.some(file => file.filename === 'packages/auth-routing/package.json')
+  );
+
+  const title = `chore(release): stamp desktop ${releaseStampNextVersion}`;
+  const summary = [
+    '## Summary',
+    'Deterministic post-land desktop release stamp.',
+    `- Source generation: \`${'a'.repeat(40)}\``,
+    `- Stable version: \`${releaseStampNextVersion}\``,
+    '- The native merge queue and normal CI remain authoritative.',
+  ].join('\n');
+
+  const fleet = body => evaluateFleetRules({ pr: { body, title }, files });
+  assert.match(
+    fleet(summary).errors.join('\n'),
+    /locked-areas:.*packages\/auth-routing\/package\.json/
+  );
+  assert.equal(readCustomerNote(summary).reason, 'missing-metadata');
+
+  const body = draftBody({ title, files, summary });
+  assert.ok(body.startsWith(summary));
+  assert.deepEqual(fleet(body).errors, []);
+  assert.deepEqual(gate({ title, body, files }).errors, []);
+  assert.equal(readCustomerNote(body).reason, 'internal');
 });
 
 test('preserves git object bytes for release-stamp content validation', () => {
@@ -2277,12 +2262,17 @@ test('automatic desktop publishing stamps production-impacting source before rel
     /node scripts\/version-stamp\.mjs/,
     /node scripts\/version-check\.mjs/,
     /cursor\/stable-desktop-publish-/,
-    /gh pr create/,
+    /pnpm\/action-setup@/,
+    /node-version: '24\.22\.3'/,
+    /pnpm --dir origin-policy --silent pr:open open --repo "\$GITHUB_WORKSPACE" --base main/,
+    /--expected-head "\$stamp_head" --summary "\$summary"/,
+    /shipping_origin\.py emit-automation[^]*--head-sha "\$stamp_head"/,
   ]);
   // ci-release/legacy-merge-queue-label: the `merge-queue` label is never
   // added, interpreted, or retained — native GitHub queue state is
   // authoritative (docs/ci/CI_RELEASE_INCIDENTS.md). The stamp step must not
-  // re-add the retired label after `gh pr create`.
+  // re-add the retired label after publication.
+  assert.doesNotMatch(stamp, /gh pr create/);
   assert.doesNotMatch(stamp, /gh pr edit [^\n]*--add-label "merge-queue"/);
 });
 

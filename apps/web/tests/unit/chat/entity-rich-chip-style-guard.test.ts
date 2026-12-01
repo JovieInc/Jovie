@@ -59,24 +59,26 @@ describe('entity rich chip System B style guard', () => {
       readFileSync(path.join(webRoot, 'styles/design-system.css'), 'utf8'),
       readFileSync(path.join(webRoot, 'styles/system-b-app.css'), 'utf8'),
     ].join('\n');
-    const transcriptChipCss = source.match(
-      /\.system-b-entity-chip\[data-entity-variant="transcript"\]\s*\{[\s\S]*?\n\}/
+    const baseChipCss = source.match(
+      /\n\.system-b-entity-chip\s*\{[\s\S]*?\n\}/
     )?.[0];
-    const transcriptDotCss = source.match(
-      /\.system-b-entity-chip\[data-entity-variant="transcript"\]\s+\.system-b-entity-chip-dot\s*\{[\s\S]*?\n\}/
+    const mediaCss = source.match(
+      /\n\.system-b-entity-chip-media\s*\{[\s\S]*?\n\}/
     )?.[0];
-    const transcriptDotInnerCss = source.match(
-      /\.system-b-entity-chip\[data-entity-variant="transcript"\]\s+\.system-b-entity-chip-dot::after\s*\{[\s\S]*?\n\}/
+    const thumbnailCss = source.match(
+      /\n\.system-b-entity-chip-thumbnail\s*\{[\s\S]*?\n\}/
     )?.[0];
 
-    expect(transcriptChipCss).toContain('max-width: 220px;');
-    expect(transcriptDotCss).toContain('width: var(--space-4);');
-    expect(transcriptDotCss).toContain('height: var(--space-4);');
-    expect(transcriptDotCss).toContain('background: transparent;');
-    expect(transcriptDotInnerCss).toContain('inset: var(--space-1);');
-    expect(transcriptDotInnerCss).toContain(
-      'background: var(--jovie-entity-accent);'
+    expect(baseChipCss).toContain('max-width: min(100%, 13.75rem);');
+    // Greys first: the chip body is neutral ink, never an accent fill.
+    expect(baseChipCss).toContain(
+      'color-mix(in oklab, currentColor 6%, transparent)'
     );
+    expect(baseChipCss).not.toContain('--jovie-entity-accent');
+    expect(mediaCss).toContain('width: var(--space-4);');
+    expect(mediaCss).toContain('height: var(--space-4);');
+    expect(thumbnailCss).toContain('object-fit: cover;');
+    expect(thumbnailCss).toContain('var(--jovie-entity-accent)');
   });
 
   it('keeps assistant entity mention spans on named System B primitives', () => {

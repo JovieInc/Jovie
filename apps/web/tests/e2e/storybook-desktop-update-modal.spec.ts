@@ -135,7 +135,9 @@ test.describe('Desktop update release notes geometry', () => {
       await expect(
         page.getByRole('progressbar', { name: 'Download Progress' })
       ).toHaveAttribute('aria-valuenow', '25');
-      await expect(page.getByRole('button', { name: 'Hide' })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Continue Working' })
+      ).toBeVisible();
     });
 
     test(`sizes the settled dialog to its content at ${width}px`, async ({

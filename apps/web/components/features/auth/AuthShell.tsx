@@ -436,7 +436,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           ? 'apps/web/components/features/auth/AuthShell.tsx'
           : undefined
       }
-      className='relative min-h-96'
+      className={cn('relative', compact ? 'min-h-72' : 'min-h-96')}
     >
       <GoogleOneTap
         mode={mode}
@@ -609,7 +609,7 @@ function AuthOAuthStartSurface({
           </fieldset>
         ) : null}
 
-        <div data-auth-email-form-slot className='mt-6'>
+        <div data-auth-email-form-slot>
           {hasProviders ? <AuthMethodDivider /> : null}
           <EmailCodeAuthForm
             mode={mode}
@@ -650,7 +650,7 @@ function AuthOAuthStartSurface({
 
 function AuthMethodDivider() {
   return (
-    <div data-auth-method-divider className='mb-6 flex items-center gap-3'>
+    <div data-auth-method-divider className='flex items-center gap-3'>
       <span
         className='h-px flex-1 bg-(--linear-border-subtle)'
         aria-hidden='true'

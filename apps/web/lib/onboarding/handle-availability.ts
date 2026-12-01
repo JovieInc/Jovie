@@ -246,6 +246,44 @@ function sanitizeAlternatives(
 export const SUGGESTED_AVAILABLE_HANDLE_LABEL = 'Suggested available handle';
 
 /**
+ * Headline status for the handle check card.
+ * Short / reserved / invalid must not say "is taken" (D5 / ONB-68).
+ * True collisions stay "is taken."
+ */
+export function handleAvailabilityStatusLabel(
+  reason: HandleAvailabilityReason,
+  error?: string | null
+): string {
+  switch (reason) {
+    case 'available':
+      return 'is available';
+    case 'checking':
+    case 'unknown':
+      return 'is being checked';
+    case 'reserved':
+      return 'is reserved';
+    case 'taken':
+      return 'is taken';
+    case 'error':
+      return 'could not be checked';
+    case 'invalid_format': {
+      const message = error ?? '';
+      if (/at least \d+ characters/i.test(message)) {
+        return 'is too short';
+      }
+      if (/no more than \d+ characters/i.test(message)) {
+        return 'is too long';
+      }
+      return 'is not valid';
+    }
+    default: {
+      const _exhaustive: never = reason;
+      return _exhaustive;
+    }
+  }
+}
+
+/**
  * Whether two results describe contradictory status for the same handle.
  * Used by tests and optional UI guards.
  */

@@ -56,8 +56,10 @@ vi.mock('@/components/features/onboarding/OnboardingSessionBoundary', () => ({
   OnboardingSessionBoundary: ({
     sessionLabel,
     starterHandoff,
+    savedWaitlistRequestIdentityId,
   }: {
     readonly sessionLabel: string;
+    readonly savedWaitlistRequestIdentityId?: string | null;
     readonly starterHandoff?: {
       readonly kind: string;
       readonly prompt: string;
@@ -67,6 +69,7 @@ vi.mock('@/components/features/onboarding/OnboardingSessionBoundary', () => ({
   }) => (
     <div
       data-session-label={sessionLabel}
+      data-saved-waitlist-identity={savedWaitlistRequestIdentityId ?? ''}
       data-starter-handoff={
         starterHandoff ? JSON.stringify(starterHandoff) : ''
       }
@@ -110,7 +113,7 @@ describe('/start page', () => {
     });
   });
 
-  it('keeps a pre-receipt WAITLIST_PENDING user in /start so the canonical claim can finish', async () => {
+  it('keeps a pending account in /start so its saved conversation can be reviewed', async () => {
     resolveUserStateMock.mockResolvedValue({
       state: CanonicalUserState.WAITLIST_PENDING,
       context: { email: 'artist@example.com' },
@@ -123,6 +126,41 @@ describe('/start page', () => {
     expect(screen.getByTestId('onboarding-shell')).toBeTruthy();
     expect(redirectMock).not.toHaveBeenCalled();
   });
+
+  it.each([
+    CanonicalUserState.WAITLIST_PENDING,
+    CanonicalUserState.UNAUTHENTICATED,
+    CanonicalUserState.NEEDS_DB_USER,
+    CanonicalUserState.NEEDS_WAITLIST_SUBMISSION,
+    CanonicalUserState.NEEDS_ONBOARDING,
+  ])(
+    'binds saved-request review to canonical server state %s, not URL parameters',
+    async state => {
+      resolveUserStateMock.mockResolvedValue({
+        state,
+        clerkUserId:
+          state === CanonicalUserState.UNAUTHENTICATED
+            ? null
+            : 'server-account',
+        context: { email: 'artist@example.com' },
+      });
+      const { default: StartPage } = await import('@/app/(dynamic)/start/page');
+      render(
+        await StartPage({
+          searchParams: Promise.resolve({
+            hasSavedWaitlistRequest: 'true',
+            savedWaitlistRequestIdentityId: 'other-account',
+            state: 'WAITLIST_PENDING',
+          }),
+        })
+      );
+      expect(screen.getByTestId('onboarding-shell')).toHaveAttribute(
+        'data-saved-waitlist-identity',
+        state === CanonicalUserState.WAITLIST_PENDING ? 'server-account' : ''
+      );
+      expect(redirectMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('does not read waitlist when the launch gate is off (JOV-6449)', async () => {
     resolveUserStateMock.mockResolvedValue({

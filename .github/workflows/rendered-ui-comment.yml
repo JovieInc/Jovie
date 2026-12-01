@@ -1,0 +1,209 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: TimWhite
+# necessary-trust-boundary: PR Visual Review renders PR-controlled code with no secrets and a read-only token, so it cannot comment. This hop runs trusted main code only, reads the capture images as data under strict name, size and PNG checks, and is the one writer that puts them on the PR.
+# removal-trigger: Remove this hop when GitHub lets an unprivileged pull_request job attach images to a PR comment, or when the capture lane gains a write-scoped token without running PR code alongside it.
+name: Rendered UI Comment
+
+# Shows a UI PR's phone and desktop captures inline on the PR, from the
+# evidence PR Visual Review already uploads. Nothing from the PR is executed
+# here: the evidence zip is read as data, only flat capture PNGs and the
+# manifest are taken from it, and every comment value is re-derived from a
+# strict pattern (.github/scripts/rendered-ui-comment.mjs).
+# Images live on one branch per PR (pr-visual-<n>), force-replaced on every
+# push so it only ever holds the latest head, and deleted when the PR closes.
+# GITHUB_TOKEN pushes start no workflows, and the Vercel Git integration skips
+# every branch but main and production.
+on:
+  workflow_run:
+    workflows: [Source Validation]
+    types: [completed]
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: rendered-ui-comment-${{ github.event.workflow_run.pull_requests[0].number || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  post:
+    name: Post rendered UI on the PR
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.path == '.github/workflows/source-validation.yml' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    env:
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+    steps:
+      - name: Checkout trusted main tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache/action.yml
+            .github/actions/prime-node-toolcache/prime.sh
+            .github/scripts/rendered-ui-comment.mjs
+            packages/api-client
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      # github-token-budget: 2 calls/run - one PR read (still open, same head) and one artifact lookup
+      - name: Find this head's capture evidence
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "artifact_id=" >> "$GITHUB_OUTPUT"
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "No PR on this run."; exit 0; }
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Malformed head SHA."; exit 1; }
+          gh_api() { node packages/api-client/cli.ts gh --priority default -- api "$@"; }
+          live="$(gh_api "repos/$REPO/pulls/$PR_NUMBER" --jq '[.state, .head.sha] | @tsv')"
+          if [ "$live" != "$(printf 'open\t%s' "$HEAD_SHA")" ]; then
+            echo "PR #$PR_NUMBER is closed or has a newer head; a later run posts it."
+            exit 0
+          fi
+          name="pr-visual-review-${PR_NUMBER}-${HEAD_SHA}"
+          read -r id size < <(gh_api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=$name&per_page=10" \
+            --jq '[.artifacts[] | select(.expired == false)] | sort_by(.id) | last | "\(.id // "") \(.size_in_bytes // 0)"') || true
+          if ! [[ "${id:-}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "No capture evidence on this run (no UI change, or the capture was reused)."
+            exit 0
+          fi
+          if [ "${size:-0}" -gt 314572800 ]; then
+            echo "::warning::Capture evidence is over 300 MiB; not downloading it."
+            exit 0
+          fi
+          echo "artifact_id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Download this head's capture evidence
+        if: steps.find.outputs.artifact_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ steps.find.outputs.artifact_id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/evidence
+
+      - name: Take only the capture images from the evidence
+        if: steps.find.outputs.artifact_id != ''
+        run: |
+          set -euo pipefail
+          node .github/scripts/rendered-ui-comment.mjs take \
+            --from "$RUNNER_TEMP/evidence" --dir "$RUNNER_TEMP/shots"
+
+      - name: Build the comment
+        id: build
+        if: steps.find.outputs.artifact_id != ''
+        run: |
+          set -euo pipefail
+          node .github/scripts/rendered-ui-comment.mjs build \
+            --dir "$RUNNER_TEMP/shots" --repo "$REPO" --pr "$PR_NUMBER" --sha "$HEAD_SHA" \
+            --branch "pr-visual-$PR_NUMBER" \
+            --run-url "https://github.com/$REPO/actions/runs/$RUN_ID" \
+            --out-body "$RUNNER_TEMP/body.md" --out-files "$RUNNER_TEMP/files.txt"
+          if [ -s "$RUNNER_TEMP/files.txt" ]; then echo "post=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Publish the images on the PR's image branch
+        if: steps.build.outputs.post == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site/$HEAD_SHA"
+          while IFS= read -r file; do
+            [ -n "$file" ] && cp "$RUNNER_TEMP/shots/$file" "$site/$HEAD_SHA/$file"
+          done < "$RUNNER_TEMP/files.txt"
+          cd "$site"
+          git init -q -b "pr-visual-$PR_NUMBER"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q --allow-empty -m "Rendered UI for #$PR_NUMBER at $HEAD_SHA" >/dev/null
+          git add -A
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q --amend -m "Rendered UI for #$PR_NUMBER at $HEAD_SHA"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push -q --force \
+            "https://github.com/$REPO.git" "HEAD:refs/heads/pr-visual-$PR_NUMBER"
+
+      # github-token-budget: 2 calls/run - one comment list read and one create or update
+      - name: Post or update the PR comment
+        if: steps.build.outputs.post == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh_api() { node packages/api-client/cli.ts gh --priority default -- api "$@"; }
+          marker='<!-- jovie-pr-visual-comment/v1 -->'
+          existing="$(gh_api "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))] | first | .id // empty")"
+          body="$(jq -Rs '{body: .}' < "$RUNNER_TEMP/body.md")"
+          if [[ "$existing" =~ ^[1-9][0-9]*$ ]]; then
+            printf '%s' "$body" | gh_api -X PATCH "repos/$REPO/issues/comments/$existing" --input - >/dev/null
+            echo "Updated comment $existing on #$PR_NUMBER."
+          else
+            printf '%s' "$body" | gh_api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" --input - >/dev/null
+            echo "Posted rendered UI on #$PR_NUMBER."
+          fi
+
+  cleanup:
+    name: Delete the PR's image branch
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout trusted tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache/action.yml
+            .github/actions/prime-node-toolcache/prime.sh
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # github-token-budget: 1 calls/run - one ref delete on PR close
+      - name: Delete pr-visual-<n> if it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          if node packages/api-client/cli.ts gh --priority default -- api -X DELETE \
+            "repos/$REPO/git/refs/heads/pr-visual-$PR_NUMBER" >/dev/null 2>&1; then
+            echo "Deleted pr-visual-$PR_NUMBER."
+          else
+            echo "No pr-visual-$PR_NUMBER branch to delete."
+          fi

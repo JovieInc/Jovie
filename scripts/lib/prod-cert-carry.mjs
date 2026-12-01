@@ -70,7 +70,7 @@ export function carriedReceipts(
   { served, runUrl = null, now = () => new Date().toISOString() }
 ) {
   if (!plan) return [];
-  return plan.carried.map(({ surface, from }) => {
+  return plan.carried.map(({ surface, from, checks }) => {
     const at = now();
     const matches = plan.servedSha === served.sha;
     const check = matches
@@ -90,7 +90,7 @@ export function carriedReceipts(
         };
     const receipt = buildReceipt({
       surface,
-      checks: [check],
+      checks: matches ? [check, ...checks] : [check],
       sha: served.sha,
       deploymentId: served.deploymentId ?? null,
       runUrl,
@@ -110,13 +110,33 @@ export function carriedReceipts(
  */
 export function currentStandIns(plan, served) {
   if (!plan || plan.servedSha !== served.sha) return [];
-  return plan.current.map(surface => ({
-    surface,
-    status: 'passed',
-    sha: served.sha,
-    alreadyCertified: true,
-    checks: [{ id: 'certified-on-served', status: 'passed' }],
-  }));
+  return plan.current.map(surface => {
+    const proof = plan.currentEvidence[surface];
+    return {
+      surface,
+      status: 'passed',
+      sha: served.sha,
+      deploymentId: proof.deploymentId,
+      alreadyCertified: true,
+      checks: proof.checks,
+      carriedFrom: proof.carriedFrom ?? null,
+    };
+  });
+}
+
+/**
+ * The release this run was resolved for, when production no longer serves
+ * it: the run is superseded and certifies nothing. The newer build is
+ * certified by its own post-deploy run, so a superseded run must neither
+ * read as a pass nor post receipts it never earned. Null when production
+ * still serves the resolved release, or when no release was resolved.
+ * @param {string | null | undefined} expectedSha
+ * @param {{ sha: string }} served
+ * @returns {{ expectedSha: string, servedSha: string } | null}
+ */
+export function supersession(expectedSha, served) {
+  if (!expectedSha || served.sha === expectedSha) return null;
+  return { expectedSha, servedSha: served.sha };
 }
 
 /** Certified and carried receipts together, in launch order. */

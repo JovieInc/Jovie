@@ -177,6 +177,12 @@ function renderWorkspace(workspaceData: ProfilesWorkspaceData | null) {
   );
 }
 
+function renderRegisteredRail() {
+  const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
+  expect(panel).not.toBeNull();
+  return render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+}
+
 function RegisteredHeaderActions() {
   const { headerActions } = useHeaderActions();
   return <div data-testid='registered-header-actions'>{headerActions}</div>;
@@ -238,10 +244,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         ).props.sourceLoading
       ).toBe(false)
     );
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    const rail = render(
-      <TooltipProvider>{panel as ReactElement}</TooltipProvider>
-    );
+    const rail = renderRegisteredRail();
     await user.click(screen.getByRole('button', { name: 'Retry Source' }));
     expect(
       await within(screen.getByRole('table')).findByText('Observed Artist Name')
@@ -277,14 +280,16 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       )
     );
     renderWorkspace(data);
-    await user.click(
-      screen.getByRole('button', { name: /Review Suggestions/ })
-    );
+    const review = screen.getByRole('button', { name: 'Review Suggestions' });
+    await user.click(review);
     expect(await screen.findByText("Couldn't Load Suggestions")).toBeVisible();
     expect(
       screen.queryByText('Saved suggestions are still available. Try again.')
     ).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Close Suggestions' }));
+    expect(review).toHaveAccessibleName('Review Suggestions');
+    await user.click(review);
     await user.click(screen.getByRole('button', { name: 'Try Again' }));
     expect(
       await screen.findByRole('list', {
@@ -339,10 +344,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(within(table).getAllByRole('row')).toHaveLength(4);
     expect(within(table).getByText('Known Page')).toBeInTheDocument();
     await user.click(screen.getByText('Ambiguous A'));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    const rail = render(
-      <TooltipProvider>{panel as ReactElement}</TooltipProvider>
-    );
+    const rail = renderRegisteredRail();
     expect(
       screen.getByRole('link', { name: 'Inspect Source' })
     ).toHaveAttribute('href', base.url);
@@ -407,7 +409,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
     expect(review).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Review Suggestions (0)' })
+      await screen.findByRole('button', { name: 'Review Suggestions (0)' })
     ).toBeVisible();
     // Keyboard activation opens the existing inspector, never an approval.
     review.focus();
@@ -417,9 +419,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(
       (panel as ReactElement<{ row: ProfileWorkspaceSurfaceRow }>).props.row.id
     ).toBe(pendingRows[0].id);
-    const rail = render(
-      <TooltipProvider>{panel as ReactElement}</TooltipProvider>
-    );
+    const rail = renderRegisteredRail();
     expect(screen.getByText('Is this you?')).toBeVisible();
     expect(
       screen.getByText('1 live source · public identity link · 70% match')
@@ -468,7 +468,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       screen.queryByRole('button', { name: /Review Identities/ })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Review Suggestions (0)' })
+      screen.getByRole('button', { name: 'Review Suggestions' })
     ).toBeVisible();
   });
 
@@ -510,10 +510,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         null
       )
     );
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    const rail = render(
-      <TooltipProvider>{panel as ReactElement}</TooltipProvider>
-    );
+    const rail = renderRegisteredRail();
     await user.click(screen.getByRole('button', { name: 'No' }));
 
     await waitFor(() => expect(navigationMock.refresh).toHaveBeenCalled());
@@ -587,12 +584,12 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       })
     ).toHaveTextContent('Spotify');
     const status = within(spotifyRow as HTMLElement)
-      .getAllByText('Limit Reached')[0]
+      .getAllByText('Connected')[0]
       ?.closest('[tabindex="0"]');
     fireEvent.focus(status as HTMLElement);
     expect(
       await screen.findByText(
-        'Upgrade the monitoring limit to track this page.'
+        'Upgrade to track search rank for this page; the connection is unaffected.'
       )
     ).toBeInTheDocument();
     expect(
@@ -664,10 +661,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     });
 
     await userEvent.setup().click(screen.getByText('Fan Wiki'));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    expect(panel).not.toBeNull();
-
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     const signalList = screen.getByTestId('presence-signal-list');
     // Suggested qualification: recommendation primitive at its own weight.
     expect(
@@ -683,13 +677,12 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     renderWorkspace(dataWithConnector);
 
     await user.click(screen.getByText('Spotify'));
-    const dspPanel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    render(<TooltipProvider>{dspPanel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
 
     const dspSignals = screen.getByTestId('presence-signal-list');
     expect(
       within(dspSignals).getByTestId('presence-signal-finding')
-    ).toHaveTextContent('Limit Reached');
+    ).toHaveTextContent('Search Tracking Off');
     expect(
       within(dspSignals).queryByTestId('presence-signal-blocker')
     ).not.toBeInTheDocument();
@@ -769,10 +762,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
         { name: 'Add Profile Or Site' }
       )
     );
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    expect(panel).not.toBeNull();
-
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     expect(await screen.findByText('Review Suggestions')).toBeInTheDocument();
     expect(
       screen.getByText('2 suggested profiles to review.')
@@ -930,6 +920,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(
       screen.getByRole('button', { name: 'Close Suggestions' })
     ).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('suggested-connections-review')).toHaveFocus();
     expect(navigationMock.replace).toHaveBeenCalledWith('/app/presence');
     expect(navigationMock.replace).not.toHaveBeenCalledWith(
       '/app/settings/connectors'
@@ -943,8 +934,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.getByText('Jovie Profile')).toBeInTheDocument();
   });
 
-  it('keeps a connected identity Connected during a search outage, with diagnostics reachable by keyboard (JOV-9021)', async () => {
-    const user = userEvent.setup();
+  it('keeps a connected identity Connected during a search outage, with diagnostics visible without a disclosure (JOV-9021)', () => {
     const instagram = data.rows.find(row => row.id === 'instagram');
     if (!instagram) throw new Error('Missing profile fixture');
     renderWorkspace({ ...data, providerAvailable: false, rows: [instagram] });
@@ -953,8 +943,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
     expect(screen.getAllByText('Connected').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('row', { name: /Instagram/ }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     expect(screen.getByTestId('profiles-rail-content')).toHaveClass(
       'px-3',
       'py-3'
@@ -966,16 +955,14 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       'href',
       instagram.url
     );
-    const details = screen.getByRole('button', { name: 'Monitoring details' });
-    expect(details).toHaveAttribute('aria-expanded', 'false');
     expect(
-      screen.queryByText(/Search checks are unavailable/)
+      screen.queryByRole('button', { name: 'Monitoring Details' })
     ).not.toBeInTheDocument();
-    details.focus();
-    await user.keyboard('{Enter}');
-    expect(details).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/Search checks are unavailable/)).toHaveTextContent(
-      'Connected. Search checks are unavailable; this connection is unaffected.'
+    expect(
+      screen.getByRole('heading', { name: 'Monitoring Details' })
+    ).toBeVisible();
+    expect(screen.getByText(/Search checks are not running/)).toHaveTextContent(
+      'Connected. Search checks are not running right now; this connection is unaffected.'
     );
     expect(
       within(screen.getByTestId('profiles-monitoring-details')).getByText('—')
@@ -1036,7 +1023,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
           name: 'Connected',
         }) !== null
     );
-    expect(connectedRows).toHaveLength(dogfoodPlatforms.length);
+    // The locked Genius row is the artist's own page too (JOV-7140).
+    expect(connectedRows).toHaveLength(dogfoodPlatforms.length + 1);
     for (const label of dogfoodPlatforms) {
       expect(
         connectedRows.filter(
@@ -1047,7 +1035,8 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     expect(screen.getAllByText('Needs Qualification').length).toBeGreaterThan(
       0
     );
-    expect(screen.getAllByText('Limit Reached').length).toBeGreaterThan(0);
+    // JOV-7140: a plan quota never relabels a connection.
+    expect(screen.queryByText('Limit Reached')).not.toBeInTheDocument();
   });
 
   it('uses the row action registry to open connection-specific details', async () => {
@@ -1060,19 +1049,37 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
 
     await user.click(action);
     await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    expect(panel).not.toBeNull();
-
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     expect(
       screen.getByRole('complementary', { name: 'Presence details' })
     ).toBeInTheDocument();
-    expect(screen.getByTestId('profiles-rail-entity-header')).toHaveClass(
-      'relative',
-      'flex'
+    expect(screen.getByTestId('profiles-rail-entity-header')).toHaveAttribute(
+      'data-layout',
+      'grid'
     );
+    const rail = screen.getByRole('complementary', {
+      name: 'Presence details',
+    });
+    const thumbnail = within(rail).getByTestId(
+      'profiles-rail-identity-thumbnail'
+    );
+    expect(thumbnail).toHaveAttribute(
+      'data-entity-header-thumbnail-variant',
+      'person'
+    );
+    expect(thumbnail).toHaveClass('size-14');
+    expect(
+      within(thumbnail).getByRole('img', { name: 'Tim White on Spotify' })
+    ).toBeVisible();
+    expect(rail.querySelector('[data-surface-variant="card"]')).toBeNull();
+    expect(
+      within(rail).queryByRole('button', { name: 'Profile / Page' })
+    ).toBeNull();
+    expect(
+      within(rail).getByRole('heading', { name: 'Profile / Page' })
+    ).toBeVisible();
     // Spotify is locked: status already leads Signals, so no stat card that
-    // would only read "Limit Reached / — / No change yet".
+    // would only read "Connected / — / No change yet".
     expect(
       screen.queryByTestId('profiles-rail-summary')
     ).not.toBeInTheDocument();
@@ -1085,7 +1092,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     );
     // JOV-6170: separated signal primitives replace the merged next-best-action.
     expect(screen.getByTestId('presence-signal-finding')).toHaveTextContent(
-      'Limit Reached'
+      'Search Tracking Off'
     );
     expect(screen.getByText('Signals')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Upgrade' })).toHaveAttribute(
@@ -1102,8 +1109,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       screen.getByRole('button', { name: 'Actions for Spotify' })
     );
     await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
 
     const content = screen.getByTestId('profiles-rail-content');
     const ordered = [
@@ -1135,10 +1141,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
       screen.getByRole('button', { name: 'Actions for Instagram' })
     );
     await user.click(screen.getByRole('menuitem', { name: /View Details/i }));
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    expect(panel).not.toBeNull();
-
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     expect(
       screen.getByTestId('profiles-rail-shareable-link')
     ).toHaveTextContent('jov.ie/tim/s/instagram');
@@ -1220,10 +1223,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     await user.click(
       screen.getByRole('button', { name: 'Add Profile Or Site' })
     );
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    expect(panel).not.toBeNull();
-
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
     expect(
       await screen.findByRole('complementary', { name: 'Add Profile Or Site' })
     ).toBeInTheDocument();
@@ -1248,8 +1248,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     await user.click(
       screen.getByRole('button', { name: 'Add Profile Or Site' })
     );
-    const panel = vi.mocked(useRegisterRightPanel).mock.calls.at(-1)?.[0];
-    render(<TooltipProvider>{panel as ReactElement}</TooltipProvider>);
+    renderRegisteredRail();
 
     await user.click(
       await screen.findByRole('button', { name: /Add public profile/i })
@@ -1273,6 +1272,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     ).toBeEnabled();
 
     expect(screen.getByText('Preview only · not saved')).toBeInTheDocument();
+    expect(screen.getByText('3 profiles', { exact: true })).toBeVisible();
 
     const previewRow = screen
       .getByText('Preview only · not saved')
@@ -1361,7 +1361,7 @@ describe('ProfilesWorkspace', { timeout: 15_000 }, () => {
     // Status pill (a badge, not a control) keeps its 32px row minimum.
     const spotifyRow = rowAction.closest('tr');
     const status = within(spotifyRow as HTMLElement)
-      .getAllByText('Limit Reached')[0]
+      .getAllByText('Connected')[0]
       ?.closest('[tabindex="0"]');
     expect(status).toHaveClass('min-h-8');
 

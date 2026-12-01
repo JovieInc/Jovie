@@ -10,17 +10,11 @@ import {
 import {
   ArrowDownRight,
   ArrowUpRight,
-  AudioWaveform,
-  BookOpen,
-  Cable,
   CircleCheck,
   CircleX,
   ExternalLink,
-  Globe2,
-  Orbit,
   Plus,
   RefreshCw,
-  Share2,
   UserRound,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -35,12 +29,8 @@ import {
   useState,
 } from 'react';
 import type { ProfileSuggestion } from '@/app/api/suggestions/route';
-import { BrandLogo } from '@/components/atoms/BrandLogo';
 import { EmptyCell } from '@/components/atoms/EmptyCell';
-import {
-  getPlatformIconMetadata,
-  SocialIcon,
-} from '@/components/atoms/SocialIcon';
+import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { TableActionMenu } from '@/components/atoms/table-action-menu/TableActionMenu';
 import { DashboardHeaderActionButton } from '@/components/features/dashboard/atoms/DashboardHeaderActionButton';
 import {
@@ -60,8 +50,10 @@ import {
 import { toast } from '@/components/feedback';
 import {
   DrawerAnalyticsSummaryCard,
+  DrawerPropertyRow,
   DrawerSection,
   EntityHeader,
+  EntityHeaderThumbnail,
   EntitySidebarShell,
   ShareableLinkRow,
 } from '@/components/molecules/drawer';
@@ -79,15 +71,19 @@ import {
 } from '@/components/organisms/table';
 import { APP_ROUTES } from '@/constants/routes';
 import { useFounderDoor } from '@/contexts/FounderDoorContext';
+import { SettingsProfileSection } from '@/features/dashboard/organisms/settings-profile-section';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { openChatWithDraft } from '@/lib/chat/open-chat-with-prompt';
-import { fixChatHref, fixForRow } from '@/lib/presence-loop/adapter';
+import { fixForRow } from '@/lib/presence-loop/adapter';
 import type { SourceIdentity } from '@/lib/profile-surfaces/presence-identity';
 import {
   getPresenceEntityName,
   getPresenceHandle,
+  getPresenceIdentityPhoto,
   getPresencePlatformLabel,
   getPresenceRowTitle,
+  identityPhotoAlt,
+  identityPhotoSourceLabel,
 } from '@/lib/profile-surfaces/presence-identity';
 import { derivePresenceInspector } from '@/lib/profile-surfaces/presence-inspector';
 import {
@@ -105,7 +101,12 @@ import {
 import { getCacheScope } from '@/lib/queries/cache-isolation';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
+import type { Artist } from '@/types/db';
 import type { ConnectionIntakeCandidate } from './AddConnectionRail';
+import {
+  ConnectionBrandIcon,
+  ConnectionTypeGlyph,
+} from './ConnectionBrandIcon';
 import { buildConnectionActions, kindLabel } from './connection-actions';
 import { connectionChatDraft } from './connection-chat-context';
 import {
@@ -132,8 +133,10 @@ import type {
   ProfileWorkspaceRow,
   ProfileWorkspaceSurfaceRow,
 } from './data';
+import { IdentityConfirmationSection } from './IdentityConfirmationSection';
 import { PresenceIdentityPhoto } from './PresenceIdentityPhoto';
 import { PresenceLockAffordance } from './PresenceLockAffordance';
+import { PresencePhotoSyncRail } from './PresencePhotoSyncRail';
 import { usePresenceRemoval } from './usePresenceRemoval';
 
 const AddConnectionRail = dynamic(() =>
@@ -158,7 +161,7 @@ const SUGGESTED_CONNECTION_SKELETON_IDS = [
   'suggested-connection-loading-3',
 ] as const;
 
-function connectionSuggestionsQueryKey(
+export function connectionSuggestionsQueryKey(
   profileId: string,
   scope: PresenceWorkspaceScope
 ) {
@@ -192,100 +195,6 @@ function isConnectionSuggestion(
     (suggestion.type === 'dsp_match' || suggestion.type === 'social_link') &&
     typeof suggestion.externalUrl === 'string' &&
     suggestion.externalUrl.trim().length > 0
-  );
-}
-
-function ConnectionTypeGlyph({
-  row,
-  className,
-}: Readonly<{
-  row: ProfileWorkspaceRow;
-  className?: string;
-}>) {
-  const iconClassName = cn('h-4 w-4', className);
-  if (row.kind === 'connector')
-    return <Cable className={iconClassName} aria-hidden />;
-  if (row.kind === 'website')
-    return <Globe2 className={iconClassName} aria-hidden />;
-  if (row.kind === 'authority')
-    return <BookOpen className={iconClassName} aria-hidden />;
-  if (row.kind === 'dsp')
-    return <AudioWaveform className={iconClassName} aria-hidden />;
-  if (row.kind === 'social')
-    return <Share2 className={iconClassName} aria-hidden />;
-  return <Orbit className={iconClassName} aria-hidden />;
-}
-
-function ConnectionBrandIcon({
-  row,
-  className,
-  emphasized = false,
-}: Readonly<{
-  row: ProfileWorkspaceRow;
-  className?: string;
-  emphasized?: boolean;
-}>) {
-  if (row.rowType === 'connector')
-    return (
-      <ConnectionTypeGlyph
-        row={row}
-        className={cn('text-tertiary-token', className)}
-      />
-    );
-  if (row.kind === 'authority' || row.kind === 'website') {
-    return (
-      <ConnectionTypeGlyph
-        row={row}
-        className={cn('text-tertiary-token', className)}
-      />
-    );
-  }
-  if (row.kind === 'jovie') {
-    return (
-      <BrandLogo
-        size='chrome'
-        tone='color'
-        rounded={false}
-        aria-hidden
-        className={cn('[&_svg]:h-full [&_svg]:w-full', className)}
-      />
-    );
-  }
-  const metadata = getPlatformIconMetadata(row.platform);
-  if (!metadata) {
-    return (
-      <span
-        className={cn('inline-flex shrink-0 text-tertiary-token', className)}
-        aria-label={row.label}
-        role='img'
-      >
-        <SocialIcon platform={row.platform} className='h-full w-full' />
-      </span>
-    );
-  }
-
-  const revealClassName = emphasized
-    ? 'absolute inset-0 opacity-100'
-    : 'absolute inset-0 opacity-0 transition-opacity duration-fast motion-reduce:transition-none group-hover/connection-row:opacity-100 group-focus-visible/connection-row:opacity-100 group-aria-[selected=true]/connection-row:opacity-100';
-
-  return (
-    <span
-      className={cn('relative inline-flex h-4 w-4 shrink-0', className)}
-      aria-label={row.label}
-      role='img'
-    >
-      <SocialIcon
-        platform={row.platform}
-        className='h-full w-full text-primary-token opacity-70'
-      />
-      <span
-        className={revealClassName}
-        style={{ color: `#${metadata.hex}` }}
-        aria-hidden
-      >
-        <SocialIcon platform={row.platform} className='h-full w-full' />
-      </span>
-    </span>
   );
 }
 
@@ -327,7 +236,8 @@ function ConnectionUrlDisplay({
 
 function ConnectionSecondaryIdentity({
   row,
-}: Readonly<{ row: ProfileWorkspaceRow }>) {
+  title,
+}: Readonly<{ row: ProfileWorkspaceRow; title: string }>) {
   if (row.rowType === 'connector') {
     return (
       <ConnectionUrlDisplay
@@ -339,7 +249,7 @@ function ConnectionSecondaryIdentity({
 
   const handle = getPresenceHandle(row);
   const platform = getPresencePlatformLabel(row);
-  const showPlatform = row.label !== platform;
+  const showPlatform = title !== platform;
   if (!handle && !showPlatform) return null;
 
   return (
@@ -381,19 +291,8 @@ function StatusCell({
   row,
   providerAvailable,
 }: Readonly<{ row: ProfileWorkspaceRow; providerAvailable: boolean }>) {
-  const status = getConnectionStatus(row, providerAvailable);
-  if (status.label !== 'Search Unavailable')
-    return <PresenceStatusBadge status={status} />;
   return (
-    <span role='img' aria-label='Monitoring Unknown: Search Unavailable'>
-      <PresenceStatusBadge
-        status={{
-          ...status,
-          label: 'Unknown',
-          nextAction: `${status.label}. ${status.nextAction}`,
-        }}
-      />
-    </span>
+    <PresenceStatusBadge status={getConnectionStatus(row, providerAvailable)} />
   );
 }
 
@@ -427,7 +326,9 @@ function MonitoringCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
 
 function RankCell({ row }: Readonly<{ row: ProfileWorkspaceRow }>) {
   if (row.rowType === 'connector') {
-    return <EmptyCell tooltip='Search rank is not available for connectors.' />;
+    return (
+      <EmptyCell tooltip='Search rank applies to public pages, not connected accounts.' />
+    );
   }
   if (row.monitoringState === 'locked') {
     return <PresenceLockAffordance />;
@@ -447,6 +348,9 @@ function ConnectionRail({
   sourceLoading = false,
   onRetrySource,
   contextMenuItems,
+  editableArtist,
+  onFix,
+  onProfileRefresh,
 }: Readonly<{
   data: ProfilesWorkspaceData;
   row: ProfileWorkspaceRow | null;
@@ -459,12 +363,25 @@ function ConnectionRail({
   sourceLoading?: boolean;
   onRetrySource?: () => void;
   contextMenuItems: CommonDropdownItem[];
+  editableArtist?: Artist;
+  onFix?: () => void;
+  onProfileRefresh: () => void;
 }>) {
   const inspector = row
     ? derivePresenceInspector(row, data.providerAvailable)
     : null;
   const primaryAction = inspector?.primaryAction ?? null;
   const status = inspector?.status ?? null;
+  const entityName = row ? getPresenceEntityName(row, data.artist.name) : '';
+  const platformLabel = row ? getPresencePlatformLabel(row) : '';
+  const identityPhoto =
+    row?.rowType === 'surface' ? getPresenceIdentityPhoto(row) : null;
+  const monitoringFact = row ? (
+    <DrawerPropertyRow
+      label='Monitoring'
+      value={MONITORING_LABELS[row.monitoringState]}
+    />
+  ) : null;
   const rankChange =
     row?.rowType === 'surface'
       ? formatProfileRankChange(row.rank, row.previousRank)
@@ -476,7 +393,8 @@ function ConnectionRail({
       onClose={onClose}
       contextMenuItems={contextMenuItems}
       scrollStrategy='shell'
-      workspaceSurface='raised'
+      workspaceSurface='flat'
+      entityHeaderSurface='flat'
       headerMode='minimal'
       hideMinimalHeaderBar
       isEmpty={!row}
@@ -484,26 +402,53 @@ function ConnectionRail({
       entityHeader={
         row ? (
           <EntityHeader
+            layout='grid'
             thumbnail={
               row.rowType === 'connector' ? (
-                <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-subtle bg-surface-0'>
-                  <ConnectionBrandIcon
-                    row={row}
-                    className='h-6 w-6'
-                    emphasized
-                  />
-                </div>
-              ) : (
-                <PresenceIdentityPhoto
-                  subject={row}
-                  artistName={data.artist.name}
-                  size='lg'
-                  showSource
+                <EntityHeaderThumbnail
+                  variant='connection'
+                  name={entityName}
+                  icon={
+                    <ConnectionBrandIcon
+                      row={row}
+                      className='h-6 w-6'
+                      emphasized
+                    />
+                  }
+                  data-testid='profiles-rail-identity-thumbnail'
                 />
+              ) : (
+                <>
+                  <EntityHeaderThumbnail
+                    variant={
+                      identityPhoto?.kind === 'generic' ? 'artwork' : 'person'
+                    }
+                    src={identityPhoto?.url}
+                    name={entityName}
+                    alt={
+                      identityPhoto
+                        ? identityPhotoAlt(
+                            entityName,
+                            platformLabel,
+                            identityPhoto
+                          )
+                        : undefined
+                    }
+                    data-testid='profiles-rail-identity-thumbnail'
+                  />
+                  {identityPhoto ? (
+                    <span className='sr-only'>
+                      {identityPhotoSourceLabel(identityPhoto)}
+                      {identityPhoto.observedAt
+                        ? ` · Observed ${identityPhoto.observedAt}`
+                        : ''}
+                    </span>
+                  ) : null}
+                </>
               )
             }
-            title={getPresenceEntityName(row, data.artist.name)}
-            subtitle={[getPresencePlatformLabel(row), getPresenceHandle(row)]
+            title={entityName}
+            subtitle={[platformLabel, getPresenceHandle(row)]
               .filter(Boolean)
               .join(' · ')}
             meta={
@@ -514,6 +459,7 @@ function ConnectionRail({
                     : row.url
                 }
                 density='rail'
+                surface='flat'
                 className='w-full min-w-0'
                 testId='profiles-rail-shareable-link'
               />
@@ -532,7 +478,7 @@ function ConnectionRail({
                 onClose={onClose}
               />
             }
-            bodyClassName='pr-8'
+            className='px-3 pt-3'
             data-testid='profiles-rail-entity-header'
           />
         ) : undefined
@@ -543,6 +489,19 @@ function ConnectionRail({
           className='space-y-3 px-3 py-3'
           data-testid='profiles-rail-content'
         >
+          {editableArtist ? (
+            <SettingsProfileSection
+              key={editableArtist.id}
+              artist={editableArtist}
+              presentation='drawer'
+              onRefresh={onProfileRefresh}
+            />
+          ) : null}
+          {onFix ? (
+            <Button className='w-full' size='sm' onClick={onFix}>
+              Fix With Jovie
+            </Button>
+          ) : null}
           {inspector.sections.map(section => {
             switch (section.key) {
               case 'observation_summary':
@@ -582,11 +541,8 @@ function ConnectionRail({
                     sectionKind='facts'
                   >
                     <div className='space-y-2'>
-                      <RailMetric label='Type' value={kindLabel(row)} />
-                      <RailMetric
-                        label='Monitoring'
-                        value={MONITORING_LABELS[row.monitoringState]}
-                      />
+                      <DrawerPropertyRow label='Type' value={kindLabel(row)} />
+                      {monitoringFact}
                     </div>
                   </DrawerSection>
                 );
@@ -601,12 +557,12 @@ function ConnectionRail({
                       {sourceLoading
                         ? 'Checking Public Profile…'
                         : sourceIdentity?.status === 'unsupported'
-                          ? 'Automatic inspection is unavailable for this source. Open the profile to compare.'
+                          ? 'Jovie does not inspect this source automatically. Open the profile to compare.'
                           : sourceIdentity?.status === 'available'
                             ? sourceIdentity.photo.kind === 'profile'
                               ? 'Profile photo observed at this source. Ownership is reviewed separately.'
                               : 'Public page metadata is available; no profile portrait was identified.'
-                            : 'Source unavailable. Your profile link and identity decisions are still available.'}
+                            : "Couldn't read this source. Open the profile to compare; your profile link and identity decisions are unchanged."}
                     </p>
                     {sourceIdentity?.pageTitle ? (
                       <p className='truncate text-xs text-secondary-token'>
@@ -713,21 +669,16 @@ function ConnectionRail({
                 return status ? (
                   <DrawerSection
                     key={section.key}
-                    title='Monitoring details'
+                    title='Monitoring Details'
                     sectionKind='status'
-                    defaultOpen={false}
-                    lazyMount
                     testId='profiles-monitoring-details'
                   >
                     <div className='space-y-2 text-xs text-secondary-token'>
                       <p>
                         {status.label}. {status.nextAction}
                       </p>
-                      <RailMetric
-                        label='Monitoring'
-                        value={MONITORING_LABELS[row.monitoringState]}
-                      />
-                      <RailMetric label='Search Rank' value='—' />
+                      {monitoringFact}
+                      <DrawerPropertyRow label='Search Rank' value='—' />
                     </div>
                   </DrawerSection>
                 ) : null;
@@ -738,108 +689,6 @@ function ConnectionRail({
         </div>
       ) : null}
     </EntitySidebarShell>
-  );
-}
-
-const IDENTITY_SOURCE_LABELS: Readonly<Record<string, string>> = {
-  creator_profile: 'Jovie profile',
-  dsp_match: 'DSP match',
-  identity_link: 'public identity link',
-  social_link: 'linked social profile',
-};
-
-function IdentityConfirmationSection({
-  row,
-  onDecision,
-}: Readonly<{
-  row: ProfileWorkspaceSurfaceRow;
-  onDecision: (surfaceId: string, decision: IdentityDecision) => Promise<void>;
-}>) {
-  const [pendingDecision, setPendingDecision] =
-    useState<IdentityDecision | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const evidence = row.identityEvidence ?? {
-    sourceCount: 0,
-    sourceTypes: [],
-    confidence: null,
-  };
-  const sourceSummary = evidence.sourceTypes
-    .map(
-      sourceType =>
-        IDENTITY_SOURCE_LABELS[sourceType] ?? sourceType.replaceAll('_', ' ')
-    )
-    .join(', ');
-  const confidence =
-    evidence.confidence === null
-      ? null
-      : `${Math.round(evidence.confidence * 100)}% match`;
-  const evidenceSummary =
-    evidence.sourceCount === 0
-      ? 'No live source claim is currently available.'
-      : [
-          `${evidence.sourceCount} live ${evidence.sourceCount === 1 ? 'source' : 'sources'}`,
-          sourceSummary,
-          confidence,
-        ]
-          .filter(Boolean)
-          .join(' · ');
-
-  const decide = async (decision: IdentityDecision) => {
-    setPendingDecision(decision);
-    setError(null);
-    try {
-      await onDecision(row.id, decision);
-    } catch {
-      setError('Could not save your answer. Try again.');
-    } finally {
-      setPendingDecision(null);
-    }
-  };
-
-  return (
-    <DrawerSection title='Identity Check' sectionKind='details'>
-      <div className='space-y-3 px-1'>
-        <div className='space-y-1'>
-          <p className='text-sm font-medium text-primary-token'>Is this you?</p>
-          <p className='text-xs text-tertiary-token'>{evidenceSummary}</p>
-        </div>
-        <div className='grid grid-cols-3 gap-2'>
-          {(['yes', 'no', 'unsure'] as const).map(decision => (
-            <Button
-              key={decision}
-              type='button'
-              size='sm'
-              variant={decision === 'yes' ? 'primary' : 'secondary'}
-              loading={pendingDecision === decision}
-              disabled={pendingDecision !== null}
-              className={PRESENCE_BUTTON_DESKTOP_DENSITY}
-              onClick={() => void decide(decision)}
-            >
-              {decision === 'yes' ? 'Yes' : decision === 'no' ? 'No' : 'Unsure'}
-            </Button>
-          ))}
-        </div>
-        <p
-          className='min-h-4 text-xs text-error'
-          role={error ? 'alert' : 'status'}
-          aria-live='polite'
-        >
-          {error}
-        </p>
-      </div>
-    </DrawerSection>
-  );
-}
-
-function RailMetric({
-  label,
-  value,
-}: Readonly<{ label: string; value: string }>) {
-  return (
-    <div className='flex items-center justify-between text-xs'>
-      <span className='text-tertiary-token'>{label}</span>
-      <span className='max-w-36 truncate text-primary-token'>{value}</span>
-    </div>
   );
 }
 
@@ -1137,10 +986,12 @@ export function ProfilesWorkspace({
   data,
   scope,
   removalPrincipal,
+  editableArtist,
 }: Readonly<{
   data: ProfilesWorkspaceData | null;
   scope: PresenceWorkspaceScope;
   removalPrincipal?: PresenceRemovalPrincipal | null;
+  editableArtist?: Artist;
 }>) {
   return (
     <PresenceWorkspaceBoundary scope={scope}>
@@ -1149,6 +1000,7 @@ export function ProfilesWorkspace({
         data={data}
         scope={scope}
         removalPrincipal={removalPrincipal}
+        editableArtist={editableArtist}
       />
     </PresenceWorkspaceBoundary>
   );
@@ -1158,10 +1010,12 @@ function ProfilesWorkspaceContent({
   data,
   scope,
   removalPrincipal,
+  editableArtist,
 }: Readonly<{
   data: ProfilesWorkspaceData | null;
   scope: PresenceWorkspaceScope;
   removalPrincipal?: PresenceRemovalPrincipal | null;
+  editableArtist?: Artist;
 }>) {
   const sourceIdentityQueries = useQueries({
     combine: combineSourceIdentityQueries,
@@ -1205,6 +1059,7 @@ function ProfilesWorkspaceContent({
     [data?.rows, sourceIdentityQueries]
   );
   const [isAddConnectionOpen, setIsAddConnectionOpen] = useState(false);
+  const [photoSyncRowId, setPhotoSyncRowId] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingCandidate, setPendingCandidate] =
     useState<ConnectionIntakeCandidate | null>(null);
@@ -1263,6 +1118,9 @@ function ProfilesWorkspaceContent({
     () => selectPresenceReviewRows(rows).filter(row => row.kind !== 'jovie'),
     [rows]
   );
+  const savedProfileCount = rows.filter(
+    row => !row.id.startsWith('preview:')
+  ).length;
   const handleReviewIdentities = useCallback(() => {
     const reviewRow =
       identityReviewRows.find(row => row.id === selected?.id) ??
@@ -1270,12 +1128,25 @@ function ProfilesWorkspaceContent({
     if (!reviewRow) return;
     setPendingCandidate(null);
     setIsAddConnectionOpen(false);
+    setPhotoSyncRowId(null);
     setShowSuggestions(false);
     setSelected(reviewRow);
   }, [identityReviewRows, selected?.id, setSelected]);
   const suggestionActionRefs = useRef(new Map<string, HTMLButtonElement>());
   const suggestedRegionRef = useRef<HTMLDivElement>(null);
   const pendingSuggestionFocusTargetRef = useRef<string | null>(null);
+  const openSuggestedReview = useCallback(() => {
+    if (suggestedRegionRef.current) {
+      suggestedRegionRef.current.focus();
+    } else {
+      pendingSuggestionFocusTargetRef.current = SUGGESTED_QUEUE_FOCUS_TARGET;
+    }
+    setShowSuggestions(true);
+    setSelected(null);
+    setPendingCandidate(null);
+    setIsAddConnectionOpen(false);
+    setPhotoSyncRowId(null);
+  }, [setSelected]);
   const {
     request: requestRemoval,
     registerTrigger: registerRemovalTrigger,
@@ -1289,7 +1160,8 @@ function ProfilesWorkspaceContent({
     removalPrincipal
   );
   const router = useRouter();
-  const { chatMode: founderChatMode } = useFounderDoor();
+  const { chatMode: founderChatMode, toggle: toggleFounderDoor } =
+    useFounderDoor();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const profileId = data?.profileId ?? null;
@@ -1330,12 +1202,9 @@ function ProfilesWorkspaceContent({
   useEffect(() => {
     if (searchParams.get('add') !== 'service') return;
 
-    setSelected(null);
-    setPendingCandidate(null);
-    setIsAddConnectionOpen(false);
-    setShowSuggestions(true);
+    openSuggestedReview();
     router.replace(APP_ROUTES.PRESENCE);
-  }, [router, searchParams, setSelected]);
+  }, [openSuggestedReview, router, searchParams]);
   useEffect(() => {
     const target = pendingSuggestionFocusTargetRef.current;
     if (!target) return;
@@ -1348,7 +1217,7 @@ function ProfilesWorkspaceContent({
 
     element.focus();
     pendingSuggestionFocusTargetRef.current = null;
-  }, [visibleSuggestionFocusTargets]);
+  }, [showSuggestions, visibleSuggestionFocusTargets]);
   const registerSuggestionActionRef = useCallback(
     (suggestionId: string, action: SuggestionAction) =>
       (node: HTMLButtonElement | null) => {
@@ -1456,8 +1325,50 @@ function ProfilesWorkspaceContent({
   const handleAddConnection = useCallback(() => {
     setSelected(null);
     setPendingCandidate(null);
+    setPhotoSyncRowId(null);
     setIsAddConnectionOpen(true);
   }, [setSelected]);
+  const editJovieProfile = useCallback(
+    (row: ProfileWorkspaceRow) => {
+      if (editableArtist?.id === data?.profileId && editableArtist) {
+        setIsAddConnectionOpen(false);
+        setPhotoSyncRowId(null);
+        setPendingCandidate(null);
+        setSelected(row);
+      } else {
+        router.push(APP_ROUTES.SETTINGS_PROFILE);
+      }
+    },
+    [data?.profileId, editableArtist, router, setSelected]
+  );
+  const fixExternalProfile = useCallback(
+    (row: ProfileWorkspaceRow) => {
+      const task =
+        fixForRow(row, 'personal')?.agentTask ??
+        'Check what can be corrected on this public profile and draft the changes for my approval.';
+      if (
+        !data ||
+        getCacheScope().profileId !== data.profileId ||
+        !openChatWithDraft(`${connectionChatDraft(row, data)} ${task}`, router)
+      ) {
+        toast.error('Could not open Jovie. Reopen the profile and try again.');
+        return;
+      }
+      if (founderChatMode === 'ov') toggleFounderDoor();
+    },
+    [data, founderChatMode, router, toggleFounderDoor]
+  );
+  const openFixPhoto = useCallback(
+    (row: ProfileWorkspaceRow) => {
+      if (row.rowType !== 'surface') return;
+      setIsAddConnectionOpen(false);
+      setPendingCandidate(null);
+      setShowSuggestions(false);
+      setPhotoSyncRowId(row.id);
+      setSelected(row);
+    },
+    [setSelected]
+  );
   const getContextMenuItems = useCallback(
     (row: ProfileWorkspaceRow): ContextMenuItemType[] => {
       if (row.id.startsWith('preview:')) return [];
@@ -1466,7 +1377,7 @@ function ProfilesWorkspaceContent({
         onRemoveLink: connection => {
           requestRemoval(connection);
         },
-        onEditProfile: () => router.push(APP_ROUTES.SETTINGS_PROFILE),
+        onEditProfile: editJovieProfile,
         onAskJovie: connection => {
           if (founderChatMode === 'ov') {
             toast.error('Switch to Jovie, then ask about this item again.');
@@ -1482,7 +1393,10 @@ function ProfilesWorkspaceContent({
             );
           }
         },
-        onViewDetails: setSelected,
+        onViewDetails: connection => {
+          setPhotoSyncRowId(null);
+          setSelected(connection);
+        },
         onOpen: connection => {
           if (connection.url.startsWith('http')) {
             globalThis.open(connection.url, '_blank', 'noopener,noreferrer');
@@ -1490,15 +1404,15 @@ function ProfilesWorkspaceContent({
           }
           router.push(connection.url);
         },
-        onFix: fixForRow(row, 'personal')
-          ? connection => {
-              const fix = fixForRow(connection, 'personal');
-              if (fix) router.push(fixChatHref(fix));
-            }
-          : undefined,
+        onFix:
+          row.rowType === 'surface' && row.kind !== 'jovie'
+            ? fixExternalProfile
+            : undefined,
+        onFixPhoto: openFixPhoto,
         onPrimaryAction: connection => {
           const action = getConnectionPrimaryAction(connection);
           if (action === 'review' && connection.rowType === 'surface') {
+            setPhotoSyncRowId(null);
             setSelected(connection);
             return;
           }
@@ -1512,7 +1426,16 @@ function ProfilesWorkspaceContent({
         },
       });
     },
-    [data, router, setSelected, founderChatMode, requestRemoval]
+    [
+      data,
+      editJovieProfile,
+      fixExternalProfile,
+      openFixPhoto,
+      router,
+      setSelected,
+      founderChatMode,
+      requestRemoval,
+    ]
   );
   // A column whose every cell is a dash is noise; show it once any row
   // has something to say.
@@ -1527,6 +1450,8 @@ function ProfilesWorkspaceContent({
       row.rowType !== 'connector' &&
       formatProfileRankChange(row.rank, row.previousRank) !== '—'
   );
+  const artistName = data?.artist.name;
+  const providerAvailable = data?.providerAvailable ?? false;
   const columns = useMemo(
     () => [
       columnHelper.accessor('label', {
@@ -1536,6 +1461,10 @@ function ProfilesWorkspaceContent({
         meta: { className: cn('px-3', styles.identityNameColumn) },
         cell: context => {
           const row = context.row.original;
+          const rowTitle =
+            row.rowType === 'connector'
+              ? row.label
+              : getPresenceRowTitle(row, artistName ?? '');
           return (
             <div className='flex min-w-0 items-center gap-2.5'>
               {row.rowType === 'connector' ? (
@@ -1547,7 +1476,7 @@ function ProfilesWorkspaceContent({
               ) : (
                 <PresenceIdentityPhoto
                   subject={row}
-                  artistName={data?.artist.name ?? row.label}
+                  artistName={artistName ?? row.label}
                   size='sm'
                   className={styles.profilePhoto}
                 />
@@ -1559,16 +1488,11 @@ function ProfilesWorkspaceContent({
                 )}
               >
                 <div className='truncate text-sm font-medium text-primary-token max-sm:w-full'>
-                  {row.rowType === 'connector'
-                    ? row.label
-                    : getPresenceRowTitle(row, data?.artist.name ?? '')}
+                  {rowTitle}
                 </div>
-                <ConnectionSecondaryIdentity row={row} />
+                <ConnectionSecondaryIdentity row={row} title={rowTitle} />
                 <div className={styles.mobileStatus}>
-                  <StatusCell
-                    row={row}
-                    providerAvailable={data?.providerAvailable ?? false}
-                  />
+                  <StatusCell row={row} providerAvailable={providerAvailable} />
                 </div>
               </div>
             </div>
@@ -1583,7 +1507,7 @@ function ProfilesWorkspaceContent({
         cell: context => <TypeCell row={context.row.original} />,
       }),
       columnHelper.accessor(
-        row => getConnectionStatus(row, data?.providerAvailable).label,
+        row => getConnectionStatus(row, providerAvailable).label,
         {
           id: 'status',
           header: 'Status',
@@ -1592,7 +1516,7 @@ function ProfilesWorkspaceContent({
           cell: context => (
             <StatusCell
               row={context.row.original}
-              providerAvailable={data?.providerAvailable ?? false}
+              providerAvailable={providerAvailable}
             />
           ),
         }
@@ -1625,7 +1549,7 @@ function ProfilesWorkspaceContent({
           const row = context.row.original;
           if (row.rowType === 'connector') {
             return (
-              <EmptyCell tooltip='Rank change is not available for connectors.' />
+              <EmptyCell tooltip='Rank change applies to public pages, not connected accounts.' />
             );
           }
           const change = formatProfileRankChange(row.rank, row.previousRank);
@@ -1685,7 +1609,7 @@ function ProfilesWorkspaceContent({
                   onKeyDown={event => event.stopPropagation()}
                   onClick={event => {
                     event.stopPropagation();
-                    router.push(APP_ROUTES.SETTINGS_PROFILE);
+                    editJovieProfile(row);
                   }}
                 >
                   Edit
@@ -1703,12 +1627,12 @@ function ProfilesWorkspaceContent({
       }),
     ],
     [
-      data?.artist.name,
-      data?.providerAvailable,
+      artistName,
+      providerAvailable,
+      editJovieProfile,
       getContextMenuItems,
       hasRank,
       hasRankChange,
-      router,
       selected?.id,
       registerRemovalTrigger,
     ]
@@ -1726,8 +1650,16 @@ function ProfilesWorkspaceContent({
   const selectedSourceIdentity = selectedSourceQuery?.data;
   const selectedSourceLoading = selectedSourceQuery?.isFetching ?? false;
   const refetchSelectedSource = selectedSourceQuery?.refetch;
-  const suggestedCount = connectionSuggestions.length;
+  const suggestedCount = connectionSuggestionsQuery.data?.length ?? null;
   const suggestionsLoading = connectionSuggestionsQuery.isLoading;
+  const photoSyncRow = useMemo(() => {
+    if (!photoSyncRowId) return null;
+    const candidate =
+      selected?.id === photoSyncRowId
+        ? selected
+        : rows.find(row => row.id === photoSyncRowId);
+    return candidate?.rowType === 'surface' ? candidate : null;
+  }, [photoSyncRowId, rows, selected]);
   const rightPanel = useMemo(() => {
     if (!data) return null;
     if (isAddConnectionOpen) {
@@ -1750,11 +1682,27 @@ function ProfilesWorkspaceContent({
             setShowSuggestions(false);
             setIsAddConnectionOpen(false);
           }}
-          onReviewSuggestions={() => {
-            setShowSuggestions(true);
+          onReviewSuggestions={openSuggestedReview}
+        />
+      );
+    }
+    if (photoSyncRow) {
+      return (
+        <PresencePhotoSyncRail
+          data={data}
+          row={photoSyncRow}
+          platformPhoto={
+            selectedSourceIdentity?.status === 'available'
+              ? selectedSourceIdentity.photo
+              : (photoSyncRow.identityPhoto ?? null)
+          }
+          refreshingObservation={selectedSourceLoading}
+          onRefreshObservation={async () => {
+            await refetchSelectedSource?.();
+          }}
+          onClose={() => {
+            setPhotoSyncRowId(null);
             setSelected(null);
-            setPendingCandidate(null);
-            setIsAddConnectionOpen(false);
           }}
         />
       );
@@ -1768,6 +1716,17 @@ function ProfilesWorkspaceContent({
         onIdentityDecision={handleIdentityDecision}
         sourceIdentity={selectedSourceIdentity}
         sourceLoading={selectedSourceLoading}
+        editableArtist={
+          selected.kind === 'jovie' && editableArtist?.id === data.profileId
+            ? editableArtist
+            : undefined
+        }
+        onFix={
+          selected.rowType === 'surface' && selected.kind !== 'jovie'
+            ? () => fixExternalProfile(selected)
+            : undefined
+        }
+        onProfileRefresh={router.refresh}
         onRetrySource={() => {
           void refetchSelectedSource?.();
         }}
@@ -1778,10 +1737,15 @@ function ProfilesWorkspaceContent({
     );
   }, [
     data,
+    editableArtist,
+    fixExternalProfile,
     getContextMenuItems,
     handleIdentityDecision,
     isAddConnectionOpen,
+    openSuggestedReview,
+    photoSyncRow,
     refetchSelectedSource,
+    router.refresh,
     selected,
     selectedSourceIdentity,
     selectedSourceLoading,
@@ -1820,9 +1784,6 @@ function ProfilesWorkspaceContent({
       contentPadding='none'
       data-testid='profiles-workspace'
       surfaceMode='table'
-      // JOV-8964: the workspace reads as one centered content column on wide
-      // (ultrawide) windows instead of a full-bleed table.
-      maxWidth='wide'
       toolbar={
         <PageToolbar
           data-testid='connections-workspace-toolbar'
@@ -1831,7 +1792,9 @@ function ProfilesWorkspaceContent({
           endClassName='max-w-full flex-wrap max-sm:ml-0 max-sm:justify-start'
           start={
             <span className='text-app tabular-nums text-secondary-token'>
-              {rows.length === 1 ? '1 profile' : `${rows.length} profiles`}
+              {savedProfileCount === 1
+                ? '1 profile'
+                : `${savedProfileCount} profiles`}
             </span>
           }
           end={
@@ -1848,13 +1811,16 @@ function ProfilesWorkspaceContent({
               <Button
                 variant='ghost'
                 size='sm'
+                className='min-w-40'
                 aria-expanded={showSuggestions}
                 aria-controls='profile-suggestions'
                 onClick={() => setShowSuggestions(value => !value)}
               >
                 {showSuggestions
                   ? 'Close Suggestions'
-                  : `Review Suggestions (${connectionSuggestions.length})`}
+                  : suggestedCount === null
+                    ? 'Review Suggestions'
+                    : `Review Suggestions (${suggestedCount})`}
               </Button>
               {/* JOV-8964: moved out of the floating shell-header slot into
                   the page toolbar where the table it targets lives. */}
@@ -1871,8 +1837,12 @@ function ProfilesWorkspaceContent({
       }
     >
       {removalDialog}
-      {showSuggestions ? (
-        <div id='profile-suggestions'>
+      <div
+        id='profile-suggestions'
+        hidden={!showSuggestions}
+        className='max-h-1/2 shrink-0 overflow-y-auto overscroll-contain'
+      >
+        {showSuggestions ? (
           <SuggestedConnectionsReview
             groups={suggestedGroups}
             isLoading={connectionSuggestionsQuery.isLoading}
@@ -1885,16 +1855,17 @@ function ProfilesWorkspaceContent({
             registerActionRef={registerSuggestionActionRef}
             regionRef={suggestedRegionRef}
           />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <UnifiedTable
         data={rows}
         columns={columns as ColumnDef<ProfileWorkspaceRow, unknown>[]}
         getRowId={row => row.id}
         onRowClick={row => {
           // A menu's closing click must not open an inspector above confirmation.
-          if (!row.id.startsWith('preview:') && !hasRemovalIntent())
-            setSelected(row);
+          if (row.id.startsWith('preview:') || hasRemovalIntent()) return;
+          setPhotoSyncRowId(null);
+          setSelected(row);
         }}
         onRowContextMenu={(row, event) => {
           if (row.id.startsWith('preview:')) {

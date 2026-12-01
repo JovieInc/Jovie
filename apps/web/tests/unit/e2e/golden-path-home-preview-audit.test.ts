@@ -2,6 +2,7 @@
 import { appendFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { waitForStableGeometry } from '../../e2e/helpers/golden-path-geometry';
 import {
   captureKeyframe,
   HOME_PREVIEW_AUDIT_SOURCE,
@@ -166,5 +167,80 @@ describe('serialized public Home preview audit', () => {
     });
     expect(record.audit.brokenImages).toEqual([]);
     expect(record.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('Golden Path geometry settling', () => {
+  function startWait(positions: number[], heights?: number[]) {
+    document.body.innerHTML = '<div id="composer"></div>';
+    const composer = document.getElementById('composer')!;
+    let frame = 0;
+    vi.spyOn(composer, 'getBoundingClientRect').mockImplementation(
+      () =>
+        new DOMRect(positions[frame - 1], 0, 300, heights?.[frame - 1] ?? 100)
+    );
+    if (heights)
+      vi.spyOn(composer, 'clientHeight', 'get').mockImplementation(() =>
+        Math.round(heights[frame - 1])
+      );
+    const callbacks: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      callbacks.push(callback)
+    );
+    vi.stubGlobal('cancelAnimationFrame', vi.fn());
+    const page = {
+      evaluate: (callback: (options: unknown) => unknown, options: unknown) =>
+        callback(options),
+    } as unknown as Page;
+    const wait = waitForStableGeometry(page, '#composer', {
+      frames: 3,
+      timeout: 100,
+    });
+    return {
+      wait,
+      tick() {
+        frame++;
+        callbacks.shift()!(frame);
+      },
+    };
+  }
+
+  it('settles when the composer jitters by less than half a CSS pixel', async () => {
+    const { wait, tick } = startWait([0, 0.125, 0.25, 0]);
+    tick();
+    tick();
+    tick();
+    tick();
+    await expect(wait).resolves.toBeUndefined();
+  });
+
+  it('settles when the rounded client height straddles a pixel boundary', async () => {
+    const { wait, tick } = startWait(
+      [0, 0, 0, 0],
+      [100.484375, 100.515625, 100.484375, 100.515625]
+    );
+    tick();
+    tick();
+    tick();
+    tick();
+    await expect(wait).resolves.toBeUndefined();
+  });
+
+  it('times out when small frame-to-frame changes accumulate into movement', async () => {
+    vi.useFakeTimers();
+    try {
+      const { wait, tick } = startWait([0, 0.25, 0.5, 0.75]);
+      const assertion = expect(wait).rejects.toThrow(
+        '4 samples, 2/3 consecutive stable frames, 0 missing, 1 changed tree, 1 moved rect, 0 changed client height'
+      );
+      tick();
+      tick();
+      tick();
+      tick();
+      await vi.advanceTimersByTimeAsync(100);
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

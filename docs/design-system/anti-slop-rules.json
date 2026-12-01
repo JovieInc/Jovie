@@ -888,7 +888,11 @@
       "title": "Sentence case for settings and shell headings",
       "statement": "Use sentence case for generic words in settings and app shell headings.",
       "rationale": "Settings headings should use plain language and consistent casing.",
-      "source": { "by": "Tim White", "date": "2026-10-29", "ref": "JOV-3720" },
+      "source": {
+        "by": "Tim White",
+        "date": "2026-10-29",
+        "ref": "JOV-3720"
+      },
       "scope": ["app", "copy"],
       "severity": "block",
       "enforcement": {
@@ -980,7 +984,7 @@
       "source": {
         "by": "Tim White",
         "date": "2026-11-24",
-        "ref": "RSI AI-slop follow-up; production smoothStream delayInMs:15 at 82b7ce56 / apps/web/lib/chat/run.ts (JOV-3525); claimed delayInMs:5 not present at tip (AI SDK default is 10ms) \u2014 unverifiable, see ASR-046"
+        "ref": "RSI AI-slop follow-up; production smoothStream delayInMs:15 at 82b7ce56 / apps/web/lib/chat/run.ts (JOV-3525); claimed delayInMs:5 not present at tip (AI SDK default is 10ms) — unverifiable, see ASR-046"
       },
       "scope": ["app"],
       "severity": "warn",
@@ -1015,14 +1019,14 @@
             }
           }
         ],
-        "coverageNote": "Shadow only \u2014 production still ships delayInMs:15 (known debt; do not change pacing owners in this lane). Contract fixtures prove bad/good triggers. Retry/backoff/debounce fixtures are the legitimate counterexample."
+        "coverageNote": "Shadow only — production still ships delayInMs:15 (known debt; do not change pacing owners in this lane). Contract fixtures prove bad/good triggers. Retry/backoff/debounce fixtures are the legitimate counterexample."
       }
     },
     {
       "id": "ASR-043",
       "title": "Prefetch and warm keys must match canonical consumers",
-      "statement": "Nav hover and panel warm queries must use the same TanStack query key shape and request params the destination consumer reads, or must not warm at all. Dead warms that write unused keys are forbidden. Stock/SSR-only wins ties: do not keep a hover warm that can block newer SSR initialData without a matched authenticated hover\u2192navigate A/B proving faster first usable rows, no request-budget regression, and correct freshness. Never speculatively render a route that can write.",
-      "rationale": "Mismatched warm keys burn the request budget and leave the clicked route cold \u2014 classic AI 'helpful prefetch' that helps nothing. A matched-key warm can still lose to SSR when hover cache blocks fresher initialData.",
+      "statement": "Nav hover and panel warm queries must use the same TanStack query key shape and request params the destination consumer reads, or must not warm at all. Dead warms that write unused keys are forbidden. Stock/SSR-only wins ties: do not keep a hover warm that can block newer SSR initialData without a matched authenticated hover→navigate A/B proving faster first usable rows, no request-budget regression, and correct freshness. Never speculatively render a route that can write.",
+      "rationale": "Mismatched warm keys burn the request budget and leave the clicked route cold — classic AI 'helpful prefetch' that helps nothing. A matched-key warm can still lose to SSR when hover cache blocks fresher initialData.",
       "source": {
         "by": "Tim White",
         "date": "2026-11-24",
@@ -1093,7 +1097,7 @@
             }
           }
         ],
-        "coverageNote": "Shadow heuristic \u2014 legitimate `?? 0` for non-metric UI (pagination indexes) must stay out of scanned paths or be called out as false positives before promoting."
+        "coverageNote": "Shadow heuristic — legitimate `?? 0` for non-metric UI (pagination indexes) must stay out of scanned paths or be called out as false positives before promoting."
       }
     },
     {
@@ -1140,6 +1144,72 @@
           "scripts/anti-slop/rsi-prevention/contract.test.mjs"
         ],
         "coverageNote": "Does not add a merge gate. Pins the RSI contract that skipped/unverifiable evidence cannot be labeled PASS; outcome-residual-policy remains the executable hold semantics."
+      }
+    },
+    {
+      "id": "ASR-047",
+      "title": "Docs first: don't hand-roll what an installed library or the platform already does",
+      "statement": "A change may not add a reimplementation of something an installed library, its official template, or the platform does in a line or two (debounce, fetch-in-useEffect, deep equality, JSON clone, Math.random ids, manual timeout abort, manual date formatting) unless the line carries 'docs-first-ok: <why>' or the PR body has a 'Docs-first: <why>' line saying why ours is meaningfully better.",
+      "rationale": "A thousand lines that redo two lines from the docs is slop: more to maintain, more bugs, and it drifts from the library's fixes. Agents check docs/agent-context/LIBRARY_DOCS.md first.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-28",
+        "ref": "Context and docs-first ask, 2026-11-28; repo baseline 83 existing hits (apps, packages, scripts), not re-flagged"
+      },
+      "scope": ["app", "admin", "marketing"],
+      "severity": "block",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/anti-slop/docs-first.mjs (added lines only, trusted base copy) + scripts/anti-slop/docs-first.test.mjs (deliberate-red fixtures)",
+        "evidence": [
+          "scripts/anti-slop/docs-first.mjs",
+          "scripts/anti-slop/docs-first.test.mjs",
+          "docs/agent-context/LIBRARY_DOCS.md"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'anti-slop'",
+            "commandIncludes": "anti-slop/docs-first.test.mjs"
+          },
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "scripts/anti-slop/docs-first.mjs"
+          }
+        ],
+        "coverageNote": "Scans only lines a PR adds, so the 83 existing hits stay until someone touches them. Library rules fire only when that library is declared in package.json or apps/web/package.json."
+      }
+    },
+    {
+      "id": "ASR-048",
+      "title": "Docs never gain a dead path",
+      "statement": "A repo path a doc names (a markdown link or a backticked path) must exist. Existing dead references are baselined per file in scripts/anti-slop/dead-doc-paths.baseline.json and may only shrink; a change that moves or deletes code must fix the docs that name it.",
+      "rationale": "Stale docs send agents to code that no longer exists and cost tokens to rediscover the truth. 465 dead path references in 135 docs on 2026-11-28; the rule files agents load are already clean.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-28",
+        "ref": "Context and docs ask, 2026-11-28: keep our docs up to date"
+      },
+      "scope": ["app", "admin", "marketing"],
+      "severity": "block",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/anti-slop/dead-doc-paths.mjs (per-file ratchet) + scripts/anti-slop/dead-doc-paths.test.mjs",
+        "evidence": [
+          "scripts/anti-slop/dead-doc-paths.mjs",
+          "scripts/anti-slop/dead-doc-paths.test.mjs",
+          "scripts/anti-slop/dead-doc-paths.baseline.json"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'anti-slop'",
+            "commandIncludes": "anti-slop/dead-doc-paths.mjs"
+          }
+        ],
+        "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
       }
     }
   ],

@@ -1,0 +1,41 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "copywriting",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Rewrite the hero copy on the landing page so it sounds less generic",
+        "source": "golden"
+      },
+      {
+        "prompt": "Review the onboarding email copy before it goes to fans",
+        "source": "golden"
+      },
+      {
+        "prompt": "Draft a release post bio for an artist in their voice",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Bundle size jumped after the last merge, find out why",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "hero-rewrite",
+      "prompt": "Rewrite this landing page headline so a musician understands what Jovie does in one read: \"Unlock the power of your fanbase with AI-driven insights.\"",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "excludes": "unlock the power"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
+}

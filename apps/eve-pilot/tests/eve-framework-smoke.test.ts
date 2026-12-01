@@ -26,7 +26,7 @@ interface EveInfo {
   schedules: string[];
   channels: Array<{
     name: string;
-    kind: string;
+    kind: string | null;
     method: string;
     urlPath: string;
   }>;
@@ -166,89 +166,57 @@ describe('Eve framework smoke', () => {
       // surface, `/eve/v1/health`, connection callbacks, activity/task-input
       // webhooks). Pin the pilot-owned channels plus the core session
       // protocol; the framework's volatile extras are not part of this
-      // contract.
-      const hasChannel = (
-        name: string,
-        kind: string,
-        method: string,
-        urlPath: string
-      ) =>
-        info.channels.some(
-          c =>
-            c.name === name &&
-            c.kind === kind &&
-            c.method === method &&
-            c.urlPath === urlPath
-        );
-      expect(hasChannel('eve', 'http', 'GET', '/eve/v1/info')).toBe(true);
-      expect(hasChannel('eve', 'http', 'POST', '/eve/v1/session')).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'POST', '/eve/v1/session/:sessionId')
-      ).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'POST', '/eve/v1/session/:sessionId/cancel')
-      ).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'POST', '/eve/v1/session/:sessionId/compact')
-      ).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'POST', '/eve/v1/session/:sessionId/clear')
-      ).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'POST', '/eve/v1/session/:sessionId/reset')
-      ).toBe(true);
-      expect(
-        hasChannel('eve', 'http', 'GET', '/eve/v1/session/:sessionId/stream')
-      ).toBe(true);
-      expect(
-        hasChannel(
+      // contract. Eve 1.x reports an adapter kind only for adapters that
+      // declare one (the core protocol is `http`), so pilot channels are
+      // pinned by name, method and path.
+      const route = (name: string, method: string, urlPath: string) =>
+        `${name} ${method} ${urlPath}`;
+      const routes = new Set(
+        info.channels.map(c => route(c.name, c.method, c.urlPath))
+      );
+      const eveRoutes = new Set(
+        info.channels
+          .filter(c => c.kind === 'http')
+          .map(c => route(c.name, c.method, c.urlPath))
+      );
+      const coreProtocol = [
+        route('eve', 'GET', '/eve/v1/info'),
+        route('eve', 'POST', '/eve/v1/session'),
+        route('eve', 'POST', '/eve/v1/session/:sessionId'),
+        route('eve', 'POST', '/eve/v1/session/:sessionId/cancel'),
+        route('eve', 'POST', '/eve/v1/session/:sessionId/compact'),
+        route('eve', 'POST', '/eve/v1/session/:sessionId/clear'),
+        route('eve', 'POST', '/eve/v1/session/:sessionId/reset'),
+        route('eve', 'GET', '/eve/v1/session/:sessionId/stream'),
+        route(
           'eve',
-          'http',
           'GET',
           '/eve/v1/session/:parentSessionId/subagents/:callId/:childSessionId/stream'
-        )
-      ).toBe(true);
-      expect(hasChannel('photon', 'chat-sdk', 'GET', '/eve/v1/photon')).toBe(
-        true
-      );
-      expect(hasChannel('photon', 'chat-sdk', 'POST', '/eve/v1/photon')).toBe(
-        true
-      );
-      expect(
-        hasChannel(
+        ),
+      ];
+      const pilotChannels = [
+        route('photon', 'GET', '/eve/v1/photon'),
+        route('photon', 'POST', '/eve/v1/photon'),
+        route(
           'summer-shadow',
-          'defineChannel',
           'POST',
           '/ovie/v1/summer-shadow/conversation/events'
-        )
-      ).toBe(true);
-      expect(
-        hasChannel(
+        ),
+        route(
           'summer-shadow',
-          'defineChannel',
           'GET',
           '/ovie/v1/summer-shadow/conversation/events/:eventId/result'
-        )
-      ).toBe(true);
-      expect(
-        hasChannel(
+        ),
+        route('summer-shadow', 'POST', '/ovie/v1/summer-shadow/events'),
+        route(
           'summer-shadow',
-          'defineChannel',
-          'POST',
-          '/ovie/v1/summer-shadow/events'
-        )
-      ).toBe(true);
-      expect(
-        hasChannel(
-          'summer-shadow',
-          'defineChannel',
           'GET',
           '/ovie/v1/summer-shadow/sessions/:sessionId/stream'
-        )
-      ).toBe(true);
-      expect(
-        hasChannel('telegram', 'telegram', 'POST', '/eve/v1/telegram')
-      ).toBe(true);
+        ),
+        route('telegram', 'POST', '/eve/v1/telegram'),
+      ];
+      expect(coreProtocol.filter(r => !eveRoutes.has(r))).toEqual([]);
+      expect(pilotChannels.filter(r => !routes.has(r))).toEqual([]);
       // Eve 0.39 discovery is offline. The hook would write this file if
       // fetch ran; a missing sentinel means no network attempt.
       expect(existsSync(networkSentinel)).toBe(false);

@@ -136,7 +136,7 @@ const PRO_ACCOUNT = {
   billing: { hasStripeCustomer: true, hasStripeSubscription: true },
 };
 
-type Chat = ReturnType<typeof workersAiChat>;
+export type Chat = ReturnType<typeof workersAiChat>;
 
 function parseArgsJson(raw: string): unknown {
   try {
@@ -146,13 +146,20 @@ function parseArgsJson(raw: string): unknown {
   }
 }
 
-async function askJovie(
+/** One Jovie turn on the production prompt and tool specs (shared with assistant-bar). */
+export async function askJovie(
   chat: Chat,
-  testCase: HelpfulnessCase,
+  testCase: Pick<HelpfulnessCase, 'fixture' | 'ask' | 'history'>,
   now: Date,
-  model: string
+  model: string,
+  options: {
+    readonly reasoningEffort?: 'low' | 'medium' | 'high';
+    readonly maxTokens?: number;
+  } = {}
 ): Promise<{
   reply: EvalReply;
+  /** The model ended with no visible text; reply.text is the persisted fallback. */
+  modelTextEmpty: boolean;
   usage: { input: number; output: number };
   ms: number;
 }> {
@@ -196,7 +203,7 @@ async function askJovie(
   let text = '';
   // Same step budget as the production paid plan.
   for (let step = 0; step < resolveChatToolStepLimit(true); step += 1) {
-    const result = await chat({ model, messages, tools });
+    const result = await chat({ model, messages, tools, ...options });
     usage.input += result.usage.input;
     usage.output += result.usage.output;
     const calls = result.message.tool_calls ?? [];
@@ -237,6 +244,7 @@ async function askJovie(
       toolCalls,
       persistedAsFallback: surfaced.persistedAsFallback,
     },
+    modelTextEmpty: text.trim().length === 0,
     usage,
     ms: Date.now() - started,
   };

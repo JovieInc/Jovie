@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "fd33db06d8e3c3dea1b5bea5212f72752924cb5769dbedfd29c5167f6d6e3ebf",
-  "at": "2026-11-13T00:39:55.773Z",
-  "ref": "Removed constant-true SHOW_MARKETING_CENTER_NAV / SHOW_MARKETING_FULL_FOOTER style gates from MarketingHeader and MarketingFooter; rendered output is unchanged. Verified with the MarketingHeader and MarketingFooter vitest render suites (jsdom, incl. axe), not a browser capture."
+  "sha256": "62e7bccc520f018bd138e5055469800fcf3179743c46a3f730f4b413287d4431",
+  "at": "2026-11-29T01:27:37.530Z",
+  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
 }

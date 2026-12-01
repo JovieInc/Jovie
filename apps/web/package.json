@@ -1,6 +1,6 @@
 {
   "name": "@jovie/web",
-  "version": "26.11.5",
+  "version": "26.11.6",
   "private": true,
   "sideEffects": false,
   "engines": {
@@ -21,6 +21,7 @@
     "agent-path:cert": "NODE_OPTIONS=--conditions=react-server tsx scripts/agent-path-cert.ts",
     "admitted-canary:reconcile": "NODE_OPTIONS=--conditions=react-server tsx scripts/admitted-canary-reconcile.ts",
     "crawl-fixture:reconcile": "NODE_OPTIONS=--conditions=react-server tsx scripts/crawl-content-fixture-reconcile.ts",
+    "test-account:grant": "NODE_OPTIONS=--conditions=react-server tsx scripts/test-account-grant.ts",
     "you-proof:seed": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed-you-proof.ts",
     "agent-distribution:icons": "tsx scripts/render-agent-icons.ts",
     "agent-distribution:ready": "NODE_OPTIONS=--conditions=react-server tsx scripts/agent-listing-ready.ts",

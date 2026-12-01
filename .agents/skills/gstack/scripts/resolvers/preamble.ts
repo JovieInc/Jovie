@@ -1,4 +1,5 @@
 import { generateVoiceDirective } from './voice.mjs';
+import { generateRuleSections } from './preamble-rules';
 import type { TemplateContext } from './types';
 
 function isNonInteractiveSkill(ctx: TemplateContext): boolean {
@@ -527,12 +528,10 @@ plan's living status.`;
 }
 
 // Preamble Composition (tier → sections)
-// ─────────────────────────────────────────────
-// T1: core + upgrade + lake + telemetry + voice(trimmed) + contributor + completion
-// T2: T1 + voice(shared reference) + ask + completeness
+// T1: core + upgrade + lake + telemetry + voice(trimmed) + ground rules + contributor + completion
+// T2: T1 + voice(shared reference) + evidence + confusion + ask + completeness
 // T3: T2 + repo-mode + search
 // T4: (same as T3 — TEST_FAILURE_TRIAGE is a separate {{}} placeholder, not preamble)
-//
 // Skills by tier:
 //   T1: browse, setup-cookies, benchmark
 //   T2: investigate, cso, retro, doc-release, setup-deploy, canary
@@ -551,6 +550,7 @@ export function generatePreamble(ctx: TemplateContext): string {
     generateProactivePrompt(ctx),
     generateRoutingInjection(ctx),
     generateVoiceDirective(ctx),
+    ...generateRuleSections(tier),
     ...(tier >= 2 ? [generateAskUserFormat(ctx), generateCompletenessSection()] : []),
     ...(tier >= 3 ? [generateRepoModeSection(), generateSearchBeforeBuildingSection(ctx)] : []),
     generateContributorMode(),

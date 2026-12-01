@@ -33,6 +33,7 @@ import {
   redactSecretValues,
   resolveArtifactFiles,
 } from '../../../../../.github/scripts/guard-playwright-artifacts.mjs';
+import { readCiWorkflowShellSource } from '../../../../../scripts/lib/__tests__/ci-workflow-shell-source.mjs';
 import {
   MAX_PLAYWRIGHT_PNG_HEIGHT,
   MAX_PLAYWRIGHT_PNG_PIXEL_BYTES,
@@ -68,7 +69,7 @@ function isPlaywrightConfigModule(
   );
 }
 const localTrace = Object.fromEntries(
-  'playwright.config.chat-comparison.ts=off|playwright.config.docs-guides.ts=off|playwright.config.dropdown.ts=retain-on-failure|playwright.config.screenshots.ts=off|playwright.config.visual-qa.ts=off|playwright.synthetic.config.ts=retain-on-failure'
+  'playwright.admin-page-shots.config.ts=off|playwright.config.chat-comparison.ts=off|playwright.config.docs-guides.ts=off|playwright.config.dropdown.ts=retain-on-failure|playwright.config.screenshots.ts=off|playwright.config.visual-qa.ts=off|playwright.synthetic.config.ts=retain-on-failure'
     .split('|')
     .map(value => value.split('='))
 );
@@ -116,14 +117,17 @@ const producerStageExempt = new Set([
 ]);
 // Jobs that must keep the receipt even if their uploads move elsewhere.
 const producerStageRequired = [
-  ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-golden-path ci-admin-smoke ci-e2e-tests ci-smoke-required'
+  ...'ci-fast-remaining-shards ci-visual-snapshot-homepage ci-visual-marketing-dom ci-visual-marketing-routes ci-build-layout ci-storybook-surfaces ci-layout-guard ci-mobile-overflow ci-lighthouse-pr ci-lighthouse-dashboard-pr ci-a11y ci-a11y-authed ci-e2e-smoke ci-profile-viewport-sweep ci-admin-smoke ci-e2e-tests ci-smoke-required'
     .split(' ')
     .map(job => `ci.yml:${job}`),
   'e2e-full-matrix.yml:e2e-full-matrix',
+  'golden-path.yml:ci-golden-path',
   'nightly-tests.yml:e2e-tests',
   'nightly-testing-agent.yml:deterministic',
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
+  'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'production-release.yml:alias-staging',
   'production-release.yml:production-oauth-gate',
@@ -132,14 +136,18 @@ const producerStageRequired = [
 ];
 const imageAllowedJobs = new Set([
   'ci.yml:ci-fast-remaining-shards',
-  'ci.yml:ci-golden-path',
   'ci.yml:ci-lighthouse-pr',
+  // Failing-width screenshots of the public profile fixture renders.
+  'ci.yml:ci-profile-viewport-sweep',
   'ci.yml:ci-storybook-surfaces',
   'ci.yml:ci-visual-snapshot-homepage',
   'ci.yml:ci-visual-marketing-dom',
   'ci.yml:ci-visual-marketing-routes',
   // Manual public-profile CTA identity captures only (dispatch-gated flag).
   'e2e-full-matrix.yml:e2e-full-matrix',
+  'golden-path.yml:ci-golden-path',
+  // Signed-in /app crawl screenshots (COV-01): crawl run only, email-masked.
+  'postdeploy-probes.yml:product-crawl',
   'product-crawl.yml:crawl',
   'screenshots.yml:generate',
   'synthetic-monitoring.yml:synthetic-test',
@@ -152,15 +160,17 @@ const markdownAllowedJobs = new Set([
   'ci.yml:ci-e2e-smoke',
   'ci.yml:ci-e2e-tests',
   'ci.yml:ci-fast-remaining-shards',
-  'ci.yml:ci-golden-path',
   'ci.yml:ci-smoke-required',
   'ci.yml:ci-storybook-surfaces',
   'ci.yml:ci-visual-snapshot-homepage',
   'ci.yml:ci-visual-marketing-dom',
   'ci.yml:ci-visual-marketing-routes',
   'e2e-full-matrix.yml:e2e-full-matrix',
+  'golden-path.yml:ci-golden-path',
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
+  'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'visual-regression.yml:visual-regression',
   // Failure-only claim dogfood evidence includes Playwright error-context.md.
@@ -177,7 +187,9 @@ const inheritedSecretAllowlist = new Set([
   'CF_TURBO_SIGNATURE_KEY',
 ]);
 const policyWorkflow = (file: string) =>
-  parseYaml(readFileSync(join(workflowsRoot, file), 'utf8')) as PolicyWorkflow;
+  parseYaml(
+    readCiWorkflowShellSource(join(workflowsRoot, file))
+  ) as PolicyWorkflow;
 const policyJob = (source: string): PolicyJob =>
   Object.values((parseYaml(source) as PolicyWorkflow).jobs ?? {})[0] ?? {};
 let parsedWorkflowJobs:
@@ -937,16 +949,16 @@ describe('Playwright artifact secret boundary', () => {
   }, 120_000);
 
   it.each([0, 37])(
-    'keeps Storybook base-fetch auth scoped and propagates exit %i',
+    'keeps structural base-fetch auth scoped and propagates exit %i',
     fetchExit => {
-      const workflow = readFileSync(join(workflowsRoot, 'ci.yml'), 'utf8');
-      const job = jobBlock(workflow, 'ci-fast-remaining-shards');
+      const workflow = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
+      const job = jobBlock(workflow, 'ci-path-changes');
       const step = stepBlock(job, 'Decide structural lane');
       expect(step).toContain('GH_TOKEN: ${{ github.token }}');
-      const command = step
-        .split(/ {8}run: (?:&[\w-]+ )?\|\n/)[1]
-        .replaceAll('${{ github.event_name }}', 'pull_request')
-        .replaceAll('${{ github.base_ref }}', 'main');
+      const command = readFileSync(
+        join(repoRoot, '.github/scripts/select-ci-structural-lane.sh'),
+        'utf8'
+      );
       const directory = fixture();
       const calls = join(directory, 'calls');
       const result = spawnSync(
@@ -971,6 +983,8 @@ describe('Playwright artifact secret boundary', () => {
           encoding: 'utf8',
           env: {
             ...process.env,
+            GITHUB_EVENT_NAME: 'pull_request',
+            GITHUB_BASE_REF: 'main',
             GH_TOKEN: 'fixture-token',
             FETCH_EXIT: String(fetchExit),
             FETCH_CALLS: calls,
@@ -1000,7 +1014,7 @@ describe('Playwright artifact secret boundary', () => {
   );
 
   it('keeps every combined Storybook run on manual Axe with scanned Markdown evidence', () => {
-    const source = readFileSync(join(workflowsRoot, 'ci.yml'), 'utf8');
+    const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
     const job = jobBlock(source, 'ci-storybook-surfaces');
     const steps = workflowStepBlocks(job);
     const surface = steps.find(step =>
@@ -1029,7 +1043,7 @@ describe('Playwright artifact secret boundary', () => {
   });
 
   it('redacts smoke and full E2E error context and keeps golden-path keyframes off the failure upload', () => {
-    const source = readFileSync(join(workflowsRoot, 'ci.yml'), 'utf8');
+    const source = readCiWorkflowShellSource(join(workflowsRoot, 'ci.yml'));
     for (const [jobId, stepName] of [
       ['ci-e2e-smoke', 'Run E2E Smoke (Chromium)'],
       ['ci-smoke-required', 'Run Required Smoke Tests'],
@@ -1045,15 +1059,13 @@ describe('Playwright artifact secret boundary', () => {
         'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
       );
     }
-    const golden = jobBlock(source, 'ci-golden-path');
-    const failureUpload = stepBlock(
-      golden,
-      'Upload Playwright Artifacts on Failure'
-    );
-    expect(failureUpload).toContain('!apps/web/test-results/**/*.png');
-    expect(failureUpload).not.toMatch(/allow-images:\s*['"]?true/);
+    const goldenSource = readFileSync(join(workflowsRoot, 'golden-path.yml'));
+    const lane = jobBlock(String(goldenSource), 'ci-golden-path');
+    const failed = stepBlock(lane, 'Upload Playwright Artifacts on Failure');
+    expect(failed).toContain('!apps/web/test-results/**/*.png');
+    expect(failed).not.toMatch(/allow-images:\s*['"]?true/);
     const visualUpload = stepBlock(
-      golden,
+      lane,
       'Upload golden-path visual review evidence'
     );
     expect(visualUpload).toContain("allow-images: 'true'");
@@ -1133,7 +1145,7 @@ describe('Playwright artifact secret boundary', () => {
     const safeUploadJobs = readdirSync(workflowsRoot)
       .filter(name => /\.ya?ml$/.test(name))
       .flatMap(file =>
-        workflowJobBlocks(readFileSync(join(workflowsRoot, file), 'utf8'))
+        workflowJobBlocks(readCiWorkflowShellSource(join(workflowsRoot, file)))
           .filter(job => job.source.includes(safeUploadAction))
           .map(job => ({ ...job, file }))
       );
@@ -1550,7 +1562,7 @@ ${fixtureCheckout}
     const discovered = readdirSync(workflowsRoot)
       .filter(name => /\.ya?ml$/.test(name))
       .flatMap(file => {
-        const source = readFileSync(join(workflowsRoot, file), 'utf8');
+        const source = readCiWorkflowShellSource(join(workflowsRoot, file));
         return workflowJobBlocks(source).flatMap(job =>
           workflowStepBlocks(job.source)
             .filter(
@@ -1575,7 +1587,7 @@ ${fixtureCheckout}
 
     for (const item of expected) {
       const [file, jobId, stepName] = item.split(':');
-      const source = readFileSync(join(workflowsRoot, file!), 'utf8');
+      const source = readCiWorkflowShellSource(join(workflowsRoot, file!));
       const job = workflowJobBlocks(source).find(({ id }) => id === jobId);
       expect(job, item).toBeDefined();
       if (!job) continue;
@@ -1594,23 +1606,6 @@ ${fixtureCheckout}
       expect(yamlPropertyBlock(source, 'env', 0), item).not.toContain(
         'PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN'
       );
-      // JOV-9826: Stripe TEST custody; paid walk → staging.jov.ie (pk_test-only).
-      if (producer.includes('canary-claim-checkout.spec.ts')) {
-        for (const s of [
-          'STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}',
-          'STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}',
-          'STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv',
-          'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp',
-          "CANARY_BASE_URL='https://staging.jov.ie'",
-          'EXPECTED_VERCEL_ENVIRONMENT=preview',
-          'pk_test-only',
-        ])
-          expect(producer).toContain(s);
-        expect(producer).not.toContain(
-          'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY,STRIPE_TEST_ACCOUNT_ID'
-        );
-        expect(job.source).toMatch(/^\s+environment:\s+Preview – jovie\s*$/m);
-      }
     }
   });
 

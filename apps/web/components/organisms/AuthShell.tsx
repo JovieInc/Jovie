@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { useComposerFocus } from '@/components/features/chat/Composer';
 import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-button/SidebarCollapseButton';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
@@ -39,6 +40,12 @@ export interface AuthShellProps {
   readonly isChatRoute?: boolean;
   readonly onSidebarOpenChange?: (open: boolean) => void;
   readonly sidebarDefaultOpen?: boolean;
+  /**
+   * Streamed fallback render: AppShellFrame drops the live frame landmark
+   * (`data-app-shell-frame`, `#main-content`) so a still-mounted fallback
+   * cannot collide with the resolved shell (JOV-14936).
+   */
+  readonly framePlaceholder?: boolean;
   readonly children: ReactNode;
 }
 
@@ -58,6 +65,7 @@ function AuthShellInner({
   isTableRoute = false,
   isLyricsRoute = false,
   isChatRoute = false,
+  framePlaceholder = false,
   children,
 }: Readonly<Omit<AuthShellProps, 'children'> & { children: ReactNode }>) {
   const { isMobile, open: sidebarPinned } = useSidebar();
@@ -152,19 +160,25 @@ function AuthShellInner({
 
   return (
     <RuntimeUpdateProvider>
-      <AppShellFrame
-        brandVariant={section === 'ov' ? 'ov' : 'jovie'}
-        sidebar={sidebar}
-        header={header}
-        // Ovie Home and dashboards share one flat shell canvas.
-        chatAmbientGradient={isChatRoute && section !== 'ov'}
-        main={children}
-        rightPanel={rightPanel}
-        audioPlayer={audioPlayer}
-        mobileBottomNav={mobileBottomNav}
-        contentClassName={getContentClassName(hasMobileBottomNav, isTableRoute)}
-        composerFocusActive={isComposerFocused && !isMobile}
-      />
+      <OPresenceProvider>
+        <AppShellFrame
+          brandVariant={section === 'ov' ? 'ov' : 'jovie'}
+          placeholder={framePlaceholder}
+          sidebar={sidebar}
+          header={header}
+          // Ovie Home and dashboards share one flat shell canvas.
+          chatAmbientGradient={isChatRoute && section !== 'ov'}
+          main={children}
+          rightPanel={rightPanel}
+          audioPlayer={audioPlayer}
+          mobileBottomNav={mobileBottomNav}
+          contentClassName={getContentClassName(
+            hasMobileBottomNav,
+            isTableRoute
+          )}
+          composerFocusActive={isComposerFocused && !isMobile}
+        />
+      </OPresenceProvider>
     </RuntimeUpdateProvider>
   );
 }

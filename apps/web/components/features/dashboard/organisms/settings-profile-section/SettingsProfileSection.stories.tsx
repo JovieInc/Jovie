@@ -67,6 +67,37 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const IdentityDrawer: Story = {
+  args: { presentation: 'drawer' },
+  decorators: [
+    StoryComponent => (
+      <div className='w-80 max-w-full'>
+        <StoryComponent />
+      </div>
+    ),
+  ],
+};
+
+export const IdentityDrawerLongBio: Story = {
+  ...IdentityDrawer,
+  args: {
+    ...IdentityDrawer.args,
+    artist: {
+      ...artist,
+      tagline:
+        'Independent artist making dream-pop.\nBased in Los Angeles, with new music and tour dates on the way.',
+    },
+  },
+};
+
+export const IdentityDrawerEmptyDetails: Story = {
+  ...IdentityDrawer,
+  args: {
+    ...IdentityDrawer.args,
+    artist: { ...artist, tagline: undefined, location: null, hometown: null },
+  },
+};
+
 export const LowQualityAvatar: Story = {
   args: {
     avatarQuality: { status: 'low', width: 96, height: 96 },

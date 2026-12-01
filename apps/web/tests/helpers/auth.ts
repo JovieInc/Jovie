@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { getDeterministicDevTestAuthPersonaUserId } from '@/lib/auth/dev-test-auth-identity';
 import type { DevTestAuthPersona } from '@/lib/auth/dev-test-auth-types';
@@ -13,6 +13,13 @@ import {
 } from '../e2e/utils/smoke-test-utils';
 import { waitForShellReadyAfterAuth } from './shell-ready';
 import { primeVercelBypassCookie } from './vercel-preview';
+
+export {
+  type BetterAuthEmailOtpOptions,
+  type BetterAuthEmailOtpPreparation,
+  fillControlledInputUntilEnabled,
+  prepareBetterAuthEmailOtp,
+} from './better-auth-email-otp';
 
 // ============================================================================
 // Better Auth test helper (Clerk → Better Auth migration, commit ⑩)
@@ -238,7 +245,7 @@ export async function setTestAuthBypassSession(
   persona: DevTestAuthPersona | null,
   overrideUserId?: string | null,
   options?: { readonly email?: string }
-): Promise<void> {
+): Promise<{ userId: string; email: string | null }> {
   const configuredBaseUrl = process.env.BASE_URL?.trim();
   const baseUrl =
     configuredBaseUrl && configuredBaseUrl !== '/'
@@ -284,196 +291,24 @@ export async function setTestAuthBypassSession(
   const body = (await response.json().catch(() => null)) as {
     success?: boolean;
     userId?: string | null;
+    email?: string | null;
   } | null;
 
-  if (!response.ok() || body?.success !== true || !body.userId) {
+  if (
+    !response.ok() ||
+    body?.success !== true ||
+    typeof body.userId !== 'string' ||
+    !body.userId ||
+    (options?.email !== undefined && body.email !== options.email)
+  ) {
     throw new TestAuthError(
       `Better Auth test session provisioning failed (${response.status()}).`,
       'CLERK_SETUP_FAILED'
     );
   }
-}
-
-/** Refill a controlled field until React hydration retains it and enables submit. */
-export async function fillControlledInputUntilEnabled(
-  input: Locator,
-  submit: Locator,
-  value: string,
-  timeout = 30_000
-): Promise<void> {
-  await expect
-    .poll(
-      async () => {
-        await input.fill(value);
-        return (
-          (await input.inputValue()) === value && (await submit.isEnabled())
-        );
-      },
-      { timeout, intervals: [100, 250, 500] }
-    )
-    .toBe(true);
-}
-
-export interface BetterAuthEmailOtpPreparation {
-  submit(): Promise<{ betterAuthUserId: string }>;
-  dispose(): Promise<void>;
-}
-
-/**
- * Prepare the visible Better Auth email-OTP flow while withholding only the
- * verification response. Callers can finish run-owned DB preparation before
- * the browser receives its real session cookie, without replacing auth.
- */
-export async function prepareBetterAuthEmailOtp(
-  page: Page,
-  options: {
-    readonly email: string;
-    readonly entryPath: '/signup' | '/signin';
-    readonly recovery?: {
-      readonly initialEmail: string;
-      readonly resendCode?: boolean;
-    };
-    readonly beforeResponseFulfill?: (
-      betterAuthUserId: string
-    ) => Promise<void>;
-    readonly timeout?: number;
-  }
-): Promise<BetterAuthEmailOtpPreparation> {
-  const timeout = options.timeout ?? 30_000;
-  await page.goto(options.entryPath, {
-    waitUntil: 'domcontentloaded',
-    timeout: 60_000,
-  });
-
-  const emailInput = page.getByLabel('Email');
-  const emailSubmitButton = page.getByRole('button', {
-    name: 'Send sign-in code',
-  });
-  await fillControlledInputUntilEnabled(
-    emailInput,
-    emailSubmitButton,
-    options.recovery?.initialEmail ?? options.email,
-    timeout
-  );
-  await emailSubmitButton.click();
-  await expect(page.locator('[data-auth-email-code-step="code"]')).toBeVisible({
-    timeout,
-  });
-
-  if (options.recovery) {
-    await page.getByRole('button', { name: 'Change email' }).click();
-    await expect(
-      page.locator('[data-auth-email-code-step="email"]')
-    ).toBeVisible({ timeout });
-    await fillControlledInputUntilEnabled(
-      emailInput,
-      emailSubmitButton,
-      options.email,
-      timeout
-    );
-    await emailSubmitButton.click();
-    await expect(
-      page.locator('[data-auth-email-code-step="code"]')
-    ).toBeVisible({ timeout });
-
-    if (options.recovery.resendCode) {
-      const resendButton = page.getByRole('button', {
-        name: 'Resend Verification Code',
-      });
-      await expect(resendButton).toBeVisible({ timeout: 35_000 });
-      const resendResponse = page.waitForResponse(
-        response =>
-          response.request().method() === 'POST' &&
-          new URL(response.url()).pathname.endsWith(
-            '/email-otp/send-verification-otp'
-          ),
-        { timeout }
-      );
-      await resendButton.click();
-      expect((await resendResponse).ok()).toBeTruthy();
-    }
-  }
-
-  const signInRoute = '**/api/auth/sign-in/email-otp';
-  let betterAuthUserId: string | null = null;
-  let settled = false;
-  let settlePreparation: (error: Error | null) => void = () => undefined;
-  const preparationResult = new Promise<Error | null>(resolve => {
-    settlePreparation = resolve;
-  });
-
-  const routeHandler = async (route: Route): Promise<void> => {
-    let response: Awaited<ReturnType<Route['fetch']>> | null = null;
-    let body: string | null = null;
-    let preparationError: Error | null = null;
-
-    try {
-      response = await route.fetch();
-      body = await response.text();
-      if (response.status() !== 200) {
-        throw new Error(
-          `Better Auth email-OTP sign-in returned ${response.status()}`
-        );
-      }
-
-      const payload = JSON.parse(body) as { user?: { id?: string } };
-      betterAuthUserId = payload.user?.id ?? null;
-      if (!betterAuthUserId) {
-        throw new Error('Better Auth email-OTP response omitted the user id');
-      }
-      await options.beforeResponseFulfill?.(betterAuthUserId);
-    } catch (error) {
-      preparationError =
-        error instanceof Error ? error : new Error(String(error));
-    }
-
-    try {
-      if (response && body !== null) {
-        await route.fulfill({ response, body });
-      } else {
-        await route.abort();
-      }
-    } catch (error) {
-      preparationError ??=
-        error instanceof Error ? error : new Error(String(error));
-    }
-
-    if (!settled) {
-      settled = true;
-      settlePreparation(preparationError);
-    }
-  };
-
-  await page.route(signInRoute, routeHandler);
-
   return {
-    async submit() {
-      await page.getByLabel('Digit 1 of 6').pressSequentially('424242');
-      let preparationTimer: ReturnType<typeof setTimeout> | undefined;
-      const preparationError = await Promise.race([
-        preparationResult,
-        new Promise<Error>(resolve => {
-          preparationTimer = setTimeout(
-            () =>
-              resolve(
-                new Error(
-                  'Better Auth email-OTP request did not reach the preparation barrier'
-                )
-              ),
-            timeout
-          );
-        }),
-      ]);
-      if (preparationTimer) clearTimeout(preparationTimer);
-      if (preparationError) throw preparationError;
-      if (!betterAuthUserId) {
-        throw new Error('Better Auth sign-in did not expose a user id');
-      }
-      return { betterAuthUserId };
-    },
-    async dispose() {
-      await page.unroute(signInRoute, routeHandler);
-    },
+    userId: body.userId,
+    email: typeof body.email === 'string' ? body.email : null,
   };
 }
 
@@ -486,7 +321,7 @@ export async function prepareBetterAuthEmailOtp(
 export async function waitForAuthenticatedHealth(
   page: Page,
   expectedUserId?: string | null,
-  options: { readonly timeout?: number } = {}
+  options: { readonly timeout?: number; readonly cookieOnly?: boolean } = {}
 ): Promise<void> {
   const timeout = options.timeout ?? 90_000;
   const configuredBaseUrl = process.env.BASE_URL?.trim();
@@ -495,10 +330,12 @@ export async function waitForAuthenticatedHealth(
       ? configuredBaseUrl.replace(/\/$/, '')
       : 'http://localhost:3100';
   const sessionUrl = `${baseUrl}/api/dev/test-auth/session`;
-  const headers = {
-    [TEST_MODE_HEADER]: TEST_AUTH_BYPASS_MODE,
-    ...(expectedUserId ? { [TEST_USER_ID_HEADER]: expectedUserId } : {}),
-  };
+  const headers = options.cookieOnly
+    ? {}
+    : {
+        [TEST_MODE_HEADER]: TEST_AUTH_BYPASS_MODE,
+        ...(expectedUserId ? { [TEST_USER_ID_HEADER]: expectedUserId } : {}),
+      };
 
   await expect
     .poll(

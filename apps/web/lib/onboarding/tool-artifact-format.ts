@@ -57,3 +57,8 @@ export function getSafeSpotifyArtistUrl(
     return null;
   }
 }
+
+/** Display text for the picked artist; the Spotify ID travels in metadata. */
+export function formatArtistSelectionMessage(name: string): string {
+  return `Selected: ${name}`;
+}

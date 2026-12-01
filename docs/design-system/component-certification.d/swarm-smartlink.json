@@ -1,0 +1,8 @@
+{
+  "gates": {
+    "apps/web/app/r/[slug]/ReleaseLandingPage.tsx": [
+      "frontend-rules",
+      "forced-caps"
+    ]
+  }
+}

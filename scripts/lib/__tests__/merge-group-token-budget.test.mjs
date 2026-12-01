@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
 // Every repo workflow shares one GITHUB_TOKEN REST bucket (5,000 calls/h per
 // repo), and merge-group rebuilds multiply each call. This ledger is the
@@ -21,7 +22,7 @@ import { describe, expect, it } from 'vitest';
 // API calls, so `git-auth` steps cost nothing against the bucket.
 const ROOT = resolve(import.meta.dirname, '../../..');
 const CI = /** @type {{ jobs: Record<string, any> }} */ (
-  load(readFileSync(resolve(ROOT, '.github/workflows/ci.yml'), 'utf8'))
+  load(readCiWorkflowShellSource(resolve(ROOT, '.github/workflows/ci.yml')))
 );
 const FAIL_FAST_STEP = 'Post a failing PR Ready on the combined head';
 
@@ -80,7 +81,7 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
-  'ci-fast-remaining-shards/Decide structural lane': {
+  'ci-path-changes/Decide structural lane': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
@@ -92,11 +93,11 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
-  'ci-fast-structural-python/Start base-branch history fetch': {
+  'ci-profile-viewport-sweep/Fetch base-branch history': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
-  'ci-fast-structural-python/Decide structural lane': {
+  'ci-fast-structural-python/Start base-branch history fetch': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
@@ -108,19 +109,11 @@ const LEDGER = {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
-  'ci-fast-structural-web/Decide structural lane': {
-    kind: 'git-auth',
-    greenGroupCalls: 0,
-  },
   'ci-fast-structural-web/Run structural web commands': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
   'ci-fast-structural-lanes-shards/Start base-branch history fetch': {
-    kind: 'git-auth',
-    greenGroupCalls: 0,
-  },
-  'ci-fast-structural-lanes-shards/Decide structural lane': {
     kind: 'git-auth',
     greenGroupCalls: 0,
   },
@@ -154,10 +147,6 @@ const LEDGER = {
       kind: 'off',
       greenGroupCalls: 0,
     },
-  'ci-golden-path/Certify canonical outbound artist journey': {
-    kind: 'off',
-    greenGroupCalls: 0,
-  },
   'main-release-ready/Resolve sealed product-lane release routing': {
     kind: 'off',
     greenGroupCalls: 0,
@@ -222,10 +211,18 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
     expect(CI.jobs['ci-unit-runner-route'].if).toBe(
       "github.event_name == 'workflow_dispatch'"
     );
-    expect(CI.jobs['ci-golden-path'].if).toContain(
-      "github.event_name == 'workflow_dispatch'"
+    // Golden Path runs in its own workflow (push to main and dispatch), so
+    // a merge group never starts it (JOV-16161).
+    expect(CI.jobs['ci-golden-path']).toBeUndefined();
+    const goldenPath = /** @type {{ on: Record<string, unknown> }} */ (
+      load(
+        readFileSync(resolve(ROOT, '.github/workflows/golden-path.yml'), 'utf8')
+      )
     );
-    expect(CI.jobs['ci-golden-path'].if).not.toContain("'merge_group'");
+    expect(Object.keys(goldenPath.on).sort()).toEqual([
+      'push',
+      'workflow_dispatch',
+    ]);
     expect(CI.jobs['main-release-ready'].if ?? '').not.toContain(
       "'merge_group'"
     );
@@ -234,10 +231,16 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
   it('uses the token only for git in git-auth shell steps', () => {
     for (const { key, step } of tokenSteps()) {
       if (LEDGER[key]?.kind !== 'git-auth') continue;
-      const run = String(step.run ?? '');
-      if (run.trim() === 'node scripts/ci-fast-lanes.mjs') continue;
-      expect(run, key).not.toMatch(/\bgh\s|\bcurl\b|api\.github\.com|octokit/);
-      expect(run, key).toContain('extraheader');
+      const run = String(step.run ?? '').trim();
+      if (run === 'node scripts/ci-fast-lanes.mjs') continue;
+      const script = /^bash (\.github\/scripts\/[\w-]+\.sh)$/.exec(run);
+      const source = script
+        ? readFileSync(resolve(ROOT, script[1]), 'utf8')
+        : run;
+      expect(source, key).not.toMatch(
+        /\bgh\s|\bcurl\b|api\.github\.com|octokit/
+      );
+      expect(source, key).toContain('extraheader');
     }
   });
 
@@ -264,7 +267,7 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
 
   it('makes no REST call when a merge group decides the structural lane', () => {
     const decide = tokenSteps().find(
-      ({ key }) => key === 'ci-fast-structural-web/Decide structural lane'
+      ({ key }) => key === 'ci-path-changes/Decide structural lane'
     )?.step.run;
     expect(decide).toBeTruthy();
     const dir = mkdtempSync(join(tmpdir(), 'mg-token-budget-'));
@@ -278,18 +281,19 @@ describe('ci.yml merge-group GITHUB_TOKEN budget', () => {
       writeFileSync(calls, '');
       const output = join(dir, 'output');
       writeFileSync(output, '');
-      const script = String(decide).replaceAll(
-        '${{ github.event_name }}',
-        'merge_group'
+      const result = spawnSync(
+        'bash',
+        ['-euo', 'pipefail', '-c', String(decide)],
+        {
+          env: {
+            GITHUB_EVENT_NAME: 'merge_group',
+            PATH: `${dir}:${process.env.PATH}`,
+            GH_TOKEN: 'test-token',
+            GITHUB_OUTPUT: output,
+          },
+          encoding: 'utf8',
+        }
       );
-      const result = spawnSync('bash', ['-euo', 'pipefail', '-c', script], {
-        env: {
-          PATH: `${dir}:${process.env.PATH}`,
-          GH_TOKEN: 'test-token',
-          GITHUB_OUTPUT: output,
-        },
-        encoding: 'utf8',
-      });
       expect(result.status, result.stderr).toBe(0);
       expect(readFileSync(output, 'utf8')).toContain('skip=false');
       expect(readFileSync(calls, 'utf8')).toBe('');

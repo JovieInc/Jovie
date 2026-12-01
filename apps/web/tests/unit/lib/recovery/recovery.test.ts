@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import {
+  caseChecks,
+  evidence,
+} from '../../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 
 const SHA = 'a'.repeat(40);
 const shared = vi.hoisted(() => ({ backend: null as unknown }));
@@ -265,20 +269,14 @@ describe('production certifier against the golden-path ledger', () => {
     surface,
     status: 'passed',
     sha: SHA,
-    deploymentId: null,
+    deploymentId: 'dpl_1',
     startedAt: '2026-10-31T05:59:00Z',
     endedAt: '2026-10-31T06:00:00Z',
     runUrl: null,
     screenIds: [],
     identity: 'anonymous',
     checks: [
-      {
-        id: 'c',
-        status: 'passed',
-        startedAt: '2026-10-31T05:59:00Z',
-        endedAt: '2026-10-31T06:00:00Z',
-        summary: 'ok',
-      },
+      ...caseChecks(surface, over.sha ?? SHA),
       ...(surface === 'claim'
         ? [
             {
@@ -287,10 +285,11 @@ describe('production certifier against the golden-path ledger', () => {
               startedAt: '2026-10-31T05:59:00Z',
               endedAt: '2026-10-31T06:00:00Z',
               summary: 'ok',
+              evidence: evidence(over.sha ?? SHA),
             },
           ]
         : []),
-    ],
+    ] as ProdGoldenPathReceipt['checks'],
     blocker: null,
     issueUrl: null,
     observations: [],

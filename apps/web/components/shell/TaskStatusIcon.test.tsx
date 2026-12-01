@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { TaskStatusIcon } from './TaskStatusIcon';
 
 describe('TaskStatusIcon', () => {
@@ -41,5 +42,12 @@ describe('TaskStatusIcon semantic tokens', () => {
     const done = screen.getByRole('img', { name: 'Done' });
     expect(done).toHaveClass('bg-success/85');
     expect(done.className).not.toMatch(/emerald/);
+  });
+});
+
+describe('TaskStatusIcon muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<TaskStatusIcon status='backlog' />);
+    expectTertiaryNotQuaternary();
   });
 });

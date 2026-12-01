@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
 import { useAuthSafe, useCanRenderClerkUi } from '@/hooks/useClerkSafe';
+import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
 import { track } from '@/lib/analytics';
 import type { AudienceBand } from '@/lib/chat/tools/onboarding-signals';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
@@ -14,6 +15,14 @@ import {
   type PostKeepSocialPlatform,
   writePostKeepEnrichmentNotes,
 } from '@/lib/onboarding/post-keep-enrichment-notes';
+import {
+  AUDIENCE_BAND_OPTIONS,
+  type EnrichmentPanel,
+  initialEnrichmentChipState,
+  isTerminalClaimHandoff,
+  type SocialPlatformNote,
+  signedInHandoffCopy,
+} from './chatProposeNextStepCardModel';
 
 /**
  * Renders the `proposeNextStep` tool result inside the onboarding chat
@@ -62,20 +71,6 @@ interface ChatProposeNextStepCardProps {
   readonly claimHandle?: string | null;
 }
 
-type EnrichmentPanel = 'social' | 'audience' | null;
-type SocialPlatformNote = 'instagram' | 'tiktok';
-
-const AUDIENCE_BAND_OPTIONS: ReadonlyArray<{
-  readonly band: AudienceBand;
-  readonly caption: string;
-}> = [
-  { band: 'under_500', caption: 'Under 500' },
-  { band: '500_to_5k', caption: '500 To 5k' },
-  { band: '5k_to_50k', caption: '5k To 50k' },
-  { band: '50k_to_500k', caption: '50k To 500k' },
-  { band: 'over_500k', caption: '500k+' },
-];
-
 /**
  * Subordinate optional chips above AuthShell (ONB-30). Local session state
  * only — never advances the guarded onboarding rail. Kept in this module so
@@ -83,12 +78,18 @@ const AUDIENCE_BAND_OPTIONS: ReadonlyArray<{
  */
 function PostKeepEnrichmentChips() {
   const [openPanel, setOpenPanel] = useState<EnrichmentPanel>(null);
+  // One storage read on mount (ONB-34); claim path uses the same key.
+  const [initial] = useState(initialEnrichmentChipState);
   const [savedPlatform, setSavedPlatform] = useState<SocialPlatformNote | null>(
-    null
+    initial.platform
   );
-  const [savedBand, setSavedBand] = useState<AudienceBand | null>(null);
-  const [savedSocialUrl, setSavedSocialUrl] = useState<string | null>(null);
-  const [urlDraft, setUrlDraft] = useState('');
+  const [savedBand, setSavedBand] = useState<AudienceBand | null>(
+    initial.audienceBand
+  );
+  const [savedSocialUrl, setSavedSocialUrl] = useState<string | null>(
+    initial.socialUrl
+  );
+  const [urlDraft, setUrlDraft] = useState(initial.urlDraft);
   // Allowlist hint only — Input invalid face via validationState.
   const [urlInvalidHint, setUrlInvalidHint] = useState<string | null>(null);
 
@@ -156,13 +157,15 @@ function PostKeepEnrichmentChips() {
 
   return (
     <div
-      className='mt-4 border-t border-subtle/60 pt-3'
+      // ONB-70: no extra mt — parent space-y owns the gap; tighter pt so
+      // phone Keep→auth CTAs clear peek + composer (chips stay above AuthShell).
+      className='border-t border-subtle/60 pt-2'
       data-testid='onboarding-post-keep-enrichment'
     >
       <p className='text-2xs leading-5 text-tertiary-token'>
         Optional — does not change signup
       </p>
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-1.5 flex flex-wrap gap-2'>
         <Button
           type='button'
           variant='ghost'
@@ -310,6 +313,8 @@ export function ChatProposeNextStepCard({
 }: ChatProposeNextStepCardProps) {
   const { isSignedIn } = useAuthSafe();
   const canRenderClerkUi = useCanRenderClerkUi();
+  const claimHandoffStatus = useOnboardingClaimHandoffStatus();
+  const handoffIsTerminal = isTerminalClaimHandoff(claimHandoffStatus);
   const kind = payload.decision.kind;
   const decisionTrackedRef = useRef(false);
   const saveStartedTrackedRef = useRef(false);
@@ -354,9 +359,13 @@ export function ChatProposeNextStepCard({
     if (isSignedIn) {
       return (
         <div className='min-h-72 px-1 py-1'>
-          <p className='text-mid leading-7 text-primary-token'>
-            Saving your request and reserving your name and profile now. Keep
-            this page open until the receipt appears.
+          <p
+            className='text-mid leading-7 text-primary-token'
+            data-testid='onboarding-claim-handoff-copy'
+            data-claim-status={claimHandoffStatus}
+            {...(handoffIsTerminal ? { role: 'alert' as const } : {})}
+          >
+            {signedInHandoffCopy('waitlist', claimHandoffStatus)}
           </p>
         </div>
       );
@@ -375,8 +384,8 @@ export function ChatProposeNextStepCard({
     }
 
     return (
-      <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-        <p className='mb-3 text-mid leading-7 text-primary-token'>
+      <div className='min-h-72 space-y-2 px-1 py-1' data-onboarding-auth-anchor>
+        <p className='text-mid leading-7 text-primary-token'>
           Save your spot. Add a verified email to save this request and reserve
           your name and profile. You are not on the list until the confirmation
           appears.
@@ -403,11 +412,17 @@ export function ChatProposeNextStepCard({
   if (isSignedIn) {
     // Already authenticated mid-conversation (rare but possible if the user
     // had a Clerk session already). Skip the form; the claim hook on the
-    // shell will fire and bounce them to checkout.
+    // shell will fire and bounce them to checkout. ONB-36: copy tracks
+    // claim status so a failed handoff does not keep saying "Linking…".
     return (
       <div className='px-1 py-1'>
-        <p className='text-mid leading-7 text-primary-token'>
-          {`You're already signed in. Linking this conversation to your account.`}
+        <p
+          className='text-mid leading-7 text-primary-token'
+          data-testid='onboarding-claim-handoff-copy'
+          data-claim-status={claimHandoffStatus}
+          {...(handoffIsTerminal ? { role: 'alert' as const } : {})}
+        >
+          {signedInHandoffCopy('instant_access', claimHandoffStatus)}
         </p>
       </div>
     );
@@ -424,8 +439,8 @@ export function ChatProposeNextStepCard({
   }
 
   return (
-    <div className='space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-      <p className='mb-3 text-mid leading-7 text-primary-token'>
+    <div className='space-y-2 px-1 py-1' data-onboarding-auth-anchor>
+      <p className='text-mid leading-7 text-primary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
       {/*

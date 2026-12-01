@@ -37,7 +37,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  * first-push pass-rate measurement (see scripts/lib/ci-rounds.mjs).
  */
 import { spawn, spawnSync } from './lib/child-process.mjs';
-import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
+import {
+  baseRefCandidates,
+  changedFiles,
+  gitOutput as git,
+  resolveBaseRef,
+} from './lib/git-base-ref.mjs';
 import {
   companionChecklist,
   explainShipGate,
@@ -62,7 +67,7 @@ import {
   verdictLine,
 } from './lib/preflight-scope.mjs';
 
-export { baseRefCandidates, resolveBaseRef };
+export { baseRefCandidates, changedFiles, resolveBaseRef };
 
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
@@ -332,50 +337,6 @@ export function sh(cmd, { cwd, env, timeoutMs = 600_000 }) {
       });
     });
   });
-}
-
-const git = (cwd, args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return r.status === 0 ? r.stdout.trim() : '';
-};
-
-/** Changed files vs the merge-base, including uncommitted and untracked.
- *  `base` must be a ref that resolves to a commit (see resolveBaseRef). */
-export function changedFiles(cwd, base) {
-  const mb =
-    git(cwd, ['merge-base', base, 'HEAD']) || git(cwd, ['rev-parse', base]);
-  if (!mb) return { mergeBase: '', files: [] };
-  /** @type {{filename:string, previous_filename:string|undefined, status:string, patch:string}[]} */
-  const rows = git(cwd, ['diff', '--name-status', '-M', mb])
-    .split('\n')
-    .filter(Boolean)
-    .map(row => {
-      const [code, from, to] = row.split('\t');
-      return {
-        filename: to ?? from,
-        previous_filename: to ? from : undefined,
-        status: code.startsWith('A')
-          ? 'added'
-          : code.startsWith('D')
-            ? 'removed'
-            : code.startsWith('R')
-              ? 'renamed'
-              : 'modified',
-        patch: '',
-      };
-    });
-  const seen = new Set(rows.map(r => r.filename));
-  for (const f of git(cwd, ['ls-files', '--others', '--exclude-standard'])
-    .split('\n')
-    .filter(Boolean))
-    if (!seen.has(f))
-      rows.push({
-        filename: f,
-        previous_filename: undefined,
-        status: 'added',
-        patch: '',
-      });
-  return { mergeBase: mb, files: rows };
 }
 
 /** Run changed invariant contracts locally even when the full suite is deferred. */
@@ -996,7 +957,11 @@ export async function main({
   }
   if (args.json)
     log(
-      JSON.stringify({ red: red.map(r => r.id), body: body.errors, companion })
+      JSON.stringify({
+        red: red.map(r => r.id),
+        body: body.errors,
+        companion,
+      })
     );
   return total ? 1 : 0;
 }

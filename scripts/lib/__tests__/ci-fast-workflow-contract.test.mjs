@@ -58,6 +58,7 @@ import {
 import { buildControlTestCommands } from '../../run-affected-tests.mjs';
 import { buildWebVitestFastArgs } from '../ci-web-vitest-fast-args.mjs';
 import { defineStorybookBrowserSelectionTests } from './ci-storybook-browser-selection.cases.mjs';
+import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 import { assertProfileClaimProof } from './profile-claim-proof.support.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -72,8 +73,11 @@ function structuralControlPattern() {
     .filter(line => line && !line.startsWith('#'))
     .join('|');
 }
-const WORKFLOW = readFileSync(
-  resolve(REPO_ROOT, '.github/workflows/ci.yml'),
+const WORKFLOW = readCiWorkflowShellSource(
+  resolve(REPO_ROOT, '.github/workflows/ci.yml')
+);
+const STRUCTURAL_DECISION = readFileSync(
+  resolve(REPO_ROOT, '.github/scripts/select-ci-structural-lane.sh'),
   'utf8'
 );
 const CI_FAST_SOURCE = readFileSync(
@@ -623,11 +627,7 @@ describe('ci-fast bounded parallel workflow', () => {
       DESKTOP_RELEASE_COVERAGE_COMMAND
     );
 
-    const remaining = jobBlock(
-      'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
-    );
-    const pattern = remaining.match(
+    const pattern = STRUCTURAL_DECISION.match(
       /STRUCTURAL_DESKTOP_PATTERN='([^']+)'/
     )?.[1];
     expect(pattern).toBeTruthy();
@@ -1142,11 +1142,13 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(webParts).not.toContain('--passWithNoTests');
     expect(webParts).toContain('CERTIFICATION_KERNEL_COMMAND');
     expect(LANE_COMMANDS.structural).toContain(CERTIFICATION_KERNEL_COMMAND);
-    const remaining = jobBlock(
+    const _remaining = jobBlock(
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const pattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     expect(
       spawnSync('grep', ['-qE', pattern], {
@@ -1156,7 +1158,9 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('admits acquisition-only and shared CAS edits to measured structural tests', () => {
-    const pattern = WORKFLOW.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     for (const path of [
       'apps/web/lib/acquisition/certification-store.ts',
@@ -1324,47 +1328,58 @@ describe('ci-fast bounded parallel workflow', () => {
     }
   });
 
-  it('overlaps the three typecheck lanes, each under its own singleflight lock', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
-    const binDir = join(repo, 'bin');
-    try {
-      mkdirSync(binDir);
-      // Each call waits for the others to start; a serial runner exits 9.
-      writeFileSync(
-        join(binDir, 'pnpm'),
-        `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
-      );
-      chmodSync(join(binDir, 'pnpm'), 0o755);
-      const result = spawnSync(
-        process.execPath,
-        [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
-        {
-          cwd: repo,
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            CI_FAST_LANE_GROUP: 'typecheck',
-            CI_FAST_LANES_OUT: join(repo, 'out.json'),
-            CI_FAST_ONLY_STRUCTURAL: 'false',
-            GITHUB_EVENT_NAME: 'workflow_dispatch',
-            TYPECHECK_SINGLEFLIGHT_DIR: '',
-            PATH: `${binDir}:${process.env.PATH}`,
-          },
-        }
-      );
-      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
-      const { lanes } = JSON.parse(
-        readFileSync(join(repo, 'out.json'), 'utf8')
-      );
-      expect(lanes.map(lane => [lane.id, lane.logExcerpt])).toEqual([
-        ['typecheck', 'dir='],
-        ['web-tests-typecheck', 'dir=.cache/typecheck-singleflight-tests'],
-        ['web-stories-typecheck', 'dir=.cache/typecheck-singleflight-stories'],
-      ]);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
+  it.each(['true', 'false'])(
+    'overlaps the three typecheck lanes with scoped observations (hosted=%s)',
+    githubActions => {
+      const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
+      const binDir = join(repo, 'bin');
+      try {
+        mkdirSync(binDir);
+        // Each call waits for the others to start; a serial runner exits 9.
+        writeFileSync(
+          join(binDir, 'pnpm'),
+          `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR diagnostics=\${WEB_TEST_TYPECHECK_DIAGNOSTICS-unset}"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
+        );
+        chmodSync(join(binDir, 'pnpm'), 0o755);
+        const result = spawnSync(
+          process.execPath,
+          [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
+          {
+            cwd: repo,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              CI_FAST_LANE_GROUP: 'typecheck',
+              CI_FAST_LANES_OUT: join(repo, 'out.json'),
+              CI_FAST_ONLY_STRUCTURAL: 'false',
+              GITHUB_EVENT_NAME: 'workflow_dispatch',
+              GITHUB_ACTIONS: githubActions,
+              WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
+              TYPECHECK_SINGLEFLIGHT_DIR: '',
+              PATH: `${binDir}:${process.env.PATH}`,
+            },
+          }
+        );
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        const { lanes } = JSON.parse(
+          readFileSync(join(repo, 'out.json'), 'utf8')
+        );
+        expect(lanes.map(lane => [lane.id, lane.logExcerpt])).toEqual([
+          ['typecheck', 'dir= diagnostics=unset'],
+          [
+            'web-tests-typecheck',
+            `dir=.cache/typecheck-singleflight-tests diagnostics=${githubActions === 'true' ? '1' : 'unset'}`,
+          ],
+          [
+            'web-stories-typecheck',
+            'dir=.cache/typecheck-singleflight-stories diagnostics=unset',
+          ],
+        ]);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
     }
-  });
+  );
 
   it.each([
     {
@@ -1696,7 +1711,7 @@ describe('ci-fast bounded parallel workflow', () => {
     ).toHaveLength(2);
     const order = [
       'Restore web tsc incremental state',
-      'run: |\n          pnpm --filter @jovie/web run typecheck\n          pnpm --filter @jovie/web run typecheck:tests\n          pnpm --filter @jovie/web run typecheck:stories\n',
+      'run: |\n          pnpm --filter @jovie/web run typecheck\n          WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests\n          pnpm --filter @jovie/web run typecheck:stories\n',
       'uses: actions/cache/save@',
       'key: ${{ steps.web-tsbuildinfo.outputs.cache-primary-key }}',
     ].map(marker => warm.indexOf(marker));
@@ -1896,14 +1911,7 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('keeps the iOS design gate independent from Ubuntu operations', () => {
-    const remaining = jobBlock(
-      'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
-    );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
 
     expect(LANE_GROUPS.web).toContain('design-conformance');
     expect(LANE_GROUPS.remaining).toContain('design-system-source-ratchet');
@@ -2119,10 +2127,7 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
 
     for (const requiredPath of [
       'apps/web/app/.*\\.(tsx|css)$',
@@ -2156,7 +2161,9 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('selects structural CI for marketing registry-only edits and enforces per-file coverage', () => {
-    const pattern = WORKFLOW.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     for (const path of [
       'apps/web/data/marketing/componentRegistry.ts',
@@ -2488,7 +2495,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).toContain("CI_FAST_SKIP_STRUCTURAL: 'true'");
     expect(remaining).toContain("CI_FAST_ONLY_STRUCTURAL: 'true'");
     expect(remaining).toContain(
-      "if: ${{ success() && steps.structural.outputs.skip != 'true' }}"
+      "if: ${{ success() && needs.ci-path-changes.outputs.skip_structural != 'true' }}"
     );
   });
 
@@ -2743,7 +2750,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).not.toContain('ci-fast-typecheck');
 
     expect(aggregate).toMatch(
-      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
+      /needs:\s*\[\s*ci-path-changes,\s*ci-merge-group-admission,\s*ci-fast-typecheck,\s*ci-fast-remaining,\s*ci-profile-admission-browser,\s*ci-profile-viewport-sweep,\s*ci-fast-structural-python,\s*ci-fast-structural-web,\s*ci-fast-structural-lanes,\s*\]/s
     );
     expect(aggregate).toMatch(/^  ci-fast:\n    name: ci-fast$/m);
     expect(aggregate).toMatch(/if: >-\s+always\(\)/);
@@ -2762,7 +2769,10 @@ describe('ci-fast bounded parallel workflow', () => {
       /PROFILE_BROWSER_RESULT: \$\{\{ needs\.ci-profile-admission-browser\.result \}\}/
     );
     expect(aggregate).toMatch(
-      /\[\[ "\$TYPECHECK_RESULT" != "success" \|\| "\$REMAINING_RESULT" != "success" \|\| "\$PROFILE_BROWSER_RESULT" != "success" \|\| "\$STRUCTURAL_PYTHON_RESULT" != "success" \|\| "\$STRUCTURAL_WEB_RESULT" != "success" \|\| "\$STRUCTURAL_LANES_RESULT" != "success" \]\]/
+      /PROFILE_VIEWPORT_SWEEP_RESULT: \$\{\{ needs\.ci-profile-viewport-sweep\.result \}\}/
+    );
+    expect(aggregate).toMatch(
+      /\[\[ "\$TYPECHECK_RESULT" != "success" \|\| "\$REMAINING_RESULT" != "success" \|\| "\$PROFILE_BROWSER_RESULT" != "success" \|\| "\$PROFILE_VIEWPORT_SWEEP_RESULT" != "success" \|\| "\$STRUCTURAL_PYTHON_RESULT" != "success" \|\| "\$STRUCTURAL_WEB_RESULT" != "success" \|\| "\$STRUCTURAL_LANES_RESULT" != "success" \]\]/
     );
     expect(aggregate).toMatch(
       /STRUCTURAL_WEB_RESULT: \$\{\{ needs\.ci-fast-structural-web\.result \}\}/
@@ -2781,7 +2791,7 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-structural-web'
     );
     const aliases = python.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(10);
+    expect(aliases).toHaveLength(8);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_PYTEST: skip');
     expect(python).toContain('CI_FAST_STRUCTURAL_PYTEST: only');
@@ -2798,7 +2808,7 @@ describe('ci-fast bounded parallel workflow', () => {
       /^ {2}ci-fast-structural-lanes-shards:\n {4}name: ci-fast \(structural lanes shard \$\{\{ matrix.group \}\}\)$/m
     );
     const aliases = lanes.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(10);
+    expect(aliases).toHaveLength(8);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_LANES: skip');
     expect(lanes).toContain('CI_FAST_STRUCTURAL_LANES: only');
@@ -2817,7 +2827,7 @@ describe('ci-fast bounded parallel workflow', () => {
       /^ {2}ci-fast-structural-web:\n {4}name: ci-fast \(structural web\)$/m
     );
     const aliases = web.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(11);
+    expect(aliases).toHaveLength(10);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_WEB: skip');
     expect(web).toContain('CI_FAST_STRUCTURAL_WEB: only');
@@ -2991,13 +3001,15 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('path-selects both workflow contracts and excludes unrelated tests', () => {
-    const remaining = jobBlock(
+    const _remaining = jobBlock(
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
     const controlPattern = structuralControlPattern();
     const controlPatternAdditions = [];
-    const uiPattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const uiPattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(controlPattern).toBeDefined();
     expect(uiPattern).toBeDefined();
 
@@ -3160,12 +3172,11 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
     const controlPattern = structuralControlPattern();
-    const uiPattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const uiPattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(controlPattern).toBeDefined();
     expect(uiPattern).toBeDefined();
     const selectsStructural = new RegExp(`${controlPattern}|${uiPattern}`);
@@ -3175,10 +3186,10 @@ describe('ci-fast bounded parallel workflow', () => {
     // only on the trusted docs-only verdict (JOV-12618), and every other
     // event runs it.
     expect(structuralDecision).toContain(
-      'github.event_name }}" == "pull_request"'
+      '${GITHUB_EVENT_NAME}" == "pull_request"'
     );
     expect(structuralDecision).toContain(
-      '"${{ github.event_name }}" == "merge_group" && "${STRUCTURAL_DOCS_ONLY:-}" == "true"'
+      '"${GITHUB_EVENT_NAME}" == "merge_group" && "${STRUCTURAL_DOCS_ONLY:-}" == "true"'
     );
     expect(structuralDecision).toContain('echo "skip=false"');
     expect(remaining).toMatch(/github\.event_name != 'merge_group'/);
@@ -3364,10 +3375,7 @@ describe('invariant-scanned PR structural selection', () => {
   it('selects structural for every invariant-scanned path on source PRs', () => {
     const addition =
       'STRUCTURAL_CONTROL_PATTERN+="|$(node scripts/invariants/scanned-paths.mjs --ere)"';
-    const decision = WORKFLOW.slice(
-      WORKFLOW.indexOf('- name: Decide structural lane'),
-      WORKFLOW.indexOf('- name: Select Storybook browser proof')
-    );
+    const decision = STRUCTURAL_DECISION;
     expect(decision).toContain(addition);
     expect(decision.indexOf(addition)).toBeGreaterThanOrEqual(0);
     expect(decision.indexOf(addition)).toBeLessThan(
@@ -3402,10 +3410,7 @@ describe('new scripts test PR structural selection', () => {
   // #18714 added an unwired scripts test; only the merge queue ran the
   // inventory guard, so the PR passed and the queue group was ejected.
   it('selects structural when a PR adds or renames a scripts test', () => {
-    const decision = WORKFLOW.slice(
-      WORKFLOW.indexOf('- name: Decide structural lane'),
-      WORKFLOW.indexOf('- name: Select Storybook browser proof')
-    );
+    const decision = STRUCTURAL_DECISION;
     const line = decision
       .split('\n')
       .find(l => l.includes('NEW_SCRIPT_TESTS=$('));
@@ -3730,10 +3735,7 @@ it('selects hosted structural coverage for doctor census fixture-only edits', ()
 });
 
 it('reads structural control paths from data, one alternative per line (JOV-6837)', () => {
-  const decision = WORKFLOW.slice(
-    WORKFLOW.indexOf('- name: Decide structural lane'),
-    WORKFLOW.indexOf('- name: Select Storybook browser proof')
-  );
+  const decision = STRUCTURAL_DECISION;
   expect(decision).toContain(
     `STRUCTURAL_CONTROL_PATTERN="$(grep -vE '^[[:space:]]*(#|$)' .github/ci-harness/structural-control-paths.ere | paste -sd'|' -)"`
   );

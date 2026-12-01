@@ -1,0 +1,307 @@
+// Non-rendering source paths for the PR visual capture router
+// (pr-visual-capture-surfaces.mjs). Split out to keep the router under
+// the size-500 guard; the router imports this set unchanged.
+import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
+
+// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
+// Keep this explicit: a library neighbor can contain presentation logic.
+// These HTTP/SQL/tool operations still require their functional source checks;
+// a homepage or an empty chat screenshot cannot certify their behavior.
+export const NON_RENDERING_FILES = new Set([
+  'apps/web/app/api/agents/profiles/route.ts',
+  // Authenticated runtime database attestation and startup checks return no markup.
+  'apps/web/app/api/health/db/route.ts',
+  'apps/web/lib/startup/db-host-guard.ts',
+  'apps/web/lib/startup/database-isolation-proof.ts',
+  'apps/web/app/api/chat/confirm-edit/route.ts',
+  // Welcome chat returns the owned thread as JSON. Its route and onboarding
+  // journey check the return, while the chat components remain capture inputs.
+  'apps/web/app/api/onboarding/welcome-chat/route.ts',
+  // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
+  // scripts/connector-outcome-probe.ts proves them against production.
+  'apps/web/app/api/connectors/google/authorize/route.ts',
+  'apps/web/app/api/connectors/spotify/authorize/route.ts',
+  'apps/web/app/api/connectors/youtube/authorize/route.ts',
+  // Settings Connections loaders/availability/token vault/types: server-only
+  // data. ConnectorsClient + ConnectorCard capture the painted surface.
+  'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+  'apps/web/lib/connectors/availability.server.ts',
+  'apps/web/lib/connectors/token-vault.ts',
+  'apps/web/lib/connectors/types.ts',
+  // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
+  'apps/web/app/api/cron/billing-reconciliation/route.ts',
+  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
+  'apps/web/app/api/cron/process-workflow-runs/route.ts',
+  'apps/web/app/api/dashboard/first-ready/route.ts',
+  'apps/web/app/api/stripe/webhooks/route.ts',
+  // Checkout creation returns JSON; exact-origin selection validates URLs.
+  // Their route and origin suites prove behavior, with no rendered markup.
+  'apps/web/app/api/stripe/checkout/route.ts',
+  'apps/web/lib/stripe/checkout-return-origin.ts',
+  // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
+  'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+  'apps/web/app/api/music/mcp/route.ts',
+  'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
+  'apps/web/app/api/teleprompter/takes/upload-token/route.ts',
+  'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
+  'apps/web/app/api/v1/actions/route.ts',
+  'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
+  'apps/web/app/app/(shell)/dashboard/releases/task-actions.ts',
+  'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
+  'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
+  'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
+  'apps/web/lib/a11y/modal-focus-boundary.ts', // focus trap: no paint
+  'apps/web/lib/actions/execution-ledger.server.ts',
+  'apps/web/lib/actions/fleet/dispatcher.ts',
+  'apps/web/lib/actions/fleet/worker-identity.ts',
+  'apps/web/lib/actions/owner/dispatcher.ts',
+  'apps/web/lib/actions/owner/http.ts',
+  'apps/web/lib/actions/owner/model.ts',
+  'apps/web/lib/actions/owner/retention.ts',
+  'apps/web/lib/actions/owner/tasks.ts',
+  'apps/web/lib/actions/task-agents/authority.server.ts',
+  'apps/web/lib/actions/task-agents/discovery.ts',
+  'apps/web/lib/actions/task-agents/http.ts',
+  'apps/web/lib/actions/task-agents/operations.server.ts',
+  // Markdown served to agents for Accept: text/markdown; nothing is drawn.
+  'apps/web/lib/agent/homepage-markdown.ts',
+  // Model routing data and the Workers AI provider map: server-side model
+  // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
+  'apps/web/lib/ai/routing.json',
+  'apps/web/lib/ai/workers-ai.ts',
+  'apps/web/lib/ai/tools/bio-text.ts',
+  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
+  'apps/web/lib/ai/tools/import-bio-from-url.ts',
+  'apps/web/lib/api/public-agent-openapi.ts',
+  'apps/web/lib/api/v1/openapi-types.ts',
+  'apps/web/lib/api/v1/openapi.ts',
+  'apps/web/lib/auth/agent-api-key.ts',
+  'apps/web/lib/auth/api-key-plugin.ts',
+  'apps/web/lib/auth/better-auth.ts',
+  'apps/web/lib/auth/profile-access.ts',
+  'apps/web/lib/auth/rate-limit-rules.ts',
+  // Post-auth navigation bookkeeping (window.location); no markup. Its
+  // callers in components/features/auth/ are captured on /signin.
+  'apps/web/lib/auth/same-document-redirect.ts',
+  'apps/web/lib/billing/webhook-replay.ts',
+  'apps/web/lib/chat/request-validation.ts',
+  // Server turn execution and model constants; the assistant-bar A/B
+  // eval proves reply quality, a chat screenshot cannot.
+  'apps/web/lib/chat/run.ts',
+  'apps/web/lib/constants/ai-models.ts',
+  'apps/web/lib/chat/system-prompt.ts',
+  'apps/web/lib/chat/tool-schemas.ts',
+  'apps/web/lib/chat/tools/tasks.ts',
+  'apps/web/lib/chat/types.ts',
+  // Test-account lease service, its cron-bearer routes and the scheduled
+  // cleanup job: HTTP and SQL only, certified by their PGlite proof tests.
+  'apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts',
+  'apps/web/app/api/cron/frequent/route.ts',
+  'apps/web/app/api/internal/test-accounts/release/route.ts',
+  'apps/web/app/api/internal/test-accounts/route.ts',
+  'apps/web/lib/accounts/dogfood-tmp-cleanup.ts',
+  'apps/web/lib/accounts/test-account-cleanup-run.server.ts',
+  'apps/web/lib/accounts/test-account-lease-access.ts',
+  'apps/web/lib/accounts/test-account-lease-client.ts',
+  'apps/web/lib/accounts/test-account-lease.ts',
+  'apps/web/lib/cron/outreach-batch-size.ts',
+  // Acquisition predicate and generated preview-env list: data, no paint.
+  'apps/web/lib/acquisition/eligibility.ts',
+  'apps/web/lib/ovie/generated/preview-env-exceptions.json',
+  // Receipt validation, carry and status projection return data, not markup.
+  // Ledger/readback suites prove them; Ovie renderers still require capture.
+  'apps/web/lib/ovie/certifications/golden-path-funnel.ts',
+  'apps/web/lib/ovie/certifications/golden-path-status.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
+  'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  'apps/web/lib/ovie/home/company-tiles.ts',
+  // Speaker choice, Eve admission, and the chat HTTP handler return events,
+  // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
+  'apps/web/app/api/chat/route.ts',
+  'apps/web/lib/ovie/summer-eve-speaker.ts',
+  'apps/web/lib/ovie/summer-failure.ts',
+  'apps/web/lib/ovie/summer-forbidden-fallbacks.ts',
+  'apps/web/lib/ovie/summer-fast-speaker.ts',
+  'apps/web/lib/ovie/summer-stream.ts',
+  'apps/web/lib/ovie/summer-transport.ts',
+  'apps/web/lib/ovie/summer-turn-admission.ts',
+  'apps/web/lib/db/schema/test-account-leases.ts',
+  ...TEST_ACCOUNT_GRANT_FILES,
+  // Lead intake and batch qualification parse and score data on the server.
+  'apps/web/lib/leads/buyer-signals.ts',
+  'apps/web/lib/leads/public-link-observation.ts',
+  'apps/web/lib/leads/public-link-page-parsers.ts',
+  'apps/web/lib/privacy/data-classes.ts',
+  'apps/web/lib/db/client/connection.ts',
+  'apps/web/lib/db/client/schema-db.ts',
+  'apps/web/lib/db/client/types.ts',
+  'apps/web/lib/db/creator-documents/task-recording.ts',
+  'apps/web/lib/db/fleet-task-scope.ts',
+  'apps/web/lib/db/schema/action-executions.ts',
+  'apps/web/lib/db/schema/api-keys.ts',
+  'apps/web/lib/db/schema/enums.ts',
+  'apps/web/lib/db/schema/index.ts',
+  'apps/web/lib/db/schema/profile-creation-attributions.ts',
+  'apps/web/lib/db/schema/tasks.ts',
+  // Read-only daily dogfood probe; its route suite and unit tests prove it.
+  'apps/web/lib/dogfood/account-truth.ts',
+  'apps/web/lib/dogfood/presence-truth.ts',
+  // Email-signature icon key list and URL builder; the PNGs it names are
+  // checked by tests/unit/lib/email-signature/social-icons.test.ts.
+  'apps/web/lib/email-signature/social-icons.ts',
+  // Canonical-surface, design-taste and screenshot registries: data read by
+  // the catalog check and scripts; no route renders them (signed-in audit
+  // TRU-01). check-screenshot-catalog.ts and their unit tests prove them.
+  'apps/web/lib/agent-os/design-taste-jury/benchmarks.ts',
+  'apps/web/lib/canonical-surfaces.ts',
+  // Model id constants for the screenshot defect review; renders nothing.
+  'apps/web/lib/agent-os/visual-defects/review-image.ts',
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
+  // adapters over route-DOM artifacts; no route renders them. Unit suites
+  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  'apps/web/lib/agent-distribution/readiness.ts',
+  'apps/web/lib/agent-distribution/trust-surface-visual.ts',
+  // Provider catalog import and release SQL writes (JOV-14403).
+  'apps/web/lib/discography/apple-music-catalog.ts',
+  'apps/web/lib/discography/apple-music-import.ts',
+  'apps/web/lib/discography/queries.ts',
+  'apps/web/lib/domain/write-registry.json',
+  'apps/web/lib/entitlements/server.ts',
+  // Server-side flag decisions: they return values and render nothing.
+  'apps/web/lib/flags/registry.ts',
+  'apps/web/lib/flags/server.ts',
+  'apps/web/lib/ingestion/flows/profile-creation.ts',
+  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
+  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
+  // Repository guidance; no rendered route or application import consumes it.
+  'apps/web/lib/queries/README.md',
+  'apps/web/lib/rate-limit/agent-profile-config.ts',
+  'apps/web/lib/rate-limit/agent-profile-limiters.ts',
+  'apps/web/lib/rate-limit/ai-egress.ts',
+  'apps/web/lib/rate-limit/config.ts',
+  'apps/web/lib/rate-limit/index.ts',
+  'apps/web/lib/rate-limit/limiters.ts',
+  'apps/web/lib/rate-limit/outage-policy.ts',
+  // SEO certify debt baseline: read only by the seo-certify script and its
+  // sweep test, which prove it; no route renders it.
+  'apps/web/lib/seo/seo-certify-baseline.json',
+  // Server env schema: validation only, renders nothing.
+  'apps/web/lib/env-server-schema.ts',
+  'apps/web/lib/screenshots/registry.ts',
+  'apps/web/lib/stripe/customer-sync.ts',
+  'apps/web/lib/stripe/customer-sync/billing-info.ts',
+  'apps/web/lib/stripe/customer-sync/index.ts',
+  'apps/web/lib/stripe/customer-sync/types.ts',
+  'apps/web/lib/stripe/customer-sync/update-status.ts',
+  'apps/web/lib/stripe/webhooks/base-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
+  'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
+  'apps/web/lib/stripe/webhooks/reconciliation.ts',
+  // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
+  // PGlite/guard suites and the exact-deployment semantic canary prove them.
+  'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
+  'apps/web/lib/synthetic/crawl-content-fixture.ts',
+  'apps/web/lib/synthetic/staging-release-fixture.ts',
+  'apps/web/lib/tasks/agent-assignment-contract.ts',
+  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
+  'apps/web/lib/tasks/agent-assignment.server.ts',
+  'apps/web/lib/tasks/agent-connection-state.server.ts',
+  'apps/web/lib/tasks/agent-connections.server.ts',
+  'apps/web/lib/tasks/agent-execution-state.server.ts',
+  'apps/web/lib/tasks/agent-execution.server.ts',
+  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
+  'apps/web/lib/tasks/agent-results.server.ts',
+  'apps/web/lib/tasks/agent-retirement.server.ts',
+  'apps/web/lib/tasks/dedupe-release-tasks.ts',
+  'apps/web/lib/tasks/errors.ts',
+  'apps/web/lib/tasks/mutation-validation.server.ts',
+  'apps/web/lib/tasks/mutations.server.ts',
+  'apps/web/lib/tasks/playbooks/instantiate.ts',
+  'apps/web/lib/tasks/playbooks/materialize-release-plan.server.ts',
+  'apps/web/lib/tasks/playbooks/saved-release-plan.server.ts',
+  'apps/web/lib/tasks/playbooks/saved-release-plan.ts',
+  'apps/web/lib/tasks/playbooks/types.ts',
+  'apps/web/lib/tasks/readers.server.ts',
+  'apps/web/lib/tasks/recording-attention-contract.ts',
+  'apps/web/lib/tasks/recording-attention-queue.ts',
+  'apps/web/lib/tasks/recording-attention-recipient.server.ts',
+  'apps/web/lib/tasks/recording-attention.server.ts',
+  'apps/web/lib/tasks/recording-intent.server.ts',
+  'apps/web/lib/tasks/recording-lease.ts',
+  'apps/web/lib/tasks/recording-state.server.ts',
+  'apps/web/lib/tasks/recording-takes.server.ts',
+  'apps/web/lib/tasks/recording-workflow.server.ts',
+  'apps/web/lib/tasks/task-move-helpers.server.ts',
+  'apps/web/lib/tasks/task-update.ts',
+  'apps/web/lib/tasks/task-view.ts',
+  'apps/web/lib/tasks/types.ts',
+  'apps/web/lib/teleprompter/takes/route-error.ts',
+  'apps/web/lib/teleprompter/takes/server.ts',
+  // Address normalization and send-block predicates; no component, copy or
+  // formatting for display (JOV-13012).
+  'apps/web/lib/utils/email.ts',
+  // Book discovery: catalog fetchers, pure parsers, author matching, ISBN math
+  // and store URL building. No caller renders it yet; the book smart link page
+  // that does is its own surface.
+  'apps/web/lib/book-discovery/__fixtures__/quiet-advantage.ts',
+  'apps/web/lib/book-discovery/author-match.ts',
+  'apps/web/lib/book-discovery/discover.ts',
+  'apps/web/lib/book-discovery/isbn.ts',
+  'apps/web/lib/book-discovery/sources.ts',
+  'apps/web/lib/book-discovery/store-links.ts',
+  'apps/web/lib/book-discovery/types.ts',
+  // Work Files panel attach-elsewhere helpers: pure functions moved out of
+  // LibraryFilesPanel.tsx, which renders their result and carries the capture.
+  'apps/web/components/features/library/library-attach-elsewhere.ts',
+  // Add Version rules and its browser upload (hash, length, blob, POST): the
+  // LibraryAddVersion row renders their result and carries the Work capture.
+  'apps/web/components/features/library/library-add-version-upload.ts',
+  'apps/web/components/features/library/library-add-version.ts',
+  // Merch phrase choice: wearability scoring, catalog source candidates and the
+  // chat tool that picks one. No component; the shirt mockups are attached to
+  // the PR as evidence instead.
+  'apps/web/lib/chat/tools/merch-tools.ts',
+  'apps/web/lib/merch/phrase-wearability.ts',
+  'apps/web/lib/merch/source-candidates.ts',
+  // Release emails to fans: cron scheduling and sending, the monthly cap and
+  // its counter table, the test sink, and server-event and privacy registries.
+  // Only the crons and the email template consume them; no page renders them.
+  'apps/web/app/api/cron/schedule-release-notifications/route.ts',
+  'apps/web/app/api/cron/send-release-notifications/route.ts',
+  'apps/web/lib/db/schema/sender.ts',
+  'apps/web/lib/notifications/providers/recording-sink.ts',
+  'apps/web/lib/notifications/quota.ts',
+  'apps/web/lib/notifications/release-eligibility.ts',
+  'apps/web/lib/notifications/release-email-cap.ts',
+  'apps/web/lib/notifications/release-events.ts',
+  'apps/web/lib/notifications/service.ts',
+  'apps/web/lib/server-analytics-allowlist.ts',
+  'apps/web/lib/server-analytics.ts',
+  // Signup keeps going when Spotify search fails (degrade, not die). The /start
+  // onboarding chat has no capture route yet. engine, the skip turn and the
+  // search route are server logic; widget-events and the artifact helper carry
+  // two copy strings, pinned by the OnboardingSpotifyArtistPickerCard and
+  // OnboardingToolArtifacts unit tests.
+  'apps/web/app/api/spotify/search/route.ts',
+  'apps/web/components/features/onboarding/onboardingToolArtifactHelpers.ts',
+  'apps/web/lib/chat/onboarding-script/engine.ts',
+  'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
+  'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // The Resend send call (server-only): a send budget, no markup. The transport
+  // timeout and gateway wiring unit tests prove it.
+  'apps/web/lib/email/gateway/resend-transport.ts',
+  // Work version stacks (JOV-9226): the Drizzle table definitions. Nothing
+  // renders them until the Files tab reads versions in a later change.
+  'apps/web/lib/db/schema/library-version-stacks.ts',
+  // Its owned JSON API and the server store behind it: JSON in, JSON out;
+  // the route and store suites prove them.
+  'apps/web/app/api/library/versions/route.ts',
+  'apps/web/lib/library/version-stacks-contract.ts',
+  'apps/web/lib/library/version-stacks-store.server.ts',
+  'apps/web/lib/library/version-stacks.server.ts',
+  'apps/web/lib/library/version-stacks.ts',
+  // YouTube sync classifies intake metadata before storage and release linking.
+  // The classifier and sync unit suites prove this server-side behavior.
+  'apps/web/lib/youtube-library/classify.ts',
+]);

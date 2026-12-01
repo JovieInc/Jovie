@@ -207,6 +207,75 @@ describe('ChatProposeNextStepCard states', () => {
     vi.unstubAllGlobals();
   });
 
+  it('rehydrates enrichment chip labels from sessionStorage on remount (ONB-34)', async () => {
+    const user = userEvent.setup();
+    const store = new Map<string, string>();
+    store.set(
+      'jovie:onboarding:enrichment:v1',
+      JSON.stringify({
+        platform: 'instagram',
+        audienceBand: '5k_to_50k',
+        socialUrl: 'https://www.instagram.com/wattwhite',
+        notedAt: new Date().toISOString(),
+      })
+    );
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    });
+
+    const { unmount } = render(
+      <ChatProposeNextStepCard
+        payload={payload('waitlist')}
+        claimHandle='wattwhite'
+      />
+    );
+
+    expect(
+      screen.getByTestId('onboarding-enrichment-social-chip')
+    ).toHaveTextContent('Instagram / TikTok Link Noted');
+    expect(
+      screen.getByTestId('onboarding-enrichment-social-chip')
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByTestId('onboarding-enrichment-audience-chip')
+    ).toHaveTextContent('Audience Noted');
+    expect(
+      screen.getByTestId('onboarding-enrichment-audience-chip')
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('signup-surface')).toBeInTheDocument();
+
+    unmount();
+    render(
+      <ChatProposeNextStepCard
+        payload={payload('waitlist')}
+        claimHandle='wattwhite'
+      />
+    );
+
+    expect(
+      screen.getByTestId('onboarding-enrichment-social-chip')
+    ).toHaveTextContent('Instagram / TikTok Link Noted');
+    expect(
+      screen.getByTestId('onboarding-enrichment-audience-chip')
+    ).toHaveTextContent('Audience Noted');
+
+    await user.click(screen.getByTestId('onboarding-enrichment-social-chip'));
+    expect(
+      screen.getByTestId('onboarding-enrichment-social-instagram')
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('onboarding-enrichment-social-url')).toHaveValue(
+      'https://www.instagram.com/wattwhite'
+    );
+    expect(screen.getByTestId('signup-surface')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('rejects a disallowed enrichment URL without writing socialUrl (ONB-32)', async () => {
     const user = userEvent.setup();
     const store = new Map<string, string>();
@@ -265,19 +334,10 @@ describe('ChatProposeNextStepCard states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('links the conversation for a visitor who is already signed in', async () => {
-    authState.isSignedIn = true;
-    const { container } = render(
-      <ChatProposeNextStepCard payload={payload('instant_access')} />
-    );
-
-    expect(screen.getByText(/already signed in/i)).toBeInTheDocument();
-    expect(screen.queryByTestId('signup-surface')).toBeNull();
-    await expectNoA11yViolations(container);
-  });
-
   it.each([
-    [true, true, /saving your request/i],
+    // ONB-46: without a claim-handoff provider, status stays idle → preparing
+    // copy (not forever-receipt).
+    [true, true, /preparing to save your request/i],
     [false, false, /save your spot/i],
     [false, true, /save your spot/i],
   ])(
@@ -387,5 +447,20 @@ describe('ChatProposeNextStepCard states', () => {
           Node.DOCUMENT_POSITION_FOLLOWING
       )
     ).toBe(true);
+  });
+
+  it('densifies the Keep→auth stack so phone CTAs clear peek + composer (ONB-70)', () => {
+    const { container } = render(
+      <ChatProposeNextStepCard
+        payload={payload('waitlist')}
+        claimHandle='reservepath'
+      />
+    );
+    const anchor = container.querySelector('[data-onboarding-auth-anchor]');
+    const enrichment = screen.getByTestId('onboarding-post-keep-enrichment');
+    expect(anchor).toHaveClass('space-y-2');
+    expect(enrichment.className).toMatch(/pt-2/);
+    expect(enrichment.className).not.toMatch(/\bmt-4\b/);
+    expect(enrichment.className).not.toMatch(/\bpt-3\b/);
   });
 });

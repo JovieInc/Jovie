@@ -55,7 +55,7 @@ describe('Logo', () => {
     expect(icon).toHaveAttribute('height', '32');
     expect(icon.parentElement).toHaveAttribute('data-brand-mark-size', '32');
     expect(icon.parentElement).toHaveClass('text-logo-muted');
-    expect(icon.parentElement).toHaveClass('dark:text-quaternary-token');
+    expect(icon.parentElement).toHaveClass('dark:text-tertiary-token');
   });
 
   it('paints the white tone with the on-media token in both themes', async () => {

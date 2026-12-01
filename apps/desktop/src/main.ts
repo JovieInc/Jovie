@@ -107,7 +107,7 @@ import { createDesktopSecurityReporter } from './desktop-security-reporting';
 import { APP_ENV, APP_URL } from './env';
 import {
   decideHudBuildReload,
-  getHudBuildFingerprint,
+  fetchHudBuildFingerprint,
   isHudRoutePath,
   isWebBuildReloadPath,
   SESSION_WORK_PROBE,
@@ -1799,30 +1799,6 @@ function isHudWindow(win: BrowserWindow): boolean {
   return parsed?.origin === APP_ORIGIN && isHudRoutePath(parsed.pathname);
 }
 
-async function fetchHudBuildFingerprint(): Promise<string | null> {
-  const buildInfoUrl = new URL('/api/health/build-info', APP_URL);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
-
-  try {
-    const response = await fetch(buildInfoUrl, {
-      headers: {
-        'cache-control': 'no-cache',
-        pragma: 'no-cache',
-      },
-      signal: controller.signal,
-    });
-    if (!response.ok) return null;
-
-    const buildInfo: unknown = await response.json();
-    return getHudBuildFingerprint(buildInfo);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function isWebBuildReloadWindow(win: BrowserWindow): boolean {
   if (win.isDestroyed()) return false;
   const parsed = parseUrl(win.webContents.getURL());
@@ -1876,7 +1852,9 @@ function anyWindowAudible(): boolean {
   );
 }
 
-async function reloadIdleWindowsForWebBuildChange(): Promise<void> {
+async function reloadIdleWindowsForWebBuildChange(
+  justFocusedId?: number
+): Promise<void> {
   const liveIds = new Set<number>();
   for (const win of BrowserWindow.getAllWindows()) {
     if (!isWebBuildReloadWindow(win)) continue;
@@ -1895,6 +1873,7 @@ async function reloadIdleWindowsForWebBuildChange(): Promise<void> {
       hasUnsentInput: false, // Included in the request-time work probe.
       workStateSafe,
       systemIdleSeconds: powerMonitor.getSystemIdleTime(),
+      justFocused: id === justFocusedId,
     });
     if (reload && !win.isDestroyed()) {
       webBuildReloadPending.delete(id);
@@ -1915,7 +1894,7 @@ const checkHudBuildAndReload = singleFlight(async () => {
     return;
   }
 
-  const nextFingerprint = await fetchHudBuildFingerprint();
+  const nextFingerprint = await fetchHudBuildFingerprint(APP_URL);
   const decision = decideHudBuildReload({
     currentFingerprint: currentHudBuildFingerprint,
     nextFingerprint,
@@ -3791,6 +3770,11 @@ app.whenReady().then(async () => {
   scheduleWakeRendererRecovery({ powerMonitor, recover: recoverMainWindowAfterWake });
   scheduleDesktopAutoUpdate();
   scheduleHudBuildAutoReload();
+  app.on('browser-window-focus', (_event, win) => {
+    if (win.isDestroyed()) return;
+    if (!webBuildReloadPending.has(win.webContents.id)) return;
+    void reloadIdleWindowsForWebBuildChange(win.webContents.id);
+  });
 
   app.on('activate', () => {
     if (isAuthHandoffOpen() && authHandoffWindow) {

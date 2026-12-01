@@ -10,6 +10,7 @@ export const STRUCTURAL_PYTEST_FILES = Object.freeze([
   'scripts/tests/test_vercel_blocked_breaker.py',
   'scripts/tests/test_brand_scrub.py',
   'scripts/tests/test_agent_workflow_hygiene.py',
+  'scripts/tests/test_golden_path_visual_review.py',
   'scripts/tests/test_fleet_audit.py',
   'scripts/tests/test_runner_routing.py',
   'scripts/tests/test_signal_watch.py',

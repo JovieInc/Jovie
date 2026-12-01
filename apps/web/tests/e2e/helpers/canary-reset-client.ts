@@ -139,6 +139,47 @@ export class ClaimCanaryNotProvisionedError extends Error {
   }
 }
 
+/**
+ * The reset endpoint's hourly budgets are exhausted (JOV-9826): either
+ * the shared canary-walk passage-grant window (`Canary passage budget
+ * exhausted`, shared across all runs — the cross-run ceiling) or the
+ * per-run reset window (`Canary reset budget exhausted`, keyed by this
+ * run's tag — the single-walk runaway guard, red 45366385483). Retrying
+ * the walk cannot help until the window clears — every retry that
+ * reaches reset burns its own run's budget again (post-fix red
+ * 45336880733 retry #2). Named so the cert red is a budget condition, not
+ * an opaque 429 (and never the opaque 401 the passage-budget denial used
+ * to masquerade as, red 45350750159).
+ */
+export class CanaryResetRateLimitedError extends Error {
+  constructor(detail: string) {
+    super(`canary reset HTTP 429: ${detail}`);
+    this.name = 'CanaryResetRateLimitedError';
+  }
+}
+
+/**
+ * Mint the walk's single-use `canary_reset` passage token exactly as
+ * `resetClaimCanary` sends it: bound to the fixed claim-walk canary, 5
+ * minutes of life, run-tagged for the audit log. Exported so the JOV-9826
+ * seam contract test (`tests/unit/e2e/canary-reset-passage-contract.test.ts`)
+ * can prove this mint satisfies the reset route's verify against the SAME
+ * key CI derives from CRON_SECRET — the failure class that red 45350750159
+ * was misread as (auth contract drift) is now pinned green or red by a
+ * unit test, not by a production probe.
+ */
+export function mintCanaryResetPassageToken(
+  passageKeyBase64Url: string,
+  runTag: string
+): string {
+  return mintPassageToken(Buffer.from(passageKeyBase64Url, 'base64url'), {
+    sub: PRODCERT_CLAIM_CANARY_EMAIL,
+    scp: 'canary_reset',
+    run: runTag.slice(0, 64),
+    ttlSeconds: 300,
+  });
+}
+
 /** POST /api/internal/canary/reset and assert it completed. */
 export async function resetClaimCanary({
   request,
@@ -152,12 +193,7 @@ export async function resetClaimCanary({
       'CRON_SECRET/SYNTHETIC_PASSAGE_KEY are not provided to this run'
     );
   }
-  const token = mintPassageToken(Buffer.from(passageKey, 'base64url'), {
-    sub: PRODCERT_CLAIM_CANARY_EMAIL,
-    scp: 'canary_reset',
-    run: runTag.slice(0, 64),
-    ttlSeconds: 300,
-  });
+  const token = mintCanaryResetPassageToken(passageKey, runTag);
   const bypassSecret = process.env.PLAYWRIGHT_VERCEL_BYPASS_SECRET;
   const response = await request.post(`${origin}/api/internal/canary/reset`, {
     headers: {
@@ -173,6 +209,9 @@ export async function resetClaimCanary({
   const bodyText = await response.text();
   if (response.status() === 409 && /not provisioned/iu.test(bodyText)) {
     throw new ClaimCanaryNotProvisionedError(bodyText.slice(0, 300));
+  }
+  if (response.status() === 429) {
+    throw new CanaryResetRateLimitedError(bodyText.slice(0, 300));
   }
   if (response.status() !== 200) {
     throw new Error(
