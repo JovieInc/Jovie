@@ -4,7 +4,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  PlainButton,
+  IconButton,
 } from '@jovie/ui';
 import { Plus, Search } from 'lucide-react';
 
@@ -45,13 +45,15 @@ export function UniversalLinkInputPlatformSelector({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={disabled}>
-        <PlainButton
+        <IconButton
+          variant='surface'
+          size='lg'
           disabled={disabled}
-          className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-subtle bg-surface-2 text-secondary-token transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-interactive focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-60'
+          className='shrink-0 focus-visible:z-10'
           aria-label='Add Link From Platform'
         >
           <Plus className='h-4 w-4' aria-hidden='true' />
-        </PlainButton>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'

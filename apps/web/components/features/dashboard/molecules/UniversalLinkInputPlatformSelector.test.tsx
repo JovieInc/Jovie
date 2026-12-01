@@ -29,7 +29,9 @@ describe('UniversalLinkInputPlatformSelector', () => {
       name: 'Add Link From Platform',
     });
     expect(trigger).toHaveAttribute('type', 'button');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
     expect(await screen.findAllByRole('menuitem')).toHaveLength(
       ARTIST_SEARCH_PLATFORMS.length + PLATFORM_OPTIONS.length
