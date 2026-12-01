@@ -1165,14 +1165,17 @@ jobs:
           # Forward-only: stamp from a verified generation that main has moved
           # past, unless main already carries newer release state, in which
           # case the next verified generation publishes it.
-          stamp_lineage_is_current() {
+          resolve_stamp_base() {
             local current_main_sha mainline_compare main_version
             current_main_sha="$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")"
             [[ "$current_main_sha" =~ ^[0-9a-f]{40}$ ]] || {
               echo "::error::Could not resolve exact current main for the desktop release stamp."
               exit 1
             }
-            [ "$current_main_sha" = "$RELEASE_SHA" ] && return 0
+            if [ "$current_main_sha" = "$RELEASE_SHA" ]; then
+              printf '%s\n' "$current_main_sha"
+              return 0
+            fi
             mainline_compare="$(bash .github/scripts/gh-api-hold.sh api \
               "repos/$REPOSITORY/compare/$RELEASE_SHA...$current_main_sha")"
             jq -e --arg release "$RELEASE_SHA" --arg current "$current_main_sha" '
@@ -1184,17 +1187,18 @@ jobs:
               (.commits | type == "array" and length > 0 and .[-1].sha == $current) and
               .behind_by == 0
             ' >/dev/null <<<"$mainline_compare" || {
-              echo "::notice::Desktop release stamp generation $RELEASE_SHA left main's lineage (main is $current_main_sha)."
+              echo "::notice::Desktop release stamp generation $RELEASE_SHA left main's lineage (main is $current_main_sha)." >&2
               return 1
             }
             main_version="$(bash .github/scripts/gh-api-hold.sh api -H 'Accept: application/vnd.github.raw' \
               "repos/$REPOSITORY/contents/VERSION?ref=$current_main_sha" | tr -d '[:space:]')"
             if [ "$main_version" != "$(git show "$RELEASE_SHA:VERSION" | tr -d '[:space:]')" ]; then
-              echo "::notice::Main $current_main_sha already carries desktop release state $main_version; the next verified generation publishes it."
+              echo "::notice::Main $current_main_sha already carries desktop release state $main_version; the next verified generation publishes it." >&2
               return 1
             fi
+            printf '%s\n' "$current_main_sha"
           }
-          stamp_lineage_is_current || exit 0
+          resolve_stamp_base >/dev/null || exit 0
 
           short_sha="${RELEASE_SHA:0:12}"
           branch="cursor/stable-desktop-publish-$short_sha"
@@ -1258,14 +1262,24 @@ jobs:
             --base "$RELEASE_SHA" \
             --branch "$branch"
 
-          stamp_lineage_is_current || exit 0
-
           release_version="$(tr -d '[:space:]' < VERSION)"
           git config user.name "jovie-bot[bot]"
           git config user.email "jovie-bot[bot]@users.noreply.github.com"
           git add -u
           git commit -m "chore(release): stamp desktop $release_version"
+          stamp_base="$(resolve_stamp_base)" || exit 0
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if [ "$(git rev-parse origin/main)" != "$stamp_base" ]; then
+            echo "::notice::Main advanced during stamp preparation; the next run can prepare a fresh stamp."
+            exit 0
+          fi
+          bash origin-policy/scripts/reconcile-desktop-stamp.sh "$RELEASE_SHA" "$stamp_base"
           stamp_head="$(git rev-parse HEAD)"
+          node scripts/version-check.mjs
+          node scripts/desktop-release-guard.mjs --base "$stamp_base" --branch "$branch"
+          GITHUB_BASE_REF=main node scripts/design-system-source-ratchet.mjs
+          diff_stat="$(git diff --shortstat "$stamp_base" "$stamp_head" | xargs)"
+          proof="Version consistency, desktop release scope, and design source ratchet passed on \`$stamp_head\` against \`$stamp_base\`. Stamp diff: $diff_stat."
 
           summary="$(cat <<EOF
           ## Summary
@@ -1280,8 +1294,12 @@ jobs:
           open_stamp_pr() {
             pnpm --dir origin-policy --silent pr:open open --repo "$GITHUB_WORKSPACE" --base main \
               --title "chore(release): stamp desktop $release_version" \
-              --expected-head "$stamp_head" --summary "$summary" "$@"
+              --expected-head "$stamp_head" --summary "$summary" --blast-radius-proof "$proof" "$@"
           }
+          if [ "$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")" != "$stamp_base" ]; then
+            echo "::notice::Main advanced after stamp validation; the next run can prepare a fresh stamp."
+            exit 0
+          fi
           publication="$(open_stamp_pr)" || {
             status=$?
             printf '%s\n' "$publication"
@@ -1290,6 +1308,10 @@ jobs:
             fi
             # This single-owner release stamp is required to publish a verified
             # generation. The writer still enforces quota, CI and diff gates.
+            if [ "$(bash .github/scripts/resolve-main-sha.sh "$REPOSITORY")" != "$stamp_base" ]; then
+              echo "::notice::Main advanced before the publication retry."
+              exit 0
+            fi
             publication="$(open_stamp_pr --wip-override 'Required deterministic desktop release stamp (JOV-16335)')" || {
               status=$?
               printf '%s\n' "$publication"

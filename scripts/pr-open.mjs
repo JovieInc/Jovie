@@ -134,26 +134,29 @@ export function lockedCitation(paths) {
   return { locked, page };
 }
 
-function blastRadius(paths) {
+/** @param {string[]} paths @param {string} [proof] */
+function blastRadius(paths, proof) {
   const tops = commonDirectories(paths);
   const tests = paths.filter(p => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(p));
   return [
     '## Blast radius',
     '',
     `- What could break: consumers of ${tops.join(', ') || 'the changed paths'} outside this diff.`,
-    tests.length
-      ? `- Proof: ${tests
-          .slice(0, 3)
-          .map(t => `\`${t}\``)
-          .join(', ')} cover the changed behaviour.`
-      : '',
+    proof
+      ? `- Proof: ${proof}`
+      : tests.length
+        ? `- Proof: ${tests
+            .slice(0, 3)
+            .map(t => `\`${t}\``)
+            .join(', ')} cover the changed behaviour.`
+        : '',
   ].join('\n');
 }
 
 /** @param {{
  *   title: string, files: Array<{ filename: string, status?: string, patch?: string, previous_filename?: string }>,
  *   labels?: string[], summary?: string, metric?: string, metricAfter?: string, verifyLink?: string, claim?: string, area?: string, theme?: string,
- *   perMerge?: boolean, failingCommand?: string, failingRun?: string, customerVisible?: string, prUrl?: string, number?: string | number, failingLog?: string,
+ *   perMerge?: boolean, failingCommand?: string, failingRun?: string, customerVisible?: string, prUrl?: string, number?: string | number, failingLog?: string, blastRadiusProof?: string,
  * }} input */
 export function draftBody({
   title,
@@ -173,6 +176,7 @@ export function draftBody({
   prUrl = PR_URL_PLACEHOLDER,
   number,
   failingLog,
+  blastRadiusProof,
 }) {
   const paths = files.map(f => f.filename);
   const out = [
@@ -220,7 +224,7 @@ export function draftBody({
         failingLog ? redOutput(failingLog) : '',
       ].join('\n')
     );
-  out.push(blastRadius(paths));
+  out.push(blastRadius(paths, blastRadiusProof));
   const lock = lockedCitation(paths);
   if (lock)
     out.push(
@@ -241,7 +245,10 @@ export function missingEvidence(input) {
     if (!input.failingRun && !input.failingLog)
       needs.push('--failing-run URL or --failing-log PATH (red evidence)');
   }
-  if (!input.files.some(f => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f.filename)))
+  if (
+    !input.blastRadiusProof &&
+    !input.files.some(f => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(f.filename))
+  )
     needs.push(
       'Blast radius proof: a test, command or run demonstrating safety (CI advisory)'
     );
@@ -347,6 +354,7 @@ function parse(argv) {
     else if (f === '--base') a.base = v();
     else if (f === '--repo') a.repo = path.resolve(v());
     else if (f === '--summary') a.summary = v();
+    else if (f === '--blast-radius-proof') a.blastRadiusProof = v();
     else if (f === '--label') a.labels.push(v());
     else if (f === '--metric') a.metric = v();
     else if (f === '--metric-after') a.metricAfter = v();

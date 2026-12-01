@@ -168,10 +168,20 @@ test('desktop stamp retries only a canonical writer WIP-cap refusal', () => {
   const publish = workflow.slice(start, end).replace(/^ {10}/gm, '');
   assert.ok(publish.includes('pr:open open'));
 
-  function run(firstStatus, retryStatus = 0, wipRefusal = true) {
+  function run(
+    firstStatus,
+    retryStatus = 0,
+    wipRefusal = true,
+    main = 'stamp-base'
+  ) {
     const mockWriter = `
+      bash() {
+        [[ "$1" == '.github/scripts/resolve-main-sha.sh' ]] || return 99
+        echo "$MAIN_SHA"
+      }
       pnpm() {
         [[ "$*" == *'--expected-head stamp-head --summary'* ]] || return 99
+        [[ "$*" == *'--blast-radius-proof fixture-proof'* ]] || return 99
         if [[ "$*" == *'--wip-override'* ]]; then
           echo override >&2
           [[ "$RETRY_STATUS" == 0 ]] || return "$RETRY_STATUS"
@@ -205,10 +215,20 @@ test('desktop stamp retries only a canonical writer WIP-cap refusal', () => {
           RELEASE_SHA: 'generation',
           release_version: '26.12.0',
           stamp_head: 'stamp-head',
+          stamp_base: 'stamp-base',
+          REPOSITORY: 'JovieInc/Jovie',
+          MAIN_SHA: main,
+          proof: 'fixture-proof',
         },
       }
     );
   }
+
+  const advanced = run(0, 0, true, 'new-main');
+  assert.equal(advanced.status, 0);
+  assert.match(advanced.stdout, /Main advanced after stamp validation/);
+  assert.doesNotMatch(advanced.stdout, /published=/);
+  assert.equal(advanced.stderr, '');
 
   const recovered = run(3);
   assert.equal(recovered.status, 0, recovered.stdout + recovered.stderr);
