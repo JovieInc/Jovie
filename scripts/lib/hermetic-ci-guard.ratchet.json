@@ -225,6 +225,7 @@
       "apps/web/tests/unit/profile/ProfileUnifiedDrawerStability.test.tsx": 1,
       "scripts/lib/__tests__/source-admission-policy.test.mjs": 2,
       "scripts/lib/__tests__/source-admission-policy-disk.test.mjs": 2,
+      "scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs": 2,
       "scripts/lib/__tests__/source-admission-policy-ui.test.mjs": 2
     }
   }
