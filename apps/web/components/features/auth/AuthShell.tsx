@@ -532,9 +532,10 @@ function AuthOAuthStartSurface({
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
-  // Page (/signin): Pen oaz9c centered 360 column. Compact onboarding overlay:
-  // left-align with StatusShell / waitlist body so Reserve is one composition.
-  const align = isPageSurface ? 'center' : 'left';
+  // Page + marketing captures stay centered (Pen oaz9c). Compact onboarding
+  // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
+  // Overlay densify (isPageSurface) is independent of this text alignment.
+  const align = acceptChatCta ? 'left' : 'center';
 
   return (
     <div data-auth-sso-surface>

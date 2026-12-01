@@ -322,6 +322,13 @@ describe('AuthShell states', () => {
     expect(
       pageContainer.querySelector('[data-auth-provider-slots]')
     ).toHaveClass('gap-1');
+
+    const { container: marketingContainer } = render(
+      <AuthShell mode='sign-up' marketingCapture suppressOneTap />
+    );
+    expect(
+      marketingContainer.querySelector('[data-auth-shell-identity]')
+    ).toHaveClass('items-center');
   });
 
   it('honors chat continue-with-google via compact CTA bridge (ONB-74)', async () => {
