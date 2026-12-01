@@ -110,10 +110,16 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
-  // Speaker choice and the chat HTTP handler return events, not markup.
-  // The speaker tests prove which speaker is selected (JOV-14997).
+  // Speaker choice, Eve admission, and the chat HTTP handler return events,
+  // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
   'apps/web/app/api/chat/route.ts',
+  'apps/web/lib/ovie/summer-eve-speaker.ts',
+  'apps/web/lib/ovie/summer-failure.ts',
+  'apps/web/lib/ovie/summer-forbidden-fallbacks.ts',
   'apps/web/lib/ovie/summer-fast-speaker.ts',
+  'apps/web/lib/ovie/summer-stream.ts',
+  'apps/web/lib/ovie/summer-transport.ts',
+  'apps/web/lib/ovie/summer-turn-admission.ts',
   'apps/web/lib/db/schema/test-account-leases.ts',
   ...TEST_ACCOUNT_GRANT_FILES,
   // Lead intake and batch qualification parse and score data on the server.

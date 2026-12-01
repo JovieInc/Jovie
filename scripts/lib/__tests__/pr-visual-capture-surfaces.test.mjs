@@ -80,11 +80,18 @@ describe('Contacts surface route', () => {
     expect(
       routeChangedFiles(['apps/web/lib/agent/homepage-markdown.ts'])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
-    // Speaker routing and the chat HTTP handler return events, not markup.
+    // Speaker routing, Eve admission, and the chat HTTP handler return events,
+    // not markup (JOV-14997, JOV-14998).
     expect(
       routeChangedFiles([
         'apps/web/app/api/chat/route.ts',
+        'apps/web/lib/ovie/summer-eve-speaker.ts',
+        'apps/web/lib/ovie/summer-failure.ts',
+        'apps/web/lib/ovie/summer-forbidden-fallbacks.ts',
         'apps/web/lib/ovie/summer-fast-speaker.ts',
+        'apps/web/lib/ovie/summer-stream.ts',
+        'apps/web/lib/ovie/summer-transport.ts',
+        'apps/web/lib/ovie/summer-turn-admission.ts',
       ])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
     // Stripe webhook and billing reconciliation server code (JOV-14727).
