@@ -1268,7 +1268,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[5]).toEqual(
+    expect(buildControlTestCommands()[6]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1307,7 +1307,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[6]).toEqual(
+      expect(buildControlTestCommands()[7]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
