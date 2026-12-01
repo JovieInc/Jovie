@@ -1,4 +1,3 @@
-import { PlainButton } from '@jovie/ui';
 import { cn } from '@jovie/ui/lib/utils';
 import type {
   ComponentPropsWithoutRef,
@@ -16,6 +15,11 @@ import {
   APP_TABLE_TEXT_CLASSNAME,
   type AppTableMediaSize,
 } from './app-table-row';
+
+/** Invisible pressable chrome (keep `press` literal on the <button> for art-direction). */
+const COPY_BUTTON_REST_CLASSNAME =
+  'cursor-copy border-0 bg-transparent p-0 text-left hover:text-primary-token';
+
 /**
  * Canonical inner host for every app table/list cell. Prefer this (or
  * `TABLE_CELL_CONTENT_CLASSNAME`, which aliases the same classes) over
@@ -90,7 +94,7 @@ export function AppTableTextCell({
   'className' | 'title' | 'onClick' | 'children'
 >) {
   const useCopyButton = Boolean(copyValue) && as == null;
-  const Comp: ElementType = as ?? (useCopyButton ? PlainButton : 'span');
+  const Comp: ElementType = as ?? (useCopyButton ? 'button' : 'span');
 
   return (
     <Comp
@@ -129,8 +133,8 @@ export function AppTableTextCell({
           ? APP_TABLE_META_TEXT_CLASSNAME
           : APP_TABLE_TEXT_CLASSNAME,
         truncate ? 'truncate' : 'overflow-visible whitespace-nowrap',
-        useCopyButton &&
-          'cursor-copy border-0 bg-transparent p-0 text-left hover:text-primary-token',
+        // `press` must appear on the opening <button> tag (art-direction scan).
+        useCopyButton && cn('press', COPY_BUTTON_REST_CLASSNAME),
         className
       )}
     >
@@ -158,7 +162,7 @@ export function AppTableNumericCell({
 >) {
   if (copyValue) {
     return (
-      <PlainButton
+      <button
         {...props}
         type='button'
         data-app-table-cell='numeric'
@@ -178,13 +182,15 @@ export function AppTableNumericCell({
           }
         }}
         className={cn(
+          'press',
           APP_TABLE_NUMERIC_CLASSNAME,
-          'cursor-copy border-0 bg-transparent p-0 hover:text-primary-token',
+          COPY_BUTTON_REST_CLASSNAME,
+          'text-right',
           className
         )}
       >
         {children}
-      </PlainButton>
+      </button>
     );
   }
 
