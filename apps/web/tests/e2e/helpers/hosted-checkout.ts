@@ -27,9 +27,27 @@ function isDetachedFrame(frame: Frame, error: unknown) {
   );
 }
 
-async function openOrdinaryCardForm(page: Page): Promise<boolean> {
+async function findUniqueStripeControl(
+  page: Page,
+  locate: (frame: Frame) => Locator
+) {
   let candidate: { frame: Frame; control: Locator } | undefined;
   for (const frame of hostedStripeFrames(page)) {
+    const control = locate(frame).filter({ visible: true });
+    try {
+      const count = await control.count();
+      if (count === 0) continue;
+      if (candidate || count !== 1 || !(await control.isEnabled())) return;
+      candidate = { frame, control };
+    } catch (error) {
+      if (!isDetachedFrame(frame, error)) throw error;
+    }
+  }
+  return candidate;
+}
+
+async function openOrdinaryCardForm(page: Page): Promise<boolean> {
+  const candidate = await findUniqueStripeControl(page, frame => {
     const radio = frame.getByRole('radio', { ...CARD_CHOICE, checked: false });
     const namedCard = frame
       .getByRole('button', { name: /^card$/i })
@@ -40,20 +58,8 @@ async function openOrdinaryCardForm(page: Page): Promise<boolean> {
     const disclosure = frame
       .getByRole('button', CARD_CHOICE)
       .and(frame.locator('[aria-expanded="false"]'));
-    const control = radio
-      .or(namedCard)
-      .or(disclosure)
-      .filter({ visible: true });
-    try {
-      const count = await control.count();
-      if (count === 0) continue;
-      if (candidate || count !== 1 || !(await control.isEnabled()))
-        return false;
-      candidate = { frame, control };
-    } catch (error) {
-      if (!isDetachedFrame(frame, error)) throw error;
-    }
-  }
+    return radio.or(namedCard).or(disclosure);
+  });
   if (!candidate) return false;
 
   try {
@@ -64,6 +70,29 @@ async function openOrdinaryCardForm(page: Page): Promise<boolean> {
     // an attempted selection so a second click cannot close the new form.
   }
   return true;
+}
+
+function autocompleteSelector(field: RequiredCardField) {
+  return `input[autocomplete~="${field.autocomplete}"]`;
+}
+
+async function fillStripeAutocomplete(
+  page: Page,
+  field: RequiredCardField,
+  value: string
+) {
+  const selector = autocompleteSelector(field);
+  const input = await findUniqueStripeControl(page, frame =>
+    frame.locator(selector)
+  );
+  if (!input) return false;
+  try {
+    await input.control.fill(value, { timeout: 2_000 });
+    return true;
+  } catch (error) {
+    if (isDetachedFrame(input.frame, error)) return false;
+    throw error;
+  }
 }
 
 async function observeCardForm(
@@ -78,7 +107,7 @@ async function observeCardForm(
     stripeFrames.map(async frame => {
       const controls = [
         frame.locator(selector),
-        frame.locator(`input[autocomplete="${field.autocomplete}"]`),
+        frame.locator(autocompleteSelector(field)),
         frame
           .getByRole('radio', CARD_CHOICE)
           .or(frame.getByRole('button', CARD_CHOICE)),
@@ -132,6 +161,8 @@ export async function fillStripeInput(
             if (await fillVisibleStripeInput(frame, selector, value))
               return true;
           }
+          if (field && (await fillStripeAutocomplete(page, field, value)))
+            return true;
           if (field?.name === 'card number' && !attemptedCardSelection) {
             attemptedCardSelection = await openOrdinaryCardForm(page);
           }
