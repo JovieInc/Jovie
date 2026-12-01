@@ -263,10 +263,10 @@ describe('AuthShell states', () => {
     // theme.css owns page vs overlay email-stack densify (size budget).
     const theme = readFileSync(join(process.cwd(), 'styles/theme.css'), 'utf8');
     expect(theme).toMatch(
-      /\[data-auth-surface='overlay'\] \[data-auth-email-form-slot\]/
+      /\[data-auth-surface=["']overlay["']\] \[data-auth-email-form-slot\]/
     );
     expect(theme).toMatch(
-      /\[data-auth-surface='overlay'\] \[data-auth-method-divider\]/
+      /\[data-auth-surface=["']overlay["']\] \[data-auth-method-divider\]/
     );
   });
 });
