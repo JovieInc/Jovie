@@ -72,7 +72,6 @@ export {
   type DrawerInspectorStackProps,
 } from './DrawerInspectorStack';
 export {
-  DRAWER_LINK_SECTION_ICON_BUTTON_CLASSNAME,
   DrawerLinkSection,
   type DrawerLinkSectionProps,
 } from './DrawerLinkSection';
