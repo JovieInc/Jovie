@@ -254,7 +254,7 @@ async function main(args) {
   const changed =
     paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
   // Selection wall (ms) + changed count are for hosted Tim-split remasure
-  // receipts on Aff disk-read (JOV-16231 fair after #27442 admission+golden split).
+  // receipts on Aff disk-read (JOV-16231 fair after #27498 control BASE_SHA pin / CI-106).
   const selectStarted = performance.now();
   const selection = selectScriptContracts(changed, { derivedOnly });
   const selectMs = Math.round(performance.now() - selectStarted);
