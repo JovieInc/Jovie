@@ -121,6 +121,14 @@ describe('Contacts surface route', () => {
       ]).routes
     ).toEqual(['/app/contacts']);
   });
+
+  it('routes Audience member detail rails to the existing Contacts capture', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx',
+    ]);
+    expect(routing.routes).toEqual(['/app/contacts']);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
 });
 
 describe('Missing surface coverage', () => {
