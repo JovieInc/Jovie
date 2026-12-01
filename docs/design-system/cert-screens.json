@@ -65,7 +65,6 @@
   "debt": {
     "apps/web/app/app/(shell)/chat/ChatEntityRightPanelHost.tsx": "a11y,ds-owner,states,tests",
     "apps/web/app/app/(shell)/chat/ChatPageClient.tsx": "a11y,states,tests",
-    "apps/web/app/r/[slug]/ReleaseLandingPage.tsx": "a11y,ds-owner,states,tests,tokens",
     "apps/web/components/atoms/JovieMarkElectric.tsx": "a11y,states,tokens",
     "apps/web/components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx": "a11y,ds-owner,states,tests,tokens",
     "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx": "a11y,ds-owner,frontend-rules,states,tests,tokens",
