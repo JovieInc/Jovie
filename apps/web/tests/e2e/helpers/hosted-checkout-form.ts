@@ -93,6 +93,10 @@ async function observeInvalidControls(frame: Frame) {
           (control.childElementCount || control.getAttribute('role') === 'group'
             ? 'group'
             : 'other');
+        const unknownInput =
+          field === 'unclassified' && native instanceof HTMLInputElement
+            ? native
+            : null;
         return {
           field,
           kind,
@@ -103,6 +107,16 @@ async function observeInvalidControls(frame: Frame) {
               : validity && !validity.valid
                 ? 'nativeInvalid'
                 : 'ariaInvalid',
+          ...(unknownInput && {
+            // The DOM normalizes input.type. Never record a name or value.
+            inputType: unknownInput.type,
+            required:
+              unknownInput.required ||
+              unknownInput.getAttribute('aria-required') === 'true',
+            hasEntry: ['checkbox', 'radio'].includes(unknownInput.type)
+              ? unknownInput.checked
+              : unknownInput.value.length > 0,
+          }),
         };
       });
     }, Object.entries(CHECKOUT_FIELD_SELECTORS));

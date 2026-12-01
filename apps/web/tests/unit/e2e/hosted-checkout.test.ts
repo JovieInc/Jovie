@@ -241,6 +241,16 @@ describe('hosted Stripe Sandbox fields', () => {
     const ambiguous = document.createElement('div');
     ambiguous.setAttribute('aria-invalid', 'true');
     ambiguous.append(group.cloneNode(true), postal.cloneNode(true));
+    const unknownText = document.createElement('input');
+    unknownText.type = 'tel';
+    unknownText.name = 'private provider field';
+    unknownText.value = 'private field value';
+    unknownText.required = true;
+    unknownText.setAttribute('aria-invalid', 'true');
+    const unknownCheckbox = document.createElement('input');
+    unknownCheckbox.type = 'checkbox';
+    unknownCheckbox.setAttribute('aria-required', 'true');
+    unknownCheckbox.setAttribute('aria-invalid', 'true');
     const frame = {
       url: () => CHECKOUT_URL,
       getByRole: () => ({ filter: () => ({ count: async () => 1 }) }),
@@ -252,7 +262,19 @@ describe('hosted Stripe Sandbox fields', () => {
               fields: [string, string][]
             ) => unknown,
             fields: [string, string][]
-          ) => callback([expiry, postal, group, labelled, ambiguous], fields),
+          ) =>
+            callback(
+              [
+                expiry,
+                postal,
+                group,
+                labelled,
+                ambiguous,
+                unknownText,
+                unknownCheckbox,
+              ],
+              fields
+            ),
         }),
       }),
     };
@@ -264,13 +286,29 @@ describe('hosted Stripe Sandbox fields', () => {
         frames: 1,
         observedFrames: 1,
         alerts: 1,
-        invalidFields: 5,
+        invalidFields: 7,
         invalidControls: [
           { field: 'expiry', kind: 'input', reason: 'ariaInvalid' },
           { field: 'postalCode', kind: 'input', reason: 'required' },
           { field: 'securityCode', kind: 'group', reason: 'ariaInvalid' },
           { field: 'billingName', kind: 'input', reason: 'ariaInvalid' },
           { field: 'unclassified', kind: 'group', reason: 'ariaInvalid' },
+          {
+            field: 'unclassified',
+            kind: 'input',
+            reason: 'ariaInvalid',
+            inputType: 'tel',
+            required: true,
+            hasEntry: true,
+          },
+          {
+            field: 'unclassified',
+            kind: 'input',
+            reason: 'ariaInvalid',
+            inputType: 'checkbox',
+            required: true,
+            hasEntry: false,
+          },
         ],
       });
     } finally {
