@@ -41,11 +41,14 @@ describe('ArtistProfileHero', () => {
         name: ARTIST_PROFILE_COPY.hero.headline,
       })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', {
-        name: ARTIST_PROFILE_COPY.hero.ctaLabel,
-      })
-    ).toHaveAttribute('data-testid', 'homepage-primary-cta');
+    const claimLink = screen.getByRole('link', {
+      name: ARTIST_PROFILE_COPY.hero.ctaLabel,
+    });
+    expect(claimLink).toHaveAttribute('data-testid', 'homepage-primary-cta');
+    expect(claimLink).toHaveAttribute(
+      'href',
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
     // Secondary CTA stays sentence case (JOV-14240).
     expect(
       screen.getByRole('link', {

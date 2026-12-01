@@ -8,6 +8,7 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { claims, requireClaim } from '@/lib/billing/offer/claims';
 import {
   ARTIST_VISIBILITY_OFFER,
@@ -197,7 +198,7 @@ export function getPublicPriceClaim(plan: PublicOfferPlan): PublicPriceClaim {
       badge: 'Free forever',
       note: FREE_PROFILE_TRUTH,
       ctaLabel: 'Claim my free profile',
-      ctaHref: getPlanCtaHref(plan),
+      ctaHref: getClaimProfileIntent().href,
       selfService: true,
     };
   }

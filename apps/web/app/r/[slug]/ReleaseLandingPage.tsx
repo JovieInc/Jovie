@@ -19,7 +19,6 @@ import {
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { Icon } from '@/components/atoms/Icon';
 import { CreditList } from '@/components/molecules/CreditList';
-import { APP_ROUTES } from '@/constants/routes';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import {
   AlbumArtworkContextMenu,
@@ -35,6 +34,10 @@ import {
   SmartLinkShell,
 } from '@/features/release/SmartLinkShell';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
+import {
+  buildProfileClaimHref,
+  PROFILE_CLAIM_RELEASE_EMAILS_COPY,
+} from '@/lib/claim/profile-claim-cta';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ProviderKey } from '@/lib/discography/types';
 import {
@@ -131,9 +134,6 @@ function SmartLinkClaimBanner({
 
   if (isDismissed) return null;
 
-  const encodedRedirect = encodeURIComponent(`/${username}`);
-  const signupUrl = `${APP_ROUTES.SIGNUP}?handle=${encodeURIComponent(username)}&redirect_url=${encodedRedirect}`;
-
   return (
     <div
       className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-white/10 backdrop-blur-sm'
@@ -145,10 +145,10 @@ function SmartLinkClaimBanner({
             Is this your music?
           </p>
           <p className='text-muted-foreground mt-1 text-2xs leading-relaxed'>
-            Claim this profile to unlock analytics and manage your releases.
+            {PROFILE_CLAIM_RELEASE_EMAILS_COPY}
           </p>
           <Link
-            href={signupUrl}
+            href={buildProfileClaimHref(username)}
             className='text-foreground/90 hover:text-foreground relative mt-2 inline-flex items-center gap-1 rounded-sm text-2xs font-semibold transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           >
             Claim profile

@@ -136,9 +136,12 @@ describe('MarketingHeader states', () => {
 
     expect(
       within(screen.getByRole('banner')).getByRole('link', {
-        name: 'Claim your free profile',
+        name: 'Claim your profile',
       })
-    ).toHaveAttribute('href', APP_ROUTES.START);
+    ).toHaveAttribute(
+      'href',
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
   });
 
   it('draws no empty nav row or menu when there are no links', async () => {

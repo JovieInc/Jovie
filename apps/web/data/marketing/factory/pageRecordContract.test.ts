@@ -174,7 +174,7 @@ describe('per-record page contracts', () => {
     }
   });
 
-  it('keeps the artists contract identical to the pre-record contract', () => {
+  it('keeps the artists contract scoped to music and uses the shared claim intent', () => {
     const contract = resolveMarketingPageContract(APP_ROUTES.SOLUTIONS_ARTISTS);
     expect(contract).toMatchObject({
       routeGlob: '(marketing)/solutions/[audience]/page.tsx',
@@ -183,7 +183,10 @@ describe('per-record page contracts', () => {
       job: 'show artists how profiles connect music, links, and permissioned listener updates',
       proof: 'profile gallery, capture flow, and conversion sections',
       successEvent: 'artist claims a profile',
-      primaryCta: { href: APP_ROUTES.SIGNUP, label: 'Claim your profile' },
+      primaryCta: {
+        href: '/start?starter_prompt=I+want+to+claim+my+profile.',
+        label: 'Claim your profile',
+      },
       recordFamily: 'solutions',
       recordId: 'solutions.artists',
       audience: 'independent artists',

@@ -13,7 +13,7 @@
  *   PR Ready is green on this head, or after the PR lands.
  */
 
-import { APP_ROUTES } from '@/constants/routes';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import { ARTIST_VISIBILITY_OFFER } from '@/lib/config/plan-prices';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
@@ -106,26 +106,16 @@ export interface ProofClaimCta {
   readonly offer: ProofClaimOffer;
 }
 
-function withProofClaimParams(href: string): string {
-  const url = new URL(href, 'https://jov.ie');
+export const PROOF_CLAIM_STARTER_PROMPT = 'I want my own jov.ie.';
+
+export function buildProofClaimHref(): string {
+  const url = new URL(getClaimProfileIntent().href, 'https://jov.ie');
+  url.searchParams.set('starter_prompt', PROOF_CLAIM_STARTER_PROMPT);
   url.searchParams.set('campaign', PROOF_CLAIM_CAMPAIGN_KEY);
   url.searchParams.set('utm_source', PROOF_CLAIM_SOURCE);
   url.searchParams.set('utm_campaign', PROOF_CLAIM_CAMPAIGN_KEY);
   url.searchParams.set('utm_content', PROOF_CLAIM_VARIANT_ID);
   return `${url.pathname}${url.search}`;
-}
-
-// Every claim enters the /start qualify chat (Tim 2026-09-28, JOV-3379); the
-// chat admits (sign up, then Pro) or reserves the name while access is limited.
-// The starter prompt opens the chat on claiming a name instead of the blank
-// "what are you working on" entry (JOV-7114).
-export const PROOF_CLAIM_STARTER_PROMPT = 'I want my own jov.ie.';
-
-export function buildProofClaimHref(): string {
-  const params = new URLSearchParams({
-    starter_prompt: PROOF_CLAIM_STARTER_PROMPT,
-  });
-  return withProofClaimParams(`${APP_ROUTES.START}?${params.toString()}`);
 }
 
 export function resolveProofClaimCta(): ProofClaimCta {

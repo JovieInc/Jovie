@@ -29,7 +29,10 @@ describe('ComparePage', () => {
       expect(screen.getAllByRole('row')).toHaveLength(data.features.length + 1);
       expect(
         screen.getByRole('link', { name: 'Claim my free profile' })
-      ).toHaveAttribute('href', '/signup?plan=free');
+      ).toHaveAttribute(
+        'href',
+        '/start?starter_prompt=I+want+to+claim+my+profile.'
+      );
 
       unmount();
     }

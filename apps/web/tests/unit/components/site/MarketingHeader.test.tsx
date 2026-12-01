@@ -190,8 +190,11 @@ describe('MarketingHeader', () => {
     );
     // The shared public CTA follows the open front-door contract into /start.
     expect(
-      screen.getByRole('link', { name: 'Claim your free profile' })
-    ).toHaveAttribute('href', '/start');
+      screen.getByRole('link', { name: 'Claim your profile' })
+    ).toHaveAttribute(
+      'href',
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
   });
 
   it('orders Customers, Product, and Pricing without a nav wordmark', () => {
@@ -264,8 +267,11 @@ describe('MarketingHeader', () => {
       'marketing-glass'
     );
     expect(
-      screen.getByRole('link', { name: 'Claim your free profile' })
-    ).toHaveAttribute('href', '/start');
+      screen.getByRole('link', { name: 'Claim your profile' })
+    ).toHaveAttribute(
+      'href',
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
     expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull();
   });
 

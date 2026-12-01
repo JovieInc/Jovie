@@ -11,6 +11,7 @@ import {
   readPublicProfileLayout,
 } from '@/data/publicProfileDesktopOptimization';
 import { track } from '@/lib/analytics';
+import { PROFILE_CLAIM_RELEASE_EMAILS_COPY } from '@/lib/claim/profile-claim-cta';
 
 export interface ClaimBannerProps {
   readonly profileHandle: string;
@@ -41,7 +42,7 @@ const COPY: Record<
     ctaLabel: 'Claim Profile',
   },
   claim_intent: {
-    body: 'Your profile is ready. Claim it to turn on release emails.',
+    body: PROFILE_CLAIM_RELEASE_EMAILS_COPY,
     ctaLabel: 'Claim Profile',
   },
   direct_in_progress: {

@@ -30,6 +30,7 @@ import {
   resolveProofClaimCta,
 } from '@/lib/acquisition/proof-claim-funnel';
 import { getClientTrackingToken } from '@/lib/analytics/tracking-token';
+import { buildProfileClaimHref } from '@/lib/claim/profile-claim-cta';
 import {
   getProfileVisitorState,
   supportsDirectProfileClaim,
@@ -539,7 +540,7 @@ async function ArtistPageContent({
         claimFooterHref={
           isProofProfile
             ? proofClaim.href
-            : `/${encodeURIComponent(artist.handle)}/claim?next=auth`
+            : buildProfileClaimHref(artist.handle)
         }
         claimFooterLabel={isProofProfile ? proofClaim.label : undefined}
         proofClaim={isProofProfile}

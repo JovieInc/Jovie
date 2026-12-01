@@ -424,7 +424,9 @@ describe('Public Profile Page Logic', () => {
       () => {
         expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain('isProofProfile');
         expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain('resolveProofClaimCta');
-        expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain('/claim?next=auth');
+        expect(PUBLIC_PROFILE_PAGE_SOURCE).toContain(
+          'buildProfileClaimHref(artist.handle)'
+        );
         expect(PUBLIC_PROFILE_PAGE_SOURCE).not.toContain(
           'ProfileAeoProofClaimCard'
         );

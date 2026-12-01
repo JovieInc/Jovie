@@ -25,7 +25,9 @@ describe('/solutions/artists artist solution route (JOV-5861)', () => {
   it('keeps the artist solution scoped to music language with claim-profile CTA', () => {
     const contract = resolveMarketingPageContract('/solutions/artists');
     expect(contract?.copyScope).toBe('music');
-    expect(contract?.primaryCta.href).toBe(APP_ROUTES.SIGNUP);
+    expect(contract?.primaryCta.href).toBe(
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
   });
 
   it('is reachable from the published Customers flyout as an ordinary link', () => {

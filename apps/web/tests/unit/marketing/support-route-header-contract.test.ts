@@ -33,8 +33,7 @@ describe('support route header contract', () => {
     expect(headerSource).toContain(
       'penContractId={MARKETING_PEN_CONTRACT_IDS.shell.header}'
     );
-    expect(headerSource).toContain('getHomepageFrontDoorCtaContract');
-    expect(headerSource).toContain('getHomepageFrontDoorCtaContract().primary');
+    expect(headerSource).toContain('getClaimProfileIntent()');
     // JOV-6860: every marketing-header route shares the one
     // front-door CTA via the single resolver; no per-route CTA overrides
     // other than the locked homepage entry.

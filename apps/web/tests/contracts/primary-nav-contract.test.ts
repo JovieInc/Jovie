@@ -106,7 +106,7 @@ describe('primary marketing navigation contract', () => {
 
   it('makes MarketingHeader consume the primary nav contract data', () => {
     expect(headerSource).toContain('MARKETING_NAV_LINKS');
-    expect(headerSource).toContain('getHomepageFrontDoorCtaContract');
+    expect(headerSource).toContain('getClaimProfileIntent');
     expect(headerSource).toContain('CANONICAL_PUBLIC_SHELL_EVENTS');
     expect(headerSource).not.toContain('MARKETING_NAV_UTILITIES');
     expect(headerSource).toContain('MARKETING_CUSTOMERS_FLYOUT');

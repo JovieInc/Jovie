@@ -88,11 +88,15 @@ describe('CANONICAL_PLANS (constants/plans.ts) — source of truth (JOV-2178)', 
     expect(freePlan?.monthlyPriceUsd).toBe(0);
   });
 
-  it('self-service signup hrefs include a plan query param', () => {
+  it('keeps Free on /start and preserves paid self-service plan intent', () => {
     for (const plan of CANONICAL_PLANS) {
       const claim = getPublicPriceClaim(plan.id);
       expect(plan.signupHref).toBe(claim.ctaHref);
-      if (claim.selfService) {
+      if (plan.id === 'free') {
+        expect(claim.ctaHref).toBe(
+          '/start?starter_prompt=I+want+to+claim+my+profile.'
+        );
+      } else if (claim.selfService) {
         expect(
           plan.signupHref,
           `Plan "${plan.id}" signupHref must include ?plan= so onboarding can read intent`
@@ -178,7 +182,11 @@ describe('MARKETING_PRICING_PLANS (data/marketingPricingPlans.ts) — contract (
       expect(plan.ctaLabel).toBe(claim.ctaLabel);
       expect(getMarketingPlanHref(plan.id)).toBe(plan.ctaHref);
 
-      if (claim.selfService) {
+      if (plan.id === 'free') {
+        expect(claim.ctaHref).toBe(
+          '/start?starter_prompt=I+want+to+claim+my+profile.'
+        );
+      } else if (claim.selfService) {
         expect(
           plan.ctaHref,
           `Marketing plan "${plan.id}" ctaHref must include ?plan= so onboarding can read intent`

@@ -128,7 +128,10 @@ describe('PricingRecipeBody', () => {
     // closing section carries one action instead of repeating all three.
     expect(
       screen.getByRole('link', { name: 'Claim my free profile' })
-    ).toBeVisible();
+    ).toHaveAttribute(
+      'href',
+      '/start?starter_prompt=I+want+to+claim+my+profile.'
+    );
     const finalSection = screen.getByTestId('marketing-section-cta');
     expect(within(finalSection).getAllByRole('link')).toHaveLength(1);
     expect(

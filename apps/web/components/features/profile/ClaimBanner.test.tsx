@@ -38,6 +38,11 @@ describe('ClaimBanner certificate', () => {
       />
     );
 
+    expect(
+      screen.getByText(
+        'Your profile is ready. Claim it to turn on release emails.'
+      )
+    ).toBeInTheDocument();
     const cta = screen.getByRole('link', {
       name: 'Claim Profile for testartist',
     });

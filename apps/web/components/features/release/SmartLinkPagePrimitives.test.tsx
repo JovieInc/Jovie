@@ -119,7 +119,7 @@ describe('SmartLinkPoweredByFooter', () => {
       screen.getByRole('link', { name: /Made with Jovie/i })
     ).toHaveAttribute(
       'href',
-      '/?utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer'
+      '/start?utm_source=via_jovie&utm_medium=footer&utm_campaign=via-jovie-footer'
     );
 
     rerender(<SmartLinkPoweredByFooter reportTarget='/tim/never-say-a-word' />);

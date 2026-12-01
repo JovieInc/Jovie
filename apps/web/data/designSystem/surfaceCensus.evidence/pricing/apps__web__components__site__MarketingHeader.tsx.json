@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingHeader.tsx",
-  "sha256": "ba7789ebeabaa246cdbc66181a1265c1f09bb9d728af999d7e05ba99a8c20c35",
-  "at": "2026-12-01T06:02:57.380Z",
-  "ref": "Marketing chrome: 28px homepage mark CSS, hide Jovie wordmark when header data-scrolled, hero claim/CTA rounded-full; verified via homepage-chrome-delta unit tests + ValuesPageContent test."
+  "sha256": "2271aa6dc67e7df0fed967843a8b6142c2ddd6da4c05056101479396104c5326",
+  "at": "2026-12-01T15:11:26.119Z",
+  "ref": "JOV-12404: MarketingHeader CTA uses the shared /start intent. Verified the rendered CTA and unchanged chrome in MarketingHeader.test.tsx, the rendered Free CTA in PricingRecipeBody.test.tsx, and rendered /pricing structured data in marketing-route-structured-data.test.tsx."
 }

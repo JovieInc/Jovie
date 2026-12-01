@@ -1,5 +1,8 @@
 import { APP_ROUTES } from '@/constants/routes';
-import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
+import {
+  getClaimProfileIntent,
+  getSmartLinkCreateIntent,
+} from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
 import { HOME_MARKETING_HEADER_CTA } from './headerCta';
@@ -44,9 +47,11 @@ const START_CTA = {
 // claim-profile intent into /start (Tim, 2026-11-12 23:46Z: "Switch it").
 const HOME_CLAIM_CTA = HOME_MARKETING_HEADER_CTA;
 
+const { href: claimProfileHref, label: claimProfileLabel } =
+  getClaimProfileIntent();
 const CLAIM_PROFILE_CTA = {
-  href: APP_ROUTES.SIGNUP,
-  label: 'Claim your profile',
+  href: claimProfileHref,
+  label: claimProfileLabel,
 } as const;
 
 export const MARKETING_PAGE_CONTRACTS = {

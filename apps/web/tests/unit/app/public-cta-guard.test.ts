@@ -304,9 +304,7 @@ describe('public CTA guard', () => {
     );
     expect(marketingNavigation).toContain("label: 'Log in'");
     expect(marketingNavigation).toContain("label: 'Find yourself'");
-    expect(marketingHeader).toContain(
-      'getHomepageFrontDoorCtaContract().primary'
-    );
+    expect(marketingHeader).toContain('getClaimProfileIntent()');
   });
 
   it('passes design-system identity variants to the mobile UserButton slot', () => {

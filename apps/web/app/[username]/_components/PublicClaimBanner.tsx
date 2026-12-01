@@ -3,6 +3,7 @@
 import { ClaimBanner } from '@/features/profile/ClaimBanner';
 import { useLocationSearch } from '@/hooks/useLocationSearch';
 import { claimHrefWithAttribution } from '@/lib/claim/attribution';
+import { buildProfileClaimHref } from '@/lib/claim/profile-claim-cta';
 import type { ProfileVisitorState } from '@/lib/claim/types';
 import { resolveClaimBannerState } from '../_lib/claim-banner-state';
 
@@ -61,7 +62,7 @@ export function PublicClaimBanner({
         claimBannerVariant === 'unsupported'
           ? undefined
           : claimHrefWithAttribution(
-              `/${encodeURIComponent(profileHandle)}/claim?next=auth`,
+              buildProfileClaimHref(profileHandle),
               new URLSearchParams(locationSearch ?? '')
             )
       }

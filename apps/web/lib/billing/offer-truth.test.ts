@@ -135,7 +135,7 @@ describe('Artist Visibility offer contract', () => {
       priceLabel: '$0',
       selfService: true,
       ctaLabel: 'Claim my free profile',
-      ctaHref: '/signup?plan=free',
+      ctaHref: '/start?starter_prompt=I+want+to+claim+my+profile.',
     });
     expect(pro).toMatchObject({
       priceUsd: getPaidPlanPriceUsd('pro', 'month'),

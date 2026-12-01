@@ -17,13 +17,13 @@ import {
   CANONICAL_PUBLIC_SHELL_CONTEXT,
   CANONICAL_PUBLIC_SHELL_EVENTS,
 } from '@/data/canonicalPublicShellOptimization';
-import { getHomepageFrontDoorCtaContract } from '@/data/homepageFrontDoorCta';
 import {
   type MarketingHeaderBrand,
   resolveMarketingHeaderBrand,
 } from '@/data/marketing/headerBrand';
 import { HOME_MARKETING_HEADER_CTA } from '@/data/marketing/headerCta';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
+import { getClaimProfileIntent } from '@/data/marketingCtaIntents';
 import {
   MARKETING_CUSTOMERS_FLYOUT,
   MARKETING_NAV_LINKS,
@@ -55,8 +55,11 @@ const MARKETING_GLASS_FLYOUT_MENUS: readonly HeaderFlyoutMenu[] = [
 ];
 const MARKETING_GLASS_MOBILE_LINKS: readonly MarketingHeaderNavLink[] =
   MARKETING_NAV_LINKS;
-const DEFAULT_MARKETING_CTA: MarketingHeaderCta =
-  getHomepageFrontDoorCtaContract().primary;
+const claimProfileIntent = getClaimProfileIntent();
+const DEFAULT_MARKETING_CTA: MarketingHeaderCta = {
+  label: claimProfileIntent.label,
+  href: claimProfileIntent.href,
+};
 const MARKETING_HEADER_CTA_BY_PATH: Readonly<
   Partial<Record<string, MarketingHeaderCta>>
 > = {

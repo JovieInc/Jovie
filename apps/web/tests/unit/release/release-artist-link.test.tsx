@@ -211,11 +211,13 @@ describe('release artist links', () => {
 
     expect(screen.getByText('Is this your music?')).toBeInTheDocument();
 
+    expect(
+      screen.getByText(
+        'Your profile is ready. Claim it to turn on release emails.'
+      )
+    ).toBeInTheDocument();
     const claimLink = screen.getByRole('link', { name: /claim profile/i });
-    expect(claimLink).toHaveAttribute(
-      'href',
-      '/signup?handle=test-artist&redirect_url=%2Ftest-artist'
-    );
+    expect(claimLink).toHaveAttribute('href', '/test-artist/claim?next=auth');
 
     fireEvent.click(
       screen.getByRole('button', { name: /dismiss claim profile banner/i })
