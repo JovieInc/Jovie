@@ -15,7 +15,8 @@ import {
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 
-// ONB-74 chat email CTA coverage: EmailCodeAuthForm.chat-cta.test.tsx
+// ONB-74/76 chat email + send-code CTA coverage:
+// EmailCodeAuthForm.chat-cta.test.tsx
 // Better Auth client calls resolve with `{ data, error }` instead of
 // throwing. Regression coverage for the silent-failure bug where an error
 // result advanced the flow (send → code step with no OTP in flight; verify →

@@ -18,7 +18,7 @@ import {
 } from '@/components/homepage/intent-store';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { OnboardingChat } from './OnboardingChat';
+import { OnboardingChat } from './OnboardingChat'; // ONB-76 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],

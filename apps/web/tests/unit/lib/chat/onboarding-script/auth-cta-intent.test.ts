@@ -60,6 +60,62 @@ describe('parseAuthStepCtaIntent', () => {
     expect(parseAuthStepCtaIntent('keep this handle')).toBeNull();
     expect(parseAuthStepCtaIntent('what about apple music?')).toBeNull();
   });
+
+  it('admits send-sign-in-code mirrors (ONB-76)', () => {
+    for (const text of [
+      'send sign-in code',
+      'Send sign-in code',
+      'send the sign-in code',
+      'send a sign in code',
+      'send code',
+      'please send the code',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
+  it('maps save-spot / reserve free-text to send-code for honesty (ONB-76)', () => {
+    for (const text of [
+      'save my spot',
+      'save your spot',
+      'save spot',
+      'reserve this',
+      'reserve my spot',
+      'Reserve this!',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
+  it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
+    expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
+    expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
+    expect(parseAuthStepCtaIntent('log in')).toEqual({ kind: 'sign-in' });
+    expect(parseAuthStepCtaIntent('login')).toEqual({ kind: 'sign-in' });
+    expect(parseAuthStepCtaIntent('I want to sign in')).toEqual({
+      kind: 'sign-in',
+    });
+    expect(parseAuthStepCtaIntent('trouble signing in')).toEqual({
+      kind: 'trouble',
+    });
+    expect(parseAuthStepCtaIntent('Trouble signing in?')).toEqual({
+      kind: 'trouble',
+    });
+    expect(parseAuthStepCtaIntent('having trouble signing in')).toEqual({
+      kind: 'trouble',
+    });
+    // OAuth still wins when a provider is named.
+    expect(parseAuthStepCtaIntent('sign in with google')).toEqual({
+      kind: 'oauth',
+      provider: 'google',
+    });
+  });
+
+  it('rejects unrelated auth-adjacent chatter', () => {
+    expect(parseAuthStepCtaIntent('what genres work best?')).toBeNull();
+    expect(parseAuthStepCtaIntent('send me inspiration')).toBeNull();
+    expect(parseAuthStepCtaIntent('sign up for my newsletter')).toBeNull();
+  });
 });
 
 describe('isOnboardingAuthStepVisible', () => {

@@ -61,7 +61,7 @@ const verified = {
   turnstileStatus: 'verified',
 } as const;
 
-describe('OnboardingChat auth CTA (ONB-74)', () => {
+describe('OnboardingChat auth CTA (ONB-74/76)', () => {
   beforeEach(() => {
     chat.messages = [];
     chat.status = 'ready';
@@ -89,6 +89,33 @@ describe('OnboardingChat auth CTA (ONB-74)', () => {
       });
       expect(chat.sendMessage).not.toHaveBeenCalled();
       expect(composer).toHaveValue('');
+    } finally {
+      unsubscribe();
+      resetOnboardingAuthCtaListenersForTests();
+      anchor.remove();
+    }
+  });
+
+  it('routes send-code and save-spot free-text to the bridge (ONB-76)', async () => {
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingAuthCta(handled);
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+    document.body.appendChild(anchor);
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+      await user.type(composer, 'send sign-in code');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+
+      await user.type(composer, 'save my spot');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
     } finally {
       unsubscribe();
       resetOnboardingAuthCtaListenersForTests();

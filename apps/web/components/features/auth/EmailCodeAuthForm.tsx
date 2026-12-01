@@ -236,13 +236,20 @@ export function EmailCodeAuthForm({
     ]
   );
 
-  // ONB-74: chat email on the auth step fills Email + sends the code.
+  // ONB-74/76: chat email fills+sends; “send sign-in code” / honest
+  // save-spot mirrors press the Send button (empty → AUTH_EMAIL_EMPTY_ERROR).
   useEffect(() => {
     if (!acceptChatCta || step !== 'email') return;
     return subscribeOnboardingAuthCta(intent => {
-      if (intent.kind !== 'email') return false;
-      void sendCode(intent.email);
-      return true;
+      if (intent.kind === 'email') {
+        void sendCode(intent.email);
+        return true;
+      }
+      if (intent.kind === 'send-code') {
+        void sendCode();
+        return true;
+      }
+      return false;
     });
   }, [acceptChatCta, sendCode, step]);
 

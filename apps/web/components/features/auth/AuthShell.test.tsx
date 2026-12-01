@@ -307,4 +307,30 @@ describe('AuthShell states', () => {
       await screen.findByRole('button', { name: 'Change email' })
     ).toBeInTheDocument();
   });
+
+  it('honors chat send-code / sign-in / trouble CTAs on compact shell (ONB-76)', async () => {
+    render(
+      <AuthShell
+        mode='sign-up'
+        compact
+        suppressOneTap
+        oppositeModeUrl='/signin'
+      />
+    );
+    await findEnabledGoogleButton();
+
+    expect(dispatchOnboardingAuthCta({ kind: 'send-code' })).toBe(true);
+    expect(
+      await screen.findByText('Enter your email address.')
+    ).toBeInTheDocument();
+
+    const signIn = screen.getByRole('link', { name: 'Sign in' });
+    expect(signIn).toHaveAttribute('data-auth-cta', 'sign-in');
+    expect(signIn).toHaveAttribute('href', '/signin');
+    expect(dispatchOnboardingAuthCta({ kind: 'sign-in' })).toBe(true);
+
+    const trouble = screen.getByRole('link', { name: /Trouble signing in/i });
+    expect(trouble).toHaveAttribute('data-auth-cta', 'trouble');
+    expect(dispatchOnboardingAuthCta({ kind: 'trouble' })).toBe(true);
+  });
 });

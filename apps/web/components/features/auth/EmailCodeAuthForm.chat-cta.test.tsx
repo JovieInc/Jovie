@@ -60,4 +60,14 @@ describe('EmailCodeAuthForm chat CTA (ONB-74)', () => {
       document.querySelector('[data-auth-email-code-step="code"]')
     ).toBeTruthy();
   });
+
+  it('honors send-code CTA with empty email (honest empty error, ONB-76)', async () => {
+    const { findByText } = render(
+      <EmailCodeAuthForm mode='sign-up' redirectUrl='/start' acceptChatCta />
+    );
+
+    expect(dispatchOnboardingAuthCta({ kind: 'send-code' })).toBe(true);
+    expect(await findByText('Enter your email address.')).toBeTruthy();
+    expect(sendVerificationOtp).not.toHaveBeenCalled();
+  });
 });
