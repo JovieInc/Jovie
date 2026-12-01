@@ -184,22 +184,19 @@ describe('ci-fast bounded parallel workflow', () => {
         '--filesOnly',
         `--json=${report}`,
       ];
-      const listOptions = {
-        cwd: webRoot,
-        encoding: 'utf8',
-        env: { ...process.env, CI: 'true' },
-        timeout: 60_000,
-      };
-      let selected = spawnSync(process.execPath, listArgs, listOptions);
-      if (selected.error?.code === 'ETIMEDOUT') {
-        selected = spawnSync(process.execPath, listArgs, listOptions);
+      const spawnList = () =>
+        spawnSync(process.execPath, listArgs, {
+          cwd: webRoot,
+          encoding: 'utf8',
+          env: { ...process.env, CI: 'true' },
+          timeout: 60_000,
+        });
+      let selected = spawnList();
+      // Node types spawnSync error as Error; timeout uses message ETIMEDOUT.
+      if (selected.error?.message.includes('ETIMEDOUT')) {
+        selected = spawnList();
       }
-      expect(
-        selected.error,
-        selected.error
-          ? `${selected.error.message} code=${selected.error.code}`
-          : undefined
-      ).toBeUndefined();
+      expect(selected.error, selected.error?.message).toBeUndefined();
       expect(selected.status, selected.stdout + selected.stderr).toBe(0);
       const files = JSON.parse(readFileSync(report, 'utf8')).map(
         entry => entry.file
