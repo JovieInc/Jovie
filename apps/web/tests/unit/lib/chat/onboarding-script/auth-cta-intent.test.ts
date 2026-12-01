@@ -117,6 +117,28 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it('maps waitlist/receipt status invent cousins to send-code (ONB-86)', () => {
+    for (const text of [
+      'is my name reserved',
+      'Is my name reserved?',
+      'is my handle reserved',
+      'is the spot reserved',
+      'am I on the waitlist',
+      'am I on the wait list?',
+      'am I on the wait-list',
+      'where is my receipt',
+      "where's my receipt",
+      'where is the receipt please',
+      'lock this name',
+      'lock my name',
+      'lock this handle',
+      'please lock the spot',
+      'Lock this name!',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
@@ -161,7 +183,10 @@ describe('parseAuthStepCtaIntent', () => {
     expect(parseAuthStepCtaIntent('reserve studio time')).toBeNull();
     expect(parseAuthStepCtaIntent('hold studio time')).toBeNull();
     expect(parseAuthStepCtaIntent('please hold')).toBeNull();
-    expect(parseAuthStepCtaIntent('where is my receipt')).toBeNull();
+    expect(parseAuthStepCtaIntent('lock studio time')).toBeNull();
+    expect(parseAuthStepCtaIntent('is my studio reserved')).toBeNull();
+    expect(parseAuthStepCtaIntent('what is a waitlist')).toBeNull();
+    expect(parseAuthStepCtaIntent('where is my package')).toBeNull();
     expect(parseAuthStepCtaIntent('claim this profile')).toBeNull();
     expect(parseAuthStepCtaIntent('create an account')).toBeNull();
     expect(parseAuthStepCtaIntent('open an account for me')).toBeNull();
