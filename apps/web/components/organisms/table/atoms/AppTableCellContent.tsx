@@ -1,3 +1,4 @@
+import { Button } from '@jovie/ui';
 import { cn } from '@jovie/ui/lib/utils';
 import type {
   ComponentPropsWithoutRef,
@@ -16,9 +17,8 @@ import {
   type AppTableMediaSize,
 } from './app-table-row';
 
-/** Invisible pressable chrome (keep `press` literal on the <button> for art-direction). */
-const COPY_BUTTON_REST_CLASSNAME =
-  'cursor-copy border-0 bg-transparent p-0 text-left hover:text-primary-token';
+/** Layout-only Button chrome (no typography/radius restyles — shadcn/no-restyle). */
+const COPY_BUTTON_LAYOUT_CLASSNAME = 'min-w-0 w-auto justify-start';
 
 /**
  * Canonical inner host for every app table/list cell. Prefer this (or
@@ -93,50 +93,64 @@ export function AppTableTextCell({
   ComponentPropsWithoutRef<'span'>,
   'className' | 'title' | 'onClick' | 'children'
 >) {
-  const useCopyButton = Boolean(copyValue) && as == null;
-  const Comp: ElementType = as ?? (useCopyButton ? 'button' : 'span');
+  const textClassName = cn(
+    tone === 'meta' ? APP_TABLE_META_TEXT_CLASSNAME : APP_TABLE_TEXT_CLASSNAME,
+    truncate ? 'truncate' : 'overflow-visible whitespace-nowrap',
+    className
+  );
+  const resolvedTitle =
+    title ??
+    (copyValue
+      ? `${typeof children === 'string' ? children : copyLabel} (⌘/Ctrl-click to copy)`
+      : typeof children === 'string'
+        ? children
+        : undefined);
+  const resolvedAriaLabel = copyValue
+    ? `Copy ${copyLabel}: ${copyValue}. Press Command or Control while clicking to copy.`
+    : props['aria-label'];
 
+  const handleCopyClick = (event: MouseEvent<HTMLElement>) => {
+    // Never stopPropagation — primary row chrome (select / open) must
+    // still fire when the user clicks a pasteable meta/title cell.
+    // Copy is ⌘/Ctrl-click only so a plain click is row interaction.
+    if (
+      copyValue &&
+      (event.metaKey || event.ctrlKey) &&
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard?.writeText
+    ) {
+      void navigator.clipboard.writeText(copyValue).catch(() => {});
+    }
+    onClick?.(event);
+  };
+
+  if (copyValue && as == null) {
+    return (
+      <Button
+        {...props}
+        type='button'
+        variant='link'
+        size='sm'
+        onClick={handleCopyClick}
+        title={resolvedTitle}
+        aria-label={resolvedAriaLabel}
+        data-app-table-cell={tone === 'meta' ? 'meta' : 'text'}
+        className={COPY_BUTTON_LAYOUT_CLASSNAME}
+      >
+        <span className={cn('min-w-0', textClassName)}>{children}</span>
+      </Button>
+    );
+  }
+
+  const Comp: ElementType = as ?? 'span';
   return (
     <Comp
       {...props}
-      type={useCopyButton ? 'button' : undefined}
-      onClick={(event: MouseEvent<HTMLElement>) => {
-        // Never stopPropagation — primary row chrome (select / open) must
-        // still fire when the user clicks a pasteable meta/title cell.
-        // Copy is ⌘/Ctrl-click only so a plain click is row interaction.
-        if (
-          copyValue &&
-          (event.metaKey || event.ctrlKey) &&
-          typeof navigator !== 'undefined' &&
-          navigator.clipboard?.writeText
-        ) {
-          void navigator.clipboard.writeText(copyValue).catch(() => {});
-        }
-        onClick?.(event);
-      }}
-      title={
-        title ??
-        (copyValue
-          ? `${typeof children === 'string' ? children : copyLabel} (⌘/Ctrl-click to copy)`
-          : typeof children === 'string'
-            ? children
-            : undefined)
-      }
-      aria-label={
-        copyValue
-          ? `Copy ${copyLabel}: ${copyValue}. Press Command or Control while clicking to copy.`
-          : props['aria-label']
-      }
+      onClick={onClick}
+      title={resolvedTitle}
+      aria-label={resolvedAriaLabel}
       data-app-table-cell={tone === 'meta' ? 'meta' : 'text'}
-      className={cn(
-        tone === 'meta'
-          ? APP_TABLE_META_TEXT_CLASSNAME
-          : APP_TABLE_TEXT_CLASSNAME,
-        truncate ? 'truncate' : 'overflow-visible whitespace-nowrap',
-        // `press` must appear on the opening <button> tag (art-direction scan).
-        useCopyButton && cn('press', COPY_BUTTON_REST_CLASSNAME),
-        className
-      )}
+      className={textClassName}
     >
       {children}
     </Comp>
@@ -162,9 +176,11 @@ export function AppTableNumericCell({
 >) {
   if (copyValue) {
     return (
-      <button
+      <Button
         {...props}
         type='button'
+        variant='link'
+        size='sm'
         data-app-table-cell='numeric'
         title={
           title ??
@@ -172,7 +188,6 @@ export function AppTableNumericCell({
         }
         aria-label={`Copy ${copyLabel}: ${copyValue}. Press Command or Control while clicking to copy.`}
         onClick={event => {
-          // Allow row select/open to bubble; copy only on modifier click.
           if (
             (event.metaKey || event.ctrlKey) &&
             typeof navigator !== 'undefined' &&
@@ -181,16 +196,12 @@ export function AppTableNumericCell({
             void navigator.clipboard.writeText(copyValue).catch(() => {});
           }
         }}
-        className={cn(
-          'press',
-          APP_TABLE_NUMERIC_CLASSNAME,
-          COPY_BUTTON_REST_CLASSNAME,
-          'text-right',
-          className
-        )}
+        className={cn(COPY_BUTTON_LAYOUT_CLASSNAME, 'justify-end')}
       >
-        {children}
-      </button>
+        <span className={cn(APP_TABLE_NUMERIC_CLASSNAME, className)}>
+          {children}
+        </span>
+      </Button>
     );
   }
 
