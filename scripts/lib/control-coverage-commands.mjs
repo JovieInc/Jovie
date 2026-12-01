@@ -66,6 +66,9 @@ export const CI_CONTROL_MERGE_QUEUE_BACKEND_TEST =
  * Hosted #27438: that singleton still floored proofs at ~45s beside admission
  * ~44s. Split path-matrix vs edges into two Vitest commands so neither alone
  * floors the first wave (JOV-16231; STOP +1 concurrency). Peel ranking stays.
+ *
+ * Hosted #27443: admission-disk+ui still floored at ~25.6s; disk vs ui peels in
+ * control-stage-order / run-affected-tests (JOV-16231; STOP +1 concurrency).
  */
 export const CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST =
   'scripts/lib/__tests__/golden-path-source-scope.test.mjs';
