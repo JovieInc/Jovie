@@ -136,6 +136,8 @@ export type SummerSpeakEvent =
         'failure' | 'unavailable' | 'unknown'
       >;
       readonly hop?: SummerFailureHop;
+      /** Exact Summer admission `code` when the hop names a gate rejection. */
+      readonly admissionCode?: string;
     };
 
 export type SummerTurnBinding = {
@@ -159,6 +161,7 @@ export type SummerTurnEvent =
         | 'failed_tool'
         | 'completed';
       readonly hop?: SummerFailureHop;
+      readonly admissionCode?: string;
     }
   | { readonly type: 'text-delta'; readonly text: string }
   | { readonly type: 'notice'; readonly text: string; readonly code: string }
@@ -445,6 +448,7 @@ export async function* runOvieSummerTurn(input: {
         type: 'state',
         state: event.state,
         ...(event.hop ? { hop: event.hop } : {}),
+        ...(event.admissionCode ? { admissionCode: event.admissionCode } : {}),
       };
       break;
     }

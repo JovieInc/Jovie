@@ -14,6 +14,7 @@ vi.mock('@/lib/ovie/summer-production-pin', () => ({
   logSummerBridgeEvent: vi.fn(),
 }));
 
+import { logSummerBridgeEvent } from '@/lib/ovie/summer-production-pin';
 import { MemoryOperatingStore } from './mcp/store';
 import { ovieSummerTurnId } from './summer-conversation';
 import { createEveSummerSpeaker } from './summer-eve-speaker';
@@ -68,6 +69,7 @@ async function collect(value = input) {
 }
 beforeEach(() => {
   fetchShadow.mockReset();
+  vi.mocked(logSummerBridgeEvent).mockClear();
   fetchShadow
     .mockResolvedValueOnce(
       eveResponse({ ok: true, accepted: { eventId } }, { status: 202 })
@@ -110,12 +112,15 @@ describe('Ovie speaks through durable Eve Summer', () => {
     expect(replay).toContainEqual({ type: 'state', state: 'recovery' });
     expect(fetchShadow).toHaveBeenCalledTimes(2);
   });
-  it('pins continuation to the prior receipt and does not reimport history', async () => {
+  it('pins continuation to the prior receipt and sends bounded continuationHistory', async () => {
     await collect({
       ...input,
       previousEveEventId: 'previous',
       previousEveSessionId: 'ses_summer',
-      history: [{ role: 'user', text: 'older' }],
+      history: [
+        { role: 'user', text: 'older' },
+        { role: 'assistant', text: 'kept' },
+      ],
     });
     const posted = JSON.parse(
       String(fetchShadow.mock.calls[0]?.[1]?.body)
@@ -124,7 +129,13 @@ describe('Ovie speaks through durable Eve Summer', () => {
       previousEventId: 'previous',
       principalHash: input.principalHash,
       deploymentId: 'dpl_test',
+      // Chain pin forbids reimporting migration history.
       history: [],
+      // Retired native sessions require this for rollover admission.
+      continuationHistory: [
+        { role: 'user', text: 'older' },
+        { role: 'assistant', text: 'kept' },
+      ],
     });
     expect(posted).not.toHaveProperty('canonicalTailRecovery');
     expect(fetchShadow.mock.calls[0]?.[1]?.headers).toBeUndefined();
@@ -132,6 +143,28 @@ describe('Ovie speaks through durable Eve Summer', () => {
       'x-jovie-summer-principal-hash': input.principalHash,
       'x-jovie-summer-deployment-id': 'dpl_test',
     });
+  });
+  it('bounds continuationHistory to the same ingress limits as migration history', async () => {
+    await collect({
+      ...input,
+      previousEveEventId: 'previous',
+      previousEveSessionId: 'ses_summer',
+      history: Array.from({ length: 220 }, (_, index) => ({
+        role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
+        text: `cont-${index}-${'x'.repeat(500)}`,
+      })),
+    });
+    const posted = JSON.parse(String(fetchShadow.mock.calls[0]?.[1]?.body)) as {
+      history: unknown[];
+      continuationHistory: { text: string }[];
+    };
+    expect(posted.history).toEqual([]);
+    expect(posted.continuationHistory.length).toBeLessThanOrEqual(200);
+    expect(
+      new TextEncoder().encode(JSON.stringify(posted.continuationHistory))
+        .byteLength
+    ).toBeLessThanOrEqual(20 * 1024);
+    expect(posted.continuationHistory.at(-1)?.text).toContain('cont-219-');
   });
   it('injects cached company state without a provider read in Eve', async () => {
     const readCompanyState = vi.fn(async () => ({
@@ -279,9 +312,22 @@ describe('Ovie speaks through durable Eve Summer', () => {
         text: "Summer's daily conversation allowance is used up. It resets at 2026-09-06T00:00:00Z.",
         code: 'daily_turn_budget_exhausted',
       },
-      { type: 'error', state: 'unavailable', hop: 'summer_budget_exhausted' },
+      {
+        type: 'error',
+        state: 'unavailable',
+        hop: 'summer_budget_exhausted',
+        admissionCode: 'daily_turn_budget_exhausted',
+      },
     ]);
     expect(fetchShadow).toHaveBeenCalledOnce();
+    expect(logSummerBridgeEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'summer_turn_error',
+        hop: 'summer_budget_exhausted',
+        admissionCode: 'daily_turn_budget_exhausted',
+        status: 429,
+      })
+    );
   });
   it('rejects budget checkpoints from another principal or deployment', async () => {
     for (const binding of [
@@ -332,10 +378,53 @@ describe('Ovie speaks through durable Eve Summer', () => {
         .mockReset()
         .mockResolvedValueOnce(eveResponse({ code }, { status: 410 }));
       expect(await collect()).toEqual([
-        { type: 'error', state: 'failure', hop: 'summer_admission_rejected' },
+        {
+          type: 'error',
+          state: 'failure',
+          hop: 'summer_admission_rejected',
+          admissionCode: code,
+        },
       ]);
+      expect(logSummerBridgeEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: 'summer_turn_error',
+          hop: 'summer_admission_rejected',
+          admissionCode: code,
+        })
+      );
     }
   );
+  it('surfaces continuation_history_required on 409 without retrying the event', async () => {
+    vi.mocked(logSummerBridgeEvent).mockClear();
+    fetchShadow
+      .mockReset()
+      .mockResolvedValueOnce(
+        eveResponse(
+          { code: 'continuation_history_required', blockingEventId: null },
+          { status: 409 }
+        )
+      );
+    expect(await collect()).toEqual([
+      {
+        type: 'error',
+        state: 'unavailable',
+        hop: 'summer_admission_rejected',
+        admissionCode: 'continuation_history_required',
+      },
+    ]);
+    expect(fetchShadow).toHaveBeenCalledOnce();
+    expect(logSummerBridgeEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'summer_turn_error',
+        eventId,
+        stage: 'admission',
+        hop: 'summer_admission_rejected',
+        cause: 'continuation_history_required',
+        admissionCode: 'continuation_history_required',
+        status: 409,
+      })
+    );
+  });
   it('keeps failed and uncertain results explicit', async () => {
     fetchShadow
       .mockReset()

@@ -30,6 +30,8 @@ export type SummerRetryMode = 'same-turn' | 'new-turn' | 'none';
 export type SummerFailure = {
   readonly hop: SummerFailureHop;
   readonly retry: SummerRetryMode;
+  /** Exact Summer admission gate when the hop was `summer_admission_rejected`. */
+  readonly admissionCode?: string;
 };
 
 const HOP_COPY: Record<SummerFailureHop, string> = {
@@ -104,5 +106,15 @@ export function parseSummerFailure(value: unknown): SummerFailure | null {
   const retry = record.retry;
   if (retry !== 'same-turn' && retry !== 'new-turn' && retry !== 'none')
     return null;
-  return { hop: record.hop, retry };
+  const admissionCode =
+    typeof record.admissionCode === 'string' &&
+    record.admissionCode.trim().length > 0 &&
+    record.admissionCode.length <= 120
+      ? record.admissionCode.trim()
+      : undefined;
+  return {
+    hop: record.hop,
+    retry,
+    ...(admissionCode ? { admissionCode } : {}),
+  };
 }
