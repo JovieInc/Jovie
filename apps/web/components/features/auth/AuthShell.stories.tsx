@@ -58,7 +58,7 @@ export const CompactWaitlistReserve: Story = {
   },
   decorators: [
     Story => (
-      <div className='min-h-screen bg-canvas px-4 py-8 text-primary-token'>
+      <div className='min-h-screen bg-surface-0 px-4 py-8 text-primary-token'>
         <div className='mx-auto max-w-md'>
           <Story />
         </div>
