@@ -149,6 +149,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/ovie/home/blocker/route.ts',
   'apps/web/lib/ovie/home/blocker-work.ts',
   'apps/web/lib/ovie/home/company-blocker.ts',
+  'apps/web/lib/ovie/home/home-constraint.ts',
   'apps/web/lib/ovie/home/join-prod-cert.ts',
   'apps/web/lib/ovie/home/story-first.ts',
   // Speaker choice, Eve admission, and the chat HTTP handler return events,

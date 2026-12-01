@@ -95,12 +95,6 @@ interface OvieHomeBlockerResponse {
   readonly publicSignupClosed?: boolean;
 }
 
-interface OvieHomeCompanySources {
-  readonly overview: HudMetrics['overview'] | null;
-  readonly funnel: OvieFunnelInput | null;
-  readonly goldenPath: readonly OvieGoldenPathRow[] | null;
-}
-
 /**
  * Ovie Home — Story First flat (Tim 2026-11-21): bottleneck owns the fold,
  * three glance pulses as a right rail, stage buckets + one highlight, docked
@@ -125,26 +119,30 @@ export function OvieHomeCanvas() {
   });
 
   const [lastVisit] = useState<OvieLastVisit>(readLastVisit);
-  const companySources = useQuery({
+  const company = useQuery({
     queryKey: ['ovie', 'home', 'company'],
-    queryFn: async ({ signal }): Promise<OvieHomeCompanySources> => {
-      const [metrics, funnel, certifications] = await Promise.allSettled([
-        fetchJson<HudMetrics>('/api/hud/metrics', signal),
-        fetchJson<OvieFunnelInput>(
-          '/api/admin/hud/founder-funnel?range=7d',
-          signal
-        ),
-        fetchJson<{ rows: readonly OvieGoldenPathRow[] }>(
-          '/api/ovie/certifications',
-          signal
-        ),
-      ]);
+    queryFn: async ({ signal }) => {
+      const [metrics, funnel, certifications, blocker] =
+        await Promise.allSettled([
+          fetchJson<HudMetrics>('/api/hud/metrics', signal),
+          fetchJson<OvieFunnelInput>(
+            '/api/admin/hud/founder-funnel?range=7d',
+            signal
+          ),
+          fetchJson<{ rows: readonly OvieGoldenPathRow[] }>(
+            '/api/ovie/certifications',
+            signal
+          ),
+          // Server evaluates PUBLIC_SIGNUP_CLOSED; keep code-flags out of
+          // this client module graph.
+          fetchJson<OvieHomeBlockerResponse>('/api/ovie/home/blocker', signal),
+        ]);
       const failed = [metrics, funnel, certifications].filter(
         result => result.status === 'rejected'
       ).length;
       if (failed > 0)
         reportOvieHomePanelError('company', `${failed} of 3 sources failed`);
-      return {
+      return buildCompanyTiles({
         overview:
           metrics.status === 'fulfilled' ? metrics.value.overview : null,
         funnel: funnel.status === 'fulfilled' ? funnel.value : null,
@@ -152,7 +150,10 @@ export function OvieHomeCanvas() {
           certifications.status === 'fulfilled'
             ? certifications.value.rows
             : null,
-      };
+        publicSignupClosed:
+          blocker.status === 'fulfilled' &&
+          blocker.value.publicSignupClosed === true,
+      });
     },
     ...FREQUENT_CACHE,
     refetchInterval: 60_000,
@@ -227,18 +228,7 @@ export function OvieHomeCanvas() {
   }, [loopErrorReason]);
 
   useOvieHomeReadyTiming(
-    loopStatus !== 'loading' && !companySources.isPending && revenueRead
-  );
-
-  const companyTiles = useMemo(
-    () =>
-      companySources.data
-        ? buildCompanyTiles({
-            ...companySources.data,
-            publicSignupClosed: revenueData?.publicSignupClosed === true,
-          })
-        : COMPANY_PLACEHOLDER,
-    [companySources.data, revenueData?.publicSignupClosed]
+    loopStatus !== 'loading' && !company.isPending && revenueRead
   );
 
   const { buckets, highlight } = useMemo(
@@ -261,10 +251,10 @@ export function OvieHomeCanvas() {
     () =>
       buildStoryFirstGlance({
         delivery: snapshot?.view.delivery ?? null,
-        company: companyTiles,
+        company: company.data ?? COMPANY_PLACEHOLDER,
         shippingPulse: home?.pulse ?? [],
       }),
-    [snapshot, companyTiles, home]
+    [snapshot, company.data, home]
   );
 
   return (
@@ -273,7 +263,7 @@ export function OvieHomeCanvas() {
       glance={glance}
       stages={buckets}
       inFlightHref={APP_ROUTES.ADMIN_SHIPPING}
-      glanceLoading={companySources.isPending || loopStatus === 'loading'}
+      glanceLoading={company.isPending || loopStatus === 'loading'}
       stagesStatus={loopStatus}
       onRetryStages={() => void shipping.refetch()}
     />
