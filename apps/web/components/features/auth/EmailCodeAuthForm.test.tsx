@@ -9,13 +9,13 @@ import {
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
 import {
   isPostAuthHardNavigationPending,
   resetPostAuthHardNavigationForTests,
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 
+// ONB-74 chat email CTA coverage: EmailCodeAuthForm.chat-cta.test.tsx
 // Better Auth client calls resolve with `{ data, error }` instead of
 // throwing. Regression coverage for the silent-failure bug where an error
 // result advanced the flow (send → code step with no OTP in flight; verify →
@@ -494,31 +494,5 @@ describe('EmailCodeAuthForm page alignment', () => {
     expect(shell?.className).toMatch(/\bh-8\b/);
     expect(shell?.className).toMatch(/\bw-7\b/);
     expect(shell?.className).not.toMatch(/\bh-12\b/);
-  });
-
-  it('sends OTP from an onboarding chat email CTA when acceptChatCta (ONB-74)', async () => {
-    sendVerificationOtp.mockResolvedValueOnce({
-      data: { success: true },
-      error: null,
-    });
-    render(
-      <EmailCodeAuthForm mode='sign-up' redirectUrl='/start' acceptChatCta />
-    );
-
-    expect(
-      dispatchOnboardingAuthCta({
-        kind: 'email',
-        email: 'chat@example.com',
-      })
-    ).toBe(true);
-
-    await waitFor(() =>
-      expect(sendVerificationOtp).toHaveBeenCalledWith(
-        expect.objectContaining({ email: 'chat@example.com' })
-      )
-    );
-    expect(
-      document.querySelector('[data-auth-email-code-step="code"]')
-    ).toBeTruthy();
   });
 });
