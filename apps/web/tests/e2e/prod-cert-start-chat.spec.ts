@@ -280,7 +280,13 @@ test('anonymous /start reaches a real catalog preview on production', async ({
           peekStrip,
           'phone showed no peek strip for the draft profile'
         ).toBeVisible({ timeout: 15_000 });
-        await expect(peekStrip.getByText('Preview')).toBeVisible();
+        await expect(peekStrip).toHaveAttribute('role', 'status');
+        await expect(
+          peekStrip.getByText(TEST_ARTIST.name, { exact: true })
+        ).toBeVisible();
+        await expect(
+          peekStrip.getByText('Not published', { exact: true })
+        ).toBeVisible();
         await expectNoForcedCaps(page.locator('main'));
       } finally {
         if (desktopViewport) await page.setViewportSize(desktopViewport);
