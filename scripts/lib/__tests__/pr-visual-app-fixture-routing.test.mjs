@@ -6,6 +6,27 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it('renders Home when only its browser capture producer changes', () => {
+    expect(
+      routeChangedFiles(['.github/scripts/pr-visual-capture-home-survey.mjs'])
+    ).toMatchObject({
+      shouldReview: true,
+      routes: ['/renders/surfaces/home-survey'],
+      review_status: 'advisory',
+    });
+  });
+
+  it.each([
+    '.github/scripts/pr-visual-capture-home-survey.test.mjs',
+    '.github/scripts/pr-visual-capture-home-survey.mjs.backup',
+  ])('keeps unregistered producer neighbors outside capture: %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+    });
+  });
+
   it.each([
     [
       'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',

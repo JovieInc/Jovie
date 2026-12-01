@@ -3,6 +3,7 @@
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
 // a change to the shared registry routes to every surface.
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
+  '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
