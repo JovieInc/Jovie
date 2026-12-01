@@ -35,8 +35,10 @@ import { normalizeReadyWidening } from './source-validation-ready-widening.test-
 import {
   assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
+  normalizeAffLeanSetupNodeWith,
   normalizeLatePlaywrightWebGate,
   normalizeScriptsWebScopeStep,
+  rewriteUnitSetupReuseGate,
 } from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 
@@ -109,27 +111,6 @@ function normalizeReuseStep(step, opts = {}) {
 }
 
 /**
- * Rewrite the pre-CI-28 setup form so deepEqual can pin the rest of the step.
- * Old: `matrix.shard == '4/4' || (reuse != true && (…))`
- * New: `reuse != true && (matrix.shard == '4/4' || …)`
- * @param {string} ifExpr
- */
-function rewriteUnitSetupReuseGate(ifExpr) {
-  const playwright =
-    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && steps\.scope\.outputs\.web == 'true'\)$/;
-  if (playwright.test(ifExpr)) {
-    return "steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || steps.scope.outputs.web == 'true')";
-  }
-  const node =
-    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && \((.+)\)\)$/;
-  const match = ifExpr.match(node);
-  if (match) {
-    return `steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || ${match[1]})`;
-  }
-  return ifExpr;
-}
-
-/**
  * Ensure merged-guard steps gate on reuse (CI-28) for comparison with main.
  * @param {string} ifExpr
  */
@@ -151,7 +132,7 @@ function ensureMergedReuseGate(ifExpr) {
  * Owned MQ parity twins may also provision Node. Strip those clauses so
  * deepEqual still pins the rest of the Setup Node step against origin/main.
  * @param {Step} step
- * @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean }} [opts]
+ * @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts]
  */
 function normalizeSetupNodeStep(step, opts = {}) {
   if (step?.name !== SETUP_NODE && step?.name !== SETUP_PLAYWRIGHT) return step;
@@ -174,18 +155,7 @@ function normalizeSetupNodeStep(step, opts = {}) {
       .replace(/steps\.mq-parity\.outputs\.typecheck == 'true'\s*\|\|\s*/, '')
       .replace(/\s*\|\|\s*steps\.mq-parity\.outputs\.remaining == 'true'/, '')
       .replace(/steps\.mq-parity\.outputs\.remaining == 'true'\s*\|\|\s*/, '');
-    next = { ...next, if: ifExpr };
-    // CI-96: Aff lean setup inputs (no multi-shard save; skip Chromium on
-    // install). Assert when present, then strip so deepEqual pins the rest
-    // against origin/main's bare uses: setup-node-pnpm step.
-    if (opts.requireScriptsWebCut && step.with) {
-      assert.equal(step.with.save_package_cache, 'false');
-      assert.equal(step.with.skip_browser_download, 'true');
-    }
-    if (step.with) {
-      const { with: _ownedLeanSetup, ...rest } = next;
-      next = rest;
-    }
+    next = normalizeAffLeanSetupNodeWith({ ...next, if: ifExpr }, opts);
   }
   return next;
 }

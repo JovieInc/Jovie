@@ -64,7 +64,11 @@ const context = mode => ({
     },
     'node-modules-cache-class': {
       outcome: 'success',
-      outputs: { class: 'miss', save_eligible: 'true', reason: 'lookup_and_restore_empty' },
+      outputs: {
+        class: 'miss',
+        save_eligible: 'true',
+        reason: 'lookup_and_restore_empty',
+      },
     },
     'pnpm-tool-cache-prepare': { outputs: { ready: 'true' } },
     'install-dependencies': { outputs: {} },

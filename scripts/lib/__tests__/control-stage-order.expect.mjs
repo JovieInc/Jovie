@@ -200,7 +200,9 @@ export async function expectControlStageOrder(stages) {
   const miscStages = miscMarkers.map(marker => uniqueStage(stages, marker));
   for (const [, args] of miscStages) {
     expect(args).not.toContain('--coverage');
-    expect(args).not.toContain('lib/__tests__/golden-path-source-scope.test.mjs');
+    expect(args).not.toContain(
+      'lib/__tests__/golden-path-source-scope.test.mjs'
+    );
   }
   expect(miscStages[0][1]).not.toContain(
     'lib/__tests__/ci-script-test-inventory.test.mjs'
@@ -285,9 +287,9 @@ export async function expectControlStageOrder(stages) {
   ]);
 
   uniqueStage(stages, '--coverage.include=pr-conflict-handler.mjs');
-  expect(
-    stages.some(([, args]) => argsList(args).includes('@jovie/web'))
-  ).toBe(true);
+  expect(stages.some(([, args]) => argsList(args).includes('@jovie/web'))).toBe(
+    true
+  );
 
   for (const include of [
     '.github/scripts/production-continuity.mjs',
