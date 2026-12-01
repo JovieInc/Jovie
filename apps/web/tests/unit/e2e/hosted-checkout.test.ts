@@ -226,6 +226,21 @@ describe('hosted Stripe Sandbox fields', () => {
     const postal = document.createElement('input');
     postal.autocomplete = 'postal-code';
     postal.required = true;
+    const group = document.createElement('div');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-invalid', 'true');
+    const securityCode = document.createElement('input');
+    securityCode.autocomplete = 'cc-csc';
+    group.append(securityCode);
+    const labelled = document.createElement('input');
+    labelled.setAttribute('aria-invalid', 'true');
+    labelled.setAttribute('aria-labelledby', 'hosted-checkout-billing-label');
+    const billingLabel = document.createElement('span');
+    billingLabel.id = 'hosted-checkout-billing-label';
+    billingLabel.textContent = 'Name on card for a synthetic customer';
+    const ambiguous = document.createElement('div');
+    ambiguous.setAttribute('aria-invalid', 'true');
+    ambiguous.append(group.cloneNode(true), postal.cloneNode(true));
     const frame = {
       url: () => CHECKOUT_URL,
       getByRole: () => ({ filter: () => ({ count: async () => 1 }) }),
@@ -237,21 +252,29 @@ describe('hosted Stripe Sandbox fields', () => {
               fields: [string, string][]
             ) => unknown,
             fields: [string, string][]
-          ) => callback([expiry, postal], fields),
+          ) => callback([expiry, postal, group, labelled, ambiguous], fields),
         }),
       }),
     };
     const page = { url: frame.url, frames: () => [frame] } as unknown as Page;
 
-    await expect(readHostedCheckoutFormProgress(page)).resolves.toEqual({
-      frames: 1,
-      observedFrames: 1,
-      alerts: 1,
-      invalidFields: 2,
-      invalidControls: [
-        { field: 'expiry', reason: 'ariaInvalid' },
-        { field: 'postalCode', reason: 'required' },
-      ],
-    });
+    document.body.append(billingLabel);
+    try {
+      await expect(readHostedCheckoutFormProgress(page)).resolves.toEqual({
+        frames: 1,
+        observedFrames: 1,
+        alerts: 1,
+        invalidFields: 5,
+        invalidControls: [
+          { field: 'expiry', kind: 'input', reason: 'ariaInvalid' },
+          { field: 'postalCode', kind: 'input', reason: 'required' },
+          { field: 'securityCode', kind: 'group', reason: 'ariaInvalid' },
+          { field: 'billingName', kind: 'input', reason: 'ariaInvalid' },
+          { field: 'unclassified', kind: 'group', reason: 'ariaInvalid' },
+        ],
+      });
+    } finally {
+      billingLabel.remove();
+    }
   });
 });
