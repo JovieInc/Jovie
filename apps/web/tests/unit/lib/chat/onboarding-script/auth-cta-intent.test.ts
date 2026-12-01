@@ -101,6 +101,22 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it('maps hold-my-name / hold-handle cousins to send-code (ONB-84)', () => {
+    for (const text of [
+      'hold my name',
+      'Hold my name!',
+      'hold this handle',
+      'hold my handle',
+      'hold this name',
+      'hold the handle please',
+      'please hold my name',
+      'hold my spot',
+      'hold @daftpunk',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
@@ -143,6 +159,10 @@ describe('parseAuthStepCtaIntent', () => {
     expect(parseAuthStepCtaIntent('send me inspiration')).toBeNull();
     expect(parseAuthStepCtaIntent('sign up for my newsletter')).toBeNull();
     expect(parseAuthStepCtaIntent('reserve studio time')).toBeNull();
+    expect(parseAuthStepCtaIntent('hold studio time')).toBeNull();
+    expect(parseAuthStepCtaIntent('please hold')).toBeNull();
+    expect(parseAuthStepCtaIntent('where is my receipt')).toBeNull();
+    expect(parseAuthStepCtaIntent('claim this profile')).toBeNull();
     expect(parseAuthStepCtaIntent('create an account')).toBeNull();
     expect(parseAuthStepCtaIntent('open an account for me')).toBeNull();
   });

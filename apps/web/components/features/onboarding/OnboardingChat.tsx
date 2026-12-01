@@ -993,10 +993,11 @@ export function OnboardingChat({
         hasAutoSubmittedStarterPromptRef.current = true;
         return;
       }
-      // ONB-74/76: when Reserve/Claim AuthShell is visible, free-text that
-      // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
-      // (and honest save-spot) drives those CTAs instead of the LLM refuse /
-      // dishonest waitlist path. Unrelated chat still sends.
+      // ONB-74/76/82/84: when Reserve/Claim AuthShell is visible, free-text that
+      // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble /
+      // Reserve @handle / hold-my-name (and honest save-spot) drives those CTAs
+      // instead of the LLM refuse / dishonest waitlist path. Unrelated chat
+      // still sends.
       // ONB-78/80: Instagram / TikTok / Share Audience Size free-text opens
       // optional chips instead of inventing Attach Account or follower Q&A.
       if (!metadata) {
