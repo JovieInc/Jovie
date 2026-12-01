@@ -267,12 +267,17 @@ export function normalizeParallelMigration(workflow, options = {}) {
   ]);
   for (const step of unit.steps) {
     if (step.name === SETUP_NODE) {
-      // CI-104: Aff guard-unit restores early; parity/contracts keep late setup.
+      // CI-104/CI-108: tip-lean early setup collapsed by normalizeAffTipPackSetup
+      // into legacyCombined before this rewrite; accept live early/late too.
+      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')`;
       const earlyGuard = `${NOT_REUSED} && ${GUARD_ROLE}`;
+      const lateRemainingContracts = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
       const lateParity = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
       const legacyCombined = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
       assert.ok(
-        step.if === earlyGuard ||
+        step.if === earlyTipLean ||
+          step.if === earlyGuard ||
+          step.if === lateRemainingContracts ||
           step.if === lateParity ||
           step.if === legacyCombined,
         step.if

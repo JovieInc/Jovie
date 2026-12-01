@@ -452,14 +452,15 @@ export function unitStepEnabledOnReuse({
   if (name === guardName || name === 'Prepare merged source guard generation')
     return row.role === 'guard-unit';
   if (name === 'Fetch head and base history only')
-    // CI-104: Aff guard-unit skips pre-setup unshallow (restore-first).
-    return row.role !== 'guard-unit';
+    // CI-104/CI-108: tip-lean roles skip pre-setup unshallow (restore-first).
+    return row.role !== 'guard-unit' && row.parity_group !== 'typecheck';
   if (name === 'Fetch Aff tip and base history after restore')
-    return row.role === 'guard-unit';
+    return row.role === 'guard-unit' || row.parity_group === 'typecheck';
   if (name === 'Setup Node.js and pnpm')
+    // Early tip-lean setup is ungated on mq-parity; late remaining/contracts stay gated.
     return (
       row.role === 'guard-unit' ||
-      (row.parity_group === 'typecheck' && typecheck === 'true') ||
+      row.parity_group === 'typecheck' ||
       (row.parity_group === 'remaining' && remaining === 'true') ||
       (row.shard === 'contracts' && ci === 'true')
     );
