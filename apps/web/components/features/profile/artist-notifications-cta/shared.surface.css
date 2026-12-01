@@ -1,0 +1,150 @@
+/* Paint for artist-notifications shared HostDrawn + PlainButton —
+   call sites stay layout-only. */
+
+.subscription-name-field :where(input[data-host-drawn]) {
+  height: 3rem;
+  width: 100%;
+  background-color: transparent;
+  padding-inline: 0.5rem;
+  color: var(--color-text-primary-token);
+  font-size: var(--text-mid);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  outline: none;
+}
+
+.subscription-name-field :where(input[data-host-drawn]::placeholder) {
+  color: var(--color-text-tertiary-token);
+  opacity: 0.8;
+}
+
+.subscription-name-field :where(input[data-host-drawn]:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.subscription-otp-resend[data-slot="plain-button"] {
+  padding-block: 0.5rem;
+  font-size: var(--text-2xs);
+  line-height: 1rem;
+  color: color-mix(in srgb, var(--color-text-primary-token) 72%, transparent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--duration-subtle) var(--ease-subtle);
+}
+
+.subscription-otp-resend[data-slot="plain-button"]:hover:not(:disabled) {
+  color: var(--color-text-primary-token);
+}
+
+.subscription-name-skip[data-slot="plain-button"] {
+  width: 100%;
+  text-align: center;
+  font-size: var(--text-xs);
+  color: color-mix(in srgb, var(--color-text-secondary-token) 80%, transparent);
+  transition: color var(--duration-subtle) var(--ease-subtle);
+}
+
+.subscription-name-skip[data-slot="plain-button"]:hover:not(:disabled) {
+  color: var(--color-text-secondary-token);
+}
+
+.subscription-name-skip[data-slot="plain-button"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.subscription-hero-morph-pill {
+  border: 1px solid color-mix(in srgb, var(--color-on-media) 14%, transparent);
+  background-color: color-mix(in srgb, var(--color-on-media) 10%, transparent);
+  color: var(--color-on-media);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-on-media) 14%, transparent),
+    0 6px 16px color-mix(in srgb, var(--color-ink-on-media) 22%, transparent);
+  backdrop-filter: blur(24px);
+  transition:
+    background-color var(--duration-subtle) var(--ease-subtle),
+    color var(--duration-subtle) var(--ease-subtle),
+    opacity var(--duration-subtle) var(--ease-subtle),
+    box-shadow var(--duration-subtle) var(--ease-subtle);
+}
+
+.subscription-hero-morph-pill:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-on-media) 14%, transparent);
+}
+
+.subscription-hero-morph-pill:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.subscription-hero-composer-surface {
+  border: 1px solid color-mix(in srgb, var(--color-on-media) 14%, transparent);
+  background-color: color-mix(in srgb, var(--color-on-media) 10%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-on-media) 14%, transparent),
+    0 6px 16px color-mix(in srgb, var(--color-ink-on-media) 22%, transparent);
+  backdrop-filter: blur(24px);
+  transition:
+    background-color var(--duration-subtle) var(--ease-subtle),
+    border-color var(--duration-subtle) var(--ease-subtle),
+    box-shadow var(--duration-subtle) var(--ease-subtle);
+}
+
+.subscription-hero-composer-focus {
+  border-color: color-mix(in srgb, var(--color-on-media) 22%, transparent);
+  background-color: color-mix(in srgb, var(--color-on-media) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-on-media) 22%, transparent),
+    0 8px 22px color-mix(in srgb, var(--color-ink-on-media) 28%, transparent);
+}
+
+.subscription-hero-input {
+  color: var(--color-on-media);
+}
+
+.subscription-hero-input::placeholder {
+  color: color-mix(in srgb, var(--color-on-media) 45%, transparent);
+}
+
+.subscription-hero-submit {
+  background-color: var(--color-on-media);
+  color: var(--color-ink-on-media);
+  box-shadow: 0 4px 12px
+    color-mix(in srgb, var(--color-ink-on-media) 22%, transparent);
+  transition:
+    background-color var(--duration-subtle) var(--ease-subtle),
+    opacity var(--duration-subtle) var(--ease-subtle);
+}
+
+.subscription-hero-submit:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-on-media) 90%, transparent);
+}
+
+.subscription-hero-submit:active:not(:disabled) {
+  opacity: 0.9;
+}
+
+.subscription-hero-submit:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-on-media),
+    0 4px 12px color-mix(in srgb, var(--color-ink-on-media) 22%, transparent);
+}
+
+:is(.dark) .subscription-hero-submit {
+  background-color: var(--color-surface-1);
+  color: var(--color-on-media);
+}
+
+.subscription-quiet-icon {
+  color: color-mix(in srgb, var(--color-on-media) 72%, transparent);
+}
+
+.subscription-quiet-icon:hover,
+.subscription-quiet-icon:focus-visible {
+  color: var(--color-on-media);
+}
+
+.subscription-quiet-icon:active {
+  color: var(--color-on-media);
+}
