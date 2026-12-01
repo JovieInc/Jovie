@@ -862,6 +862,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(marketing)/values/page.tsx",
+      "kind": "page",
+      "route": "/values",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(marketing)/voice/page.tsx",
       "kind": "page",
       "route": "/voice",
