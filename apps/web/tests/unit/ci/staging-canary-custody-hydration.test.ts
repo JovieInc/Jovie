@@ -34,6 +34,7 @@ const workflow = parseYaml(
   )
 ) as { jobs: Record<string, Job> };
 const preview = workflow.jobs['preview-certification']!;
+const previewTarget = workflow.jobs['preview-certification-target']!;
 const auth = workflow.jobs['auth-smoke']!;
 const journey = preview.steps.find(step => step.id === 'preview-journey')!;
 const productionUrl = 'postgresql://ep-production-pooler.example.test/db';
@@ -46,9 +47,11 @@ const harnessSha = 'b'.repeat(40);
 function journeyEnvironment(runnerTemp: string) {
   const bindings: Record<string, string> = {
     '${{ needs.resolve-target.outputs.commit_sha }}': appSha,
-    '${{ steps.preview-target.outputs.origin }}': origin,
-    '${{ steps.preview-target.outputs.deployment_id }}': 'dpl_exact123',
-    '${{ steps.preview-target.outputs.staging_artifact_id }}': '123',
+    '${{ needs.preview-certification-target.outputs.origin }}': origin,
+    '${{ needs.preview-certification-target.outputs.deployment_id }}':
+      'dpl_exact123',
+    '${{ needs.preview-certification-target.outputs.staging_artifact_id }}':
+      '123',
     '${{ runner.temp }}': runnerTemp,
     '${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}': 'fixture-bypass',
     '${{ secrets.DOPPLER_TOKEN_PRD }}': 'fixture-production-token',
@@ -106,21 +109,27 @@ describe('same-build Preview harness custody', () => {
         'PROD_CERT_HARNESS_SHA=$(git rev-parse HEAD)'
       );
     }
-    expect(preview.needs).toEqual(['resolve-target']);
+    expect(preview.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+    ]);
     expect(preview.environment).toBe('Preview – jovie');
     expect(preview.permissions).toEqual({ contents: 'read', actions: 'read' });
     expect(auth.steps.some(step => step.id === 'preview-journey')).toBe(false);
   });
 
   it('resolves the exact Preview before passing the full current harness through the isolation and artifact guards', () => {
-    const target = preview.steps.find(step => step.id === 'preview-target')!;
+    const target = previewTarget.steps.find(
+      step => step.id === 'preview-target'
+    )!;
     expect(target.run).toBe('node scripts/lib/prod-cert-preview-target.mjs');
     expect(target.env?.EXPECTED_COMMIT_SHA).toBe(
       '${{ needs.resolve-target.outputs.commit_sha }}'
     );
-    expect(preview.steps.indexOf(target)).toBeGreaterThan(0);
-    expect(preview.steps.indexOf(target)).toBeLessThan(
-      preview.steps.indexOf(journey)
+    expect(previewTarget.needs).toEqual(['resolve-target']);
+    expect(previewTarget.environment).toBe(preview.environment);
+    expect(journey.env?.PROD_CERT_DEPLOYMENT_ID).toBe(
+      '${{ needs.preview-certification-target.outputs.deployment_id }}'
     );
     expect(journey.run).toContain(
       '--only-secrets=DATABASE_URL,CRON_SECRET --no-fallback -- env -u DOPPLER_TOKEN'

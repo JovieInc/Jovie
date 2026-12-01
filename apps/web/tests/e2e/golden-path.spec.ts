@@ -13,6 +13,7 @@ import {
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
+import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
 import {
   proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
@@ -878,8 +879,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     page,
     browser,
   }) => {
+    let track: 'paid' | 'controls' | null = null;
+    if (isPreviewCertification()) {
+      const selected = process.env.GOLDEN_PATH_CHECKOUT_TRACK;
+      if (selected !== 'paid' && selected !== 'controls') {
+        throw new Error(
+          'Preview Checkout certification requires a paid or controls track'
+        );
+      }
+      track = selected;
+    }
     TEST_SPOTIFY_ARTIST = await selectGoldenPathArtist(
-      neon(process.env.DATABASE_URL!)
+      neon(process.env.DATABASE_URL!),
+      track
     );
 
     test.setTimeout(900_000);
@@ -1337,10 +1349,14 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       }),
     });
 
-    // STEP 9: Reuse this exact identity and context for the post-activation
-    // checkout, webhook, fresh-browser return, refund, and revoked-cookie proof.
-    const completeBilling = isPreviewCertification()
-      ? completeCertifiedPaidJourney
+    // The Preview jobs claim distinct artists and accounts. Each continues
+    // Checkout with the exact identity proved in its own browser.
+    const previewJourneys = {
+      paid: completeCertifiedPaidJourney,
+      controls: completeCertifiedCheckoutControls,
+    };
+    const completeBilling = track
+      ? previewJourneys[track]
       : completeGoldenPathBillingJourney;
     await completeBilling({
       appUserId,

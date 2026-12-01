@@ -14,6 +14,7 @@ const PREVIEW_BROWSER_CHECKS = new Set([
   'fresh-user-onboarding-first-value',
   'fresh-user-checkout-entry',
   'checkout-entry-renders',
+  'checkout-controls-reset-readback',
   'profile-edit-save-readback',
   'profile-links-save-readback',
 ]);
