@@ -459,10 +459,8 @@ export function unitStepEnabledOnReuse({
       (row.shard === 'contracts' && ci === 'true')
     );
   if (name === 'Setup Playwright warm path')
-    return (
-      row.role === 'guard-unit' ||
-      (row.parity_group === 'remaining' && web === 'true')
-    );
+    // Guard-unit uses test:fast (jsdom/forks); Chromium warm is remaining-only.
+    return row.parity_group === 'remaining' && web === 'true';
   return true;
 }
 

@@ -1016,20 +1016,41 @@ describe('structural control stage execution', () => {
       ])
     );
   });
-  it('starts the two long proofs first and preserves every control command and coverage floor', async () => {
+  it('starts the long proofs first and preserves every control command and coverage floor', async () => {
     const stages = buildControlTestCommands();
-    expect(stages).toHaveLength(24);
-    expect(stages[2]).toEqual(buildCompanyRegistryTestCommand());
-    expect(stages[3]).toEqual(buildProjectCreationTestCommand());
+    // +3 peeled heavy contract Vitest commands (lanes / workflow-contract ×2).
+    expect(stages).toHaveLength(27);
     expect(stages[0][1]).toContain('lib/__tests__/pr-conflict-event.test.mjs');
     expect(stages[0][1]).toContain(
       '--coverage.include=lib/pr-conflict-event.mjs'
     );
-    expect(stages[4][1]).toContain(
+    expect(stages[0][1]).not.toContain('lib/__tests__/ci-fast-lanes.test.mjs');
+    expect(stages[1][1]).toEqual(
+      expect.arrayContaining(['lib/__tests__/ci-fast-lanes.test.mjs'])
+    );
+    expect(stages[2][1]).toEqual(
+      expect.arrayContaining([
+        'lib/__tests__/ci-fast-workflow-contract.test.mjs',
+      ])
+    );
+    expect(stages[3][1]).toEqual(
+      expect.arrayContaining([
+        'lib/__tests__/merge-group-workflow-contract.test.mjs',
+      ])
+    );
+    // source-admission is prioritized among the long proofs (index after heavies).
+    expect(stages[4][1]).toEqual(
+      expect.arrayContaining([
+        '--test-coverage-include=scripts/lib/source-admission-policy.mjs',
+      ])
+    );
+    expect(stages[5]).toEqual(buildCompanyRegistryTestCommand());
+    expect(stages[6]).toEqual(buildProjectCreationTestCommand());
+    expect(stages[7][1]).toContain(
       '--coverage.include=lib/ownerless-recovery-policy.mjs'
     );
-    expect(stages[5][0]).toBe('pnpm');
-    expect(stages[5][1]).toEqual(
+    expect(stages[8][0]).toBe('pnpm');
+    expect(stages[8][1]).toEqual(
       expect.arrayContaining([
         'lib/__tests__/production-lane-range.test.mjs',
         '--coverage.include=lib/production-lane-range.mjs',
@@ -1041,7 +1062,7 @@ describe('structural control stage execution', () => {
         controlCoverageReportsDirectory('production-lane-range'),
       ])
     );
-    expect(stages[6]).toEqual([
+    expect(stages[9]).toEqual([
       'node',
       [
         '--test',
@@ -1051,7 +1072,7 @@ describe('structural control stage execution', () => {
         'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
       ],
     ]);
-    expect(stages[7]).toEqual([
+    expect(stages[10]).toEqual([
       'pnpm',
       [
         'exec',
@@ -1071,13 +1092,13 @@ describe('structural control stage execution', () => {
         controlCoverageReportsDirectory('dependabot-update-policy'),
       ],
     ]);
-    expect(stages[8][1]).toContain(
+    expect(stages[11][1]).toContain(
       '--coverage.include=pr-conflict-handler.mjs'
     );
-    expect(stages[9][1]).toContain('@jovie/web');
+    expect(stages[12][1]).toContain('@jovie/web');
     for (const [index, include] of [
-      [10, '.github/scripts/production-continuity.mjs'],
-      [11, '.github/scripts/production-continuity-arrival.mjs'],
+      [13, '.github/scripts/production-continuity.mjs'],
+      [14, '.github/scripts/production-continuity-arrival.mjs'],
     ]) {
       expect(stages[index]).toEqual([
         'node',
@@ -1094,11 +1115,11 @@ describe('structural control stage execution', () => {
         ],
       ]);
     }
-    expect(stages[14]).toEqual([
+    expect(stages[17]).toEqual([
       'node',
       ['--test', '.github/scripts/production-continuity-workflow.test.mjs'],
     ]);
-    expect(stages[16]).toEqual([
+    expect(stages[19]).toEqual([
       'node',
       [
         '--test',
@@ -1110,7 +1131,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/vercel-output-manifest.test.mjs',
       ],
     ]);
-    expect(stages[17]).toEqual([
+    expect(stages[20]).toEqual([
       'node',
       [
         '--test',
@@ -1122,7 +1143,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/vercel-output-validate.test.mjs',
       ],
     ]);
-    expect(stages[18]).toEqual([
+    expect(stages[21]).toEqual([
       'node',
       [
         '--test',
@@ -1134,7 +1155,7 @@ describe('structural control stage execution', () => {
         '.github/scripts/production-input-provenance.test.mjs',
       ],
     ]);
-    expect(stages[19]).toEqual([
+    expect(stages[22]).toEqual([
       'node',
       [
         '--test',
@@ -1146,7 +1167,7 @@ describe('structural control stage execution', () => {
         'scripts/publish-coverage-report.test.mjs',
       ],
     ]);
-    expect(stages[20]).toEqual([
+    expect(stages[23]).toEqual([
       'node',
       [
         '--test',
@@ -1158,7 +1179,7 @@ describe('structural control stage execution', () => {
         'scripts/coverage-surface-files.test.mjs',
       ],
     ]);
-    expect(stages[21]).toEqual([
+    expect(stages[24]).toEqual([
       'node',
       [
         '--test',
@@ -1170,7 +1191,7 @@ describe('structural control stage execution', () => {
         'scripts/invariants/sonar-repair-contract.test.mjs',
       ],
     ]);
-    expect(stages[22]).toEqual([
+    expect(stages[25]).toEqual([
       'node',
       [
         '--test',
@@ -1182,7 +1203,7 @@ describe('structural control stage execution', () => {
         'scripts/normalize-sonar-lcov.test.mjs',
       ],
     ]);
-    expect(stages[1]).toEqual([
+    expect(stages[4]).toEqual([
       'node',
       [
         '--test',
@@ -1194,7 +1215,7 @@ describe('structural control stage execution', () => {
         'scripts/lib/__tests__/source-admission-policy.test.mjs',
       ],
     ]);
-    expect(stages[23]).toEqual([
+    expect(stages[26]).toEqual([
       'pnpm',
       ['run', 'test:rolling-ci-fx:coverage'],
     ]);
@@ -1238,7 +1259,7 @@ describe('structural control stage execution', () => {
       return 0;
     });
     expect(status).toBe(0);
-    expect(CONTROL_TEST_CONCURRENCY).toBe(3);
+    expect(CONTROL_TEST_CONCURRENCY).toBe(4);
     expect(peak).toBe(CONTROL_TEST_CONCURRENCY);
     peak = 0;
     expect(
@@ -1455,7 +1476,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[2]).toEqual(
+    expect(buildControlTestCommands()[5]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1494,7 +1515,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[3]).toEqual(
+      expect(buildControlTestCommands()[6]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -2651,14 +2672,31 @@ describe('automation-verify affected scope', () => {
       ])
     );
 
-    const [nativeControl, ownerlessControl] = buildControlCoverageCommands();
+    const coverageCommands = buildControlCoverageCommands();
+    const nativeControl = coverageCommands.find(([, args]) =>
+      args.includes('--coverage.include=lib/native-queue-eval.mjs')
+    );
+    const ownerlessControl = coverageCommands.find(([, args]) =>
+      args.includes('--coverage.include=lib/ownerless-recovery-policy.mjs')
+    );
+    expect(nativeControl).toBeDefined();
+    expect(ownerlessControl).toBeDefined();
     const ownerlessTest = 'lib/__tests__/ownerless-recovery-policy.test.mjs';
     expect(
-      [nativeControl, ownerlessControl]
+      coverageCommands
         .flatMap(([, args]) => args)
         .filter(argument => argument === ownerlessTest)
     ).toHaveLength(1);
     expect(nativeControl[1]).not.toContain(ownerlessTest);
+    expect(nativeControl[1]).not.toContain(
+      'lib/__tests__/ci-fast-lanes.test.mjs'
+    );
+    expect(nativeControl[1]).not.toContain(
+      'lib/__tests__/ci-fast-workflow-contract.test.mjs'
+    );
+    expect(nativeControl[1]).not.toContain(
+      'lib/__tests__/merge-group-workflow-contract.test.mjs'
+    );
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         '--coverage.thresholds.lines=85',

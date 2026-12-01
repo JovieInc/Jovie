@@ -439,7 +439,15 @@ const CI_UI_DRIFT_GUARDRAIL_NODE_TESTS = [
   'scripts/hooks/pre-push-gate.test.mjs',
 ];
 const OWNERLESS_RECOVERY_POLICY_TEST =
-  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs';
+  'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs';/** Hosted control pole: these Vitest files dominate the native-queue suite
+ * wall (~31s / ~26s / ~14s). Run them as their own control slots so they overlap
+ * the coverage bundle and source-admission instead of serializing inside it.
+ */
+export const CI_CONTROL_HEAVY_SCRIPT_TESTS = [
+  'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
+];
 const CI_CONTROL_SCRIPT_TESTS = [
   'scripts/lib/__tests__/sentry-error-gate-request.test.mjs',
   'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
@@ -2995,6 +3003,10 @@ export function controlCoverageReportsDirectory(
 }
 
 export function buildControlCoverageCommands() {
+  const heavyExcluded = new Set([
+    OWNERLESS_RECOVERY_POLICY_TEST,
+    ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  ]);
   const nativeCoverageArgs = [
     'exec',
     'vitest',
@@ -3003,9 +3015,9 @@ export function buildControlCoverageCommands() {
     '--config',
     'vitest.config.mts',
     'run',
-    ...CI_CONTROL_SCRIPT_TESTS.filter(
-      file => file !== OWNERLESS_RECOVERY_POLICY_TEST
-    ).map(file => file.replace(/^scripts\//, '')),
+    ...CI_CONTROL_SCRIPT_TESTS.filter(file => !heavyExcluded.has(file)).map(
+      file => file.replace(/^scripts\//, '')
+    ),
     '--coverage',
     '--coverage.include=merge-queue-backend.mjs',
     '--coverage.include=lib/merge-group-admission.mjs',
@@ -3027,6 +3039,19 @@ export function buildControlCoverageCommands() {
     '--coverage.thresholds.functions=82',
     controlCoverageReportsDirectory('native-queue'),
   ];
+  const heavyCommands = CI_CONTROL_HEAVY_SCRIPT_TESTS.map(file => [
+    'pnpm',
+    [
+      'exec',
+      'vitest',
+      '--root',
+      'scripts',
+      '--config',
+      'vitest.config.mts',
+      'run',
+      file.replace(/^scripts\//, ''),
+    ],
+  ]);
   const ownerlessCoverageArgs = [
     'exec',
     'vitest',
@@ -3042,7 +3067,10 @@ export function buildControlCoverageCommands() {
     controlCoverageReportsDirectory('ownerless-recovery'),
   ];
   return [
+    // Native coverage suite first so prioritizeControlProofs keeps it as the
+    // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeCoverageArgs],
+    ...heavyCommands,
     ['pnpm', ownerlessCoverageArgs],
     [
       'pnpm',
@@ -3346,8 +3374,9 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Three control slots overlap independent proofs without widening the pool.
-export const CONTROL_TEST_CONCURRENCY = 3;
+// Four control slots overlap the peeled heavy contract Vitest files with the
+// native-queue coverage suite and source-admission (JOV-16231).
+export const CONTROL_TEST_CONCURRENCY = 4;
 
 export async function runControlTestCommands(
   execute = (command, args) =>
