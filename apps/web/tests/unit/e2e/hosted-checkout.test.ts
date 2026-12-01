@@ -100,8 +100,12 @@ describe('hosted Stripe Sandbox fields', () => {
     const frame = {
       ...input,
       url: () => 'https://checkout.stripe.com/fixture',
-      locator: (selector: string) =>
-        selector === SELECTOR ? input.locator(selector) : choice,
+      locator: (selector: string) => {
+        if (selector === SELECTOR) return input.locator(selector);
+        if (selector.startsWith('input[autocomplete'))
+          return { filter: () => ({ count: async () => 0 }) };
+        return choice;
+      },
       getByRole: () => choice,
     };
     const page = {
@@ -115,5 +119,48 @@ describe('hosted Stripe Sandbox fields', () => {
 
     expect(click).toHaveBeenCalledTimes(1);
     expect(fill.mock.calls).toEqual([['first fixture'], ['second fixture']]);
+  });
+
+  it('fills the ordinary autocomplete field only on a Stripe frame', async () => {
+    const trustedFill = vi.fn();
+    const unrelatedFill = vi.fn();
+    const frameWithField = (origin: string, fill: typeof trustedFill) => {
+      const named = checkoutFrame({
+        count: async () => 0,
+        isVisible: async () => false,
+        fill: vi.fn(),
+      });
+      return {
+        ...named,
+        url: () => `${origin}/fixture`,
+        locator: (selector: string) =>
+          selector === 'input[autocomplete~="cc-number"]'
+            ? {
+                filter: () => ({
+                  count: async () => 1,
+                  isEnabled: async () => true,
+                  fill,
+                }),
+              }
+            : named.locator(selector),
+      };
+    };
+    const page = {
+      url: () => 'https://checkout.stripe.com/fixture',
+      frames: () => [
+        frameWithField('https://other.example', unrelatedFill),
+        frameWithField('https://js.stripe.com', trustedFill),
+      ],
+    } as unknown as Page;
+
+    await fillStripeInput(page, SELECTOR, 'fixture value', {
+      name: 'card number',
+      autocomplete: 'cc-number',
+    });
+
+    expect(trustedFill).toHaveBeenCalledExactlyOnceWith('fixture value', {
+      timeout: 2_000,
+    });
+    expect(unrelatedFill).not.toHaveBeenCalled();
   });
 });
