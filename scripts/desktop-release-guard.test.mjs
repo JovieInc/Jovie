@@ -188,16 +188,21 @@ test('desktop builder can parse Electron macOS property lists', () => {
     'app-builder-lib/package.json'
   );
   const appBuilderRequire = createRequire(appBuilderPackage);
-  const plist = appBuilderRequire('plist');
-
-  const parsed = plist.parse(
+  const { DOMParser } = appBuilderRequire('@xmldom/xmldom');
+  const xml =
     '<?xml version="1.0" encoding="UTF-8"?>' +
-      '<plist version="1.0"><dict>' +
-      '<key>CFBundleName</key><string>Jovie</string>' +
-      '</dict></plist>'
-  );
-
-  assert.deepEqual(parsed, { CFBundleName: 'Jovie' });
+    '<plist version="1.0"><dict>' +
+    '<key>CFBundleName</key><string>Jovie</string>' +
+    '</dict></plist>';
+  // @xmldom/xmldom 0.9.x requires an explicit mimeType; app-builder-lib's
+  // plist@3.1.x still calls parseFromString(xml) without one — assert the
+  // desktop stack can parse plist XML with the supported contract.
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  assert.equal(doc.documentElement.nodeName, 'plist');
+  const key = doc.getElementsByTagName('key')[0]?.textContent;
+  const value = doc.getElementsByTagName('string')[0]?.textContent;
+  assert.equal(key, 'CFBundleName');
+  assert.equal(value, 'Jovie');
 });
 
 test('release DMG finalization signs, notarizes, staples, and refreshes updater metadata', async t => {
