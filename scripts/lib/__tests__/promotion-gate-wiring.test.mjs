@@ -222,6 +222,11 @@ describe('workflow wiring', () => {
     // Evidence is still emitted and uploaded after the visual step fails.
     expect(emit.if).toBe('${{ always() }}');
     expect(upload.if).toBe('${{ always() }}');
+    // JOV-6920 revenue --advisory; design-cert via GOLDEN_PATH_VISUAL_REVIEW_ENFORCE.
+    expect(visual.run).toContain('REVIEW_ARGS+=(--advisory)');
+    expect(visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
+      'enforce_visual_review'
+    );
   });
 
   it('journeys that pass with a failing visual review emit success evidence', () => {
