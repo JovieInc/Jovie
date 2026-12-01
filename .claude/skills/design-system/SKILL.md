@@ -9,11 +9,19 @@ One skill for design-system work across Pen and code. Read this page, pick the r
 
 ## Authority
 
-1. `canon/DESIGN.md`, `DESIGN.md` and `.claude/rules/ui.md` stay the written authority. This skill extends them with the operating model below and does not replace them.
-2. **Pen (+ZiaWI for color) is the only publishable design SoT.** Figma and Paper are scratch/reference. Figma MCP is an optional Code Connect / import-export bridge, never authority.
-3. Tim's decisions of 2026-10-25:
+Written precedence and stale-pattern checks: `DESIGN.md`, `.claude/rules/ui.md`, and `scripts/design-authority-guard.mjs` (run via design CI guards and `pnpm preflight:changed` when design authority files change). This skill is the operating model on top of those sources; it does not override them.
+
+| Layer | Role | Canonical source |
+|---|---|---|
+| **Written contract** | Precedence, founder locks, guardrails | `canon/DESIGN.md`, `DESIGN.md`, `.claude/rules/ui.md` |
+| **Figma** | Approved composition reference; canonical design canvas | Mapped frames tied to source registry (`docs/design/FIGMA_VARIABLES.md`, Code Connect) — not authority by visual resemblance alone |
+| **Code** | Tokens + runtime behavior | `apps/web/styles/design-system.css`, `design.tokens.json` write path, `@jovie/ui`, generated `docs/llms-design-manifest.txt` |
+| **Pen** | Exploration, art-direction loop, ship parity evidence | `.pen` masters, bindings, certification; color projects **ZiaWI** (`ziawi-color-sot-v1`) — no parallel React-only color root |
+| **Paper / Figma MCP** | Scratch, import/export bridge | Reference only; never override `DESIGN.md` or source identities |
+
+3. Tim's decisions of 2026-10-25 (still in force where not superseded by `DESIGN.md`):
    - Tokens live in code. `design.tokens.json` is the one token source and generates the Pen variables and the CSS. Pen never originates a token value (color still projects from ZiaWI).
-   - Pen is where art direction happens. Code must match the Pen components, enforced in CI.
+   - Pen is where art direction happens. Code must match approved Pen masters where parity is in scope, enforced in CI.
    - FOUNDER LOCKED / TIM-FINAL in a Pen node name is history, not a freeze. The art director may change those masters for cohesion; Tim reacts after ship.
    - Order of work: app golden path (onboarding, dashboard/releases/right rail, public profile, checkout), then Ovie, then marketing, then Mac and iOS.
    - Direction: evolve, same DNA. Dark first, current palette and type. Raise craft to Linear/Apple level: alignment, motion, density, delight.

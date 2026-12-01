@@ -14,7 +14,7 @@
  * Invariant consumer: JOV-INV-019.
  */
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,6 +22,12 @@ import {
   formatDesignInvariantLines,
   readDesignAgentContract,
 } from './invariants/design-agent-contract.mjs';
+import {
+  listUiAtomComponents,
+  listUiBarrelComponents,
+} from './lib/ds-ui-barrel-exports.mjs';
+
+export { listUiAtomComponents, listUiBarrelComponents };
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -33,7 +39,6 @@ const DESIGN_SYSTEM_CSS = path.join(
 );
 const ESLINT_CONFIG = path.join(REPO_ROOT, 'apps/web/eslint.config.js');
 const ESLINT_RULES_DIR = path.join(REPO_ROOT, 'apps/web/eslint-rules');
-const UI_ATOMS_DIR = path.join(REPO_ROOT, 'packages/ui/atoms');
 const CANONICAL_SURFACES = path.join(
   REPO_ROOT,
   'apps/web/lib/canonical-surfaces.ts'
@@ -270,41 +275,6 @@ export function categorizeTokens(tokens) {
   return categories;
 }
 
-export function listUiAtomComponents(atomsDir = UI_ATOMS_DIR) {
-  if (!existsSync(atomsDir)) {
-    return [];
-  }
-
-  const excludedStems = new Set([
-    'common-dropdown-item-renderers',
-    'common-dropdown-renderer',
-  ]);
-
-  return readdirSync(atomsDir)
-    .filter(
-      file =>
-        file.endsWith('.tsx') &&
-        !file.endsWith('.test.tsx') &&
-        !file.endsWith('.stories.tsx') &&
-        !excludedStems.has(file.replace(/\.tsx$/, ''))
-    )
-    .map(file => {
-      const stem = file.replace(/\.tsx$/, '');
-      const pascal =
-        stem.charAt(0).toUpperCase() +
-        stem
-          .slice(1)
-          .replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-          .replace(/\.([a-z])/g, (_, c) => c.toUpperCase());
-      return {
-        file: `packages/ui/atoms/${file}`,
-        importFrom: '@jovie/ui',
-        name: pascal,
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
 export function extractRuleDescription(ruleId, rulesDir = ESLINT_RULES_DIR) {
   const rulePath = path.join(rulesDir, `${ruleId}.js`);
   if (!existsSync(rulePath)) {
@@ -443,7 +413,7 @@ export function buildLlmsDesignManifest({
   designSystemCss = readText(DESIGN_SYSTEM_CSS),
   eslintConfig = readText(ESLINT_CONFIG),
   canonicalSurfacesSource = readText(CANONICAL_SURFACES),
-  uiComponents = listUiAtomComponents(path.join(repoRoot, 'packages/ui/atoms')),
+  uiComponents = listUiBarrelComponents({ repoRoot }),
   designAgentContract = readDesignAgentContract(repoRoot),
 } = {}) {
   const allTokens = parseCssCustomProperties(designSystemCss);
@@ -465,13 +435,15 @@ export function buildLlmsDesignManifest({
     '',
     '## Source of Truth',
     '',
-    '- **Visual spec:** `DESIGN.md` (read before any UI edit)',
-    '- **Color SoT:** Pen node ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)',
-    '- **Token registry:** `apps/web/styles/design-system.css` (projects ZiaWI; not a color root)',
+    '- **Authority guard:** `DESIGN.md`, `.claude/rules/ui.md`, `scripts/design-authority-guard.mjs`',
+    '- **Figma:** approved composition reference (canonical design canvas; mapped source identities)',
+    '- **Code:** tokens + behavior — `apps/web/styles/design-system.css`, `design.tokens.json` write path',
+    '- **Pen:** exploration and parity evidence; color projects ZiaWI (`apps/web/design/ziawi-color-sot.json`, `ziawi-color-sot-v1`)',
     '- **Token docs:** `docs/DESIGN_TOKENS.md`',
-    "- **Shared primitives:** `packages/ui/atoms/*` via `import { ... } from '@jovie/ui'`",
+    "- **Shared primitives:** public exports from `packages/ui/index.ts` via `import { ... } from '@jovie/ui'`",
     '- **Canonical surfaces:** `apps/web/lib/canonical-surfaces.ts`',
     '- **Tailwind mapping:** `apps/web/tailwind.config.js`',
+    '- **Storybook MCP:** `@storybook/addon-mcp` only when `JOVIE_STORYBOOK_MCP=1` (optional local aid)',
     '',
     '## Hard Rules',
     '',
