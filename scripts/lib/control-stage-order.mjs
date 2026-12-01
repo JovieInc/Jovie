@@ -29,14 +29,16 @@ export function prioritizeControlProofs(commands) {
       return true;
     // Peeled heavy contract suites: single-file Vitest outside the residual
     // native coverage bundle, so they can occupy their own control slots.
-    // wf-contract packs + argv boundary peel beside each other (JOV-16231).
+    // wf-contract packs + argv boundary + mq-backend peel beside each other
+    // (JOV-16231 Ready pole after #27421).
     return (
       args.includes('lib/__tests__/automation-verify.test.mjs') ||
       args.includes('lib/__tests__/ci-fast-lanes.test.mjs') ||
       args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs') ||
       args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs') ||
       args.includes('scripts/run-workflow-contract-pack.mjs') ||
-      args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs')
+      args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs') ||
+      args.includes('lib/__tests__/merge-queue-backend.test.mjs')
     );
   });
   return [...first, ...commands.filter(command => !first.includes(command))];

@@ -8,7 +8,7 @@ import {
 
 /** Assert prioritizeControlProofs + peeled heavy slots for JOV-16231. */
 export async function expectControlStageOrder(stages) {
-  expect(stages).toHaveLength(32);
+  expect(stages).toHaveLength(33);
   expect(stages[0][1]).toContain('lib/__tests__/pr-conflict-event.test.mjs');
   expect(stages[0][1]).toContain(
     '--coverage.include=lib/pr-conflict-event.mjs'
@@ -25,10 +25,16 @@ export async function expectControlStageOrder(stages) {
     '--coverage.include=run-affected-tests.mjs'
   );
   expect(stages[0][1]).not.toContain(
+    '--coverage.include=merge-queue-backend.mjs'
+  );
+  expect(stages[0][1]).not.toContain(
     'lib/__tests__/ci-script-test-inventory.test.mjs'
   );
   expect(stages[0][1]).not.toContain(
     'lib/__tests__/production-lane-range.test.mjs'
+  );
+  expect(stages[0][1]).not.toContain(
+    'lib/__tests__/merge-queue-backend.test.mjs'
   );
   expect(stages[1][1]).toEqual(
     expect.arrayContaining(['lib/__tests__/ci-script-test-inventory.test.mjs'])
@@ -78,7 +84,18 @@ export async function expectControlStageOrder(stages) {
       'lib/__tests__/merge-group-workflow-contract.test.mjs',
     ])
   );
-  expect(stages[9]).toEqual([
+  expect(stages[9][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/merge-queue-backend.test.mjs',
+      '--coverage.include=merge-queue-backend.mjs',
+      '--coverage.thresholds.perFile=true',
+      '--coverage.thresholds.lines=85',
+      '--coverage.thresholds.branches=75',
+      '--coverage.thresholds.functions=82',
+      controlCoverageReportsDirectory('merge-queue-backend'),
+    ])
+  );
+  expect(stages[10]).toEqual([
     'node',
     [
       '--test',
@@ -93,13 +110,13 @@ export async function expectControlStageOrder(stages) {
       'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
     ],
   ]);
-  expect(stages[10]).toEqual(buildCompanyRegistryTestCommand());
-  expect(stages[11]).toEqual(buildProjectCreationTestCommand());
-  expect(stages[12][1]).toContain(
+  expect(stages[11]).toEqual(buildCompanyRegistryTestCommand());
+  expect(stages[12]).toEqual(buildProjectCreationTestCommand());
+  expect(stages[13][1]).toContain(
     '--coverage.include=lib/ownerless-recovery-policy.mjs'
   );
-  expect(stages[13][0]).toBe('pnpm');
-  expect(stages[13][1]).toEqual(
+  expect(stages[14][0]).toBe('pnpm');
+  expect(stages[14][1]).toEqual(
     expect.arrayContaining([
       'lib/__tests__/production-lane-range.test.mjs',
       '--coverage.include=lib/production-lane-range.mjs',
@@ -111,7 +128,7 @@ export async function expectControlStageOrder(stages) {
       controlCoverageReportsDirectory('production-lane-range'),
     ])
   );
-  expect(stages[14]).toEqual([
+  expect(stages[15]).toEqual([
     'node',
     [
       '--test',
@@ -121,7 +138,7 @@ export async function expectControlStageOrder(stages) {
       'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
     ],
   ]);
-  expect(stages[15]).toEqual([
+  expect(stages[16]).toEqual([
     'pnpm',
     [
       'exec',
@@ -141,11 +158,11 @@ export async function expectControlStageOrder(stages) {
       controlCoverageReportsDirectory('dependabot-update-policy'),
     ],
   ]);
-  expect(stages[16][1]).toContain('--coverage.include=pr-conflict-handler.mjs');
-  expect(stages[17][1]).toContain('@jovie/web');
+  expect(stages[17][1]).toContain('--coverage.include=pr-conflict-handler.mjs');
+  expect(stages[18][1]).toContain('@jovie/web');
   for (const [index, include] of [
-    [18, '.github/scripts/production-continuity.mjs'],
-    [19, '.github/scripts/production-continuity-arrival.mjs'],
+    [19, '.github/scripts/production-continuity.mjs'],
+    [20, '.github/scripts/production-continuity-arrival.mjs'],
   ]) {
     expect(stages[index]).toEqual([
       'node',
@@ -162,11 +179,11 @@ export async function expectControlStageOrder(stages) {
       ],
     ]);
   }
-  expect(stages[22]).toEqual([
+  expect(stages[23]).toEqual([
     'node',
     ['--test', '.github/scripts/production-continuity-workflow.test.mjs'],
   ]);
-  expect(stages[24]).toEqual([
+  expect(stages[25]).toEqual([
     'node',
     [
       '--test',
@@ -178,7 +195,7 @@ export async function expectControlStageOrder(stages) {
       '.github/scripts/vercel-output-manifest.test.mjs',
     ],
   ]);
-  expect(stages[25]).toEqual([
+  expect(stages[26]).toEqual([
     'node',
     [
       '--test',
@@ -190,7 +207,7 @@ export async function expectControlStageOrder(stages) {
       '.github/scripts/vercel-output-validate.test.mjs',
     ],
   ]);
-  expect(stages[26]).toEqual([
+  expect(stages[27]).toEqual([
     'node',
     [
       '--test',
@@ -202,7 +219,7 @@ export async function expectControlStageOrder(stages) {
       '.github/scripts/production-input-provenance.test.mjs',
     ],
   ]);
-  expect(stages[27]).toEqual([
+  expect(stages[28]).toEqual([
     'node',
     [
       '--test',
@@ -214,7 +231,7 @@ export async function expectControlStageOrder(stages) {
       'scripts/publish-coverage-report.test.mjs',
     ],
   ]);
-  expect(stages[28]).toEqual([
+  expect(stages[29]).toEqual([
     'node',
     [
       '--test',
@@ -226,7 +243,7 @@ export async function expectControlStageOrder(stages) {
       'scripts/coverage-surface-files.test.mjs',
     ],
   ]);
-  expect(stages[29]).toEqual([
+  expect(stages[30]).toEqual([
     'node',
     [
       '--test',
@@ -238,7 +255,7 @@ export async function expectControlStageOrder(stages) {
       'scripts/invariants/sonar-repair-contract.test.mjs',
     ],
   ]);
-  expect(stages[30]).toEqual([
+  expect(stages[31]).toEqual([
     'node',
     [
       '--test',
@@ -250,7 +267,7 @@ export async function expectControlStageOrder(stages) {
       'scripts/normalize-sonar-lcov.test.mjs',
     ],
   ]);
-  expect(stages[31]).toEqual(['pnpm', ['run', 'test:rolling-ci-fx:coverage']]);
+  expect(stages[32]).toEqual(['pnpm', ['run', 'test:rolling-ci-fx:coverage']]);
   const visited = [];
   expect(
     await runControlTestCommands(async (command, args) => {

@@ -33,6 +33,7 @@ import {
 import { classifyBlogContentChanges } from '../blog-content-ci.mjs';
 import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
+import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
 import { expectControlStageOrder } from './control-stage-order.expect.mjs';
 
 const SERVICE_CENSUS_QUALIFICATION_INPUTS = [
@@ -1076,7 +1077,7 @@ describe('structural control stage execution', () => {
         args.includes('vitest') &&
         args.some(argument => argument.startsWith('--coverage'))
     );
-    expect(vitestCoverageStages).toHaveLength(6);
+    expect(vitestCoverageStages).toHaveLength(7);
     const directories = vitestCoverageStages.map(([, args]) => {
       const flags = args.filter(argument =>
         argument.startsWith('--coverage.reportsDirectory=')
@@ -1269,7 +1270,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[10]).toEqual(
+    expect(buildControlTestCommands()[11]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1308,7 +1309,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[11]).toEqual(
+      expect(buildControlTestCommands()[12]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -2487,25 +2488,7 @@ describe('automation-verify affected scope', () => {
         .flatMap(([, args]) => args)
         .filter(argument => argument === ownerlessTest)
     ).toHaveLength(1);
-    expect(nativeControl[1]).not.toContain(ownerlessTest);
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/ci-fast-lanes.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/ci-fast-workflow-contract.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/merge-group-workflow-contract.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/automation-verify.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      '--coverage.include=run-affected-tests.mjs'
-    );
+    expectNativeControlExcludesPeeled(nativeControl[1]);
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         '--coverage.thresholds.lines=85',
