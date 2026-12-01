@@ -137,9 +137,6 @@
     ]
   },
   "waivers": {
-    "apps/web/components/features/dashboard/tasks/TaskListRow.tsx": {
-      "permission-denied": "The row shows a collaborator or teammate role label. It has no access gate."
-    },
     "apps/web/components/features/dashboard/organisms/dashboard-theme-toggle/DashboardThemeToggle.tsx": {
       "empty": "The theme options come from the fixed THEME_OPTIONS constant, so the list is never empty."
     },
@@ -148,6 +145,9 @@
     },
     "apps/web/components/features/dashboard/organisms/releases/cells/ReleaseCell.tsx": {
       "error": "A failed preview raises a toast from the player hook; the cell renders no inline error UI."
+    },
+    "apps/web/components/features/dashboard/tasks/TaskListRow.tsx": {
+      "permission-denied": "The row shows a collaborator or teammate role label. It has no access gate."
     },
     "apps/web/components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx": {
       "offline": "The panel renders server-provided workspace data and never fetches; sync freshness shows through the last-sync copy."
