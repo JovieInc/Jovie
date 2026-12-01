@@ -139,6 +139,26 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it('maps spot/reservation confirm invent cousins to send-code (ONB-88)', () => {
+    for (const text of [
+      'do I have a spot',
+      'Do I have a spot?',
+      'do I have my spot',
+      'do I have the spot',
+      'confirm my reservation',
+      'confirm the reservation',
+      'confirm my spot',
+      'confirm reservation',
+      'please confirm my reservation',
+      'Confirm my reservation!',
+      'when do I get access',
+      'when will I get access?',
+      'when do I get access please',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
@@ -187,6 +207,9 @@ describe('parseAuthStepCtaIntent', () => {
     expect(parseAuthStepCtaIntent('is my studio reserved')).toBeNull();
     expect(parseAuthStepCtaIntent('what is a waitlist')).toBeNull();
     expect(parseAuthStepCtaIntent('where is my package')).toBeNull();
+    expect(parseAuthStepCtaIntent('confirm studio booking')).toBeNull();
+    expect(parseAuthStepCtaIntent('do I have a studio')).toBeNull();
+    expect(parseAuthStepCtaIntent('when do I get paid')).toBeNull();
     expect(parseAuthStepCtaIntent('claim this profile')).toBeNull();
     expect(parseAuthStepCtaIntent('create an account')).toBeNull();
     expect(parseAuthStepCtaIntent('open an account for me')).toBeNull();
