@@ -625,6 +625,8 @@ describe('JOV-INV-018 screen-certification/v2', () => {
     const sources = [
       'apps/web/app/app/(shell)/links/page.tsx',
       'apps/web/app/app/(shell)/dashboard/links/page.tsx',
+      'apps/web/app/app/(shell)/links/links-data.ts',
+      'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
     ];
     const screen = SCREEN_REGISTRY.find(entry => entry.id === 'web.links');
 

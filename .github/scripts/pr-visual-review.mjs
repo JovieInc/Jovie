@@ -13,6 +13,7 @@ import { hasPeopleCaptureState } from './pr-visual-people-capture.mjs';
 
 export {
   prepareContactsCapture,
+  prepareLinksCapture,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
 

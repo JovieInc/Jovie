@@ -24,6 +24,7 @@ import {
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
+  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -267,6 +268,13 @@ try {
         Object.assign(observed, await prepareContactsCapture(page));
         result.assertion.expectedOutcome =
           'Populated Contacts table and selected contact detail rail render together.';
+      }
+      if (route === '/app/links') {
+        observed.requiredState = 'links-inspector-tabs';
+        actions.push('await-populated-links-and-open-inspector');
+        Object.assign(observed, await prepareLinksCapture(page));
+        result.assertion.expectedOutcome =
+          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
       }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
