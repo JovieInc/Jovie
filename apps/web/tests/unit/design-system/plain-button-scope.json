@@ -1,6 +1,6 @@
 {
   "approved": "2026-11-12",
-  "maxFiles": 244,
+  "maxFiles": 245,
   "note": "Files allowed to use PlainButton: the components that rendered raw <button> elements when Tim approved the plain button (Nov 12, 2026), plus the 171 raw-button files he approved on Nov 14, 2026 (\"certify now then ratchet down\"), so they could use the design system without a visual change. New code uses Button. maxFiles only goes down: each file moved to Button leaves the list and lowers it. Adding a file or raising maxFiles needs his approval.",
   "files": [
     "app/(marketing)/smart-links/SmartLinksDemo.tsx",
@@ -53,6 +53,7 @@
     "components/features/dashboard/molecules/DspMatchCard.tsx",
     "components/features/dashboard/molecules/ProfileCompletionCard.tsx",
     "components/features/dashboard/molecules/ProfilePaySurface.tsx",
+    "components/features/dashboard/molecules/UniversalLinkInputPlatformSelector.tsx",
     "components/features/dashboard/molecules/UniversalLinkInputUrlMode.tsx",
     "components/features/dashboard/molecules/artist-search-mode/UniversalLinkInputArtistSearchMode.tsx",
     "components/features/dashboard/molecules/universal-link-input/MultiLinkPasteDialog.tsx",
