@@ -136,4 +136,28 @@ describe('ChatProposeNextStepCard waitlist truthfulness', () => {
       'waitlist'
     );
   });
+
+  it('keeps enrichment above AuthShell with denser phone Keep→auth stack (ONB-70)', () => {
+    const { container, getByTestId } = render(
+      <ChatProposeNextStepCard
+        payload={waitlistPayload}
+        claimHandle='unmarkedpave'
+      />
+    );
+    const anchor = container.querySelector('[data-onboarding-auth-anchor]');
+    const enrichment = getByTestId('onboarding-post-keep-enrichment');
+    expect(anchor).toHaveClass('space-y-2');
+    expect(anchor).not.toHaveClass('space-y-3');
+    expect(enrichment.className).toMatch(/pt-2/);
+    expect(enrichment.className).not.toMatch(/\bmt-4\b/);
+    expect(enrichment.className).not.toMatch(/\bpt-3\b/);
+    // ONB-30 order preserved: chips still precede AuthShell.
+    const children = [...(anchor?.children ?? [])];
+    const enrichmentIndex = children.indexOf(enrichment);
+    const authIndex = children.findIndex(
+      child => child.getAttribute('data-testid') === 'waitlist-signup'
+    );
+    expect(enrichmentIndex).toBeGreaterThanOrEqual(0);
+    expect(authIndex).toBeGreaterThan(enrichmentIndex);
+  });
 });

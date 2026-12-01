@@ -157,13 +157,15 @@ function PostKeepEnrichmentChips() {
 
   return (
     <div
-      className='mt-4 border-t border-subtle/60 pt-3'
+      // ONB-70: no extra mt — parent space-y owns the gap; tighter pt so
+      // phone Keep→auth CTAs clear peek + composer (chips stay above AuthShell).
+      className='border-t border-subtle/60 pt-2'
       data-testid='onboarding-post-keep-enrichment'
     >
       <p className='text-2xs leading-5 text-tertiary-token'>
         Optional — does not change signup
       </p>
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-1.5 flex flex-wrap gap-2'>
         <Button
           type='button'
           variant='ghost'
@@ -382,8 +384,8 @@ export function ChatProposeNextStepCard({
     }
 
     return (
-      <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-        <p className='mb-3 text-mid leading-7 text-primary-token'>
+      <div className='min-h-72 space-y-2 px-1 py-1' data-onboarding-auth-anchor>
+        <p className='text-mid leading-7 text-primary-token'>
           Save your spot. Add a verified email to save this request and reserve
           your name and profile. You are not on the list until the confirmation
           appears.
@@ -437,8 +439,8 @@ export function ChatProposeNextStepCard({
   }
 
   return (
-    <div className='space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-      <p className='mb-3 text-mid leading-7 text-primary-token'>
+    <div className='space-y-2 px-1 py-1' data-onboarding-auth-anchor>
+      <p className='text-mid leading-7 text-primary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
       {/*

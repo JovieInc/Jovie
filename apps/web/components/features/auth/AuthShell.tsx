@@ -416,6 +416,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           initialEmailAddress={props.initialValues?.emailAddress}
           onOtpStepChange={handleOtpStepChange}
           isPageSurface={!compact && !marketingCapture}
+          compact={compact}
         />
       </div>
     );
@@ -436,7 +437,9 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           ? 'apps/web/components/features/auth/AuthShell.tsx'
           : undefined
       }
-      className='relative min-h-96'
+      // ONB-70: compact (onboarding Keep→auth + intercepted modal) drops the
+      // page-route min-height so phone CTAs can clear the peek/composer dock.
+      className={cn('relative', compact ? 'min-h-72' : 'min-h-96')}
     >
       <GoogleOneTap
         mode={mode}
@@ -466,6 +469,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         initialEmailAddress={props.initialValues?.emailAddress}
         onOtpStepChange={handleOtpStepChange}
         isPageSurface={!compact && !marketingCapture}
+        compact={compact}
       />
     </div>
   );
@@ -535,6 +539,7 @@ function AuthOAuthStartSurface({
   initialEmailAddress,
   onOtpStepChange,
   isPageSurface = false,
+  compact = false,
 }: Readonly<{
   mode: AuthShellMode;
   intent: AuthShellIntent;
@@ -561,6 +566,11 @@ function AuthOAuthStartSurface({
    * keep their centered overlay presentation.
    */
   isPageSurface?: boolean;
+  /**
+   * ONB-70: onboarding Keep→auth (and intercepted modal) tighten the email
+   * stack so Google/Apple/Send clear the sticky peek + composer on phone.
+   */
+  compact?: boolean;
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
@@ -609,8 +619,8 @@ function AuthOAuthStartSurface({
           </fieldset>
         ) : null}
 
-        <div data-auth-email-form-slot className='mt-6'>
-          {hasProviders ? <AuthMethodDivider /> : null}
+        <div data-auth-email-form-slot className={compact ? 'mt-3' : 'mt-6'}>
+          {hasProviders ? <AuthMethodDivider dense={compact} /> : null}
           <EmailCodeAuthForm
             mode={mode}
             redirectUrl={redirectUrl}
@@ -648,9 +658,17 @@ function AuthOAuthStartSurface({
   );
 }
 
-function AuthMethodDivider() {
+function AuthMethodDivider({ dense = false }: Readonly<{ dense?: boolean }>) {
   return (
-    <div data-auth-method-divider className='mb-6 flex items-center gap-3'>
+    <div
+      data-auth-method-divider
+      className={cn(
+        'flex items-center gap-3',
+        // ONB-70: dense=compact Keep→auth / modal — reclaim 12px so Send
+        // clears the onboarding peek + composer dock on phone.
+        dense ? 'mb-3' : 'mb-6'
+      )}
+    >
       <span
         className='h-px flex-1 bg-(--linear-border-subtle)'
         aria-hidden='true'
