@@ -160,11 +160,20 @@ test('manifest validation requires the matching presentation and measured geomet
   assert.equal(validateCaptureManifest(manifest).ok, true);
 });
 
+test('Audience member sidebar uses the existing Contacts workspace capture', () => {
+  const routing = routeChangedFiles([
+    'apps/web/components/features/dashboard/organisms/audience-member-sidebar/AudienceMemberSidebar.tsx',
+  ]);
+  assert.deepEqual(routing.routes, ['/app/contacts']);
+  assert.equal(routing.missingCoverage, undefined);
+});
+
 test('the people-table slice preserves every required capture within the unchanged twelve-target limit', () => {
   const root = 'apps/web/components/features/dashboard/organisms/';
   const routing = routeChangedFiles([
     `${root}contacts-table/ContactsTable.tsx`,
     `${root}contacts-table/ContactsTableSkeleton.tsx`,
+    `${root}audience-member-sidebar/AudienceMemberSidebar.tsx`,
     `${root}dashboard-audience-table/DashboardAudienceTableUnified.tsx`,
     `${root}dashboard-audience-table/AudienceTableLoadingShell.tsx`,
     `${root}dashboard-audience-table/AudienceTableSubheader.tsx`,
