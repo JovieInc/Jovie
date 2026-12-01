@@ -20,6 +20,7 @@ export const CONTROL_NATIVE_SINGLETON_TEST_FILES = [
   'lib/__tests__/production-lane-range.test.mjs',
   'lib/__tests__/merge-queue-backend.test.mjs',
   'lib/__tests__/golden-path-source-scope.test.mjs',
+  'lib/__tests__/golden-path-source-scope-edges.test.mjs',
 ];
 
 /** Coverage includes that travel with peeled / singleton slots. */
@@ -127,9 +128,19 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
     command =>
       command.startsWith('exec vitest --root scripts ') &&
       command.includes('run lib/__tests__/golden-path-source-scope.test.mjs') &&
+      !command.includes('golden-path-source-scope-edges.test.mjs') &&
       !command.includes('--coverage')
   );
   expect(goldenPathSourceScopeCommands).toHaveLength(1);
+  const goldenPathSourceScopeEdgesCommands = capturedCommands.filter(
+    command =>
+      command.startsWith('exec vitest --root scripts ') &&
+      command.includes(
+        'run lib/__tests__/golden-path-source-scope-edges.test.mjs'
+      ) &&
+      !command.includes('--coverage')
+  );
+  expect(goldenPathSourceScopeEdgesCommands).toHaveLength(1);
   expect(
     capturedCommands.some(command =>
       command.includes('test:rolling-ci-fx:coverage')

@@ -12,9 +12,13 @@
  * (JOV-16231 Ready pole after #27425; STOP +1 concurrency).
  *
  * Hosted #27431: misc B ~39s was dominated by golden-path-source-scope (~33s).
- * Peel that singleton into rank 5 so it owns a first-wave concurrency slot
- * (native+misc+admission+golden-path = 6) and audit is not blocked behind
- * misc B (JOV-16231 Ready pole after #27429; STOP +1 concurrency).
+ * Peel that singleton into a first-wave concurrency slot and keep peel ranking
+ * (JOV-16231 Ready pole after #27429; STOP +1 concurrency).
+ *
+ * Hosted #27438: golden-path ~45s and admission ~44s still floored proofs.
+ * Split each into two first-wave commands; demote short misc packs out of the
+ * ranked lead so concurrency-6 is native + admission×2 + golden×2 + AV
+ * (JOV-16231 Ready pole after #27436; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
@@ -24,45 +28,44 @@ export function prioritizeControlProofs(commands) {
   function leadRank(args) {
     if (!Array.isArray(args)) return null;
     if (args.includes('--coverage.include=lib/native-queue-eval.mjs')) return 0;
-    // Misc residual packs (no coverage includes) still start in the first wave.
-    if (
-      !args.includes('--coverage') &&
-      args.includes('lib/__tests__/ci-script-test-inventory.test.mjs')
-    )
-      return 1;
-    if (
-      !args.includes('--coverage') &&
-      args.includes('lib/__tests__/design-exception-registry.test.mjs')
-    )
-      return 2;
-    if (
-      !args.includes('--coverage') &&
-      args.includes('lib/__tests__/preview-env-contract.test.mjs')
-    )
-      return 3;
+    // Admission policy keeps coverage thresholds in its own first-wave process.
     if (
       args.includes(
         '--test-coverage-include=scripts/lib/source-admission-policy.mjs'
       )
     )
-      return 4;
-    // Golden-path singleton takes the last concurrency-6 first-wave slot.
+      return 1;
+    // Disk+ui fixtures run as a second admission process (no coverage gate).
+    if (
+      args.includes(
+        'scripts/lib/__tests__/source-admission-policy-disk.test.mjs'
+      )
+    )
+      return 2;
+    // Golden-path path-matrix + edges own two first-wave slots.
     if (
       !args.includes('--coverage') &&
-      args.includes('lib/__tests__/golden-path-source-scope.test.mjs')
+      args.includes('lib/__tests__/golden-path-source-scope.test.mjs') &&
+      !args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
-      return 5;
+      return 3;
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
+    )
+      return 4;
+    // AV fills the last concurrency-6 first-wave slot (misc packs demoted).
+    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 5;
     // Peeled heavies fill remaining slots after the first wave.
-    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 6;
-    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 7;
-    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 8;
+    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 6;
+    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 7;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
-      return 9;
+      return 8;
     if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
-      return 10;
-    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 11;
+      return 9;
+    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 10;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs'))
-      return 12;
+      return 11;
     return null;
   }
 
