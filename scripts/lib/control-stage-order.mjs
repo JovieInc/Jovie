@@ -19,6 +19,11 @@
  * Split each into two first-wave commands; demote short misc packs out of the
  * ranked lead so concurrency-6 is native + admission×2 + golden×2 + AV
  * (JOV-16231 Ready pole after #27436; STOP +1 concurrency).
+ *
+ * Hosted #27443: admission-disk+ui still floored proofs at ~25.6s after the
+ * #27442 split. Peel disk vs ui into two first-wave processes; demote AV out of
+ * the ranked lead so concurrency-6 is native + admission×3 + golden×2
+ * (JOV-16231 Ready pole after #27442; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
@@ -35,37 +40,45 @@ export function prioritizeControlProofs(commands) {
       )
     )
       return 1;
-    // Disk+ui fixtures run as a second admission process (no coverage gate).
+    // Disk fixtures own a first-wave slot (no coverage gate).
     if (
       args.includes(
         'scripts/lib/__tests__/source-admission-policy-disk.test.mjs'
+      ) &&
+      !args.includes(
+        'scripts/lib/__tests__/source-admission-policy-ui.test.mjs'
       )
     )
       return 2;
+    // UI fixtures own a first-wave slot (no coverage gate).
+    if (
+      args.includes('scripts/lib/__tests__/source-admission-policy-ui.test.mjs')
+    )
+      return 3;
     // Golden-path path-matrix + edges own two first-wave slots.
     if (
       !args.includes('--coverage') &&
       args.includes('lib/__tests__/golden-path-source-scope.test.mjs') &&
       !args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
-      return 3;
+      return 4;
     if (
       !args.includes('--coverage') &&
       args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
-      return 4;
-    // AV fills the last concurrency-6 first-wave slot (misc packs demoted).
-    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 5;
+      return 5;
+    // AV demoted out of concurrency-6 first-wave (admission-ui took the slot).
+    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 6;
     // Peeled heavies fill remaining slots after the first wave.
-    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 6;
-    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 7;
+    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 7;
+    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 8;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
-      return 8;
-    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
       return 9;
-    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 10;
+    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
+      return 10;
+    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 11;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs'))
-      return 11;
+      return 12;
     return null;
   }
 

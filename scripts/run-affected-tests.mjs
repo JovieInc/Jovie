@@ -668,6 +668,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   // #27438: split admission (~44s) into policy (coverage) + disk/ui processes.
+  // #27443: peel disk vs ui so neither alone floors the first wave (~25.6s).
   [
     'scripts/lib/__tests__/source-admission-policy.test.mjs',
     'scripts/lib/source-admission-policy.mjs',
@@ -677,14 +678,8 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
       '--test-coverage-functions=100',
     ],
   ],
-  [
-    [
-      'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
-      'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
-    ],
-    null,
-    [],
-  ],
+  ['scripts/lib/__tests__/source-admission-policy-disk.test.mjs', null, []],
+  ['scripts/lib/__tests__/source-admission-policy-ui.test.mjs', null, []],
 ];
 const CI_CONTROL_WEB_TESTS = [
   'apps/web/tests/unit/ci/test-coverage-audit-workflow.test.ts',
