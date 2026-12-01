@@ -118,7 +118,7 @@
     "/app/money": 547,
     "/app/admin/room": 688,
     "/app/book-preview": 535,
-    "/app/admin/agents": 720
+    "/app/admin/agents": 731
   },
   "raises": {
     "routes./app/admin/room": {

@@ -19,6 +19,10 @@ const DEAD_END_COPY = /unavailable|not available|coming soon/i;
 const SURFACES: Readonly<
   Record<AppRenderSurfaceId, { testId: string; text: readonly string[] }>
 > = {
+  'home-survey': {
+    testId: 'home-survey-render-fixture',
+    text: ['Home'],
+  },
   'library-catalog': {
     testId: 'library-catalog-render-fixture',
     text: ['Take Me Over', 'Night Drive', 'Summer Lights'],
@@ -44,6 +48,10 @@ const SURFACES: Readonly<
   'referral-link': {
     testId: 'referral-link-render-fixture',
     text: ['Referral link', 'https://jov.ie/signup?ref=fixture-code'],
+  },
+  'fleet-agents': {
+    testId: 'fleet-agents-render-fixture',
+    text: ['Summer'],
   },
 };
 

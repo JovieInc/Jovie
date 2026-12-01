@@ -31,6 +31,9 @@ const PresenceProfilesRenderFixture = dynamic(() =>
     mod => mod.PresenceProfilesRenderFixture
   )
 );
+const FleetAgentsRenderFixture = dynamic(() =>
+  import('./FleetAgentsRenderFixture').then(mod => mod.FleetAgentsRenderFixture)
+);
 
 export function AppRenderSurface({
   surfaceId,
@@ -41,5 +44,6 @@ export function AppRenderSurface({
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  if (surfaceId === 'fleet-agents') return <FleetAgentsRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }

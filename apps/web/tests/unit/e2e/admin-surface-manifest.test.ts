@@ -18,7 +18,7 @@ import {
 // These checks validate inventory parity, not authenticated runtime behavior.
 // State/action and exact-build certification remain JOV-7486 / JOV-7487.
 describe('admin surface inventory', () => {
-  it('covers the five primary workspaces', () => {
+  it('covers the six primary workspaces', () => {
     expect(ADMIN_PRIMARY_NAV_SURFACES.map(surface => surface.path)).toEqual(
       ADMIN_NAV_REGISTRY.filter(item => item.section === 'workspaces').map(
         item => item.href
@@ -29,11 +29,12 @@ describe('admin surface inventory', () => {
       'inbox',
       'shipping',
       'operations',
+      'agents',
       'costs',
     ]);
     expect(
       ADMIN_RENDER_SURFACES.filter(surface => surface.primaryWorkspace)
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 
   it('includes each primary workspace in narrow-window snapshots', () => {
