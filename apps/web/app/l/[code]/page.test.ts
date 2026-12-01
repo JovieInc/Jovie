@@ -4,9 +4,14 @@ const mocks = vi.hoisted(() => ({
   flag: vi.fn(() => true),
   find: vi.fn(),
   click: vi.fn(),
-  headers: vi.fn(async () => new Headers()),
-  detectBot: vi.fn(() => ({ isBot: false })),
-  isCrawler: vi.fn(() => false),
+  headers: vi.fn(async () => new Headers({ 'x-forwarded-for': '192.0.2.10' })),
+  detectBot: vi.fn(() => ({
+    isBot: false,
+    isMeta: false,
+    reason: 'none',
+    shouldBlock: false,
+    userAgent: 'vitest',
+  })),
   limit: vi.fn(async () => ({ success: true })),
   allow: vi.fn((result: unknown) => result),
   track: vi.fn(),
@@ -16,7 +21,6 @@ const mocks = vi.hoisted(() => ({
   landing: vi.fn((props: unknown) => props),
 }));
 
-vi.mock('server-only', () => ({}));
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound }));
 vi.mock('next/headers', () => ({ headers: mocks.headers }));
 vi.mock('@/lib/flags/code-flags', () => ({
@@ -27,18 +31,12 @@ vi.mock('@/lib/smart-link-mvp/store', () => ({
   recordSmartLinkClick: mocks.click,
 }));
 vi.mock('@/lib/utils/bot-detection', () => ({ detectBot: mocks.detectBot }));
-vi.mock('@/lib/analytics/smart-link-admission', () => ({
-  isSmartLinkCrawler: mocks.isCrawler,
-}));
 vi.mock('@/lib/rate-limit', () => ({
   allowIfRateLimitBackendDegraded: mocks.allow,
   publicClickLimiter: { limit: mocks.limit },
 }));
 vi.mock('@/lib/server-analytics', () => ({
   trackServerEvent: mocks.track,
-}));
-vi.mock('@/lib/utils/ip-extraction', () => ({
-  extractClientIP: () => '192.0.2.10',
 }));
 vi.mock('@/app/r/[slug]/ReleaseLandingPage', () => ({
   ReleaseLandingPage: mocks.landing,
@@ -69,7 +67,13 @@ describe('/l/[code] reader', () => {
     vi.clearAllMocks();
     mocks.flag.mockReturnValue(true);
     mocks.find.mockResolvedValue(LINK);
-    mocks.isCrawler.mockReturnValue(false);
+    mocks.detectBot.mockReturnValue({
+      isBot: false,
+      isMeta: false,
+      reason: 'none',
+      shouldBlock: false,
+      userAgent: 'vitest',
+    });
     mocks.allow.mockImplementation((result: unknown) => result);
     mocks.limit.mockResolvedValue({ success: true });
   });
@@ -107,7 +111,11 @@ describe('/l/[code] reader', () => {
   });
 
   it('skips click accounting for crawlers', async () => {
-    mocks.isCrawler.mockReturnValue(true);
+    mocks.detectBot.mockReturnValue({
+      isBot: true,
+      reason: 'Known crawler detected',
+      userAgent: 'Googlebot',
+    });
     const page = await import('./page');
     await page.default({ params: Promise.resolve({ code: 'abcd2345' }) });
     expect(mocks.click).not.toHaveBeenCalled();

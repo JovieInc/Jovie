@@ -23,6 +23,10 @@ export const ACCEPTED_UNCOVERED = Object.freeze({
     'memo slugs live in the private investor store, not the repo, and every slug 404s without an investor token (closed in production)',
   '/r/[slug]':
     'legacy {releaseSlug}--{profileId} link: needs a profile internal id, which no public page shows; it redirects to /[username]/[slug], which is crawled',
+  '/l/[code]':
+    'privately gated unclaimed Jovie link (SMART_LINK_MVP default off): codes are minted by POST /api/links and are not listed on any public page',
+  '/l/[code]/claim':
+    'privately gated claim path for unclaimed Jovie links (SMART_LINK_MVP default off): needs a minted /l/{code} that no public page lists',
   '/out/[id]':
     'wrapped-link interstitial: ids are minted per wrapped sensitive link; crawled when the cert profile links one',
   '/engineering/[slug]':
