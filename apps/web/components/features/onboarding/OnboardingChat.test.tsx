@@ -18,7 +18,7 @@ import {
 } from '@/components/homepage/intent-store';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { OnboardingChat } from './OnboardingChat'; // ONB-76/78 CTA: OnboardingChat.auth-cta.test.tsx
+import { OnboardingChat } from './OnboardingChat'; // ONB-76/78/80 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -29,7 +29,7 @@ const chat = vi.hoisted(() => ({
   onError: undefined as undefined | ((error: Error) => void),
 }));
 
-// Transport stand-in only; ONB-74/78 auth+enrichment CTA: OnboardingChat.auth-cta.test.tsx.
+// Transport stand-in only; ONB-74/78/80 auth+enrichment CTA: OnboardingChat.auth-cta.test.tsx.
 vi.mock('next/dynamic', async () => {
   const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
   return { default: dynamic };
