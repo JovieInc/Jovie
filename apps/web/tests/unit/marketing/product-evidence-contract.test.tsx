@@ -25,6 +25,7 @@ import {
   productEvidenceDeclarationIssue,
   type RouteManifestEntry,
 } from '@/data/marketing';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 
 const mutateMock = vi.hoisted(() => vi.fn());
 const routerMock = vi.hoisted(() => ({
@@ -366,7 +367,7 @@ describe('product-evidence contract (JOV-6917)', () => {
     expect(within(howItWorks!).getAllByRole('article')).toHaveLength(3);
     expect(within(close!).getByRole('link')).toHaveAttribute(
       'href',
-      '/start?source=smart-links&intent=create'
+      getSmartLinkCreateIntent().href
     );
     expect(
       entry.renderedSections.map(binding =>
