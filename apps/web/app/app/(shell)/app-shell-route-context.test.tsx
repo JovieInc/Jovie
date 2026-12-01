@@ -47,7 +47,7 @@ vi.mock('@/lib/flags/server', () => ({
   getAppFlagValue: getAppFlagValueMock,
 }));
 
-vi.mock('./dashboard/actions', () => ({
+vi.mock('./dashboard/actions/dashboard-data', () => ({
   getDashboardShellData: getDashboardShellDataMock,
 }));
 

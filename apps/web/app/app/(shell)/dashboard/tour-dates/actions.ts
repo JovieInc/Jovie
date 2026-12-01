@@ -33,7 +33,7 @@ import type { TicketStatus, TourDateViewModel } from '@/lib/tour-dates/types';
 import { mapTourDateToViewModel } from '@/lib/tour-dates/view-model';
 import { toISOStringOrNull } from '@/lib/utils/date';
 import { decryptPII, encryptPII } from '@/lib/utils/pii-encryption';
-import { getDashboardDataEssential } from '../actions';
+import { getDashboardDataEssential } from '../actions/dashboard-data';
 
 // ============================================================================
 // Types

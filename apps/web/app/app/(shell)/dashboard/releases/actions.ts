@@ -91,7 +91,10 @@ import { buildCanvasMetadata } from '@/lib/services/canvas/service';
 import type { CanvasStatus } from '@/lib/services/canvas/types';
 import { slugify } from '@/lib/utils';
 import { throwIfRedirect } from '@/lib/utils/redirect-error';
-import { getDashboardDataEssential, getDashboardShellData } from '../actions';
+import {
+  getDashboardDataEssential,
+  getDashboardShellData,
+} from '../actions/dashboard-data';
 
 export type { ReleaseProfileContext } from '@/lib/releases/release-types';
 
@@ -1645,7 +1648,6 @@ export async function checkAppleMusicConnection(): Promise<{
   }
 
   try {
-    // Use shell data path (skips settings/entitlements) — only need the profile
     const data = await getDashboardShellData(userId);
 
     if (data.needsOnboarding || !data.selectedProfile) {

@@ -21,7 +21,7 @@ vi.mock('@/lib/auth/request-session', () => ({
 }));
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/flags/server', () => ({ getAppFlagValue: mocks.flag }));
-vi.mock('../../dashboard/actions', () => ({
+vi.mock('../../dashboard/actions/dashboard-data', () => ({
   getDashboardShellData: mocks.shell,
 }));
 vi.mock('../../profiles/data', () => ({

@@ -43,7 +43,7 @@ vi.mock('@/app/app/(shell)/OpportunityInboxRoute', () => ({
 const mockGetDashboardShellData = vi.fn().mockResolvedValue({
   selectedProfile: null,
 });
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardShellData: (...args: unknown[]) =>
     mockGetDashboardShellData(...args),
 }));

@@ -10,13 +10,15 @@ import { captureError } from '@/lib/error-tracking';
 import type { AppFlagName } from '@/lib/flags/contracts';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { withTimeout } from '@/lib/resilience/primitives';
-import type { DashboardData } from './dashboard/actions';
-import { getDashboardShellData } from './dashboard/actions';
+import {
+  getDashboardShellData,
+  type ServerDashboardData,
+} from './dashboard/actions/dashboard-data';
 
 export interface AppShellRouteContext {
   readonly ok: true;
   readonly userId: string;
-  readonly dashboardData: DashboardData;
+  readonly dashboardData: ServerDashboardData;
   /** Managed identity that scopes Presence, Links, Audience, and other contextual views. */
   readonly activeIdentityId: string | null;
   /** Persistence-layer alias retained while creator-profile call sites migrate. */
@@ -98,7 +100,7 @@ export async function loadAppShellRouteContext({
   // otherwise pins the whole document on the loading skeleton with no error
   // path (matrix run 41165879189). Past the bound, degrade to the same error
   // result this loader already returns for a failed read.
-  let dashboardData: DashboardData;
+  let dashboardData: ServerDashboardData;
   try {
     dashboardData = await withTimeout(getDashboardShellData(userId), {
       timeoutMs: 10_000,

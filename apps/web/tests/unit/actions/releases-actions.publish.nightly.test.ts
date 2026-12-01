@@ -57,7 +57,7 @@ vi.mock('@/lib/auth/cached', () => ({
   getCachedCurrentUser: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardDataEssential: mockGetDashboardData,
   getDashboardShellData: mockGetDashboardShellData,
 }));

@@ -26,15 +26,6 @@ export {
   updateShowOldReleases,
 } from './creator-profile';
 
-// Core dashboard data fetching
-export {
-  getDashboardData,
-  getDashboardDataCached,
-  getDashboardDataEssential,
-  getDashboardDataFresh,
-  getDashboardShellData,
-  prefetchDashboardData,
-} from './dashboard-data';
 // User dashboard settings server actions
 export { setSidebarCollapsed } from './settings';
 // Social links server actions

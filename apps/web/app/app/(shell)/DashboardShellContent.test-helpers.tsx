@@ -31,7 +31,7 @@ export const shell = (
   DashboardShellContent({ userId: 'user-1', pathname, mode, children: child });
 
 export const essentialReady = (
-  workspacePromise: Promise<readonly [typeof dashboardData, object]>,
+  workspacePromise: Promise<readonly [unknown, object]>,
   child: ReactNode,
   pathname = '/app/contacts'
 ) =>
