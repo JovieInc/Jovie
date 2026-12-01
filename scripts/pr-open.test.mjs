@@ -742,7 +742,7 @@ function publicationFixture(mode = 'normal') {
     writeFileSync(path.join(repo, '.gitignore'), 'packages/\n');
     writeFileSync(
       path.join(repo, 'scripts/lib/product-lane-classifier.mjs'),
-      "import fs from 'node:fs'; fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
+      "import fs from 'node:fs'; if (fs.readFileSync(process.argv[3], 'utf8').includes('scratch.txt')) process.exit(1); fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
     );
     writeFileSync(
       path.join(repo, 'scripts/check-changed-test-coverage.mjs'),
@@ -769,6 +769,8 @@ function publicationFixture(mode = 'normal') {
     const head = git(['rev-parse', 'HEAD']);
     if (mode === 'mismatch')
       git(['push', 'origin', `${base}:refs/heads/feature/publication`]);
+    if (mode === 'pinned')
+      writeFileSync(path.join(repo, 'scratch.txt'), 'untracked');
     if (mode === 'detached') git(['checkout', '--detach', 'HEAD']);
     mkdirSync(path.join(repo, 'packages'));
     cpSync(
@@ -848,7 +850,9 @@ syncBuiltinESMExports();
         body,
         '--title',
         'chore(docs): fixture publication',
-        ...(mode === 'normal' ? [] : ['--no-push']),
+        ...(['normal', 'pinned'].includes(mode) ? [] : ['--no-push']),
+        ...(mode === 'pinned' ? ['--expected-head', head] : []),
+        ...(mode === 'stale-pin' ? ['--expected-head', base] : []),
       ],
       { cwd: repo, env, encoding: 'utf8', timeout: 15_000 }
     );
@@ -878,8 +882,8 @@ syncBuiltinESMExports();
   }
 }
 
-test('actual new draft publication verifies the pushed head with a main-only fetch refspec', () => {
-  const f = publicationFixture();
+function assertPublishedHead(mode) {
+  const f = publicationFixture(mode);
   try {
     assert.equal(
       f.git(['config', '--get-all', 'remote.origin.fetch']),
@@ -912,9 +916,13 @@ test('actual new draft publication verifies the pushed head with a main-only fet
   } finally {
     f.cleanup();
   }
-});
+}
 
-for (const mode of ['unknown', 'mismatch', 'detached']) {
+for (const mode of ['normal', 'pinned'])
+  test(`actual draft publication verifies the ${mode} head with a main-only fetch refspec`, () =>
+    assertPublishedHead(mode));
+
+for (const mode of ['unknown', 'mismatch', 'detached', 'stale-pin']) {
   test(`actual new draft publication refuses ${mode} intended head without creating or pushing`, () => {
     const f = publicationFixture(mode);
     try {

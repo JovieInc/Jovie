@@ -1,11 +1,9 @@
 /**
- * JOV-3525 — chat streaming cadence (server half).
+ * JOV-4400 — remove artificial per-word stream sleep.
  *
- * `executeChatTurn` must pace raw model deltas into a steady word-level reveal
- * via the AI SDK v6 `experimental_transform: smoothStream(...)` streamText
- * option, and that transform must still compose with the leak-guard /
- * stream-normalization boundary (#14540) that turns the result into a WHATWG
- * SSE response.
+ * `executeChatTurn` must not call `smoothStream({ delayInMs: … })`. Copy-floor
+ * repair stays. Progressive deltas still flow through the #14540 leak-guard /
+ * WHATWG SSE boundary without an artificial delay transform.
  */
 
 import type { UIMessage } from 'ai';
@@ -22,8 +20,6 @@ const smoothStreamMock = vi.hoisted(() => {
   };
 });
 
-// Mirror run.parity.test.ts: capture streamText options instead of hitting the
-// gateway; smoothStream is mocked so the exact pacing config is pinned.
 vi.mock('ai', async () => {
   const actual = await vi.importActual<typeof import('ai')>('ai');
   return {
@@ -76,7 +72,7 @@ function userMessage(text: string, id = 'm1'): UIMessage {
   } as UIMessage;
 }
 
-describe('executeChatTurn — stream smoothing (JOV-3525)', () => {
+describe('executeChatTurn — no artificial stream sleep (JOV-4400)', () => {
   const baseInput = {
     artistContext: baseArtistContext,
     releases: [],
@@ -91,20 +87,17 @@ describe('executeChatTurn — stream smoothing (JOV-3525)', () => {
     requestId: 'req-1',
   };
 
-  it('builds the transform with the issue-pinned pacing config', async () => {
+  it('does not register smoothStream / delayInMs pacing', async () => {
     await executeChatTurn({
       ...baseInput,
       uiMessages: [userMessage('hello')],
       planLimits: paidPlanLimits,
     });
 
-    expect(smoothStreamMock.mock).toHaveBeenCalledWith({
-      delayInMs: 15,
-      chunking: 'word',
-    });
+    expect(smoothStreamMock.mock).not.toHaveBeenCalled();
   });
 
-  it('passes the copy-floor repair then smoothStream as experimental_transform', async () => {
+  it('keeps only the copy-floor repair as experimental_transform', async () => {
     const turn = await executeChatTurn({
       ...baseInput,
       uiMessages: [userMessage('hello')],
@@ -116,34 +109,39 @@ describe('executeChatTurn — stream smoothing (JOV-3525)', () => {
         __opts: { experimental_transform?: unknown };
       }
     ).__opts;
-    // Copy floor runs first so dashes are rewritten before word pacing.
     expect(Array.isArray(opts.experimental_transform)).toBe(true);
     const transforms = opts.experimental_transform as unknown[];
-    expect(transforms).toHaveLength(2);
+    expect(transforms).toHaveLength(1);
     expect(typeof transforms[0]).toBe('function');
-    expect(transforms[1]).toBe(smoothStreamMock.sentinelTransform);
+    expect(transforms[0]).not.toBe(smoothStreamMock.sentinelTransform);
   });
 
-  it('smoothed stream still produces a WHATWG SSE response through the #14540 normalization boundary', async () => {
+  it('bursty stream without delay transform still yields WHATWG SSE text', async () => {
     const actual = await vi.importActual<typeof import('ai')>('ai');
     const { createStaticTextLanguageModel } = await import(
       '@/lib/chat/prompt-disclosure-guard'
     );
     const { wrapStreamTextResult } = await import('@/lib/eval/leak-guard');
+    const { copyFloorRepairTransform } = await import(
+      '@/lib/chat/copy-floor-repair'
+    );
+
+    // Deterministic initially bursty content: long chunk + punctuation.
+    const burst =
+      'Onward—fast. Tool-ready path stays progressive without artificial sleep.';
 
     const result = actual.streamText({
-      model: createStaticTextLanguageModel('Onward.') as never,
+      model: createStaticTextLanguageModel(burst) as never,
       prompt: 'hi',
-      experimental_transform: actual.smoothStream({
-        delayInMs: 15,
-        chunking: 'word',
-      }),
+      experimental_transform: [copyFloorRepairTransform()],
     });
     const wrapped = wrapStreamTextResult(result, { source: 'streamText' });
 
     const response = wrapped.toUIMessageStreamResponse();
     expect(response.headers.get('content-type')).toContain('text/event-stream');
     const body = await response.text();
-    expect(body).toContain('Onward.');
+    // Copy floor rewrites dashes; assert progressive content survived.
+    expect(body).toMatch(/Onward/);
+    expect(body).toMatch(/progressive|fast/i);
   });
 });
