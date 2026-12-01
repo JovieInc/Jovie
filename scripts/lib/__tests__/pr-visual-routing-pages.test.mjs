@@ -108,6 +108,20 @@ test('dashboard nav rows use the authenticated loaded shell producer', () => {
   );
 });
 
+test('privacy-boundary Storybook states capture via the authenticated chat route', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.stories.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
 test('the streamed shell requires its loaded producer alongside Contacts coverage', () => {
   assert.deepEqual(
     routeChangedFiles([

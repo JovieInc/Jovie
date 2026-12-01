@@ -215,7 +215,10 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
-    new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
+    new Set([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellPrivacyBoundary.stories.tsx',
+    ]),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
   // Contacts renders the shared sidebar, Audience root, and segmented views.
