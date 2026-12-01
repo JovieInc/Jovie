@@ -65,6 +65,11 @@ export const CODE_FLAGS = {
   // (or revert the reopen PR) to send those visitors back to the /waitlist
   // role form. Decision: canon/PRODUCT.md (2026-11-09).
   PUBLIC_SIGNUP_CLOSED: false,
+  // JOV-7663: privately gated create → /l/{code} read → same-link reuse.
+  // Default off: POST /api/links and /l/[code] 404. Flip only for dogfood.
+  // FEATURE_SMART_LINK_MVP=true enables the transport; create semantics stay
+  // in lib/smart-link-mvp/create-link.ts.
+  SMART_LINK_MVP: false,
   // Social-network HTML must not be fetched from Jovie server IPs. Default
   // off. FEATURE_SOCIAL_HTML_ISOLATED_PROVIDER=true is reserved for a future
   // isolated provider and still fails closed until that provider exists.
