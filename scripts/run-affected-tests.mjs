@@ -667,21 +667,23 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
       '--test-coverage-functions=100',
     ],
   ],
+  // #27438: split admission (~44s) into policy (coverage) + disk/ui processes.
   [
-    // Split across files so --test-concurrency overlaps the heavy trusted-UI /
-    // disk-read fixtures with the lighter policy cases (JOV-16231 control wall).
-    [
-      'scripts/lib/__tests__/source-admission-policy.test.mjs',
-      'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
-      'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
-    ],
+    'scripts/lib/__tests__/source-admission-policy.test.mjs',
     'scripts/lib/source-admission-policy.mjs',
     [
-      '--test-concurrency=2',
       '--test-coverage-lines=95',
       '--test-coverage-branches=90',
       '--test-coverage-functions=100',
     ],
+  ],
+  [
+    [
+      'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+      'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
+    ],
+    null,
+    [],
   ],
 ];
 const CI_CONTROL_WEB_TESTS = [
@@ -3306,9 +3308,7 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Six control slots overlap peeled automation-verify + contract Vitest files
-// with residual native-queue coverage and source-admission from T0 (JOV-16231).
-// Five slots left admission (~36s hosted) waiting on the first wave.
+// Concurrency 6: overlap peeled heavies with native + admission (JOV-16231).
 export const CONTROL_TEST_CONCURRENCY = 6;
 
 export async function runControlTestCommands(

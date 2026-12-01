@@ -62,9 +62,15 @@ export const CI_CONTROL_MERGE_QUEUE_BACKEND_TEST =
  * golden-path-source-scope (~33s). Peel into its own first-wave slot so misc B
  * shrinks and test-coverage-audit is not blocked behind that wall (JOV-16231;
  * STOP +1 concurrency).
+ *
+ * Hosted #27438: that singleton still floored proofs at ~45s beside admission
+ * ~44s. Split path-matrix vs edges into two Vitest commands so neither alone
+ * floors the first wave (JOV-16231; STOP +1 concurrency). Peel ranking stays.
  */
 export const CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST =
   'scripts/lib/__tests__/golden-path-source-scope.test.mjs';
+export const CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_EDGES_TEST =
+  'scripts/lib/__tests__/golden-path-source-scope-edges.test.mjs';
 
 /** Residual Vitest files that own the native-queue / merge-queue coverage
  * includes. Everything else peels to `native-residual` so the coverage pack
@@ -144,6 +150,7 @@ export function buildControlCoverageCommands({
     CI_CONTROL_PRODUCTION_LANE_RANGE_TEST,
     CI_CONTROL_MERGE_QUEUE_BACKEND_TEST,
     CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST,
+    CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_EDGES_TEST,
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
@@ -284,7 +291,7 @@ export function buildControlCoverageCommands({
         controlCoverageReportsDirectory('merge-queue-backend'),
       ],
     ],
-    // Plain Vitest singleton (was misc residual, no coverage includes).
+    // Plain Vitest golden-path packs (was misc residual, no coverage includes).
     [
       'pnpm',
       [
@@ -296,6 +303,22 @@ export function buildControlCoverageCommands({
         'vitest.config.mts',
         'run',
         CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST.replace(/^scripts\//, ''),
+      ],
+    ],
+    [
+      'pnpm',
+      [
+        'exec',
+        'vitest',
+        '--root',
+        'scripts',
+        '--config',
+        'vitest.config.mts',
+        'run',
+        CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_EDGES_TEST.replace(
+          /^scripts\//,
+          ''
+        ),
       ],
     ],
   ];
