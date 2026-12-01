@@ -165,6 +165,10 @@ test('the marketing-page content record captures the public home', () => {
 test('released smartlink components capture the reserved release fixture', () => {
   const files = [
     'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
+    'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
     'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
   ];
   for (const input of [...files.map(file => [file]), files]) {
