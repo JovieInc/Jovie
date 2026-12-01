@@ -13,6 +13,7 @@ import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
+  presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
 import {
@@ -252,6 +253,11 @@ export function routeChangedFiles(files) {
     const onboarding = onboardingCaptureRoutes(file);
     if (onboarding) {
       for (const route of onboarding) routes.add(route);
+      continue;
+    }
+    const presence = presenceCaptureRoutes(file);
+    if (presence) {
+      for (const route of presence) routes.add(route);
       continue;
     }
     const people = peopleCaptureRoutes(file);

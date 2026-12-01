@@ -7,6 +7,15 @@ import type {
   ProfileWorkspaceSurfaceRow,
 } from './types';
 
+const identityPhoto = {
+  url: 'https://cdn.jov.ie/fixtures/platform-avatar.png',
+  source: 'public_metadata' as const,
+  kind: 'profile' as const,
+  observedAt: '2026-07-01T00:00:00.000Z',
+  freshness: 'current' as const,
+  verified: false,
+};
+
 const row: ProfileWorkspaceSurfaceRow = {
   id: 'youtube',
   rowType: 'surface',
@@ -22,14 +31,7 @@ const row: ProfileWorkspaceSurfaceRow = {
   rank: null,
   previousRank: null,
   lastObservedAt: '2026-07-01T00:00:00.000Z',
-  identityPhoto: {
-    url: 'https://cdn.jov.ie/fixtures/platform-avatar.png',
-    source: 'public_metadata',
-    kind: 'profile',
-    observedAt: '2026-07-01T00:00:00.000Z',
-    freshness: 'current',
-    verified: false,
-  },
+  identityPhoto,
 };
 
 const data: ProfilesWorkspaceData = {
@@ -95,7 +97,7 @@ export const StaleNeedsRefresh: Story = {
     row: {
       ...row,
       identityPhoto: {
-        ...row.identityPhoto!,
+        ...identityPhoto,
         freshness: 'stale',
         observedAt: '2026-06-01T00:00:00.000Z',
       },
