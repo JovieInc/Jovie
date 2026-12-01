@@ -339,8 +339,7 @@ export function assertOriginalJobsRetained(current, baseline) {
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
-      // JOV-16231: Aff contracts scripts-typecheck twin removed; stories-scripts
-      // already covers typecheck:scripts (#27419 Ready 127s critical path).
+      // Aff contracts twin removed; stories-scripts covers typecheck:scripts.
       const intentionalRemoval =
         id === 'unit' &&
         name === SCRIPTS_TYPECHECK_TWIN &&
@@ -371,7 +370,7 @@ export function assertOriginalJobsRetained(current, baseline) {
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
         continue;
       }
-      // JOV-16231: late PW warm gains web=true; compare after normalizing if.
+      // Late PW warm gains web=true; compare after normalizing if.
       if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
         assert.deepEqual(
           added.map(step =>
@@ -440,11 +439,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     /steps\.mq-parity\.outputs\.remaining == 'true'/
   );
   assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  assert.equal(
-    unitSteps.some(step => step.name === SCRIPTS_TYPECHECK_TWIN),
-    false,
-    'Aff contracts scripts-typecheck twin must stay removed'
-  );
+  assert.equal(unitSteps.some(s => s.name === SCRIPTS_TYPECHECK_TWIN), false);
   // Warm start for the twin's overlapped tsc programs: read-only restore of
   // the main-scoped buildinfo, gated exactly like the twin, placed before it.
   const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
