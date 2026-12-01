@@ -2,6 +2,7 @@
 
 import { PlainButton } from '@jovie/ui';
 import { ListMusic } from 'lucide-react';
+import { type KeyboardEvent, useCallback } from 'react';
 import { PROFILE_DRAWER_MENU_ITEM_CLASS } from '../profile-drawer-classes';
 import { PROFILE_VIEW_REGISTRY, type ProfileViewKey } from './registry';
 
@@ -67,8 +68,41 @@ export function MenuView({
     entry.isVisible(visibility)
   ).map(entry => PROFILE_VIEW_REGISTRY[entry.key]);
 
+  const handleMenuKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const items = Array.from(
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')
+      );
+      if (items.length === 0) return;
+
+      const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        const nextIndex =
+          currentIndex >= 0 ? (currentIndex + 1) % items.length : 0;
+        items[nextIndex]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        const prevIndex =
+          currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prevIndex]?.focus();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        items[0]?.focus();
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+      }
+    },
+    []
+  );
+
   return (
-    <div className='flex flex-col gap-0.5' role='menu'>
+    <div
+      className='flex flex-col gap-0.5'
+      role='menu'
+      onKeyDown={handleMenuKeyDown}
+    >
       {visibleEntries.map(entry => {
         const Icon = entry.icon;
         return (

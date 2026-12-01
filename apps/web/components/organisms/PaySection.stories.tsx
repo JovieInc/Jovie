@@ -139,3 +139,10 @@ export const InDarkMode: Story = {
     backgrounds: { default: 'dark' },
   },
 };
+
+export const PermissionDenied: Story = {
+  args: {
+    handle: 'unclaimed-artist',
+    surface: 'flat',
+  },
+};

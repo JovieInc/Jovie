@@ -65,6 +65,7 @@ export function PayDrawer({
         venmoLink={venmoLink}
         venmoUsername={venmoUsername}
         amounts={amounts}
+        surface='flat'
       />
     </ProfileDrawerShell>
   );

@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { PublicContact } from '@/types/contacts';
+import type { PressPhoto } from '@/types/press-photos';
 import { AboutSection } from './AboutSection';
 import { PROFILE_STORY_ARTIST } from './profile-story-fixture';
 
@@ -119,5 +120,73 @@ describe('AboutSection text contrast contract (JOV-8873)', () => {
     );
     expect(screen.queryByText('Selected Credits')).toBeNull();
     expect(screen.queryByTestId('profile-about-credits')).toBeNull();
+  });
+
+  it('uses tabular-nums for Active since and progressively discloses long press-photo grids', () => {
+    const photos: PressPhoto[] = Array.from({ length: 8 }, (_, idx) => ({
+      id: `photo-${idx + 1}`,
+      blobUrl: `https://example.com/photo-${idx + 1}.avif`,
+      smallUrl: `https://example.com/photo-${idx + 1}-s.avif`,
+      mediumUrl: `https://example.com/photo-${idx + 1}-m.avif`,
+      originalFilename: `press-${idx + 1}.avif`,
+      sortOrder: idx,
+    })) as unknown as PressPhoto[];
+
+    render(
+      <AboutSection
+        artist={{ ...PROFILE_STORY_ARTIST, active_since_year: 2019 }}
+        pressPhotos={photos}
+        allowPhotoDownloads
+      />
+    );
+
+    expect(screen.getByText('Active since 2019')).toHaveClass('tabular-nums');
+    expect(
+      screen.getAllByRole('button', { name: /^Download press-/ })
+    ).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 8 photos' }));
+    expect(
+      screen.getAllByRole('button', { name: /^Download press-/ })
+    ).toHaveLength(8);
+  });
+
+  it('marks the press-photo download button aria-busy while a download is in flight', async () => {
+    const deferred: { resolve?: (value: Response) => void } = {};
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      () =>
+        new Promise<Response>(resolve => {
+          deferred.resolve = resolve;
+        })
+    );
+    const photo = {
+      id: 'photo-busy',
+      blobUrl: 'https://example.com/busy.avif',
+      smallUrl: 'https://example.com/busy-s.avif',
+      mediumUrl: 'https://example.com/busy-m.avif',
+      originalFilename: 'busy.avif',
+      sortOrder: 0,
+    } as unknown as PressPhoto;
+
+    render(
+      <AboutSection
+        artist={PROFILE_STORY_ARTIST}
+        pressPhotos={[photo]}
+        allowPhotoDownloads
+      />
+    );
+
+    const button = screen.getByRole('button', { name: 'Download busy.avif' });
+    fireEvent.click(button);
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    expect(button).toHaveAccessibleName('Downloading busy.avif');
+
+    deferred.resolve?.({
+      ok: true,
+      blob: async () => new Blob(['img']),
+    } as unknown as Response);
+    fetchSpy.mockRestore();
   });
 });

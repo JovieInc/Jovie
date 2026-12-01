@@ -268,7 +268,9 @@ describe('ProfileUnifiedDrawer', () => {
   });
 
   it('renders the unsubscribe control as a plain button, not a stray menuitem', () => {
-    render(<ProfileUnifiedDrawer {...baseProps} view='notifications' />);
+    render(
+      <ProfileUnifiedDrawer {...baseProps} isSubscribed view='notifications' />
+    );
 
     // The notifications list is not an ARIA menu; a `role="menuitem"`
     // without a `role="menu"` ancestor fails axe aria-required-parent.
@@ -276,6 +278,25 @@ describe('ProfileUnifiedDrawer', () => {
       name: /turn off notifications/i,
     });
     expect(unsubscribe).not.toHaveAttribute('role');
+  });
+
+  it('disables notification topic switches when unsubscribed', () => {
+    render(
+      <ProfileUnifiedDrawer
+        {...baseProps}
+        isSubscribed={false}
+        view='notifications'
+      />
+    );
+
+    const switches = screen.getAllByRole('switch');
+    expect(switches.length).toBeGreaterThan(0);
+    for (const toggle of switches) {
+      expect(toggle).toBeDisabled();
+    }
+    expect(
+      screen.queryByRole('button', { name: /turn off notifications/i })
+    ).toBeNull();
   });
 
   it('omits credits and contacts from About when the profile has none', () => {
@@ -291,6 +312,7 @@ describe('ProfileUnifiedDrawer', () => {
     render(
       <ProfileUnifiedDrawer
         {...baseProps}
+        isSubscribed
         view='notifications'
         onUnsubscribe={onUnsubscribe}
       />

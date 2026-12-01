@@ -11,9 +11,34 @@ import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
 import { track } from '@/lib/analytics';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import { releaseCoverTransitionName } from '@/lib/motion/view-transition-names';
+import { PROFILE_Z } from '@/lib/profile/z-index-constants';
+import { cn } from '@/lib/utils';
 import type { PublicRelease } from '../releases/types';
 
-const YEAR_HEADER_THRESHOLD = 15;
+const YEAR_HEADER_THRESHOLD = 8;
+const DEFERRED_ROW_START_INDEX = 12;
+
+interface ReleaseYearGroup {
+  readonly key: string;
+  readonly year: string | null;
+  readonly items: readonly {
+    readonly release: PublicRelease;
+    readonly globalIndex: number;
+  }[];
+}
+
+function getReleaseYear(release: PublicRelease): string | null {
+  if (!release.releaseDate) {
+    return null;
+  }
+
+  const parsed = Date.parse(release.releaseDate);
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+
+  return new Date(parsed).getUTCFullYear().toString();
+}
 
 function formatReleaseType(type: string): string {
   switch (type) {
@@ -69,45 +94,71 @@ export function ReleasesView({
     [releases]
   );
 
-  const yearHeaderSet = useMemo(() => {
-    const years = new Set(
-      visibleReleases
-        .map(release =>
-          release.releaseDate
-            ? new Date(release.releaseDate).getUTCFullYear().toString()
-            : null
-        )
-        .filter(Boolean)
-    );
-
-    if (visibleReleases.length < YEAR_HEADER_THRESHOLD || years.size < 2) {
-      return new Set<string>();
-    }
-
-    const headers = new Set<string>();
-    let previousYear: string | null = null;
-
+  const { yearGroups, hasYearHeaders } = useMemo(() => {
+    const distinctYears = new Set<string>();
     for (const release of visibleReleases) {
-      const year = release.releaseDate
-        ? new Date(release.releaseDate).getUTCFullYear().toString()
-        : null;
-      if (year && year !== previousYear) {
-        headers.add(release.id);
-        previousYear = year;
+      const year = getReleaseYear(release);
+      if (year) {
+        distinctYears.add(year);
       }
     }
 
-    return headers;
+    const shouldGroupByYear =
+      visibleReleases.length >= YEAR_HEADER_THRESHOLD &&
+      distinctYears.size >= 2;
+
+    if (!shouldGroupByYear) {
+      return {
+        hasYearHeaders: false,
+        yearGroups: [
+          {
+            key: 'all',
+            year: null,
+            items: visibleReleases.map((release, globalIndex) => ({
+              release,
+              globalIndex,
+            })),
+          },
+        ] as readonly ReleaseYearGroup[],
+      };
+    }
+
+    const groups: {
+      key: string;
+      year: string | null;
+      items: { release: PublicRelease; globalIndex: number }[];
+    }[] = [];
+
+    for (const [globalIndex, release] of visibleReleases.entries()) {
+      const year = getReleaseYear(release);
+      const groupKey = year ?? 'undated';
+      const currentGroup = groups.at(-1);
+      if (currentGroup && currentGroup.key === groupKey) {
+        currentGroup.items.push({ release, globalIndex });
+      } else {
+        groups.push({
+          key: groupKey,
+          year,
+          items: [{ release, globalIndex }],
+        });
+      }
+    }
+
+    return {
+      hasYearHeaders: true,
+      yearGroups: groups as readonly ReleaseYearGroup[],
+    };
   }, [visibleReleases]);
 
   const getCollaborators = (release: PublicRelease) =>
     release.artistNames.filter(name => name.toLowerCase() !== ownerNameLower);
 
-  const getReleaseMeta = (release: PublicRelease): string => {
+  const getReleaseMeta = (
+    release: PublicRelease,
+    includeYear: boolean
+  ): string => {
     const collaborators = getCollaborators(release);
-    const year = release.releaseDate
-      ? new Date(release.releaseDate).getUTCFullYear().toString()
-      : null;
+    const year = includeYear ? getReleaseYear(release) : null;
 
     return [
       collaborators.length > 0 ? formatReleaseArtistLine(collaborators) : null,
@@ -120,32 +171,21 @@ export function ReleasesView({
 
   return (
     <div
-      className='border-y border-white/[0.075] [contain:layout_style]'
+      className='border-y border-white/[0.075]'
       data-testid='profile-mode-drawer-releases'
     >
-      {visibleReleases.map((release, index) => {
-        if (!release.slug) {
-          return null;
-        }
+      {yearGroups.map((group, groupIndex) => {
+        const showGroupHeader = hasYearHeaders && group.year !== null;
+        const rows = group.items.map(({ release, globalIndex }, rowIndex) => {
+          if (!release.slug) {
+            return null;
+          }
 
-        const year = release.releaseDate
-          ? new Date(release.releaseDate).getUTCFullYear().toString()
-          : null;
-        const showHeader = yearHeaderSet.has(release.id);
-        const meta = getReleaseMeta(release);
+          const meta = getReleaseMeta(release, !showGroupHeader);
 
-        return (
-          <div key={release.id}>
-            {showHeader ? (
-              <div
-                className='font-caption px-4 pb-2 pt-5 text-2xs font-medium tracking-[0.02em] text-white/28'
-                data-testid='release-year-header'
-              >
-                {year}
-              </div>
-            ) : null}
-
+          return (
             <a
+              key={release.id}
               href={`/${artistHandle}/${release.slug}`}
               onClick={() =>
                 track('release_click', {
@@ -157,10 +197,15 @@ export function ReleasesView({
                   release_id: release.id,
                   release_slug: release.slug,
                   release_title: release.title,
-                  is_latest: index === 0,
+                  is_latest: globalIndex === 0,
                 })
               }
-              className='group flex min-h-16 items-center gap-3 border-t border-white/[0.075] px-4 py-2.5 first:border-t-0 transition-colors duration-subtle hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent'
+              className={cn(
+                'press group flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+                rowIndex > 0 && 'border-t border-white/[0.075]',
+                globalIndex >= DEFERRED_ROW_START_INDEX &&
+                  'profile-release-row-deferred'
+              )}
             >
               <ViewTransition
                 name={releaseCoverTransitionName(release.slug)}
@@ -188,7 +233,7 @@ export function ReleasesView({
                   <span className='truncate text-mid font-medium leading-tight tracking-[-0.028em] text-white dark:text-white'>
                     {release.title}
                   </span>
-                  {index === 0 ? (
+                  {globalIndex === 0 ? (
                     <span className='inline-flex h-4 shrink-0 items-center rounded-full bg-white dark:bg-surface-1 px-1.5 text-3xs font-semibold tracking-normal text-black dark:text-white'>
                       Latest
                     </span>
@@ -206,7 +251,38 @@ export function ReleasesView({
                 </p>
               </div>
             </a>
-          </div>
+          );
+        });
+
+        if (!showGroupHeader) {
+          return (
+            <div
+              key={group.key}
+              className={cn(groupIndex > 0 && 'border-t border-white/[0.075]')}
+            >
+              {rows}
+            </div>
+          );
+        }
+
+        return (
+          <section
+            key={group.key}
+            aria-label={group.year ?? undefined}
+            className={cn(groupIndex > 0 && 'border-t border-white/[0.075]')}
+            data-testid='release-year-group'
+          >
+            <h3
+              className={cn(
+                'profile-release-year-header sticky -top-px px-4 py-1.5 font-caption text-2xs font-medium tracking-[0.02em] text-white/64 tabular-nums',
+                PROFILE_Z.STICKY_CHROME
+              )}
+              data-testid='release-year-header'
+            >
+              {group.year}
+            </h3>
+            <div>{rows}</div>
+          </section>
         );
       })}
     </div>

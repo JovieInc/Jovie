@@ -2,13 +2,8 @@
 
 // @coverage-via apps/web/tests/components/profile/ProfileDrawerShell.interaction.test.tsx
 
-import { PlainButton, Switch } from '@jovie/ui';
-import { BellOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChannelIcon } from '@/features/profile/artist-contacts-button/ContactIcons';
-import { formatPublicContactChannelAriaLabel } from '@/features/profile/artist-contacts-button/contact-channel-label';
-import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ArtistNotificationsCTA } from '@/features/profile/artist-notifications-cta/ArtistNotificationsCTA';
 import { TwoStepNotificationsCTA } from '@/features/profile/artist-notifications-cta/TwoStepNotificationsCTA';
 import type { ProfileSurfacePresentation } from '@/features/profile/contracts';
@@ -19,24 +14,20 @@ import {
 } from '@/features/profile/utils/venmo';
 import { PublicShareActionList } from '@/features/share/PublicShareMenu';
 import { track } from '@/lib/analytics';
-import { formatPublicContactSubtitle } from '@/lib/contacts/format-public-contact';
+import { EASE_EMPHASIZED } from '@/lib/animation/motion-primitives';
 import type { AvailableDSP } from '@/lib/dsp';
+import { useReducedMotion } from '@/lib/hooks/useReducedMotion';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { ShareContext } from '@/lib/share/types';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import type { PublicContact, PublicContactChannel } from '@/types/contacts';
 import type { Artist, LegacySocialLink } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
-import { NOTIFICATION_CONTENT_TYPES } from '@/types/notifications';
 import type { PressPhoto } from '@/types/press-photos';
 import { AboutSection } from './AboutSection';
+import { AlertsSettingsView } from './AlertsSettingsView';
+import { ProfileContactDrawerContent } from './ProfileContactDrawerContent';
 import { ProfileDrawerShell } from './ProfileDrawerShell';
-import {
-  PROFILE_DRAWER_DANGER_ITEM_CLASS,
-  PROFILE_DRAWER_META_CLASS,
-  PROFILE_DRAWER_TITLE_CLASS,
-  PROFILE_DRAWER_TOGGLE_ROW_CLASS,
-} from './profile-drawer-classes';
 import type { PublicRelease } from './releases/types';
 import { StaticListenInterface } from './StaticListenInterface';
 import { MenuView } from './views/MenuView';
@@ -75,6 +66,7 @@ interface ProfileUnifiedDrawerProps {
   readonly enableDynamicEngagement?: boolean;
   readonly subscribeTwoStep?: boolean;
   readonly hasTip: boolean;
+  readonly stripeTipsAvailable?: boolean;
   readonly hasContacts: boolean;
   readonly genres?: string[] | null;
   readonly pressPhotos?: readonly PressPhoto[];
@@ -141,79 +133,6 @@ function resolveRenderedView({
   return view;
 }
 
-function ContactList({
-  artistHandle,
-  contacts,
-  primaryChannel,
-}: {
-  readonly artistHandle: string;
-  readonly contacts: PublicContact[];
-  readonly primaryChannel: (contact: PublicContact) => PublicContactChannel;
-}) {
-  const { getActionHref, trackAction } = useArtistContacts({
-    contacts,
-    artistHandle,
-  });
-
-  return (
-    <div
-      className='flex flex-col gap-0.5'
-      data-testid='profile-mode-drawer-contact'
-    >
-      {contacts.map(contact => {
-        const primary = primaryChannel(contact);
-        const primaryHref = getActionHref(primary);
-        const subtitle = formatPublicContactSubtitle(contact);
-
-        return (
-          <div key={contact.id} className={PROFILE_DRAWER_TOGGLE_ROW_CLASS}>
-            {primaryHref ? (
-              <a
-                href={primaryHref}
-                className='flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left'
-                onClick={() => trackAction(primary, contact)}
-              >
-                <span className={PROFILE_DRAWER_TITLE_CLASS}>
-                  {contact.roleLabel}
-                </span>
-                {subtitle ? (
-                  <span
-                    className={PROFILE_DRAWER_META_CLASS}
-                    data-testid='profile-mode-drawer-contact-meta'
-                  >
-                    {subtitle}
-                  </span>
-                ) : null}
-              </a>
-            ) : null}
-            <div className='flex shrink-0 items-center gap-2'>
-              {contact.channels.map(channel => {
-                const channelHref = getActionHref(channel);
-                if (!channelHref) return null;
-                return (
-                  <a
-                    key={`${contact.id}-${channel.type}`}
-                    href={channelHref}
-                    className='flex h-8 w-8 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle ease-subtle hover:bg-interactive-active hover:text-primary-token'
-                    aria-label={formatPublicContactChannelAriaLabel(
-                      channel.type,
-                      contact
-                    )}
-                    onClick={() => trackAction(channel, contact)}
-                    data-testid='contact-drawer-channel-action'
-                  >
-                    <ChannelIcon type={channel.type} />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 export function ProfileUnifiedDrawer({
   open,
   onOpenChange,
@@ -233,6 +152,7 @@ export function ProfileUnifiedDrawer({
   enableDynamicEngagement = false,
   subscribeTwoStep = false,
   hasTip,
+  stripeTipsAvailable = false,
   hasContacts,
   genres,
   pressPhotos = [],
@@ -356,6 +276,8 @@ export function ProfileUnifiedDrawer({
       ? 'secondary'
       : 'root';
 
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <ProfileDrawerShell
       open={open}
@@ -375,10 +297,14 @@ export function ProfileUnifiedDrawer({
       <AnimatePresence mode='wait' initial={false}>
         <motion.div
           key={renderedView}
-          initial={{ opacity: 0 }}
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.12, ease: 'linear' }}
+          exit={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.1, ease: EASE_EMPHASIZED }
+          }
         >
           {renderedView === 'menu' && (
             <MenuView
@@ -407,42 +333,16 @@ export function ProfileUnifiedDrawer({
           )}
 
           {renderedView === 'notifications' && (
-            <div className='flex flex-col gap-1'>
-              {NOTIFICATION_CONTENT_TYPES.map(pref => (
-                <div key={pref.key} className={PROFILE_DRAWER_TOGGLE_ROW_CLASS}>
-                  <div className='flex flex-col gap-0.5'>
-                    <span className={PROFILE_DRAWER_TITLE_CLASS}>
-                      {pref.label}
-                    </span>
-                    <span className={PROFILE_DRAWER_META_CLASS}>
-                      {pref.description}
-                    </span>
-                  </div>
-                  <Switch
-                    checked={contentPrefs[pref.key]}
-                    onCheckedChange={() => onTogglePref(pref.key)}
-                    aria-label={pref.label}
-                  />
-                </div>
-              ))}
-
-              <div className='mx-1 my-1 h-px bg-[color:var(--color-border-subtle)]' />
-
-              {/* A plain destructive button: this notifications list is not
-                  an ARIA menu, so the unsubscription control must not claim
-                  `role="menuitem"` (axe aria-required-parent). */}
-              <PlainButton
-                type='button'
-                className={PROFILE_DRAWER_DANGER_ITEM_CLASS}
-                onClick={onUnsubscribe}
-                disabled={isUnsubscribing}
-              >
-                <BellOff className='size-4 text-error/60' />
-                {isUnsubscribing
-                  ? 'Turning off\u2026'
-                  : 'Turn off notifications'}
-              </PlainButton>
-            </div>
+            <AlertsSettingsView
+              isSubscribed={isSubscribed}
+              contentPrefs={contentPrefs}
+              onTogglePref={onTogglePref}
+              onUnsubscribe={onUnsubscribe}
+              isUnsubscribing={isUnsubscribing}
+              presentation='embedded'
+              unsubscribeLabel='Turn off notifications'
+              unsubscribingLabel={'Turning off\u2026'}
+            />
           )}
 
           {renderedView === 'listen' && (
@@ -481,10 +381,11 @@ export function ProfileUnifiedDrawer({
           )}
 
           {renderedView === 'contact' && (
-            <ContactList
+            <ProfileContactDrawerContent
               artistHandle={artist.handle}
               contacts={contacts}
               primaryChannel={primaryChannel}
+              dataTestId='profile-mode-drawer-contact'
             />
           )}
 
@@ -508,31 +409,37 @@ export function ProfileUnifiedDrawer({
           )}
 
           {renderedView === 'releases' && canOpenReleasesDrawer && (
-            <ReleasesView
-              releases={visibleReleases}
-              artistId={artist.id}
-              artistHandle={artist.handle}
-              artistName={artist.name}
-            />
+            <div className='-mx-5'>
+              <ReleasesView
+                releases={visibleReleases}
+                artistId={artist.id}
+                artistHandle={artist.handle}
+                artistName={artist.name}
+              />
+            </div>
           )}
 
           {renderedView === 'pay' && (
             <div data-testid='profile-mode-drawer-pay'>
-              {hasValidVenmoLink ? (
+              {hasValidVenmoLink || stripeTipsAvailable ? (
                 <PayView
                   profileId={artist.id}
                   artistHandle={artist.handle}
-                  venmoLink={venmoLink ?? ''}
-                  venmoUsername={venmoUsername}
+                  venmoLink={hasValidVenmoLink ? (venmoLink ?? '') : ''}
+                  venmoUsername={hasValidVenmoLink ? venmoUsername : null}
                   amounts={PAY_AMOUNTS}
+                  surface='flat'
+                  initialStripeAvailable={
+                    stripeTipsAvailable ? true : undefined
+                  }
                 />
               ) : (
-                <div className='rounded-(--profile-drawer-radius-mobile) border border-subtle bg-[color:var(--color-interactive-hover)] px-4 py-5 text-center'>
+                <div className='px-4 py-5 text-center'>
                   <p className='text-sm font-semibold text-primary-token'>
                     Payments not available yet
                   </p>
                   <p className='mt-2 text-sm leading-6 text-tertiary-token'>
-                    This profile has not added a public Venmo link.
+                    This profile has not enabled payments yet.
                   </p>
                 </div>
               )}

@@ -15,7 +15,17 @@ import {
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import {
+  ARTWORK_FIT_CLASSNAME,
+  ArtworkFrame,
+} from '@/components/atoms/ArtworkFrame';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
 import { FooterBranding } from '@/components/molecules/FooterBranding';
@@ -24,11 +34,6 @@ import { AlertsSettingsView } from '@/features/profile/AlertsSettingsView';
 import { useArtistContacts } from '@/features/profile/artist-contacts-button/useArtistContacts';
 import { ProfileInlineNotificationsCTA } from '@/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA';
 import { describeUpdateTopics } from '@/features/profile/artist-notifications-cta/update-topics';
-import type {
-  ProfileMode,
-  ProfilePrimaryTab,
-  ProfileSurfacePresentation,
-} from '@/features/profile/contracts';
 import type { DrawerView } from '@/features/profile/ProfileUnifiedDrawer';
 import { ProfileUnifiedDrawer } from '@/features/profile/ProfileUnifiedDrawer';
 import {
@@ -43,11 +48,9 @@ import { StaticListenInterface } from '@/features/profile/StaticListenInterface'
 import { shouldShowTabBackChevron } from '@/features/profile/sibling-tabs';
 import { ReleasesView } from '@/features/profile/views/ReleasesView';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
+import { track } from '@/lib/analytics';
 import { sortDSPsByGeoPopularity } from '@/lib/dsp';
-import { formatEventDateParts } from '@/lib/events/date';
-import type { ProfileAlertOptInVariant } from '@/lib/flags/contracts';
 import { readArtistEmailReadyFromSettings } from '@/lib/notifications/artist-email';
-import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import {
   type BottomTabKey,
   getPermittedPublicProfileActions,
@@ -58,29 +61,34 @@ import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { buildProfileShareContext } from '@/lib/share/context';
 import type { TourDateViewModel } from '@/lib/tour-dates/types';
 import { cn } from '@/lib/utils';
-import type { AvatarSize } from '@/lib/utils/avatar-sizes';
 import {
   publicLinkAriaLabel,
   publicPlatformDisplayName,
   sanitizePublicHref,
 } from '@/lib/utils/public-url';
-import type { PublicContact } from '@/types/contacts';
-import type { Artist, LegacySocialLink } from '@/types/db';
-import type { NotificationContentType } from '@/types/notifications';
-import type { PressPhoto } from '@/types/press-photos';
-import type { PublicRelease } from '../releases/types';
 import { DesktopSurfaceImage } from './DesktopSurfaceImage';
 import { listenServiceProps } from './desktop-listen-services';
+import {
+  formatDay,
+  formatMonth,
+  formatReleaseMeta,
+  ticketLinkLabel,
+} from './profile-desktop-formatters';
+import type { ProfileDesktopSurfaceProps } from './profile-desktop-types';
 import { useOverlayAnchor } from './useOverlayAnchor';
+import { useResetScrollOnTabChange } from './useResetScrollOnTabChange';
 
 // JOV-6201: reuse the 360px track at 1180px with min-w-0 on every desktop listen branch.
 export const PROFILE_LISTEN_DESKTOP_GRID_CLASSNAME =
   'grid min-h-0 min-w-0 flex-none items-start gap-3.5 [@media(min-width:1180px)]:grid-cols-[minmax(0,1.3fr)_360px]';
 
+// overflow-clip (not overflow-hidden) keeps rounded corners clipped without
+// creating a scroll container that traps position:sticky year headers.
 export const PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME =
-  'min-h-0 min-w-0 overflow-hidden isolate';
+  'min-h-0 min-w-0 overflow-clip isolate';
 
-export const PROFILE_LISTEN_DSP_COLUMN_CLASSNAME = 'grid min-w-0 gap-3.5';
+export const PROFILE_LISTEN_DSP_COLUMN_CLASSNAME =
+  'profile-listen-dsp-column grid min-w-0 gap-3.5';
 
 const DESTINATION_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   profile: House,
@@ -88,130 +96,6 @@ const DESTINATION_ICONS: Readonly<Record<BottomTabKey, LucideIcon>> = {
   tour: CalendarDays,
   about: UserRound,
 };
-
-interface ProfileDesktopSurfaceProps {
-  readonly presentation?: ProfileSurfacePresentation;
-  readonly artist: Artist;
-  readonly socialLinks: LegacySocialLink[];
-  readonly contacts: PublicContact[];
-  readonly showPayButton?: boolean;
-  readonly latestRelease?: {
-    readonly title: string;
-    readonly slug: string;
-    readonly artworkUrl: string | null;
-    readonly releaseDate: Date | string | null;
-    readonly revealDate?: Date | string | null;
-    readonly releaseType: string;
-  } | null;
-  readonly profileSettings?: {
-    readonly showOldReleases?: boolean;
-  } | null;
-  readonly alertOptInVariant?: ProfileAlertOptInVariant;
-  /**
-   * False while the per-user experiment assignment is still resolving.
-   * Variant-dependent fan-capture CTAs stay inert until this is true so the
-   * assigned control never morphs post-paint.
-   */
-  readonly visitorAssignmentResolved?: boolean;
-  readonly allowFanCapture?: boolean;
-  readonly genres?: string[] | null;
-  readonly pressPhotos?: PressPhoto[];
-  readonly allowPhotoDownloads?: boolean;
-  /** Selected-credits segments for the About destination (JOV-6199). */
-  readonly creditSegments?: readonly EntityMentionSegment[];
-  readonly photoDownloadSizes?: AvatarSize[];
-  readonly tourDates?: TourDateViewModel[];
-  readonly viewerCountryCode?: string | null;
-  readonly releases?: readonly PublicRelease[];
-  readonly catalogLoadFailed?: boolean;
-  readonly drawerOpen: boolean;
-  readonly drawerView: DrawerView;
-  readonly activeMode?: ProfileMode;
-  readonly onModeSelect?: (mode: ProfilePrimaryTab) => void;
-  readonly onAlertsModalClose?: () => void;
-  readonly onDrawerOpenChange: (open: boolean) => void;
-  readonly onDrawerViewChange: (view: DrawerView) => void;
-  readonly onOpenMenu: () => void;
-  readonly onPlayClick: () => void;
-  readonly onBack?: () => void;
-  readonly profileHref: string;
-  readonly isSubscribed?: boolean;
-  readonly contentPrefs?: Record<NotificationContentType, boolean>;
-  readonly onTogglePref?: (key: NotificationContentType) => void;
-  readonly onUnsubscribe?: () => void;
-  readonly isUnsubscribing?: boolean;
-  /** Fired once the desktop surface has mounted so the layout shell can
-   *  retire the compact a11y tree (JOV-6434). */
-  readonly onReady?: () => void;
-  readonly onOpenReleaseCredits?: () => void;
-  /** The surface is server-rendered inside the display:none desktop shell on
-   *  mobile so cold desktop loads paint the real composition (JOV-6452). While
-   *  hidden, portaled overlays (modal drawer, auto-open alerts) stay closed. */
-  readonly overlaysEnabled?: boolean;
-  /** Shared with the credits popover so both anchor to the Menu button. */
-  readonly menuButtonRef?: React.RefObject<HTMLButtonElement | null>;
-  /** JOV-8777: free public profiles carry the Jovie mark; opt-outs suppress it. */
-  readonly hideJovieBranding?: boolean;
-}
-
-function toDateValue(value: Date | string | null | undefined) {
-  if (!value) return null;
-
-  if (value instanceof Date) {
-    const next = new Date(value);
-    return Number.isNaN(next.getTime()) ? null : next;
-  }
-
-  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const next = dateOnlyMatch
-    ? new Date(
-        Number(dateOnlyMatch[1]),
-        Number(dateOnlyMatch[2]) - 1,
-        Number(dateOnlyMatch[3])
-      )
-    : new Date(value);
-
-  return Number.isNaN(next.getTime()) ? null : next;
-}
-
-function formatMonth(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return formatEventDateParts({ startDate: date, timezone })?.month ?? 'Soon';
-}
-
-function formatDay(
-  date: string | Date | null | undefined,
-  timezone: string | null
-) {
-  return (
-    formatEventDateParts({ startDate: date, timezone })?.day.padStart(2, '0') ??
-    '—'
-  );
-}
-
-// JOV-4429: each Tickets link needs a unique accessible name — tour lists
-// often reuse one ticketing URL for every date, which otherwise renders as
-// a duplicate CTA cluster to assistive tech and the copy-regression guard.
-function ticketLinkLabel(tourDate: TourDateViewModel) {
-  return `Tickets for ${tourDate.venueName} on ${formatMonth(tourDate.startDate, tourDate.timezone)} ${formatDay(tourDate.startDate, tourDate.timezone)}`;
-}
-
-function formatReleaseMeta(
-  releaseType: string | null | undefined,
-  releaseDate: string | Date | null | undefined
-) {
-  const year = toDateValue(releaseDate)?.getFullYear();
-  const normalizedType =
-    !releaseType || releaseType.length === 0
-      ? 'Release'
-      : releaseType
-          .replaceAll('_', ' ')
-          .replace(/^./, value => value.toUpperCase());
-
-  return [normalizedType, year].filter(Boolean).join(' • ');
-}
 
 function DesktopSurfaceCard({
   title,
@@ -436,6 +320,8 @@ export function ProfileDesktopSurface({
   const activePrimaryTab = resolvePublicProfileActiveDestination({
     mode: activeMode,
   });
+  const desktopScrollRef = useRef<HTMLDivElement | null>(null);
+  useResetScrollOnTabChange(desktopScrollRef, activePrimaryTab);
   const visiblePrimaryTabs = getPermittedPublicProfileNavigation().filter(
     tab => tab.id !== 'tour' || hasEventsDestination
   );
@@ -718,7 +604,7 @@ export function ProfileDesktopSurface({
           >
             <div className='space-y-2'>
               {visibleReleases.length > 0 ? (
-                visibleReleases.slice(0, 3).map(release => (
+                visibleReleases.slice(0, 3).map((release, index) => (
                   <a
                     key={release.id}
                     href={
@@ -726,23 +612,40 @@ export function ProfileDesktopSurface({
                         ? `/${artist.handle}/${release.slug}`
                         : undefined
                     }
-                    className='flex items-center gap-3 rounded-2xl bg-white/[0.025] px-3 py-2 transition-colors duration-subtle hover:bg-white/[0.04]'
+                    onClick={() => {
+                      if (!release.slug) return;
+                      track('release_click', {
+                        artist_id: artist.id,
+                        profile_id: artist.id,
+                        profile_slug: artist.handle,
+                        handle: artist.handle,
+                        current_route_tab: 'home',
+                        release_id: release.id,
+                        release_slug: release.slug,
+                        release_title: release.title,
+                        is_latest: index === 0,
+                      });
+                    }}
+                    className='press flex items-center gap-3 rounded-2xl bg-white/[0.025] px-3 py-2 hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
                   >
-                    <div className='relative h-11 w-11 overflow-hidden rounded-xl'>
+                    <ArtworkFrame
+                      size={44}
+                      className='h-11 w-11 bg-white/[0.04]'
+                    >
                       <ImageWithFallback
                         src={release.artworkUrl}
-                        alt={release.title}
+                        alt=''
                         fill
                         sizes='44px'
-                        className='object-cover'
+                        className={ARTWORK_FIT_CLASSNAME}
                         fallbackVariant='release'
                       />
-                    </div>
+                    </ArtworkFrame>
                     <div className='min-w-0'>
                       <p className='truncate text-base font-medium tracking-[-0.03em] text-white dark:text-white'>
                         {release.title}
                       </p>
-                      <p className='truncate text-app text-white/44'>
+                      <p className='truncate text-app text-white/64'>
                         {formatReleaseMeta(
                           release.releaseType,
                           release.releaseDate
@@ -838,34 +741,63 @@ export function ProfileDesktopSurface({
     </div>
   );
 
+  const latestReleaseCardBody = (
+    <>
+      <ArtworkFrame
+        size='hero'
+        className='aspect-square w-full bg-white/[0.04]'
+      >
+        <DesktopSurfaceImage
+          src={latestVisibleRelease?.artworkUrl}
+          alt={latestVisibleRelease?.title ?? artist.name}
+          sizes='320px'
+          className={ARTWORK_FIT_CLASSNAME}
+          fallbackVariant='release'
+        />
+      </ArtworkFrame>
+      <div>
+        <p className='text-xl font-semibold tracking-[-0.03em] text-white dark:text-white'>
+          {latestVisibleRelease?.title ?? 'Latest release'}
+        </p>
+        <p className='mt-1 text-sm text-white/64'>
+          {formatReleaseMeta(
+            latestVisibleRelease?.releaseType,
+            latestVisibleRelease?.releaseDate
+          )}
+        </p>
+      </div>
+    </>
+  );
+
   const catalogListenSidebar = (
     <div
       className={PROFILE_LISTEN_DSP_COLUMN_CLASSNAME}
       data-testid='profile-listen-dsp-column'
     >
       <DesktopSurfaceCard title='Latest Release'>
-        <div className='space-y-4'>
-          <div className='relative aspect-square overflow-hidden rounded-3xl border border-white/8'>
-            <DesktopSurfaceImage
-              src={latestVisibleRelease?.artworkUrl}
-              alt={latestVisibleRelease?.title ?? artist.name}
-              sizes='320px'
-              className='object-cover'
-              fallbackVariant='release'
-            />
-          </div>
-          <div>
-            <p className='text-xl font-semibold tracking-[-0.03em] text-white dark:text-white'>
-              {latestVisibleRelease?.title ?? 'Latest release'}
-            </p>
-            <p className='mt-1 text-sm text-white/48'>
-              {formatReleaseMeta(
-                latestVisibleRelease?.releaseType,
-                latestVisibleRelease?.releaseDate
-              )}
-            </p>
-          </div>
-        </div>
+        {latestVisibleRelease?.slug ? (
+          <a
+            href={`/${artist.handle}/${latestVisibleRelease.slug}`}
+            onClick={() =>
+              track('release_click', {
+                artist_id: artist.id,
+                profile_id: artist.id,
+                profile_slug: artist.handle,
+                handle: artist.handle,
+                current_route_tab: 'music',
+                release_slug: latestVisibleRelease.slug,
+                release_title: latestVisibleRelease.title,
+                is_latest: true,
+              })
+            }
+            className='press block space-y-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            data-testid='profile-listen-latest-release-link'
+          >
+            {latestReleaseCardBody}
+          </a>
+        ) : (
+          <div className='space-y-4'>{latestReleaseCardBody}</div>
+        )}
       </DesktopSurfaceCard>
       {musicSurface.kind === 'catalog' && mergedDSPs.length > 0 ? (
         <DesktopSurfaceCard
@@ -1097,6 +1029,7 @@ export function ProfileDesktopSurface({
         <div className='relative flex min-h-0 flex-1 flex-col overflow-hidden'>
           <div className='pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.025),transparent_34%)]' />
           <div
+            ref={desktopScrollRef}
             // The document scrolls at desktop widths (globals.css md+ unlock),
             // so this pane must chain overscroll to the page — `overscroll-contain`
             // trapped the wheel at the pane's edges (JOV-7412).

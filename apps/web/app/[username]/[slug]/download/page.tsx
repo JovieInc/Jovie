@@ -8,10 +8,13 @@
  */
 
 import { and, eq } from 'drizzle-orm';
+import { ChevronLeft } from 'lucide-react';
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BASE_URL } from '@/constants/app';
 import {
+  SmartLinkArtistName,
   SmartLinkArtworkCard,
   SmartLinkPageFrame,
 } from '@/features/release/SmartLinkPagePrimitives';
@@ -105,6 +108,17 @@ export default async function PromoDownloadPage({ params }: PageProps) {
 
   return (
     <SmartLinkPageFrame glowClassName='size-[30rem]'>
+      <div className='mb-2 flex shrink-0 items-center'>
+        <Link
+          href={`/${creator.usernameNormalized}`}
+          className='press inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+          data-testid='promo-download-back'
+        >
+          <ChevronLeft className='h-4 w-4' aria-hidden='true' />
+          <span>Back to {artistName}</span>
+        </Link>
+      </div>
+
       {/* Artwork + Info — pinned at top */}
       <div className='shrink-0'>
         <SmartLinkArtworkCard
@@ -116,7 +130,10 @@ export default async function PromoDownloadPage({ params }: PageProps) {
           <h1 className='text-lg font-semibold leading-snug tracking-tight'>
             {content.title}
           </h1>
-          <p className='text-muted-foreground mt-1'>{artistName}</p>
+          <SmartLinkArtistName
+            name={artistName}
+            handle={creator.usernameNormalized}
+          />
         </div>
       </div>
 

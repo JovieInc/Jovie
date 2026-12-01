@@ -183,10 +183,106 @@ describe('ReleasesView focus ring', () => {
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
       expect(link).toHaveClass(
+        'press',
         'focus-visible:ring-2',
         'focus-visible:ring-focus'
       );
       expect(link.className).not.toContain('var(--focus-ring)');
     }
+  });
+});
+
+describe('ReleasesView sticky year headers', () => {
+  const buildLargeCatalog = (): PublicRelease[] => [
+    ...Array.from({ length: 3 }, (_, idx) => ({
+      id: `r-2026-${idx}`,
+      title: `Track 2026 #${idx + 1}`,
+      slug: `track-2026-${idx + 1}`,
+      releaseType: 'single',
+      releaseDate: `2026-0${3 - idx}-01T00:00:00.000Z`,
+      artworkUrl: 'https://example.com/art.jpg',
+      artistNames: ['Tim White'],
+    })),
+    ...Array.from({ length: 6 }, (_, idx) => ({
+      id: `r-2025-${idx}`,
+      title: `Track 2025 #${idx + 1}`,
+      slug: `track-2025-${idx + 1}`,
+      releaseType: 'ep',
+      releaseDate: `2025-0${6 - idx}-01T00:00:00.000Z`,
+      artworkUrl: 'https://example.com/art.jpg',
+      artistNames: ['Tim White', 'Guest'],
+    })),
+    {
+      id: 'r-undated',
+      title: 'Undated Bootleg',
+      slug: 'undated-bootleg',
+      releaseType: 'single',
+      releaseDate: null,
+      artworkUrl: null,
+      artistNames: ['Tim White'],
+    },
+  ];
+
+  it('groups multi-year catalogs of 8+ releases into sticky year sections with WCAG AA tabular headings', () => {
+    render(
+      <ReleasesView
+        releases={buildLargeCatalog()}
+        artistId='artist-1'
+        artistHandle='tim'
+        artistName='Tim White'
+      />
+    );
+
+    const groups = screen.getAllByTestId('release-year-group');
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveAttribute('aria-label', '2026');
+    expect(groups[1]).toHaveAttribute('aria-label', '2025');
+
+    const headers = screen.getAllByTestId('release-year-header');
+    expect(headers.map(h => h.textContent)).toEqual(['2026', '2025']);
+    for (const header of headers) {
+      expect(header.tagName).toBe('H3');
+      expect(header).toHaveClass(
+        'profile-release-year-header',
+        'sticky',
+        '-top-px',
+        'z-20',
+        'text-white/64',
+        'tabular-nums'
+      );
+    }
+
+    // Grouped rows drop the redundant year from their meta line.
+    expect(within(groups[0]!).getAllByText('Single')).toHaveLength(3);
+    expect(within(groups[0]!).queryByText(/• 2026/)).not.toBeInTheDocument();
+    expect(within(groups[1]!).getAllByText('Guest • EP')).toHaveLength(6);
+    expect(within(groups[1]!).queryByText(/• 2025/)).not.toBeInTheDocument();
+
+    // Undated release still renders at the end without an empty year heading.
+    expect(screen.getByText('Undated Bootleg')).toBeVisible();
+  });
+
+  it('omits year headers when all 8+ releases share a single year', () => {
+    const singleYear = Array.from({ length: 9 }, (_, idx) => ({
+      id: `r-single-${idx}`,
+      title: `Single Year #${idx + 1}`,
+      slug: `single-year-${idx + 1}`,
+      releaseType: 'single',
+      releaseDate: `2025-0${idx + 1}-01T00:00:00.000Z`,
+      artworkUrl: null,
+      artistNames: ['Tim White'],
+    }));
+
+    render(
+      <ReleasesView
+        releases={singleYear}
+        artistId='artist-1'
+        artistHandle='tim'
+        artistName='Tim White'
+      />
+    );
+
+    expect(screen.queryByTestId('release-year-header')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Single • 2025')).toHaveLength(9);
   });
 });

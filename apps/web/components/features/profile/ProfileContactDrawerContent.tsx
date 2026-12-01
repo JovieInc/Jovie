@@ -18,6 +18,7 @@ interface ProfileContactDrawerContentProps {
   readonly contacts: PublicContact[];
   readonly primaryChannel: (contact: PublicContact) => PublicContactChannel;
   readonly interactive?: boolean;
+  readonly dataTestId?: string;
 }
 
 function TerritoryPills({
@@ -43,32 +44,25 @@ function TerritoryPills({
         <PopoverTrigger asChild>
           <PlainButton
             type='button'
-            className='inline-flex h-6 items-center rounded-full border border-on-media/[0.08] bg-on-media/[0.04] px-2 text-2xs font-semibold text-on-media/58 transition-colors duration-subtle hover:bg-on-media/[0.08] hover:text-on-media/82 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+            className='relative inline-flex h-6 items-center rounded-full border border-on-media/[0.08] bg-on-media/[0.04] px-2 text-2xs font-semibold text-on-media/58 transition-colors duration-subtle hover:bg-on-media/[0.08] hover:text-on-media/82 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:-translate-x-1/2 before:-translate-y-1/2'
             aria-label={`+${territories.length - 1} more territories for ${contact.roleLabel}`}
           >
             +{territories.length - 1}
           </PlainButton>
         </PopoverTrigger>
-        <PopoverContent
-          size='bare'
-          side='top'
-          align='start'
-          className='w-auto min-w-45'
-        >
-          <div className='rounded-2xl border border-on-media/[0.08] bg-[color:var(--profile-drawer-bg)] p-3 text-on-media shadow-[0_20px_48px_rgba(0,0,0,0.4)]'>
-            <p className='text-2xs font-semibold tracking-[0.08em] text-on-media/42'>
-              Territories
-            </p>
-            <div className='mt-2 flex flex-wrap gap-1.5'>
-              {territories.map(territory => (
-                <span
-                  key={territory}
-                  className='inline-flex rounded-full border border-on-media/[0.08] bg-on-media/[0.04] px-2 py-1 text-2xs font-caption text-on-media/72'
-                >
-                  {territory}
-                </span>
-              ))}
-            </div>
+        <PopoverContent side='top' align='start' className='w-auto min-w-45'>
+          <p className='text-2xs font-semibold tracking-[0.08em] text-on-media/42'>
+            Territories
+          </p>
+          <div className='mt-2 flex flex-wrap gap-1.5'>
+            {territories.map(territory => (
+              <span
+                key={territory}
+                className='inline-flex rounded-full border border-on-media/[0.08] bg-on-media/[0.04] px-2 py-1 text-2xs font-caption text-on-media/72'
+              >
+                {territory}
+              </span>
+            ))}
           </div>
         </PopoverContent>
       </Popover>
@@ -81,6 +75,7 @@ export function ProfileContactDrawerContent({
   contacts,
   primaryChannel: _primaryChannel,
   interactive = true,
+  dataTestId = 'profile-contact-drawer-content',
 }: ProfileContactDrawerContentProps) {
   const { getActionHref, trackAction } = useArtistContacts({
     contacts,
@@ -88,10 +83,7 @@ export function ProfileContactDrawerContent({
   });
 
   return (
-    <div
-      className='flex flex-col gap-0.5'
-      data-testid='profile-contact-drawer-content'
-    >
+    <div className='flex flex-col gap-0.5' data-testid={dataTestId}>
       {contacts.map(contact => {
         const metadata = formatPublicContactSubtitle(contact);
 
@@ -109,7 +101,10 @@ export function ProfileContactDrawerContent({
                 <TerritoryPills contact={contact} />
               </div>
               {metadata ? (
-                <span className='truncate text-2xs font-book leading-[1.2] text-on-media/50'>
+                <span
+                  className='truncate text-2xs font-book leading-[1.2] text-on-media/50'
+                  data-testid='profile-mode-drawer-contact-meta'
+                >
                   {metadata}
                 </span>
               ) : null}
@@ -134,7 +129,7 @@ export function ProfileContactDrawerContent({
                   <a
                     key={`${contact.id}-${channel.type}`}
                     href={channelHref}
-                    className='flex h-9 w-9 items-center justify-center rounded-full text-on-media/50 transition-colors duration-subtle hover:bg-on-media/[0.08] hover:text-on-media/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+                    className='press flex h-9 w-9 items-center justify-center rounded-full text-on-media/50 hover:bg-on-media/[0.08] hover:text-on-media/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
                     aria-label={formatPublicContactChannelAriaLabel(
                       channel.type,
                       contact

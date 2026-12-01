@@ -76,6 +76,7 @@ import type { PressPhoto } from '@/types/press-photos';
 import type { NotificationSourceContext } from '../artist-notifications-cta/types';
 import { useProfileMobileOverflow } from './useProfileMobileOverflow';
 import { ProfileUnifiedDrawerSlot } from './useProfileUnifiedDrawerModule';
+import { useResetScrollOnTabChange } from './useResetScrollOnTabChange';
 
 const ProfileInlineNotificationsCTA = dynamic(
   () =>
@@ -387,6 +388,8 @@ export function ProfileCompactSurface({
     (activePrimaryTab === 'tour' && !hasTourDates)
       ? 'profile'
       : activePrimaryTab;
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
+  useResetScrollOnTabChange(contentScrollRef, activeVisiblePrimaryTab);
   const currentAnalyticsTab = mapPrimaryTabToAnalyticsTab(
     activeVisiblePrimaryTab
   );
@@ -763,6 +766,7 @@ export function ProfileCompactSurface({
           ) : null}
 
           <div
+            ref={contentScrollRef}
             className={cn(
               // md+ the document scrolls (globals.css unlock), so the pane
               // must chain overscroll to the page; contain trapped the wheel

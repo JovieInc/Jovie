@@ -69,6 +69,8 @@ import {
   pacReducer,
   resolveInitialPacState,
 } from './pac-machine';
+import { formatPacReleaseMeta } from './pac-release-meta';
+import { useStopPacAudioOnUnmount } from './useStopPacAudioOnUnmount';
 
 /**
  * Primary Action Card — the featured first card of the profile home carousel
@@ -107,33 +109,6 @@ export function isPacReleaseUpcoming(
       ? release.releaseDate
       : new Date(release.releaseDate);
   return !Number.isNaN(date.getTime()) && date.getTime() > now.getTime();
-}
-
-function formatPacReleaseMeta(
-  release: ProfilePacRelease | null | undefined,
-  fallback: string
-): string {
-  if (!release) return fallback;
-  const typeRaw = release.releaseType?.replaceAll('_', ' ').trim();
-  const typeLabel = typeRaw
-    ? typeRaw === 'ep'
-      ? 'EP'
-      : typeRaw.charAt(0).toUpperCase() + typeRaw.slice(1)
-    : null;
-  let year: number | null = null;
-  if (release.releaseDate) {
-    const date =
-      release.releaseDate instanceof Date
-        ? release.releaseDate
-        : new Date(release.releaseDate);
-    if (!Number.isNaN(date.getTime())) {
-      year = date.getUTCFullYear();
-    }
-  }
-  const meta = [typeLabel, year ? String(year) : null]
-    .filter(Boolean)
-    .join(' · ');
-  return meta || fallback;
 }
 
 interface ProfilePacCardProps {
@@ -411,11 +386,12 @@ export function ProfilePacCard({
   }, [artist.id, captureEnabled, isInteractive, isSubscribed]);
 
   // --- Playback: register with the single global audio engine (#12330).
-  const { playbackState, toggleTrack, seek } = useTrackAudioPlayer();
+  const { playbackState, toggleTrack, seek, stop } = useTrackAudioPlayer();
   const isPacTrackActive = Boolean(
     pacTrackId && playbackState.activeTrackId === pacTrackId
   );
   const isPacPlaying = isPacTrackActive && playbackState.isPlaying;
+  useStopPacAudioOnUnmount(pacTrackId, stop);
 
   // Keep the machine honest when the engine pauses/stops us (another
   // surface started playback, the track ended, an error fired).
@@ -704,7 +680,7 @@ export function ProfilePacCard({
               currentTime={playbackState.currentTime}
               duration={playbackState.duration}
               onSeek={seek}
-              className='h-1.5 min-w-0 flex-1'
+              className='min-w-0 flex-1'
             />
             <span className='shrink-0 text-xs tabular-nums text-tertiary-token'>
               {formatDuration(playbackState.currentTime * 1000)}

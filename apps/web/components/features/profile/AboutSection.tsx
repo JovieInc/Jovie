@@ -1,15 +1,19 @@
 'use client';
 
 import { PlainButton } from '@jovie/ui';
-import { Calendar, Download, Home, MapPin } from 'lucide-react';
+import { Calendar, Download, Home, Loader2, MapPin } from 'lucide-react';
 import Link from 'next/link';
+import { useCallback, useState } from 'react';
 import { ImageWithFallback } from '@/components/atoms/ImageWithFallback';
+import { toast } from '@/components/feedback';
 import { formatPublicContactSubtitle } from '@/lib/contacts/format-public-contact';
 import type { EntityMentionSegment } from '@/lib/profile/entity-mentions';
 import type { PublicContact } from '@/types/contacts';
 import type { Artist } from '@/types/db';
 import type { PressPhoto } from '@/types/press-photos';
 import { EntityMentionText } from './EntityMentionText';
+
+const INITIAL_PRESS_PHOTOS_VISIBLE = 6;
 
 interface AboutSectionProps {
   readonly artist: Artist;
@@ -47,9 +51,9 @@ async function downloadPressPhoto(
   photo: PressPhoto,
   artist: Artist,
   index: number
-): Promise<void> {
+): Promise<'downloaded' | 'opened_tab' | 'blocked'> {
   if (!photo.blobUrl) {
-    return;
+    return 'blocked';
   }
 
   try {
@@ -71,8 +75,14 @@ async function downloadPressPhoto(
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    return 'downloaded';
   } catch {
-    globalThis.open(photo.blobUrl, '_blank', 'noopener,noreferrer');
+    const popup = globalThis.open(
+      photo.blobUrl,
+      '_blank',
+      'noopener,noreferrer'
+    );
+    return popup === null ? 'blocked' : 'opened_tab';
   }
 }
 
@@ -114,6 +124,41 @@ export function AboutSection({
   creditSegments: _creditSegments,
   contacts = [],
 }: AboutSectionProps) {
+  const [downloadingPhotoIds, setDownloadingPhotoIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const [showAllPressPhotos, setShowAllPressPhotos] = useState(false);
+
+  const handleDownloadPressPhoto = useCallback(
+    async (photo: PressPhoto, index: number) => {
+      if (!photo.blobUrl || downloadingPhotoIds.has(photo.id)) {
+        return;
+      }
+
+      setDownloadingPhotoIds(prev => {
+        const next = new Set(prev);
+        next.add(photo.id);
+        return next;
+      });
+
+      try {
+        const outcome = await downloadPressPhoto(photo, artist, index);
+        if (outcome === 'blocked') {
+          toast.error('Pop-up blocked. Allow pop-ups to download this photo.');
+        } else if (outcome === 'opened_tab') {
+          toast('Opened photo in a new tab to save.');
+        }
+      } finally {
+        setDownloadingPhotoIds(prev => {
+          const next = new Set(prev);
+          next.delete(photo.id);
+          return next;
+        });
+      }
+    },
+    [artist, downloadingPhotoIds]
+  );
+
   const hasBio = Boolean(artist.tagline);
   const hasLocation = Boolean(artist.location);
   const hasHometown = Boolean(artist.hometown);
@@ -175,7 +220,9 @@ export function AboutSection({
           {hasActiveSince && (
             <div className='flex items-center gap-2 text-app text-on-media/50'>
               <Calendar className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
-              <span>Active since {artist.active_since_year}</span>
+              <span className='tabular-nums'>
+                Active since {artist.active_since_year}
+              </span>
             </div>
           )}
         </div>
@@ -235,42 +282,71 @@ export function AboutSection({
           </div>
 
           <div className='grid gap-3 grid-cols-2'>
-            {pressPhotos.map((photo, index) => (
-              <div key={photo.id} className='overflow-hidden rounded-xl'>
-                <div className='relative aspect-[4/5]'>
-                  <ImageWithFallback
-                    src={photo.mediumUrl ?? photo.smallUrl ?? photo.blobUrl}
-                    alt={
-                      photo.originalFilename ??
-                      `${artist.name} press photo ${index + 1}`
-                    }
-                    fill
-                    sizes='(max-width: 640px) 50vw, 33vw'
-                    loading={index < 2 ? 'eager' : 'lazy'}
-                    className='object-cover'
-                    fallbackVariant='avatar'
-                    fallbackClassName='bg-surface-2'
-                  />
-                  {/* Download button — flat icon, circle on hover */}
-                  <PlainButton
-                    type='button'
-                    disabled={!photo.blobUrl}
-                    onClick={() => {
-                      void downloadPressPhoto(photo, artist, index);
-                    }}
-                    className='absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full before:absolute before:left-1/2 before:top-1/2 before:size-10 before:-translate-x-1/2 before:-translate-y-1/2 text-on-media/60 transition-colors duration-normal hover:bg-ink-on-media/40 hover:text-on-media/90 disabled:cursor-not-allowed disabled:opacity-50'
-                    aria-label={
-                      photo.originalFilename
-                        ? `Download ${photo.originalFilename}`
-                        : `Download press photo ${index + 1}`
-                    }
-                  >
-                    <Download className='h-4 w-4' />
-                  </PlainButton>
+            {(showAllPressPhotos
+              ? pressPhotos
+              : pressPhotos.slice(0, INITIAL_PRESS_PHOTOS_VISIBLE)
+            ).map((photo, index) => {
+              const isDownloading = downloadingPhotoIds.has(photo.id);
+              const photoName =
+                photo.originalFilename ?? `press photo ${index + 1}`;
+              return (
+                <div key={photo.id} className='overflow-hidden rounded-xl'>
+                  <div className='relative aspect-[4/5]'>
+                    <ImageWithFallback
+                      src={photo.mediumUrl ?? photo.smallUrl ?? photo.blobUrl}
+                      alt={
+                        photo.originalFilename ??
+                        `${artist.name} press photo ${index + 1}`
+                      }
+                      fill
+                      sizes='(max-width: 640px) 50vw, 33vw'
+                      loading={index < 2 ? 'eager' : 'lazy'}
+                      className='object-cover'
+                      fallbackVariant='avatar'
+                      fallbackClassName='bg-surface-2'
+                    />
+                    {/* Download button — flat icon, circle on hover */}
+                    <PlainButton
+                      type='button'
+                      disabled={!photo.blobUrl || isDownloading}
+                      aria-busy={isDownloading || undefined}
+                      onClick={() => {
+                        void handleDownloadPressPhoto(photo, index);
+                      }}
+                      className='press absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 text-on-media/60 hover:bg-ink-on-media/40 hover:text-on-media/90 disabled:cursor-not-allowed disabled:opacity-50'
+                      aria-label={
+                        isDownloading
+                          ? `Downloading ${photoName}`
+                          : `Download ${photoName}`
+                      }
+                    >
+                      {isDownloading ? (
+                        <Loader2
+                          className='h-4 w-4 animate-spin motion-reduce:animate-none'
+                          aria-hidden='true'
+                        />
+                      ) : (
+                        <Download className='h-4 w-4' aria-hidden='true' />
+                      )}
+                    </PlainButton>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+          {pressPhotos.length > INITIAL_PRESS_PHOTOS_VISIBLE && (
+            <div className='mt-3 flex justify-center'>
+              <PlainButton
+                type='button'
+                onClick={() => setShowAllPressPhotos(prev => !prev)}
+                className='press inline-flex min-h-11 items-center rounded-full px-4 text-xs font-medium text-on-media/70 hover:text-on-media'
+              >
+                {showAllPressPhotos
+                  ? 'Show fewer photos'
+                  : `Show all ${pressPhotos.length} photos`}
+              </PlainButton>
+            </div>
+          )}
         </div>
       )}
     </div>
