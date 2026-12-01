@@ -137,7 +137,12 @@ export function AppTableTextCell({
         data-app-table-cell={tone === 'meta' ? 'meta' : 'text'}
         className={COPY_BUTTON_LAYOUT_CLASSNAME}
       >
-        <span className={cn('min-w-0', textClassName)}>{children}</span>
+        <span
+          className={cn('min-w-0', textClassName)}
+          data-app-table-label='true'
+        >
+          {children}
+        </span>
       </Button>
     );
   }
@@ -150,6 +155,7 @@ export function AppTableTextCell({
       title={resolvedTitle}
       aria-label={resolvedAriaLabel}
       data-app-table-cell={tone === 'meta' ? 'meta' : 'text'}
+      data-app-table-label='true'
       className={textClassName}
     >
       {children}

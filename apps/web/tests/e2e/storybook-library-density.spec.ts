@@ -45,15 +45,25 @@ async function geometry(page: Page) {
           'td [title="Single"], td [title="Preview"], td [title="EP"]'
         );
         if (type) {
-          const label = (type.textContent ?? '').trim();
+          // Canonical Button expands its invisible hit area to 44px. Measure
+          // the painted label rather than that pseudo-element's scrollWidth.
+          const content = type.querySelector('[data-app-table-label]') ?? type;
+          const label = (content.textContent ?? '').trim();
           const expected = type.getAttribute('title') ?? '';
           if (!label || label.includes('…') || label.endsWith('...'))
             violations.push(`type truncated ${label}`);
           if (expected && label !== expected)
             violations.push(`type mismatch ${label}!=${expected}`);
+          const labelBox = content.getBoundingClientRect();
+          const clipBox = type
+            .closest('[data-table-cell-content]')
+            ?.getBoundingClientRect();
           if (
-            type.classList.contains('system-b-library-fluid-cell') ||
-            type.scrollWidth > type.clientWidth + 1
+            content.classList.contains('system-b-library-fluid-cell') ||
+            content.scrollWidth > content.clientWidth + 1 ||
+            (clipBox &&
+              (labelBox.left < clipBox.left - 1 ||
+                labelBox.right > clipBox.right + 1))
           ) {
             violations.push(`type overflow ${label}`);
           }
@@ -154,6 +164,18 @@ for (const story of ['dense-scan-with-inspector', 'virtualized-dense-scan']) {
     await expect(inspectorTitle).toContainText(
       'A Deliberately Long Work Title'
     );
+
+    // Deliberate-red: a genuinely clipped label must still fail even though
+    // Button's larger invisible hit target is excluded from text measurement.
+    const typeLabel = first.locator('[title="Single"] [data-app-table-label]');
+    await typeLabel.evaluate(element => {
+      (element as HTMLElement).style.width = '1px';
+    });
+    expect((await geometry(page)).violations).toContain('type overflow Single');
+    await typeLabel.evaluate(element => element.removeAttribute('style'));
+    await expect
+      .poll(async () => (await geometry(page)).violations)
+      .toEqual([]);
 
     // Deliberate-red: the reported defect (36px art in a 24px content budget)
     // must trip the same geometry detector used for the real component.

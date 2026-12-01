@@ -38,9 +38,30 @@ describe('app render fixture producers', () => {
     expect(observed).toEqual({
       state: 'library-catalog-row-states',
       rows: ['Take Me Over', 'Night Drive', 'Summer Lights'],
+      trackTitle: 'Take Me Over (Extended Mix)',
+      trackModes: ['table', 'stack'],
+      shellReleaseTitle: 'All This Noise EP',
       presentationOnly: true,
     });
     expect(hasLaunchCaptureState(LIBRARY, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(LIBRARY, { ...observed, trackModes: ['table'] })
+    ).toBe(false);
+    expect(
+      hasLaunchCaptureState(LIBRARY, { ...observed, trackTitle: 'Wrong track' })
+    ).toBe(false);
+    expect(
+      hasLaunchCaptureState(LIBRARY, { ...observed, shellReleaseTitle: null })
+    ).toBe(false);
+    for (const missing of [
+      'catalog-shell-release',
+      'catalog-track-table',
+      'catalog-track-stack',
+      '3:34',
+    ])
+      await expect(
+        prepareAppFixtureCapture(pageFixture({ missing }), LIBRARY)
+      ).rejects.toThrow(`Missing ${missing}`);
     await expect(
       prepareAppFixtureCapture(
         pageFixture({ missing: 'Summer Lights' }),
