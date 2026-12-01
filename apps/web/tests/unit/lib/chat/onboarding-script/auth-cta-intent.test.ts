@@ -183,6 +183,29 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it.each([
+    'can I publish now',
+    'Can I publish my profile yet?',
+    'can I publish this page now?',
+    'when can I publish?',
+    'can I go live now?',
+    'when can I go live?',
+    'when will this go live',
+    'when does my page go live?',
+    'is my spot ready',
+    'is my reservation ready yet?',
+  ])('routes publish or readiness question "%s" to send-code', text => {
+    expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+  });
+
+  it.each([
+    'can I publish my album now?',
+    'when will this go live on Instagram?',
+    'when will my livestream go live?',
+  ])('leaves unrelated publish question "%s" in chat', text => {
+    expect(parseAuthStepCtaIntent(text)).toBeNull();
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
