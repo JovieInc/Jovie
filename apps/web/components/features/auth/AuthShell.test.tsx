@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -235,5 +237,36 @@ describe('AuthShell states', () => {
       screen.queryByRole('heading', { level: 1, name: 'Claim @motion' })
     ).not.toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('marks compact Keep→auth as overlay surface with shorter min-height (ONB-70)', () => {
+    const { container: compactContainer } = render(
+      <AuthShell mode='sign-up' compact suppressOneTap />
+    );
+    expect(
+      compactContainer.querySelector('[data-auth-surface="overlay"]')
+    ).not.toBeNull();
+    expect(
+      compactContainer.querySelector('[data-auth-shell-compact="true"]')
+    ).toHaveClass('min-h-72');
+
+    const { container: pageContainer } = render(
+      <AuthShell mode='sign-up' suppressOneTap />
+    );
+    expect(
+      pageContainer.querySelector('[data-auth-surface="page"]')
+    ).not.toBeNull();
+    expect(
+      pageContainer.querySelector('[data-auth-shell-compact="true"]')
+    ).toBeNull();
+
+    // theme.css owns page vs overlay email-stack densify (size budget).
+    const theme = readFileSync(join(process.cwd(), 'styles/theme.css'), 'utf8');
+    expect(theme).toMatch(
+      /\[data-auth-surface='overlay'\] \[data-auth-email-form-slot\]/
+    );
+    expect(theme).toMatch(
+      /\[data-auth-surface='overlay'\] \[data-auth-method-divider\]/
+    );
   });
 });

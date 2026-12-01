@@ -253,37 +253,6 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
     );
   });
 
-  it('tightens compact email stack so onboarding Keep→auth clears the dock (ONB-70)', () => {
-    const { container: compactContainer } = render(
-      <AuthShell mode='sign-up' compact />
-    );
-    const compactEmail = compactContainer.querySelector(
-      '[data-auth-email-form-slot]'
-    );
-    const compactDivider = compactContainer.querySelector(
-      '[data-auth-method-divider]'
-    );
-    const compactShell = compactContainer.querySelector(
-      '[data-auth-shell-compact="true"]'
-    );
-    expect(compactEmail).toHaveClass('mt-3');
-    expect(compactEmail).not.toHaveClass('mt-6');
-    expect(compactDivider).toHaveClass('mb-3');
-    expect(compactDivider).not.toHaveClass('mb-6');
-    expect(compactShell).toHaveClass('min-h-72');
-    expect(compactShell).not.toHaveClass('min-h-96');
-
-    const { container: pageContainer } = render(<AuthShell mode='sign-up' />);
-    const pageEmail = pageContainer.querySelector(
-      '[data-auth-email-form-slot]'
-    );
-    const pageDivider = pageContainer.querySelector(
-      '[data-auth-method-divider]'
-    );
-    expect(pageEmail).toHaveClass('mt-6');
-    expect(pageDivider).toHaveClass('mb-6');
-  });
-
   it('keeps OAuth buttons disabled until client hydration attaches handlers', async () => {
     const serverMarkup = renderToStaticMarkup(<AuthShell mode='sign-in' />);
     expect(serverMarkup).toContain('data-auth-shell-hydrated="false"');
