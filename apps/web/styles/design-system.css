@@ -725,14 +725,6 @@
   contain-intrinsic-size: auto 64px;
 }
 
-@media (min-width: 1180px) {
-  :where(.profile-listen-dsp-column) {
-    position: sticky;
-    top: 0;
-    align-self: start;
-  }
-}
-
 /* Compact profile tab entry. The outgoing panel is replaced in-place, so this
    transform never participates in layout and cannot move the dock or header. */
 :where(.profile-primary-tab-transition) {
@@ -1232,6 +1224,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
     .public-profile-layout-desktop-shell {
     display: flex;
+  }
+
+  :where(.profile-listen-dsp-column) {
+    position: sticky;
+    top: 0;
+    align-self: start;
   }
 }
 
