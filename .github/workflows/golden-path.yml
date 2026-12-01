@@ -16,6 +16,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      enforce_visual_review:
+        description: Fail Golden Path (manual) on confirmed keyframe blockers (design-cert mode).
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -44,6 +50,8 @@ jobs:
     outputs:
       journey_outcome: ${{ steps.canonical_journey.outcome }}
       certification_outcome: ${{ steps.canonical_certification.outcome }}
+      visual_review_mode: ${{ steps.visual_review.outputs.mode }}
+      visual_review_confirmed: ${{ steps.visual_review.outputs.confirmed_count }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       # Retried-and-passed tests (start-entry-continuity retries twice) and any
@@ -285,13 +293,16 @@ jobs:
 
       # Visual review is its own gate with its own verdict. It must never change
       # the auth/billing journey evidence, which is built from the journey step.
+      # Revenue: pass --advisory (JOV-6920). Design-cert: enforce_visual_review / GOLDEN_PATH_VISUAL_REVIEW_ENFORCE.
+      # Do not set continue-on-error (#26108). Journey evidence stays on canonical_journey (#23231).
       - name: Review golden-path keyframes (visual verdict)
         id: visual_review
         if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' && steps.ui_diff.outputs.no_ui_diff != 'true' }}
         run: |
           cd "$GITHUB_WORKSPACE"
           # JOV-5489: recorded visual review of the golden-path keyframes. A
-          # suspected blocker is re-reviewed once; only a reproduced blocker fails.
+          # suspected blocker is re-reviewed once; only a reproduced blocker fails
+          # when enforce is set. Default revenue path uses --advisory (JOV-6920).
           # The gateway key is mapped in for the reviewer only, never the server.
           KEYFRAMES="$GITHUB_WORKSPACE/apps/web/test-results/golden-path-keyframes"
           # The review runs as its own guarded producer scoped to the keyframes
@@ -305,20 +316,33 @@ jobs:
               node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
               pnpm --filter @jovie/web exec tsx scripts/golden-path-visual-review.ts "$@"
           }
+          ENFORCE_VISUAL="${GOLDEN_PATH_VISUAL_REVIEW_ENFORCE:-false}"
+          REVIEW_ARGS=()
+          if [ "$ENFORCE_VISUAL" != "true" ]; then
+            REVIEW_ARGS+=(--advisory)
+            echo "mode=advisory" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=enforced" >> "$GITHUB_OUTPUT"
+          fi
           review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/verdict.json"
+          CONFIRMED_COUNT=0
           if [ "$(jq '.suspected | length' "$KEYFRAMES/first/verdict.json")" -gt 0 ]; then
             echo "::warning::Golden path visual review suspects a blocker; re-reviewing to confirm."
             # ponytail: independent second review of the same keyframes, not a
             # journey replay: the journey claims a protected fixture once per DB.
             # Ceiling: a capture-timing flake is judged twice on one frame.
-            review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/confirm.json" --confirm-against "$KEYFRAMES/first/verdict.json"
+            review --dir "$KEYFRAMES/first" --out "$KEYFRAMES/first/confirm.json" \
+              --confirm-against "$KEYFRAMES/first/verdict.json" "${REVIEW_ARGS[@]}"
+            CONFIRMED_COUNT="$(jq '.confirmed | length' "$KEYFRAMES/first/confirm.json")"
           fi
+          echo "confirmed_count=$CONFIRMED_COUNT" >> "$GITHUB_OUTPUT"
         env:
           GOLDEN_PATH_REVIEW_GATEWAY_KEY: ${{ secrets.GOLDEN_PATH_REVIEW_GATEWAY_KEY }}
           # Workers AI (Cloudflare credits) is tried first by the reviewer; unset = Gateway only.
           GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
           VISUAL_REVIEW_BASE_URL: ${{ vars.VISUAL_REVIEW_BASE_URL }}
+          GOLDEN_PATH_VISUAL_REVIEW_ENFORCE: ${{ inputs.enforce_visual_review == true || vars.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE == 'true' }}
 
       # Evidence for the pre-promotion gate (promotion-journey-gate.mjs). Built
       # from the Playwright report of THIS run, so a skipped, mocked or red

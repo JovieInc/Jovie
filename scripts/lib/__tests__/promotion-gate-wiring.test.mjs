@@ -222,8 +222,11 @@ describe('workflow wiring', () => {
     // Evidence is still emitted and uploaded after the visual step fails.
     expect(emit.if).toBe('${{ always() }}');
     expect(upload.if).toBe('${{ always() }}');
+    // JOV-6920 advisory unless enforce_visual_review / GOLDEN_PATH_VISUAL_REVIEW_ENFORCE.
+    expect(
+      `${visual.run}\n${visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE}`
+    ).toMatch(/REVIEW_ARGS\+=\(--advisory\)[\s\S]*enforce_visual_review/);
   });
-
   it('journeys that pass with a failing visual review emit success evidence', () => {
     const docs = buildJourneyEvidence({
       report: {
