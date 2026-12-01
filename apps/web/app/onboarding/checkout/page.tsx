@@ -27,11 +27,11 @@ import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-previ
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
   hasOnboardingUpgradeOfferState,
+  recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
 import { loadClaimTimeProof } from '@/lib/proof/claim-time-proof.server';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
-import { trackServerEvent } from '@/lib/server-analytics';
 import { hasProofPendingProfile } from '@/lib/waitlist/golden-path-admission.server';
 import { OnboardingCheckoutClient } from './OnboardingCheckoutClient';
 
@@ -279,23 +279,13 @@ export default async function OnboardingCheckoutPage({
     await recordOnboardingUpgradeOfferEvent(profileData.id, 'seen', planIntent);
   }
 
-  // Durable checkout_shown for company-state (billing-funnel/v1). Identity is
-  // day-scoped per profile so refreshes do not inflate the rolling-7d count;
-  // sink failure must never block the checkout page.
+  // Durable checkout_shown for company-state; sink failure never blocks checkout.
   if (profileData.id) {
-    const dayKey = new Date().toISOString().slice(0, 10);
-    await trackServerEvent(
-      'onboarding_checkout_shown',
-      {
-        profileId: profileData.id,
-        plan: planIntent,
-        source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
-      },
-      undefined,
-      {
-        eventIdentity: `onboarding_checkout_shown:${profileData.id}:${dayKey}`,
-      }
-    ).catch(() => undefined);
+    await recordOnboardingCheckoutShown({
+      profileId: profileData.id,
+      plan: planIntent,
+      source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
+    }).catch(() => undefined);
   }
 
   // JOV-7794: the paywall carries the visitor's own computed proof.

@@ -90,7 +90,7 @@ describe('server analytics contract', () => {
         (total, entry) => total + entry.invocations,
         0
       )
-    ).toBe(43);
+    ).toBe(43); // upgrade-offer now has 2 trackServerEvent call sites
 
     for (const entry of SERVER_ANALYTICS_CALLSITE_INVENTORY) {
       const source = readFileSync(join(WEB_ROOT, entry.path), 'utf8');

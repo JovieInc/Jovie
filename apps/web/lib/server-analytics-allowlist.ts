@@ -254,11 +254,12 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'lib/onboarding/upgrade-offer.ts',
-    invocations: 1,
+    invocations: 2,
     events: [
       'onboarding_upgrade_offer_seen',
       'onboarding_upgrade_offer_accepted',
       'onboarding_upgrade_offer_dismissed',
+      'onboarding_checkout_shown',
     ],
   },
   {
@@ -292,11 +293,6 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     path: 'app/api/stripe/checkout/route.ts',
     invocations: 1,
     events: ['checkout_initiated'],
-  },
-  {
-    path: 'app/onboarding/checkout/page.tsx',
-    invocations: 1,
-    events: ['onboarding_checkout_shown'],
   },
   {
     path: 'lib/stripe/webhooks/handlers/payment-handler.ts',
