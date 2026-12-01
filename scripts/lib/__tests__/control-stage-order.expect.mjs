@@ -44,9 +44,7 @@ export async function expectControlStageOrder(stages) {
     'lib/__tests__/production-lane-range.test.mjs'
   );
   expect(stages[2][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/design-exception-registry.test.mjs',
-    ])
+    expect.arrayContaining(['lib/__tests__/design-exception-registry.test.mjs'])
   );
   expect(stages[2][1]).not.toContain('--coverage');
   expect(stages[2][1]).not.toContain(

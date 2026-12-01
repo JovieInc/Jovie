@@ -152,10 +152,7 @@ export function buildControlCoverageCommands({
   const nativeMiscCut1 = Math.ceil(nativeMiscFiles.length / 3);
   const nativeMiscCut2 = Math.ceil((2 * nativeMiscFiles.length) / 3);
   const nativeMiscPackA = nativeMiscFiles.slice(0, nativeMiscCut1);
-  const nativeMiscPackB = nativeMiscFiles.slice(
-    nativeMiscCut1,
-    nativeMiscCut2
-  );
+  const nativeMiscPackB = nativeMiscFiles.slice(nativeMiscCut1, nativeMiscCut2);
   const nativeMiscPackC = nativeMiscFiles.slice(nativeMiscCut2);
   const automationVerifyCommand = [
     'pnpm',
