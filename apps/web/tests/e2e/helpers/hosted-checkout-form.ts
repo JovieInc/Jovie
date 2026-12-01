@@ -14,9 +14,11 @@ const CHECKOUT_FIELD_SELECTORS = {
   expiry: `${NAMED_CARD_EXPIRY}, input[autocomplete~="cc-exp"]`,
   securityCode: `${NAMED_CARD_CVC}, input[autocomplete~="cc-csc"]`,
   billingName:
-    'input[name="billingName"], input[autocomplete~="cc-name"], input[autocomplete~="billing"][autocomplete~="name"]',
+    'input[name="billingName"], input[name="name"], input[autocomplete~="cc-name"], input[autocomplete~="name"], input[autocomplete~="billing"][autocomplete~="name"]',
   postalCode:
     'input[name="postal"], input[name="billingPostalCode"], input[autocomplete~="postal-code"]',
+  phone:
+    'input[type="tel"], input[name="phone"], input[name="billingPhone"], input[autocomplete~="tel"]',
   country:
     '[name="billingCountry"], [autocomplete~="country"], [autocomplete~="country-name"]',
   address:
@@ -45,9 +47,10 @@ async function observeInvalidControls(frame: Frame) {
         ['securityCode', /\b(?:cvc|cvv|security code)\b/i],
         [
           'billingName',
-          /\b(?:billing name|cardholder(?: name)?|name on (?:the )?card)\b/i,
+          /^(?:full )?name$|\b(?:billing name|cardholder(?: name)?|name on (?:the )?card|full name)\b/i,
         ],
         ['postalCode', /\b(?:zip(?: code)?|post(?:al code|code))\b/i],
+        ['phone', /\b(?:phone(?: number)?|mobile(?: (?:number|phone))?)\b/i],
         ['country', /\b(?:country|country or region)\b/i],
         ['address', /\b(?:street address|address line [12]|city|province)\b/i],
         ['email', /\bemail(?: address)?\b/i],
@@ -80,7 +83,7 @@ async function observeInvalidControls(frame: Frame) {
             ),
           ];
           for (const [field, pattern] of labelFields) {
-            if (labels.some(label => label && pattern.test(label))) {
+            if (labels.some(label => label && pattern.test(label.trim()))) {
               related.add(field);
             }
           }
@@ -93,6 +96,10 @@ async function observeInvalidControls(frame: Frame) {
           (control.childElementCount || control.getAttribute('role') === 'group'
             ? 'group'
             : 'other');
+        const unknownInput =
+          field === 'unclassified' && native instanceof HTMLInputElement
+            ? native
+            : null;
         return {
           field,
           kind,
@@ -103,6 +110,17 @@ async function observeInvalidControls(frame: Frame) {
               : validity && !validity.valid
                 ? 'nativeInvalid'
                 : 'ariaInvalid',
+          ...(unknownInput && {
+            // DOM normalizes input.type. Never record a name or value.
+            inputType: unknownInput.type,
+            autocomplete: unknownInput.autocomplete || undefined,
+            required:
+              unknownInput.required ||
+              unknownInput.getAttribute('aria-required') === 'true',
+            hasEntry: ['checkbox', 'radio'].includes(unknownInput.type)
+              ? unknownInput.checked
+              : unknownInput.value.length > 0,
+          }),
         };
       });
     }, Object.entries(CHECKOUT_FIELD_SELECTORS));
