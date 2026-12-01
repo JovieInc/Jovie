@@ -31,6 +31,11 @@ const PresenceProfilesRenderFixture = dynamic(() =>
     mod => mod.PresenceProfilesRenderFixture
   )
 );
+const SettingsConnectorsRenderFixture = dynamic(() =>
+  import('./SettingsConnectorsRenderFixture').then(
+    mod => mod.SettingsConnectorsRenderFixture
+  )
+);
 
 export function AppRenderSurface({
   surfaceId,
@@ -41,5 +46,7 @@ export function AppRenderSurface({
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  if (surfaceId === 'settings-connectors')
+    return <SettingsConnectorsRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }
