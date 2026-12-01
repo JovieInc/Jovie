@@ -71,8 +71,9 @@ export async function expectControlStageOrder(stages) {
     expect(native[1]).not.toContain(peeled);
   }
 
-  // First-wave dependency order under CONTROL_TEST_CONCURRENCY=6
-  // (native + admission×3 + golden-matrix + mg-wf).
+  // First-wave under CONTROL_TEST_CONCURRENCY=6, then measured misc residual
+  // band (D→B→A→C from #27465), then demoted heavies. Misc must not sit in
+  // unranked rest behind every peeled heavy (CI-98).
   expectMarkerOrder(stages, [
     '--coverage.include=lib/native-queue-eval.mjs',
     '--test-coverage-include=scripts/lib/source-admission-policy.mjs',
@@ -80,6 +81,13 @@ export async function expectControlStageOrder(stages) {
     'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
     'lib/__tests__/golden-path-source-scope.test.mjs',
     'lib/__tests__/merge-group-workflow-contract.test.mjs',
+    'lib/__tests__/queue-deferred-release-admission.test.mjs',
+    'lib/__tests__/ci-script-test-inventory.test.mjs',
+    'lib/__tests__/actions-cache-gc.test.mjs',
+    'lib/__tests__/preview-env-contract.test.mjs',
+    'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+    'lib/__tests__/golden-path-source-scope-edges.test.mjs',
+    'lib/__tests__/automation-verify.test.mjs',
   ]);
 
   const admission = uniqueStage(
