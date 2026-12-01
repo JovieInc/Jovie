@@ -109,13 +109,20 @@ async function fillUniqueStripeInput(
   page: Page,
   selector: string,
   value: string,
-  field?: RequiredCardField
+  field?: RequiredCardField,
+  options?: { readonly onlyWhenEmpty?: boolean }
 ) {
   const input = await findUniqueStripeControl(page, frame =>
     frame.locator(selector)
   );
   if (!input) return false;
   try {
+    if (options?.onlyWhenEmpty) {
+      const current = (
+        await input.control.inputValue({ timeout: 2_000 })
+      ).trim();
+      if (current) return true;
+    }
     await fillCheckoutInput(input.control, value, { field, timeout: 2_000 });
     return true;
   } catch (error) {
@@ -162,11 +169,16 @@ async function fillVisibleStripeInput(
   frame: Frame,
   selector: string,
   value: string,
-  field?: RequiredCardField
+  field?: RequiredCardField,
+  options?: { readonly onlyWhenEmpty?: boolean }
 ): Promise<boolean> {
   const input = frame.locator(selector).filter({ visible: true }).first();
   try {
     if (!(await input.isVisible())) return false;
+    if (options?.onlyWhenEmpty) {
+      const current = (await input.inputValue({ timeout: 2_000 })).trim();
+      if (current) return true;
+    }
     await fillCheckoutInput(
       input,
       value,
@@ -333,6 +345,51 @@ async function submitOrdinaryCheckoutForm(
   await submit.control.click();
 }
 
+const BILLING_NAME_INPUT =
+  'input[name="billingName"], input[name="name"], input[autocomplete~="cc-name"], input[autocomplete~="name"], input[autocomplete~="billing"][autocomplete~="name"]';
+const PHONE_INPUT =
+  'input[type="tel"], input[name="phone"], input[name="billingPhone"], input[autocomplete~="tel"]';
+/** Stripe-documented US TEST phone shape; never a real contact. */
+const TEST_CHECKOUT_PHONE = '4155550132';
+
+async function fillOptionalCheckoutField(
+  page: Page,
+  selector: string,
+  value: string,
+  options?: { readonly onlyWhenEmpty?: boolean }
+) {
+  for (const frame of hostedStripeFrames(page)) {
+    if (
+      await fillVisibleStripeInput(frame, selector, value, undefined, options)
+    )
+      return true;
+  }
+  return fillUniqueStripeInput(page, selector, value, undefined, options);
+}
+
+async function fillRequiredCheckoutCheckboxes(page: Page) {
+  let checked = 0;
+  for (const frame of hostedStripeFrames(page)) {
+    const boxes = frame
+      .locator(
+        'input[type="checkbox"][required], input[type="checkbox"][aria-required="true"], input[type="checkbox"][aria-invalid="true"]'
+      )
+      .filter({ visible: true });
+    try {
+      const count = await boxes.count();
+      for (let index = 0; index < count; index += 1) {
+        const box = boxes.nth(index);
+        if (await box.isChecked()) continue;
+        await box.check({ timeout: 2_000 });
+        checked += 1;
+      }
+    } catch (error) {
+      if (!isDetachedFrame(frame, error)) throw error;
+    }
+  }
+  return checked;
+}
+
 export async function submitCardPayment(page: Page, card: CardDetails) {
   const url = new URL(page.url());
   if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') {
@@ -352,34 +409,31 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     name: 'security code',
     autocomplete: 'cc-csc',
   });
+  // Hosted Checkout can require email/phone/name beyond the card group. Keep
+  // any customer-prefilled values; only enter empty ordinary fields once.
+  await fillOptionalCheckoutField(
+    page,
+    'input[type="email"], input[autocomplete~="email"]',
+    'sandbox-checkout@example.com',
+    { onlyWhenEmpty: true }
+  );
   const billingName = 'Jovie Sandbox Certification';
-  const billingNameFilled =
-    (await fillVisibleStripeInput(
-      page.mainFrame(),
-      'input[name="billingName"]',
-      billingName
-    )) ||
-    (await fillUniqueStripeInput(
-      page,
-      'input[autocomplete~="cc-name"], input[autocomplete~="billing"][autocomplete~="name"]',
-      billingName
-    ));
-  let postalCodeFilled = false;
-  for (const frame of hostedStripeFrames(page)) {
-    const filled = await fillVisibleStripeInput(
-      frame,
-      'input[name="postal"], input[name="billingPostalCode"]',
-      card.postal
-    );
-    postalCodeFilled ||= filled;
-  }
-  if (!postalCodeFilled) {
-    postalCodeFilled = await fillUniqueStripeInput(
-      page,
-      'input[autocomplete~="postal-code"]',
-      card.postal
-    );
-  }
+  const billingNameFilled = await fillOptionalCheckoutField(
+    page,
+    BILLING_NAME_INPUT,
+    billingName,
+    { onlyWhenEmpty: true }
+  );
+  const postalCodeFilled = await fillOptionalCheckoutField(
+    page,
+    'input[name="postal"], input[name="billingPostalCode"], input[autocomplete~="postal-code"]',
+    card.postal,
+    { onlyWhenEmpty: true }
+  );
+  await fillOptionalCheckoutField(page, PHONE_INPUT, TEST_CHECKOUT_PHONE, {
+    onlyWhenEmpty: true,
+  });
+  await fillRequiredCheckoutCheckboxes(page);
   await submitOrdinaryCheckoutForm(page, billingNameFilled, postalCodeFilled);
 }
 
