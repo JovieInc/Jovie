@@ -66,6 +66,54 @@ describe('parseEnrichmentStepCtaIntent', () => {
     });
   });
 
+  it('opens the audience panel for Share Audience Size chip mirrors', () => {
+    for (const text of [
+      'Share Audience Size',
+      'share audience size',
+      'share audience',
+      'audience size',
+      'my audience size',
+      'add audience size',
+      'follower count',
+      'please share audience',
+    ]) {
+      expect(parseEnrichmentStepCtaIntent(text)).toEqual({
+        kind: 'open-audience',
+      });
+    }
+  });
+
+  it('notes audience bands from caption / size-only free-text', () => {
+    expect(parseEnrichmentStepCtaIntent('Under 500')).toEqual({
+      kind: 'audience-band',
+      band: 'under_500',
+    });
+    expect(parseEnrichmentStepCtaIntent('500 to 5k')).toEqual({
+      kind: 'audience-band',
+      band: '500_to_5k',
+    });
+    expect(parseEnrichmentStepCtaIntent('5k to 50k')).toEqual({
+      kind: 'audience-band',
+      band: '5k_to_50k',
+    });
+    expect(parseEnrichmentStepCtaIntent('50k to 500k')).toEqual({
+      kind: 'audience-band',
+      band: '50k_to_500k',
+    });
+    expect(parseEnrichmentStepCtaIntent('500k+')).toEqual({
+      kind: 'audience-band',
+      band: 'over_500k',
+    });
+    expect(parseEnrichmentStepCtaIntent('about 2k')).toEqual({
+      kind: 'audience-band',
+      band: '500_to_5k',
+    });
+    expect(parseEnrichmentStepCtaIntent('12,000 followers')).toEqual({
+      kind: 'audience-band',
+      band: '5k_to_50k',
+    });
+  });
+
   it('rejects unrelated chat and non-enrichment URLs', () => {
     expect(parseEnrichmentStepCtaIntent('keep this handle')).toBeNull();
     expect(parseEnrichmentStepCtaIntent('continue with google')).toBeNull();
@@ -78,6 +126,9 @@ describe('parseEnrichmentStepCtaIntent', () => {
     ).toBeNull();
     expect(
       parseEnrichmentStepCtaIntent('https://www.youtube.com/@daftpunk')
+    ).toBeNull();
+    expect(
+      parseEnrichmentStepCtaIntent('Is 12M roughly where your following sits?')
     ).toBeNull();
     expect(parseEnrichmentStepCtaIntent('')).toBeNull();
   });

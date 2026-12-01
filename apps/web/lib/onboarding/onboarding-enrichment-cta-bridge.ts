@@ -1,11 +1,12 @@
 /**
  * Client bridge: onboarding chat free-text → optional post-Keep Instagram /
- * TikTok enrichment chips (ONB-78 / JOV-16328).
+ * TikTok / Share Audience Size enrichment chips (ONB-78 / JOV-16328,
+ * ONB-80 / JOV-16336).
  *
  * PostKeepEnrichmentChips registers while mounted; OnboardingChat dispatches
  * when the auth anchor is visible and the message mirrors expand / platform /
- * URL free-text. Reversible: remove subscribers + intercept and behavior falls
- * back to chat (including the dishonest Attach Account invent path).
+ * URL / audience free-text. Reversible: remove subscribers + intercept and
+ * behavior falls back to chat (including dishonest invent paths).
  */
 
 import type { EnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
