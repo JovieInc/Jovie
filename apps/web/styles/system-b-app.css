@@ -287,12 +287,13 @@
 }
 
 :where(.system-b-onboarding-profile-peek-meta-sep) {
-  /* Onboarding shell secondary/tertiary are near-twins; quaternary recedes. */
-  color: var(--color-text-quaternary-token);
+  /* Quaternary is decoration-only (no-quaternary-text); tertiary is the quiet floor. */
+  color: var(--color-text-tertiary-token);
 }
 
 :where(.system-b-onboarding-profile-peek-caption) {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
+  font-weight: var(--font-weight-normal);
 }
 
 /* JOV-7771: the whole composer and the intro heading stay on screen at any
