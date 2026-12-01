@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { NotificationContentType } from '@/types/notifications';
 import { AlertsSettingsView } from './AlertsSettingsView';
@@ -93,6 +93,25 @@ describe('AlertsSettingsView', () => {
               : 'Occasional artist updates.'
       );
     }
+  });
+
+  it('honors a custom unsubscribe label in embedded presentation', () => {
+    const onUnsubscribe = vi.fn();
+    render(
+      <AlertsSettingsView
+        {...viewProps}
+        presentation='embedded'
+        isSubscribed
+        onTogglePref={vi.fn()}
+        onUnsubscribe={onUnsubscribe}
+        unsubscribeLabel='Unsubscribe from updates'
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Unsubscribe from updates' })
+    );
+    expect(onUnsubscribe).toHaveBeenCalledTimes(1);
   });
 
   it('draws the turn-off control as a non-submitting button on the media token', () => {

@@ -11,6 +11,9 @@ import { EntityCard } from './EntityCard';
 import type { EntityCardModel } from './types';
 
 const mockUseTrackAudioPlayer = vi.hoisted(() => vi.fn());
+const mockGetTrackAudioState = vi.hoisted(() =>
+  vi.fn(() => ({ activeTrackId: null as string | null }))
+);
 const mockPacEmit = vi.hoisted(() => vi.fn());
 const mockGetCaptureDismissalStatus = vi.hoisted(() => vi.fn());
 const mockSubscribeToNotifications = vi.hoisted(() => vi.fn());
@@ -60,6 +63,7 @@ vi.mock('@/components/atoms/ImageWithFallback', () => ({
 
 vi.mock('@/components/organisms/release-sidebar/useTrackAudioPlayer', () => ({
   useTrackAudioPlayer: () => mockUseTrackAudioPlayer(),
+  getTrackAudioState: () => mockGetTrackAudioState(),
 }));
 
 vi.mock('@/features/profile/usePacEvents', () => ({
@@ -399,21 +403,44 @@ describe('EntityCard source contract', () => {
   });
 });
 
+function profilePacAudioMock(
+  playbackState: Partial<{
+    activeTrackId: string | null;
+    currentTime: number;
+    duration: number;
+    isPlaying: boolean;
+  }> = {}
+) {
+  return {
+    playbackState: {
+      activeTrackId: null,
+      currentTime: 0,
+      duration: 0,
+      isPlaying: false,
+      ...playbackState,
+    },
+    toggleTrack: vi.fn(),
+    seek: vi.fn(),
+    stop: vi.fn(),
+  };
+}
+
 describe('ProfilePacCard landscape states', () => {
   beforeEach(() => {
     mockPacEmit.mockClear();
     mockGetCaptureDismissalStatus.mockReset();
     mockGetCaptureDismissalStatus.mockResolvedValue(null);
     mockSubscribeToNotifications.mockReset();
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
+    mockUseTrackAudioPlayer.mockReturnValue(
+      profilePacAudioMock({
         activeTrackId: 'pac-artist-1-release',
         currentTime: 30,
         duration: 60,
         isPlaying: true,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
+      })
+    );
+    mockGetTrackAudioState.mockReturnValue({
+      activeTrackId: 'pac-artist-1-release',
     });
   });
 
@@ -504,16 +531,7 @@ describe('ProfilePacCard landscape states', () => {
   });
 
   it('re-resolves when playable destinations arrive without another inventory change', async () => {
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
-        activeTrackId: null,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
-    });
+    mockUseTrackAudioPlayer.mockReturnValue(profilePacAudioMock());
 
     const view = render(
       <ProfilePacCard
@@ -554,16 +572,7 @@ describe('ProfilePacCard landscape states', () => {
   });
 
   it('renders the listen slot as flat glass while conversion actions stay solid', async () => {
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
-        activeTrackId: null,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
-    });
+    mockUseTrackAudioPlayer.mockReturnValue(profilePacAudioMock());
 
     const view = render(
       <ProfilePacCard
@@ -647,16 +656,7 @@ describe('ProfilePacCard landscape states', () => {
   });
 
   it('reserves enough compact-row height for subject copy and a 44px action', () => {
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
-        activeTrackId: null,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
-    });
+    mockUseTrackAudioPlayer.mockReturnValue(profilePacAudioMock());
 
     render(
       <ProfilePacCard
@@ -682,16 +682,7 @@ describe('ProfilePacCard landscape states', () => {
   });
 
   it('uses the shared footer anchor contract for landscape PAC actions', () => {
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
-        activeTrackId: null,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
-    });
+    mockUseTrackAudioPlayer.mockReturnValue(profilePacAudioMock());
 
     render(
       <ProfilePacCard
@@ -797,16 +788,7 @@ describe('ProfilePacCard landscape states', () => {
   );
 
   it('renders the featured mode card with the rotating accent and a neutral Listen now CTA', () => {
-    mockUseTrackAudioPlayer.mockReturnValue({
-      playbackState: {
-        activeTrackId: null,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-      },
-      toggleTrack: vi.fn(),
-      seek: vi.fn(),
-    });
+    mockUseTrackAudioPlayer.mockReturnValue(profilePacAudioMock());
     render(
       <ProfilePacCard
         artist={pacArtist}

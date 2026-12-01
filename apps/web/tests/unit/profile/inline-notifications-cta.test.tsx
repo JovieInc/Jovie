@@ -374,7 +374,7 @@ describe('ProfileInlineNotificationsCTA flow', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the subscribe skeleton immediately while notification hydration is checking', async () => {
+  it('shows the subscribe skeleton immediately while notification hydration is checking (overlay uses an invisible trigger placeholder)', async () => {
     mockUseSubscriptionForm.mockReturnValue(
       buildFormState({
         hydrationStatus: 'checking',

@@ -74,6 +74,21 @@ describe('PayView', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('mounts the Pay dial immediately when Stripe capability is resolved server-side', async () => {
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock;
+    render(
+      <PayView {...props} initialStripeAvailable={false} surface='flat' />
+    );
+    expect(
+      screen.getByRole('group', { name: 'Choose a payment method' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Continue with Venmo' })
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('offers eligible Stripe checkout without creating a session on selection', async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
       if (url.startsWith('/api/tips/create-checkout?')) {

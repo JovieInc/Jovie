@@ -112,6 +112,22 @@ describe('PayDrawer', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('reserves the method dial while Stripe capability is still resolving', () => {
+    const fetchMock = vi.fn(
+      () =>
+        new Promise(() => {
+          /* never resolves */
+        })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PayDrawer open onOpenChange={vi.fn()} {...PROPS} />);
+
+    expect(screen.getByTestId('pay-methods-loading')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('group', { name: 'Choose a payment method' })
+    ).toBeNull();
+  });
+
   it('falls back to Venmo only when the checkout lookup fails', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
     vi.stubGlobal('fetch', fetchMock);
