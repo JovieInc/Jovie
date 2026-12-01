@@ -430,6 +430,7 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
     expect(sendButton?.disabled).toBe(true);
   });
 
+  // ONB-94 primary-CTA marker coverage: EmailCodeAuthForm.chat-cta.test.tsx
   it('enables the send button once the client submit handler is attached', async () => {
     renderForm();
 
@@ -438,15 +439,6 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
         screen.getByRole('button', { name: 'Send sign-in code' })
       ).toBeEnabled()
     );
-  });
-
-  it('marks Send as the onboarding primary CTA for Reply-composer clearance (ONB-94)', async () => {
-    renderForm();
-
-    const send = await screen.findByRole('button', {
-      name: 'Send sign-in code',
-    });
-    expect(send).toHaveAttribute('data-onboarding-auth-primary-cta');
   });
 });
 
