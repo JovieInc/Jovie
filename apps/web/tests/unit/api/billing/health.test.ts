@@ -94,6 +94,7 @@ function mockHealthQueries(queryResults: unknown[]) {
           orderBy: vi.fn().mockReturnValue({
             limit: vi.fn().mockResolvedValue(result),
           }),
+          groupBy: vi.fn().mockResolvedValue(result),
           then: resolved.then.bind(resolved),
           catch: resolved.catch.bind(resolved),
           finally: resolved.finally.bind(resolved),
@@ -147,6 +148,42 @@ describe('GET /api/billing/health', () => {
     expect(data.metrics.lastBillingEventAt).toBe(
       lastBillingEventAt.toISOString()
     );
+  });
+
+  it('breaks the unprocessed backlog down by type and livemode', async () => {
+    const now = new Date().toISOString();
+    const group = (type: string, livemode: string | null, count: number) => ({
+      ...{ type, livemode, count, oldestCreatedAt: now, newestCreatedAt: now },
+    });
+    mockHealthQueries([
+      [{ count: 1 }],
+      [{ count: 3 }],
+      [{ createdAt: now, metadata: { success: true } }],
+      [{ count: 1 }],
+      [{ lastBillingEventAt: now }],
+      [{ count: 0 }],
+      [
+        group('invoice.payment_succeeded', 'false', 2),
+        group('customer.subscription.created', null, 1),
+      ],
+    ]);
+    mockStripeSubscriptionsList.mockResolvedValue({
+      data: [{ id: 'sub_1' }],
+      has_more: false,
+    });
+
+    const { GET } = await import('@/app/api/billing/health/route');
+    const data = await (await GET(cronRequest())).json();
+
+    expect(data.metrics.unprocessedWebhookCount).toBe(3);
+    expect(data.unprocessedWebhookBreakdown).toMatchObject({
+      total: 3,
+      livemode: { live: 0, test: 2, unknown: 1 },
+      types: [
+        { type: 'invoice.payment_succeeded', count: 2, test: 2 },
+        { type: 'customer.subscription.created', unknown: 1 },
+      ],
+    });
   });
 
   it('goes critical while any paid Stripe event waits for reconciliation', async () => {

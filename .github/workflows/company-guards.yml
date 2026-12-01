@@ -1,8 +1,8 @@
 # Shared company guard suite from JovieInc/ci (canon/COMPANY.md).
 # Pin is bumped by a bot PR; a pin more than 72h behind the newest canon/guard
 # commit fails this check. The bot rewrites these two lines only:
-# company-guards.yml@bce84c9f7d370dd0f274d8f61554c3eaf27855a4
-# ci-ref: bce84c9f7d370dd0f274d8f61554c3eaf27855a4
+# company-guards.yml@4a64810d5226638f743be6cbf99154cd63fc8375
+# ci-ref: 4a64810d5226638f743be6cbf99154cd63fc8375
 # Latest canon/guard revision: daf34326 changes only the certification kit and
 # is absent from drift's path-filtered history. Certification keeps that tip.
 # Source Validation classifies with the trusted base, which has no
@@ -48,11 +48,14 @@ jobs:
           ref: ${{ steps.pin.outputs.sha }}
           path: .company-ci
           persist-credentials: false
-      - name: Materialize size baseline
+      - name: Materialize guard baselines
+        # The guards read .company-guards/, which the repo root allowlist keeps out of the tree, so the baselines
+        # live under scripts/company-guards/ (size-500, and model-pin from JovieInc/ci canon/MODELS.md).
         run: |
           set -euo pipefail
           mkdir -p .company-guards
           cp scripts/company-guards/size-baseline.json .company-guards/size-baseline.json
+          cp scripts/company-guards/model-pin-baseline.json .company-guards/model-pin-baseline.json
       - name: Fetch diff base for size-500
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:

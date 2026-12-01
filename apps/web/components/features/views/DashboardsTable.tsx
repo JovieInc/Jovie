@@ -58,7 +58,7 @@ export function DashboardsTable({
 
   if (data.length === 0) {
     return (
-      <p className='px-1 py-8 text-sm text-secondary-token'>
+      <p className='px-4 py-8 text-sm text-secondary-token'>
         No dashboards yet. Open a view an agent shares with you and save it
         here.
       </p>
@@ -66,16 +66,14 @@ export function DashboardsTable({
   }
 
   return (
-    <div className='rounded-lg border border-subtle bg-surface-1 px-3'>
-      <UnifiedTable
-        data={data}
-        columns={columns}
-        caption='Your dashboards'
-        rowMode='compact'
-        minWidth='0'
-        columnSnap={false}
-        getRowId={row => row.id}
-      />
-    </div>
+    <UnifiedTable
+      data={data}
+      columns={columns}
+      caption='Your dashboards'
+      rowMode='dense'
+      minWidth='0'
+      columnSnap={false}
+      getRowId={row => row.id}
+    />
   );
 }

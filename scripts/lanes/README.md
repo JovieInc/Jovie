@@ -465,6 +465,15 @@ A release self-test (`LANES_SELFTEST`) never schedules the refresh, and its defa
 helpers refuse to run there; every self-test process carries a per-run `JOVIE_SELFTEST_RUN` marker and
 `prove_staging` stops any still running when the tests end (`leftoverProcesses` in the diagnostic).
 
+The same tick, on the same owner host, schedules `canon_corpus.py refresh` at most every 10 minutes.
+It copies every Markdown file in `JovieInc/jovie` and `JovieInc/ci` `canon/` on main into one GBrain page
+per file under `knowledge/canon/<repo>/`, with the repository, path, blob sha and source link, so agents
+and Summer can find the company's own rules (the 2026-11-29 knowledge eval found most Jovie misses were
+canon GBrain never held). Reads go through `apiclient.gh` at `poll` priority; a file is rewritten only
+when its blob sha changes, and a file removed from a canon gets a short "removed" page in place of its old
+text. Any listing, fetch or GBrain failure, a spawn failure, or six hours without a finished run raises
+the doctor's `canon-corpus-refresh` alert; state is `canon-corpus.json`, tick health is `canonCorpus`.
+
 ### Bounded lesson analysis (JOV-8420)
 
 [`runLessonAnalysis`](../lib/lesson-analysis.mjs) consumes a sealed reasoning
@@ -608,12 +617,17 @@ Hyperagent can also repair existing PRs remotely (`hyperagent_repair.py`, enable
 ### Model pools
 
 `model-pools.json` is the one table of the fleet's pools: the Claude subscription, Hyperagent,
-Codex, Grok, Devin, Kimi, and the two metered routes (Vercel AI Gateway, Anthropic API key). Each
-row says what quota or credit is behind the pool and where its reset or expiry is read from.
-`model_pools.py` uses it in four places:
+the monthly Claude Platform API credit, Codex, Grok, Devin, Kimi, and the two metered routes
+(Vercel AI Gateway, Anthropic API key). Each row says what quota or credit is behind the pool
+and where its reset or expiry is read from. The policy and enforcement are:
 
-- Anthropic rule (Tim, 2026-11-11): Fable, Opus, Sonnet, Haiku and any `claude-*` run only on the
-  Claude subscription (`claude_lane.py`) or Hyperagent, never the Gateway or a metered API key.
+- Lane Anthropic rule (Tim, 2026-11-11): Fable, Opus, Sonnet, Haiku and any `claude-*` use the
+  Claude subscription (`claude_lane.py`) or Hyperagent. The Gateway and a metered API key remain
+  forbidden.
+- Monthly API credit exception (Tim, 2026-11-29): `anthropic-api-credits` permits Summer's planner
+  shadow through workload identity federation, with no API key, under its own
+  spend guard and the org's Console monthly spend limit. The pool has no lane signals or executors;
+  its `note` names the owning caller in `JovieInc/summer-config`.
 - CI: `python3 scripts/lanes/model_pools.py check` runs in the fast lane's guard chain and fails on
   any lane config, registry row or workflow that routes an Anthropic model through a forbidden or
   undeclared pool. Exceptions are named in the table with an owner and a removal trigger; one
@@ -629,7 +643,8 @@ row says what quota or credit is behind the pool and where its reset or expiry i
 - Direct API calls: `model_pool_calls.py` checks every model request body before it is sent
   (`scripts/apiclient`, the PR remediation swarm's model pick, the outcome judge). An Anthropic model
   addressed to the Gateway or `api.anthropic.com`, or a model request there whose model cannot be
-  read, is refused and recorded.
+  read, is refused and recorded. These generic callers have no workload identity federation credit
+  exception.
 - Selection: among available routes of the chosen capability class that still have soft allowance
   left, the pool whose unused allowance is lost first takes the run (Claude's 5 hour window while one is open; an idle lane has no expiry,
   Hyperagent's UTC day cap and credit expiry, the weekly reset of Codex and Grok from the capacity

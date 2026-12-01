@@ -54,7 +54,7 @@ export function JovieCardLanding() {
         data-marketing-owner='apps/web/app/(marketing)/card/JovieCardLanding.tsx'
         data-marketing-variant='3-step-strip'
         aria-labelledby='jovie-card-how-heading'
-        className='mx-auto w-full max-w-public-content px-6 py-20 sm:px-8 lg:px-10 lg:py-28'
+        className='public-container py-20 lg:py-28'
       >
         <h2
           id='jovie-card-how-heading'
@@ -91,7 +91,7 @@ export function JovieCardLanding() {
         aria-labelledby='jovie-card-introduction-heading'
         className='border-y border-subtle bg-surface-0'
       >
-        <div className='mx-auto w-full max-w-public-content px-6 py-20 sm:px-8 lg:px-10 lg:py-28'>
+        <div className='public-container py-20 lg:py-28'>
           <h2
             id='jovie-card-introduction-heading'
             data-wrap='editorial-title'
@@ -139,7 +139,7 @@ export function JovieCardLanding() {
         aria-labelledby='jovie-card-cta-heading'
         className='border-t border-subtle bg-surface-0'
       >
-        <div className='mx-auto grid w-full max-w-public-content items-start gap-10 px-6 py-20 sm:px-8 lg:grid-cols-2 lg:px-10 lg:py-28'>
+        <div className='public-container grid items-start gap-10 py-20 lg:grid-cols-2 lg:py-28'>
           <div className='max-w-xl'>
             <h2
               id='jovie-card-cta-heading'

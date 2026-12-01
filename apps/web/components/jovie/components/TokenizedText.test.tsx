@@ -117,4 +117,17 @@ describe('TokenizedText', () => {
     expect(container).toHaveTextContent('هذا الأسبوع؟');
     await expectNoA11yViolations(container);
   });
+
+  it('keeps the bubble tone on skill chips but not on entity chips', () => {
+    render(
+      <TokenizedText
+        content='/skill:generateAlbumArt for @artist:artist_1[Tim White]'
+        tone='onLight'
+      />
+    );
+
+    const entityChip = screen.getByTestId('entity-chip');
+    expect(entityChip).toHaveAttribute('data-entity-group', 'people');
+    expect(entityChip).not.toHaveAttribute('data-entity-tone');
+  });
 });

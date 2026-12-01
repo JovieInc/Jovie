@@ -44,4 +44,14 @@ describe('SkillChip', () => {
     expect(button).toHaveAttribute('type', 'button');
     expect(onRemove).toHaveBeenCalledTimes(1);
   });
+
+  it('passes the click event so keyboard removal can be told from a pointer', async () => {
+    const user = userEvent.setup();
+    const onRemove = vi.fn();
+    render(<SkillChip label='Plan' onRemove={onRemove} />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Plan skill' }));
+
+    expect(onRemove.mock.calls[0]?.[0]).toHaveProperty('type', 'click');
+  });
 });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -10,6 +10,11 @@ describe('AudienceTableLoadingShell', () => {
     const shell = screen.getByTestId('dashboard-audience-loading');
     expect(shell).toHaveAttribute('aria-busy', 'true');
     expect(shell).toHaveAttribute('aria-label', 'Loading Audience');
+    const toolbar = within(shell).getByTestId('audience-table-toolbar');
+    expect(within(toolbar).getAllByRole('tab')).toHaveLength(3);
+    expect(
+      within(toolbar).getByRole('tab', { name: 'Audience' })
+    ).toHaveAttribute('aria-selected', 'true');
   });
 
   it('keeps the skeleton table header columns named for assistive tech', () => {
@@ -39,12 +44,16 @@ describe('AudienceTableLoadingShell', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('lays the skeleton table out in the compact row mode', () => {
+  it('matches the 44px primary rows during loading', () => {
     const { container } = render(<AudienceTableLoadingShell />);
-    const modeNodes = container.querySelectorAll('[data-table-row-mode]');
-    expect(modeNodes.length).toBeGreaterThan(0);
-    for (const node of modeNodes) {
-      expect(node).toHaveAttribute('data-table-row-mode', 'compact');
+    const table = container.querySelector('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'list');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    const rows = table?.querySelectorAll('tbody tr') ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).toHaveClass('system-b-table-row-height');
+      expect(row).toHaveStyle({ height: '44px' });
     }
   });
 });

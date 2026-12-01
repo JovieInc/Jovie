@@ -187,7 +187,7 @@ function generatedFixture() {
         steps: [
           {
             id: 'source_guard_merge',
-            if: "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'",
+            if: "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'",
             run: 'echo dependency_changed=true',
           },
           ...selected,
@@ -262,10 +262,11 @@ test('generated references require the same-job producer, order, and condition',
       steps[2].if = 'always()';
     },
     steps => {
-      steps[0].if = "matrix.shard == '1/4'";
+      steps[0].if =
+        "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'";
     },
     steps => {
-      steps[1].if = steps[1].if.replace("'4/4'", "'1/4'");
+      steps[1].if = steps[1].if.replace("'guard-unit'", "'parity'");
     },
     steps => {
       steps[1]['continue-on-error'] = true;
@@ -457,17 +458,13 @@ test('supported workflow fields agree with the canonical YAML parser including q
   const canonical = load(source);
   const jobs = contractChildren(contractMap(contractLines(source)).get('jobs'));
   const anchors = new Map();
+  const keys = ['id', 'uses', 'if', 'working-directory', 'continue-on-error'];
   for (const [id, entry] of jobs) {
+    if (canonical.jobs[id].uses) continue; // a called workflow has no steps
     const steps = contractSteps(contractChildren(entry).get('steps'), anchors);
     assert.equal(steps.length, canonical.jobs[id].steps.length);
     for (const [index, step] of steps.entries()) {
-      for (const key of [
-        'id',
-        'uses',
-        'if',
-        'working-directory',
-        'continue-on-error',
-      ]) {
+      for (const key of keys) {
         if (step.fields.has(key)) {
           assert.equal(
             contractScalar(step.fields.get(key)),

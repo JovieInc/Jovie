@@ -60,7 +60,7 @@ export const PROFILE_STATE_TILES: readonly ProfileStateTile[] = [
   {
     id: 'capture',
     title: 'Visits turn into your list.',
-    body: 'One step turns a visit into an email or text you can reach.',
+    body: 'One step turns a visit into an email address you can reach.',
     scenarioId: 'profile-state-capture-mobile',
     alt: 'Jovie profile signup card collecting an email address for new music.',
   },

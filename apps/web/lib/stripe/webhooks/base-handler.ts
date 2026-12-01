@@ -13,6 +13,7 @@
 import type Stripe from 'stripe';
 
 import { captureCriticalError } from '@/lib/error-tracking';
+import { getDeployedBuildInfo } from '@/lib/observability/build-info';
 import {
   type CheckoutCorrelation,
   extractCheckoutCorrelation,
@@ -29,7 +30,10 @@ import {
   resolvePlanFromPriceIds,
   subscriptionPriceIds,
 } from '@/lib/stripe/subscription-plan';
-import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
+import {
+  ownerNotFoundError,
+  StripeReconciliationRequiredError,
+} from '@/lib/stripe/webhooks/reconciliation';
 
 import type {
   HandlerResult,
@@ -234,8 +238,19 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
+
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        customerId: customerId ?? null,
+        subscriptionId: subscription.id,
+        subscriptionStatus: subscription.status,
+        userId,
+      });
+    }
 
     if (!result.success && !result.skipped) {
       await captureCriticalError(
@@ -331,8 +346,23 @@ export abstract class BaseSubscriptionHandler implements WebhookHandler {
         subscriptionStatus: subscription.status,
         ...toCheckoutCorrelationReceiptFields(correlation),
         ...paymentFacts,
+        // Runtime identity is server-observed; external Stripe facts cannot supply it.
+        webhookRuntime: await getDeployedBuildInfo(),
       },
     });
+
+    if (result.userNotFound) {
+      throw ownerNotFoundError(
+        `Failed to update billing status: ${result.error}`,
+        {
+          customerId: customerId ?? null,
+          priceIds,
+          subscriptionId: subscription.id,
+          subscriptionStatus: subscription.status,
+          userId,
+        }
+      );
+    }
 
     if (!result.success && !result.skipped) {
       await captureCriticalError(

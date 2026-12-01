@@ -62,7 +62,7 @@
 - `border-subtle`, `border-default`, `border-strong`
 - `focus-ring-themed` or `focus-visible:*` on interactive elements
 
-## Design Tokens (295 contract tokens; 602 total in CSS)
+## Design Tokens (299 contract tokens; 606 total in CSS)
 
 Contract tokens below are the semantic surface for AI edits. DSP brand colors and extended accent palettes live in `apps/web/styles/design-system.css` only.
 
@@ -189,12 +189,16 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--system-b-cinematic-black`: #06070a
 - `--system-b-duration-fast`: var(--ds-motion-subtle-duration)
 - `--system-b-ease`: var(--ds-motion-subtle-easing)
-- `--system-b-entity-chip-artist-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-event-accent`: var(--color-accent-orange)
+- `--system-b-entity-chip-artist-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-event-accent`: var(--system-b-entity-events-accent)
 - `--system-b-entity-chip-on-light-text`: var(--system-b-chat-user-bubble-text)
-- `--system-b-entity-chip-profile-accent`: var(--color-accent-purple)
-- `--system-b-entity-chip-release-accent`: var(--color-accent)
-- `--system-b-entity-chip-track-accent`: var(--color-accent-blue)
+- `--system-b-entity-chip-profile-accent`: var(--system-b-entity-people-accent)
+- `--system-b-entity-chip-release-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-chip-track-accent`: var(--system-b-entity-work-accent)
+- `--system-b-entity-events-accent`: var(--color-accent-pink)
+- `--system-b-entity-neutral-accent`: var(--color-accent-gray)
+- `--system-b-entity-people-accent`: var(--color-accent-purple)
+- `--system-b-entity-work-accent`: var(--color-accent-blue)
 - `--system-b-header-height`: var(--linear-header-height)
 - `--system-b-onboarding-step-dsp`: var(--geist-cyan-solid)
 - `--system-b-onboarding-step-handle`: var(--geist-purple-solid)
@@ -265,7 +269,7 @@ Contract tokens below are the semantic surface for AI edits. DSP brand colors an
 - `--app-shell-sidebar-row-height`: 1.75rem
 - `--app-shell-sidebar-seam`: rgba(0, 0, 0, 0.05)
 - `--app-shell-sidebar-shadow`: 0 0 0 1px rgba(0, 0, 0, 0.022), 0 14px 28px rgba(0, 0, 0, 0.035)
-- `--app-shell-sidebar-width`: 224px
+- `--app-shell-sidebar-width`: 244px
 - `--app-shell-toolbar-gap`: 4px
 
 ### Public Shell
@@ -469,9 +473,7 @@ These are the production review surfaces. Match their token usage and component 
 - **Dashboard Releases** (`dashboard-releases`) — Canonical authenticated releases workspace and current dashboard review/capture surface. — family: `features/dashboard/organisms/release-provider-matrix`
 - **Dashboard Audience** (`dashboard-audience`) — Canonical authenticated audience CRM workspace mirrored by the public /demo/audience route. — family: `features/dashboard/organisms`
 - **Dashboard Insights** (`dashboard-insights`) — Canonical insights workspace rendered through the shared InsightsPanelView. — family: `features/dashboard/insights`
-- **Dashboard Earnings** (`dashboard-earnings`) — Canonical pay and earnings workspace rendered inside the profile settings route and mirrored by the demo showcase. — family: `features/dashboard/dashboard-pay`
 - **Settings Profile** (`settings-artist-profile`) — Canonical profile settings surface mirrored by the demo showcase route. — family: `features/dashboard/organisms/settings-profile-section`
-- **Settings Links** (`settings-links`) — Canonical links manager workspace rendered from the profile settings route and mirrored by the demo showcase. — family: `features/dashboard/organisms/grouped-links`
 
 ## ESLint Design Guardrails (6 rules)
 

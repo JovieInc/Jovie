@@ -148,6 +148,11 @@ export default async function StartPage(
   return (
     <OnboardingSessionBoundary
       isSignedIn={isSignedIn}
+      savedWaitlistRequestIdentityId={
+        authResult.state === CanonicalUserState.WAITLIST_PENDING
+          ? (authResult.clerkUserId ?? null)
+          : null
+      }
       turnstileTestMode={turnstileTestMode}
       intentId={intentId}
       sessionLabel='pending'

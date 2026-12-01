@@ -309,7 +309,9 @@ test('desktop window enters the authenticated chat shell instead of the web root
 });
 
 test('desktop polls build-info and reloads idle app windows on deploy drift', async () => {
-  const mainSource = await readFile(join(desktopRoot, 'src/main.ts'), 'utf8');
+  const mainSource =
+    (await readFile(join(desktopRoot, 'src/main.ts'), 'utf8')) +
+    (await readFile(join(desktopRoot, 'src/hud-build-reload.ts'), 'utf8'));
 
   for (const symbol of [
     'HUD_BUILD_INFO_POLL_INTERVAL_MS',
@@ -347,6 +349,18 @@ test('automatic update checks defer initial work while manual and nightly checks
     mainSource,
     /powerMonitor\.on\('unlock-screen', checkAfterWake\)/
   );
+  assert.match(mainSource, /scheduleWakeRendererRecovery\(\{/);
+  assert.match(mainSource, /recoverMainWindowAfterWake/);
+  assert.match(mainSource, /createRecoverAfterWake\(/);
+  assert.match(mainSource, /DESKTOP_LOAD_FAILURE_DOCUMENT_MARKER/);
+  assert.match(mainSource, /rendererEverBooted = false/);
+  const wakeSource = await readFile(
+    join(desktopRoot, 'src/renderer-wake-recovery.ts'),
+    'utf8'
+  );
+  assert.match(wakeSource, /export function decideWakeRendererRecovery\(/);
+  assert.match(wakeSource, /export function scheduleWakeRendererRecovery\(/);
+  assert.match(wakeSource, /export function createRecoverAfterWake\(/);
   assert.match(mainSource, /shouldInstallDownloadedUpdateWhileRunning\(/);
   assert.match(mainSource, /autoUpdater\.quitAndInstall\(true, true\)/);
   const schedule = mainSource.match(
@@ -502,6 +516,8 @@ test('desktop window fails into a branded Jovie recovery surface', async () => {
   assert.match(mainSource, /describeDesktopLoadFailure/);
   assert.match(mainSource, /decideHostedLoadRetry/);
   assert.match(mainSource, /rendererEverBooted/);
+  assert.match(mainSource, /recoverAfterWake/);
+  assert.match(mainSource, /from '\.\/renderer-wake-recovery'/);
   assert.match(mainSource, /function isAppOriginReachable\(\)/);
   assert.match(mainSource, /function findReachableHostedUrl\(/);
   assert.match(mainSource, /beginRecoveryUnlatch/);
@@ -571,6 +587,20 @@ test('desktop window fails into a branded Jovie recovery surface', async () => {
   assert.match(mainSource, /function buildDesktopBootSplashUrl\(\)/);
   assert.match(mainSource, /function buildDesktopBootSplashHtml\(\)/);
   assert.match(mainSource, /function loadHostedUrlAfterSplash\(/);
+  assert.match(mainSource, /navigateHostedAfterSplash\(/);
+  assert.match(mainSource, /primeHostedLaunch\(/);
+  // Splash→hosted overlap lives in hosted-launch-prime (JOV-14776).
+  const primeSource = await readFile(
+    join(desktopRoot, 'src/hosted-launch-prime.ts'),
+    'utf8'
+  );
+  assert.match(primeSource, /export function loadHostedUrlAfterSplash\(/);
+  assert.match(primeSource, /primeHostedLaunchCache\(/);
+  assert.match(primeSource, /once\('dom-ready',\s*navigateToHosted\)/);
+  assert.doesNotMatch(
+    primeSource,
+    /once\('did-finish-load',\s*navigateToHosted\)/
+  );
   assert.match(mainSource, /Jovie for Mac is loading/);
   assert.match(
     mainSource,

@@ -11,11 +11,18 @@
 //     Grades the full deployed..candidate range. Any failure to resolve the
 //     base or the changed paths writes an unknown (fail-closed) artifact.
 //   fetch-evidence --repo owner/name --candidate <sha> --out-dir dir
+//                  [--range range.json --wait-seconds n]
 //     Downloads the Golden Path evidence artifact for the exact candidate SHA.
 //     Finding nothing is not an error here; the gate blocks on missing evidence.
+//     Golden Path runs beside main CI in golden-path.yml (JOV-16161), so a
+//     fast staging generation can reach this gate first. When the range needs
+//     journeys and a Golden Path run for the candidate is still queued or
+//     running, it polls for at most --wait-seconds and logs every wait. With
+//     no run in flight it stops at once, so a missing run still blocks.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { runGh, splitIncluded } from '../packages/api-client/gh.ts';
+import { journeysRequired } from './lib/promotion-journey-evidence.mjs';
 import { gradeReleaseRange } from './lib/release-range-risk.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -24,6 +31,9 @@ const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const RUN_ID = /^[1-9][0-9]*$/;
 export const evidenceArtifactName = sha => `journey-evidence-${sha}`;
 export const EVIDENCE_LIST_PAGE = 100;
+export const GOLDEN_PATH_WORKFLOW = 'golden-path.yml';
+export const EVIDENCE_POLL_MS = 30_000;
+export const MAX_EVIDENCE_WAIT_SECONDS = 15 * 60;
 
 function jsonObject(text) {
   try {
@@ -198,6 +208,64 @@ export function unexpiredEvidenceRunIds(payload, candidate) {
   return ids;
 }
 
+export function goldenPathRunsPath(repo, candidate) {
+  if (!REPO.test(repo ?? '') || !SHA.test(candidate ?? '')) return null;
+  return `repos/${repo}/actions/workflows/${GOLDEN_PATH_WORKFLOW}/runs?head_sha=${candidate}&per_page=10`;
+}
+
+/** Golden Path runs for the exact candidate that have not finished yet. */
+export function inFlightGoldenPathRuns(payload, candidate) {
+  const runs = Array.isArray(payload?.workflow_runs)
+    ? payload.workflow_runs
+    : [];
+  return runs
+    .filter(
+      run =>
+        run &&
+        run.head_sha === candidate &&
+        run.status !== 'completed' &&
+        RUN_ID.test(String(run.id ?? ''))
+    )
+    .map(run => ({ id: String(run.id), status: String(run.status) }));
+}
+
+/**
+ * Evidence run ids for the candidate, waiting a bounded time for a Golden
+ * Path run that is still in flight. Every read failure counts as "nothing
+ * listed": the loop never waits on a run it cannot see.
+ */
+export async function awaitEvidenceRunIds({
+  candidate,
+  listArtifacts,
+  listRuns,
+  waitMs,
+  pollMs = EVIDENCE_POLL_MS,
+  sleep = ms => new Promise(done => setTimeout(done, ms)),
+  now = () => Date.now(),
+  log = message => console.error(message),
+}) {
+  const deadline = now() + Math.max(0, waitMs);
+  for (;;) {
+    const runIds = unexpiredEvidenceRunIds(await listArtifacts(), candidate);
+    if (runIds.length > 0) return { runIds, waited: false };
+    const left = deadline - now();
+    if (left <= 0) return { runIds, reason: 'wait-budget-spent' };
+    const inFlight = inFlightGoldenPathRuns(await listRuns(), candidate);
+    if (inFlight.length === 0) return { runIds, reason: 'no-run-in-flight' };
+    const pause = Math.min(pollMs, left);
+    log(
+      `::notice::Waiting for Golden Path evidence for ${candidate}: run ${inFlight[0].id} is ${inFlight[0].status}; ${Math.ceil(left / 1000)}s of the wait left.`
+    );
+    await sleep(pause);
+  }
+}
+
+function waitSeconds(raw) {
+  const n = Number(raw ?? 0);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(Math.floor(n), MAX_EVIDENCE_WAIT_SECONDS);
+}
+
 async function gh(args) {
   const r = await runGh(args, { priority: 'deploy' });
   if (r.code !== 0) return null;
@@ -250,12 +318,23 @@ export async function main(argv) {
       );
       return 0;
     }
-    const listed = await gh(['api', path]);
-    const payload = jsonObject(listed ?? '');
-    const runIds = unexpiredEvidenceRunIds(payload, o.candidate);
+    const range = o.range ? jsonObject(readText(o.range)) : null;
+    const waitMs =
+      o.range && !journeysRequired(range)
+        ? 0
+        : waitSeconds(o['wait-seconds']) * 1000;
+    const runsPath = goldenPathRunsPath(o.repo, o.candidate);
+    const { runIds, reason } = await awaitEvidenceRunIds({
+      candidate: o.candidate,
+      waitMs,
+      listArtifacts: async () => jsonObject((await gh(['api', path])) ?? ''),
+      listRuns: async () => jsonObject((await gh(['api', runsPath])) ?? ''),
+    });
     if (runIds.length === 0) {
+      // The journey gate below blocks on missing evidence; say why, loudly.
+      const level = waitMs > 0 ? '::error::' : '';
       console.error(
-        `no unexpired ${name} artifact for candidate ${o.candidate}`
+        `${level}no unexpired ${name} artifact for candidate ${o.candidate} (${reason})`
       );
       return 0;
     }

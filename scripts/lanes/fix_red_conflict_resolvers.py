@@ -20,6 +20,8 @@ from fix_red_statement_merge import (resolve_additive_statements_text,
 
 
 _QUOTED_LIST_ENTRY = re.compile(r"""^[ \t]*(?:'[^'\n]+'|"[^"\n]+"),[ \t]*$""")
+# Only JS test-list rows may carry a trailing line comment; other code stays unresolved.
+_COMMENTED_TEST_ENTRY = re.compile(r"[ \t]*'scripts/[\w./-]+\.test\.(?:mjs|mts|js|ts)',[ \t]+// [\w .-]+")
 
 
 def merge_additive_quoted_entries(ours: str, theirs: str) -> str | None:
@@ -29,7 +31,8 @@ def merge_additive_quoted_entries(ours: str, theirs: str) -> str | None:
         if not str(side or "").endswith("\n"):
             return None
         lines = side[:-1].split("\n")
-        if not lines or any(_QUOTED_LIST_ENTRY.fullmatch(line) is None for line in lines):
+        if not lines or any(_QUOTED_LIST_ENTRY.fullmatch(line) is None
+                            and _COMMENTED_TEST_ENTRY.fullmatch(line) is None for line in lines):
             return None
         return lines
 
@@ -37,6 +40,11 @@ def merge_additive_quoted_entries(ours: str, theirs: str) -> str | None:
     theirs_rows = rows(theirs)
     if ours_rows is None or theirs_rows is None:
         return None
+    entries: dict[str, str] = {}
+    for line in ours_rows + theirs_rows:
+        entry = line.split(",", 1)[0].strip()
+        if entries.setdefault(entry, line) != line:
+            return None  # Same entry with a different comment or format needs review.
     rows = ours_rows + theirs_rows
     styles = {(line[:len(line) - len(line.lstrip(" \t"))], line.strip()[0]) for line in rows}
     if len(styles) != 1 or len(set(ours_rows)) != len(ours_rows) or len(set(theirs_rows)) != len(theirs_rows):

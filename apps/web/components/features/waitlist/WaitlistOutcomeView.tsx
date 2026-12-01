@@ -1,11 +1,10 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { ArrowRight, CheckCircle2, Clock3, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { APP_ROUTES } from '@/constants/routes';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
-import { cn } from '@/lib/utils';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
 
 export type WaitlistDisplayOutcome =
@@ -17,135 +16,104 @@ export type WaitlistDisplayOutcome =
 interface WaitlistOutcomeViewProps {
   readonly outcome: WaitlistDisplayOutcome;
   readonly onRetry?: () => void;
-  /** Known contact email for the receipt (optional). */
   readonly email?: string | null;
-  /**
-   * jov.ie handle held by the reservation profile, when one exists. Copy
-   * only claims the handle is reserved when this is non-null.
-   */
+  /** Only a server-confirmed reservation may be described as held. */
   readonly reservedHandle?: string | null;
 }
 
-/**
- * The reserved-handle receipt's exact copy (Tim, 2026-11-09): waitlist
- * wording may appear only as this post-claim state.
- */
+/** Tim's locked post-claim title (2026-11-09). */
 const RESERVED_HANDLE_TITLE =
   'Your handle is reserved. You’re on the waitlist.';
 
 type OutcomeCopy = {
-  /** Static, or resolved against the receipt's email and reserved handle. */
-  readonly title:
-    | string
-    | ((hasEmail: boolean, reservedHandle: string | null) => string);
-  /** Body may depend on the known contact email and reserved handle. */
-  readonly body: (hasEmail: boolean, reservedHandle: string | null) => string;
-  readonly icon: typeof CheckCircle2;
+  readonly title: string;
+  readonly body: string;
   readonly actionLabel?: string;
-  readonly actionHref?: string;
   readonly showNextSteps?: boolean;
 };
 
-const OUTCOME_COPY: Record<WaitlistOutcomeViewProps['outcome'], OutcomeCopy> = {
+const OUTCOME_COPY: Record<WaitlistDisplayOutcome, OutcomeCopy> = {
   accepted: {
     title: 'You Have Access',
-    body: () =>
-      'We saved your release context. Continue setup to finish your profile and open Jovie.',
-    icon: CheckCircle2,
+    body: 'Your answers are saved. Finish setting up your profile to open Jovie.',
     actionLabel: 'Continue Setup',
-    actionHref: APP_ROUTES.START,
   },
   already_accepted: {
     title: 'You Have Access',
-    body: () =>
-      'Your request has already been approved. Continue setup to finish your profile.',
-    icon: CheckCircle2,
+    body: 'Your request is approved. Continue where you left off.',
     actionLabel: 'Continue Setup',
-    actionHref: APP_ROUTES.START,
   },
   waitlisted_gate_on: {
     title: 'Request Saved',
-    body: hasEmail =>
-      hasEmail
-        ? 'We saved your release context and will email you when access opens — usually within a few days of capacity.'
-        : 'We saved your release context. Return to /start when access opens — usually within a few days of capacity.',
-    icon: Clock3,
+    body: 'Your request is saved. You can review your answers anytime.',
     showNextSteps: true,
   },
   waitlisted_capacity_full: {
-    title: "Today's Access Is Full",
-    body: hasEmail =>
-      hasEmail
-        ? "Your request is saved. Today's slots are full, so you are on the waitlist. We email when a spot opens."
-        : "Your request is saved. Today's slots are full, so you are on the waitlist. Check back via /start when capacity opens.",
-    icon: Clock3,
+    title: 'Request Saved',
+    body: 'There are no open spots right now. Your answers are saved.',
     showNextSteps: true,
   },
   already_waitlisted: {
-    title: 'Request Already Received',
-    body: hasEmail =>
-      hasEmail
-        ? 'Your request is already saved with your latest answers. Watch for an email when access opens.'
-        : 'Your request is already saved with your latest answers. Return via /start when access opens.',
-    icon: Clock3,
+    title: 'Request Saved',
+    body: 'Your request and latest answers are saved. You can review them anytime.',
     showNextSteps: true,
   },
   pending: {
-    title: (_hasEmail, reservedHandle) =>
-      reservedHandle ? RESERVED_HANDLE_TITLE : "You're on the waitlist.",
-    body: (hasEmail, reservedHandle) =>
-      reservedHandle
-        ? `jov.ie/${reservedHandle} is yours, and we'll email you the moment your spot opens.`
-        : hasEmail
-          ? "Your request is saved, and we'll email you the moment your spot opens."
-          : 'Your request is saved. Come back to /start when your spot opens.',
-    icon: Clock3,
+    title: "You're on the waitlist.",
+    body: 'Your request is saved. You can review your answers anytime.',
     showNextSteps: true,
   },
+  // ui-casing-allow: recovery titles use sentence case (Tim, 2026-09-28).
   save_failed: {
-    title: "We Couldn't Save This",
-    body: () =>
-      'Your answers are still on this device. Try again so we can save the required fields before reviewing access.',
-    icon: RotateCcw,
+    title: 'Your request could not be saved',
+    body: 'Your answers are still on this device. Try again to save them.',
   },
   receipt_unavailable: {
-    title: "We Couldn't Verify Your Request",
-    body: () =>
-      'Your account is signed in, but we could not verify a saved access request. Please try again later.',
-    icon: RotateCcw,
+    title: 'Your request could not be verified',
+    body: 'You are signed in. Return to setup to check your saved progress.',
   },
   rate_limited: {
-    title: 'Too Many Attempts',
-    body: () =>
-      'Please wait a moment before trying again. Your answers are still on this device.',
-    icon: Clock3,
+    title: 'Give it a moment',
+    body: 'There have been several attempts. Wait a moment, then try again. Your answers are still on this device.',
   },
 };
 
-function NextSteps({ email }: { readonly email?: string | null }) {
+function NextSteps({
+  email,
+  reservedHandle,
+}: {
+  readonly email?: string | null;
+  readonly reservedHandle: string | null;
+}) {
   const knownEmail = email?.trim() || null;
-  const contactLine = knownEmail
-    ? `Watch ${knownEmail} for the access email.`
-    : 'Add a contact email at sign-in if you want a heads-up when access opens.';
 
   return (
-    <ol
-      className='mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-6 text-on-media/62'
+    <dl
+      className='mt-6 space-y-4 text-sm leading-6 text-on-media/62'
       data-testid='waitlist-next-steps'
     >
-      <li>{contactLine}</li>
-      <li>Expected timing: a few days once capacity opens — not instant.</li>
-      <li>
-        Resume anytime at{' '}
-        <Link
-          href={APP_ROUTES.START}
-          className='font-medium text-on-media/86 underline-offset-2 hover:underline'
-        >
-          /start
-        </Link>{' '}
-        or the waitlist page; your context stays attached to this request.
-      </li>
-    </ol>
+      {reservedHandle ? (
+        <div>
+          <dt className='text-xs text-on-media/62'>Reserved Address</dt>
+          <dd className='mt-1 break-words font-medium text-on-media'>
+            <bdi>jov.ie/{reservedHandle}</bdi>
+          </dd>
+        </div>
+      ) : null}
+      <div>
+        <dt className='text-xs text-on-media/62'>When Access Opens</dt>
+        <dd className='mt-1'>
+          {knownEmail ? (
+            <>
+              We’ll email{' '}
+              <bdi className='break-words text-on-media/86'>{knownEmail}</bdi>.
+            </>
+          ) : (
+            'Return here to check your access.'
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }
 
@@ -177,67 +145,65 @@ export function WaitlistOutcomeView({
   reservedHandle,
 }: Readonly<WaitlistOutcomeViewProps>) {
   const copy = OUTCOME_COPY[outcome];
-  const Icon = copy.icon;
-  const hasEmail = Boolean(email?.trim());
   const knownHandle = reservedHandle?.trim() || null;
-  const body = copy.body(hasEmail, knownHandle);
-  const title =
-    typeof copy.title === 'function'
-      ? copy.title(hasEmail, knownHandle)
-      : copy.title;
-  const canRetry =
-    (outcome === 'save_failed' || outcome === 'rate_limited') && onRetry;
+  const isWaiting = Boolean(copy.showNextSteps);
+  const hasReservation = isWaiting && Boolean(knownHandle);
+  const title = hasReservation ? RESERVED_HANDLE_TITLE : copy.title;
+  const body = hasReservation
+    ? 'Your profile is saved as a draft. It isn’t live yet.'
+    : copy.body;
+  const isRecovery = !isWaiting && !copy.actionLabel;
   const { signOut } = useAuthSafe();
-  const primaryHref = copy.actionHref;
-  const primaryLabel = copy.actionLabel;
-  const showResumeCta = Boolean(copy.showNextSteps && !primaryHref);
 
   return (
-    <section className='w-full rounded-2xl border border-on-media/[0.08] bg-(--color-bg-surface-0) px-5 py-6 text-primary-token shadow-[0_24px_90px_rgba(0,0,0,0.38)] sm:px-6'>
-      <div className='mb-5 flex items-center gap-3'>
-        <span className='inline-flex h-9 w-9 items-center justify-center rounded-full border border-on-media/10 bg-on-media/[0.04] text-on-media/74'>
-          <Icon className='h-4 w-4' aria-hidden />
-        </span>
-        <h1 className='text-xl font-semibold leading-6 text-primary-token'>
-          {title}
-        </h1>
-      </div>
-      <p className='text-sm leading-6 text-on-media/62'>{body}</p>
-      {copy.showNextSteps ? <NextSteps email={email} /> : null}
+    <section className='mx-auto w-full max-w-sm text-primary-token'>
+      <h1 className='text-balance text-xl font-semibold leading-7 text-on-media'>
+        {title}
+      </h1>
+      <p className='mt-3 text-sm leading-6 text-on-media/62'>{body}</p>
+      {isWaiting ? (
+        <NextSteps email={email} reservedHandle={knownHandle} />
+      ) : null}
 
-      <div className='mt-6 flex flex-col gap-2 sm:flex-row'>
-        {primaryHref && primaryLabel ? (
-          <PrimaryCtaLink href={primaryHref} label={primaryLabel} />
+      <div className='mt-6 flex flex-wrap items-center gap-3'>
+        {copy.actionLabel ? (
+          <PrimaryCtaLink href={APP_ROUTES.START} label={copy.actionLabel} />
         ) : null}
-        {showResumeCta ? (
+        {isWaiting ? (
           <PrimaryCtaLink
             href={APP_ROUTES.START}
-            label='Resume At Start'
+            label={hasReservation ? 'Review Your Draft' : 'Review Your Request'}
             testId='waitlist-resume-start'
             variant='primary'
           />
         ) : null}
-        {canRetry ? (
-          <Button type='button' onClick={onRetry} variant='secondary' size='lg'>
-            Try Again
+        {isRecovery && onRetry ? (
+          <Button type='button' onClick={onRetry} variant='primary' size='lg'>
+            {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+            Try again
           </Button>
         ) : null}
-        {primaryHref || copy.showNextSteps ? null : (
+        {isRecovery && !onRetry ? (
+          <PrimaryCtaLink
+            href={APP_ROUTES.START}
+            label='Review Setup'
+            testId='waitlist-recover-setup'
+          />
+        ) : null}
+        {isRecovery ? (
           <Button
             type='button'
             onClick={() => {
               void signOut({ redirectUrl: APP_ROUTES.HOME });
             }}
-            variant='secondary'
+            variant='ghost'
             size='lg'
-            className={cn(
-              'text-on-media/74 hover:text-on-media',
-              canRetry && 'sm:ml-auto'
-            )}
+            className='text-on-media/62 hover:text-on-media'
           >
-            Sign Out
+            {/* ui-casing-allow: recovery action sentence case (Tim, 2026-09-28) */}
+            Sign out
           </Button>
-        )}
+        ) : null}
       </div>
     </section>
   );

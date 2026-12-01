@@ -22,11 +22,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { downloadReleaseAsset } from '../lib/github-release-asset.mjs';
+import { downloadCachedReleaseAsset } from '../lib/github-release-asset.mjs';
 
 export const OASDIFF_SCHEMA = 'jovie.oasdiff-breaking-change/v1';
 
@@ -95,24 +96,30 @@ export function changedFilesSince(repoRoot, baseRef) {
     .filter(Boolean);
 }
 
-function tsxBinary(repoRoot) {
-  return join(repoRoot, 'apps/web/node_modules/.bin/tsx');
-}
-
-/** Render the public OpenAPI document from a checkout via the repo tsx. */
-export function renderSpecAt(repoRoot, treeRoot) {
-  const tsx = tsxBinary(repoRoot);
-  if (!existsSync(tsx)) {
+/** Render the public OpenAPI document from a checkout via the repo tsx.
+ * @param {string} repoRoot
+ * @param {string} treeRoot
+ * @param {(command: string, args: string[], options: import('node:child_process').SpawnSyncOptionsWithStringEncoding) => import('node:child_process').SpawnSyncReturns<string>} [run]
+ */
+export function renderSpecAt(repoRoot, treeRoot, run = spawnSync) {
+  let tsx;
+  try {
+    tsx = createRequire(join(repoRoot, 'apps/web/package.json')).resolve('tsx');
+  } catch {
     return {
       code: 1,
       error: `${SPEC_RENDERER} needs apps/web/node_modules (pnpm install) at ${repoRoot}`,
     };
   }
-  const result = spawnSync(tsx, ['scripts/render-public-openapi.ts'], {
-    cwd: join(treeRoot, 'apps/web'),
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  });
+  const result = run(
+    process.execPath,
+    ['--import', pathToFileURL(tsx).href, 'scripts/render-public-openapi.ts'],
+    {
+      cwd: join(treeRoot, 'apps/web'),
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    }
+  );
   if (result.status !== 0) {
     return {
       code: 1,
@@ -148,7 +155,7 @@ export function renderBaseSpec(repoRoot, baseRef) {
     if (!existsSync(modules)) {
       symlinkSync(join(repoRoot, 'apps/web/node_modules'), modules);
     }
-    // pnpm's .bin/tsx shim resolves tsx through <root>/node_modules/.pnpm.
+    // Historical root-level modules share the same installed workspace dependencies.
     const rootModules = join(worktree, 'node_modules');
     if (!existsSync(rootModules) && existsSync(join(repoRoot, 'node_modules')))
       symlinkSync(join(repoRoot, 'node_modules'), rootModules);
@@ -167,12 +174,19 @@ export function ensureOasdiffBinary(options = {}) {
   const cacheDir =
     options.cacheDir ??
     process.env.OASDIFF_CACHE_DIR ??
-    join(tmpdir(), 'jovie-oasdiff');
+    (options.releaseCacheDir
+      ? mkdtempSync(join(tmpdir(), 'jovie-oasdiff-'))
+      : join(tmpdir(), 'jovie-oasdiff'));
   const binary = join(cacheDir, `oasdiff-${OASDIFF_VERSION}`);
-  if (existsSync(binary)) return { code: 0, binary };
-  const fetcher = options.fetchTarball ?? defaultFetchTarball;
-  const fetched = fetcher(OASDIFF_TARBALL_URL);
-  if (!fetched.ok)
+  if (!options.releaseCacheDir && existsSync(binary))
+    return { code: 0, binary };
+  const fetched = downloadCachedReleaseAsset(
+    OASDIFF_TARBALL_URL,
+    OASDIFF_TARBALL_SHA256,
+    options.fetchTarball,
+    options.releaseCacheDir
+  );
+  if (fetched.ok === false)
     return {
       code: 1,
       error: `oasdiff ${OASDIFF_VERSION} download failed: ${fetched.error}`,
@@ -205,14 +219,6 @@ export function ensureOasdiffBinary(options = {}) {
   if (result.status !== 0)
     return { code: 1, error: 'oasdiff binary staging failed' };
   return { code: 0, binary };
-}
-
-// The shared helper fails on HTTP errors (a 504 page is never hashed as a
-// fake sha mismatch, #24564), downloads to a file instead of stdout (a retry
-// cannot append duplicate bytes), backs off, and falls back to the
-// authenticated releases API. The sha256 pin above still decides.
-function defaultFetchTarball(url) {
-  return downloadReleaseAsset(url);
 }
 
 /**
@@ -379,6 +385,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     eventName: process.env.GITHUB_EVENT_NAME,
     body: pull.body,
     baseRef: `origin/${baseBranch}`,
+    ensureBinary: () =>
+      ensureOasdiffBinary({
+        releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR,
+      }),
   });
   process.stdout.write(`${result.reason}\n`);
   process.exitCode = result.code;

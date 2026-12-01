@@ -285,8 +285,8 @@ jobs:
           if gh run download "$SOURCE_RUN_ID" --name "$artifact" --dir "$root"; then
             risk_lane="$(jq -r '.riskLevel // "unknown"' "$root/ci-risk-classification.json")"
           else
-            # Queue-proven main pushes skip the classifier by design; the exact SHA
-            # was classified in its successful merge-group CI run (same head SHA).
+            # Older main CI attempts reused their exact successful merge-group
+            # classification instead of publishing a main-push artifact.
             proof="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/runs?head_sha=$SOURCE_SHA&event=merge_group&status=success&per_page=20" \
               --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .head_sha == "'"$SOURCE_SHA"'" and .event == "merge_group" and .status == "completed" and .conclusion == "success")] | max_by(.run_started_at, .id) | if . == null then empty else [.id, .run_attempt] | @tsv end')"
             IFS=$'\t' read -r proof_run proof_attempt <<< "$proof"
@@ -380,15 +380,16 @@ jobs:
             .scopedAdmission.surface == "production-web" and
             .scopedAdmission.allowed == true
           ' "$RUNNER_TEMP/fleet-admission.json" >/dev/null
-      - name: Checkout the rate-limit hold from main
+      - name: Checkout authorization helpers from main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # This job's primary checkout is the release SHA. Load the
-          # default-branch hold, which writes zip bytes to a file (and unsets
-          # GH_FORCE_TTY for application/zip) and still waits out a reset.
+          # The release SHA can predate these helpers. Use the workflow
+          # revision while keeping the primary checkout on the release SHA.
           ref: ${{ github.sha }}
           path: .rate-limit-hold
-          sparse-checkout: .github/scripts/gh-api-hold.sh
+          sparse-checkout: |
+            .github/scripts/gh-api-hold.sh
+            .github/scripts/staging-identity-read.sh
           sparse-checkout-cone-mode: false
           persist-credentials: false
       - name: Hold installation reads through a rate-limit reset
@@ -602,8 +603,9 @@ jobs:
             source_run_id="$TRIGGER_RUN_ID"
             source_run_attempt="$TRIGGER_RUN_ATTEMPT"
 
-            jobs_json="$(gh api \
-              "repos/$REPOSITORY/actions/runs/$source_run_id/attempts/$source_run_attempt/jobs?per_page=100")"
+            jobs_json="$(gh api --paginate --slurp \
+              "repos/$REPOSITORY/actions/runs/$source_run_id/attempts/$source_run_attempt/jobs?per_page=100" \
+              | node scripts/lib/exact-github-listing.mjs)"
             jq -e '
               type == "object" and
               (.total_count | type == "number") and
@@ -670,6 +672,16 @@ jobs:
               echo "::error::Product-lane release receipt failed exact-run validation."
               exit 1
             }
+            # Main may reuse a queue run whose only red jobs were advisory, so
+            # staging ships; a red Storybook Surface Matrix still holds production.
+            storybook_red="$(jq -r '
+              [(.queueAdvisoryFailures // [])[] | select(startswith("Storybook Surface Matrix"))]
+              | join(", ")
+            ' "$receipt_dir/release.json")"
+            if [ -n "$storybook_red" ]; then
+              echo "::error::Production holds: $storybook_red failed in the merge queue for $EXPECTED_SHA. Staging has it; a later clean merge releases the range."
+              exit 1
+            fi
 
             # A release wave can collapse several rapid main pushes. Anchor to
             # the exact deployment currently serving the canonical alias, prove
@@ -733,7 +745,7 @@ jobs:
               staging_receipt_sha="$web_evidence_sha"
               staging_deployment_id=""
               if [[ ! "$staging_receipt_sha" =~ ^[0-9a-f]{40}$ ]]; then
-                staging_identity="$(bash .github/scripts/staging-identity-read.sh)" || { echo "::error::Canonical staging identity is unavailable. Next: inspect staging.jov.ie build-info."; exit 1; }
+                staging_identity="$(bash "$GITHUB_WORKSPACE/.rate-limit-hold/.github/scripts/staging-identity-read.sh")" || { echo "::error::Canonical staging identity is unavailable. Next: inspect staging.jov.ie build-info."; exit 1; }
                 staging_receipt_sha="$(jq -er '.commitSha | select(type == "string" and test("^[0-9a-f]{40}$"))' <<<"$staging_identity")"
                 staging_deployment_id="$(jq -er '.deploymentId | select(type == "string" and test("^dpl_[A-Za-z0-9]+$"))' <<<"$staging_identity")"
               fi
@@ -747,7 +759,7 @@ jobs:
                 else
                   # A same-SHA CI rerun can select no Web lane. Authenticate the
                   # existing canonical deployment rather than using an empty ID.
-                  canonical_staging_identity="$(bash .github/scripts/staging-identity-read.sh)"
+                  canonical_staging_identity="$(bash "$GITHUB_WORKSPACE/.rate-limit-hold/.github/scripts/staging-identity-read.sh")"
                   staging_deployment_id="$(jq -er '.deploymentId | select(type == "string" and test("^dpl_[A-Za-z0-9]+$"))' <<<"$canonical_staging_identity")"
                   staging_artifact_id="$(CANONICAL_STAGING_IDENTITY="$canonical_staging_identity" \
                     REPOSITORY="$REPOSITORY" EXPECTED_SHA="$EXPECTED_SHA" \
@@ -763,7 +775,7 @@ jobs:
                   # historical head. A carryover staging run deploys a later
                   # main head. Further non-Web commits may advance main before
                   # production authorizes; require Web <= staging <= release.
-                  canonical_staging_identity="$(bash .github/scripts/staging-identity-read.sh)"
+                  canonical_staging_identity="$(bash "$GITHUB_WORKSPACE/.rate-limit-hold/.github/scripts/staging-identity-read.sh")"
                   canonical_staging_sha="$(jq -er '.commitSha | select(type == "string" and test("^[0-9a-f]{40}$"))' <<<"$canonical_staging_identity")"
                   web_to_staging="$(gh api "repos/$REPOSITORY/compare/${staging_receipt_sha}...${canonical_staging_sha}" --jq '.status // empty')"
                   staging_to_release="$(gh api "repos/$REPOSITORY/compare/${canonical_staging_sha}...${EXPECTED_SHA}" --jq '.status // empty')"
@@ -1510,7 +1522,15 @@ jobs:
             echo "::error::Could not resolve exact main at the finalization boundary."
             exit 1
           fi
+          # lineage-semantic: forward-only. A newer main can preserve this
+          # generation only after both ancestry and exact runtime are proven.
           if [ "$boundary_sha" != "$EXPECTED_SHA" ]; then
+            if ! bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api \
+              "repos/${{ github.repository }}/compare/$EXPECTED_SHA...$boundary_sha" |
+              jq -e '.status == "ahead" and .behind_by == 0' >/dev/null; then
+              echo "::error::Could not prove that finalization main $boundary_sha descends from $EXPECTED_SHA."
+              exit 1
+            fi
             if [ "$RELEASE_LANE" = not_applicable ]; then
               echo "::notice::Not-applicable lineage $EXPECTED_SHA finalized without production mutation."
             elif [ "$RUN_WEB" = true ] &&

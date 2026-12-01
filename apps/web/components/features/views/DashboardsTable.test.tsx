@@ -32,8 +32,10 @@ describe('DashboardsTable', () => {
     expect(screen.getByText('2026-11-22')).toBeInTheDocument();
     // New tables use the shared compact rows; dense is a shrinking legacy set.
     expect(
-      container.querySelector('[data-table-row-mode="compact"]')
+      container.querySelector('[data-table-row-mode="dense"]')
     ).not.toBeNull();
+    // The table sits flush in the workspace page, not inside a bordered card.
+    expect(container.querySelector('.rounded-lg.border')).toBeNull();
   });
 
   it('shows the flat empty state', () => {

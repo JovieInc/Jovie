@@ -6,6 +6,7 @@
 import { sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { runPriceLockReconcile } from '@/lib/billing/price-lock-reconcile.server';
 import {
   BATCH_SIZE,
@@ -73,6 +74,7 @@ export async function runReconciliation(): Promise<ReconciliationResult> {
     blocked: [],
     failed: [],
     needsReconciliation: [],
+    testModeOrphans: [],
   };
   let result: ReconciliationResult | undefined;
   let failure: unknown;
@@ -344,7 +346,7 @@ async function reconcileProUsersWithoutSubscription(
     })
     .from(users)
     .where(
-      drizzleSql`${users.isPro} = true AND ${users.stripeSubscriptionId} IS NULL AND ${users.isAdmin} = false`
+      drizzleSql`${users.isPro} = true AND ${users.stripeSubscriptionId} IS NULL AND ${effectiveIsAdmin} = false`
     )
     .limit(50);
 

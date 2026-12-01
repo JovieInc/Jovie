@@ -36,6 +36,7 @@ import gh_app_token  # noqa: E402  (canonical GitHub read-budget floor)
 import merge_evidence  # noqa: E402  (shared complete merge-window reader)
 import file_overlap  # noqa: E402
 import fleet_ledger  # noqa: E402  (claim ledger view, ready-work recorder)
+import factory_visibility  # noqa: E402  (factory adoption evidence projection)
 import factory_intake  # noqa: E402  (fleet-improvement signals -> agent-ready issues)
 import factory_signals  # noqa: E402  (recurring-alarm adapter)
 import linear_sync, urgent_sla, work_lane  # noqa: E402  (local Linear mirror and outbox status; Urgent SLA; per-lane measure)
@@ -99,6 +100,10 @@ GITHUB_MIN_REMAINING = gh_app_token.FLOOR
 # An open PR older than this is a governor signal (JOV-7079): the cockpit names it and its
 # disposition instead of letting it age silently.
 AGED_PR_S = 7 * 24 * 3600
+# Reasons a green head legitimately keeps lane-fix-red: the gates decided them, they name their
+# own exit (a new head, the repair ending, a human lifting the hold), or they are terminal.
+RED_HOLD_DECIDED = frozenset({"breaker-held", "eject-held", "repair-active", "fix-exhausted",
+                              "exhausted-without-reentry"}) | pr_events.HOLD_LABELS
 MERGE_THROUGHPUT_REFRESH_S = 5 * 60
 MERGE_THROUGHPUT_CACHE_S = 10 * 60
 PROMOTION_SCRIPT = Path(__file__).resolve().parents[1] / "promotion-loss-metrics.mjs"
@@ -239,7 +244,6 @@ OUTCOME_OWED_MAX_S = 24 * 3600
 OUTCOME_QUEUE_SILENT_S = 2 * 3600
 AUTOMATION_LIVENESS_WORKFLOW = "automation-liveness.yml"
 AUTOMATION_LIVENESS_MAX_S = 60 * 60
-AUTOMATION_LIVENESS_TTL_S = 600
 
 
 def _iso_epoch(value) -> float | None:
@@ -368,27 +372,6 @@ def automation_watch(rows: list[dict] | None, host_name: str, now: float, home: 
     return {"known": True, "silent": silent}
 
 
-def automation_liveness(lane, now: float) -> dict:
-    """Latest *successful* run of the hosted automation-liveness workflow (Gem watches it back).
-
-    It follows Production Continuity Guard and runs its job only every 5th trigger, so most
-    runs are job-skipped: the latest run of any conclusion would make a dead check look alive."""
-    def fetch():
-        result = lane.sh(["gh", "api", f"repos/{lane.REPO_SLUG}/actions/workflows/{AUTOMATION_LIVENESS_WORKFLOW}"
-                          "/runs?branch=main&status=success&per_page=1",
-                          "--jq", "[.workflow_runs[0].created_at // \"\"]"], timeout=30)
-        if result.returncode != 0:
-            text = f"{result.stdout or ''} {result.stderr or ''}"
-            return {"installed": False} if "404" in text or "Not Found" in text else None
-        try:
-            created = json.loads(result.stdout)[0]
-        except (ValueError, IndexError, TypeError):
-            return None
-        return {"installed": True, "lastRunAt": created or None}
-    found = lane.shared("automation-liveness-success", AUTOMATION_LIVENESS_TTL_S, fetch)
-    return found if isinstance(found, dict) else {"installed": None}
-
-
 def automation_observation(host, lane, now: float) -> dict:
     """Registry watch for observe(); fixtures and self-tests read no registry or GitHub."""
     if os.environ.get("LANES_SELFTEST") or os.environ.get("LANES_EXECUTION_BACKEND") == "local-test":
@@ -398,8 +381,20 @@ def automation_observation(host, lane, now: float) -> dict:
         watch = automation_watch(automation_registry(host.repo), lane.HOST, now)
     except Exception as error:  # observability never takes the doctor down
         watch = {"known": False, "silent": {}, "error": type(error).__name__}
+    # gem:waste-loop: capacity SHARE historically omitted waste.py (#23933). Heal from
+    # origin/main into SHARE and re-check so silence clears inside the same observe.
+    if "gem:waste-loop" in (watch.get("silent") or {}):
+        try:
+            import waste_loop_heal
+            heal = waste_loop_heal.heal(host)
+            watch["wasteLoopHeal"] = heal
+            if heal.get("status") == "ok":
+                watch = automation_watch(automation_registry(host.repo), lane.HOST, now)
+                watch["wasteLoopHeal"] = heal
+        except Exception as error:  # noqa: BLE001
+            watch["wasteLoopHeal"] = {"status": "error", "error": type(error).__name__}
     try:
-        liveness = automation_liveness(lane, now)
+        liveness = health_checks.automation_liveness(lane, now)
     except Exception as error:
         liveness = {"installed": None, "error": type(error).__name__}
     try:
@@ -638,6 +633,7 @@ def observe(host, lane, codex, now: float | None = None) -> dict:
         "designGate": design_census,
         "fileOverlap": file_overlap.doctor_view(state),
         "ycCorpusState": yc_corpus_observation(state),
+        "canonCorpusState": yc_corpus_observation(state, "canon-corpus.json"),
         **automation_observation(host, lane, now),
         "outcomeQueue": read_json(state / "outcome-queue.json", {}),
         "integrationProbes": integration_probes.observe(state, lane.HOST, now),
@@ -1161,9 +1157,13 @@ INSTALL_LAG_P0_S = 2 * 3600
 YC_CORPUS_STALE_S = 50 * 3600  # a daily refresh that missed two runs
 
 
-def yc_corpus_observation(state: Path) -> dict | None:
-    """The YC refresher's own state file, so a tick that never reached it still shows its age."""
-    data = read_json(state / "yc-corpus.json", None)
+# The canon refresh runs every 10 minutes; six hours without a finished run is a broken loop.
+CANON_CORPUS_STALE_S = 6 * 3600
+
+
+def yc_corpus_observation(state: Path, name: str = "yc-corpus.json") -> dict | None:
+    """A corpus refresher's own state file, so a tick that never reached it still shows its age."""
+    data = read_json(state / name, None)
     if not isinstance(data, dict):
         return None
     last = data.get("lastRun") if isinstance(data.get("lastRun"), dict) else {}
@@ -1191,6 +1191,15 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
                                        (tick.get("ycCorpusError") or "; ".join(yc_broken) or
                                         f"last run {int(yc_age // 3600)}h ago" +
                                         (f", skipped while the tick is held ({str(held)[:80]})" if not yc and held else "")))[:200]
+    canon, canon_file = tick.get("canonCorpus") or {}, obs.get("canonCorpusState") or {}
+    canon_last = canon.get("lastRun") or canon_file.get("lastRun") or {}
+    canon_watched = canon.get("status") in {"current", "scheduled"} or (not canon and bool(canon_file))
+    canon_age = age_s(canon_last.get("at"), obs["now"]) if canon_watched else None
+    if tick.get("canonCorpusError") or canon_last.get("failures") or (canon_age or 0) > CANON_CORPUS_STALE_S:
+        # Every canon failure counts: a missed file is a rule agents can't find (knowledge eval 2026-11-29).
+        alerts["canon-corpus-refresh"] = ("Company canon refresh into GBrain is failing: " +
+                                          (tick.get("canonCorpusError") or "; ".join(canon_last.get("failures") or []) or
+                                           f"last run {int(canon_age // 3600)}h ago"))[:200]
     if tick.get("uncleanPreviousRun"):
         # A run-intent marker survived its own tick: that tick was killed (crash, SIGKILL,
         # power loss). Its bounded recovery already refunded stranded fix-attempt charges.
@@ -1504,6 +1513,15 @@ def judge(obs: dict, previous: dict | None = None) -> dict[str, str]:
         alerts["orphan-prs"] = (f"{len(sweep['orphans'])} open PRs have no owner (not queued, no live lane-fix label, "
                                 f"no hold): {listed}")
     if swept_age is not None and swept_age < 2 * pr_events.RECONCILE_S:
+        # 2026-11-29: #27179 sat CLEAN and green under lane-fix-red for hours, and 32 PRs
+        # carried the label, while the sweep skipped every release and nothing said so. A
+        # green head the sweep kept red for any reason the gates did not decide is a stall.
+        stuck = [row for row in sweep.get("redHeld") or []
+                 if isinstance(row, dict) and row.get("why") not in RED_HOLD_DECIDED]
+        if stuck:
+            listed = " ".join(f"#{row['pr']} ({row.get('why') or 'unknown'})" for row in stuck[:20])
+            alerts["stale-red-holds"] = (f"{len(stuck)} green PRs still carry lane-fix-red after the sweep, "
+                                         f"so the queue will not admit them: {listed}")
         # Held dispositions (explicit hold, fix-exhausted, dependency wait) are already
         # decided and named in the feed's oldest_prs; the alert exists for aged PRs the
         # lanes can still act on — otherwise held PRs keep it firing forever.
@@ -1568,6 +1586,7 @@ def condition_receipts(alerts: dict[str, str], previous: dict, obs: dict, host_n
         "spawn-exit": "dispatch-provider-workers",
         "hud-stale": "restart-hud-service",
         "orphan-prs": "reconcile-pr-ownership",
+        "stale-red-holds": "release-stale-red-holds",
         "quota-deferred-heads": "rerun-quota-deferred-fleet-evidence",
         "quota-drain": "pause-bulk-reruns-and-bulk-api-work-until-the-reset",
         "bottleneck:merge-queue": "reduce-lane-slots-and-reconcile-merge-queue",
@@ -2601,7 +2620,9 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
         except Exception:  # an adapter fault never fails the doctor
             pass
     if getattr(tracker, "linear", None) is not None:
-        result["factoryIntake"] = factory_intake.run_pass(host.state, tracker.linear)
+        previous_adoption = (previous.get("factoryIntake") or {}).get("adoption") or ()
+        result["factoryIntake"] = factory_intake.run_pass(
+            host.state, tracker.linear, previous_adoption=previous_adoption, now=obs["now"])
     result["poolEmptySince"] = previous["poolEmptySince"]
     result["admissionRepairSince"] = previous.get("admissionRepairSince")
     for key in ("diskHeldSince", "diskTop", "diskTopAt"):
@@ -2630,6 +2651,7 @@ def run(host, lane, codex, tracker: Tracker | None = None) -> dict:
             feed = status_feed(host, lane, obs, alerts, obs.get("tick") or {}, previous, result["conditions"])
             result["idleQualifiedSince"] = feed.pop("_idleQualifiedSince", {})
             result["capacity"] = feed["capacity"]
+            feed["factoryIntake"] = factory_visibility.public_view(result.get("factoryIntake"))
             result["statusFeed"] = publish_status(host, lane, feed)
         except Exception as error:  # a broken feed never blocks the doctor
             result["statusFeedError"] = f"{type(error).__name__}: {error}"[:120]

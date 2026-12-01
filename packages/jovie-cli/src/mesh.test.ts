@@ -521,7 +521,7 @@ describe('jovie mesh', () => {
     ).toBe(2);
     expect(stray.text()).toContain('only supported by mesh');
     const help = sink();
-    await runCli(['--help'], { stdout: help.output });
+    await runCli(['--help', '--fleet'], { stdout: help.output });
     expect(help.text()).toContain('mesh send <message>');
   });
 });

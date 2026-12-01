@@ -1335,7 +1335,7 @@ describe('TasksPageClient', () => {
     ['empty', {}],
   ] as const)(
     'uses the raised release recovery rail for the %s state',
-    (_status, queryState) => {
+    (status, queryState) => {
       mockReleaseEntityData = null;
       mockReleaseEntityIsError = queryState.isError ?? false;
       mockReleaseEntityIsLoading = queryState.isLoading ?? false;
@@ -1351,6 +1351,11 @@ describe('TasksPageClient', () => {
           workspaceSurface: 'raised',
         })
       );
+      // DE-05: recovery copy names what happened, never "unavailable".
+      expect(document.body.textContent).not.toMatch(
+        /unavailable|not available/i
+      );
+      if (status === 'error') screen.getByText("Couldn't load this release");
     }
   );
 

@@ -238,6 +238,53 @@ export const AdminDashboard: Story = {
   decorators: [adminShellDecorator],
 };
 
+// Resize to the compact desktop viewport to exercise navigation beside setup.
+export const AdminIncompleteProfile: Story = {
+  args: { section: 'library', headerOwnsCollapsedToggle: true },
+  parameters: {
+    nextjs: { navigation: { pathname: APP_ROUTES.LIBRARY } },
+  },
+  decorators: [
+    Story => (
+      <DashboardDataProvider
+        value={{
+          ...dashboardData,
+          isAdmin: true,
+          selectedProfile: dashboardData.selectedProfile && {
+            ...dashboardData.selectedProfile,
+            isPublic: false,
+          },
+          profileCompletion: {
+            percentage: 50,
+            completedCount: 2,
+            totalCount: 4,
+            profileIsLive: false,
+            steps: [
+              {
+                id: 'avatar',
+                label: 'Add A Profile Photo',
+                description:
+                  'A recognizable photo makes your page feel personal.',
+                href: APP_ROUTES.SETTINGS_PROFILE,
+              },
+              {
+                id: 'music-links',
+                label: 'Add Your Music Platforms',
+                description:
+                  'Help listeners stream your music on major platforms',
+                href: APP_ROUTES.CHAT_PROFILE_PANEL,
+              },
+            ],
+          },
+        }}
+      >
+        <Story />
+        <HeaderOwnedCollapsedToggle />
+      </DashboardDataProvider>
+    ),
+  ],
+};
+
 export const AdminOperator: Story = {
   ...Operator,
   args: { ...Operator.args, headerOwnsCollapsedToggle: true },

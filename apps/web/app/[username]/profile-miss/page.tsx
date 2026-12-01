@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 /**
  * Publication-gate miss destination (JOV-10267 branded profile 404).
@@ -25,7 +26,7 @@ export function generateMetadata(): Metadata {
   // meta for the 404 status; an explicit robots meta here emitted TWO robots
   // tags and failed the synthetic smoke's noindex-count-1 assertion
   // (JOV-12153).
-  return { title: 'Not Found' };
+  return NOT_FOUND_METADATA;
 }
 
 export default async function ProfileMissPage() {

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { Metadata } from 'next';
+import { MarketingContainer } from '@/components/marketing';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { joviePlaylists } from '@/lib/db/schema/playlists';
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
   description:
     'Hyper-specific, expertly curated playlists for every mood and moment. Featuring independent artists.',
   alternates: { canonical: `${BASE_URL}/playlists` },
-  // Unlinked music-only stub ("Coming soon") — keep it out of the index until
-  // it is either removed or rebuilt as a creator-collections hub (JOV-7602).
+  // Unlinked music-only stub with no published playlists: keep it out of the
+  // index until it is removed or rebuilt as a creator-collections hub (JOV-7602).
   robots: NOINDEX_ROBOTS,
   openGraph: {
     title: 'Curated Music Playlists — Jovie',
@@ -49,7 +50,7 @@ export default async function PlaylistsIndexPage() {
   const playlists = await getPublishedPlaylists();
 
   return (
-    <div className='mx-auto max-w-6xl px-4 py-16'>
+    <MarketingContainer width='page' className='py-16'>
       <h1 className='text-5xl font-medium leading-none tracking-[-1.056px] text-(--color-text-tooltip)'>
         Playlists
       </h1>
@@ -59,8 +60,8 @@ export default async function PlaylistsIndexPage() {
 
       <PlaylistGrid
         playlists={playlists}
-        emptyMessage='Coming soon. First playlists dropping soon.'
+        emptyMessage='No playlists published yet.'
       />
-    </div>
+    </MarketingContainer>
   );
 }

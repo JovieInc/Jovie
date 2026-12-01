@@ -45,10 +45,6 @@ vi.mock('@/components/organisms/user-button', () => ({
   UserButton: () => <div data-testid='fixture-user-button' />,
 }));
 
-vi.mock('@/components/organisms/SidebarBottomNowPlayingBridge', () => ({
-  SidebarBottomNowPlayingBridge: () => null,
-}));
-
 vi.mock('@/contexts/RightPanelContext', () => ({
   useRightPanel: () => (
     <div data-testid='fixture-right-panel'>Right Panel Content</div>

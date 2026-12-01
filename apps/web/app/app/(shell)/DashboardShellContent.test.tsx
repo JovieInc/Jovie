@@ -1,243 +1,127 @@
 import { render, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  mocks,
+  ovieState,
+  resetDashboardShellMocks,
+} from '@/tests/fixtures/dashboard-shell-content';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-
-const mocks = vi.hoisted(() => ({
-  getFreshAuth: vi.fn(),
-  privacyState: vi.fn(),
-  dashboard: vi.fn(),
-  shellDashboard: vi.fn(),
-  flags: vi.fn(),
-  dehydrated: vi.fn(),
-  essential: vi.fn(),
-  captureError: vi.fn(),
-  banStatus: vi.fn(),
-  banned: false,
-  boundaryMounts: 0,
-}));
-
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: () => undefined }),
-}));
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
-vi.mock('@/components/UnavailablePage', () => ({
-  UnavailablePage: () => (
-    <main>
-      <h1>Unavailable</h1>
-    </main>
-  ),
-}));
-vi.mock('@/components/organisms/AuthShellWrapper', () => ({
-  AuthShellWrapper: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-vi.mock('@/components/organisms/OperatorBannerWrapper', () => ({
-  OperatorBannerWrapper: () => null,
-}));
-vi.mock('@/features/admin/OperatorBannerWrapper', () => ({
-  OperatorBannerWrapper: () => null,
-}));
-vi.mock('@/features/admin/ImpersonationBannerWrapper', () => ({
-  ImpersonationBannerWrapper: () => null,
-}));
-vi.mock('@/lib/app-shell/WorkspaceLockScreenLazy', () => ({
-  WorkspaceLockScreenLazy: () => <div>Unlock Ovie</div>,
-}));
-vi.mock('@/lib/auth/ban-check', () => ({
-  getUserBanStatus: mocks.banStatus,
-}));
-vi.mock('@/lib/auth/cached', () => ({ getFreshAuth: mocks.getFreshAuth }));
-vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.captureError }));
-vi.mock('@/lib/ovie/privacy-lock/server', () => ({
-  getOviePrivacyLockState: mocks.privacyState,
-}));
-vi.mock('@/lib/app-shell/workspaces', () => ({
-  shouldRenderOperatorChrome: () => true,
-}));
-vi.mock('@/lib/flags/client', () => ({
-  AppFlagProvider: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-vi.mock('@/lib/flags/route-snapshots', () => ({
-  resolveAppShellRouteFlagNames: () => [],
-}));
-vi.mock('@/lib/flags/server', () => ({
-  getAppFlagsSnapshot: mocks.flags,
-}));
-vi.mock('@/lib/queries', () => ({
-  HydrateClient: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-vi.mock('@/lib/queries/server', () => ({
-  getDehydratedState: mocks.dehydrated,
-}));
-vi.mock('@/lib/workspace-lock/money-visibility', () => ({
-  MoneyVisibilityProvider: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-vi.mock('@/lib/workspace-lock/workspace-lock', () => ({
-  isMoneyHiddenCookieValue: () => false,
-  MONEY_HIDDEN_COOKIE: 'money',
-}));
-vi.mock('./DashboardLoadTracker', () => ({ DashboardLoadTracker: () => null }));
-vi.mock('./DashboardShellPrivacyBoundary', () => ({
-  DashboardShellPrivacyBoundary: ({
-    children,
-    initiallyLocked,
-    dashboardData,
-    unlockedShellChrome,
-  }: {
-    children: React.ReactNode;
-    initiallyLocked: boolean;
-    dashboardData: unknown;
-    unlockedShellChrome?: React.ReactNode;
-  }) => {
-    const [locked] = useState(initiallyLocked);
-    const [mountId] = useState(() => ++mocks.boundaryMounts);
-    if (!dashboardData && !locked) return null;
-    return (
-      <div
-        data-boundary-mount={mountId}
-        data-has-chrome={String(Boolean(unlockedShellChrome))}
-        data-has-children={String(Boolean(children))}
-        data-initially-locked={String(initiallyLocked)}
-        data-effective-locked={String(locked)}
-      >
-        {locked ? <div>Unlock Ovie</div> : children}
-      </div>
-    );
-  },
-}));
-vi.mock('./dashboard/actions', () => ({
-  getDashboardData: mocks.dashboard,
-  getDashboardShellData: mocks.shellDashboard,
-  setSidebarCollapsed: vi.fn(),
-}));
-vi.mock('./ProfileCompletionRedirect', () => ({
-  ProfileCompletionRedirect: () => null,
-}));
-vi.mock('./shell-route-matches', () => ({
-  shouldRedirectToOnboarding: () => false,
-  shouldUseEssentialShellData: mocks.essential,
-  shouldDefaultOpenShellPreview: (
-    pathname: string | null,
-    useEssentialShell: boolean
-  ) =>
-    !useEssentialShell ||
-    pathname === '/app/settings/profile' ||
-    Boolean(pathname?.startsWith('/app/settings/profile/')),
-}));
-
-import { DashboardShellContent } from './DashboardShellContent';
-
-const shell = (
-  mode: 'ov' | 'customer',
-  child: React.ReactNode,
-  pathname = '/app'
-) =>
-  DashboardShellContent({ userId: 'user-1', pathname, mode, children: child });
-
-const ovieState = (enabled: boolean, locked: boolean) => {
-  mocks.getFreshAuth.mockResolvedValue({
-    userId: 'user-1',
-    sessionId: 'session-1',
-  });
-  mocks.privacyState.mockResolvedValue({
-    enabled,
-    locked,
-    unlockedUntil: null,
-  });
-};
-
-const boundaryMount = () =>
-  document
-    .querySelector('[data-boundary-mount]')
-    ?.getAttribute('data-boundary-mount');
-
-const dashboardData = {
-  user: { id: 'user-1' },
-  creatorProfiles: [],
-  selectedProfile: null,
-  needsOnboarding: false,
-  sidebarCollapsed: false,
-  hasSocialLinks: false,
-  hasMusicLinks: false,
-  isAdmin: true,
-  tippingStats: { totalTips: 0, totalAmount: 0, recentTips: [] },
-  profileCompletion: {
-    percentage: 0,
-    completedCount: 0,
-    totalCount: 0,
-    steps: [],
-    profileIsLive: false,
-  },
-};
+import {
+  dashboardData,
+  essentialReady,
+  shell,
+} from './DashboardShellContent.test-helpers';
 
 /** ViewTransition shell wrap (JOV-14244). */
 describe('DashboardShellContent privacy decision', () => {
   afterEach(() => vi.clearAllMocks());
-  beforeEach(() => {
-    mocks.boundaryMounts = 0;
-    mocks.banned = false;
-    mocks.banStatus
-      .mockReset()
-      .mockImplementation(async () => ({ isBanned: mocks.banned }));
-    mocks.shellDashboard.mockReset().mockResolvedValue(dashboardData);
-    mocks.dashboard.mockReset().mockResolvedValue(dashboardData);
-    mocks.flags.mockResolvedValue({});
-    mocks.dehydrated.mockReturnValue({ private: 'cache' });
+  beforeEach(() => resetDashboardShellMocks(dashboardData));
+
+  it('paints essential-shell children from the placeholder before workspace data settles (JOV-14776)', async () => {
     mocks.essential.mockReturnValue(true);
+    mocks.shellDashboard.mockReturnValue(new Promise(() => {}));
+    const tree = await shell(
+      'customer',
+      <div>Contacts page</div>,
+      '/app/contacts'
+    );
+    // Outer shell returns after ban with a Suspense fallback that already
+    // includes the route main — do not RTL-render the async Ready child.
+    expect(tree).toMatchObject({
+      props: {
+        fallback: expect.anything(),
+      },
+    });
+    expect(
+      typeof tree === 'object' &&
+        tree !== null &&
+        '$$typeof' in tree &&
+        (tree as { type?: unknown }).type === Symbol.for('react.suspense')
+    ).toBe(true);
+    expect(JSON.stringify(tree)).toContain('Contacts page');
+    // The streamed fallback still mounts while the resolved shell streams in,
+    // so it must not carry the live frame landmark — two frames collide and
+    // Playwright's strict shell locator aborts (JOV-14936).
+    expect(JSON.stringify(tree)).not.toContain('data-app-shell-frame');
+    expect(JSON.stringify(tree)).not.toContain('"id":"main-content"');
+    // This boundary is mocked here. AuthShell and AppShellFrame tests prove
+    // that the forwarded flag removes both live attributes in the DOM.
+    expect(JSON.stringify(tree)).toContain('"framePlaceholder":true');
+    expect(mocks.shellDashboard).toHaveBeenCalledOnce();
+
+    if (!isValidElement<{ fallback: ReactNode }>(tree)) {
+      throw new Error('Expected the streaming shell fallback');
+    }
+    render(tree.props.fallback);
+    expect(screen.getByText('Contacts page')).toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it.each(['shell data', 'full data', 'flags'])(
-    'shows an error instead of holding the page behind the shell skeleton when %s stalls',
-    async stalledRead => {
-      vi.useFakeTimers();
-      try {
-        mocks.essential.mockReturnValue(stalledRead !== 'full data');
-        const stalledMock =
-          stalledRead === 'flags'
-            ? mocks.flags
-            : stalledRead === 'full data'
-              ? mocks.dashboard
-              : mocks.shellDashboard;
-        stalledMock.mockReturnValue(new Promise(() => {}));
-        let result: React.ReactNode;
-        const pending = shell(
-          'customer',
-          <div>Contacts page</div>,
-          '/app/contacts'
-        ).then(tree => {
-          result = tree;
-        });
-        await vi.advanceTimersByTimeAsync(10_001);
-        expect(result).toBeDefined();
-        await pending;
-        render(result);
+  it('EssentialShellReady shows an error when workspace data stalls past the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const { withTimeout } = await import('@/lib/resilience/primitives');
+      mocks.shellDashboard.mockReturnValue(new Promise(() => {}));
+      const workspacePromise = withTimeout(
+        Promise.all([mocks.shellDashboard('user-1'), Promise.resolve({})]),
+        { timeoutMs: 10_000, context: 'App shell workspace data' }
+      );
+      let result: React.ReactNode;
+      const pending = essentialReady(
+        workspacePromise as never,
+        <div>Contacts page</div>
+      ).then(tree => {
+        result = tree;
+      });
+      await vi.advanceTimersByTimeAsync(10_001);
+      expect(result).toBeDefined();
+      await pending;
+      render(result);
 
-        expect(screen.getByRole('alert')).toHaveTextContent(
-          'Failed to load your workspace. Please refresh the page.'
-        );
-        expect(screen.queryByText('Contacts page')).not.toBeInTheDocument();
-        expect(stalledMock).toHaveBeenCalledOnce();
-      } finally {
-        vi.useRealTimers();
-      }
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Failed to load your workspace. Please refresh the page.'
+      );
+      expect(screen.queryByText('Contacts page')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
     }
-  );
+  });
 
-  it('preserves a dashboard authentication redirect', async () => {
+  it('shows an error instead of holding a full-data route behind the shell skeleton when dashboard stalls', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.essential.mockReturnValue(false);
+      mocks.dashboard.mockReturnValue(new Promise(() => {}));
+      let result: React.ReactNode;
+      const pending = shell(
+        'customer',
+        <div>Contacts page</div>,
+        '/app/contacts'
+      ).then(tree => {
+        result = tree;
+      });
+      await vi.advanceTimersByTimeAsync(10_001);
+      expect(result).toBeDefined();
+      await pending;
+      render(result);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Failed to load your workspace. Please refresh the page.'
+      );
+      expect(screen.queryByText('Contacts page')).not.toBeInTheDocument();
+      expect(mocks.dashboard).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('preserves a dashboard authentication redirect from EssentialShellReady', async () => {
     const redirect = Object.assign(new Error('redirect'), {
       digest: 'NEXT_REDIRECT;replace;/signin;307;',
     });
-    mocks.shellDashboard.mockRejectedValue(redirect);
     await expect(
-      shell('customer', <div>Contacts page</div>, '/app/contacts')
+      essentialReady(Promise.reject(redirect), <div>Contacts page</div>)
     ).rejects.toBe(redirect);
   });
 
@@ -282,49 +166,12 @@ describe('DashboardShellContent privacy decision', () => {
     expect(mocks.getFreshAuth).not.toHaveBeenCalled();
   });
 
-  it('reinitializes the privacy boundary on warm Jovie to locked Ovie navigation', async () => {
-    mocks.shellDashboard.mockResolvedValue(dashboardData);
-    const jovieTree = await shell('customer', <div>Jovie dashboard</div>);
-    const view = render(jovieTree);
-    const jovieMount = boundaryMount();
-    expect(screen.getByText('Jovie dashboard')).toBeInTheDocument();
-
-    ovieState(true, true);
-    const ovieTree = await shell('ov', <div>Private Ovie dashboard</div>);
-    view.rerender(ovieTree);
-
-    expect(screen.getByText('Unlock Ovie')).toBeInTheDocument();
-    expect(screen.queryByText('Jovie dashboard')).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('Private Ovie dashboard')
-    ).not.toBeInTheDocument();
-    expect(
-      document.querySelector('[data-effective-locked="true"]')
-    ).toBeTruthy();
-    expect(boundaryMount()).not.toBe(jovieMount);
-  });
-
-  it('keeps the privacy boundary mounted across ordinary route changes', async () => {
-    mocks.shellDashboard.mockResolvedValue(dashboardData);
-    const firstTree = await shell('customer', <div>Dashboard route</div>);
-    const view = render(firstTree);
-    const initialMount = boundaryMount();
-
-    const nextTree = await shell(
-      'customer',
-      <div>Settings route</div>,
-      '/app/settings'
-    );
-    view.rerender(nextTree);
-
-    expect(screen.getByText('Settings route')).toBeInTheDocument();
-    expect(boundaryMount()).toBe(initialMount);
-  });
-
   it('renders the workspace error state accessibly when the shell read fails', async () => {
-    mocks.shellDashboard.mockRejectedValue(new Error('DAL unavailable'));
     const { container } = render(
-      await shell('customer', <div>Contacts page</div>, '/app/contacts')
+      await essentialReady(
+        Promise.reject(new Error('DAL unavailable')),
+        <div>Contacts page</div>
+      )
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent(

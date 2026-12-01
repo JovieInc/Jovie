@@ -52,7 +52,7 @@ export function LabelPills({ labels, className }: LabelPillsProps) {
         <>
           <span
             aria-hidden='true'
-            className='inline-flex items-center h-5 px-1.5 rounded text-3xs font-caption text-quaternary-token bg-(--surface-1)/60 border border-(--app-shell-border)/50 group-hover/labels:hidden'
+            className='inline-flex items-center h-5 px-1.5 rounded text-3xs font-caption text-tertiary-token bg-(--surface-1)/60 border border-(--app-shell-border)/50 group-hover/labels:hidden'
           >
             +{rest.length}
           </span>

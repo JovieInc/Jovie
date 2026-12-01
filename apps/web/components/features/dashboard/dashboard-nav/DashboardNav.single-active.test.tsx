@@ -92,6 +92,19 @@ describe('DashboardNav selection', () => {
     }
   );
 
+  it.each([
+    APP_ROUTES.CONTACTS,
+    APP_ROUTES.CONTACTS_AUDIENCE,
+    APP_ROUTES.INSIGHTS,
+  ])('keeps Audience selected on its workspace view %s', route => {
+    setRoute(route);
+    renderDashboardNav({ renderFn: render, headerOwnsInbox: true });
+    expect(selection()).toEqual({
+      current: ['audience'],
+      painted: ['audience'],
+    });
+  });
+
   it('moves the selected paint to a pending destination instead of doubling it', () => {
     setRoute(APP_ROUTES.DASHBOARD);
     renderDashboardNav({ renderFn: render });

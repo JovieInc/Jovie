@@ -67,7 +67,8 @@ describe('legal pages System B source contract', () => {
 
     expect(layout).toContain('<PublicPageShell');
     expect(layout).not.toContain("headerVariant='minimal'");
-    expect(layout).toContain("footerVariant='expanded'");
+    // The canonical frame: header, shared column and expanded footer.
+    expect(layout).toContain('canonicalMarketingHeader');
     expect(layout).not.toContain('mainOffset={false}');
     expect(layout).toContain("className='public-legal-content py-16 sm:py-20'");
     for (const heroResidue of [

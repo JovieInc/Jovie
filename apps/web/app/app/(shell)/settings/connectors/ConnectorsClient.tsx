@@ -29,6 +29,7 @@ interface ConnectorState {
   readonly errorMessage?: string;
   readonly available?: boolean;
   readonly unavailableReason?: string;
+  readonly reasonCode?: 'deployment_setup' | 'schema_unavailable';
   readonly lastSyncAt?: string;
 }
 
@@ -167,6 +168,22 @@ export function ConnectorsClient({
       connector.status === 'connected' || connector.status === 'syncing'
   );
 
+  const setupUnavailableBundles = [
+    ...new Set(
+      CONNECTOR_DEFINITIONS.filter(
+        definition =>
+          connectors[definition.id].available === false &&
+          connectors[definition.id].reasonCode === 'deployment_setup'
+      ).map(definition => definition.oauthBundle)
+    ),
+  ];
+  const setupUnavailableLabels = setupUnavailableBundles.flatMap(bundle => {
+    if (bundle === 'google') return ['Gmail', 'Google Calendar'];
+    if (bundle === 'youtube') return ['YouTube'];
+    if (bundle === 'spotify') return ['Spotify'];
+    return [];
+  });
+
   return (
     <SettingsSection
       id='connectors'
@@ -183,6 +200,17 @@ export function ConnectorsClient({
         {oauthCanceled && (
           <p role='status' className='py-3 text-xs text-secondary'>
             Connection canceled. Nothing changed.
+          </p>
+        )}
+        {setupUnavailableLabels.length > 0 && (
+          <p
+            role='status'
+            className='py-3 text-xs text-secondary'
+            data-testid='connector-setup-notice'
+          >
+            Connection setup is unavailable for{' '}
+            {setupUnavailableLabels.join(', ')}. These accounts cannot be
+            connected until setup is finished.
           </p>
         )}
         <p className='pb-3 text-xs text-tertiary'>

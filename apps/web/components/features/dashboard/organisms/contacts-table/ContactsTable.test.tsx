@@ -167,12 +167,29 @@ describe('ContactsTable certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('renders rows in the compact (40px) row mode', () => {
-    const { container } = renderTable([kelly]);
-    const modeNodes = container.querySelectorAll('[data-table-row-mode]');
-    expect(modeNodes.length).toBeGreaterThan(0);
-    for (const node of modeNodes) {
-      expect(node).toHaveAttribute('data-table-row-mode', 'compact');
+  it.each([false, true])(
+    'keeps primary contact rows at 44px when loading is %s',
+    isLoading => {
+      const { container } = renderTable(isLoading ? [] : [kelly], {
+        isLoading,
+      });
+      const table = container.querySelector('table');
+      expect(table).toHaveAttribute('data-table-row-mode', 'list');
+      expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+      expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
+        '36px'
+      );
+      const rows = table?.querySelectorAll('tbody tr') ?? [];
+      expect(rows.length).toBe(isLoading ? 20 : 1);
+      for (const row of rows) {
+        // Both real rows and placeholders consume the selected row geometry.
+        expect(row).toHaveClass('system-b-table-row-height');
+        if (isLoading) expect(row).toHaveStyle({ height: '44px' });
+        else
+          expect(
+            row.querySelector('[data-table-cell-content="stable"]')
+          ).not.toBeNull();
+      }
     }
-  });
+  );
 });

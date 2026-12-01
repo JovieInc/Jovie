@@ -4,6 +4,11 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { discogReleases } from '@/lib/db/schema/content';
 import { getLiveRecordingTitles } from '@/lib/discography/live-catalog';
+import {
+  assessMerchPhrase,
+  type MerchPhraseAssessment,
+  type MerchPhraseTier,
+} from './phrase-wearability';
 
 /**
  * A merch phrase must have a source Jovie can name back to the artist.  This
@@ -28,7 +33,10 @@ export interface MerchSource {
 }
 
 export interface MerchSourceCandidate extends MerchSource {
+  /** Standalone wearability, 0-100 (see phrase-wearability). */
   readonly merchScore: number;
+  /** hero prints as the whole shirt; support works small; skip never prints. */
+  readonly wearability: MerchPhraseTier;
   readonly whyItWorks: string;
 }
 
@@ -36,55 +44,20 @@ function normalized(value: string): string {
   return value.trim().replaceAll(/\s+/g, ' ').toLocaleLowerCase();
 }
 
-/**
- * Transparent, deterministic title scoring. This is deliberately modest: it
- * ranks confirmed catalog titles; it does not infer a lyric, a fan phrase, or
- * a claim about what fans know.
- */
-export function scoreMerchTitle(title: string): number {
-  const words = title.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return 0;
-
-  const wordCountScore = words.length >= 2 && words.length <= 5 ? 45 : 25;
-  let compactnessScore = 5;
-  if (title.length <= 28) compactnessScore = 25;
-  else if (title.length <= 42) compactnessScore = 15;
-  const readabilityScore = /^[\p{L}\p{N}'’&!?. -]+$/u.test(title) ? 15 : 5;
-  const visualCueScore =
-    /light|night|signal|deep|heart|fire|static|dream|shadow|electric|dark/i.test(
-      title
-    )
-      ? 15
-      : 5;
-
-  return Math.min(
-    100,
-    wordCountScore + compactnessScore + readabilityScore + visualCueScore
-  );
-}
-
-function whyTitleWorks(title: string, score: number): string {
-  const words = title.trim().split(/\s+/).filter(Boolean);
-  const compact = words.length >= 2 && words.length <= 5;
-  const visual =
-    /light|night|signal|deep|heart|fire|static|dream|shadow|electric|dark/i.test(
-      title
-    );
-
-  if (compact && visual) {
-    return 'Short, readable, and it already suggests a visual system.';
+function whyPhraseWorks(assessment: MerchPhraseAssessment): string {
+  switch (assessment.tier) {
+    case 'hero':
+      return 'Works on its own: a stranger would wear it out without knowing the artist.';
+    case 'support':
+      return 'Wearable as a small chest print or under a graphic, not as the whole shirt.';
+    case 'skip':
+      return 'Needs context a stranger does not have, so Jovie will not lead with it.';
   }
-  if (compact) {
-    return 'Short enough to read clearly on a garment from a distance.';
-  }
-  if (score >= 60) {
-    return 'A confirmed catalog title with a clear type-first direction.';
-  }
-  return 'Confirmed catalog title; review the line breaks before printing.';
 }
 
 export function rankMerchSources(
-  sources: readonly Omit<MerchSource, 'rightsStatus'>[]
+  sources: readonly Omit<MerchSource, 'rightsStatus'>[],
+  options: { readonly artistName?: string | null } = {}
 ): readonly MerchSourceCandidate[] {
   const seen = new Set<string>();
 
@@ -102,12 +75,13 @@ export function rankMerchSources(
       return true;
     })
     .map(source => {
-      const merchScore = scoreMerchTitle(source.sourceText);
+      const assessment = assessMerchPhrase(source.sourceText, options);
       return {
         ...source,
         rightsStatus: 'owned' as const,
-        merchScore,
-        whyItWorks: whyTitleWorks(source.sourceText, merchScore),
+        merchScore: assessment.score,
+        wearability: assessment.tier,
+        whyItWorks: whyPhraseWorks(assessment),
       };
     })
     .sort(

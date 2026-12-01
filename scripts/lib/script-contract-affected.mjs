@@ -34,6 +34,11 @@ import {
   scriptContractNodeArgs,
 } from '../ci-fast-lanes.mjs';
 import {
+  parseSourceGuardBase,
+  parseSourceGuardShard,
+  partitionSourceGuardEntries,
+} from './ci-source-guard-shard.mjs';
+import {
   directDependencies,
   testsAffectedBy,
 } from './test-file-dependencies.mjs';
@@ -213,16 +218,45 @@ function run(command, args) {
   });
 }
 
+/**
+ * Bound explicit local fan-out without changing CI, defaults or test selection.
+ * @param {'node' | 'vitest'} runner
+ * @param {string[]} args
+ * @param {Record<string, string | undefined>} [env]
+ */
+export function localContractWorkerArgs(runner, args, env = process.env) {
+  const limit = Number(env.VITEST_LOCAL_MAX_WORKERS);
+  if (env.CI === 'true' || !Number.isInteger(limit) || limit < 1) return args;
+  const flag = runner === 'node' ? '--test-concurrency' : '--maxWorkers';
+  if (args.some(arg => arg === flag || arg.startsWith(`${flag}=`))) return args;
+  return [`${flag}=${Math.min(limit, 4)}`, ...args];
+}
+
 /** @param {string[]} args */
 async function main(args) {
   const paths = args.filter(arg => !arg.startsWith('--'));
-  const changed = paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT);
   const derivedOnly = args.includes('--derived-only');
-  const { full, node, vitest } = selectScriptContracts(changed, {
-    derivedOnly,
-  });
+  const shardArgs = args.filter(arg => arg.startsWith('--shard'));
+  if (
+    shardArgs.length > 1 ||
+    shardArgs.some(arg => !arg.startsWith('--shard='))
+  ) {
+    throw new Error('Expected at most one --shard=index/count argument');
+  }
+  const shard = parseSourceGuardShard(shardArgs[0]?.slice('--shard='.length));
+  const baseArgs = args.filter(arg => arg.startsWith('--base'));
+  if (baseArgs.length > 1 || baseArgs.some(arg => !arg.startsWith('--base='))) {
+    throw new Error('Expected at most one --base=commit argument');
+  }
+  const base = parseSourceGuardBase(baseArgs[0]?.slice('--base='.length));
+  const changed =
+    paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
+  const selection = selectScriptContracts(changed, { derivedOnly });
+  const full = selection.full;
+  const node = partitionSourceGuardEntries(selection.node, shard);
+  const vitest = partitionSourceGuardEntries(selection.vitest, shard);
   console.log(
-    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}`
+    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
   );
   if (args.includes('--list')) {
     for (const test of [...node, ...vitest]) console.log(test);
@@ -230,12 +264,13 @@ async function main(args) {
   }
   const runs = [];
   for (const args of scriptContractNodeArgs(node))
-    runs.push(run(process.execPath, args));
+    runs.push(run(process.execPath, localContractWorkerArgs('node', args)));
   if (vitest.length > 0)
     runs.push(
       run('pnpm', [
         'exec',
         'vitest',
+        ...localContractWorkerArgs('vitest', []),
         '--root',
         'scripts',
         '--config',

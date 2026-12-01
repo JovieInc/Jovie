@@ -2,11 +2,11 @@
  * Ovie Home company row: "are we winning?" in four tiles. Pure presentation
  * over existing reads only: `/api/hud/metrics` (Stripe + Mercury),
  * `/api/admin/hud/founder-funnel` (accounts and first value, 7d) and
- * `/api/ovie/certifications` (the production golden path). Missing sources
+ * `/api/ovie/certifications` (qualified release proof). Missing sources
  * stay "Not measured"; a stub never reads as a real zero.
  */
 
-import { APP_ROUTES } from '@/constants/routes';
+import { APP_ROUTES, OVIE_METRIC_ANCHORS } from '@/constants/routes';
 import {
   HOME_LOOP_NOT_MEASURED,
   type HomeLoopTile,
@@ -77,7 +77,7 @@ export function buildCompanyTiles(input: {
   readonly goldenPath: readonly OvieGoldenPathRow[] | null;
 }): readonly OvieCompanyTile[] {
   const { overview, funnel, goldenPath } = input;
-  const ops = APP_ROUTES.ADMIN_OPERATIONS;
+  const ops = `${APP_ROUTES.ADMIN_OPS}#${OVIE_METRIC_ANCHORS.companyNow}`;
   const finance = overview?.financialDataAvailable ? overview : null;
   const revenue =
     overview?.financialDataAvailable || overview?.mrrAvailable
@@ -162,7 +162,7 @@ export function buildCompanyTiles(input: {
     golden = {
       key: 'golden-path',
       label: 'Golden path',
-      value: `${passing} of ${flows.length} pass in prod`,
+      value: `${passing} of ${flows.length} pass checks`,
       was: null,
       tone:
         failing > 0

@@ -87,6 +87,7 @@ export default async function ContactsPage({
     <AppShellContentPanel
       frame='none'
       contentPadding='none'
+      surfaceMode='table'
       data-testid='contacts-workspace'
     >
       <div className='min-h-0 flex-1'>

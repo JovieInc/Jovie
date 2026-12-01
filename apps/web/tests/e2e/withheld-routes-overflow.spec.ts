@@ -3,7 +3,9 @@ import { expect, test } from './setup';
 
 /**
  * Withheld dead-end pages stay reachable (no 404), serve noindex, never
- * overflow the viewport, and are absent from the sitemap.
+ * overflow the viewport, and are absent from the sitemap. A withheld route
+ * that redirects lands on its target instead; its noindex metadata is checked
+ * in tests/unit/marketing/withheld-routes.test.ts.
  */
 
 const VIEWPORTS = [
@@ -14,20 +16,24 @@ const VIEWPORTS = [
 test.describe('withheld marketing routes', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  for (const { route } of WITHHELD_MARKETING_ROUTES) {
+  for (const { route, redirectsTo } of WITHHELD_MARKETING_ROUTES) {
     for (const viewport of VIEWPORTS) {
-      test(`${route} is reachable, noindex, and fits at ${viewport.width}px`, async ({
+      test(`${route} is reachable, ${redirectsTo ? `redirects to ${redirectsTo}` : 'noindex'}, and fits at ${viewport.width}px`, async ({
         page,
       }) => {
         await page.setViewportSize(viewport);
         const response = await page.goto(route);
         expect(response?.status() ?? 0).toBeLessThan(400);
 
-        const robots = await page
-          .locator('meta[name="robots"]')
-          .first()
-          .getAttribute('content');
-        expect(robots ?? '').toContain('noindex');
+        if (redirectsTo) {
+          expect(new URL(page.url()).pathname).toBe(redirectsTo);
+        } else {
+          const robots = await page
+            .locator('meta[name="robots"]')
+            .first()
+            .getAttribute('content');
+          expect(robots ?? '').toContain('noindex');
+        }
 
         const overflow = await page.evaluate(
           () =>

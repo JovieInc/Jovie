@@ -17,6 +17,7 @@ import {
 } from '@/lib/constants/schemas';
 import { env } from '@/lib/env-server';
 import { buildEditorialRetargetingRegistry } from '@/lib/retargeting/editorial';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import type { ProfileData } from '@/lib/services/profile';
 import {
   getProfileByUsername,
@@ -81,7 +82,7 @@ export async function generateMetadata({ params }: BlogPostPageProps) {
       },
     };
   } catch (error) {
-    if (isBlogPostUnavailableError(error)) return { title: 'Blog Post' };
+    if (isBlogPostUnavailableError(error)) return NOT_FOUND_METADATA;
     throw error;
   }
 }

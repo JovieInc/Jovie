@@ -66,6 +66,34 @@ export const DownloadingSlow: Story = {
   },
 };
 
+/** A long staging build ID stays out of the heading; hover the O to see it. */
+export const DownloadingStagingBuild: Story = {
+  args: {
+    state: {
+      state: 'downloading',
+      percent: 17,
+      transferredBytes: 36 * 1024 * 1024,
+      totalBytes: 215 * 1024 * 1024,
+      bytesPerSecond: 9 * 1024 * 1024,
+    },
+    version: '26.11.28-staging.4512+3afce55e',
+  },
+};
+
+/** No speed is shown until the updater has measured one. */
+export const DownloadingBeforeSpeed: Story = {
+  args: {
+    state: {
+      state: 'downloading',
+      percent: 0,
+      transferredBytes: 0,
+      totalBytes: 215 * 1024 * 1024,
+      bytesPerSecond: 0,
+    },
+    version: '26.9.16',
+  },
+};
+
 export const Ready: Story = {
   args: { state: { state: 'ready', version: '26.9.16' } },
 };

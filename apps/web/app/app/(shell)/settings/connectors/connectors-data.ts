@@ -32,6 +32,7 @@ export interface SettingsConnectorState {
   readonly lastSyncAt?: string;
   readonly available?: boolean;
   readonly unavailableReason?: string;
+  readonly reasonCode?: 'deployment_setup' | 'schema_unavailable';
 }
 
 export interface SettingsConnectorsData {
@@ -112,12 +113,14 @@ function buildConnectorStates(
               candidate => candidate.creatorProfileId === null
             )) ??
         null;
+      const providerAvailability = availability[provider];
       return [
         provider,
         {
           ...toConnectorState(scopedRow, provider),
-          ...availability[provider],
-          unavailableReason: availability[provider].reason,
+          available: providerAvailability.available,
+          unavailableReason: providerAvailability.reason,
+          reasonCode: providerAvailability.reasonCode,
         },
       ];
     })
@@ -149,6 +152,7 @@ export async function loadSettingsConnectorsData(
               available: false,
               unavailableReason:
                 'Connections could not be read. Refresh to try again.',
+              reasonCode: 'schema_unavailable',
             },
           ])
         ) as Record<ConnectorProviderId, SettingsConnectorState>,

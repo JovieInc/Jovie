@@ -255,7 +255,7 @@ describe('Shared fenced-attempt coverage contract', () => {
   it('preserves the existing lane floor and enforces fenced-attempt coverage', () => {
     const command = STRUCTURAL_PYTHON_REGRESSION_COMMANDS[0];
     expect(command).toContain(
-      'lane_runner.py,*/scripts/lanes/pr_events.py,*/scripts/lanes/reason_lane.py,*/scripts/lanes/reason_dispatch.py,*/scripts/lanes/reason_publication.py,*/scripts/lanes/gbrain_catalog.py,*/scripts/lanes/design_gate.py,*/scripts/lanes/doctor.py,*/scripts/lanes/public_feed.py,*/scripts/lanes/disk_guard.py,*/scripts/lanes/continuity_clock.py" --fail-under=85'
+      'lane_runner.py,*/scripts/lanes/process_ownership.py,*/scripts/lanes/pr_events.py,*/scripts/lanes/reason_lane.py,*/scripts/lanes/reason_dispatch.py,*/scripts/lanes/reason_publication.py,*/scripts/lanes/gbrain_catalog.py,*/scripts/lanes/design_gate.py,*/scripts/lanes/doctor.py,*/scripts/lanes/public_feed.py,*/scripts/lanes/disk_guard.py,*/scripts/lanes/continuity_clock.py" --fail-under=85'
     );
     expect(command).toContain(
       '*/scripts/lanes/execution_attempt.py\" --fail-under=85'
@@ -2282,6 +2282,7 @@ describe('source-read guard selection', () => {
       'apps/web/app/api/cron/example/route.test.ts',
       [
         'artist-launch-contract',
+        'outcome-coverage',
         'privacy-input-route-trackers',
         'privacy-compliance',
         'merge-group-unit-guards',
@@ -2327,6 +2328,7 @@ describe('source-read guard selection', () => {
       'apps/web/app/(marketing)/download/page.tsx',
       [
         'artist-launch-contract',
+        'outcome-coverage',
         'privacy-input-route-trackers',
         'privacy-compliance',
         'merge-group-unit-guards',
@@ -2366,7 +2368,11 @@ describe('source-read guard selection', () => {
     ['packages/ui/src/button.tsx', ['merge-group-unit-guards', 'anti-slop']],
   ])('selects the guards that read %s on a PR', (path, guards) => {
     // PR-wide guards narrow inside their scripts.
-    expect(selected('pull_request', [path])).toEqual([
+    // art-direction (press-state) rides every UI path; it reads no source here.
+    const picked = selected('pull_request', [path]).filter(
+      id => id !== 'art-direction' || guards.includes(id)
+    );
+    expect(picked).toEqual([
       ...guards,
       ...apiGuard(path),
       ...domainGuard(path),
@@ -2449,6 +2455,7 @@ describe('source-read guard selection', () => {
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'product-spec-contract',
       'artist-launch-contract',
       'outcome-coverage',
       'privacy-input-route-trackers',
@@ -2537,6 +2544,17 @@ describe('source-read guard selection', () => {
         expect(
           readFileSync(
             join(REPO_ROOT, 'scripts/compliance/privacy-rules.test.mjs'),
+            'utf8'
+          )
+        ).toContain("from 'node:test'");
+        continue;
+      }
+      if (guard.id === 'product-spec-contract') {
+        expect(guard.prOnly).toBe(false);
+        expect(guard.command).toContain('node scripts/product/spec-check.mjs');
+        expect(
+          readFileSync(
+            join(REPO_ROOT, 'scripts/product/spec-check.test.mjs'),
             'utf8'
           )
         ).toContain("from 'node:test'");

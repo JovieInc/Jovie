@@ -5,31 +5,29 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { buildAudienceMemberColumns } from '@/components/features/dashboard/organisms/dashboard-audience-table/table-config';
 import { UnifiedTable } from '@/components/organisms/table/organisms/UnifiedTable';
-import { TABLE_ROW_MODES } from '@/components/organisms/table/table.styles';
+import {
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+} from '@/components/organisms/table/table.styles';
 import type { ColumnDef } from '@/lib/tanstack-table';
 
 /**
- * Table density contract (.claude/rules/ui.md "Tables and lists (Linear parity)").
- * User-facing rows are at least 40px; `dense` (32px) is admin/debug only.
+ * Table density contract (JOV-14412).
+ * Existing/default and operator rows stay dense 32px. The four primary people
+ * table consumers use the shared 44px list mode for loaded/loading parity.
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = join(__dirname, '..', '..', '..');
 
-// Shrink-only baseline (target 0, never raise). Counts `rowMode='dense'`,
-// `rowMode="dense"` and `rowHeight={32}` under apps/web/app and
-// apps/web/components outside the excluded paths below. The 3 remaining sites:
-// ReleaseProviderMatrix and ReleaseTablePendingShell (desktop-list-density
-// test pins them dense) and HomeLoopLatency. A follow-up moves them.
-const DENSE_BASELINE = 3;
-
-/** Admin/dev-only tooling, where 32px rows are allowed. */
-const EXCLUDED = [
-  'components/features/admin/', // founder/admin tools, not user-facing
-  'app/app/(shell)/admin/', // admin routes
+const NON_DENSE_MODE_PATTERN =
+  /rowMode=(['"])(compact|list|two-line|description|controls)\1|rowMode=\{[^}]*'(compact|list|two-line|description|controls)'[^}]*\}/g;
+const PRIMARY_PEOPLE_TABLES = [
+  'components/features/dashboard/organisms/contacts-table/ContactsTable.tsx',
+  'components/features/dashboard/organisms/contacts-table/ContactsTableSkeleton.tsx',
+  'components/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell.tsx',
+  'components/features/dashboard/organisms/dashboard-audience-table/DashboardAudienceTableUnified.tsx',
 ];
-
-const PATTERN = /rowMode=(['"])dense\1|rowHeight=\{32\}/g;
 
 function walk(dir: string, out: string[]) {
   for (const name of readdirSync(dir)) {
@@ -46,22 +44,21 @@ function walk(dir: string, out: string[]) {
   }
 }
 
-function denseSites(): string[] {
+function nonDenseModeSites(): string[] {
   const files: string[] = [];
   walk(join(WEB_ROOT, 'app'), files);
   walk(join(WEB_ROOT, 'components'), files);
   const hits: string[] = [];
   for (const file of files) {
     const rel = relative(WEB_ROOT, file).replaceAll('\\', '/');
-    if (EXCLUDED.some(prefix => rel.startsWith(prefix))) continue;
-    const matches = readFileSync(file, 'utf8').match(PATTERN);
-    if (matches) hits.push(...matches.map(() => rel));
+    const matches = readFileSync(file, 'utf8').match(NON_DENSE_MODE_PATTERN);
+    if (matches) hits.push(...matches.map(match => `${rel}:${match}`));
   }
-  return hits;
+  return hits.sort();
 }
 
 describe('table density contract', () => {
-  it('compact rows render at 40px or taller', () => {
+  it('dense rows render at 32px', () => {
     interface Row {
       readonly id: string;
       readonly name: string;
@@ -75,7 +72,7 @@ describe('table density contract', () => {
         columns={columns}
         getRowId={r => r.id}
         isLoading={false}
-        rowMode='compact'
+        rowMode={TABLE_CANONICAL_ROW_MODE}
         enableVirtualization={false}
       />
     );
@@ -84,34 +81,26 @@ describe('table density contract', () => {
       table.style.getPropertyValue('--table-row-height'),
       10
     );
-    expect(px).toBeGreaterThanOrEqual(40);
-    expect(TABLE_ROW_MODES.compact.rowHeight).toBeGreaterThanOrEqual(40);
+    expect(px).toBe(32);
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
+    expect(TABLE_ROW_MODES.dense.rowHeight).toBe(32);
+    expect(TABLE_ROW_MODES.list.rowHeight).toBe(44);
+    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense', 'compact', 'list']);
   });
 
-  it('Audience renders compact, not dense', () => {
-    for (const file of [
-      'DashboardAudienceTableUnified.tsx',
-      'AudienceTableLoadingShell.tsx',
-    ]) {
-      const src = readFileSync(
-        join(
-          WEB_ROOT,
-          'components/features/dashboard/organisms/dashboard-audience-table',
-          file
-        ),
-        'utf8'
-      );
-      expect(src, file).toMatch(/rowMode=(\{[^}]*'compact'[^}]*\}|'compact')/);
-      expect(src, file).not.toMatch(PATTERN);
+  it('Contacts and Audience loaded/loading rows explicitly use the shared 44px mode', () => {
+    for (const file of PRIMARY_PEOPLE_TABLES) {
+      const src = readFileSync(join(WEB_ROOT, file), 'utf8');
+      expect(src, file).toMatch(/rowMode=['"]list['"]/);
+      expect(src, file).not.toMatch(/rowHeight=\{\d+\}/);
     }
   });
 
-  it('dense / 32px call sites only shrink', () => {
-    const sites = denseSites();
-    expect(
-      sites.length,
-      `dense call sites: ${sites.join(', ')}. Move user-facing tables to 'compact'.`
-    ).toBeLessThanOrEqual(DENSE_BASELINE);
+  it('keeps every other consumer on its existing default geometry', () => {
+    const sites = nonDenseModeSites();
+    expect(sites, sites.join('\n')).toEqual(
+      PRIMARY_PEOPLE_TABLES.map(file => `${file}:rowMode='list'`).sort()
+    );
   });
 
   it('Audience has no row-number column and hides empty Alerts/Action', () => {

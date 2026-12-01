@@ -1,36 +1,72 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPickerCard';
+
+const search = vi.hoisted(() => ({
+  error: null as string | null,
+  query: '',
+  search: vi.fn(),
+  searchImmediate: vi.fn(),
+  clear: vi.fn(),
+}));
 
 vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
   useArtistSearchQuery: () => ({
     results: [],
-    state: 'idle',
-    error: null,
-    search: vi.fn(),
-    searchImmediate: vi.fn(),
-    clear: vi.fn(),
-    query: '',
+    state: search.error ? 'error' : 'idle',
+    error: search.error,
+    search: search.search,
+    searchImmediate: search.searchImmediate,
+    clear: search.clear,
+    query: search.query,
     isPending: false,
   }),
 }));
 
 describe('OnboardingSpotifyArtistPickerCard', () => {
-  it('keeps the typed query in a host-drawn field', async () => {
+  beforeEach(() => {
+    search.error = null;
+    search.query = '';
+    vi.clearAllMocks();
+  });
+
+  it('announces a pending search and keeps focus through the empty result', async () => {
     const user = userEvent.setup();
-    const { container } = render(
+    const picker = (
       <OnboardingSpotifyArtistPickerCard
         state='output-available'
         output={{ action: 'open_artist_picker', query: null }}
         onSelectArtist={vi.fn()}
       />
     );
-    const input = screen.getByPlaceholderText('Search Spotify artists');
+    const { container, rerender } = render(picker);
+    const input = screen.getByRole('textbox', {
+      name: 'Search Spotify artists',
+    });
+    const status = screen.getByRole('status');
     expect(input).toHaveAttribute('data-host-drawn');
+    expect(status).toBeEmptyDOMElement();
+
     await user.type(input, 'Alex');
     expect(input).toHaveValue('Alex');
+    expect(status).toHaveTextContent('Searching Spotify');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
+
+    search.query = 'Alex';
+    rerender(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: null }}
+        onSelectArtist={vi.fn()}
+      />
+    );
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('Alex');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.getByText(/No exact match yet/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 
@@ -44,5 +80,45 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Spotify search did not load'
     );
+  });
+
+  it('offers a way past the picker when Spotify search fails (JOV-16140)', async () => {
+    search.error = 'Search temporarily unavailable';
+    search.query = 'Night Owls';
+    const onNoneOfThese = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'Night Owls' }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={onNoneOfThese}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Spotify search is having trouble'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    );
+    expect(onNoneOfThese).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets someone without Spotify continue before searching', async () => {
+    const onNoneOfThese = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: null }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={onNoneOfThese}
+      />
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    );
+    expect(onNoneOfThese).toHaveBeenCalledOnce();
+    expect(search.search).not.toHaveBeenCalled();
   });
 });

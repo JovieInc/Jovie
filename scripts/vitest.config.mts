@@ -15,5 +15,8 @@ export default defineConfig({
     // 30s still timed out git-archive and web-runner startup on a loaded
     // pre-push. 60s is the suite budget. The web-runner case sets its own.
     testTimeout: 60_000,
+    // Green-source shell fixtures are CPU-bound spawn work; concurrent suites
+    // (auto-ready / undraft hold) cut the PR script-contracts pole on shard 8/8.
+    maxConcurrency: 8,
   },
 });

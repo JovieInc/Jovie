@@ -21,6 +21,7 @@ import {
   onboardingDraftQuestion,
 } from '@/lib/onboarding/profile-draft';
 import { validateUsername } from '@/lib/validation/username';
+import { buildArtistSearchTurn } from './artist-search-turn';
 import {
   keepAuthTurnAfterHandleConfirmed,
   resolveAwaitingHandleConfirm,
@@ -31,6 +32,7 @@ import {
   buildSpotifySkipTurn,
   historyShowsSpotifySkip,
   isNoneOfTheseEvent,
+  isTypedSpotifySkip,
 } from './spotify-skip-turn';
 import {
   isHandleConfirmIntent,
@@ -710,9 +712,11 @@ export async function decideFallbackTurn(
     ? parseWidgetEventFromMetadata(latest.metadata)
     : null;
 
-  // None of These skips Spotify → handle (JOV-14240).
-  if (isNoneOfTheseEvent(latestEvent)) {
-    const priorPicker = findLatestToolOutput(uiMessages, 'open_artist_picker');
+  // None of These or a typed skip at the picker → handle (JOV-14240, JOV-16140).
+  const priorPicker = findLatestToolOutput(uiMessages, 'open_artist_picker');
+  const typedSkip =
+    !state.spotifyArtistId && isTypedSpotifySkip(priorPicker, latest);
+  if (isNoneOfTheseEvent(latestEvent) || typedSkip) {
     const queryHint =
       typeof priorPicker?.query === 'string' ? priorPicker.query : '';
     return buildSpotifySkipTurn({
@@ -757,36 +761,13 @@ export async function decideFallbackTurn(
 
   // No artist yet: greet on the very first turn, otherwise open the picker.
   if (!state.spotifyArtistId && !skippedSpotifyInHistory(uiMessages)) {
-    if (state.turnCount <= 1 && input.openPickerQuery === undefined) {
-      const line = pick('greet');
-      return {
-        line,
-        text: renderLine(line, {}),
-        toolEvents: [],
-        guardedStep: 'role',
-      };
-    }
-    // Prefill from prior user message; skip incomplete acks.
-    const rawQuery =
-      input.openPickerQuery ?? (latest ? messageText(latest).slice(0, 50) : '');
-    const query = isIncompleteAdvanceMessage(rawQuery) ? '' : rawQuery;
-    const line = pick('get_artist');
-    return {
-      line,
-      text: renderLine(line, {}),
-      toolEvents: [
-        {
-          toolName: 'searchSpotifyArtist',
-          input: { query },
-          output: {
-            action: 'open_artist_picker',
-            query: query || null,
-            summary: 'Pick the matching Spotify artist.',
-          },
-        },
-      ],
-      guardedStep: 'artist_search',
-    };
+    return buildArtistSearchTurn({
+      pick,
+      turnCount: state.turnCount,
+      latestText: latestFreeText,
+      hasArtistPicker: Boolean(priorPicker),
+      openPickerQuery: input.openPickerQuery,
+    });
   }
 
   // Artist confirmed but handle widget not shown yet (neither check nor confirm).

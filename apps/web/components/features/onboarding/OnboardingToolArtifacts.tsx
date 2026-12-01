@@ -2,7 +2,6 @@
 // @coverage-via apps/web/tests/unit/onboarding/OnboardingToolArtifacts.test.tsx
 
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { useMemo } from 'react';
 import {
   formatCompactCount,
   formatExactCount,
@@ -20,7 +19,6 @@ import {
   type ArtistConfirmedOutput,
   isFailed,
   isRunning,
-  type OnboardingArtistSelection,
   type ToolArtifactProps,
 } from './onboardingToolArtifactTypes';
 
@@ -74,16 +72,4 @@ export function OnboardingArtistConfirmedCard({
   }
 
   return null;
-}
-
-/**
- * Compact confirmation text for an artist pick.
- * Prefer a short system-style label over a fake conversational user bubble.
- * Spotify id travels in message metadata; this string is display-only.
- */
-export function useArtistSelectionMessage() {
-  return useMemo(
-    () => (artist: OnboardingArtistSelection) => `Selected: ${artist.name}`,
-    []
-  );
 }

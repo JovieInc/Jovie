@@ -75,8 +75,8 @@ describe('LibraryCatalogWaveformCell', () => {
 
     const cell = screen.getByTestId('library-catalog-waveform-release-1');
     expect(cell).toHaveAttribute('data-audio-state', 'unavailable');
-    expect(cell).toHaveAttribute('aria-label', 'Audio preview unavailable');
-    expect(cell).toHaveAttribute('title', 'Audio preview unavailable');
+    expect(cell).toHaveAttribute('aria-label', 'No verified audio preview yet');
+    expect(cell).toHaveAttribute('title', 'No verified audio preview yet');
     expect(cell.querySelector('svg')).not.toBeInTheDocument();
     expect(cell).toHaveTextContent('—');
     expect(cell).toHaveClass('h-6', 'w-40');

@@ -1,27 +1,44 @@
 import { neon } from '@neondatabase/serverless';
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
-import { productionUpstashCredentials } from '@/lib/redis-store';
 import { issueGoldenPathInvitation } from '@/lib/testing/golden-path-invitation-fixture';
 import {
   ensureSignedInUser,
   fillControlledInputUntilEnabled,
   getAdminCredentials,
   hasAdminCredentials,
-  prepareBetterAuthEmailOtp,
 } from '../helpers/auth';
 import {
   selectGoldenPathArtist,
   teardownGoldenPathRun,
 } from './helpers/claim-dogfood-fixtures';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
+import { completeCertifiedCheckoutControls } from './helpers/golden-path-checkout-controls';
+import {
+  proveAnonymousTranscriptReadback,
+  proveClaimFreeAndOfferCone,
+  proveClaimReset,
+  visitGoldenPathDashboard,
+} from './helpers/golden-path-cone';
+import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
 import {
   captureKeyframe,
   inspectEssentialViewport,
-  waitForStableGeometry,
   watchKeyframeErrors,
 } from './helpers/golden-path-keyframes';
+import { completeCertifiedPaidJourney } from './helpers/golden-path-paid-checkout';
+import {
+  assertPreviewCertificationReady,
+  cleanupPreviewGoldenPathInvitations,
+  freshGoldenPathEmail,
+  isPreviewCertification,
+  issuePreviewGoldenPathInvitation,
+  type PreviewGoldenPathInvitation,
+  prepareGoldenPathEmailOtp,
+  preparePreviewLanding,
+  preparePreviewOnboarding,
+} from './helpers/golden-path-preview';
 import { interceptGoldenPathTrackingCalls } from './helpers/golden-path-tracking';
 import { expectPreviewIsReal } from './helpers/preview-media-quality';
 import {
@@ -38,19 +55,10 @@ import {
  * - Real claim endpoint and public profile activation
  * - No pre-authenticated state
  *
- * MusicFetch integration coverage remains in musicfetch-coverage.spec.ts.
- *
- * The profile first-value proof and post-activation Stripe persistence proof
- * intentionally share one identity, claim, catalog, and production build.
- *
  * Test artist: selected at run time from SHARED_E2E_ARTIST_POOL (first one with
  * no bound creator_profiles row) and released in teardown, so a stale binding
  * from an earlier run can never turn the claim step into ownership_conflict:v1.
  */
-
-/* ------------------------------------------------------------------ */
-/*  Environment gates                                                   */
-/* ------------------------------------------------------------------ */
 
 const REQUIRED_ENV = {
   DATABASE_URL: process.env.DATABASE_URL,
@@ -63,6 +71,8 @@ let TEST_SPOTIFY_ARTIST: { id: string; name: string; url: string } = {
 };
 /** Journey identities this run created; teardown touches only these. */
 const GOLDEN_PATH_RUN_EMAILS = new Set<string>();
+const PREVIEW_INVITATIONS: PreviewGoldenPathInvitation[] = [];
+let previewFixturesReady = false;
 
 const IS_LOCAL_AUTH_BYPASS =
   process.env.E2E_USE_TEST_AUTH_BYPASS === '1' ||
@@ -198,24 +208,29 @@ async function verifyHomeWelcome(page: Page) {
       await page.emulateMedia({
         reducedMotion: viewport.width === 615 ? 'reduce' : 'no-preference',
       });
-      const { initialGreeting, before } = await openHomeWelcome(page);
+      const { initialGreeting, before } = await openHomeWelcome(
+        page,
+        TEST_SPOTIFY_ARTIST.name.split(' ')[0]
+      );
       await expect(heading).toHaveText(initialGreeting!);
       // Same chunk-swap race as the helper's `before` read: re-read the box
       // until the mounted composer yields a real one, never a single sample.
-      let after: import('@playwright/test').BoundingBox | null = null;
+      const sample: {
+        after: import('./helpers/golden-path-home-welcome').BoundingBox | null;
+      } = { after: null };
       await expect
         .poll(
           async () => {
-            after = await input.boundingBox();
-            return after;
+            sample.after = await input.boundingBox();
+            return sample.after;
           },
           { timeout: 15_000, message: 'mounted composer box' }
         )
         .not.toBeNull();
       expect(before).not.toBeNull();
-      expect(after).not.toBeNull();
-      if (before && after) {
-        expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(1);
+      expect(sample.after).not.toBeNull();
+      if (before && sample.after) {
+        expect(Math.abs(before.y - sample.after.y)).toBeLessThanOrEqual(1);
       }
       await assertGeometry();
       if (viewport.width === 1440) {
@@ -259,33 +274,6 @@ function hasRealEnv(): boolean {
 }
 
 /**
- * Clear onboarding rate limits from production Upstash.
- * Non-production runs use the in-memory limiter, which resets with the process.
- */
-async function clearOnboardingRateLimits() {
-  const credentials = productionUpstashCredentials();
-  if (!credentials) return;
-  const { url, token } = credentials;
-
-  try {
-    // Find all onboarding IP rate limit keys
-    const keysResp = await fetch(`${url}/keys/onboarding:ip:*`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const keysJson = (await keysResp.json()) as { result?: string[] };
-    const keys = keysJson.result ?? [];
-
-    if (keys.length > 0) {
-      await fetch(`${url}/del/${keys.join('/')}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-    }
-  } catch {
-    // Non-critical — if Redis is down, in-memory limiter resets per server restart
-  }
-}
-
-/**
  * Approve the newly provisioned Better Auth user via direct Neon HTTP query.
  *
  * The onboarding page's server component creates users via the WebSocket
@@ -299,9 +287,6 @@ async function ensureDbUser(betterAuthUserId: string) {
   if (!dbUrl) throw new Error('DATABASE_URL required for DB user creation');
 
   const sql = neon(dbUrl);
-
-  // Clear onboarding rate limits from previous test runs
-  await clearOnboardingRateLimits();
 
   await expect
     .poll(
@@ -326,10 +311,6 @@ async function ensureDbUser(betterAuthUserId: string) {
   // neither the new session cookie nor a chance to cache the pending state.
   // Approving here removes the old cache-invalidation race entirely.
 }
-
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                             */
-/* ------------------------------------------------------------------ */
 
 /** Exercise the Google handoff and its denied-provider recovery UI. */
 async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
@@ -464,7 +445,7 @@ async function exerciseGoogleProviderRecovery(page: Page): Promise<void> {
  * product contract this fixture must not paper over.
  */
 async function recordOperatorApproval(
-  sql: ReturnType<typeof neon>,
+  sql: ReturnType<typeof neon<false, false>>,
   betterAuthUserId: string,
   email: string
 ) {
@@ -507,13 +488,25 @@ async function recordOperatorApproval(
 
 /** Visible email-OTP sign-in; seeds invitation only when closed-signup kill switch is on. */
 async function createFreshUserOnce(page: import('@playwright/test').Page) {
-  const email = `gp-${Date.now().toString(36)}+e2e@test.jovie.com`;
+  const email = freshGoldenPathEmail();
   GOLDEN_PATH_RUN_EMAILS.add(email);
   const sql = neon(process.env.DATABASE_URL!);
   if (process.env.FEATURE_PUBLIC_SIGNUP_CLOSED === 'true') {
-    await issueGoldenPathInvitation(async (q, p) => sql.query(q, p), email);
+    if (isPreviewCertification()) {
+      PREVIEW_INVITATIONS.push(
+        await issuePreviewGoldenPathInvitation(
+          async (query, params) => sql.query(query, params),
+          email
+        )
+      );
+    } else {
+      await issueGoldenPathInvitation(
+        async (query, params) => sql.query(query, params),
+        email
+      );
+    }
   }
-  const preparedAuth = await prepareBetterAuthEmailOtp(page, {
+  const preparedAuth = await prepareGoldenPathEmailOtp(page, {
     email,
     entryPath: `${APP_ROUTES.SIGNIN}?redirect_url=${encodeURIComponent(APP_ROUTES.START)}`,
     recovery: {
@@ -573,19 +566,22 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const dbUrl = process.env.DATABASE_URL;
   if (!dbUrl) throw new Error('DATABASE_URL required for onboarding proof');
 
-  // Mark only this browser as local automation before /start initializes
-  // (both for client-side Link transitions and full navigations) so the
-  // anonymous opener turn bypasses Turnstile without enabling auth bypass.
-  await page.addInitScript(installRuntimeAutomationBypass);
-  await page.evaluate(installRuntimeAutomationBypass);
-  await page.route('**/api/chat', async route => {
-    await route.continue({
-      headers: {
-        ...route.request().headers(),
-        'x-jovie-e2e-llm-failure': '1',
-      },
+  if (isPreviewCertification()) {
+    await preparePreviewOnboarding(page);
+  } else {
+    // Local deterministic control only; deployed Preview uses the existing
+    // scoped passage and real server policy, never these local flags.
+    await page.addInitScript(installRuntimeAutomationBypass);
+    await page.evaluate(installRuntimeAutomationBypass);
+    await page.route('**/api/chat', async route => {
+      await route.continue({
+        headers: {
+          ...route.request().headers(),
+          'x-jovie-e2e-llm-failure': '1',
+        },
+      });
     });
-  });
+  }
   const [openerResponse] = await Promise.all([
     page.waitForResponse(
       candidate =>
@@ -597,16 +593,19 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   ]);
   expect(openerResponse.status()).toBe(200);
   await expect(page).toHaveURL(/\/start\?.*starter_prompt=/);
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => document.documentElement.dataset.e2eMode ?? null),
-      {
-        message: 'Golden path browser did not install its runtime marker',
-        timeout: 30_000,
-      }
-    )
-    .toBe('1');
+  if (!isPreviewCertification()) {
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => document.documentElement.dataset.e2eMode ?? null),
+        {
+          message:
+            'Local golden path browser did not install its runtime marker',
+          timeout: 30_000,
+        }
+      )
+      .toBe('1');
+  }
   const input = page.locator('[aria-label="Chat message input" i]');
   await expect(input).toBeVisible({ timeout: 30_000 });
   await expect(input).toBeEditable({ timeout: 60_000 });
@@ -717,29 +716,15 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const clientMessageId = requestBody.messages
     ?.toReversed()
     .find(message => message.role === 'user')?.id;
-  expect(
-    clientMessageId,
-    'Anonymous chat request did not include a user message id'
-  ).toBeTruthy();
+  if (!clientMessageId) {
+    throw new Error('Anonymous chat request did not include a user message id');
+  }
 
   const sql = neon(dbUrl);
-  const persistedMessages = await sql`
-    SELECT conversation_id
-    FROM chat_messages
-    WHERE client_message_id = ${clientMessageId}
-      AND role = 'user'
-    ORDER BY created_at DESC
-    LIMIT 2
-  `;
-  expect(
-    persistedMessages.length,
-    'Anonymous chat user message was not persisted exactly once'
-  ).toBe(1);
-  const conversationId = persistedMessages[0]?.conversation_id;
-  expect(
-    conversationId,
-    'Anonymous chat did not reserve a conversation'
-  ).toBeTruthy();
+  const conversationId = await proveAnonymousTranscriptReadback(
+    sql,
+    clientMessageId
+  );
 
   const readConfirmedTurnConversation = async () => {
     const [proof] = await sql`
@@ -825,10 +810,6 @@ async function createFreshUser(page: import('@playwright/test').Page) {
     : new Error('Failed to create Better Auth test user');
 }
 
-/* ------------------------------------------------------------------ */
-/*  Test suite                                                          */
-/* ------------------------------------------------------------------ */
-
 test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () => {
   test.describe.configure({ mode: 'serial', retries: 0 });
 
@@ -838,12 +819,34 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
   // Teardown: release only the bindings of identities this run created. The
   // CI Neon branch is shared with smoke lanes that skip this journey.
   test.afterAll(async () => {
-    if (!process.env.DATABASE_URL) return;
+    if (
+      !process.env.DATABASE_URL ||
+      (isPreviewCertification() && !previewFixturesReady)
+    )
+      return;
     const teardownSql = neon(process.env.DATABASE_URL);
-    await teardownGoldenPathRun(teardownSql, [...GOLDEN_PATH_RUN_EMAILS]);
+    const emails = [...GOLDEN_PATH_RUN_EMAILS];
+    const cleanup = async () => {
+      try {
+        await teardownGoldenPathRun(teardownSql, emails);
+      } finally {
+        if (isPreviewCertification())
+          await cleanupPreviewGoldenPathInvitations(
+            async (query, params) => teardownSql.query(query, params),
+            PREVIEW_INVITATIONS
+          );
+      }
+    };
+    if (isPreviewCertification())
+      await proveClaimReset(process.env.DATABASE_URL, emails, cleanup);
+    else await cleanup();
   });
 
   test.beforeEach(() => {
+    if (isPreviewCertification()) {
+      assertPreviewCertificationReady();
+      previewFixturesReady = true;
+    }
     if (IS_LOCAL_AUTH_BYPASS) {
       if (IS_REQUIRED_GOLDEN_PATH) {
         throw new Error(
@@ -863,7 +866,11 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       test.skip(true, 'Better Auth/DB env vars not configured');
     }
 
-    if (IS_REQUIRED_GOLDEN_PATH && process.env.E2E_TEST_MODE !== '1') {
+    if (
+      IS_REQUIRED_GOLDEN_PATH &&
+      !isPreviewCertification() &&
+      process.env.E2E_TEST_MODE !== '1'
+    ) {
       throw new Error('Required Golden Path is missing deterministic OTP mode');
     }
   });
@@ -872,8 +879,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     page,
     browser,
   }) => {
+    let track: 'paid' | 'controls' | null = null;
+    if (isPreviewCertification()) {
+      const selected = process.env.GOLDEN_PATH_CHECKOUT_TRACK;
+      if (selected !== 'paid' && selected !== 'controls') {
+        throw new Error(
+          'Preview Checkout certification requires a paid or controls track'
+        );
+      }
+      track = selected;
+    }
     TEST_SPOTIFY_ARTIST = await selectGoldenPathArtist(
-      neon(process.env.DATABASE_URL!)
+      neon(process.env.DATABASE_URL!),
+      track
     );
 
     test.setTimeout(900_000);
@@ -881,9 +899,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // JOV-5489: keyframes for the recorded visual review (no-op unless enabled).
     watchKeyframeErrors(page);
 
-    // ──────────────────────────────────────────────────────────────────
-    // STEP 1: Landing page loads
-    // ──────────────────────────────────────────────────────────────────
+    await preparePreviewLanding(page);
     await page.goto('/', {
       waitUntil: 'domcontentloaded',
       timeout: 30_000,
@@ -898,9 +914,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     });
     await captureKeyframe(page, 'home');
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 2: Start the canonical anonymous chat journey
-    // ──────────────────────────────────────────────────────────────────
     const randomSuffix = Math.random().toString(36).slice(2, 8);
     const uniqueHandle = `t${Date.now().toString(36)}${randomSuffix}`;
     const conversationId = await driveAnonymousOnboardingJourney(
@@ -910,6 +924,10 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     // The real /start rail must expose its full preview at the hosted desktop
     // viewport, regardless of the selected artist's optional enrichment copy.
     const profilePreview = page.getByTestId('onboarding-profile-rail');
+    const importedPreviewText = await profilePreview.innerText();
+    const onboardingCookies = (await page.context().cookies()).filter(
+      cookie => cookie.name === 'jovie_onboarding_session'
+    );
     await expect(profilePreview).toBeInViewport({ ratio: 1 });
     await profilePreview.focus();
     await expect(profilePreview).toBeFocused();
@@ -934,9 +952,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     });
     await captureKeyframe(page, 'anonymous-chat');
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 3: Create account
-    // ──────────────────────────────────────────────────────────────────
     const sql = neon(process.env.DATABASE_URL!);
     const databaseRole = decodeURIComponent(
       new URL(process.env.DATABASE_URL!).username
@@ -1051,43 +1067,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     expect(claimedProfile?.conversationProfileId).toBe(profileId);
     expect(claimedProfile?.conversationUserId).toBe(claimedProfile?.appUserId);
 
-    // ──────────────────────────────────────────────────────────────────
-    // STEP 7: Dashboard loaded — profile is sufficiently complete
-    // ──────────────────────────────────────────────────────────────────
-    await expect(async () => {
-      const response = await page.goto('/app/chat', {
-        waitUntil: 'commit',
+    const previewCertification = isPreviewCertification();
+    if (!previewCertification) {
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+      await page.goto(APP_ROUTES.RELEASES, {
+        waitUntil: 'domcontentloaded',
         timeout: 90_000,
       });
+    }
 
-      expect(
-        response?.status() ?? 0,
-        'Dashboard route should respond after profile completion'
-      ).toBeLessThan(400);
-    }).toPass({
-      timeout: 240_000,
-      intervals: [5_000, 10_000, 20_000],
-    });
-
-    const currentUrl = page.url();
-    expect(
-      currentUrl,
-      'Redirected to onboarding — profile not saved'
-    ).not.toContain('/onboarding');
-    expect(currentUrl, 'Redirected to signin — auth lost').not.toContain(
-      '/sign-in'
-    );
-    await captureKeyframe(page, 'dashboard');
-
-    // JOV-9758 / JOV-9771: a real user never clicks "Sync from Spotify"
-    // after signing up. Onboarding itself must import the matched artist's
-    // catalog, so the journey only opens the releases page and waits for the
-    // real import to land. The test never writes profile or catalog rows.
-    await page.goto(APP_ROUTES.RELEASES, {
-      waitUntil: 'domcontentloaded',
-      timeout: 90_000,
-    });
-
+    // JOV-9758 / JOV-9771: the real onboarding import must land without a
+    // manual Spotify sync. In Preview, leave the browser on the automatic
+    // offer so the journey can prove its first impression before navigating.
     await expect
       .poll(
         async () => {
@@ -1153,6 +1145,28 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       LIMIT 1
     `;
     expect(importedRelease, 'Imported catalog proof disappeared').toBeTruthy();
+    if (previewCertification) {
+      await proveClaimFreeAndOfferCone({
+        appUserId,
+        betterAuthUserId,
+        browser,
+        claimId,
+        conversationId: String(conversationId),
+        databaseUrl: process.env.DATABASE_URL!,
+        email,
+        handle: uniqueHandle,
+        page,
+        profileId,
+        spotifyArtistId: TEST_SPOTIFY_ARTIST.id,
+        artistName: TEST_SPOTIFY_ARTIST.name,
+        previewText: importedPreviewText,
+        importedReleaseTitle: String(importedRelease.title),
+        onboardingCookies,
+      });
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+    }
+
     if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
       await page.goto(APP_ROUTES.RELEASES, {
         waitUntil: 'domcontentloaded',
@@ -1206,9 +1220,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       );
     }
 
-    // ──────────────────────────────────────────────────────────────────
     // STEP 8: First value — the artist's public profile is LIVE
-    // ──────────────────────────────────────────────────────────────────
     // Reverse-trial pricing means there is no paywall between signup and
     // value: the artist's first "win" is a live, public, shareable profile
     // with their music imported. Render it as an anonymous fan would —
@@ -1230,6 +1242,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     await interceptGoldenPathTrackingCalls(fanPage);
 
     try {
+      await preparePreviewLanding(fanPage);
       await expect(async () => {
         const response = await fanPage.goto(`/${uniqueHandle}?mode=listen`, {
           waitUntil: 'domcontentloaded',
@@ -1305,6 +1318,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         try {
           const mobilePage = await mobileContext.newPage();
           watchKeyframeErrors(mobilePage);
+          await preparePreviewLanding(mobilePage);
           await mobilePage.goto(`/${uniqueHandle}`, {
             waitUntil: 'domcontentloaded',
             timeout: 60_000,
@@ -1320,7 +1334,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
 
     // Use this admitted identity for the actual Home shell. Controlled Insight
     // presentation does not certify Pro entitlement or a verified success claim.
-    await verifyHomeWelcome(page);
+    if (!isPreviewCertification()) await verifyHomeWelcome(page);
     await expect
       .poll(trackingFixture.getAcceptedNavigationPostCount, {
         message:
@@ -1335,9 +1349,16 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       }),
     });
 
-    // STEP 9: Reuse this exact identity and context for the post-activation
-    // checkout, webhook, fresh-browser return, refund, and revoked-cookie proof.
-    await completeGoldenPathBillingJourney({
+    // The Preview jobs claim distinct artists and accounts. Each continues
+    // Checkout with the exact identity proved in its own browser.
+    const previewJourneys = {
+      paid: completeCertifiedPaidJourney,
+      controls: completeCertifiedCheckoutControls,
+    };
+    const completeBilling = track
+      ? previewJourneys[track]
+      : completeGoldenPathBillingJourney;
+    await completeBilling({
       appUserId,
       betterAuthUserId,
       browser,

@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -8,8 +9,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  downloadCachedReleaseAsset,
   downloadReleaseAsset,
   RELEASE_ASSET_HELPER,
 } from '../github-release-asset.mjs';
@@ -147,5 +149,52 @@ describe('github-release-asset.sh', () => {
         env: { ...down.env, RELEASE_DOWNLOAD_ATTEMPTS: '1' },
       })
     ).toMatchObject({ ok: false, status: '504' });
+  });
+});
+
+describe('pinned validation tool cache', () => {
+  const bytes = Buffer.from('fixture release bytes');
+  const pin = createHash('sha256').update(bytes).digest('hex');
+
+  it('reuses verified bytes without contacting GitHub Releases', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pinned-release-'));
+    temporary.push(dir);
+    const download = vi.fn(() => ({ ok: /** @type {const} */ (true), bytes }));
+    expect(downloadCachedReleaseAsset(URL, pin, download, dir)).toEqual({
+      ok: true,
+      bytes,
+    });
+    download.mockImplementation(() => {
+      throw new Error('GitHub Releases is unavailable');
+    });
+    expect(downloadCachedReleaseAsset(URL, pin, download, dir)).toEqual({
+      ok: true,
+      bytes,
+    });
+    expect(download).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects corrupted cached bytes and only replaces them with verified bytes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pinned-release-'));
+    temporary.push(dir);
+    const cached = join(dir, pin);
+    writeFileSync(cached, 'corrupt cache');
+    const failed = {
+      ok: /** @type {const} */ (false),
+      error: 'HTTP 504',
+      status: '504',
+    };
+    expect(downloadCachedReleaseAsset(URL, pin, () => failed, dir)).toEqual(
+      failed
+    );
+    downloadCachedReleaseAsset(
+      URL,
+      pin,
+      () => ({ ok: true, bytes: Buffer.from('corrupt release') }),
+      dir
+    );
+    expect(readFileSync(cached, 'utf8')).toBe('corrupt cache');
+    downloadCachedReleaseAsset(URL, pin, () => ({ ok: true, bytes }), dir);
+    expect(readFileSync(cached)).toEqual(bytes);
   });
 });

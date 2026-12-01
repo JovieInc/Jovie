@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as tableVirtualization from '@/components/organisms/table/organisms/useTableVirtualization';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
@@ -35,7 +36,10 @@ function renderWithProviders(ui: ReactElement) {
 }
 
 describe('DashboardAudienceTableUnified', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('binds subscriber export to the table immutable profile instead of local member export', async () => {
     const profileId = '11111111-1111-4111-8111-111111111111';
@@ -197,7 +201,11 @@ describe('DashboardAudienceTableUnified', () => {
     await expectNoA11yViolations(populated.container);
   });
 
-  it('renders members on the 40px compact people row with a face', () => {
+  it('renders and virtualizes members on the 44px primary row with a face', () => {
+    const virtualization = vi.spyOn(
+      tableVirtualization,
+      'useTableVirtualization'
+    );
     const member: AudienceMember = {
       id: 'm1',
       type: 'email',
@@ -238,9 +246,15 @@ describe('DashboardAudienceTableUnified', () => {
       />
     );
 
-    expect(
-      document.querySelector('table[data-table-row-mode="compact"]')
-    ).not.toBeNull();
+    const table = document.querySelector('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'list');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    expect(table?.style.getPropertyValue('--table-cell-content-height')).toBe(
+      '36px'
+    );
+    expect(virtualization).toHaveBeenCalledWith(
+      expect.objectContaining({ estimatedRowHeight: 44, enabled: true })
+    );
     const person = document.querySelector('table [data-table-person-cell]');
     expect(person).toHaveTextContent('Maya Okaformaya@example.com');
     expect(
@@ -251,6 +265,7 @@ describe('DashboardAudienceTableUnified', () => {
       document.querySelector('[data-state][aria-hidden]') as HTMLElement;
     expect(bulkBar()).toHaveAttribute('data-state', 'hidden');
     const row = person?.closest('tr') as HTMLElement;
+    expect(row).toHaveClass('system-b-table-row-height');
     fireEvent.keyDown(row, { key: 'x' });
     expect(bulkBar()).toHaveAttribute('data-state', 'visible');
     expect(row).toHaveAttribute('aria-selected', 'true');

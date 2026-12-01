@@ -2,7 +2,7 @@ name: Source Validation
 # controller-hop-exception: jovie-controller-hop/v1
 # accountable-writer: Gem
 # capability-gap: GitHub re-runs pull_request workflows on PR body/title edits and offers no native reuse of the same head's checks; one read-only run lookup per job reuses the exact-head proof.
-# github-token-budget: 230 calls/run - cleanup: at most 10 run-list pages, one initial PR read and 100 live-head reads/cancellations; metadata reuse and PR Ready retain their existing reads.
+# github-token-budget: 230 calls/run - mutually exclusive cleanup <=211 or 28 metadata workers <=168, plus PR Ready/rerun PR/labels <=15; retries and quota probes included, tool downloads budgeted separately.
 # removal-trigger: Remove the lookup when body-dependent decisions leave Source Validation or GitHub stops re-running pull_request workflows on metadata-only edits.
 on:
   pull_request:
@@ -126,8 +126,50 @@ jobs:
               exit 1
             fi
           done <<<"$ids"
+  source-base:
+    name: Resolve source validation base
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      # One Git ref advertisement binds every unit/guard worker to the same
+      # live base. No checkout, dependencies, REST request or advisory cleanup.
+      - name: Resolve live base for the exact source head
+        id: resolve
+        timeout-minutes: 1
+        shell: bash
+        env:
+          SOURCE_REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          fail() { echo "::error title=Source base unresolved::$*" >&2; exit 1; }
+          [[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_HEAD_SHA" != 0000000000000000000000000000000000000000 ]] || fail 'an exact source head is required'
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail 'a pull request number is required'
+          [[ -n "$SOURCE_REPOSITORY_URL" ]] || fail 'the source repository is required'
+          base_ref="refs/heads/$TARGET_BASE_REF"
+          head_ref="refs/pull/$PR_NUMBER/head"
+          git check-ref-format "$base_ref" || fail 'the target branch is invalid'
+          refs="$(git ls-remote --exit-code --refs -- "$SOURCE_REPOSITORY_URL" "$base_ref" "$head_ref")" || fail 'the live source/base refs are unavailable'
+          awk -v base="$base_ref" -v head="$head_ref" 'NF != 2 || ($2 != base && $2 != head) { exit 1 }' <<<"$refs" || fail 'the ref advertisement is malformed'
+          base_sha="$(awk -v ref="$base_ref" '$2 == ref { print $1 }' <<<"$refs")"
+          live_head="$(awk -v ref="$head_ref" '$2 == ref { print $1 }' <<<"$refs")"
+          [[ "$base_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" != 0000000000000000000000000000000000000000 ]] || fail 'the live base is missing or ambiguous'
+          [[ "$live_head" == "$SOURCE_HEAD_SHA" ]] || fail 'the live PR head no longer matches this run'
+          printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
+          echo "Resolved source validation base $base_sha for exact head $SOURCE_HEAD_SHA."
   deterministic:
-    name: Source Validation
+    name: Source Validation (${{ matrix.lane }})
+    strategy:
+      fail-fast: true
+      matrix:
+        lane: [types, test-types, stories-scripts, lint, components, control-contracts, cli, workflows]
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 45
     permissions:
@@ -178,22 +220,26 @@ jobs:
         if: ${{ (github.event.action == 'edited' && !github.event.changes.base) || github.event.action == 'labeled' || github.event.action == 'unlabeled' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.job != 'unit' && github.event.pull_request.base.sha || env.SOURCE_REUSE_BASE_SHA }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           REPOSITORY: ${{ github.repository }}
+          # This anchored step also runs in jobs with no matrix dimensions.
+          REQUIRE_LIVE_BASE: ${{ github.job == 'unit' }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -uo pipefail
           reuse=false proof='' lookup=true
           # Low quota skips proof reuse and runs full validation immediately.
           # Never hold a hosted runner waiting for GitHub's hourly reset.
-          if quota="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default -- api rate_limit --jq '.resources.core.remaining' 2>/dev/null)" &&
+          if quota="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default --once -- api rate_limit --jq '.resources.core.remaining' 2>/dev/null)" &&
             [[ "$quota" =~ ^[0-9]+$ ]] && (( 10#$quota < 50 )); then
             lookup=false
             echo "::warning::GitHub rate limited (core remaining=$quota). Skipping proof reuse; running full validation."
             echo "GitHub rate limited: proof reuse skipped, full validation runs." >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [[ "$lookup" == true && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$RUN_ID" =~ ^[1-9][0-9]*$ ]] &&
+          if [[ "$lookup" == true && "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$RUN_ID" =~ ^[1-9][0-9]*$ ]] &&
             runs="$(gh api "repos/$REPOSITORY/actions/workflows/source-validation.yml/runs?head_sha=$HEAD_SHA&event=pull_request&status=completed&per_page=100")"; then
             proof="$(jq -r --arg sha "$HEAD_SHA" --arg ref "$HEAD_REF" --argjson run "$RUN_ID" '
               [.workflow_runs[]
@@ -203,17 +249,33 @@ jobs:
               | select(.conclusion == "success") | .id' <<<"$runs" 2>/dev/null || true)"
           fi
           if [[ "$proof" =~ ^[1-9][0-9]*$ ]]; then
-            # Fail closed: the prior green run must include successful unit 4/4
-            # (merged source guards). An incomplete or unreadable inventory keeps
-            # the expensive shard live instead of synthesizing a skip.
-            guard_job="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/runs/$proof/jobs?per_page=100" --jq '
-              [.jobs[] | select(.name == "Affected Unit Tests (4/4)")]
-              | first | .conclusion // empty' 2>/dev/null || true)"
-            if [[ "$guard_job" == success ]]; then
-              reuse=true
-              echo "::notice::Metadata-only edit at $HEAD_SHA reuses Source Validation run $proof (including unit 4/4)."
+            # Trust the latest successful exact-head run only if it contains
+            # all eight guard runners and each proved the same actual base.
+            # Earlier runs lack the marker, so they rerun the guard.
+            if jobs="$(node .source-validation-client/packages/api-client/cli.ts gh --priority default -- api "repos/$REPOSITORY/actions/runs/$proof/jobs?per_page=100" 2>/dev/null)" &&
+              jq -e --arg marker "Bind merged guard proof to base $BASE_SHA" '
+                [.jobs[] | select(.name | test("^Affected Unit Tests \\([1-8]/8\\)$"))] as $guards
+                | ($guards | length == 8)
+                and ([$guards[].name] | unique | length == 8)
+                and all($guards[]; .conclusion == "success"
+                  and ([.steps[]? | select(.name == $marker and .conclusion == "success")] | length == 1))
+              ' <<<"$jobs" >/dev/null; then
+              # The resolved base can advance while this run queues. Every
+              # unit/parity row compares the current ref before reusing its
+              # snapshot-bound proof; other jobs retain their source lookup.
+              if [[ "$REQUIRE_LIVE_BASE" == true ]]; then
+                live_base="$(git -C .source-validation-client ls-remote --exit-code origin "refs/heads/$BASE_REF" | cut -f1)" || live_base=''
+              else
+                live_base="$BASE_SHA"
+              fi
+              if [[ "$live_base" == "$BASE_SHA" ]]; then
+                reuse=true
+                echo "::notice::Metadata-only edit at $HEAD_SHA reuses Source Validation run $proof for base $BASE_SHA."
+              else
+                echo "::notice::Base $BASE_REF advanced or was unreadable; the merged guard runs again."
+              fi
             else
-              echo "::notice::Exact-head proof $proof lacks a successful unit 4/4 conclusion ($guard_job); running full validation."
+              echo "::notice::Exact-head proof $proof lacks successful merged guards bound to base $BASE_SHA; running full validation."
             fi
           fi
           printf 'reuse=%s\nproof_run=%s\n' "$reuse" "$proof" >> "$GITHUB_OUTPUT"
@@ -240,16 +302,30 @@ jobs:
           set -euo pipefail
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
+        if: matrix.lane != 'workflows'
+      # Actionlint needs no workspace packages. Keep pinned Node for its
+      # authenticated release-download fallback, without restoring dependencies.
+      - name: Prime workflow download runtime
+        if: matrix.lane == 'workflows' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != ''
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup workflow download runtime
+        if: matrix.lane == 'workflows'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       # Body/label-dependent policy always runs, including exact-head proof reuse.
       # PR fleet rules are decided by the Fleet Rules Evidence workflow (base code
       # only, dedicated CI App budget); PR Ready reads its status below.
       - name: Validate performance policy source bindings
+        if: matrix.lane == 'types'
         run: node scripts/invariants/performance-factory.mjs
       - name: Measure actual installed source dependency graph
+        if: matrix.lane == 'types'
         env:
           DEPENDENCY_PARITY_RECEIPT_DIR: ${{ runner.temp }}/jovie-dependency-parity
         run: node .github/scripts/dependency-parity-evidence.mjs write
       - name: Preserve exact source dependency evidence
+        if: matrix.lane == 'types'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-digest-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.event.pull_request.head.sha }}
@@ -265,9 +341,10 @@ jobs:
       # edits with "Executable doesn't exist" (#21956, #21946, #21774, #21725),
       # so it carries the same (absent) condition as that step.
       - name: Setup Playwright (Chromium)
+        if: matrix.lane == 'components'
         uses: ./.github/actions/setup-playwright
       - name: Verify onboarding recovery browser behavior
-        if: ${{ steps.reuse.outputs.reuse != 'true' }}
+        if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -287,6 +364,7 @@ jobs:
           node .github/scripts/guard-playwright-artifacts.mjs --run -- \
             pnpm --filter @jovie/web exec playwright test --config=playwright.config.storybook.ts tests/e2e/storybook-onboarding-recovery.spec.ts --output=.cache/onboarding-recovery-results --project=chromium --reporter=line
       - name: Validate customer changelog decision from trusted base
+        if: matrix.lane == 'types'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -310,6 +388,7 @@ jobs:
       # blocks; if the evaluator itself errors, observe mode reports a warning
       # and enforce mode fails. The merge writer re-verifies after merge.
       - name: Require a Linear issue reference from trusted base
+        if: matrix.lane == 'types'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -338,6 +417,7 @@ jobs:
             echo "::warning title=Linear reference (observe)::evaluator exited $status; observe mode does not block."
           fi
       - name: Check agent-context size after merge onto base
+        if: matrix.lane == 'types'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -359,6 +439,7 @@ jobs:
       # before (ERR_MODULE_NOT_FOUND) and a second pnpm install spends the
       # installation quota. The merge-group step stays unconditional.
       - name: Evaluate repository instruction contracts
+        if: matrix.lane == 'control-contracts'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -367,6 +448,7 @@ jobs:
           node --run agent-context:check
           node --run agent-context:test
       - name: Validate UI interaction source from trusted base
+        if: matrix.lane == 'components'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -384,6 +466,7 @@ jobs:
       # and every commit message. Runs the trusted base copy; skips until that
       # copy exists on the base branch.
       - name: Check brand spelling in PR text and commit messages
+        if: matrix.lane == 'types'
         shell: bash
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -402,10 +485,33 @@ jobs:
           trap 'rm -rf "$guard_root"' EXIT
           git archive "$trusted_ref" scripts/anti-slop | tar -x -C "$guard_root"
           node "$guard_root/scripts/anti-slop/brand-name-messages.mjs" "$trusted_ref" "$HEAD_SHA"
+      # ASR-047 docs first: added lines may not hand-roll what an installed
+      # library or the platform already does (docs/agent-context/LIBRARY_DOCS.md).
+      # Runs the trusted base copy; skips until that copy exists on the base branch.
+      - name: Check added code uses the library or platform way (docs first)
+        if: matrix.lane == 'types'
+        shell: bash
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$BASE_BRANCH"
+          trusted_ref="$(git rev-parse --verify "refs/remotes/origin/$BASE_BRANCH^{commit}")"
+          if ! git cat-file -e "$trusted_ref:scripts/anti-slop/docs-first.mjs" 2>/dev/null; then
+            echo "docs-first guard not on $BASE_BRANCH yet; skipping"
+            exit 0
+          fi
+          guard_root="$(mktemp -d "$RUNNER_TEMP/docs-first.XXXXXX")"
+          trap 'rm -rf "$guard_root"' EXIT
+          git archive "$trusted_ref" scripts/anti-slop | tar -x -C "$guard_root"
+          node "$guard_root/scripts/anti-slop/docs-first.mjs" "$trusted_ref" "$HEAD_SHA"
       # The merge group's Path Changes job runs this trusted classifier and
       # fails PR Ready on any path no lane rule maps, ejecting the whole group.
       # Run the same classifier here so the PR fails before enqueue instead.
       - name: Classify product lanes with the trusted base classifier
+        if: matrix.lane == 'types'
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -435,7 +541,7 @@ jobs:
       # the author sees it before enqueue. Same checksum-pinned toolchain.
       # Same main-written, sha256-verified download cache as ci-fast; read-only.
       - name: Restore pinned actionlint downloads
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /tmp/jovie-pinned-downloads
@@ -443,13 +549,13 @@ jobs:
           restore-keys: |
             pinned-downloads-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up Go for source-pinned actionlint
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: '1.26.10'
           cache: false
       - name: Lint changed workflows and actions (actionlint)
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'workflows') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -478,11 +584,11 @@ jobs:
       # pnpm typecheck and the ci-fast --force gate are unchanged.
       - name: Resolve tsc cache hour
         id: tsc-cache-hour
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'types' || matrix.lane == 'test-types' || matrix.lane == 'stories-scripts') && (steps.reuse.outputs.reuse != 'true')
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore web tsc incremental state
         id: web-tsbuildinfo
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'types' || matrix.lane == 'test-types' || matrix.lane == 'stories-scripts') && (steps.reuse.outputs.reuse != 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.cache/tsbuildinfo*
@@ -496,51 +602,58 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
           TURBO_SCM_BASE: origin/${{ github.base_ref }}
           TURBO_SCM_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_VALIDATION_LANE: ${{ matrix.lane }}
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git fetch --no-tags origin "${{ github.base_ref }}"
-          node scripts/verify-workflow-references.mjs
-          # A workflow GitHub cannot load runs zero jobs and stalls every queue
-          # group in AWAITING_CHECKS (2026-10-20). Check the head and the tree the
-          # queue builds by merging it into the current base.
-          node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
-          node scripts/workflow-token-scope.mjs
-          node --test scripts/workflow-token-scope.test.mjs
-          node scripts/lockfile-specifier-preflight.mjs
-          node scripts/ci-release-incident-contract.mjs
-          node apps/web/scripts/a11y-wcag-standard-check.cjs
-          pnpm ci:harness:check
-          # The web test and story tsc programs (100s + 66s) ran after the
-          # workspace typecheck (112s), serially, in this step (PR p50 7.6m).
-          # They share no tsbuildinfo, so they run alongside it under their
-          # own singleflight lock; any failure still fails this step.
-          web_types_log="$(mktemp)"
-          (
-            TYPECHECK_SINGLEFLIGHT_DIR="$(mktemp -d)"
-            export TYPECHECK_SINGLEFLIGHT_DIR
-            pnpm --filter @jovie/web run typecheck:tests
+          lane="${SOURCE_VALIDATION_LANE:-all}"
+          # Select this worker once; nested contract fixtures need their own default.
+          unset SOURCE_VALIDATION_LANE
+          case "$lane" in
+            all|types|test-types|stories-scripts|lint|components|control-contracts|cli|workflows) ;;
+            *) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;
+          esac
+          selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
+          # The union is the original contract. Each required runner owns one
+          # disjoint part; no nested pools compete with tsc on the same host.
+          if selected types; then
+            node scripts/verify-workflow-references.mjs
+            node scripts/workflow-expression-budget.mjs --ref HEAD --merge-with "origin/${{ github.base_ref }}"
+            node scripts/workflow-token-scope.mjs
+            node --test scripts/workflow-token-scope.test.mjs
+            node scripts/lockfile-specifier-preflight.mjs
+            node scripts/ci-release-incident-contract.mjs
+            node apps/web/scripts/a11y-wcag-standard-check.cjs
+            pnpm ci:harness:check
+            pnpm typecheck
+          fi
+          if selected test-types; then
+            WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests
+          fi
+          if selected stories-scripts; then
             pnpm --filter @jovie/web run typecheck:stories
-          ) > "$web_types_log" 2>&1 &
-          web_types_pid=$!
-          pnpm typecheck
-          pnpm run typecheck:scripts
-          web_types_status=0
-          wait "$web_types_pid" || web_types_status=$?
-          cat "$web_types_log"
-          test "$web_types_status" -eq 0 || exit "$web_types_status"
-          pnpm biome:check
-          ESLINT_CHANGED_BASE="origin/${{ github.base_ref }}" pnpm --filter @jovie/web run lint:eslint:changed
-          pnpm --filter @jovie/web run lint:motion-css
-          pnpm component-ship-gate
-          pnpm component-certificate:gate
-          pnpm screen-registration-gate
-          pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/design-system/mac-header-two-lines-v1.test.ts tests/unit/marketing/marketing-headline-line-clamp-guard.test.ts
-          pnpm ci:control:test
+            pnpm run typecheck:scripts
+          fi
+          if selected lint; then
+            pnpm biome:check
+            ESLINT_CHANGED_BASE="origin/${{ github.base_ref }}" pnpm --filter @jovie/web run lint:eslint:changed
+            pnpm --filter @jovie/web run lint:motion-css
+          fi
+          if selected components; then
+            pnpm component-ship-gate
+            pnpm component-certificate:gate
+            pnpm screen-registration-gate
+            pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/design-system/mac-header-two-lines-v1.test.ts tests/unit/marketing/marketing-headline-line-clamp-guard.test.ts
+          fi
+          if selected control-contracts; then
+            pnpm ci:control:test
+          fi
       # A PR that removes a data-pen-contract node a required layout spec still
       # locates only failed in the merge group (#23332: FAQ removed from /about,
       # three ejections). Fail it on its own PR instead.
       - name: Check layout-guard pen contracts are still rendered
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -569,7 +682,7 @@ jobs:
       # event head and merge base so the regression fails before enqueue.
       # Non-web diffs exit before the ESLint module load.
       - name: Lint changed web files against the shadcn baseline
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'lint') && (steps.reuse.outputs.reuse != 'true')
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -580,7 +693,7 @@ jobs:
           SHADCN_LINT_DIFF_BASE="$base_sha" \
             pnpm --filter @jovie/web exec node eslint-rules/__tests__/shadcn-lint-changed.mjs
       - name: Verify changed CLI publication behavior
-        if: steps.reuse.outputs.reuse != 'true'
+        if: (matrix.lane == 'cli') && (steps.reuse.outputs.reuse != 'true')
         shell: bash
         run: |
           set -euo pipefail
@@ -619,8 +732,8 @@ jobs:
       - *quota-prime
       - *quota-runtime
       - *proof-reuse
-      # TruffleHog reads the object store directly: retain complete unfiltered
-      # head/base ancestry, without downloading every unrelated branch and tag.
+      # TruffleHog reads the object store directly. Retain full blobs for the
+      # complete source range; ambiguous/deep history falls back to unshallow.
       - if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -634,34 +747,43 @@ jobs:
           TARGET_BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
-          # bash 3.2 does not abort on a failing [[ ]] under set -e. macOS
-          # pre-push runs these contracts with /bin/bash; CI uses bash 4.
-          # Each gate exits itself so a mismatched head or a promisor remote
-          # cannot fall through to a successful fetch.
-          [[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          git check-ref-format "refs/heads/$TARGET_BASE_REF"
-          [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
-          [[ -z "$(git config --get extensions.partialClone || true)" ]] || exit 1
-          [[ "$(git config --bool --get remote.origin.promisor || true)" != true ]] || exit 1
-          history_args=()
-          if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
-            history_args+=(--unshallow)
+          if [[ -f .github/scripts/security-source-history.sh ]]; then
+            bash .github/scripts/security-source-history.sh
+          else
+            # Older source heads inherit this workflow before they contain the
+            # helper. Preserve their existing complete-history proof without
+            # downloading or executing replacement code from another ref.
+            echo 'Legacy source checkout: preparing complete full-blob history.'
+            export GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+            [[ "$SOURCE_HEAD_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_HEAD_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+            git check-ref-format "refs/heads/$TARGET_BASE_REF"
+            [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
+            [[ -z "$(git config --get extensions.partialClone || true)" ]] || exit 1
+            [[ -z "$(git config --get-regexp '^remote\..*\.partialclonefilter$' || true)" ]] || exit 1
+            while read -r key value; do
+              [[ -z "$key" ]] && continue
+              [[ "$(git config --bool --get "$key")" != true ]] || exit 1
+            done < <(git config --get-regexp '^remote\..*\.promisor$' || true)
+            for marker in "$(git rev-parse --git-path objects/pack)"/*.promisor; do
+              [[ ! -e "$marker" ]] || exit 1
+            done
+            [[ ! -s "$(git rev-parse --git-path info/grafts)" ]] || exit 1
+            [[ -z "$(git for-each-ref --format='%(refname)' refs/replace/)" ]] || exit 1
+            set -- --no-tags --no-auto-maintenance --no-write-commit-graph
+            if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+              set -- "$@" --unshallow
+            fi
+            git -c fetch.fsckObjects=true fetch "$@" origin \
+              "+$SOURCE_HEAD_SHA:refs/remotes/origin/security-evidence-head" \
+              "+refs/heads/$TARGET_BASE_REF:refs/remotes/origin/$TARGET_BASE_REF"
+            [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
+            [[ "$(git rev-parse --is-shallow-repository)" == false ]] || exit 1
+            git rev-list --objects --missing=error \
+              "$SOURCE_HEAD_SHA" "refs/remotes/origin/$TARGET_BASE_REF" >/dev/null
+            git fsck --no-reflogs --no-dangling \
+              "$SOURCE_HEAD_SHA" "refs/remotes/origin/$TARGET_BASE_REF"
+            [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
           fi
-          # bash 3.2 (macOS /bin/bash) with set -u treats an empty
-          # "${array[@]}" as unbound. CI's bash 4 accepts it. A deep history
-          # fetch with no --unshallow must work in both, or local pre-push
-          # fails a contract Linux never sees.
-          set -- --no-tags
-          if ((${#history_args[@]})); then
-            set -- "$@" "${history_args[@]}"
-          fi
-          git fetch "$@" origin \
-            "+$SOURCE_HEAD_SHA:refs/remotes/origin/security-evidence-head" \
-            "+refs/heads/$TARGET_BASE_REF:refs/remotes/origin/$TARGET_BASE_REF"
-          [[ "$(git rev-parse HEAD)" == "$SOURCE_HEAD_SHA" ]] || exit 1
-          [[ "$(git rev-parse --is-shallow-repository)" == false ]] || exit 1
-          git rev-list --objects --missing=error \
-            "$SOURCE_HEAD_SHA" "refs/remotes/origin/$TARGET_BASE_REF" >/dev/null
       - &reused-setup
         if: steps.reuse.outputs.reuse != 'true'
         uses: ./.github/actions/setup-node-pnpm
@@ -674,18 +796,22 @@ jobs:
           path: |
             /tmp/trufflehog-3.99.8
             /tmp/gitleaks-8.21.2
-            /tmp/osv-scanner-2.5.1
-          key: scanner-bins-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
+          key: secret-scanner-pair-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/security/scanner-pins.txt') }}
       - name: Scan the exact source diff
         if: steps.reuse.outputs.reuse != 'true'
         env:
+          SOURCE_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_BASE_REF: ${{ github.base_ref }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           SECURITY_GATE_ENABLED: ${{ vars.SECURITY_GATE_ENABLED }}
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
         run: |
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_HEAD_SHA"
+          # The preparation step proved this exact local base/source history.
+          # Refreshing the branch here could invalidate its bounded proof.
+          base_sha="$(git merge-base "origin/$TARGET_BASE_REF" HEAD)"
           ./scripts/security/scan-secrets.sh ci-pr "$base_sha"
           ./scripts/security/verify-gitleaks-coverage.sh
           node scripts/golden-path-lock.mjs merge-gate
@@ -763,9 +889,18 @@ jobs:
           ./scripts/check-migrations.sh
           ./scripts/validate-migrations.sh
           pnpm exec tsx scripts/online-index-migrate.ts --validate-only
+      - name: Restore pinned validation tool releases
+        if: steps.reuse.outputs.reuse != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
+          restore-keys: |
+            validation-releases-${{ runner.os }}-${{ runner.arch }}-
       - name: Lint added or changed migration SQL
         if: steps.reuse.outputs.reuse != 'true'
         env:
+          PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           # Read-only token for the release-download fallback.
           RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
         run: |
@@ -774,7 +909,11 @@ jobs:
           base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
           node scripts/db/lint-changed-migrations.mjs --base "$base_sha"
   coverage:
-    name: Exact-head Coverage
+    name: Exact-head Coverage (${{ matrix.proof }})
+    strategy:
+      fail-fast: true
+      matrix:
+        proof: [coverage, build]
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-latest"') }}
     timeout-minutes: 30
     permissions:
@@ -787,37 +926,17 @@ jobs:
       - *proof-reuse
       - *reused-checkout
       - *base-history
-      - *reused-setup
-      - name: Run changed-behavior coverage ratchet
-        if: steps.reuse.outputs.reuse != 'true'
-        env:
-          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
-          plan="$(node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --plan)"
-          if [ "$(jq -r '.applicable' <<<"$plan")" != true ]; then
-            echo 'No coverable web product source; non-applicable receipt recorded.'
-            exit 0
-          fi
-          JOVIE_COVERAGE_INCLUDE="$(jq -r '.coverageInclude // [] | .[]' <<<"$plan")"
-          JOVIE_COVERAGE_RELATED_TESTS="$(jq -r '.relatedTests[]?' <<<"$plan")"
-          export JOVIE_COVERAGE_INCLUDE JOVIE_COVERAGE_RELATED_TESTS
-          pnpm --filter @jovie/web test:coverage --changed "$base_sha" --bail 1
-          node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --coverage apps/web/coverage/coverage-final.json
       # Route JS budgets and SEO certification read a finished `next build`,
       # so until now only the merge group's Build + Layout ran them. They were
       # the top merge-group-only ejection: 61 group runs across 22 PRs in the
       # 7 days to 2026-10-12 (/app/admin/* a few KB over), plus 6 from
       # seo:certify. Run the same build and checks here when the diff can
       # change build output, so the PR fails before enqueue; the merge-group
-      # job stays. Coverage plus this build still finishes inside Source
-      # Validation's wall time, so it adds no PR latency and no check record.
+      # job stays. Separate required matrix legs keep the build from waiting
+      # for changed-behavior coverage. Route the build before dependency setup.
       - name: Select build-affecting diff
         id: scope
-        if: steps.reuse.outputs.reuse != 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -837,14 +956,35 @@ jobs:
           else
             echo 'build=true' >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.reuse.outputs.reuse != 'true' && (matrix.proof == 'coverage' || (matrix.proof == 'build' && steps.scope.outputs.build == 'true'))
+        uses: ./.github/actions/setup-node-pnpm
+      - name: Run changed-behavior coverage ratchet
+        if: matrix.proof == 'coverage' && steps.reuse.outputs.reuse != 'true'
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git fetch --no-tags origin "${{ github.base_ref }}"
+          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
+          plan="$(node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --plan)"
+          if [ "$(jq -r '.applicable' <<<"$plan")" != true ]; then
+            echo 'No coverable web product source; non-applicable receipt recorded.'
+            exit 0
+          fi
+          JOVIE_COVERAGE_INCLUDE="$(jq -r '.coverageInclude // [] | .[]' <<<"$plan")"
+          JOVIE_COVERAGE_RELATED_TESTS="$(jq -r '.relatedTests[]?' <<<"$plan")"
+          export JOVIE_COVERAGE_INCLUDE JOVIE_COVERAGE_RELATED_TESTS
+          pnpm --filter @jovie/web test:coverage --changed "$base_sha" --bail 1
+          node scripts/check-changed-test-coverage.mjs --base "$base_sha" --head "$EXPECTED_HEAD" --coverage apps/web/coverage/coverage-final.json
       - name: Resolve Next build cache hour
         id: next-build-cache-hour
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       # Same read-only restore of next-build-cache-warm.yml's main entry as
       # the merge group's Build + Layout; PR code never writes it.
       - name: Restore Next build cache (read-only)
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache/turbopack
@@ -852,8 +992,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
+      # The product screenshot catalog is in Git LFS; sync-standalone-assets
+      # refuses to copy its pointers into the standalone public/ tree.
+      - name: Pull product screenshots (Git LFS)
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
       - name: Build exact PR head
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: pnpm turbo build --filter=@jovie/web
         env:
           TURBO_ENGINE_READ_ONLY: '1'
@@ -871,16 +1019,16 @@ jobs:
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
       - name: Enforce authed route initial JS budgets
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
       # Reads the same build's prerender manifest: fails when a route loses
       # cacheability (static -> ISR -> dynamic) or its prerendered HTML grows
       # past the allowance. No server, no network, under a second.
       - name: Enforce route render modes and HTML weight
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         run: node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next
       - name: Certify marketing SEO against prerendered HTML
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
+        if: matrix.proof == 'build' && steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.build == 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: pnpm --filter @jovie/web seo:certify --sha "$EXPECTED_HEAD" --run-ref "pr-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -894,6 +1042,9 @@ jobs:
   # differed from the PR head for 92 of 103 sampled merges.
   unit:
     name: Affected Unit Tests (${{ matrix.shard }})
+    needs: source-base
+    env:
+      SOURCE_REUSE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
     timeout-minutes: 30
     permissions:
@@ -904,7 +1055,16 @@ jobs:
       # Every shard is a required source proof; the first red one suffices.
       fail-fast: true
       matrix:
-        shard: ['1/4', '2/4', '3/4', '4/4']
+        shard: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
+        role: [guard-unit]
+        include:
+          - {shard: 'typecheck-1/3', role: parity, parity_group: typecheck, parity_shard: '1/3'}
+          - {shard: 'typecheck-2/3', role: parity, parity_group: typecheck, parity_shard: '2/3'}
+          - {shard: 'typecheck-3/3', role: parity, parity_group: typecheck, parity_shard: '3/3'}
+          - {shard: 'remaining-1/3', role: parity, parity_group: remaining, parity_shard: '1/3'}
+          - {shard: 'remaining-2/3', role: parity, parity_group: remaining, parity_shard: '2/3'}
+          - {shard: 'remaining-3/3', role: parity, parity_group: remaining, parity_shard: '3/3'}
+          - {shard: contracts, role: parity}
     steps:
       - *quota-client
       - *quota-prime
@@ -912,7 +1072,7 @@ jobs:
       - *proof-reuse
       - name: Checkout exact source head for unit and merged guard proofs
         # Label/body metadata edits reuse the exact-head proof for every unit
-        # shard, including 4/4's merged source guards (CI-28 / JOV-12616 slice 5).
+        # shard, including every merged source guard partition (CI-28 / JOV-12616 slice 5).
         # Fail closed when reuse is false: checkout and qualify normally.
         if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -926,15 +1086,20 @@ jobs:
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       - name: Resolve MQ parity tools for older source heads
         id: mq-parity-tools
         if: steps.reuse.outputs.reuse != 'true'
         env:
           BASE_REF: ${{ github.base_ref }}
+          SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
           tool_root="$GITHUB_WORKSPACE"
@@ -943,9 +1108,9 @@ jobs:
             # Keep the tools outside its checkout so the merged guard transaction
             # can add the same paths without an untracked-file merge conflict.
             tool_root="$(mktemp -d "$RUNNER_TEMP/mq-parity-tools.XXXXXX")"
-            if git cat-file -e "origin/$BASE_REF:scripts/ci/mq-parity-scope.mjs" \
-              && git cat-file -e "origin/$BASE_REF:scripts/lib/ci-repo-lanes.mjs"; then
-              git archive "origin/$BASE_REF" scripts/ci/mq-parity-scope.mjs \
+            if git cat-file -e "$SOURCE_BASE_SHA:scripts/ci/mq-parity-scope.mjs" \
+              && git cat-file -e "$SOURCE_BASE_SHA:scripts/lib/ci-repo-lanes.mjs"; then
+              git archive "$SOURCE_BASE_SHA" scripts/ci/mq-parity-scope.mjs \
                 scripts/lib/ci-repo-lanes.mjs | tar -x -C "$tool_root"
             else
               # Base predates the tools (or paths were removed). Do not hard-fail
@@ -965,11 +1130,13 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          base_sha="$(git merge-base "origin/${{ github.base_ref }}" HEAD)"
+          [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          git cat-file -e "$SOURCE_BASE_SHA^{commit}"
+          base_sha="$(git merge-base "$SOURCE_BASE_SHA" HEAD)"
           echo "base=$base_sha" >> "$GITHUB_OUTPUT"
           changed() { ! git diff --quiet "$base_sha" HEAD -- "$@"; }
           web=false; ui=false; ovie=false; ci=false
@@ -996,18 +1163,24 @@ jobs:
           set -euo pipefail
           node "$MQ_PARITY_TOOLS_ROOT/scripts/ci/mq-parity-scope.mjs" "$BASE_SHA" >> "$GITHUB_OUTPUT"
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || steps.scope.outputs.web == 'true' || steps.scope.outputs.ui == 'true' || steps.scope.outputs.ovie == 'true' || steps.mq-parity.outputs.typecheck == 'true' || steps.mq-parity.outputs.remaining == 'true')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
       - name: Setup Playwright warm path
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || steps.scope.outputs.web == 'true')
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))
         uses: ./.github/actions/setup-playwright
       - name: Run remaining lane parity
         # Cheap remaining lanes only; structural subsets stay on dedicated
         # ci-fast-structural-* gaps / deterministic overlaps (Wave 3 slice).
-        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.remaining == 'true' && matrix.shard == '1/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.remaining == 'true' && matrix.parity_group == 'remaining'
         env:
           CI_FAST_LANE_GROUP: remaining
+          CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
+          CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
           CI_FAST_SKIP_STRUCTURAL: 'true'
+          # Guard workers verify these against the actual merged tree with trusted
+          # guard code. Repeating them on this raw head can compare an old
+          # workflow fixture with a newer main and fail unrelated source PRs.
+          CI_FAST_SKIP_LANE_IDS: source-guards
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
       # The parity group overlaps three web tsc programs (~5.6 GB each cold)
@@ -1019,10 +1192,10 @@ jobs:
       # cache entries; tsc re-hashes every input, so it cannot replay a pass.
       - name: Resolve parity tsc cache hour
         id: parity-tsc-cache-hour
-        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.shard == '2/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.parity_group == 'typecheck'
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Restore web tsc incremental state for typecheck parity
-        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.shard == '2/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.parity_group == 'typecheck'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.cache/tsbuildinfo*
@@ -1031,30 +1204,35 @@ jobs:
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json', 'apps/web/tsconfig.json', 'apps/web/tsconfig.typecheck.json', 'apps/web/tsconfig.test.json', 'apps/web/tsconfig.stories.json') }}-
             jovie-web-tsbuildinfo-v2-${{ runner.os }}-
       - name: Run typecheck lane parity
-        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.shard == '2/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.mq-parity.outputs.typecheck == 'true' && matrix.parity_group == 'typecheck'
         env:
           CI_FAST_LANE_GROUP: typecheck
+          CI_FAST_LANE_SHARD: ${{ matrix.parity_shard }}
+          CI_FAST_LANE_BASE: ${{ needs.source-base.outputs.sha }}
           TURBO_SCM_BASE: ${{ steps.scope.outputs.base }}
         run: node scripts/ci-fast-lanes.mjs
       - name: Load quarantined unit tests
         id: quarantine
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.web == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         run: node .github/scripts/quarantine-ledger.mjs emit-github-output
       - name: Run web unit tests related to the exact PR diff
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.web == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
         env:
           NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
           BASE_SHA: ${{ steps.scope.outputs.base }}
+          UNIT_RUNNER: ${{ matrix.shard }}
+          VITEST_SOURCE_PREPARTITION: 'true'
         run: |
           set -euo pipefail
           export NODE_OPTIONS="--max-old-space-size=3072"
           # Same fast config, pool and quarantine as the merge-group shards;
-          # `--changed` keeps only tests whose module graph reaches the diff.
+          # Partition native candidates before --changed walks their graph.
+          # Older exact-head wrappers keep their original native shard mapping.
           pnpm --filter @jovie/web test:fast -- \
             --pool=forks --maxWorkers="$(nproc)" --fileParallelism \
             --retry=${{ steps.quarantine.outputs.unit_default_retries }} \
             --changed "$BASE_SHA" --passWithNoTests \
-            --shard=${{ matrix.shard }} ${{ steps.quarantine.outputs.unit_excludes }}
+            --shard="$UNIT_RUNNER" ${{ steps.quarantine.outputs.unit_excludes }}
       # Retried-then-passed tests (scripts/lib/vitest-retry-reporter.mjs) for
       # the Test Flakiness Report, which reads recent Source Validation runs.
       # vitest.config.fast.mts derives test-report.<shard>.flaky.json from --shard.
@@ -1062,7 +1240,7 @@ jobs:
       # A missing sidecar uploads nothing (if-no-files-found: ignore).
       - name: Preserve retried-then-passed unit tests
         # !cancelled(): a red shard's successful retries are evidence too.
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.web == 'true' && !cancelled()
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true' && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-flaky-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
@@ -1070,28 +1248,37 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       - name: Run CI contract tests read from disk
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ci == 'true' && matrix.shard == '3/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ci == 'true' && matrix.shard == 'contracts'
         run: |
           set -euo pipefail
-          # Same command and quarantine as the merge group's structural web lane.
+          # Same selection and quarantine as the merge group's structural web lane.
+          # This dedicated runner overlaps two isolated contract files.
           command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
-          bash -c "$command"
+          bash -c "$command --fileParallelism --maxWorkers=2"
       - name: Run packages/ui unit tests
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && matrix.shard == '1/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && matrix.shard == '1/8'
         run: pnpm turbo test --filter=@jovie/ui
       - name: Run Ovie route and private-boundary coverage
-        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/4'
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ovie == 'true' && matrix.shard == '2/8'
         run: pnpm --filter @jovie/ovie test
-      # Reuse an existing required runner, not an additional check. Source-head
-      # tests finish before this transaction mutates its isolated checkout.
-      # Source guards inspect the merged tree. Its dependency/runtime generation
-      # must travel with it; the later source-head steps keep their original proof.
+      - name: Restore pinned validation tool releases
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
+          restore-keys: |
+            validation-releases-${{ runner.os }}-${{ runner.arch }}-
+      # Every guard shard first verifies its exact-head unit partition, then owns
+      # its merged checkout. The installed dependency generation
+      # must follow the merged tree and then be restored.
       - name: Prepare merged source guard generation
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
         id: source_guard_merge
         shell: bash
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
           SOURCE_GUARD_REQUIRE_CLEAN: 'true'
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1107,8 +1294,9 @@ jobs:
             echo 'prepared=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git fetch --no-tags origin "${{ github.base_ref }}"
-          trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
+          [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git cat-file -e "$SOURCE_BASE_SHA^{commit}" || git fetch --no-tags origin "$SOURCE_BASE_SHA"
+          trusted_ref="$SOURCE_BASE_SHA"
           helper_root="$(mktemp -d "$RUNNER_TEMP/source-dependency-guard.XXXXXX")"
           printf 'trusted_ref=%s\nhelper_root=%s\n' "$trusted_ref" "$helper_root" >> "$GITHUB_OUTPUT"
           git archive "$trusted_ref" scripts/lib/ci-dependency-workspace.mjs | tar -x -C "$helper_root"
@@ -1132,22 +1320,25 @@ jobs:
       # Local post actions reload their metadata after source restoration.
       # Retain only this generation's action closure until job cleanup.
       - name: Preserve merged action generation
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_guard_actions
         run: node scripts/lib/source-guard-action-snapshot.mjs
       - name: Setup merged source dependencies
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_dependencies
         uses: ./tmp/source-guard-actions/setup-node-pnpm
       - name: Setup merged source browsers
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
+        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true' && (steps.source_guard_merge.outputs.dependency_changed == 'true')
         id: source_merge_browsers
         uses: ./tmp/source-guard-actions/setup-playwright
       - name: Validate disk-read source contracts from trusted base
-        if: matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'
+        if: matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'
         shell: bash
         env:
+          PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE_GUARD_SHARD: ${{ matrix.shard }}
+          SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
           SOURCE_GUARD_PREPARED: ${{ steps.source_guard_merge.outputs.prepared }}
           SOURCE_GUARD_TRUSTED_REF: ${{ steps.source_guard_merge.outputs.trusted_ref }}
           SOURCE_DEPENDENCY_HELPER: ${{ steps.source_guard_merge.outputs.helper_root }}/scripts/lib/ci-dependency-workspace.mjs
@@ -1162,9 +1353,11 @@ jobs:
             git cat-file -e "$trusted_ref^{commit}"
             node "$SOURCE_DEPENDENCY_HELPER" validate
           else
-            git fetch --no-tags origin "${{ github.base_ref }}"
-            trusted_ref="$(git rev-parse 'origin/${{ github.base_ref }}^{commit}')"
+            [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            git cat-file -e "$SOURCE_BASE_SHA^{commit}" || git fetch --no-tags origin "$SOURCE_BASE_SHA"
+            trusted_ref="$SOURCE_BASE_SHA"
           fi
+          export SOURCE_GUARD_TRUSTED_REF="$trusted_ref"
           guard_root="$(mktemp -d "$RUNNER_TEMP/source-read-guard.XXXXXX")"
           merging=false
           # Standalone runs restore here. The prepared transaction restores both
@@ -1206,22 +1399,33 @@ jobs:
             const { selectSourceGuards, listAllChangedFiles } = await import(
               pathToFileURL(modulePath).href
             );
-            const { runSourceGuards } = await import(
+            const { runSourceGuards, SOURCE_GUARD_SHARD_VERSION } = await import(
               pathToFileURL(
                 join(dirname(modulePath), "lib", "ci-source-guard-pool.mjs")
               ).href
             );
             const guards = selectSourceGuards(
               process.env.GITHUB_EVENT_NAME,
-              listAllChangedFiles(process.cwd())
+              listAllChangedFiles(process.cwd(), process.env.SOURCE_GUARD_TRUSTED_REF)
             );
-            const { code } = await runSourceGuards(guards);
-            process.exitCode = code;
+            const shard = process.env.SOURCE_GUARD_SHARD;
+            if (shard !== "1/1" && !/^[1-8]\/8$/.test(shard ?? "")) throw new Error("Invalid required guard shard");
+            // The PR cannot supply its own trusted guard implementation. During
+            // bootstrap an older base runs the complete original suite once.
+            // Full-contract callers may run all guards through the single 1/1 worker.
+            if (SOURCE_GUARD_SHARD_VERSION !== 1 && shard !== "1/8" && shard !== "1/1") {
+              console.log("Legacy trusted base: the full guard suite runs on 1/8.");
+            } else {
+              const { code } = await runSourceGuards(guards,
+                SOURCE_GUARD_SHARD_VERSION === 1
+                  ? { shard, base: process.env.SOURCE_GUARD_TRUSTED_REF } : {});
+              process.exitCode = code;
+            }
           SOURCE_GUARDS
           )"
           node --input-type=module -e "$source_guard_program"
       - name: Restore exact source head after merged guards
-        if: matrix.shard == '4/4' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
+        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.restore_head == 'true')
         id: source_guard_restore
         shell: bash
         env:
@@ -1234,15 +1438,15 @@ jobs:
           echo 'restored=true' >> "$GITHUB_OUTPUT"
           [ "$SOURCE_DEPENDENCY_CHANGED" != true ] || echo 'PLAYWRIGHT_BROWSERS_PATH=' >> "$GITHUB_ENV"
       - name: Restore source head dependencies
-        if: matrix.shard == '4/4' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
+        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_merge_dependencies.outcome != 'skipped' && steps.source_guard_restore.outputs.restored == 'true')
         id: source_head_dependencies
         uses: ./.github/actions/setup-node-pnpm
       - name: Restore source head browsers
-        if: matrix.shard == '4/4' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
+        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.dependency_changed == 'true' && steps.source_head_dependencies.outcome == 'success')
         id: source_head_browsers
         uses: ./.github/actions/setup-playwright
       - name: Restore exact source dependency proof
-        if: matrix.shard == '4/4' && (always() && steps.source_guard_merge.outputs.helper_root != '')
+        if: matrix.role == 'guard-unit' && (always() && steps.source_guard_merge.outputs.helper_root != '')
         id: source_guard_proof
         shell: bash
         env:
@@ -1262,6 +1466,14 @@ jobs:
             test "$restored_digest" = "$SOURCE_HEAD_DIGEST"
             node "$SOURCE_DEPENDENCY_HELPER" validate
           fi
+      - name: Bind merged guard proof to base ${{ needs.source-base.outputs.sha }}
+        if: matrix.role == 'guard-unit' && (steps.reuse.outputs.reuse == 'true' || (steps.source_guard_merge.outputs.prepared == 'true' && steps.source_guard_merge.outputs.trusted_ref == needs.source-base.outputs.sha))
+        env:
+          TRUSTED_BASE: ${{ needs.source-base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$TRUSTED_BASE" =~ ^[0-9a-f]{40}$ && "$TRUSTED_BASE" != 0000000000000000000000000000000000000000 ]] || exit 1
+          echo "Successful exact-head signature for trusted base $TRUSTED_BASE."
   a11y:
     name: A11y (UI paths)
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || fromJSON(vars.RUNNER_SOURCE_VALIDATION || '"ubuntu-24.04"') }}
@@ -1319,10 +1531,20 @@ jobs:
         run: >-
           node .github/scripts/guard-playwright-artifacts.mjs --run --
           pnpm --filter @jovie/web exec playwright test --config=playwright.a11y-gate.config.ts
+  # Rendered phone and desktop capture of every routed UI change (homepage,
+  # public and app surfaces), with route DOM certification. Required through
+  # PR Ready: before 2026-11-29 it ran as its own optional workflow, and the
+  # homepage claim bar merged without it. Unprivileged; passes no secrets.
+  visual:
+    name: Rendered UI (phone + desktop)
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/pr-visual-review.yml
   ready:
     name: PR Ready
     if: ${{ always() }}
-    needs: [deterministic, security, migration, coverage, unit, a11y]
+    needs: [deterministic, security, migration, coverage, unit, a11y, visual, source-base]
     runs-on: ${{ fromJSON(vars.RUNNER_READY || '"ubuntu-latest"') }}
     permissions:
       contents: read
@@ -1331,7 +1553,11 @@ jobs:
       - name: Require every source proof
         env:
           RESULTS: ${{ join(needs.*.result, ',') }}
-        run: test "$RESULTS" = 'success,success,success,success,success,success'
+          SOURCE_BASE_SHA: ${{ needs.source-base.outputs.sha }}
+        run: |
+          set -euo pipefail
+          test "$RESULTS" = 'success,success,success,success,success,success,success,success'
+          [[ "$SOURCE_BASE_SHA" =~ ^[0-9a-f]{40}$ && "$SOURCE_BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
       # Fleet-rule evidence is read by .github/workflows/fleet-rules-evidence.yml
       # (pull_request_target: base-branch code only, so no PR branch can reach
       # the CI App key) on the dedicated CI App installation budget. This step

@@ -879,7 +879,12 @@ function runFinalize(overrides = {}, boundarySha = NEWER_SHA) {
   stubCommand(
     fixture.bin,
     'gh',
-    '#!/bin/sh\nprintf "%s\\n" "$STUB_MAIN_SHA"\n'
+    `#!/bin/sh
+case "$2" in
+  repos/JovieInc/Jovie/compare/${EXPECTED_SHA}..."$STUB_MAIN_SHA") echo '{"status":"ahead","behind_by":0}' ;;
+  *compare/*) exit 1 ;;
+  *) echo "$STUB_MAIN_SHA" ;;
+esac`
   );
   const script = materialize(
     getStepRunScript(

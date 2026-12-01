@@ -1,0 +1,5 @@
+{
+  "schema": "jovie.truthful-visuals-baseline/v1",
+  "note": "Shrink-only. Delete an entry when its visual is replaced by a registry capture or a production component. Never add one.",
+  "entries": []
+}

@@ -71,8 +71,14 @@ describe('AppShellRightRail', () => {
       /&:has\(\[data-rail-presentation="overlay"\]:not\(\[data-rail-phase="closed"\]\)\)\s*\{\s*max-width: 0;\s*margin-inline-start: calc\(var\(--space-1-5\) \* -1\);\s*padding-inline: 0 var\(--space-1-5\);/
     );
     expect(utility).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*transition-property:\s*flex-basis, width, border-width, margin, padding, opacity,\s*transform;/
+      /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*transition-property:\s*flex-basis, width, border-width, opacity,\s*transform;/
     );
+    // The inset snaps on entry: animating margin or padding there drops the
+    // preview while it slides in, a diagonal fly-in.
+    const overlayTransition = utility.match(
+      /prefers-reduced-motion: no-preference\)\s*\{\s*transition-property:([^;]*);/
+    )?.[1];
+    expect(overlayTransition).not.toMatch(/margin|padding/);
     expect(utility).toMatch(
       /padding-block-start: calc\(\s*var\(--app-shell-header-height\) \+\s*var\(--space-1-5\)\s*\);/
     );

@@ -321,18 +321,6 @@
       "list": {
         "$type": "dimension",
         "$value": "44px"
-      },
-      "two-line": {
-        "$type": "dimension",
-        "$value": "56px"
-      },
-      "description": {
-        "$type": "dimension",
-        "$value": "72px"
-      },
-      "controls": {
-        "$type": "dimension",
-        "$value": "96px"
       }
     },
     "rowContent": {
@@ -347,18 +335,6 @@
       "list": {
         "$type": "dimension",
         "$value": "36px"
-      },
-      "two-line": {
-        "$type": "dimension",
-        "$value": "48px"
-      },
-      "description": {
-        "$type": "dimension",
-        "$value": "64px"
-      },
-      "controls": {
-        "$type": "dimension",
-        "$value": "88px"
       }
     }
   },
@@ -369,11 +345,11 @@
     },
     "row-default": {
       "$type": "dimension",
-      "$value": "{size.row.compact}"
+      "$value": "40px"
     },
     "row-comfortable": {
       "$type": "dimension",
-      "$value": "{size.row.list}"
+      "$value": "44px"
     },
     "cell-padding-x": {
       "$type": "dimension",

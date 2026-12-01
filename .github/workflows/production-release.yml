@@ -134,6 +134,10 @@ jobs:
     environment:
       name: Staging – jovie
       url: https://staging.jov.ie
+    env:
+      # This hostname-only comparison value is scoped to the Staging environment.
+      # Doppler stg remains the owner of the database credential.
+      PROD_DATABASE_HOST: ${{ vars.PROD_DATABASE_HOST }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,11 +160,14 @@ jobs:
           DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
           GIT_BRANCH: main
           ALLOW_PROD_MIGRATIONS: 'true'
-        run: >-
-          doppler run --project jovie-web --config stg
-          --only-secrets=DATABASE_URL --no-fallback --
-          env -u DOPPLER_TOKEN pnpm --filter=@jovie/web exec tsx
-          scripts/drizzle-migrate-preflight.ts
+        run: |
+          doppler run --project jovie-web --config stg \
+            --only-secrets=DATABASE_URL \
+            --no-fallback -- env -u DOPPLER_TOKEN JOVIE_ENV=staging bash -c '
+              set -euo pipefail
+              pnpm --filter=@jovie/web exec tsx scripts/check-database-isolation.ts
+              pnpm --filter=@jovie/web exec tsx scripts/drizzle-migrate-preflight.ts
+            '
       - name: DB migrate (staging - Drizzle)
         id: migrate
         env:
@@ -194,6 +201,17 @@ jobs:
         # merge commit message. The Slack drift notification in deploy-notify
         # fires when verify fails but deploy proceeds (bypass alert).
         continue-on-error: ${{ contains(github.event.head_commit.message, '[skip-schema-verify]') }}
+      # JOV-9959: schema-only staging has no real artist data. Reconcile only
+      # the reserved synthetic profile + released work before building, so the
+      # canary can retain both profile and release semantics without /tim.
+      - name: Reconcile isolated staging public-release fixture
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+        run: >-
+          doppler run --project jovie-web --config stg
+          --only-secrets=DATABASE_URL --no-fallback --
+          env -u DOPPLER_TOKEN JOVIE_ENV=staging NODE_OPTIONS=--conditions=react-server
+          pnpm --filter=@jovie/web exec tsx scripts/staging-release-fixture-reconcile.ts --apply
       - name: Pull env (staging preview)
         # Always pull project metadata/env; the deploy CLI reads
         # .vercel/project.json even for prebuilt deploys.
@@ -272,6 +290,14 @@ jobs:
           fail-on-cache-miss: false
       - name: Skip vercel build while Vercel blocked breaker is open
         run: node .github/scripts/vercel-blocked-breaker.mjs check
+      # Product screenshots are Git LFS files (.gitattributes) served at
+      # /product-screenshots/*; checkout leaves pointers, and
+      # materialize-vercel-static refuses to deploy one.
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'true'
       - name: Build (preview target for staging verification)
         timeout-minutes: 10
         run: |
@@ -356,6 +382,8 @@ jobs:
         run: |
           staging_deploy() {
             set -euo pipefail
+            # Recheck the actual runtime URL after this separate Doppler read.
+            JOVIE_ENV=staging pnpm --filter=@jovie/web exec tsx scripts/check-database-isolation.ts
             # Keep the prebuilt server runtime on the same canonical origins as
             # the bundle. These are public routing constants, not secrets.
             export NEXT_PUBLIC_APP_URL="https://staging.jov.ie"
@@ -395,8 +423,13 @@ jobs:
               exit 1
             fi
 
+            # Repeat the independent database isolation check at Preview boot.
+            set --
+            if [ -n "${PROD_DATABASE_HOST:-}" ]; then set -- "$@" --env PROD_DATABASE_HOST; fi
+            if [ -n "${PROD_DATABASE_HOSTS:-}" ]; then set -- "$@" --env PROD_DATABASE_HOSTS; fi
+
             for i in {1..3}; do
-              if bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url \
+              if bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url "$@" \
                 --env VERCEL_AUTOMATION_BYPASS_SECRET \
                 --env NEXT_PUBLIC_APP_URL \
                 --env NEXT_PUBLIC_PROFILE_URL \
@@ -440,13 +473,9 @@ jobs:
           # The in-job prebuilt artifact is the thing canary verifies. A source
           # fallback would silently discard it and repeat the slow server build.
           VERCEL_ENABLE_SOURCE_FALLBACK: 'false'
-
-      - name: Persist Vercel blocked breaker
-        if: ${{ always() && hashFiles('.vercel-blocked-breaker.json') != '' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .vercel-blocked-breaker.json
-          key: vercel-blocked-breaker-${{ github.run_id }}-${{ github.run_attempt }}
+          # Inspect once for an immediate BLOCKED response. The next step
+          # owns the readiness wait and its separate time budget.
+          VERCEL_DEPLOY_SETTLE_SECONDS: '0'
 
       - name: Wait for staging deployment readiness
         id: inspect-deployment
@@ -485,6 +514,12 @@ jobs:
           case "$deployment_state" in
             READY)
               ;;
+            BLOCKED)
+              node .github/scripts/vercel-blocked-breaker.mjs trip \
+                'Vercel reported BLOCKED during staging readiness' "$DEPLOYMENT_URL" "$deployment_id"
+              echo "::error::Vercel deployment entered terminal state BLOCKED."
+              exit 1
+              ;;
             BUILDING|QUEUED|INITIALIZING)
               echo "::warning::Vercel is still $deployment_state after readiness wait (status $inspect_wait_status); handing off to retrying canary."
               ;;
@@ -493,6 +528,13 @@ jobs:
               exit 1
               ;;
           esac
+
+      - name: Persist Vercel blocked breaker
+        if: ${{ always() && hashFiles('.vercel-blocked-breaker.json') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vercel-blocked-breaker.json
+          key: vercel-blocked-breaker-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Observability only: records how long staging waited in the shared
       # Vercel team build queue and what it waited behind. Never fails.
@@ -965,6 +1007,15 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: node .github/scripts/vercel-on-demand-ledger.mjs
 
+      # Product screenshots are Git LFS files (.gitattributes) served at
+      # /product-screenshots/*; checkout leaves pointers, and
+      # materialize-vercel-static refuses to deploy one.
+      - name: Pull product screenshots (Git LFS)
+        if: ${{ steps.mutation-head.outputs.is_current == 'true' }}
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'true'
       - name: Build and stage production deployment
         id: stage-production
         if: ${{ steps.mutation-head.outputs.is_current == 'true' }}
@@ -1535,8 +1586,9 @@ jobs:
 
       # Pre-promotion journey gate (JOV-5937). Grades the full range from the
       # live production SHA to this candidate; a range touching auth/billing (or
-      # unknown) needs fresh exact-SHA Golden Path evidence from a run that
-      # really executed the journeys, or an audited manual override receipt.
+      # unknown) needs exact-SHA Golden Path evidence from a run that really
+      # executed the journeys, or an audited manual override receipt. The
+      # evidence is keyed by the candidate SHA, so it never ages out.
       # Missing base SHA, range, or evidence blocks. Post-deploy smoke is separate.
       # Inspect JSON has no commit field. Keep it on disk (the builds payload
       # blows the shell limit) and bind its deployment id to build-info.
@@ -1604,7 +1656,9 @@ jobs:
           fi
           base_sha="$(node "$gate_tools/scripts/promotion-gate-ci.mjs" resolve-base --inspect "$inspect_file" --build-info "$build_info_file")"
           node "$gate_tools/scripts/promotion-gate-ci.mjs" range --base "$base_sha" --candidate "$CANDIDATE_SHA" --out "$gate_dir/range.json"
-          node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence"
+          # Golden Path runs beside main CI (golden-path.yml, JOV-16161). When the range
+          # needs journeys and its run is still in flight, wait up to 15 minutes for it.
+          node "$gate_tools/scripts/promotion-gate-ci.mjs" fetch-evidence --repo "$REPO" --candidate "$CANDIDATE_SHA" --out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900
           args=(--range "$gate_dir/range.json" --out "$gate_dir/decision.json")
           while IFS= read -r f; do args+=(--evidence "$f"); done < <(find "$gate_dir/evidence" -name 'journey-evidence-*.json' 2>/dev/null | sort)
           if [ -n "$PROMOTION_JOURNEY_OVERRIDE" ]; then

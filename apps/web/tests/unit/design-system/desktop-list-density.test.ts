@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { TABLE_ROW_MODES } from '@/components/organisms/table/table.styles';
+import {
+  TABLE_CANONICAL_ROW_MODE,
+  TABLE_ROW_MODES,
+} from '@/components/organisms/table/table.styles';
 
 const WEB_ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -16,10 +19,16 @@ function source(relativePath: string): string {
 }
 
 describe('desktop list density', () => {
-  it('keeps the shared dense row at the 32px desktop scale', () => {
+  it('keeps the shared default dense row at 32px beside the explicit 44px people mode', () => {
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
+    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense', 'compact', 'list']);
     expect(TABLE_ROW_MODES.dense).toEqual({
       rowHeight: 32,
       contentHeight: 24,
+    });
+    expect(TABLE_ROW_MODES.list).toEqual({
+      rowHeight: 44,
+      contentHeight: 36,
     });
   });
 

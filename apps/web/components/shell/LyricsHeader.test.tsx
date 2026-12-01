@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricsHeader } from './LyricsHeader';
 
 describe('LyricsHeader', () => {
@@ -41,5 +42,14 @@ describe('JOV-5466 token retire', () => {
       'utf8'
     );
     expect(source).not.toMatch(/--linear-app-/);
+  });
+});
+
+describe('LyricsHeader muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <LyricsHeader track={{ artist: 'Bahamas', title: 'Lost in the Light' }} />
+    );
+    expectTertiaryNotQuaternary();
   });
 });
