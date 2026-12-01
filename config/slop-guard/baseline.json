@@ -129,7 +129,7 @@
     "apps/web/components/features/profile/ProfileUnifiedDrawer.tsx": 525,
     "apps/web/components/features/profile/artist-notifications-cta/ProfileInlineNotificationsCTA.tsx": 950,
     "apps/web/components/features/profile/artist-notifications-cta/ProfileMobileNotificationsFlow.tsx": 1013,
-    "apps/web/components/features/profile/artist-notifications-cta/shared.tsx": 613,
+    "apps/web/components/features/profile/artist-notifications-cta/shared.tsx": 612,
     "apps/web/components/features/profile/artist-notifications-cta/useSubscriptionForm.ts": 633,
     "apps/web/components/features/profile/pac/ProfilePacCard.tsx": 1105,
     "apps/web/components/features/profile/profile-surface-state.ts": 524,
