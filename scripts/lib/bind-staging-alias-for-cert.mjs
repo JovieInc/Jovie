@@ -19,25 +19,98 @@ export const STAGING_ALIAS_FLOOR_SHA =
   'b7ca9217041f65a5e26dab3fdc1109fa31af342b';
 
 /**
+ * Bind jobs check out with `fetch-depth: 1`. Without fetching the floor and
+ * expected tips (and unshallowing when the cut still blocks `merge-base`),
+ * `merge-base --is-ancestor` fails closed for every SHA — including valid
+ * HAS_ALIAS tips (JOV-16368 / ONB-117).
+ *
+ * @param {{
+ *   expectedSha: string,
+ *   execute: (args: string[], encoding?: BufferEncoding | 'buffer') => unknown,
+ *   floorSha?: string,
+ * }} options
+ */
+export function ensureFloorAncestryVisible({
+  expectedSha,
+  execute,
+  floorSha = STAGING_ALIAS_FLOOR_SHA,
+}) {
+  const fetchTips = () => {
+    execute([
+      'git',
+      'fetch',
+      '--no-tags',
+      '--filter=blob:none',
+      'origin',
+      floorSha,
+      expectedSha,
+    ]);
+  };
+
+  const ancestryConnected = () => {
+    try {
+      execute(['git', 'merge-base', floorSha, expectedSha]);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  fetchTips();
+
+  if (!ancestryConnected()) {
+    try {
+      execute([
+        'git',
+        'fetch',
+        '--no-tags',
+        '--filter=blob:none',
+        '--unshallow',
+        'origin',
+      ]);
+    } catch {
+      // Already unshallow or a concurrent heal finished first.
+    }
+    fetchTips();
+  }
+
+  if (!ancestryConnected()) {
+    throw new Error(
+      `Cannot evaluate staging-alias floor ancestry for ${expectedSha} against ${floorSha} (shallow or missing history after fetch).`
+    );
+  }
+}
+
+/**
  * @param {{
  *   expectedSha: string,
  *   execute: (args: string[], encoding?: BufferEncoding | 'buffer') => unknown,
  *   isAncestor?: (older: string, newer: string) => boolean,
+ *   ensureVisible?: boolean,
  * }} options
  */
 export function assertExpectedShaHasAliasFloor({
   expectedSha,
   execute,
-  isAncestor = (older, newer) => {
-    try {
-      execute(['git', 'merge-base', '--is-ancestor', older, newer]);
-      return true;
-    } catch {
-      return false;
-    }
-  },
+  isAncestor,
+  ensureVisible = isAncestor === undefined,
 }) {
-  if (!isAncestor(STAGING_ALIAS_FLOOR_SHA, expectedSha)) {
+  if (ensureVisible) {
+    ensureFloorAncestryVisible({ expectedSha, execute });
+  }
+
+  const checkAncestor =
+    isAncestor ??
+    ((older, newer) => {
+      try {
+        execute(['git', 'merge-base', '--is-ancestor', older, newer]);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+
+  if (!checkAncestor(STAGING_ALIAS_FLOOR_SHA, expectedSha)) {
     throw new Error(
       `Refusing to bind ${ALIAS} to ${expectedSha}: target lacks staging-alias floor ${STAGING_ALIAS_FLOOR_SHA} (would steal a HAS_ALIAS tip / rewind to an older prod Preview).`
     );
@@ -94,7 +167,13 @@ export async function bindStagingAliasForCert(options) {
     );
   }
 
-  assertExpectedShaHasAliasFloor({ expectedSha, execute, isAncestor });
+  assertExpectedShaHasAliasFloor({
+    expectedSha,
+    execute,
+    isAncestor,
+    // Injected isAncestor means the caller owns ancestry; skip deepen.
+    ensureVisible: isAncestor === undefined,
+  });
 
   execute([
     './node_modules/.bin/vercel',
