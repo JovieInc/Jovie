@@ -227,6 +227,39 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     }
   });
 
+  it('routes spot/reservation confirm free-text to send-code (ONB-88)', async () => {
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingAuthCta(handled);
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+    document.body.appendChild(anchor);
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+
+      await user.type(composer, 'do I have a spot');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+
+      await user.type(composer, 'confirm my reservation');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+
+      await user.type(composer, 'when do I get access');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'send-code' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+      resetOnboardingAuthCtaListenersForTests();
+      anchor.remove();
+    }
+  });
+
   it('routes Instagram/TikTok expand free-text to enrichment bridge (ONB-78)', async () => {
     const handled = vi.fn(() => true);
     const unsubscribe = subscribeOnboardingEnrichmentCta(handled);
