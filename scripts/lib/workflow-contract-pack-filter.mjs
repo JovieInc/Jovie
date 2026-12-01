@@ -1,0 +1,68 @@
+/**
+ * Optional JOVIE_WF_CONTRACT_PACK=1|2 filter for ci-fast-workflow-contract.
+ * Unset → full suite (structural coverage / local). Set → complementary half
+ * so CONTROL_TEST_CONCURRENCY overlaps two poles (JOV-16231).
+ *
+ * Pack assignment is stable hash of the full title so it.each expansions and
+ * cross-file define*() cases stay complementary without depending on
+ * `vitest list` (which omits some helper-registered cases).
+ */
+import { beforeEach } from 'vitest';
+
+export const WORKFLOW_CONTRACT_PACK_COUNT = 2;
+
+/** @param {string | undefined} value */
+export function parseWorkflowContractPack(value) {
+  if (value === undefined || value === '') return undefined;
+  const index = Number(value);
+  if (
+    !Number.isSafeInteger(index) ||
+    index < 1 ||
+    index > WORKFLOW_CONTRACT_PACK_COUNT
+  ) {
+    throw new Error(
+      `Invalid JOVIE_WF_CONTRACT_PACK: ${JSON.stringify(value)} (expected 1..${WORKFLOW_CONTRACT_PACK_COUNT})`
+    );
+  }
+  return index;
+}
+
+/** @param {string} title */
+export function workflowContractPackOf(title) {
+  let hash = 0;
+  for (let index = 0; index < title.length; index += 1) {
+    hash = (Math.imul(31, hash) + title.charCodeAt(index)) | 0;
+  }
+  return ((hash >>> 0) % WORKFLOW_CONTRACT_PACK_COUNT) + 1;
+}
+
+/** @param {{ name?: string, suite?: { name?: string, type?: string } | null }} task */
+export function workflowContractTaskTitle(task) {
+  const parts = [];
+  let current = task;
+  while (current) {
+    if (current.name && current.type !== 'suite' && current.type !== 'file') {
+      parts.unshift(current.name);
+    } else if (current.name && current.type === 'suite') {
+      parts.unshift(current.name);
+    } else if (current.name && !current.type) {
+      parts.unshift(current.name);
+    }
+    current = current.suite ?? null;
+  }
+  // Vitest task trees vary; fall back to leaf name.
+  return parts.length > 0 ? parts.join(' > ') : (task.name ?? '');
+}
+
+const activePack = parseWorkflowContractPack(
+  process.env.JOVIE_WF_CONTRACT_PACK
+);
+
+if (activePack !== undefined) {
+  beforeEach(context => {
+    const title = workflowContractTaskTitle(context.task);
+    if (workflowContractPackOf(title) !== activePack) {
+      context.skip();
+    }
+  });
+}

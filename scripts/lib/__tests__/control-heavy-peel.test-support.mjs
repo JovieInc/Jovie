@@ -5,6 +5,7 @@ export const CONTROL_HEAVY_PEEL_TEST_FILES = [
   'lib/__tests__/automation-verify.test.mjs',
   'lib/__tests__/ci-fast-lanes.test.mjs',
   'lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
 
@@ -23,6 +24,24 @@ export const CONTROL_NATIVE_SINGLETON_TEST_FILES = [
 export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   for (const peeled of CONTROL_HEAVY_PEEL_TEST_FILES) {
     expect(scriptCommand.split(' ')).not.toContain(peeled);
+    if (peeled === 'lib/__tests__/ci-fast-workflow-contract.test.mjs') {
+      // Two complementary pack runners (JOVIE_WF_CONTRACT_PACK=1|2).
+      const packCommands = capturedCommands.filter(command =>
+        command.includes('exec node scripts/run-workflow-contract-pack.mjs')
+      );
+      expect(packCommands, peeled).toHaveLength(2);
+      expect(
+        packCommands.some(command =>
+          command.includes('exec node scripts/run-workflow-contract-pack.mjs 1')
+        )
+      ).toBe(true);
+      expect(
+        packCommands.some(command =>
+          command.includes('exec node scripts/run-workflow-contract-pack.mjs 2')
+        )
+      ).toBe(true);
+      continue;
+    }
     const peeledCommands = capturedCommands.filter(
       command =>
         command.startsWith('exec vitest --root scripts ') &&

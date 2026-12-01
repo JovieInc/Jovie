@@ -10,10 +10,25 @@ import { resolve } from 'node:path';
 export const CI_CONTROL_AUTOMATION_VERIFY_TEST =
   'scripts/lib/__tests__/automation-verify.test.mjs';
 
+/** Hosted Ready pole after #27409: single wf-contract Vitest ~44s. Vitest
+ * --shard is file-level only and size-500 forbids a second oversized sibling,
+ * so two complementary JOVIE_WF_CONTRACT_PACK runners overlap under
+ * CONTROL_TEST_CONCURRENCY. The JOV-7573 argv-boundary suite peels beside them
+ * as its own ≤500-line file (JOV-16231).
+ */
+export const CI_CONTROL_WORKFLOW_CONTRACT_TEST =
+  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs';
+export const CI_CONTROL_WORKFLOW_CONTRACT_ARGV_TEST =
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs';
+export const CI_CONTROL_WORKFLOW_CONTRACT_PACK_RUNNER =
+  'scripts/run-workflow-contract-pack.mjs';
+export const CI_CONTROL_WORKFLOW_CONTRACT_PACKS = 2;
+
 export const CI_CONTROL_HEAVY_SCRIPT_TESTS = [
   CI_CONTROL_AUTOMATION_VERIFY_TEST,
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
-  'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  CI_CONTROL_WORKFLOW_CONTRACT_TEST,
+  CI_CONTROL_WORKFLOW_CONTRACT_ARGV_TEST,
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
 
@@ -150,19 +165,37 @@ export function buildControlCoverageCommands({
   ];
   const heavyCommands = CI_CONTROL_HEAVY_SCRIPT_TESTS.filter(
     file => file !== CI_CONTROL_AUTOMATION_VERIFY_TEST
-  ).map(file => [
-    'pnpm',
-    [
-      'exec',
-      'vitest',
-      '--root',
-      'scripts',
-      '--config',
-      'vitest.config.mts',
-      'run',
-      file.replace(/^scripts\//, ''),
-    ],
-  ]);
+  ).flatMap(file => {
+    if (file === CI_CONTROL_WORKFLOW_CONTRACT_TEST) {
+      return Array.from(
+        { length: CI_CONTROL_WORKFLOW_CONTRACT_PACKS },
+        (_, index) => [
+          'pnpm',
+          [
+            'exec',
+            'node',
+            CI_CONTROL_WORKFLOW_CONTRACT_PACK_RUNNER,
+            String(index + 1),
+          ],
+        ]
+      );
+    }
+    return [
+      [
+        'pnpm',
+        [
+          'exec',
+          'vitest',
+          '--root',
+          'scripts',
+          '--config',
+          'vitest.config.mts',
+          'run',
+          file.replace(/^scripts\//, ''),
+        ],
+      ],
+    ];
+  });
   const ownerlessCoverageArgsList = [
     'exec',
     'vitest',

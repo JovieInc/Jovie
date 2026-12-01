@@ -545,6 +545,7 @@ describe('release range risk (2026-10-22 gate false-unknown)', () => {
     'scripts/invariants/pen-still-diff.mjs',
     'scripts/invariants/pen-still-diff.test.mjs',
     'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+    'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
     'scripts/lib/__tests__/ci-harness.test.mjs',
     'scripts/lib/__tests__/gate-config-consistency.test.mjs',
     'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',

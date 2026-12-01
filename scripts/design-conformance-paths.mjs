@@ -10,6 +10,7 @@ const DESIGN_GOVERNANCE_PATHS = new Set([
   'scripts/design-frontend-skill-check.test.mjs',
   'scripts/ci-fast-lanes.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/oklch.mjs',
   'scripts/oklch-palette-guard.mjs',
   'scripts/oklch-palette-guard.test.mjs',
