@@ -16,8 +16,7 @@
  * Missing producer evidence for a required TRUST_ROUTES × TRUST_WIDTHS cell is
  * recorded as a severe finding so the gate stays fail-closed and informative.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   PLATFORMS,
@@ -147,32 +146,42 @@ export function isChromeFinding(finding: TrustFinding): boolean {
   return CHROME_ELEMENT.test(finding.finding);
 }
 
-function walk(dir: string, name: string, found: string[] = []): string[] {
-  if (!existsSync(dir)) return found;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+async function walk(
+  dir: string,
+  name: string,
+  found: string[] = []
+): Promise<string[]> {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) walk(path, name, found);
+    if (entry.isDirectory()) await walk(path, name, found);
     else if (entry.name === name) found.push(path);
   }
   return found;
 }
 
-const readJson = (path: string): unknown =>
-  JSON.parse(readFileSync(path, 'utf8'));
+async function readJson(path: string): Promise<unknown> {
+  return JSON.parse(await readFile(path, 'utf8'));
+}
 
 /**
  * Load route-DOM certification snapshots from a downloaded artifacts tree
  * (any nesting). Mirrors `scripts/invariants/screen-audit.mjs#loadArtifacts`
  * but keeps only the trust widths and maps findings to severity.
  */
-export function loadRouteDomCells(artifactsRoot: string): {
+export async function loadRouteDomCells(artifactsRoot: string): Promise<{
   readonly headSha: string | null;
   readonly cells: readonly RouteDomCell[];
-} {
+}> {
   const cells: RouteDomCell[] = [];
   let headSha: string | null = null;
-  for (const receiptPath of walk(artifactsRoot, 'receipt.json')) {
-    const receipt = rec(readJson(receiptPath));
+  for (const receiptPath of await walk(artifactsRoot, 'receipt.json')) {
+    const receipt = rec(await readJson(receiptPath));
     if (receipt?.schemaVersion !== ROUTE_DOM_CERTIFICATION_SCHEMA) continue;
     if (typeof receipt.sourceGitSha === 'string')
       headSha ??= receipt.sourceGitSha;
@@ -194,7 +203,9 @@ export function loadRouteDomCells(artifactsRoot: string): {
       const snapshotPath =
         typeof entry.snapshotPath === 'string' ? entry.snapshotPath : null;
       if (!snapshotPath) continue;
-      const snapshot = rec(readJson(join(dirname(receiptPath), snapshotPath)));
+      const snapshot = rec(
+        await readJson(join(dirname(receiptPath), snapshotPath))
+      );
       const rawFindings = Array.isArray(snapshot?.findings)
         ? snapshot.findings
         : [];

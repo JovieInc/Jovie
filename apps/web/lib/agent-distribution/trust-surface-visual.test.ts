@@ -15,6 +15,7 @@ import {
   isChromeFinding,
   loadMarketingCriticFindings,
   loadRouteDomCells,
+  type RouteDomCell,
   resolveViewportWidth,
   severityForRouteDomKind,
   TRUST_SURFACE_VISUAL_SCHEMA,
@@ -67,7 +68,9 @@ describe('trust-surface-visual adapter', () => {
   });
 
   it('builds a complete TRUST_ROUTES × TRUST_WIDTHS receipt from route-DOM cells', () => {
-    const cells = TRUST_ROUTES.filter(r => r !== 'footer-nav').flatMap(route =>
+    const cells: RouteDomCell[] = TRUST_ROUTES.filter(
+      r => r !== 'footer-nav'
+    ).flatMap(route =>
       TRUST_WIDTHS.map(width => ({
         route,
         width,
@@ -79,20 +82,16 @@ describe('trust-surface-visual adapter', () => {
                   finding: 'unintended-overlap: cards collide',
                 },
               ]
-            : [],
+            : route === '/' && width === 1440
+              ? [
+                  {
+                    severity: 'minor' as const,
+                    finding: 'stranded-text: footer link [footer a]',
+                  },
+                ]
+              : [],
       }))
     );
-    // Homepage chrome finding projects onto footer-nav.
-    cells.push({
-      route: '/',
-      width: 1440,
-      findings: [
-        {
-          severity: 'minor',
-          finding: 'stranded-text: footer link [footer a]',
-        },
-      ],
-    });
     const receipt = buildTrustSurfaceVisualReceipt({
       id: 'vis-test-1',
       sourceGitSha: 'abc123',
@@ -172,7 +171,7 @@ describe('trust-surface-visual adapter', () => {
           ],
         })
       );
-      const { headSha, cells } = loadRouteDomCells(root);
+      const { headSha, cells } = await loadRouteDomCells(root);
       expect(headSha).toBe('deadbeef');
       expect(cells).toHaveLength(1);
       expect(cells[0]?.width).toBe(390);

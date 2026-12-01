@@ -64,7 +64,7 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const { headSha, cells } = loadRouteDomCells(resolve(artifacts));
+  const { headSha, cells } = await loadRouteDomCells(resolve(artifacts));
   const extras = [];
   const criticPath = arg('marketing-critic');
   if (criticPath) {
@@ -77,12 +77,12 @@ async function main(): Promise<number> {
   const judgePath = arg('judge');
   if (judgePath) {
     const judge = JSON.parse(await readFile(resolve(judgePath), 'utf8')) as
-      | Record<string, JudgeFinding[]>
-      | { screens?: Record<string, JudgeFinding[]> };
-    const byRoute =
+      | Record<string, readonly JudgeFinding[]>
+      | { screens?: Record<string, readonly JudgeFinding[]> };
+    const byRoute: Record<string, readonly JudgeFinding[]> =
       judge && typeof judge === 'object' && 'screens' in judge && judge.screens
         ? judge.screens
-        : (judge as Record<string, JudgeFinding[]>);
+        : (judge as Record<string, readonly JudgeFinding[]>);
     extras.push(...expandJudgeFindings(byRoute));
   }
 
