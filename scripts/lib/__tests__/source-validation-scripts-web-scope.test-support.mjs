@@ -107,6 +107,31 @@ export function normalizeAffLeanSetupNodeWith(step, opts = {}) {
   return rest;
 }
 
+/** CI-100 control-contracts lean setup expressions on original-jobs.
+ * Assert when required, then strip so deepequal pins the rest.
+ * @param {Step} step
+ * @param {{ requireControlLeanSetup?: boolean }} [opts]
+ * @returns {Step}
+ */
+export function normalizeControlLeanSetupNodeWith(step, opts = {}) {
+  if (step?.uses !== './.github/actions/setup-node-pnpm') return step;
+  if (!step?.with) return step;
+  // requireControlLeanSetup is asserted in parallel-migration / residual-lanes
+  // before this strip; strip always so original-jobs deepequal pins the rest.
+  if (opts.requireControlLeanSetup) {
+    assert.equal(
+      step.with.save_package_cache,
+      "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+    );
+    assert.equal(
+      step.with.skip_browser_download,
+      "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+    );
+  }
+  const { with: _ownedControlLeanSetup, ...rest } = step;
+  return rest;
+}
+
 /** Late Chromium warm after units: scripts-only Aff (web=false) skips PW.
  * @param {Step} step
  * @param {{ requireScriptsWebCut?: boolean }} [opts]

@@ -158,6 +158,20 @@ export function normalizeParallelMigration(workflow, options = {}) {
       );
       assert.equal(setup.length, 1);
       assert.equal(setup[0].if, "matrix.lane != 'workflows'");
+      // CI-100: live workflow carries control lean with: — assert then strip so
+      // original-jobs deepequal pins the rest. Fixture/mutated workflows used by
+      // dedup/original-jobs may omit with:; residual-lanes owns the hard require.
+      if (setup[0].with) {
+        assert.equal(
+          setup[0].with.save_package_cache,
+          "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+        );
+        assert.equal(
+          setup[0].with.skip_browser_download,
+          "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+        );
+        delete setup[0].with;
+      }
       delete setup[0].if;
       for (const expected of [
         {

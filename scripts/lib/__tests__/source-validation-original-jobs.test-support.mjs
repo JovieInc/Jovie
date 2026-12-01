@@ -36,6 +36,7 @@ import {
   assertScriptsTypecheckTwinRemoved,
   isScriptsTypecheckTwinRemoval,
   normalizeAffLeanSetupNodeWith,
+  normalizeControlLeanSetupNodeWith,
   normalizeLatePlaywrightWebGate,
   normalizeScriptsWebScopeStep,
   rewriteUnitSetupReuseGate,
@@ -239,11 +240,13 @@ function normalizeUnitJob(job, opts = {}) {
   };
 }
 
-/** @param {Job} job @param {{ requireCi28?: boolean }} [opts] */
+/** @param {Job} job @param {{ requireCi28?: boolean, requireControlLeanSetup?: boolean }} [opts] */
 function normalizeSourceJob(job, opts = {}) {
   return {
     ...job,
-    steps: job.steps?.map(step => normalizeReuseStep(step, opts)),
+    steps: job.steps?.map(step =>
+      normalizeControlLeanSetupNodeWith(normalizeReuseStep(step, opts), opts)
+    ),
   };
 }
 
