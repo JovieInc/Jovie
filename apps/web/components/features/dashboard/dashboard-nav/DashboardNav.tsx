@@ -27,6 +27,7 @@ import {
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
+import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
 import { formatInboxPendingWorkLabel } from '@/lib/inbox/navigation-availability';
 import { NAV_SHORTCUTS } from '@/lib/keyboard-shortcuts';
@@ -138,9 +139,11 @@ export function DashboardNav({
   );
   const isInSettings = pathname.startsWith(APP_ROUTES.SETTINGS);
 
+  // Chat's header already owns the conversation picker on new and saved chats.
   const threadsVisible =
     !isDemo &&
     !isInSettings &&
+    !isChatThreadSurfacePath(pathname) &&
     (isMobile ? openMobile : sidebarState === 'open');
   const {
     data: conversations,

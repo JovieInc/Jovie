@@ -180,6 +180,18 @@ test('Escape clears the search, then closes and returns focus to the title', asy
   const menu = page.locator(MENU);
   await expect(page.locator(SEARCH)).toBeFocused();
 
+  // Regression: while the title owns history, moving through the sidebar
+  // Chat affordance must not open Recent Chats over the active chooser.
+  const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
+  await nav.locator('[data-navigation-item-id="chat"]').hover();
+  await expect(page.getByRole('dialog', { name: 'Recent Chats' })).toHaveCount(
+    0
+  );
+  await expect(nav.getByRole('button', { name: 'Chat History' })).toHaveCount(
+    0
+  );
+  await expect(menu).toBeVisible();
+
   await page.locator(SEARCH).fill('zzz-no-match');
   await expect(menu).toContainText('No Matching Chats');
   await page.keyboard.press('Escape');
