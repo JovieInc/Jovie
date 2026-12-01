@@ -1,7 +1,11 @@
 import { neon } from '@neondatabase/serverless';
-import { type BrowserContext, expect } from '@playwright/test';
-import { APP_ROUTES } from '@/constants/routes';
-import { certStep, recordCertCapabilities } from '../utils/prod-cert-steps';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { APP_ROUTES, buildLibraryViewRoute } from '@/constants/routes';
+import {
+  certStep,
+  certStepBlocked,
+  recordCertCapabilities,
+} from '../utils/prod-cert-steps';
 import { getBillingStatus } from './billing-status';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 
@@ -34,13 +38,99 @@ interface ConeContext extends GoldenPathBillingContext {
   readonly onboardingCookies: Awaited<ReturnType<BrowserContext['cookies']>>;
 }
 
-/** Confirm the run's exact fixture profiles are unpublished and unbound after teardown. */
+export async function visitGoldenPathDashboard(page: Page) {
+  await expect(async () => {
+    const response = await page.goto(APP_ROUTES.CHAT, {
+      waitUntil: 'commit',
+      timeout: 90_000,
+    });
+
+    expect(
+      response?.status() ?? 0,
+      'Dashboard route should respond after profile completion'
+    ).toBeLessThan(400);
+  }).toPass({
+    timeout: 240_000,
+    intervals: [5_000, 10_000, 20_000],
+  });
+
+  const currentUrl = page.url();
+  expect(
+    currentUrl,
+    'Redirected to onboarding — profile not saved'
+  ).not.toContain('/onboarding');
+  expect(currentUrl, 'Redirected to signin — auth lost').not.toContain(
+    '/sign-in'
+  );
+}
+
+export function assertImportedReleasesLocation(url: string, origin: string) {
+  expect(new URL(url).href).toBe(
+    new URL(buildLibraryViewRoute('releases'), origin).href
+  );
+}
+
+export function isOwnedWelcomeChatLocation(
+  url: URL,
+  origin: string,
+  conversationId: string
+) {
+  return (
+    url.href ===
+    new URL(
+      `${APP_ROUTES.CHAT}/${encodeURIComponent(conversationId)}?panel=profile&from=onboarding`,
+      origin
+    ).href
+  );
+}
+
+export async function proveAnonymousTranscriptReadback(
+  sql: ReturnType<typeof neon<false, false>>,
+  clientMessageId: string
+): Promise<string> {
+  return certStep(
+    'onboarding',
+    'onboarding-anonymous-transcript-readback',
+    async () => {
+      const persistedMessages = await sql`
+        SELECT conversation_id
+        FROM chat_messages
+        WHERE client_message_id = ${clientMessageId}
+          AND role = 'user'
+        ORDER BY created_at DESC
+        LIMIT 2
+      `;
+      expect(
+        persistedMessages.length,
+        'Anonymous chat user message was not persisted exactly once'
+      ).toBe(1);
+      const conversationId = persistedMessages[0]?.conversation_id;
+      if (typeof conversationId !== 'string' || !conversationId) {
+        throw new Error('Anonymous chat did not reserve a conversation');
+      }
+      return conversationId;
+    }
+  );
+}
+
+/** Complete fixture cleanup before recording the exact profile reset readback. */
 export async function proveClaimReset(
   databaseUrl: string,
-  emails: readonly string[]
+  emails: readonly string[],
+  cleanup: () => Promise<void>
 ) {
+  if (emails.length === 0) {
+    certStepBlocked(
+      'claim',
+      'claim-journey-reset-readback',
+      'The journey stopped before it reached a claim fixture identity.',
+      'evidence'
+    );
+    return;
+  }
+
   await certStep('claim', 'claim-journey-reset-readback', async () => {
-    expect(emails.length).toBeGreaterThan(0);
+    await cleanup();
     const sql = neon(databaseUrl);
     const [remaining] = await sql`
       SELECT count(*)::int AS count FROM creator_profiles cp
@@ -115,22 +205,99 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     WHERE r.creator_profile_id=${profileId} AND r.source_type='ingested' AND r.deleted_at IS NULL
     ORDER BY r.id, pl.id
   `;
-  const catalog = await readCatalog();
   await certStep('claim', 'cone-claim-intent-survives-auth', async () => {
     expect(previewText).toContain(artistName);
     expect(await readOwnership()).toMatchObject(owned);
   });
-  await certStep('claim', 'cone-claim-imported-state-preserved', async () => {
-    // This title was visible in the anonymous preview BEFORE OTP; the run
-    // does not insert any catalog rows or ask the artist to re-enter them.
-    expect(previewText).toContain(importedReleaseTitle);
-    expect(catalog.length).toBeGreaterThan(0);
-    expect(catalog.some(row => row.title === importedReleaseTitle)).toBe(true);
-    expect(
-      catalog.every(row =>
-        /^https:\/\/open\.spotify\.com\/album\//.test(String(row.spotifyUrl))
-      )
-    ).toBe(true);
+  const catalog = await certStep(
+    'claim',
+    'cone-claim-imported-state-preserved',
+    async () => {
+      // The claim schedules Spotify import in the background. Its completion
+      // event is written after the last release, so a partial catalog never
+      // becomes the baseline for the persistence checks below.
+      await expect
+        .poll(
+          async () => {
+            const [receipt] = await sql`
+              SELECT EXISTS (
+                SELECT 1 FROM server_analytics_events
+                WHERE source_entity_type = 'creator_profile'
+                  AND source_entity_id = ${profileId}
+                  AND event_name = 'releases_synced'
+                  AND properties->>'source' = 'spotify_onboarding_chat'
+                  AND properties->'isInitialConnect' = 'true'::jsonb
+              ) AS completed
+            `;
+            return receipt?.completed;
+          },
+          {
+            message:
+              'Spotify onboarding import did not finish for the claimed profile',
+            timeout: 180_000,
+            intervals: [2_000, 5_000, 10_000],
+          }
+        )
+        .toBe(true);
+      const importedCatalog = await readCatalog();
+      // This title was visible in the anonymous preview before OTP. The app
+      // imported it during onboarding without any manual entry.
+      expect(previewText).toContain(importedReleaseTitle);
+      expect(importedCatalog.length).toBeGreaterThan(0);
+      expect(
+        importedCatalog.some(row => row.title === importedReleaseTitle)
+      ).toBe(true);
+      expect(
+        importedCatalog.every(row =>
+          /^https:\/\/open\.spotify\.com\/album\//.test(String(row.spotifyUrl))
+        )
+      ).toBe(true);
+      return importedCatalog;
+    }
+  );
+  const offerUrl = new URL(APP_ROUTES.ONBOARDING_CHECKOUT, origin).href;
+  const readOffer = () => sql`
+    SELECT event_name AS name FROM server_analytics_events
+    WHERE source_entity_type='creator_profile' AND source_entity_id=${profileId}
+      AND event_name IN ('onboarding_upgrade_offer_seen','onboarding_upgrade_offer_dismissed','onboarding_upgrade_offer_accepted')
+    ORDER BY created_at
+  `;
+  await certStep('checkout', 'cone-offer-context-skippable', async () => {
+    // The claim handoff opens the organic offer. Its first render records
+    // the impression, so exercise that screen before leaving it.
+    await page.waitForURL(offerUrl, { timeout: 60_000 });
+    await expect
+      .poll(readOffer, { timeout: 15_000 })
+      .toEqual([{ name: 'onboarding_upgrade_offer_seen' }]);
+    await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
+    await expect(
+      page.getByText(artistName, { exact: true }).first()
+    ).toBeVisible();
+    await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
+      importedReleaseTitle
+    );
+    await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
+      'Keep My Free Profile'
+    );
+    await certStep('onboarding', 'cone-free-ownership-understood', async () => {
+      await expect(
+        page.getByText('Your public profile stays live and free forever.', {
+          exact: true,
+        })
+      ).toBeVisible();
+      await expect(
+        page.getByText(artistName, { exact: true }).first()
+      ).toBeVisible();
+      await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
+        importedReleaseTitle
+      );
+      expect(await readOwnership()).toMatchObject(owned);
+    });
+    await page.getByTestId('onboarding-checkout-skip').click();
+    await page.waitForURL(url =>
+      isOwnedWelcomeChatLocation(url, origin, conversationId)
+    );
+    expect(await readOwnership()).toMatchObject(owned);
   });
   await certStep(
     'claim',
@@ -181,7 +348,7 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
     'cone-free-no-reentry-imported-info',
     async () => {
       await page.goto(`${origin}${APP_ROUTES.RELEASES}`);
-      expect(new URL(page.url()).pathname).toBe(APP_ROUTES.RELEASES);
+      assertImportedReleasesLocation(page.url(), origin);
       await expect(
         page.getByText(importedReleaseTitle, { exact: true }).first()
       ).toBeVisible();
@@ -192,47 +359,6 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
       expect(await readOwnership()).toMatchObject(owned);
     }
   );
-  const offerUrl = `${origin}/onboarding/checkout?plan=pro&source=upsell&returnTo=${encodeURIComponent('/app/chat?from=onboarding')}`;
-  const readOffer = () => sql`
-    SELECT event_name AS name FROM server_analytics_events
-    WHERE source_entity_type='creator_profile' AND source_entity_id=${profileId}
-      AND event_name IN ('onboarding_upgrade_offer_seen','onboarding_upgrade_offer_dismissed','onboarding_upgrade_offer_accepted')
-    ORDER BY created_at
-  `;
-  await certStep('checkout', 'cone-offer-context-skippable', async () => {
-    expect(
-      await readOffer(),
-      'Fresh claimed profile must have no prior offer receipt'
-    ).toHaveLength(0);
-    await page.goto(offerUrl);
-    await expect(page.getByTestId('onboarding-checkout-skip')).toBeVisible();
-    await expect(
-      page.getByText(artistName, { exact: true }).first()
-    ).toBeVisible();
-    await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
-      importedReleaseTitle
-    );
-    await expect(page.getByTestId('onboarding-checkout-skip')).toHaveText(
-      'Keep My Free Profile'
-    );
-    await certStep('onboarding', 'cone-free-ownership-understood', async () => {
-      await expect(
-        page.getByText('Your public profile stays live and free forever.', {
-          exact: true,
-        })
-      ).toBeVisible();
-      await expect(
-        page.getByText(artistName, { exact: true }).first()
-      ).toBeVisible();
-      await expect(page.getByTestId('checkout-catalog-preview')).toContainText(
-        importedReleaseTitle
-      );
-      expect(await readOwnership()).toMatchObject(owned);
-    });
-    await page.getByTestId('onboarding-checkout-skip').click();
-    await page.waitForURL(url => url.pathname === '/app/chat');
-    expect(new URL(page.url()).origin).toBe(origin);
-  });
   await certStep(
     'checkout',
     'cone-offer-free-state-not-falsely-degraded',
@@ -257,7 +383,10 @@ export async function proveClaimFreeAndOfferCone(context: ConeContext) {
         { name: 'onboarding_upgrade_offer_dismissed' },
       ]);
     await page.goto(offerUrl);
-    await expect(page).toHaveURL(`${origin}/app/chat?from=onboarding`);
+    await expect(page).toHaveURL(url =>
+      isOwnedWelcomeChatLocation(url, origin, conversationId)
+    );
+    expect(await readOwnership()).toMatchObject(owned);
     await expect(page.getByTestId('onboarding-checkout-skip')).toHaveCount(0);
     await page.reload();
     expect(await readOffer()).toEqual([

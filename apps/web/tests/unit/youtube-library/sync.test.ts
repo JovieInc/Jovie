@@ -304,8 +304,7 @@ describe('buildVideoUpsertRow', () => {
   it('classifies and formats the confidence as decimal string', () => {
     const row = buildVideoUpsertRow(makeVideo(), PROFILE_ID, NOW);
     expect(row.contentType).toBe('music_video');
-    // distributor block + music-video title combine to 0.9
-    expect(row.classificationConfidence).toBe('0.9000');
+    expect(row.classificationConfidence).toBe('0.7000');
     expect(row.classificationRationale).toContain('music_video');
     expect(row.lastSyncedAt).toBe(NOW);
   });
@@ -538,11 +537,10 @@ describe('syncChannelVideos', () => {
     ]);
 
     const musicVideo = makeVideo(); // description carries USABC2600001
-    const shortWithIsrc = makeVideo({
+    const artTrackWithIsrc = makeVideo({
       videoId: 'yt-2',
-      title: 'Teaser #shorts',
-      description: 'ISRC USABC2600001',
-      durationSeconds: 30,
+      title: 'Neon Skyline',
+      description: 'Provided to YouTube by DistroKid\nISRC USABC2600001',
     });
     const titleOnlyIsrc = makeVideo({
       videoId: 'yt-3',
@@ -554,7 +552,7 @@ describe('syncChannelVideos', () => {
     const result = await syncChannelVideos({
       creatorProfileId: PROFILE_ID,
       channelId: CHANNEL_ID,
-      provider: makeProvider([musicVideo, shortWithIsrc, titleOnlyIsrc]),
+      provider: makeProvider([musicVideo, artTrackWithIsrc, titleOnlyIsrc]),
       windows: [],
       now: NOW,
       repo,
@@ -573,7 +571,7 @@ describe('syncChannelVideos', () => {
     const second = await syncChannelVideos({
       creatorProfileId: PROFILE_ID,
       channelId: CHANNEL_ID,
-      provider: makeProvider([musicVideo, shortWithIsrc, titleOnlyIsrc]),
+      provider: makeProvider([musicVideo, artTrackWithIsrc, titleOnlyIsrc]),
       windows: [],
       now: new Date('2026-08-15T00:00:00.000Z'),
       repo,

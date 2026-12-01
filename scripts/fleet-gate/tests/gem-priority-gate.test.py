@@ -38,6 +38,14 @@ if SPEC is None or SPEC.loader is None:
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
 
+FIXTURE_SPEC = importlib.util.spec_from_file_location(
+    "gem_gate_fixtures", pathlib.Path(__file__).with_name("gem_gate_fixtures.py")
+)
+if FIXTURE_SPEC is None or FIXTURE_SPEC.loader is None:
+    raise RuntimeError("could not load Gem gate fixtures")
+FIXTURES = importlib.util.module_from_spec(FIXTURE_SPEC)
+FIXTURE_SPEC.loader.exec_module(FIXTURES)
+
 
 def setUpModule() -> None:
     # observe_main polls while Main Release Ready is missing or pending.
@@ -1348,6 +1356,11 @@ class MainHealthContractTests(unittest.TestCase):
 
 
 class ProductionHealthTests(unittest.TestCase):
+    def setUp(self):
+        # HTTP responses are fixtures; record the real retry schedule without
+        # waiting for wall time. unittest restores sleep after each case.
+        self.sleep = self.enterContext(mock.patch.object(MODULE.time, "sleep"))
+
     def test_default_uses_the_dedicated_deploy_health_contract(self):
         with (
             mock.patch.dict(os.environ, {"JOVIE_PRODUCTION_HEALTH_URL": ""}),
@@ -1400,6 +1413,7 @@ class ProductionHealthTests(unittest.TestCase):
             database["detail"],
         )
         self.assertIn("database fixture unavailable", database["detail"])
+        self.assertEqual(self.sleep.call_args_list, [mock.call(1), mock.call(2)])
 
     def test_legacy_ok_status_remains_compatible_for_explicit_overrides(self):
         url = "https://example.test/health"
@@ -1416,6 +1430,7 @@ class ProductionHealthTests(unittest.TestCase):
         self.assertEqual(observed["status"], "green")
         self.assertEqual(observed["reportedStatus"], "ok")
         self.assertEqual(observed["deployedSha"], "a" * 40)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(1), mock.call(2)])
 
     def test_anonymous_liveness_healthy_is_green(self):
         url = "https://jov.ie/api/health/deploy"
@@ -1436,6 +1451,7 @@ class ProductionHealthTests(unittest.TestCase):
         self.assertEqual(observed["reportedStatus"], "healthy")
         self.assertEqual(observed["dependencies"]["database"]["status"], "unknown")
         self.assertEqual(observed["deployedSha"], "b" * 40)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(1), mock.call(2)])
 
     def test_green_health_without_build_info_is_green_but_unbound(self):
         url = "https://jov.ie/api/health/deploy"
@@ -1452,6 +1468,7 @@ class ProductionHealthTests(unittest.TestCase):
         self.assertEqual(observed["status"], "green")
         self.assertIsNone(observed["deployedSha"])
         self.assertIn("build-info-observation-failed", observed["buildInfoError"])
+        self.assertEqual(self.sleep.call_args_list, [mock.call(1), mock.call(2)])
 
     def test_unhealthy_deploy_contract_is_red(self):
         url = "https://jov.ie/api/health/deploy"
@@ -1509,6 +1526,9 @@ class DatabaseObservationTests(unittest.TestCase):
     URL = "https://jov.ie/api/health/deploy"
     DB_URL = "https://jov.ie/api/health/db"
 
+    def setUp(self):
+        self.sleep = self.enterContext(mock.patch.object(MODULE.time, "sleep"))
+
     def observe(self, probe, *, origin=URL, deploy=None):
         now = MODULE.utc_now()
         calls = []
@@ -1540,6 +1560,7 @@ class DatabaseObservationTests(unittest.TestCase):
         self.assertEqual(result["dependencies"]["database"]["status"], "green")
         self.assertEqual(calls.count(self.DB_URL), 1)
         self.assertEqual(result["deployedSha"], "a" * 40)
+        self.sleep.assert_not_called()
 
     def test_database_failure_remains_red_despite_green_deploy_diagnostics(self):
         payload = {"healthy": False, "timestamp": MODULE.isoformat(MODULE.utc_now())}
@@ -1566,18 +1587,21 @@ class DatabaseObservationTests(unittest.TestCase):
 
     def test_redirect_transport_and_non_success_cannot_report_database_green(self):
         payload = {"healthy": True, "timestamp": MODULE.isoformat(MODULE.utc_now())}
-        for probe in (
-            FakeResponse("https://other.test/api/health/db", payload),
-            FakeResponse("https://jov.ie/other", payload),
-            FakeResponse(self.DB_URL, payload, 302),
-            FakeResponse(self.DB_URL, payload, 503),
-            FakeResponse(self.DB_URL, payload, 429),
-            MODULE.urllib.error.URLError("down"),
-            MODULE.urllib.error.HTTPError(self.DB_URL, 503, "unhealthy", {}, io.BytesIO(b"not json")),
+        for probe, attempts, delays in (
+            (FakeResponse("https://other.test/api/health/db", payload), 1, []),
+            (FakeResponse("https://jov.ie/other", payload), 1, []),
+            (FakeResponse(self.DB_URL, payload, 302), 1, []),
+            (FakeResponse(self.DB_URL, payload, 503), 1, []),
+            (FakeResponse(self.DB_URL, payload, 429), 1, []),
+            (MODULE.urllib.error.URLError("down"), 3, [1, 2]),
+            (MODULE.urllib.error.HTTPError(self.DB_URL, 503, "unhealthy", {}, io.BytesIO(b"not json")), 3, [1, 2]),
         ):
             with self.subTest(probe=type(probe).__name__):
-                result, _ = self.observe(probe)
+                self.sleep.reset_mock()
+                result, calls = self.observe(probe)
                 self.assertNotEqual(result["dependencies"]["database"]["status"], "green")
+                self.assertEqual(calls.count(self.DB_URL), attempts)
+                self.assertEqual(self.sleep.call_args_list, [mock.call(delay) for delay in delays])
 
     def observe_sequence(self, probes, *, origin=URL, deploy=None):
         """Feed urlopen responses/exceptions in sequence per probe attempt."""
@@ -1610,16 +1634,18 @@ class DatabaseObservationTests(unittest.TestCase):
     def test_transport_blip_is_retried_and_reports_green(self):
         # One connection blip is not a database verdict: the bounded retry
         # observes the real signal on the next attempt (JOV-9971 fleet freeze).
-        result, _ = self.observe_sequence([
+        result, calls = self.observe_sequence([
             MODULE.urllib.error.URLError("connection reset"),
             {"healthy": True, "timestamp": MODULE.isoformat(MODULE.utc_now())},
         ])
         self.assertEqual(result["dependencies"]["database"]["status"], "green")
+        self.assertEqual(calls.count(self.DB_URL), 2)
+        self.sleep.assert_called_once_with(1)
 
     def test_persistent_transport_failure_reports_unknown_after_bounded_retries(self):
         # A genuinely unobservable probe must still block visibly: the bounded
         # retries exhaust and the unknown carries the transport reason.
-        result, _ = self.observe_sequence([
+        result, calls = self.observe_sequence([
             MODULE.urllib.error.URLError("down"),
             MODULE.urllib.error.URLError("down"),
             MODULE.urllib.error.URLError("down"),
@@ -1628,22 +1654,27 @@ class DatabaseObservationTests(unittest.TestCase):
         database = result["dependencies"]["database"]
         self.assertEqual(database["status"], "unknown")
         self.assertIn(f"after {MODULE.DATABASE_PROBE_ATTEMPTS} attempts", database["detail"])
+        self.assertEqual(calls.count(self.DB_URL), 3)
+        self.assertEqual(self.sleep.call_args_list, [mock.call(1), mock.call(2)])
 
     def test_edge_error_page_is_retried_and_never_a_verdict(self):
-        result, _ = self.observe_sequence([
+        result, calls = self.observe_sequence([
             MODULE.urllib.error.HTTPError(
                 self.DB_URL, 503, "overloaded", {}, io.BytesIO(b"<html>busy</html>")
             ),
             {"healthy": True, "timestamp": MODULE.isoformat(MODULE.utc_now())},
         ])
         self.assertEqual(result["dependencies"]["database"]["status"], "green")
+        self.assertEqual(calls.count(self.DB_URL), 2)
+        self.sleep.assert_called_once_with(1)
 
     def test_malformed_liveness_schema_is_authoritative_and_not_retried(self):
         # A parseable document with a broken schema is the endpoint lying, not
         # a blip: single attempt, immediate unknown.
-        calls = []
-        result, _ = self.observe_sequence([{"healthy": "true", "timestamp": "x"}])
+        result, calls = self.observe_sequence([{"healthy": "true", "timestamp": "x"}])
         self.assertEqual(result["dependencies"]["database"]["status"], "unknown")
+        self.assertEqual(calls.count(self.DB_URL), 1)
+        self.sleep.assert_not_called()
 
     def test_probe_is_bound_to_the_configured_origin_without_credentials(self):
         payload = {"healthy": True, "timestamp": MODULE.isoformat(MODULE.utc_now())}
@@ -1705,67 +1736,12 @@ def lane_capacity(
     }
 
 def capacity_evidence(target: int = 4, observed_at: str | None = None) -> dict[str, object]:
-    observed = observed_at or MODULE.isoformat(MODULE.utc_now())
-    return {
-        "schema": "gem-concurrency-evidence/v1",
-        "source": "execution-proven-useful-turns",
-        "target": target,
-        "approved": target > 0,
-        "severeIncidents": 0,
-        "observedAt": observed,
-        "acceptedEvidence": [
-            {
-                "schema": "symphony-useful-turn-proof/v1",
-                "provider": "openai",
-                "profile": f"profile-{index}",
-                "model": "gpt-5.6-sol",
-                "rc": 0,
-                "useful": True,
-                "completedAt": observed,
-                "outputDigest": hashlib.sha256(str(index).encode()).hexdigest(),
-                "outputBytes": 32,
-                "outputTokens": 8,
-            }
-            for index in range(1, target + 1)
-        ],
-    }
+    return FIXTURES.capacity_evidence(MODULE, target, observed_at)
 
 
-GREEN_SIGNALS: dict[str, object] = {
-    "main": {"status": "green", "sha": MAIN_SHA},
-    "production": {"status": "green", "deployedSha": MAIN_SHA},
-    "controller": {"status": "green"},
-    "integrity": {"status": "clear"},
-    "queue": {
-        "repository": "JovieInc/Jovie",
-        "status": "known",
-        "eligiblePrs": 0,
-        "greenReadyPrs": 0,
-        "target": 15,
-        "laneCapacity": lane_capacity(),
-    },
-    "closureHealth": {
-        "schema": "jovie-closure-health/v1",
-        "repository": "JovieInc/Jovie",
-        "status": "healthy",
-        "authority": "Summer",
-        "newIssueIntakeAllowed": True,
-        "promotionContinues": True,
-        "remediationContinues": True,
-        "reasons": [],
-    },
-    "independentReview": {
-        "schema": "jovie-independent-review/v1",
-        "status": "passed",
-        "authority": "Gem",
-        "reviewer": "Gem",
-        "reviewId": "review-2026-08-13-1200",
-        "headSha": MAIN_SHA,
-        "scope": "exact-main-head",
-        "observedAt": MODULE.isoformat(MODULE.utc_now()),
-    },
-    "concurrencyEvidence": capacity_evidence(),
-}
+GREEN_SIGNALS: dict[str, object] = FIXTURES.green_signals(
+    MODULE, MAIN_SHA, lane_capacity, capacity_evidence
+)
 
 
 def run_main(
@@ -3423,6 +3399,22 @@ class ConcurrencyRatchetTests(unittest.TestCase):
 class DeploymentBindingTests(unittest.TestCase):
     def evaluate(self, signals: dict[str, object]) -> dict[str, object]:
         return MODULE.evaluate(dict(signals), MODULE.isoformat(MODULE.utc_now()))
+
+    def test_complete_signal_fixture_does_not_launch_a_backlog_observation(self):
+        with mock.patch.object(
+            MODULE, "observe_capacity_workpad", side_effect=AssertionError("unexpected live observer")
+        ):
+            receipt = self.evaluate(GREEN_SIGNALS)
+        self.assertEqual(receipt["state"], "GREEN")
+        self.assertEqual(receipt["capacity"], GREEN_SIGNALS["capacityWorkpad"])
+
+    def test_missing_capacity_signal_still_observes_the_exact_main(self):
+        signals = dict(GREEN_SIGNALS)
+        supplied = signals.pop("capacityWorkpad")
+        with mock.patch.object(MODULE, "observe_capacity_workpad", return_value=supplied) as observe:
+            receipt = self.evaluate(signals)
+        observe.assert_called_once_with(runner=None, main_sha_value=MAIN_SHA)
+        self.assertEqual(receipt["capacity"], supplied)
 
     def test_bound_production_is_green(self):
         receipt = self.evaluate(GREEN_SIGNALS)

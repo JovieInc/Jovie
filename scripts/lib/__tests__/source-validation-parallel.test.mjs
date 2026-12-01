@@ -63,6 +63,8 @@ function execute(lane, fail = '', nested = false) {
     writeFileSync(log, '');
     const selectors = join(dir, 'selectors');
     writeFileSync(selectors, '');
+    const diagnostics = join(dir, 'diagnostics');
+    writeFileSync(diagnostics, '');
     const contract = join(dir, 'contract.sh');
     writeFileSync(contract, script);
     writeFileSync(
@@ -76,6 +78,7 @@ function execute(lane, fail = '', nested = false) {
         `#!/bin/sh
 printf '%s\\n' '${name}'\" $*\" >> "$COMMAND_LOG"
 printf '%s\\n' "\${SOURCE_VALIDATION_LANE-unset}" >> "$SELECTOR_LOG"
+printf '%s\\n' "\${WEB_TEST_TYPECHECK_DIAGNOSTICS-unset}" >> "$DIAGNOSTICS_LOG"
 [ '${name}'\" $*\" != "$FAIL_COMMAND" ] || exit 23
 if [ '${name}' = pnpm ] && [ "$*" = ci:control:test ] && [ "$FIXTURE_NESTED_CONTRACT" = true ] && [ "\${FIXTURE_NESTED_ACTIVE:-}" != true ]; then
   FIXTURE_NESTED_ACTIVE=true bash "$FIXTURE_CONTRACT"
@@ -93,6 +96,8 @@ fi
         EXPECTED_HEAD: 'a'.repeat(40),
         COMMAND_LOG: log,
         SELECTOR_LOG: selectors,
+        DIAGNOSTICS_LOG: diagnostics,
+        WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
         FAIL_COMMAND: fail,
         SOURCE_VALIDATION_LANE: lane,
         FIXTURE_NESTED_CONTRACT: String(nested),
@@ -103,6 +108,10 @@ fi
       ...result,
       commands: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean),
       selectors: readFileSync(selectors, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean),
+      diagnostics: readFileSync(diagnostics, 'utf8')
         .trim()
         .split('\n')
         .filter(Boolean),
@@ -152,6 +161,17 @@ test('each assigned command fails its required source lane and unknown lanes fai
     }
   }
   assert.notEqual(execute('unknown').status, 0);
+});
+
+test('compiler observations are scoped to the web-test command', () => {
+  const result = execute('all', '', true);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(
+    result.diagnostics,
+    result.commands.map(command =>
+      command === 'pnpm --filter @jovie/web run typecheck:tests' ? '1' : 'unset'
+    )
+  );
 });
 
 test('residual source workers own the exact bounded command groups', () => {

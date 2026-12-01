@@ -98,6 +98,23 @@ test('navigation and shared segmented controls render in populated Contacts', ()
   );
 });
 
+test('retained waitlist artist search routes to its own picker capture', () => {
+  const route = '/renders/onboarding/waitlist-artist-search';
+  const result = routeChangedFiles([
+    'apps/web/components/features/waitlist/WaitlistSpotifySearch.tsx',
+  ]);
+  assert.deepEqual(result.routes, [route]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.equal(hasOnboardingCaptureState(route, undefined), false);
+  assert.equal(
+    hasOnboardingCaptureState(route, {
+      state: 'onboarding-waitlist-artist-search',
+      presentationOnly: true,
+    }),
+    true
+  );
+});
+
 test('unknown onboarding neighbours still fail closed', () => {
   const file = 'apps/web/components/features/onboarding/FutureStage.tsx';
   assert.deepEqual(routeChangedFiles([file]).missingCoverage, [

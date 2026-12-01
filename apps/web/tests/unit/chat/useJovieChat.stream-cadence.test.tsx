@@ -9,7 +9,7 @@ import {
 // JOV-3525 — chat streaming cadence (client half): the useChat hook must batch
 // streaming UI updates via the AI SDK v6 `experimental_throttle` option so raw
 // token deltas don't re-render the timeline on every burst. Pairs with the
-// server-side smoothStream transform (see run.stream-smoothing.test.ts).
+// client throttle only; server no longer applies smoothStream delay (JOV-4400).
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({

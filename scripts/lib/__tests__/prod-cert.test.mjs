@@ -259,6 +259,7 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: [
         ...allPassedSteps.filter(s => s.id !== 'checkout-entry-renders'),
         step('checkout', 'checkout-entry-renders', 'failed', T),
@@ -282,6 +283,7 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: [
         ...allPassedSteps.filter(s => s.id !== 'first-reply'),
         step('chat', 'first-reply', 'passed', T),
@@ -296,6 +298,7 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps,
     });
     expect(receipts.every(r => r.status === 'passed')).toBe(true);
@@ -330,6 +333,7 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps,
       surfaces: ['chat', 'landing'],
     });
@@ -341,6 +345,7 @@ describe('JOV-9822 retries, full green and the overall verdict', () => {
       producerSourceSha: 'f'.repeat(40),
       fetchImpl: fakeFetch(),
       authStatus: 'passed',
+      previewJobStatus: 'success',
       steps: allPassedSteps.filter(
         s => s.id !== 'golden-path-preview-has-release'
       ),

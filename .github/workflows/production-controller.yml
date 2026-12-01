@@ -285,8 +285,8 @@ jobs:
           if gh run download "$SOURCE_RUN_ID" --name "$artifact" --dir "$root"; then
             risk_lane="$(jq -r '.riskLevel // "unknown"' "$root/ci-risk-classification.json")"
           else
-            # Queue-proven main pushes skip the classifier by design; the exact SHA
-            # was classified in its successful merge-group CI run (same head SHA).
+            # Older main CI attempts reused their exact successful merge-group
+            # classification instead of publishing a main-push artifact.
             proof="$(bash "$GITHUB_WORKSPACE/.github/scripts/gh-api-hold.sh" api "repos/$REPO/actions/runs?head_sha=$SOURCE_SHA&event=merge_group&status=success&per_page=20" \
               --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml" and .head_sha == "'"$SOURCE_SHA"'" and .event == "merge_group" and .status == "completed" and .conclusion == "success")] | max_by(.run_started_at, .id) | if . == null then empty else [.id, .run_attempt] | @tsv end')"
             IFS=$'\t' read -r proof_run proof_attempt <<< "$proof"

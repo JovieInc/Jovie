@@ -3,7 +3,6 @@
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
 // a change to the shared registry routes to every surface.
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
-  'apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.tsx',
   'apps/web/components/features/opportunity-inbox/OpportunityInboxPageClient.survey.stories.tsx',
@@ -26,6 +25,8 @@ export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ReferralLinkRenderFixture.tsx',
 ]);
 export const APP_FIXTURE_SHARED_FILES = new Set([
+  'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
+  'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
   'apps/web/lib/screen-cert/AppRenderSurface.tsx',
   'apps/web/lib/screen-cert/app-render-surfaces.ts',
 ]);

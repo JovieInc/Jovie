@@ -61,13 +61,22 @@ describe('Golden Path teardown scope', () => {
     expect(afterAll).not.toContain('releaseGoldenPathTestBindings(');
     expect(afterAll).not.toContain('unpublishGoldenPathTestProfiles(');
     expect(afterAll).toContain(
-      'teardownGoldenPathRun(teardownSql, [...GOLDEN_PATH_RUN_EMAILS])'
-    );
-    expect(afterAll).toContain(
       'isPreviewCertification() && !previewFixturesReady'
     );
     expect(afterAll?.indexOf('!previewFixturesReady')).toBeLessThan(
       afterAll?.indexOf('neon(process.env.DATABASE_URL)') ?? -1
+    );
+    expect(afterAll).toMatch(
+      /const cleanup = async \(\) => \{[\s\S]*teardownGoldenPathRun\([\s\S]*finally[\s\S]*cleanupPreviewGoldenPathInvitations\([\s\S]*\n {4}\};/
+    );
+    expect(afterAll).toMatch(
+      /const emails = \[\.\.\.GOLDEN_PATH_RUN_EMAILS\];/
+    );
+    expect(afterAll).toContain(
+      'await teardownGoldenPathRun(teardownSql, emails)'
+    );
+    expect(afterAll).toMatch(
+      /await proveClaimReset\(\s*process.env.DATABASE_URL,\s*emails,\s*cleanup\s*\)/
     );
     // Every generated journey identity is recorded for teardown.
     expect(spec).toMatch(

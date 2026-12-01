@@ -1123,16 +1123,31 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
 
-      - name: Checkout trusted origin policy
+      # An authorized generation may predate this workflow and its writer.
+      - name: Checkout trusted origin policy and PR writer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           path: origin-policy
           persist-credentials: false
           sparse-checkout: |
-            scripts/shipping_origin.py
-            scripts/lanes
+            /.nvmrc
+            /package.json
+            /.github/ci-harness/manifest.json
+            /scripts/
           sparse-checkout-cone-mode: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: origin-policy/package.json
+
+      - uses: ./.github/actions/prime-node-toolcache
+        with:
+          node-version-file: origin-policy/.nvmrc
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.3'
 
       - name: Create deterministic desktop release stamp PR
         env:
@@ -1250,14 +1265,9 @@ jobs:
           git config user.email "jovie-bot[bot]@users.noreply.github.com"
           git add -u
           git commit -m "chore(release): stamp desktop $release_version"
-          git push origin "HEAD:$branch"
+          stamp_head="$(git rev-parse HEAD)"
 
-          pr_url="$(gh pr create \
-            --repo "$REPOSITORY" \
-            --base main \
-            --head "$branch" \
-            --title "chore(release): stamp desktop $release_version" \
-            --body "$(cat <<EOF
+          summary="$(cat <<EOF
           ## Summary
 
           Deterministic post-land desktop release stamp for production-impacting changes through \`$short_sha\`.
@@ -1265,11 +1275,22 @@ jobs:
           - Source generation: \`$RELEASE_SHA\`
           - Stable version: \`$release_version\`
           - The native merge queue and normal CI remain authoritative.
-
           EOF
-          )")"
+          )"
+          if ! publication="$(pnpm --dir origin-policy --silent pr:open open --repo "$GITHUB_WORKSPACE" --base main \
+            --title "chore(release): stamp desktop $release_version" \
+            --expected-head "$stamp_head" --summary "$summary")"; then
+            printf '%s\n' "$publication"
+            exit 1
+          fi
+          printf '%s\n' "$publication"
+          pr_url="${publication##*$'\n'}"
+          if [[ ! "$pr_url" =~ ^https://github\.com/$REPOSITORY/pull/[1-9][0-9]*$ ]]; then
+            echo "::error::Canonical PR writer did not return a desktop stamp PR URL."
+            exit 1
+          fi
           python3 origin-policy/scripts/shipping_origin.py emit-automation \
-            --pr "$pr_url" --head-sha "$(git rev-parse HEAD)"
+            --pr "$pr_url" --head-sha "$stamp_head"
           echo "Opened deterministic desktop release stamp PR: $pr_url"
 
       - name: Retain immutable origin payload

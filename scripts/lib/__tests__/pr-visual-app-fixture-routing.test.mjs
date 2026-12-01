@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
-import { evaluateChangedScreens } from '../../invariants/screen-certification.mjs';
 
 // JOV-5459: the signed-in audit fixes (DE-01, DE-04) change app components the
 // secretless capture cannot reach on their real routes. Each must route to a
@@ -8,10 +7,6 @@ import { evaluateChangedScreens } from '../../invariants/screen-certification.mj
 // unsupported surface.
 describe('app render fixture routing', () => {
   it.each([
-    [
-      'apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx',
-      '/renders/surfaces/home-survey',
-    ],
     [
       'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
       '/renders/surfaces/home-survey',
@@ -50,42 +45,23 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual([route]);
   });
 
-  it('captures every fixture when the shared fixture registry changes', () => {
-    expect(
-      routeChangedFiles(['apps/web/lib/screen-cert/app-render-surfaces.ts'])
-        .routes
-    ).toEqual([
-      '/renders/surfaces/home-survey',
-      '/renders/surfaces/library-catalog',
-      '/renders/surfaces/library-work',
-      '/renders/surfaces/metadata-agent',
-      '/renders/surfaces/presence-connections',
-      '/renders/surfaces/referral-link',
-    ]);
-  });
-
-  it('requires exact-head evidence for the isolated Home fixture owner', () => {
-    const result = evaluateChangedScreens({
-      changedFiles: [
-        {
-          path: 'apps/web/app/(dynamic)/renders/surfaces/home-survey/page.tsx',
-          status: 'A',
-        },
-      ],
-      headSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      requireExternalEvidence: true,
-    });
-    expect(result.changedScreens).toEqual([
-      {
-        id: 'web.home-survey-render',
-        verdict: 'block',
-        findings: ['missing exact-head proof for web.home-survey-render'],
-      },
-    ]);
-    expect(result.issues).toEqual([
-      'missing exact-head proof for web.home-survey-render',
-    ]);
-  });
+  it.each([
+    'apps/web/lib/screen-cert/app-render-surfaces.ts',
+    'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
+    'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',
+  ])(
+    'captures every fixture when the shared route or registry changes: %s',
+    file => {
+      expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/home-survey',
+        '/renders/surfaces/library-catalog',
+        '/renders/surfaces/library-work',
+        '/renders/surfaces/metadata-agent',
+        '/renders/surfaces/presence-connections',
+        '/renders/surfaces/referral-link',
+      ]);
+    }
+  );
 
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.

@@ -115,12 +115,19 @@ describe('Summer SSE framing and cleanup', () => {
 });
 async function collect(
   speaker: SummerSpeaker,
-  userText: string = turn.userText
+  userText: string = turn.userText,
+  history: SummerSpeakInputHistory = []
 ) {
   const out: SummerSpeakEvent[] = [];
-  for await (const e of speaker.speak({ ...turn, userText })) out.push(e);
+  for await (const e of speaker.speak({ ...turn, userText, history }))
+    out.push(e);
   return out;
 }
+
+type SummerSpeakInputHistory = readonly {
+  role: 'user' | 'assistant';
+  text: string;
+}[];
 
 describe('fast Summer speaker', () => {
   it('does not acknowledge a malformed error followed by a terminal ack', async () => {
@@ -402,6 +409,7 @@ describe('fast Summer speaker', () => {
         called++;
         return sse([['delta', { text: 'x' }]]);
       },
+      actorAuthorized: true,
     });
     expect(await collect(speaker, 'close JOV-123 and merge the PR')).toEqual([
       { type: 'text-delta', text: 'from eve' },
@@ -410,6 +418,7 @@ describe('fast Summer speaker', () => {
     expect(needsDurableWork('what is the queue depth')).toBe(false);
     expect(needsDurableWork('update me on the roadmap')).toBe(false);
     expect(needsDurableWork('Please close JOV-9')).toBe(true);
+    expect(needsDurableWork('Please dispatch one issue')).toBe(true);
     expect(
       fastChatEnabled({
         OVIE_SUMMER_FAST_CHAT: '0',

@@ -244,6 +244,9 @@ jobs:
         continue-on-error: true
         run: pnpm turbo build --filter=@jovie/web
         env:
+          # This runner discards its local compiler and task caches after capture.
+          TURBO_ENGINE_READ_ONLY: '1'
+          TURBO_CACHE: local:r
           DATABASE_URL: postgresql://localhost/noop
           NEXT_DISABLE_TOOLBAR: '1'
           NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'

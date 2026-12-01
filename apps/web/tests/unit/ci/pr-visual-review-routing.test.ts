@@ -194,6 +194,8 @@ describe('visual routing before dependency setup', () => {
     ).toBe(false);
     const build = step('Build web app for deterministic capture');
     expect(build.run).toBe('pnpm turbo build --filter=@jovie/web');
+    expect(build.env?.TURBO_ENGINE_READ_ONLY).toBe('1');
+    expect(build.env?.TURBO_CACHE).toBe('local:r');
     expect(steps.indexOf(restore)).toBeLessThan(steps.indexOf(build));
     for (const cacheHit of ['true', 'false', '']) {
       expect(

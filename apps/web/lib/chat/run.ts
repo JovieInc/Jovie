@@ -4,7 +4,6 @@ import {
   type ModelMessage,
   pruneMessages,
   type SystemModelMessage,
-  smoothStream,
   stepCountIs,
   type ToolSet,
   type UIMessage,
@@ -642,15 +641,11 @@ export async function executeChatTurn(
         tags: ['feature:jovie-chat', `surface:${mode}`],
       },
     },
-    // JOV-3525: pace raw model deltas into a steady word-level reveal so the
-    // client render cadence is smooth; pairs with useChat
-    // experimental_throttle in useJovieChat.
-    // Copy floor first (canon/VOICE.md): rewrite dashes in flight so the
-    // streamed reply and the persisted reply are the same clean text.
-    experimental_transform: [
-      copyFloorRepairTransform(),
-      smoothStream({ delayInMs: 15, chunking: 'word' }),
-    ],
+    // JOV-4400 (Tim, 2026-11-24): do not artificially sleep between words.
+    // Progressive deltas come from the model stream; UI coalescing stays on
+    // useJovieChat experimental_throttle (50ms). Preserve copy-floor repair
+    // so streamed and persisted text stay clean (canon/VOICE.md).
+    experimental_transform: [copyFloorRepairTransform()],
     experimental_telemetry: buildAiTelemetry({
       functionId: 'jovie-chat',
       identity: {

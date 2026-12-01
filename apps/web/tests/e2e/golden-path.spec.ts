@@ -14,8 +14,10 @@ import {
 } from './helpers/claim-dogfood-fixtures';
 import { completeGoldenPathBillingJourney } from './helpers/golden-path-billing';
 import {
+  proveAnonymousTranscriptReadback,
   proveClaimFreeAndOfferCone,
   proveClaimReset,
+  visitGoldenPathDashboard,
 } from './helpers/golden-path-cone';
 import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
@@ -713,29 +715,15 @@ async function driveAnonymousOnboardingJourney(page: Page, handle: string) {
   const clientMessageId = requestBody.messages
     ?.toReversed()
     .find(message => message.role === 'user')?.id;
-  expect(
-    clientMessageId,
-    'Anonymous chat request did not include a user message id'
-  ).toBeTruthy();
+  if (!clientMessageId) {
+    throw new Error('Anonymous chat request did not include a user message id');
+  }
 
   const sql = neon(dbUrl);
-  const persistedMessages = await sql`
-    SELECT conversation_id
-    FROM chat_messages
-    WHERE client_message_id = ${clientMessageId}
-      AND role = 'user'
-    ORDER BY created_at DESC
-    LIMIT 2
-  `;
-  expect(
-    persistedMessages.length,
-    'Anonymous chat user message was not persisted exactly once'
-  ).toBe(1);
-  const conversationId = persistedMessages[0]?.conversation_id;
-  expect(
-    conversationId,
-    'Anonymous chat did not reserve a conversation'
-  ).toBeTruthy();
+  const conversationId = await proveAnonymousTranscriptReadback(
+    sql,
+    clientMessageId
+  );
 
   const readConfirmedTurnConversation = async () => {
     const [proof] = await sql`
@@ -836,19 +824,21 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     )
       return;
     const teardownSql = neon(process.env.DATABASE_URL);
-    try {
-      await teardownGoldenPathRun(teardownSql, [...GOLDEN_PATH_RUN_EMAILS]);
-      if (isPreviewCertification())
-        await proveClaimReset(process.env.DATABASE_URL, [
-          ...GOLDEN_PATH_RUN_EMAILS,
-        ]);
-    } finally {
-      if (isPreviewCertification())
-        await cleanupPreviewGoldenPathInvitations(
-          async (query, params) => teardownSql.query(query, params),
-          PREVIEW_INVITATIONS
-        );
-    }
+    const emails = [...GOLDEN_PATH_RUN_EMAILS];
+    const cleanup = async () => {
+      try {
+        await teardownGoldenPathRun(teardownSql, emails);
+      } finally {
+        if (isPreviewCertification())
+          await cleanupPreviewGoldenPathInvitations(
+            async (query, params) => teardownSql.query(query, params),
+            PREVIEW_INVITATIONS
+          );
+      }
+    };
+    if (isPreviewCertification())
+      await proveClaimReset(process.env.DATABASE_URL, emails, cleanup);
+    else await cleanup();
   });
 
   test.beforeEach(() => {
@@ -1065,41 +1055,19 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     expect(claimedProfile?.conversationProfileId).toBe(profileId);
     expect(claimedProfile?.conversationUserId).toBe(claimedProfile?.appUserId);
 
-    // STEP 7: Dashboard loaded — profile is sufficiently complete
-    await expect(async () => {
-      const response = await page.goto('/app/chat', {
-        waitUntil: 'commit',
+    const previewCertification = isPreviewCertification();
+    if (!previewCertification) {
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
+      await page.goto(APP_ROUTES.RELEASES, {
+        waitUntil: 'domcontentloaded',
         timeout: 90_000,
       });
+    }
 
-      expect(
-        response?.status() ?? 0,
-        'Dashboard route should respond after profile completion'
-      ).toBeLessThan(400);
-    }).toPass({
-      timeout: 240_000,
-      intervals: [5_000, 10_000, 20_000],
-    });
-
-    const currentUrl = page.url();
-    expect(
-      currentUrl,
-      'Redirected to onboarding — profile not saved'
-    ).not.toContain('/onboarding');
-    expect(currentUrl, 'Redirected to signin — auth lost').not.toContain(
-      '/sign-in'
-    );
-    await captureKeyframe(page, 'dashboard');
-
-    // JOV-9758 / JOV-9771: a real user never clicks "Sync from Spotify"
-    // after signing up. Onboarding itself must import the matched artist's
-    // catalog, so the journey only opens the releases page and waits for the
-    // real import to land. The test never writes profile or catalog rows.
-    await page.goto(APP_ROUTES.RELEASES, {
-      waitUntil: 'domcontentloaded',
-      timeout: 90_000,
-    });
-
+    // JOV-9758 / JOV-9771: the real onboarding import must land without a
+    // manual Spotify sync. In Preview, leave the browser on the automatic
+    // offer so the journey can prove its first impression before navigating.
     await expect
       .poll(
         async () => {
@@ -1165,7 +1133,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
       LIMIT 1
     `;
     expect(importedRelease, 'Imported catalog proof disappeared').toBeTruthy();
-    if (isPreviewCertification()) {
+    if (previewCertification) {
       await proveClaimFreeAndOfferCone({
         appUserId,
         betterAuthUserId,
@@ -1183,6 +1151,8 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         importedReleaseTitle: String(importedRelease.title),
         onboardingCookies,
       });
+      await visitGoldenPathDashboard(page);
+      await captureKeyframe(page, 'dashboard');
     }
 
     if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
@@ -1260,6 +1230,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
     await interceptGoldenPathTrackingCalls(fanPage);
 
     try {
+      await preparePreviewLanding(fanPage);
       await expect(async () => {
         const response = await fanPage.goto(`/${uniqueHandle}?mode=listen`, {
           waitUntil: 'domcontentloaded',
@@ -1335,6 +1306,7 @@ test.describe('Golden Path: auth -> claim -> catalog -> billing -> return', () =
         try {
           const mobilePage = await mobileContext.newPage();
           watchKeyframeErrors(mobilePage);
+          await preparePreviewLanding(mobilePage);
           await mobilePage.goto(`/${uniqueHandle}`, {
             waitUntil: 'domcontentloaded',
             timeout: 60_000,

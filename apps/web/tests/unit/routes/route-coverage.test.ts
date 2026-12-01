@@ -93,17 +93,6 @@ describe('route coverage', () => {
     );
   });
 
-  it('tracks the isolated Home viewport fixture without broadening render exclusions', () => {
-    const route = '/renders/surfaces/home-survey';
-    expect(allPages.some(file => filePathToRoutePath(file) === route)).toBe(
-      true
-    );
-    expect(isExcluded(route, excludedPatterns)).toBe(true);
-    expect(isExcluded('/renders/surfaces/unregistered', excludedPatterns)).toBe(
-      false
-    );
-  });
-
   it('reports uncataloged routes (warning only)', () => {
     const uncataloged: Array<{ route: string; file: string }> = [];
 

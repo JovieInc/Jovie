@@ -100,6 +100,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
       fetchImpl: fakeProdCertFetch(),
       now: () => RECENT,
       authStatus: 'passed',
+      previewJobStatus: 'success',
       producerSourceSha: SHA,
       coneCases: true,
       steps: browserSteps,
@@ -148,11 +149,20 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
       'profile-reveal': 'passed',
       'claim-decision': 'passed',
       upgrade: 'passed',
-      'hosted-test-checkout': 'missing',
-      'paid-value': 'missing',
+      'hosted-test-checkout': 'passed',
+      'paid-value': 'blocked',
       'first-use': 'passed',
     });
-    expect(projected.stepsPassed).toBe(7);
+    expect(projected.stepsPassed).toBe(8);
+    // This legacy browser list omits reset proof, so paid value stays blocked.
+    expect(
+      receiptBySurface
+        .get('checkout')
+        ?.checks.find(check => check.id === 'paid-journey-reset-readback')
+    ).toMatchObject({
+      status: 'blocked',
+      summary: 'required case producer did not emit evidence for this release',
+    });
   });
 
   it('fails closed on future and unparseable timestamps at the ledger boundary (JOV-14402)', async () => {

@@ -164,6 +164,35 @@ export function qualifyCheck(
       };
 }
 
+/** New Preview proof is provisional until its entire producer job succeeds. */
+export function qualifyCollectedCheck(
+  /** @type {any} */ check,
+  /** @type {string} */ surface,
+  /** @type {EvidenceTarget} */ target,
+  /** @type {string} */ previewJobStatus
+) {
+  const qualified = qualifyCheck(check, surface, target);
+  if (
+    qualified.status !== 'passed' ||
+    qualified.evidence?.environment !== 'preview' ||
+    previewJobStatus === 'success'
+  )
+    return qualified;
+  const status = ['failure', 'cancelled', 'skipped'].includes(previewJobStatus)
+    ? previewJobStatus
+    : 'unknown';
+  return {
+    ...qualified,
+    status: 'blocked',
+    failureClass: 'harness',
+    summary:
+      `Preview producer job ${status}; observed passed: ${qualified.summary ?? ''}`.slice(
+        0,
+        1500
+      ),
+  };
+}
+
 /** Original checks, without the bookkeeping marker on a carried receipt. */
 export function exercisedChecks(/** @type {any} */ checks) {
   return Array.isArray(checks)

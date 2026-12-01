@@ -1,7 +1,10 @@
 import type { FunnelStage, FunnelView } from '@/lib/analytics/funnel-view';
+import { surfaceEvidenceProblem } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
+import { isSurfaceCertifiedOn } from './prod-golden-path-carry';
 import {
   PROD_GOLDEN_PATH_SURFACES,
   type ProdGoldenPathLedger,
+  type ProdGoldenPathReceipt,
   type ProdGoldenPathSurfaceId,
 } from './prod-golden-path-ledger';
 
@@ -22,6 +25,21 @@ const JOURNEY_ORDER = [
   'landing',
   'smartlink',
 ] as const satisfies readonly ProdGoldenPathSurfaceId[];
+
+function proofDetail(receipt: ProdGoldenPathReceipt): string {
+  const sources = receipt.checks.flatMap(check => {
+    const evidence = check.evidence;
+    return evidence
+      ? [
+          `${evidence.environment} (${evidence.origin}, build ${evidence.appSha.slice(0, 8)}, ${evidence.deploymentId})`,
+        ]
+      : [];
+  });
+  return `Checks passed in ${[...new Set(sources)].join('; ')}.`.slice(
+    0,
+    2_000
+  );
+}
 
 export function goldenPathFunnelView(
   ledger: ProdGoldenPathLedger | null,
@@ -56,7 +74,7 @@ export function goldenPathFunnelView(
         label,
         status: 'failed',
         evidenceUrl,
-        detail: failedCheck?.summary || 'Production check failed.',
+        detail: failedCheck?.summary || 'Release check failed.',
       };
     }
     if (receipt.status === 'blocked') {
@@ -65,13 +83,34 @@ export function goldenPathFunnelView(
         label,
         status: 'blocked',
         evidenceUrl,
-        detail: receipt.blocker || 'Some production checks could not run.',
+        detail: receipt.blocker || 'Some release checks could not run.',
       };
     }
     if (receipt.checks.some(check => check.status === 'skipped')) {
       return { id, label, status: 'skipped', evidenceUrl };
     }
-    return { id, label, status: 'verified', evidenceUrl };
+    const problem = surfaceEvidenceProblem(receipt.checks, id, {
+      appSha: liveSha,
+      deploymentId: receipt.deploymentId,
+      carriedFrom: receipt.carriedFrom?.sha,
+    });
+    if (problem || !isSurfaceCertifiedOn(ledger?.surfaces[id], liveSha)) {
+      return {
+        id,
+        label,
+        status: 'blocked',
+        evidenceUrl,
+        detail:
+          problem || 'Required case proof is not qualified for this release.',
+      };
+    }
+    return {
+      id,
+      label,
+      status: 'verified',
+      evidenceUrl,
+      detail: proofDetail(receipt),
+    };
   });
 
   const bottleneck =
@@ -80,7 +119,7 @@ export function goldenPathFunnelView(
   return {
     title: 'Golden Path',
     caption: liveSha
-      ? `Production ${liveSha.slice(0, 8)} · Verified stages have evidence for this exact build`
+      ? `Live production build ${liveSha.slice(0, 8)} · Verified stages require qualified checks; proof environments are shown per stage`
       : 'Live production build unavailable',
     stages,
     bottleneckId: bottleneck?.id ?? null,
