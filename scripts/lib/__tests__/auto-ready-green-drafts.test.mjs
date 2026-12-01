@@ -17,13 +17,18 @@ import {
   workflowTriggers,
 } from '../workflow-triggers.mjs';
 import {
-  buildWriterProofReceipt,
-  renderWriterProofReceipt,
-} from '../writer-owned-pr-promotion.mjs';
-import {
   createGreenSourceController,
   greenPushReceiptCases,
 } from './fixtures/green-source-controller.mjs';
+import {
+  draft,
+  greenChecks,
+  GREEN_SOURCE_HEAD as head,
+  listed,
+  GREEN_SOURCE_OTHER as other,
+  GREEN_SOURCE_OUTSIDE as S,
+  writerBody,
+} from './fixtures/green-source-test-helpers.mjs';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const fleetScript = readFileSync(
@@ -38,59 +43,6 @@ const workflow = readFileSync(
   resolve(repoRoot, '.github/workflows/auto-ready-agent-drafts.yml'),
   'utf8'
 );
-
-const head = 'a'.repeat(40);
-const other = 'b'.repeat(40);
-const S = 'outside-contributor';
-
-function writerBody(
-  prNumber = 18001,
-  headSha = head,
-  writerLogin = 'itstimwhite'
-) {
-  return renderWriterProofReceipt(
-    buildWriterProofReceipt({
-      issueId: 'JOV-8355',
-      prNumber,
-      headSha,
-      writerLogin,
-      requiredTests: 'passed: managed regression tests',
-      reviewSweep: 'complete: review sweep',
-      ticketEvidence: 'attached: issue evidence',
-      prEvidence: 'attached: current-head evidence',
-    })
-  );
-}
-
-function greenChecks(overrides = []) {
-  return [
-    { name: 'PR Ready', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Migration Guard', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Fork PR Gate', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'PR Size Guard', bucket: 'pass', state: 'SUCCESS' },
-    { name: 'Company guards', bucket: 'pass', state: 'SUCCESS' },
-    ...overrides,
-  ];
-}
-
-function draft(overrides = {}) {
-  return {
-    prNumber: 18001,
-    state: 'OPEN',
-    draft: true,
-    baseRefName: 'main',
-    headSha: head,
-    mergeable: 'MERGEABLE',
-    mergeStateStatus: 'CLEAN',
-    labels: [],
-    title: 'fix(ci): restore green-source undraft',
-    branch: 'cursor/auto-ready-green-drafts-eaa1',
-    checks: greenChecks(),
-    authorLogin: 'itstimwhite',
-    body: writerBody(overrides.prNumber ?? 18001),
-    ...overrides,
-  };
-}
 
 describe('green-source draft classifier', () => {
   it.each([
@@ -415,20 +367,6 @@ describe('green-source controller contract', () => {
     expect(workflow).toContain('TARGET_HEAD');
   });
 });
-
-function listed(overrides = {}) {
-  return {
-    number: 20874,
-    isDraft: true,
-    baseRefName: 'main',
-    headRefName: 'codex/some-fix',
-    title: 'fix: something',
-    labels: [],
-    mergeable: 'MERGEABLE',
-    mergeStateStatus: 'CLEAN',
-    ...overrides,
-  };
-}
 
 describe('missed-event cohort selection', () => {
   it('selects green-looking main drafts and skips held, protected, proof, ready and red ones', () => {

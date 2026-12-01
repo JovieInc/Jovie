@@ -1023,7 +1023,7 @@
   "scripts/lanes/worktree_sweep.py": 928,
   "scripts/lanes/yc_corpus.py": 574,
   "scripts/lib/__tests__/attach-changelog-writer-proof.test.mjs": 522,
-  "scripts/lib/__tests__/auto-ready-green-drafts.test.mjs": 761,
+  "scripts/lib/__tests__/auto-ready-green-drafts.test.mjs": 701,
   "scripts/lib/__tests__/automation-liveness.test.mjs": 1888,
   "scripts/lib/__tests__/automation-verify.test.mjs": 4794,
   "scripts/lib/__tests__/capacity-registry.test.mjs": 508,
