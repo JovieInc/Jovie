@@ -15,6 +15,7 @@ import {
 } from './lib/blog-content-ci.mjs';
 import {
   buildControlCoverageCommands as buildControlCoverageCommandList,
+  CI_CONTROL_AUTOMATION_VERIFY_TEST,
   CI_CONTROL_HEAVY_SCRIPT_TESTS,
   controlCoverageReportsDirectory,
 } from './lib/control-coverage-commands.mjs';
@@ -22,7 +23,11 @@ import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
 
-export { CI_CONTROL_HEAVY_SCRIPT_TESTS, controlCoverageReportsDirectory };
+export {
+  CI_CONTROL_AUTOMATION_VERIFY_TEST,
+  CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  controlCoverageReportsDirectory,
+};
 
 /** SELECTOR pin: real include is owned by control-coverage-commands. */
 export const PR_CONFLICT_EVENT_COVERAGE_INCLUDE =
@@ -3283,9 +3288,9 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Four control slots overlap the peeled heavy contract Vitest files with the
-// native-queue coverage suite and source-admission (JOV-16231).
-export const CONTROL_TEST_CONCURRENCY = 4;
+// Five control slots overlap peeled automation-verify + contract Vitest files
+// with the residual native-queue coverage suite and source-admission (JOV-16231).
+export const CONTROL_TEST_CONCURRENCY = 5;
 
 export async function runControlTestCommands(
   execute = (command, args) =>

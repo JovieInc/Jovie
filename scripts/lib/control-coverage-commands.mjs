@@ -1,11 +1,17 @@
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 
-/** Hosted control pole: these Vitest files dominate the native-queue suite
- * wall (~31s / ~26s / ~14s). Run them as their own control slots so they overlap
- * the coverage bundle and source-admission instead of serializing inside it.
+/** Hosted control pole: automation-verify owns run-affected-tests coverage and
+ * dominates the native-queue wall (~37s hosted). The three contract Vitest files
+ * still serialize inside that suite when left there (~31s / ~26s / ~14s). Peel
+ * all four into their own control slots so they overlap the residual coverage
+ * bundle and source-admission (JOV-16231 Ready critical path).
  */
+export const CI_CONTROL_AUTOMATION_VERIFY_TEST =
+  'scripts/lib/__tests__/automation-verify.test.mjs';
+
 export const CI_CONTROL_HEAVY_SCRIPT_TESTS = [
+  CI_CONTROL_AUTOMATION_VERIFY_TEST,
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
@@ -47,7 +53,7 @@ export function buildControlCoverageCommands({
     '--coverage.include=lib/native-queue-policy-evidence.mjs',
     '--coverage.include=lib/native-queue-eval.mjs',
     '--coverage.include=native-queue-eval.mjs',
-    '--coverage.include=run-affected-tests.mjs',
+    // run-affected-tests.mjs coverage moves with automation-verify (peeled).
     '--coverage.include=lib/git-base-ref.mjs',
     '--coverage.include=lib/github-open-prs-rest.mjs',
     '--coverage.include=lib/pr-conflict-event.mjs',
@@ -60,7 +66,29 @@ export function buildControlCoverageCommands({
     '--coverage.thresholds.functions=82',
     controlCoverageReportsDirectory('native-queue'),
   ];
-  const heavyCommands = CI_CONTROL_HEAVY_SCRIPT_TESTS.map(file => [
+  const automationVerifyCommand = [
+    'pnpm',
+    [
+      'exec',
+      'vitest',
+      '--root',
+      'scripts',
+      '--config',
+      'vitest.config.mts',
+      'run',
+      CI_CONTROL_AUTOMATION_VERIFY_TEST.replace(/^scripts\//, ''),
+      '--coverage',
+      '--coverage.include=run-affected-tests.mjs',
+      '--coverage.thresholds.perFile=true',
+      '--coverage.thresholds.lines=85',
+      '--coverage.thresholds.branches=75',
+      '--coverage.thresholds.functions=82',
+      controlCoverageReportsDirectory('automation-verify'),
+    ],
+  ];
+  const heavyCommands = CI_CONTROL_HEAVY_SCRIPT_TESTS.filter(
+    file => file !== CI_CONTROL_AUTOMATION_VERIFY_TEST
+  ).map(file => [
     'pnpm',
     [
       'exec',
@@ -91,6 +119,7 @@ export function buildControlCoverageCommands({
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeCoverageArgs],
+    automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],
     [
