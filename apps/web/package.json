@@ -25,7 +25,6 @@
     "you-proof:seed": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed-you-proof.ts",
     "agent-distribution:icons": "tsx scripts/render-agent-icons.ts",
     "agent-distribution:ready": "NODE_OPTIONS=--conditions=react-server tsx scripts/agent-listing-ready.ts",
-    "agent-distribution:trust-surface": "tsx scripts/emit-trust-surface-visual.ts",
     "validate-env": "tsx scripts/validate-env.ts",
     "check:signup-readiness": "tsx scripts/check-signup-readiness.ts",
     "check:stripe-price-ids": "node scripts/check-stripe-price-ids.mjs",

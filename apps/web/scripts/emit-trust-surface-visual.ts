@@ -2,7 +2,7 @@
 /**
  * Emit trust-surface-visual/v1 receipts from existing visual producer artifacts.
  *
- *   pnpm --filter @jovie/web agent-distribution:trust-surface -- \
+ *   pnpm --filter @jovie/web exec tsx scripts/emit-trust-surface-visual.ts -- \
  *     --artifacts <route-dom-artifacts-dir> \
  *     [--marketing-critic <findings.json|jsonl>] \
  *     [--judge <judge.json>] \
@@ -48,7 +48,7 @@ async function main(): Promise<number> {
   const artifacts = arg('artifacts');
   if (!artifacts) {
     console.error(
-      'Usage: agent-distribution:trust-surface -- --artifacts <dir> [--platform muse|all] [--dry-run]'
+      'Usage: pnpm --filter @jovie/web exec tsx scripts/emit-trust-surface-visual.ts -- --artifacts <dir> [--platform muse|all] [--dry-run]'
     );
     return 2;
   }
