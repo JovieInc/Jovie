@@ -8,6 +8,19 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
+  'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
+  'apps/web/app/api/dsp/catalog-scan/route.ts',
+  'apps/web/app/api/dsp/matches/[id]/confirm/route.ts',
+  'apps/web/app/api/link/[id]/route.ts',
+  'apps/web/app/api/profile/pac-event/route.ts',
+  'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
+  'apps/web/app/api/webhooks/sms/route.ts',
+  'apps/web/app/api/youtube-thumbnails/preview/route.ts',
+  'apps/web/lib/blob-inspection.ts',
+  'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Authenticated runtime database attestation and startup checks return no markup.
   'apps/web/app/api/health/db/route.ts',
