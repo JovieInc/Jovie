@@ -7,9 +7,9 @@ import { eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import {
+  type BillingStatusCachePayload,
   getBillingStatusCacheKey,
   readCachedBillingStatus,
-  type BillingStatusCachePayload,
 } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
