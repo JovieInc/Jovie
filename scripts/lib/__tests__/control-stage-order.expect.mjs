@@ -63,49 +63,9 @@ export async function expectControlStageOrder(stages) {
   expect(stages[3][1]).not.toContain(
     'lib/__tests__/design-exception-registry.test.mjs'
   );
-  expect(stages[4][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/automation-verify.test.mjs',
-      '--coverage.include=run-affected-tests.mjs',
-      '--coverage.thresholds.lines=85',
-      '--coverage.thresholds.branches=75',
-      '--coverage.thresholds.functions=82',
-      controlCoverageReportsDirectory('automation-verify'),
-    ])
-  );
-  expect(stages[5][1]).toEqual(
-    expect.arrayContaining(['lib/__tests__/ci-fast-lanes.test.mjs'])
-  );
-  expect(stages[6]).toEqual([
-    'pnpm',
-    ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '1'],
-  ]);
-  expect(stages[7]).toEqual([
-    'pnpm',
-    ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '2'],
-  ]);
-  expect(stages[8][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-    ])
-  );
-  expect(stages[9][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/merge-group-workflow-contract.test.mjs',
-    ])
-  );
-  expect(stages[10][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/merge-queue-backend.test.mjs',
-      '--coverage.include=merge-queue-backend.mjs',
-      '--coverage.thresholds.perFile=true',
-      '--coverage.thresholds.lines=85',
-      '--coverage.thresholds.branches=75',
-      '--coverage.thresholds.functions=82',
-      controlCoverageReportsDirectory('merge-queue-backend'),
-    ])
-  );
-  expect(stages[11]).toEqual([
+  // Hosted #27426: admission must occupy a true first-wave slot (rank after
+  // native+misc) so the 29s wall starts with concurrency 6, not after heavies.
+  expect(stages[4]).toEqual([
     'node',
     [
       '--test',
@@ -120,6 +80,48 @@ export async function expectControlStageOrder(stages) {
       'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
     ],
   ]);
+  expect(stages[5][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/automation-verify.test.mjs',
+      '--coverage.include=run-affected-tests.mjs',
+      '--coverage.thresholds.lines=85',
+      '--coverage.thresholds.branches=75',
+      '--coverage.thresholds.functions=82',
+      controlCoverageReportsDirectory('automation-verify'),
+    ])
+  );
+  expect(stages[6][1]).toEqual(
+    expect.arrayContaining(['lib/__tests__/ci-fast-lanes.test.mjs'])
+  );
+  expect(stages[7]).toEqual([
+    'pnpm',
+    ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '1'],
+  ]);
+  expect(stages[8]).toEqual([
+    'pnpm',
+    ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '2'],
+  ]);
+  expect(stages[9][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
+    ])
+  );
+  expect(stages[10][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/merge-group-workflow-contract.test.mjs',
+    ])
+  );
+  expect(stages[11][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/merge-queue-backend.test.mjs',
+      '--coverage.include=merge-queue-backend.mjs',
+      '--coverage.thresholds.perFile=true',
+      '--coverage.thresholds.lines=85',
+      '--coverage.thresholds.branches=75',
+      '--coverage.thresholds.functions=82',
+      controlCoverageReportsDirectory('merge-queue-backend'),
+    ])
+  );
   expect(stages[12]).toEqual(buildCompanyRegistryTestCommand());
   expect(stages[13]).toEqual(buildProjectCreationTestCommand());
   expect(stages[14][1]).toContain(
