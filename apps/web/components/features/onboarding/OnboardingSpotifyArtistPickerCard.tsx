@@ -197,8 +197,7 @@ function ArtistResultRow({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
-  // Followers + exact-name cue; never Spotify's opaque "popularity" score
-  // (2026-10-31 golden-path walk + JOV-7823 wrong-match guard).
+  // Followers + Exact name / Similar cue — never Spotify popularity (JOV-7823).
   const meta = formatArtistPickerDifferentiator(artist, query);
 
   return (
@@ -259,9 +258,7 @@ export function OnboardingSpotifyArtistPickerCard({
   const fieldId = useId();
   const [query, setQuery] = useState(initialQuery);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Pen R6As7U: the agent proposes its top match with one confirm; the full
-  // list and search sit behind "Not Me". Low-confidence / lookalike tops skip
-  // proposal and open the three to five candidate list (JOV-7823 / JOV-8051).
+  // Proposal first; list behind Not Me. Weak/lookalike tops skip (JOV-7823).
   const [browsing, setBrowsing] = useState(false);
   const [rejectedIds, setRejectedIds] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -273,7 +270,6 @@ export function OnboardingSpotifyArtistPickerCard({
   });
   const { search, searchImmediate, clear } = artistSearch;
 
-  // Keep the field prefilled when the tool re-opens with a new query from chat.
   useEffect(() => {
     setQuery(initialQuery);
   }, [initialQuery]);
@@ -314,8 +310,7 @@ export function OnboardingSpotifyArtistPickerCard({
 
   const hasQuery = query.trim().length > 0;
   const rawResults = hasQuery ? artistSearch.results : [];
-  // Query identity also covers the render before the debounced hook observes
-  // a keystroke. Previous-query data must never become a selectable identity.
+  // Hold prior-query rows until the debounce observes this keystroke.
   const isSearching =
     selectedId === null &&
     hasQuery &&
@@ -332,10 +327,7 @@ export function OnboardingSpotifyArtistPickerCard({
     results: rawResults,
     rejectedIds,
   });
-  // Only name-matched rows are selectable — category / popularity fillers
-  // stay out of the list (ONB-66 / JOV-16243 D3). While a replacement
-  // search is pending, keep the prior rows mounted (invisible + disabled)
-  // so keystrokes cannot select a stale identity.
+  // Name-matched rows only (ONB-66). Pending search keeps prior rows disabled.
   const matchedResults = matchAssessment.candidates.map(
     candidate => candidate.artist
   );
@@ -351,9 +343,7 @@ export function OnboardingSpotifyArtistPickerCard({
     !artistSearch.error &&
     results.length > 0 &&
     matchAssessment.decision === 'disambiguate';
-  // Hold the proposal frame while the prefilled query resolves so the card
-  // does not swap layouts under the reader. Never propose a weak / lookalike
-  // top hit — that path mints a full draft too easily (live walk + Boardy).
+  // Hold proposal while prefilled query resolves; never propose a weak top.
   const proposing =
     !browsing &&
     !forceDisambiguate &&
@@ -405,8 +395,6 @@ export function OnboardingSpotifyArtistPickerCard({
           id={fieldId}
           value={query}
           onChange={event => {
-            // Typing is browsing: the proposal swap is for the agent's
-            // prefilled query only, never for keystrokes in this field.
             setBrowsing(true);
             setQuery(event.target.value);
           }}
