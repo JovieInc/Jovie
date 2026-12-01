@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  STAGING_ALIAS_FLOOR_SHA,
   assertExpectedShaHasAliasFloor,
   bindStagingAliasForCert,
+  STAGING_ALIAS_FLOOR_SHA,
 } from '../bind-staging-alias-for-cert.mjs';
 
 const SHA = '01cf688f3e7d0b9a4c2f1e8d7a6b5c4d3e2f1a0b';
