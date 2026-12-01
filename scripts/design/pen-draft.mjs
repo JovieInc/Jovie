@@ -26,7 +26,7 @@
  * each one in its own job, because ten briefs at up to 15 minutes each
  * outran the 75-minute job on Nov 8 and lost every draft to the timeout.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -37,6 +37,12 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { reportBlockedRun } from './pen-draft-annotation.mjs';
+import {
+  deferralReason,
+  draftSummary,
+  readQuotaRefusal,
+  writeDeferredSummary,
+} from './pen-draft-quota.mjs';
 import { spliceDraft, trimCanonical } from './pen-trim.mjs';
 
 export { briefTerms, spliceDraft, trimCanonical } from './pen-trim.mjs';
@@ -130,6 +136,7 @@ export function attemptTimeout(elapsedMs, budgetMs = BUDGET_MS) {
 /** Files whose change is proven by drafting one canary brief. */
 export const DRAFTER_FILES = [
   'scripts/design/pen-draft.mjs',
+  'scripts/design/pen-draft-quota.mjs',
   'scripts/design/pen-trim.mjs',
   '.github/workflows/pen-draft.yml',
 ];
@@ -334,6 +341,23 @@ async function main() {
       `${JSON.stringify(receipt, null, 2)}\n`
     );
 
+  let quotaRefusal = readQuotaRefusal(process.env.PEN_DRAFT_QUOTA_FILE);
+  if (quotaRefusal) {
+    for (const { frame, route } of briefs) {
+      receipt.drafts.push({
+        frame,
+        route,
+        status: 'deferred',
+        deferred: quotaRefusal,
+      });
+      writeDeferredSummary(frame, quotaRefusal);
+    }
+    write();
+    console.log(draftSummary(0, briefs.length, receipt.drafts));
+    process.exitCode = 1;
+    return;
+  }
+
   const missing = missingSecrets(process.env);
   if (missing.length) {
     receipt.blocked = `missing ${missing.join(' and ')}`;
@@ -370,6 +394,14 @@ async function main() {
     const row = { frame: brief.frame, route: brief.route };
     let before = canonical;
     let from = input;
+    if (quotaRefusal) {
+      row.status = 'deferred';
+      row.deferred = quotaRefusal;
+      writeDeferredSummary(brief.frame, quotaRefusal);
+      receipt.drafts.push(row);
+      write();
+      continue;
+    }
     if (trim) {
       // Beside the canonical file, so its fonts and images still resolve.
       from = join(dirname(input), `${brief.frame}.trimmed.pen`);
@@ -396,7 +428,7 @@ async function main() {
       row.attempts = attempt;
       delete row.error;
       try {
-        execFileSync(
+        const run = spawnSync(
           'npx',
           penArgs(brief, {
             input: from,
@@ -407,13 +439,30 @@ async function main() {
               : (brief.model ?? model),
           }),
           {
-            stdio: ['ignore', 'inherit', 'inherit'],
+            stdio: ['ignore', 'pipe', 'pipe'],
+            maxBuffer: 64 * 1024 * 1024,
             timeout,
             // Workspace fonts and images resolve relative to the .pen file.
             cwd: dirname(input),
             env: { ...process.env, NODE_OPTIONS: PEN_NODE_OPTIONS },
           }
         );
+        const output = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
+        if (output)
+          process.stdout.write(output.endsWith('\n') ? output : `${output}\n`);
+        const refusal = run.status === 0 ? null : deferralReason(output);
+        if (refusal) {
+          const quotaOutput = process.env.PEN_DRAFT_QUOTA_OUTPUT;
+          if (quotaOutput) writeFileSync(quotaOutput, JSON.stringify(refusal));
+          quotaRefusal = refusal;
+          row.status = 'deferred';
+          row.deferred = refusal;
+          writeDeferredSummary(brief.frame, refusal);
+          break;
+        }
+        if (run.error || run.status !== 0) {
+          throw run.error ?? new Error(`npx exited ${run.status}`);
+        }
         const missing = missingOutputs(brief, outDir);
         const problem = missing.length
           ? `pen wrote no ${missing.join(' or ')}`
@@ -431,9 +480,9 @@ async function main() {
             JSON.stringify(spliceDraft(canonical, before, readJsonFile(out)))
           );
         }
-      } catch (e) {
+      } catch (error) {
         row.status = 'failed';
-        row.error = String(e.message || e)
+        row.error = String(error.message || error)
           .split('\n')[0]
           .slice(0, 200);
       }
@@ -443,7 +492,7 @@ async function main() {
     write();
   }
   const drafted = receipt.drafts.filter(d => d.status === 'drafted').length;
-  console.log(`pen-draft: ${drafted} of ${briefs.length} frames drafted`);
+  console.log(draftSummary(drafted, briefs.length, receipt.drafts));
   if (drafted < briefs.length) process.exitCode = 1;
 }
 
