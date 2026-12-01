@@ -15,11 +15,6 @@ export const ONBOARDING_INTAKE_PROOF_FILES = new Set([
   '.github/scripts/pr-visual-intake-reporter.mjs',
 ]);
 export const ONBOARDING_RESTORED_CAPTURE_ROUTE = '/renders/onboarding/restored';
-const CAPTURE_ROUTES = [
-  ...ONBOARDING_CAPTURE_ROUTES,
-  ONBOARDING_INTAKE_CAPTURE_ROUTE,
-  ONBOARDING_RESTORED_CAPTURE_ROUTE,
-];
 const RESTORED_ARTWORK_URL =
   'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
 
@@ -28,7 +23,12 @@ const WAITLIST_SEARCH_FILE =
   /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
 
 function isOnboardingCaptureRoute(route) {
-  return route === WAITLIST_SEARCH_ROUTE || CAPTURE_ROUTES.includes(route);
+  return (
+    route === WAITLIST_SEARCH_ROUTE ||
+    route === ONBOARDING_INTAKE_CAPTURE_ROUTE ||
+    route === ONBOARDING_RESTORED_CAPTURE_ROUTE ||
+    ONBOARDING_CAPTURE_ROUTES.includes(route)
+  );
 }
 
 const COMPONENTS = new Set([
