@@ -3,7 +3,6 @@ import {
   NON_ARTIST_KIND_LABELS,
   possibleNonArtist,
 } from '@/lib/leads/entity-eligibility';
-import { EXISTING_RELATIONSHIP_LABEL } from '@/lib/leads/existing-relationships';
 import { cleanScrapedDisplayName } from '@/lib/profile/scraped-display-name';
 import {
   draftOutboundCopy,
@@ -320,9 +319,7 @@ export function buildOutboundRow(input: {
     fitBasis: basis,
     flags,
     entityNote: nonArtist ? NON_ARTIST_KIND_LABELS[nonArtist] : null,
-    relationshipHold: approval.relationshipHold
-      ? EXISTING_RELATIONSHIP_LABEL
-      : null,
+    relationshipHold: approval.relationshipHold,
     relationshipNotes: approval.relationshipNotes,
     missingEvidence: missing,
     ability: 'unknown',

@@ -142,7 +142,7 @@ describe('cold composition selection', () => {
         nextAction: 'none',
         message: null,
         relationshipHold:
-          'Existing relationship: flag to Tim, no cold outreach',
+          'Existing relationship: Tim has written on Dannic tracks via their management/publisher',
       });
     }
   );

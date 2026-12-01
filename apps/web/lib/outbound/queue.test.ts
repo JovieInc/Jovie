@@ -359,7 +359,7 @@ describe('existing-relationship hold in the outbound queue', () => {
     expect(held.nextAction).toBe('none');
     expect(held.flags).toContain('existing_relationship');
     expect(held.relationshipHold).toBe(
-      'Existing relationship: flag to Tim, no cold outreach'
+      'Existing relationship: Tim has written on Dannic tracks via their management/publisher'
     );
     expect(held.approval.target).toBe('held');
     expect(held.message).toBeNull();
@@ -379,17 +379,21 @@ describe('existing-relationship hold in the outbound queue', () => {
   });
 
   it('holds by organization domain, bio and second handle too', () => {
-    for (const lead of [
-      facts({ contactEmail: 'bookings@sortedmanagement.com' }),
-      facts({ bio: 'Management: Big MGMT' }),
-      facts({ instagramHandle: 'djdannic', hasInstagram: true }),
-    ])
-      expect(row(lead)).toMatchObject({
-        view: 'held',
-        message: null,
-        relationshipHold:
-          'Existing relationship: flag to Tim, no cold outreach',
-      });
+    for (const [lead, reason] of [
+      [
+        facts({ contactEmail: 'bookings@sortedmanagement.com' }),
+        'via Sorted Management',
+      ],
+      [facts({ bio: 'Management: Big MGMT' }), 'via Big MGMT'],
+      [
+        facts({ instagramHandle: 'djdannic', hasInstagram: true }),
+        'written on Dannic tracks',
+      ],
+    ] as const) {
+      const held = row(lead);
+      expect(held).toMatchObject({ view: 'held', message: null });
+      expect(held.relationshipHold).toContain(reason);
+    }
   });
 
   it('keeps held rows out of every outreach count', () => {
@@ -432,7 +436,8 @@ describe('existing-relationship hold in the outbound queue', () => {
       view: 'held',
       nextAction: 'none',
       message: null,
-      relationshipHold: 'Existing relationship: flag to Tim, no cold outreach',
+      relationshipHold:
+        'Existing relationship: Tim has written on Dannic tracks via their management/publisher',
     });
   });
 });

@@ -1,3 +1,5 @@
+import batchArtists from './relationship-batch-registry.json';
+
 /**
  * Existing-relationship hold (hard gate, 2026-11-12).
  *
@@ -23,6 +25,7 @@ export interface RelationshipArtist {
   /** Known handles on any platform, without the leading @. */
   readonly handles: readonly string[];
   readonly reason: string;
+  readonly evidence?: { readonly threadUrl: string; readonly date: string };
   /** ISO date the entry was added. */
   readonly addedAt: string;
 }
@@ -86,6 +89,7 @@ export const EXISTING_RELATIONSHIPS: ExistingRelationshipRegistry = {
       reason: VIA_MANAGEMENT,
       addedAt: '2026-11-12',
     },
+    ...batchArtists,
   ],
   organizations: [
     {

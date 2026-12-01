@@ -47,3 +47,57 @@ export function detectRepresentation(
 
   return { hasRepresentation: false, signal: null };
 }
+
+export interface RepresentationCredit {
+  role: 'management' | 'booking' | 'label' | 'publisher';
+  name: string;
+}
+
+const CREDIT_PATTERN =
+  /\b(?:(management|mgmt|booking|label|publisher|publishing)\s*:|(represented by|managed by|published by)\s+)/gi;
+
+export function collectRepresentation(input: {
+  bio?: string | null;
+  contactEmail?: string | null;
+  labels?: readonly (string | null | undefined)[];
+}): { credits: RepresentationCredit[]; contactDomain: string | null } {
+  const bio = input.bio ?? '';
+  const markers = [...bio.matchAll(CREDIT_PATTERN)];
+  const credits: RepresentationCredit[] = [];
+  for (const [index, marker] of markers.entries()) {
+    const roleText = (marker[1] ?? marker[2]).toLowerCase();
+    const role =
+      roleText === 'booking' || roleText === 'label'
+        ? roleText
+        : ['publisher', 'publishing', 'published by'].includes(roleText)
+          ? 'publisher'
+          : 'management';
+    const name = bio
+      .slice(marker.index + marker[0].length, markers[index + 1]?.index)
+      .split(/[\n\r|;•]/, 1)[0]
+      .trim()
+      .replace(/^[\s–—-]+|[\s–—-]+$/g, '');
+    if (name && !/[@/:]/.test(name)) credits.push({ role, name });
+  }
+
+  for (const label of input.labels ?? []) {
+    const name = label?.trim();
+    if (name) credits.push({ role: 'label', name });
+  }
+
+  return {
+    credits,
+    contactDomain: representationEmailDomain(input.contactEmail),
+  };
+}
+
+export function representationEmailDomain(
+  email: string | null | undefined
+): string | null {
+  return (
+    email
+      ?.trim()
+      .toLowerCase()
+      .match(/^[^\s@]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)\.?$/)?.[1] ?? null
+  );
+}
