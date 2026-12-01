@@ -8,6 +8,12 @@ export const CONTROL_HEAVY_PEEL_TEST_FILES = [
   'lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
 
+/** Covered solely by `test:rolling-ci-fx:coverage` — must not also sit in native. */
+export const CONTROL_NATIVE_DEDUPED_TEST_FILES = [
+  'lib/__tests__/rolling-ci-fx.test.mjs',
+  'lib/__tests__/rolling-ci-dispatch.test.mjs',
+];
+
 /** Assert JOV-16231 peel: heavies leave native, AV keeps run-affected coverage. */
 export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   for (const peeled of CONTROL_HEAVY_PEEL_TEST_FILES) {
@@ -20,6 +26,9 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
     );
     expect(peeledCommands, peeled).toHaveLength(1);
   }
+  for (const deduped of CONTROL_NATIVE_DEDUPED_TEST_FILES) {
+    expect(scriptCommand.split(' ')).not.toContain(deduped);
+  }
   expect(scriptCommand).not.toContain(
     '--coverage.include=run-affected-tests.mjs'
   );
@@ -29,4 +38,9 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
       command.includes('--coverage.include=run-affected-tests.mjs')
   );
   expect(automationVerifyCoverage).toHaveLength(1);
+  expect(
+    capturedCommands.some(command =>
+      command.includes('test:rolling-ci-fx:coverage')
+    )
+  ).toBe(true);
 }

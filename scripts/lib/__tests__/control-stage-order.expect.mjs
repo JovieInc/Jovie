@@ -17,6 +17,10 @@ export async function expectControlStageOrder(stages) {
     'lib/__tests__/automation-verify.test.mjs'
   );
   expect(stages[0][1]).not.toContain('lib/__tests__/ci-fast-lanes.test.mjs');
+  expect(stages[0][1]).not.toContain('lib/__tests__/rolling-ci-fx.test.mjs');
+  expect(stages[0][1]).not.toContain(
+    'lib/__tests__/rolling-ci-dispatch.test.mjs'
+  );
   expect(stages[0][1]).not.toContain(
     '--coverage.include=run-affected-tests.mjs'
   );

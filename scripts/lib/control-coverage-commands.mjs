@@ -17,6 +17,16 @@ export const CI_CONTROL_HEAVY_SCRIPT_TESTS = [
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
 ];
 
+/** Already covered by `pnpm test:rolling-ci-fx:coverage` (control stage tail).
+ * Keeping them inside the residual native Vitest pool duplicates work and the
+ * hosted 15s git-plan test starves under control concurrency + structural MG
+ * load (merge-group `ci-fast (structural python)` on #27402).
+ */
+export const CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS = [
+  'scripts/lib/__tests__/rolling-ci-fx.test.mjs',
+  'scripts/lib/__tests__/rolling-ci-dispatch.test.mjs',
+];
+
 export function controlCoverageReportsDirectory(
   name,
   base = process.env.RUNNER_TEMP || tmpdir()
@@ -33,6 +43,7 @@ export function buildControlCoverageCommands({
   const heavyExcluded = new Set([
     ownerlessTest,
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
+    ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
   const nativeCoverageArgs = [
     'exec',
