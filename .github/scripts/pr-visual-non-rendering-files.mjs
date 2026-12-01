@@ -83,6 +83,9 @@ export const NON_RENDERING_FILES = new Set([
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  // ONB-74: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
+  // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
+  'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   // Server turn execution and model constants; the assistant-bar A/B
@@ -288,6 +291,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/onboarding-script/engine.ts',
   'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
   'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // ONB-74: auth-step free-text CTA parser (email / continue with google|apple).
+  // No markup; OnboardingChat + AuthShell unit tests pin behaviour.
+  'apps/web/lib/chat/onboarding-script/auth-cta-intent.ts',
   // The Resend send call (server-only): a send budget, no markup. The transport
   // timeout and gateway wiring unit tests prove it.
   'apps/web/lib/email/gateway/resend-transport.ts',
