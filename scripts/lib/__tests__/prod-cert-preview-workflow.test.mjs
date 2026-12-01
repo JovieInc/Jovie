@@ -67,7 +67,8 @@ describe('independent same-build Preview certification', () => {
       'cancel-in-progress': false,
     });
     const alias = bind.steps.find(
-      step => step.name === 'Alias verified same-build Preview and prove build-info'
+      step =>
+        step.name === 'Alias verified same-build Preview and prove build-info'
     );
     expect(alias?.run).toContain('bind-staging-alias-for-cert.mjs');
     expect(alias?.env.EXPECTED_DEPLOYMENT_ID).toBe(

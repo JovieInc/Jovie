@@ -116,7 +116,9 @@ export async function bindStagingAliasForCert(options) {
     await sleep(sleepMs);
   }
 
-  throw new Error(`${ALIAS} did not converge to ${deploymentId} at ${expectedSha}.`);
+  throw new Error(
+    `${ALIAS} did not converge to ${deploymentId} at ${expectedSha}.`
+  );
 }
 
 export async function runBindStagingAliasForCert(env = process.env) {
