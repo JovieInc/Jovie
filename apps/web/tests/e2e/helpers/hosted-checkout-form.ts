@@ -39,16 +39,63 @@ async function observeInvalidControls(frame: Frame) {
     .filter({ visible: true })
     .evaluateAll((controls, fields) => {
       // Only fixed labels and browser validity flags leave the hosted page.
+      const labelFields = [
+        ['cardNumber', /\bcard number\b/i],
+        ['expiry', /\b(?:expir(?:y|ation)(?: date)?|mm\s*[/–-]\s*yy)\b/i],
+        ['securityCode', /\b(?:cvc|cvv|security code)\b/i],
+        [
+          'billingName',
+          /\b(?:billing name|cardholder(?: name)?|name on (?:the )?card)\b/i,
+        ],
+        ['postalCode', /\b(?:zip(?: code)?|post(?:al code|code))\b/i],
+        ['country', /\b(?:country|country or region)\b/i],
+        ['address', /\b(?:street address|address line [12]|city|province)\b/i],
+        ['email', /\bemail(?: address)?\b/i],
+      ] as const;
       return controls.map(control => {
-        const field = fields.find(([, selector]) => control.matches(selector));
-        const validity =
+        const native =
           control instanceof HTMLInputElement ||
           control instanceof HTMLSelectElement ||
           control instanceof HTMLTextAreaElement
-            ? control.validity
+            ? control
             : null;
+        const validity = native?.validity;
+        const direct = fields.find(([, selector]) => control.matches(selector));
+        const related = new Set<string>();
+        if (!direct) {
+          // Stripe can put aria-invalid on a group or associate a custom
+          // field with a label. Ambiguous groups stay unclassified.
+          for (const [field, selector] of fields) {
+            if (control.querySelector(selector)) related.add(field);
+          }
+          const labelIds = (control.getAttribute('aria-labelledby') ?? '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 8);
+          const labels = [
+            control.getAttribute('aria-label'),
+            ...Array.from(native?.labels ?? [], label => label.textContent),
+            ...labelIds.map(
+              id => control.ownerDocument.getElementById(id)?.textContent
+            ),
+          ];
+          for (const [field, pattern] of labelFields) {
+            if (labels.some(label => label && pattern.test(label))) {
+              related.add(field);
+            }
+          }
+        }
+        const field =
+          direct?.[0] ??
+          (related.size === 1 ? [...related][0] : 'unclassified');
+        const kind =
+          native?.localName ??
+          (control.childElementCount || control.getAttribute('role') === 'group'
+            ? 'group'
+            : 'other');
         return {
-          field: field?.[0] ?? 'unclassified',
+          field,
+          kind,
           reason: validity?.valueMissing
             ? 'required'
             : validity?.tooShort
