@@ -23,6 +23,7 @@ import {
   type SocialPlatformNote,
   signedInHandoffCopy,
 } from './chatProposeNextStepCardModel';
+import { usePostKeepEnrichmentCtaBridge } from './usePostKeepEnrichmentCtaBridge';
 
 /**
  * Renders the `proposeNextStep` tool result inside the onboarding chat
@@ -148,6 +149,17 @@ function PostKeepEnrichmentChips() {
     setUrlInvalidHint(null);
     setOpenPanel(null);
   };
+
+  usePostKeepEnrichmentCtaBridge(
+    { savedPlatform, savedSocialUrl },
+    {
+      setSavedPlatform,
+      setSavedSocialUrl,
+      setUrlDraft,
+      setUrlInvalidHint,
+      setOpenPanel,
+    }
+  );
 
   const socialChipLabel = savedSocialUrl
     ? 'Instagram / TikTok Link Noted'

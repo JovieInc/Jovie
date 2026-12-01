@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { resetOnboardingEnrichmentCtaListenersForTests } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   ChatProposeNextStepCard,
@@ -53,6 +54,7 @@ describe('ChatProposeNextStepCard states', () => {
     authState.isSignedIn = false;
     authState.canRenderClerkUi = true;
     trackMock.mockClear();
+    resetOnboardingEnrichmentCtaListenersForTests();
   });
 
   it('renders nothing while the model gathers more information', async () => {

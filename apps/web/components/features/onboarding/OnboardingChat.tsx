@@ -44,6 +44,7 @@ import {
   isOnboardingAuthStepVisible,
   parseAuthStepCtaIntent,
 } from '@/lib/chat/onboarding-script/auth-cta-intent';
+import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
   WIDGET_COMPLETION_ACTIONS,
@@ -51,6 +52,7 @@ import {
 } from '@/lib/chat/onboarding-script/widget-events';
 import { useAppFlag } from '@/lib/flags/client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { dispatchOnboardingEnrichmentCta } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import type { StartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import {
@@ -995,12 +997,21 @@ export function OnboardingChat({
       // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
       // (and honest save-spot) drives those CTAs instead of the LLM refuse /
       // dishonest waitlist path. Unrelated chat still sends.
+      // ONB-78: Instagram / TikTok expand free-text opens optional chips
+      // instead of inventing Attach Account signup progress.
       if (!metadata) {
+        const authVisible = isOnboardingAuthStepVisible();
         const authCta = parseAuthStepCtaIntent(text);
+        if (authCta && authVisible && dispatchOnboardingAuthCta(authCta)) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
+        const enrichmentCta = parseEnrichmentStepCtaIntent(text);
         if (
-          authCta &&
-          isOnboardingAuthStepVisible() &&
-          dispatchOnboardingAuthCta(authCta)
+          enrichmentCta &&
+          authVisible &&
+          dispatchOnboardingEnrichmentCta(enrichmentCta)
         ) {
           chipTray.clear();
           setComposerInput('');
