@@ -1,14 +1,14 @@
 /**
  * Auth-step free-text that mirrors visible AuthShell CTAs
- * (ONB-74 / ONB-76 / ONB-82 / ONB-84 / ONB-86 / ONB-88).
+ * (ONB-74 / ONB-76 / ONB-82 / ONB-84 / ONB-86 / ONB-88 / ONB-90).
  *
  * After Keep reaches Reserve/Claim auth, visitors type email, provider CTAs,
  * Send / Sign-in / Trouble / Reserve @handle / already-have-account /
- * hold-my-name / waitlist-status / spot-confirm language (or dishonest
- * “save my spot” mirrors) into chat instead of using the form. Without a
- * client intercept those phrases hit the LLM and refuse or invent a held
- * waitlist; this parser only admits whole-message CTA mirrors so unrelated
- * chat stays put.
+ * hold-my-name / waitlist-status / spot-confirm / am-I-confirmed language
+ * (or dishonest “save my spot” mirrors) into chat instead of using the form.
+ * Without a client intercept those phrases hit the LLM and refuse or invent
+ * a held waitlist; this parser only admits whole-message CTA mirrors so
+ * unrelated chat stays put.
  */
 
 import { isAuthEmailAddress } from '@/lib/auth/auth-shell-intent';
@@ -57,6 +57,14 @@ const AUTH_WAITLIST_STATUS_PATTERN =
 const AUTH_SPOT_CONFIRM_PATTERN =
   /^(?:(?:do\s+i\s+have\s+(?:a|my|the)\s+spot)|(?:(?:please\s+)?confirm(?:\s+(?:my|the|this|your))?\s+(?:reservation|spot))|(?:when\s+(?:do|will)\s+i\s+get\s+access))(?:\?)?(?:\s+please)?$/i;
 
+/**
+ * Confirmation-status invent cousins (ONB-90): “am I confirmed”,
+ * “is this confirmed”, “did my reservation go through” without verified
+ * signup must not invent confirmed/saved — same Send path.
+ */
+const AUTH_CONFIRMATION_STATUS_PATTERN =
+  /^(?:(?:am\s+i\s+(?:all\s+)?confirmed(?:\s+yet)?)|(?:is\s+(?:my|the|this|your)\s+(?:name|handle|profile|spot|reservation)?\s*confirmed)|(?:did\s+(?:my|the|this)\s+(?:reservation|confirmation|signup|sign[- ]?up)\s+go\s+through)|(?:is\s+this\s+locked\s+in))(?:\?)?(?:\s+please)?$/i;
+
 /** Mirrors “Trouble signing in?”. */
 const AUTH_TROUBLE_PATTERN =
   /^(?:(?:i(?:'m|\s+am)\s+)?(?:having\s+)?trouble(?:\s+with)?\s+sign(?:-|\s)?in(?:g)?(?:\s+in)?)(?:\?)?(?:\s+please)?$/i;
@@ -98,7 +106,8 @@ export function parseAuthStepCtaIntent(text: string): AuthStepCtaIntent | null {
     AUTH_SEND_CODE_PATTERN.test(core) ||
     AUTH_RESERVE_SPOT_PATTERN.test(core) ||
     AUTH_WAITLIST_STATUS_PATTERN.test(core) ||
-    AUTH_SPOT_CONFIRM_PATTERN.test(core)
+    AUTH_SPOT_CONFIRM_PATTERN.test(core) ||
+    AUTH_CONFIRMATION_STATUS_PATTERN.test(core)
   ) {
     return { kind: 'send-code' };
   }

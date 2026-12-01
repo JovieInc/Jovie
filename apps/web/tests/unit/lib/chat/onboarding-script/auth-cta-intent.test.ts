@@ -159,6 +159,30 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it('maps am-I-confirmed invent cousins to send-code (ONB-90)', () => {
+    for (const text of [
+      'am I confirmed',
+      'Am I confirmed?',
+      'am I confirmed yet',
+      'am I all confirmed',
+      'is this confirmed',
+      'is my name confirmed',
+      'is my handle confirmed',
+      'is the profile confirmed',
+      'is my spot confirmed',
+      'is my reservation confirmed',
+      'did my reservation go through',
+      'did the confirmation go through?',
+      'did my signup go through',
+      'did my sign-up go through',
+      'is this locked in',
+      'Is this locked in?',
+      'is this locked in please',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
@@ -210,6 +234,12 @@ describe('parseAuthStepCtaIntent', () => {
     expect(parseAuthStepCtaIntent('confirm studio booking')).toBeNull();
     expect(parseAuthStepCtaIntent('do I have a studio')).toBeNull();
     expect(parseAuthStepCtaIntent('when do I get paid')).toBeNull();
+    expect(
+      parseAuthStepCtaIntent('am I confirmed for the festival')
+    ).toBeNull();
+    expect(parseAuthStepCtaIntent('is the booking confirmed')).toBeNull();
+    expect(parseAuthStepCtaIntent('did my package go through')).toBeNull();
+    expect(parseAuthStepCtaIntent('is this locked up')).toBeNull();
     expect(parseAuthStepCtaIntent('claim this profile')).toBeNull();
     expect(parseAuthStepCtaIntent('create an account')).toBeNull();
     expect(parseAuthStepCtaIntent('open an account for me')).toBeNull();
