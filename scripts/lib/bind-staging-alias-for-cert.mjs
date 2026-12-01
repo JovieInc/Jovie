@@ -11,6 +11,40 @@ const DEFAULT_SLEEP_MS = 4_000;
 const REQUEST_TIMEOUT_MS = 5_000;
 
 /**
+ * Floor commit that introduced bind-staging-alias-for-cert (JOV-9854 / #27470).
+ * Binding a Preview older than this floor rewinds staging.jov.ie off HAS_ALIAS
+ * tips and steals Staging Controller work (ONB-116 / ONB-117).
+ */
+export const STAGING_ALIAS_FLOOR_SHA =
+  'b7ca9217041f65a5e26dab3fdc1109fa31af342b';
+
+/**
+ * @param {{
+ *   expectedSha: string,
+ *   execute: (args: string[], encoding?: BufferEncoding | 'buffer') => unknown,
+ *   isAncestor?: (older: string, newer: string) => boolean,
+ * }} options
+ */
+export function assertExpectedShaHasAliasFloor({
+  expectedSha,
+  execute,
+  isAncestor = (older, newer) => {
+    try {
+      execute(['git', 'merge-base', '--is-ancestor', older, newer]);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+}) {
+  if (!isAncestor(STAGING_ALIAS_FLOOR_SHA, expectedSha)) {
+    throw new Error(
+      `Refusing to bind ${ALIAS} to ${expectedSha}: target lacks staging-alias floor ${STAGING_ALIAS_FLOOR_SHA} (would steal a HAS_ALIAS tip / rewind to an older prod Preview).`
+    );
+  }
+}
+
+/**
  * Point the shared Stripe TEST webhook alias at the exact same-build Preview
  * before paid certification. Staging Controller still owns tip advancement;
  * this only rewinds the alias under the shared staging-mutation FIFO so
@@ -22,6 +56,7 @@ const REQUEST_TIMEOUT_MS = 5_000;
  *   deploymentUrl: string,
  *   vercelOrgId: string,
  *   execute?: (args: string[], encoding?: BufferEncoding | 'buffer') => unknown,
+ *   isAncestor?: (older: string, newer: string) => boolean,
  *   fetchImpl?: typeof fetch,
  *   sleep?: (ms: number) => Promise<void>,
  *   attempts?: number,
@@ -40,6 +75,7 @@ export async function bindStagingAliasForCert(options) {
         timeout: 120_000,
         maxBuffer: 16 * 1024 * 1024,
       }),
+    isAncestor,
     fetchImpl = globalThis.fetch,
     sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
     attempts = DEFAULT_ATTEMPTS,
@@ -57,6 +93,8 @@ export async function bindStagingAliasForCert(options) {
       'Exact same-build Preview identity is required to bind staging.jov.ie.'
     );
   }
+
+  assertExpectedShaHasAliasFloor({ expectedSha, execute, isAncestor });
 
   execute([
     './node_modules/.bin/vercel',
