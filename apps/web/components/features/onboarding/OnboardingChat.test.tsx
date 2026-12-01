@@ -496,4 +496,37 @@ describe('OnboardingChat states', () => {
       expect(pinTranscript.pinTranscriptToLatest).toHaveBeenCalled()
     );
   });
+
+  it('routes auth-step CTA free-text to the AuthShell bridge instead of chat (ONB-74)', async () => {
+    const {
+      resetOnboardingAuthCtaListenersForTests,
+      subscribeOnboardingAuthCta,
+    } = await import('@/lib/auth/onboarding-auth-cta-bridge');
+    resetOnboardingAuthCtaListenersForTests();
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingAuthCta(handled);
+
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+    document.body.appendChild(anchor);
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+      await user.type(composer, 'continue with google');
+      await user.keyboard('{Enter}');
+
+      expect(handled).toHaveBeenCalledWith({
+        kind: 'oauth',
+        provider: 'google',
+      });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+      expect(composer).toHaveValue('');
+    } finally {
+      unsubscribe();
+      resetOnboardingAuthCtaListenersForTests();
+      anchor.remove();
+    }
+  });
 });
