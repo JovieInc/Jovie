@@ -191,7 +191,7 @@
   "apps/web/components/features/dashboard/organisms/listen-now-form/ListenNowForm.tsx": 517,
   "apps/web/components/features/dashboard/organisms/onboarding-v2/OnboardingV2Form.tsx": 2247,
   "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/useOnboardingSubmit.ts": 612,
-  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileAboutTab.tsx": 792,
+  "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileAboutTab.tsx": 789,
   "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebar.test.tsx": 1140,
   "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/ProfileContactSidebar.tsx": 1387,
   "apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseProviderMatrix.tsx": 1164,
