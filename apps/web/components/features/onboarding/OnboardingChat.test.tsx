@@ -133,6 +133,39 @@ describe('OnboardingChat states', () => {
     await expectNoA11yViolations(container);
   });
 
+  it.each([
+    ['Plan A Release', 'Help me plan my next release.'],
+    [
+      'Find My Spotify Artist',
+      "I'm an artist — help me find my Spotify profile.",
+    ],
+    ['Build Artist Profile', 'Help me build my artist profile.'],
+  ])('sends the %s chip after verification', async (label, prompt) => {
+    const onTurnstileRequired = vi.fn();
+    const { rerender } = render(
+      <OnboardingChat
+        turnstileToken={null}
+        turnstileStatus='interactive'
+        onTurnstileRequired={onTurnstileRequired}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: label }));
+
+    expect(onTurnstileRequired).toHaveBeenCalledWith(
+      'One quick check before we send'
+    );
+    expect(chat.sendMessage).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox')).toHaveValue(prompt);
+
+    rerender(
+      <OnboardingChat {...verified} onTurnstileRequired={onTurnstileRequired} />
+    );
+
+    expect(chat.sendMessage).toHaveBeenCalledExactlyOnceWith({ text: prompt });
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
+
   it('shows the mobile profile peek above the composer without replacing it', async () => {
     // JOV-14243: 390 peek strip sits above the keyboard; inputs stay put.
     const { container, rerender } = render(<OnboardingChat {...verified} />);
