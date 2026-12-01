@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -14,9 +13,20 @@ import {
   classifyBlogContentDiff,
   isBlogContentCandidatePath,
 } from './lib/blog-content-ci.mjs';
+import {
+  buildControlCoverageCommands as buildControlCoverageCommandList,
+  CI_CONTROL_HEAVY_SCRIPT_TESTS,
+  controlCoverageReportsDirectory,
+} from './lib/control-coverage-commands.mjs';
 import { prioritizeControlProofs } from './lib/control-stage-order.mjs';
 import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
 import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.mjs';
+
+export { CI_CONTROL_HEAVY_SCRIPT_TESTS, controlCoverageReportsDirectory };
+
+/** SELECTOR pin: real include is owned by control-coverage-commands. */
+export const PR_CONFLICT_EVENT_COVERAGE_INCLUDE =
+  '--coverage.include=lib/pr-conflict-event.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // Full-suite shards are deliberately independent so one Vitest process cannot
@@ -2987,85 +2997,12 @@ export function buildProjectCreationTestCommand() {
   ];
 }
 
-export function controlCoverageReportsDirectory(
-  name,
-  base = process.env.RUNNER_TEMP || tmpdir()
-) {
-  return `--coverage.reportsDirectory=${resolve(base, 'jovie-control-coverage', name)}`;
-}
-
 export function buildControlCoverageCommands() {
-  const nativeCoverageArgs = [
-    'exec',
-    'vitest',
-    '--root',
-    'scripts',
-    '--config',
-    'vitest.config.mts',
-    'run',
-    ...CI_CONTROL_SCRIPT_TESTS.filter(
-      file => file !== OWNERLESS_RECOVERY_POLICY_TEST
-    ).map(file => file.replace(/^scripts\//, '')),
-    '--coverage',
-    '--coverage.include=merge-queue-backend.mjs',
-    '--coverage.include=lib/merge-group-admission.mjs',
-    '--coverage.include=lib/merge-queue-guard.mjs',
-    '--coverage.include=lib/native-queue-group-evidence.mjs',
-    '--coverage.include=lib/native-queue-policy-evidence.mjs',
-    '--coverage.include=lib/native-queue-eval.mjs',
-    '--coverage.include=native-queue-eval.mjs',
-    '--coverage.include=run-affected-tests.mjs',
-    '--coverage.include=lib/git-base-ref.mjs',
-    '--coverage.include=lib/github-open-prs-rest.mjs',
-    '--coverage.include=lib/pr-conflict-event.mjs',
-    '--coverage.include=lib/pr-conflict-handler.mjs',
-    '--coverage.include=lib/product-lane-classifier.mjs',
-    '--coverage.include=lib/sentry-validation-observation.mjs',
-    '--coverage.thresholds.perFile=true',
-    '--coverage.thresholds.lines=85',
-    '--coverage.thresholds.branches=75',
-    '--coverage.thresholds.functions=82',
-    controlCoverageReportsDirectory('native-queue'),
-  ];
-  const ownerlessCoverageArgs = [
-    'exec',
-    'vitest',
-    '--root',
-    'scripts',
-    '--config',
-    'vitest.config.mts',
-    'run',
-    OWNERLESS_RECOVERY_POLICY_TEST.replace(/^scripts\//, ''),
-    '--maxWorkers',
-    '1',
-    ...OWNERLESS_RECOVERY_COVERAGE_ARGS,
-    controlCoverageReportsDirectory('ownerless-recovery'),
-  ];
-  return [
-    ['pnpm', nativeCoverageArgs],
-    ['pnpm', ownerlessCoverageArgs],
-    [
-      'pnpm',
-      [
-        'exec',
-        'vitest',
-        '--root',
-        'scripts',
-        '--config',
-        'vitest.config.mts',
-        'run',
-        'lib/__tests__/production-lane-range.test.mjs',
-        '--coverage',
-        '--coverage.include=lib/production-lane-range.mjs',
-        '--coverage.thresholds.perFile=true',
-        '--coverage.thresholds.statements=75',
-        '--coverage.thresholds.lines=75',
-        '--coverage.thresholds.branches=70',
-        '--coverage.thresholds.functions=90',
-        controlCoverageReportsDirectory('production-lane-range'),
-      ],
-    ],
-  ];
+  return buildControlCoverageCommandList({
+    scriptTests: CI_CONTROL_SCRIPT_TESTS,
+    ownerlessTest: OWNERLESS_RECOVERY_POLICY_TEST,
+    ownerlessCoverageArgs: OWNERLESS_RECOVERY_COVERAGE_ARGS,
+  });
 }
 
 const SUMMER_PIN_GUARD_WEB_TEST =
@@ -3346,8 +3283,9 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Three control slots overlap independent proofs without widening the pool.
-export const CONTROL_TEST_CONCURRENCY = 3;
+// Four control slots overlap the peeled heavy contract Vitest files with the
+// native-queue coverage suite and source-admission (JOV-16231).
+export const CONTROL_TEST_CONCURRENCY = 4;
 
 export async function runControlTestCommands(
   execute = (command, args) =>
