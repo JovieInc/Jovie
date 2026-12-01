@@ -213,7 +213,7 @@ describe('MarketingHeader states', () => {
       'utf8'
     );
     expect(css).toMatch(
-      /header-nav\[data-scrolled='true'\][\s\S]*logo-reveal__wordmark/
+      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
     );
   });
 });

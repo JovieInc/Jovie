@@ -32,7 +32,7 @@ describe('homepage chrome deltas (2026-11-30)', () => {
       expect(block).not.toMatch(/radius-full/);
     }
     expect(strip('components/site/MarketingChrome.css')).toMatch(
-      /header-nav\[data-scrolled='true'\][\s\S]*logo-reveal__wordmark/
+      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
     );
   });
 });

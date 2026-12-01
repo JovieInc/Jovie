@@ -59,6 +59,7 @@ web.root-not-found|web|root-not-found|apps/web/app/not-found.tsx|desktop,mobile
 web.public-profile-not-found|web|public-profile-not-found|apps/web/app/[username]/not-found.tsx|desktop,mobile
 web.marketing-shell|web|marketing-shell|apps/web/app/(marketing)/layout.tsx|desktop,mobile
 web.marketing-about|web|marketing-about|apps/web/app/(marketing)/about/page.tsx|desktop,mobile
+web.marketing-values|web|marketing-values|apps/web/app/(marketing)/values/page.tsx|desktop,mobile
 web.marketing-solutions|web|marketing-solutions|apps/web/app/(marketing)/solutions/|desktop,mobile
 web.marketing-support|web|marketing-support|apps/web/app/(marketing)/support/page.tsx,apps/web/app/(marketing)/support/loading.tsx|desktop,mobile
 web.marketing-integrations|web|marketing-integrations|apps/web/app/(marketing)/integrations/page.tsx|desktop,mobile
