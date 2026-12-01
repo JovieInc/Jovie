@@ -143,6 +143,18 @@ export const NON_RENDERING_FILES = new Set([
   // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
   'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
+  // Ovie Home story-first adapters and the revenue-blocker JSON route return
+  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
+  // admin/hud has no deterministic capture route (unsupported-surface), so the
+  // canvas wiring that only threads server-evaluated flags stays non-rendering;
+  // StoryFirstCanvas / stories still own painted pixels.
+  'apps/web/app/api/ovie/home/blocker/route.ts',
+  'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
+  'apps/web/lib/ovie/home/blocker-work.ts',
+  'apps/web/lib/ovie/home/company-blocker.ts',
+  'apps/web/lib/ovie/home/home-constraint.ts',
+  'apps/web/lib/ovie/home/join-prod-cert.ts',
+  'apps/web/lib/ovie/home/story-first.ts',
   // Speaker choice, Eve admission, and the chat HTTP handler return events,
   // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
   'apps/web/app/api/chat/route.ts',

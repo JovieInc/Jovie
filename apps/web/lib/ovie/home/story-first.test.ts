@@ -95,7 +95,7 @@ describe('buildStoryFirstGlance', () => {
       shippingPulse: buildPulse(emptyDeliverySummary()),
     });
     expect(glance[1]).toMatchObject({
-      value: '$0',
+      value: '$0 after exclusions',
       delta: null,
       tone: 'bad',
       trend: 'flat',
@@ -259,6 +259,25 @@ describe('buildStoryFirstBottleneck', () => {
     });
     expect(related.moving).toEqual({
       label: 'Success page receipt',
+      href: null,
+    });
+  });
+
+  it('prefers instrumentation/cert owners over a checkout-regex title', () => {
+    const recovery = row('JOV-9', 'Clarify checkout recovery actions');
+    const cert = row(
+      'JOV-11623',
+      'Golden path bottleneck: fix this first (prod-cert-bottleneck)'
+    );
+    const story = buildStoryFirstBottleneck({
+      revenue: { ...checkout, tone: 'warn', nextAction: null },
+      revenueRead: true,
+      constraint: null,
+      highlight: null,
+      rows: [recovery, cert],
+    });
+    expect(story.moving).toEqual({
+      label: 'Golden path bottleneck: fix this first (prod-cert-bottleneck)',
       href: null,
     });
   });
