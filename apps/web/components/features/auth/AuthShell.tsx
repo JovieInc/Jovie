@@ -477,7 +477,14 @@ function AuthShellIdentity({
       )}
     >
       {back ? <AuthQuietBackLink href={back.href} label={back.label} /> : null}
-      <h1 className='max-w-full wrap-anywhere text-balance text-xl font-semibold leading-6 tracking-tight text-primary-token'>
+      <h1
+        className={cn(
+          'max-w-full wrap-anywhere text-balance font-semibold tracking-tight text-primary-token',
+          // Compact/overlay: one type step up so Reserve owns the CTA zone
+          // over StatusShell + optional chips (hierarchy via scale, not chrome).
+          align === 'left' ? 'text-2xl leading-7' : 'text-xl leading-6'
+        )}
+      >
         {getAuthShellHeading(intent, claimHandle)}
       </h1>
     </div>
@@ -658,8 +665,12 @@ function AuthModeSwitchLink({
     <div
       data-auth-mode-switch
       className={cn(
-        'mt-1 flex flex-col text-app text-secondary-token',
-        align === 'left' ? 'items-start text-left' : 'items-center text-center'
+        'flex flex-col text-app text-secondary-token',
+        // Compact column: more air after Send so secondary nav does not crowd
+        // the primary CTA; page stays tight under the centered stack.
+        align === 'left'
+          ? 'mt-3 items-start text-left'
+          : 'mt-1 items-center text-center'
       )}
     >
       {isSignUp ? (
@@ -714,8 +725,8 @@ function AuthLegalText({
     <p
       data-auth-legal-copy
       className={cn(
-        'mt-6 max-w-sm text-2xs leading-normal text-tertiary-token',
-        align === 'left' ? 'mr-auto text-left' : 'mx-auto text-center'
+        'max-w-sm text-2xs leading-normal text-tertiary-token',
+        align === 'left' ? 'mt-4 mr-auto text-left' : 'mt-6 mx-auto text-center'
       )}
     >
       <span data-auth-legal-prefix className='block'>

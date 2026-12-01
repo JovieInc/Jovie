@@ -38,6 +38,34 @@ export const Waitlist: Story = {
   },
 };
 
+/** Full Reserve gate composition: quiet intro + optional chips + compact AuthShell. */
+export const WaitlistReserveGate: Story = {
+  args: {
+    payload: {
+      action: 'propose_next_step',
+      decision: {
+        kind: 'waitlist',
+        rationale: 'Early-stage artist, low urgency.',
+        score: 0.34,
+      },
+    },
+    claimHandle: 'daftpunk',
+  },
+  parameters: {
+    layout: 'fullscreen',
+    backgrounds: { default: 'dark' },
+  },
+  decorators: [
+    Story => (
+      <div className='min-h-screen bg-canvas px-4 py-6 text-primary-token'>
+        <div className='mx-auto max-w-md'>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+};
+
 export const NeedsMoreInfo: Story = {
   args: {
     payload: {

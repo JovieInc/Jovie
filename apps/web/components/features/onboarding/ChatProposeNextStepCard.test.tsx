@@ -461,8 +461,12 @@ describe('ChatProposeNextStepCard states', () => {
     );
     const anchor = container.querySelector('[data-onboarding-auth-anchor]');
     const enrichment = screen.getByTestId('onboarding-post-keep-enrichment');
+    const intro = anchor?.querySelector('p');
     expect(anchor).toHaveClass('space-y-3');
+    expect(intro).toHaveClass('text-secondary-token');
+    expect(intro).toHaveClass('text-sm');
     expect(enrichment.className).toMatch(/pt-3/);
+    expect(enrichment.className).toMatch(/pb-1/);
     expect(enrichment.className).not.toMatch(/\bmt-4\b/);
   });
 });

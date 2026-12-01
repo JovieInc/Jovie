@@ -172,13 +172,13 @@ function PostKeepEnrichmentChips() {
     <div
       // ONB-70 densify preserved; one scale step more air so Optional does
       // not collapse into Reserve (chips stay above AuthShell — ONB-30).
-      className='border-t border-subtle/60 pt-3'
+      className='border-t border-subtle/40 pt-3 pb-1'
       data-testid='onboarding-post-keep-enrichment'
     >
       <p className='text-2xs leading-5 text-tertiary-token'>
         Optional — does not change signup
       </p>
-      <div className='mt-1.5 flex flex-wrap gap-2'>
+      <div className='mt-2 flex flex-wrap gap-x-3 gap-y-2'>
         <Button
           type='button'
           variant='ghost'
@@ -398,7 +398,7 @@ export function ChatProposeNextStepCard({
 
     return (
       <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-        <p className='text-pretty text-mid leading-7 text-primary-token'>
+        <p className='text-pretty text-sm leading-6 text-secondary-token'>
           Save your spot. Add a verified email to save this request and reserve
           your name and profile. You are not on the list until the confirmation
           appears.
@@ -453,7 +453,7 @@ export function ChatProposeNextStepCard({
 
   return (
     <div className='space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-      <p className='text-pretty text-mid leading-7 text-primary-token'>
+      <p className='text-pretty text-sm leading-6 text-secondary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
       {/*

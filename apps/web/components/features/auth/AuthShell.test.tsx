@@ -292,11 +292,20 @@ describe('AuthShell states', () => {
     expect(compactIdentity).toHaveClass('text-left');
     expect(compactIdentity).toHaveClass('mb-4');
     expect(
+      compactContainer.querySelector('[data-auth-shell-identity] h1')
+    ).toHaveClass('text-2xl');
+    expect(
       compactContainer.querySelector('[data-auth-provider-slots]')
     ).toHaveClass('gap-2');
     expect(
+      compactContainer.querySelector('[data-auth-mode-switch]')
+    ).toHaveClass('mt-3');
+    expect(
       compactContainer.querySelector('[data-auth-legal-copy]')
     ).toHaveClass('text-left');
+    expect(
+      compactContainer.querySelector('[data-auth-legal-copy]')
+    ).toHaveClass('mt-4');
 
     const { container: pageContainer } = render(
       <AuthShell mode='sign-up' suppressOneTap claimHandle='motion' />
@@ -307,6 +316,9 @@ describe('AuthShell states', () => {
     expect(pageIdentity).toHaveClass('items-center');
     expect(pageIdentity).toHaveClass('text-center');
     expect(pageIdentity).toHaveClass('mb-6');
+    expect(
+      pageContainer.querySelector('[data-auth-shell-identity] h1')
+    ).toHaveClass('text-xl');
     expect(
       pageContainer.querySelector('[data-auth-provider-slots]')
     ).toHaveClass('gap-1');
