@@ -43,6 +43,14 @@
  * Hosted #27455: mg-wf first-wave promote worked (started t+0) but Ready
  * regressed to 139s / control 123s; misc C ~18s floored the tail. Misc packs
  * split 3→4 in control-coverage-commands (JOV-16231; STOP +1 concurrency).
+ *
+ * Hosted #27465 (run 46721176289, clean cache hit): Ready 123s / control 106s.
+ * Aff no longer Ready pole. Proofs wall floored by misc residual D
+ * (queue-deferred…setup-worktree ~17742ms) which sat in unranked `rest` behind
+ * every peeled heavy, so it started ~32s into proofs and ended last. Promote
+ * the four misc packs into the immediate residual band after concurrency-6
+ * first-wave, longest-measured first (D→B→A→C). Keep pack count at 4; STOP
+ * pack-count speculation and STOP +1 concurrency (JOV-16231 / CI-98).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
@@ -87,28 +95,50 @@ export function prioritizeControlProofs(commands) {
     // merge-group-workflow-contract promoted into concurrency-6 first-wave.
     if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
       return 5;
-    // Disk merge/story demoted out of concurrency-6 first-wave (short ~12s).
+    // Residual band (ranks 6–9): misc packs by measured #27465 duration, not
+    // alphabetic rest order. Longest residual claims the first freed slot.
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/queue-deferred-release-admission.test.mjs')
+    )
+      return 6;
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/ci-script-test-inventory.test.mjs')
+    )
+      return 7;
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/actions-cache-gc.test.mjs')
+    )
+      return 8;
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/preview-env-contract.test.mjs')
+    )
+      return 9;
+    // Disk merge/story demoted behind measured misc residual (short ~8.5s).
     if (
       args.includes(
         'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs'
       )
     )
-      return 6;
+      return 10;
     if (
       !args.includes('--coverage') &&
       args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
-      return 7;
-    // AV demoted out of concurrency-6 first-wave.
-    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 8;
-    // Peeled heavies fill remaining slots after the first wave.
-    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 9;
-    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 10;
-    if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
       return 11;
-    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 12;
+    // AV demoted out of concurrency-6 first-wave.
+    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 12;
+    // Peeled heavies fill remaining slots after residual misc.
+    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 13;
+    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 14;
+    if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
+      return 15;
+    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 16;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs'))
-      return 13;
+      return 17;
     return null;
   }
 

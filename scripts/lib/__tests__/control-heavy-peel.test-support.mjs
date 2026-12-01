@@ -90,7 +90,7 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   ]) {
     expect(scriptCommand.split(' ')).not.toContain(deduped);
   }
-  // Four misc residual packs after #27455 (CI-93): markers one per pack A–D.
+  // Four misc residual packs (CI-93 identity; CI-98 schedules D→B→A→C).
   const residualCommands = capturedCommands.filter(
     command =>
       command.startsWith('exec vitest --root scripts ') &&

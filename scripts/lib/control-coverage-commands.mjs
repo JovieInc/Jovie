@@ -164,12 +164,11 @@ export function buildControlCoverageCommands({
   const nativeCoverageFiles = residualFiles.filter(file =>
     coveragePack.has(file)
   );
-  // Split the misc residual into four packs so they overlap under
-  // CONTROL_TEST_CONCURRENCY. Hosted #27431: misc B was ~39s with
-  // golden-path-source-scope peeled out; triple-split landed in #27425.
-  // Hosted #27455: after mg-wf first-wave promote, misc C ~18s started late
-  // and floored the control tail (Ready 139s). 3→4 shrinks that second-wave
-  // wall (JOV-16231; STOP +1 concurrency).
+  // Keep four misc residual packs (STOP pack-count). Alphabetic cuts stay for
+  // stable pack identity; prioritizeControlProofs schedules them by measured
+  // #27465 duration (D ~17.7s → B ~11.3s → A ~5.5s → C ~5.0s) immediately
+  // after concurrency-6 first-wave so the long residual is not stuck behind
+  // peeled heavies (JOV-16231 / CI-98; STOP +1 concurrency).
   const nativeMiscFiles = residualFiles
     .filter(file => !coveragePack.has(file))
     .slice()
@@ -252,8 +251,7 @@ export function buildControlCoverageCommands({
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeVitestArgs(nativeCoverageFiles, 'native-queue', true)],
-    // Four misc residual packs overlap the coverage pack + peeled heavies
-    // under concurrency 6 (JOV-16231 Ready pole after #27455).
+    // Misc pack identity stays A–D; leadRank promotes D→B→A→C residual band.
     ['pnpm', nativeVitestArgs(nativeMiscPackA, 'native-residual-a', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackB, 'native-residual-b', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackC, 'native-residual-c', false)],
