@@ -98,8 +98,8 @@
       "sources": [
         {
           "path": ".nvmrc",
-          "documentValue": "24.22.3",
-          "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+          "documentValue": "24.23.0",
+          "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
         },
         {
           "path": "package.json",
@@ -406,8 +406,8 @@
         },
         {
           "path": ".nvmrc",
-          "documentValue": "24.22.3",
-          "sha256": "584f19ccde29925286e32f566a2aa06c89efb4e2eb2bb2fc9ea5d56e2d190ac4"
+          "documentValue": "24.23.0",
+          "sha256": "e0a62e13470199467d2410d16633b0a3438dd08104b6718461419482e280b331"
         }
       ]
     },
