@@ -305,6 +305,17 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Billing funnel → company-state: durable 7d counts only. No markup. The
+  // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
+  // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
+  // checkout Storybook surface.
+  'apps/web/app/onboarding/checkout/page.tsx',
+  'apps/web/lib/analytics/billing-funnel.server.ts',
+  'apps/web/lib/analytics/billing-funnel.ts',
+  'apps/web/lib/onboarding/upgrade-offer.ts',
+  'apps/web/lib/ovie/company-state-funnel.ts',
+  'apps/web/lib/ovie/company-state.server.ts',
+  'apps/web/lib/ovie/company-state.ts',
   // Signup keeps going when Spotify search fails (degrade, not die). The /start
   // onboarding chat has no capture route yet. engine, the skip turn and the
   // search route are server logic; widget-events and the artifact helper carry
