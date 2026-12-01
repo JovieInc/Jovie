@@ -9,6 +9,7 @@ const root = resolve(import.meta.dirname, '../../..');
 
 /** @typedef {{
  *   id?: string,
+ *   name?: string,
  *   uses?: string,
  *   if?: string,
  *   with?: {
@@ -19,10 +20,15 @@ const root = resolve(import.meta.dirname, '../../..');
  *   env?: Record<string, string>,
  * }} WorkflowStep */
 /** @typedef {{
- *   env: Record<string, string>,
+ *   env?: Record<string, string>,
  *   environment: string,
  *   if: string,
  *   needs: string[],
+ *   concurrency?: {
+ *     group?: string,
+ *     queue?: string,
+ *     'cancel-in-progress'?: boolean,
+ *   },
  *   steps: WorkflowStep[],
  * }} WorkflowJob */
 const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
@@ -42,9 +48,34 @@ describe('independent same-build Preview certification', () => {
     expect(job.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
+      'bind-staging-alias-for-checkout',
     ]);
     expect(controls.needs).toEqual(job.needs);
     expect(controls.if).toBe(job.if);
+    expect(job.if).toContain(
+      "needs.bind-staging-alias-for-checkout.result == 'success'"
+    );
+    const bind = workflow.jobs['bind-staging-alias-for-checkout'];
+    expect(bind).toBeDefined();
+    expect(bind.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+    ]);
+    expect(bind.concurrency).toEqual({
+      group: 'staging-mutation',
+      queue: 'max',
+      'cancel-in-progress': false,
+    });
+    const alias = bind.steps.find(
+      step => step.name === 'Alias verified same-build Preview and prove build-info'
+    );
+    expect(alias?.run).toContain('bind-staging-alias-for-cert.mjs');
+    expect(alias?.env.EXPECTED_DEPLOYMENT_ID).toBe(
+      '${{ needs.preview-certification-target.outputs.deployment_id }}'
+    );
+    expect(alias?.env.DEPLOYMENT_URL).toBe(
+      '${{ needs.preview-certification-target.outputs.origin }}'
+    );
     expect(job.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('paid');
     expect(controls.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('controls');
     expect(controls.steps).toEqual(job.steps);
