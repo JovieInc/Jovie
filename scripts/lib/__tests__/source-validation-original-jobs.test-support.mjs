@@ -16,6 +16,7 @@ import {
   PRODUCT_SCREENSHOTS,
   REMAINING_TWIN,
   REUSE_STEP,
+  SCRIPTS_TYPECHECK_TWIN,
   SETUP_MERGED_BROWSERS,
   SETUP_MERGED_DEPS,
   SETUP_NODE,
@@ -282,6 +283,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     MQ_PARITY_SCOPE,
     TYPECHECK_TWIN,
     REMAINING_TWIN,
+    SCRIPTS_TYPECHECK_TWIN,
     TWIN_TSC_HOUR,
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
@@ -330,6 +332,7 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === MQ_PARITY_SCOPE ||
               name === TYPECHECK_TWIN ||
               name === REMAINING_TWIN ||
+              name === SCRIPTS_TYPECHECK_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
@@ -427,6 +430,16 @@ export function assertOriginalJobsRetained(current, baseline) {
     /steps\.mq-parity\.outputs\.remaining == 'true'/
   );
   assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
+  const scriptsTwin = unitSteps.find(
+    step => step.name === SCRIPTS_TYPECHECK_TWIN
+  );
+  assert.equal(scriptsTwin?.run, 'pnpm run typecheck:scripts');
+  assert.match(String(scriptsTwin?.if), /scope\.outputs\.ci == 'true'/);
+  assert.match(String(scriptsTwin?.if), /matrix\.shard == 'contracts'/);
+  assert.match(
+    String(scriptsTwin?.if),
+    /mq-parity\.outputs\.remaining != 'true'/
+  );
   // Warm start for the twin's overlapped tsc programs: read-only restore of
   // the main-scoped buildinfo, gated exactly like the twin, placed before it.
   const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
