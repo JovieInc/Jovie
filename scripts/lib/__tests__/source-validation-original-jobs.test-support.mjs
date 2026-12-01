@@ -242,7 +242,10 @@ ${cutWeb}`;
   let run = String(step.run ?? '');
   if (opts.requireScriptsWebCut) {
     assert.ok(run.includes(cutWeb), 'scripts must not force web=true');
-    assert.ok(!run.includes(legacyWeb), 'legacy scripts→web scope must be gone');
+    assert.ok(
+      !run.includes(legacyWeb),
+      'legacy scripts→web scope must be gone'
+    );
   }
   assert.ok(run.includes(ciLine), 'scripts/.github must still set ci=true');
   // Drop comment drift around the web=true line; keep ci=true verbatim.
