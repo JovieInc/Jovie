@@ -106,6 +106,52 @@ describe('buildConnectionActions', () => {
     fix.onClick();
     expect(onFix).toHaveBeenCalledWith(spotify);
   });
+
+  it('adds Fix photo only for confirmed external surfaces', () => {
+    const onFixPhoto = vi.fn();
+    const base = {
+      onViewDetails: vi.fn(),
+      onOpen: vi.fn(),
+      onPrimaryAction: vi.fn(),
+      onFixPhoto,
+    };
+    const labels = (actions: ReturnType<typeof buildConnectionActions>) =>
+      actions.flatMap(a => ('label' in a ? [a.label] : []));
+    const confirmed = buildConnectionActions(spotify, 'open', base);
+    expect(labels(confirmed)).toContain('Fix photo');
+    const action = confirmed.find(
+      item => 'id' in item && item.id === 'connection-fix-photo'
+    );
+    if (!action || !('onClick' in action)) {
+      throw new Error('Expected Fix photo');
+    }
+    action.onClick();
+    expect(onFixPhoto).toHaveBeenCalledWith(spotify);
+
+    expect(
+      labels(
+        buildConnectionActions(
+          { ...spotify, qualificationStatus: 'suggested' },
+          'open',
+          base
+        )
+      )
+    ).not.toContain('Fix photo');
+    expect(
+      labels(
+        buildConnectionActions(
+          {
+            ...spotify,
+            id: 'jovie',
+            kind: 'jovie',
+            platform: 'jovie',
+          },
+          'open',
+          base
+        )
+      )
+    ).not.toContain('Fix photo');
+  });
 });
 
 describe('saved link removal actions', () => {
