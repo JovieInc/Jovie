@@ -58,7 +58,8 @@
   "waivers": {
     "apps/web/components/features/dashboard/tasks/TaskWorkspaceHeaderBar.tsx": {
       "error": "The toolbar has no error prop or error view; the detector matched `onSubmit={onSubmitCreate}`. A failed create is shown by TasksPageClient, which owns the request.",
-      "offline": "The toolbar sends no request of its own; the detector matched `onSubmit={onSubmitCreate}`. TasksPageClient owns the create call and its offline handling."
+      "offline": "The toolbar sends no request of its own; the detector matched `onSubmit={onSubmitCreate}`. TasksPageClient owns the create call and its offline handling.",
+      "permission-denied": "The @role hint is a collaborator mention during capture. The toolbar has no access gate."
     },
     "apps/web/components/features/dev/DevToolbarRows.tsx": {
       "error": "The rows show no error view; the detector matched `catch` in useSafeQueryClient, which returns null outside a QueryClientProvider, and a failed plan switch (`if (res.ok)`) only re-enables the buttons.",

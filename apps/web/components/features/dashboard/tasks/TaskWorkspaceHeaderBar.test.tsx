@@ -3,6 +3,15 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 describe('TaskWorkspaceHeaderBar', () => {
+  it('hints that @role assigns a collaborator', () => {
+    const source = readFileSync(
+      resolve(__dirname, './TaskWorkspaceHeaderBar.tsx'),
+      'utf8'
+    );
+
+    expect(source).toContain('type @name or @role to assign');
+  });
+
   it('uses the single unified header-height token (founder lock 2026-09-25)', () => {
     const source = readFileSync(
       resolve(__dirname, './TaskWorkspaceHeaderBar.tsx'),

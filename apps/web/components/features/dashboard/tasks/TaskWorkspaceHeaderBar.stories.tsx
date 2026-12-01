@@ -25,6 +25,7 @@ const meta = {
         'onViewModeChange',
         'showCancelledColumn',
         'onShowCancelledColumnChange',
+        'event',
       ],
     },
   },
