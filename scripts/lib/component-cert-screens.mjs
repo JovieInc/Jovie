@@ -38,10 +38,7 @@ export function penLooksGoodGaps(repoRoot) {
   const manifest = JSON.parse(readFileSync(path, 'utf8'));
   const gaps = new Map();
   for (const frame of manifest.frames ?? []) {
-    if (
-      frame.penNodeId === 'pending-no-design' ||
-      frame.status === 'parked'
-    )
+    if (frame.penNodeId === 'pending-no-design' || frame.status === 'parked')
       gaps.set(
         frame.sectionId,
         `looksGood gap: Pen ${frame.penNodeId} (${frame.status ?? 'unknown'}) — static screen cert ≠ visual certified`

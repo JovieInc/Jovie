@@ -222,10 +222,10 @@ describe('component certificate discovery and source reuse', () => {
             `${cert.component}: ${id}`
           );
       }
-      assert.equal(criterion(scoped.certificates[2], 'states').status, 'fail');
       assert.equal(
-        criterion(scoped.certificates[2], 'states').detail,
-        'no story file'
+        criterion(scoped.certificates[2], 'states').status,
+        'pass',
+        'orphan has no reachable states from source (JOV-14425)'
       );
       assert.equal(criterion(scoped.certificates[2], 'tests').status, 'fail');
       const walked = readFileSync(join(root, 'directory-reads.jsonl'), 'utf8')

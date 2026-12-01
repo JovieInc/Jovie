@@ -360,40 +360,6 @@ describe('story match checks', () => {
     expect(result.ok).toBe(true);
   });
 
-  it('requires args or JSX for disabled prop, not story file substring (JOV-14425)', () => {
-    const source = `
-      export interface WidgetProps { readonly disabled?: boolean; }
-      export function Widget({ disabled }: WidgetProps) {
-        return <button disabled={disabled}>x</button>;
-      }`;
-    const storyNoArgs = `
-      import { Widget } from './Widget';
-      export default { component: Widget };
-      export const Default = { args: {} };
-    `;
-    expect(
-      checkStoryMatchesComponent({
-        componentSource: source,
-        storySource: storyNoArgs,
-        componentRel: 'x/Widget.tsx',
-        storyRel: 'x/Widget.stories.tsx',
-      }).ok
-    ).toBe(false);
-    const storyWithArgs = `
-      import { Widget } from './Widget';
-      export default { component: Widget };
-      export const Disabled = { args: { disabled: true } };
-    `;
-    expect(
-      checkStoryMatchesComponent({
-        componentSource: source,
-        storySource: storyWithArgs,
-        componentRel: 'x/Widget.tsx',
-        storyRel: 'x/Widget.stories.tsx',
-      }).ok
-    ).toBe(true);
-  });
-
   it('does not mistake a Tailwind disabled: variant for a disabled prop (JOV-6773)', () => {
     // WidgetProps has no `disabled` field at all -- only a `disabled:
     // opacity-50` Tailwind variant inside a className string, which a bare

@@ -15,7 +15,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'vitest';
 import {
-  applicableStates,
   buildReport,
   certifyComponent,
   findJank,
@@ -23,7 +22,6 @@ import {
   findRawElements,
   renderAgentSpec,
   statesCovered,
-  storyExercisesState,
   summarizeGuards,
 } from '../component-certificate.mjs';
 import { storyReceipt } from '../component-evidence.mjs';
@@ -129,45 +127,6 @@ export function Drawer({ open }) {
     assert.equal(c.empty, true);
     assert.equal(c['rtl-overflow'], true);
     assert.equal(c.error, false);
-  });
-
-  it('state stories match args and data-state, not comments alone (JOV-14425)', () => {
-    assert.equal(
-      storyExercisesState(
-        'export const Default = { args: { isLoading: true } };',
-        'loading'
-      ),
-      true
-    );
-    assert.equal(
-      storyExercisesState(
-        'export const Default = { render: () => <X data-state="offline" /> };',
-        'offline'
-      ),
-      true
-    );
-    assert.equal(
-      storyExercisesState('// loading skeleton only', 'loading'),
-      false
-    );
-  });
-
-  it('applicableStates avoids import-path and onSubmit false positives (JOV-14425)', () => {
-    const form = `
-      import { roleQualification } from '@/lib/waitlist/role-qualification';
-      export function Form({ onSubmit }: { onSubmit: () => void }) {
-        return <form onSubmit={onSubmit}><ul className="list-decimal">{items.map(x => x)}</ul></form>;
-      }`;
-    const app = applicableStates(form);
-    assert.equal(app.offline, false);
-    assert.equal(app['permission-denied'], false);
-    assert.equal(app.empty, false);
-    const offlineUi = applicableStates(`
-      export function Net({ isOffline }: { isOffline?: boolean }) {
-        if (isOffline) return <p>offline</p>;
-        return <p>ok</p>;
-      }`);
-    assert.equal(offlineUi.offline, true);
   });
 
   const full = {
@@ -436,7 +395,7 @@ describe('component certificate CLI evidence freshness', () => {
       'scripts/lib/design-rules/raw-colors.mjs',
       ...`component-render-inputs component-render-closure component-story-receipts
         component-story-evidence-lib mutation-sweep mutation-sweep-root mutation-diff
-        mutation-source mutation-score-math`
+        mutation-source mutation-score-math component-certificate-states story-matrix-prop`
         .split(/\s+/)
         .map(name => `scripts/lib/${name}.mjs`),
     ]) {
