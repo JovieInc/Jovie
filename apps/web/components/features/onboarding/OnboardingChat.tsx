@@ -991,9 +991,10 @@ export function OnboardingChat({
         hasAutoSubmittedStarterPromptRef.current = true;
         return;
       }
-      // ONB-74: when Reserve/Claim AuthShell is visible, free-text that
-      // mirrors Email / Continue with Google|Apple drives those CTAs
-      // instead of the LLM refuse path. Unrelated chat still sends.
+      // ONB-74/76: when Reserve/Claim AuthShell is visible, free-text that
+      // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
+      // (and honest save-spot) drives those CTAs instead of the LLM refuse /
+      // dishonest waitlist path. Unrelated chat still sends.
       if (!metadata) {
         const authCta = parseAuthStepCtaIntent(text);
         if (

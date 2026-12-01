@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthProviderButtonSlot } from '@/features/auth/AuthProviderButtons';
+import { useCompactOnboardingAuthNavCta } from '@/features/auth/useCompactOnboardingAuthNavCta';
 import {
   getAuthStartErrorMessage,
   useCompactOnboardingAuthOauthCta,
@@ -16,6 +17,11 @@ import {
   AUTH_OFFER_SHELL_CONTEXT,
   AUTH_OFFER_SHELL_EVENTS,
 } from '@/lib/auth/auth-offer-optimization';
+import {
+  getAuthShellCallbackUrl,
+  getAuthShellErrorCallbackUrl,
+  getAuthShellNewUserCallbackUrl,
+} from '@/lib/auth/auth-shell-callbacks';
 import {
   AUTH_TROUBLE_SIGNING_IN_LABEL,
   type AuthShellAccessKind,
@@ -42,14 +48,6 @@ import {
   getEnabledAuthOAuthProviders,
   type PrimaryAuthOAuthProvider,
 } from '@/lib/auth/oauth-providers';
-import {
-  DESKTOP_RETURN_PARAM,
-  sanitizeDesktopReturnRoute,
-} from '@/lib/desktop/auth-return';
-import {
-  MOBILE_RETURN_PARAM,
-  sanitizeMobileReturnRoute,
-} from '@/lib/mobile/auth-return';
 import { cn } from '@/lib/utils';
 import { logger } from '@/lib/utils/logger';
 import { preserveAuthTouchOwnership } from './constants';
@@ -65,50 +63,6 @@ const AUTH_LEGAL_FALLBACK_HREFS = {
 
 function resolveLegalHref(value: string | undefined, fallback: string) {
   return value?.trim() ? value : fallback;
-}
-
-/**
- * Better Auth callback URL — Better Auth completes OAuth at
- * `/api/auth/callback/{provider}` server-side (plan decision 8). The SSO
- * callback pages/handler/routes are deleted; the `errorCallbackURL` is
- * mode-aware so a denied-at-Google lands back on the right auth page with
- * `?error=` for the `SignInOauthErrorBanner` to classify (audit row 19).
- */
-function getCallbackUrl(mode: AuthShellMode): string {
-  return mode === 'sign-up' ? APP_ROUTES.SIGNUP : APP_ROUTES.SIGNIN;
-}
-
-function getErrorCallbackUrl(
-  mode: AuthShellMode,
-  callbackURL: string,
-  searchParams: { get(key: string): string | null }
-): string {
-  const base = getCallbackUrl(mode);
-  const errorUrl = new URL(
-    buildAuthRouteUrl(base, searchParams),
-    'https://jov.ie'
-  );
-  const desktopReturn = sanitizeDesktopReturnRoute(
-    searchParams.get(DESKTOP_RETURN_PARAM)
-  );
-  const mobileReturn = sanitizeMobileReturnRoute(
-    searchParams.get(MOBILE_RETURN_PARAM)
-  );
-  if (desktopReturn)
-    errorUrl.searchParams.set(DESKTOP_RETURN_PARAM, desktopReturn);
-  if (mobileReturn)
-    errorUrl.searchParams.set(MOBILE_RETURN_PARAM, mobileReturn);
-  const callback = new URL(callbackURL, 'https://jov.ie');
-  if (callback.pathname === '/auth/callback') {
-    const state = callback.searchParams.get('state');
-    if (state) errorUrl.searchParams.set('auth_state', state);
-  }
-  errorUrl.searchParams.set('error', 'oauth_failed');
-  return errorUrl.pathname + errorUrl.search;
-}
-
-function getNewUserCallbackUrl(): string {
-  return APP_ROUTES.START;
 }
 
 interface AuthShellProps {
@@ -248,7 +202,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     !searchParams.get('desktop_return') &&
     !searchParams.get('mobile_return') &&
     !(fallbackRedirectUrl && isCentralAuthCallbackPath(fallbackRedirectUrl))
-      ? buildAuthRouteUrl(getCallbackUrl(mode), searchParams)
+      ? buildAuthRouteUrl(getAuthShellCallbackUrl(mode), searchParams)
       : null;
   const resolvedRedirect =
     offerCallback ?? fallbackRedirectUrl ?? defaultRedirect;
@@ -302,14 +256,16 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       persistAuthOfferFromSearchParams(searchParams);
       trackOfferAuthStarted();
       const callbackURL =
-        offerCallback ?? fallbackRedirectUrl ?? getCallbackUrl(mode);
-      const errorCallbackURL = getErrorCallbackUrl(
+        offerCallback ?? fallbackRedirectUrl ?? getAuthShellCallbackUrl(mode);
+      const errorCallbackURL = getAuthShellErrorCallbackUrl(
         mode,
         callbackURL,
         searchParams
       );
       const newUserCallbackURL =
-        offerCallback ?? fallbackRedirectUrl ?? getNewUserCallbackUrl();
+        offerCallback ??
+        fallbackRedirectUrl ??
+        getAuthShellNewUserCallbackUrl();
       const attempt = ++oauthAttemptRef.current;
 
       setPendingProvider(provider);
@@ -383,6 +339,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
   );
 
   useCompactOnboardingAuthOauthCta(compact, handleProviderSelect);
+  useCompactOnboardingAuthNavCta(compact);
 
   const hasNoEnabledProviders = enabledOAuthProviders.length === 0;
 
@@ -690,22 +647,30 @@ function AuthModeSwitchLink({
         <span>
           Have an account?{' '}
           {forceHardNavigation ? (
-            <a href={oppositeModeUrl} className={className}>
+            <a
+              href={oppositeModeUrl}
+              className={className}
+              data-auth-cta='sign-in'
+            >
               Sign in
             </a>
           ) : (
-            <Link href={oppositeModeUrl} className={className}>
+            <Link
+              href={oppositeModeUrl}
+              className={className}
+              data-auth-cta='sign-in'
+            >
               Sign in
             </Link>
           )}
         </span>
       ) : null}
       {forceHardNavigation ? (
-        <a href={troubleHref} className={className}>
+        <a href={troubleHref} className={className} data-auth-cta='trouble'>
           {AUTH_TROUBLE_SIGNING_IN_LABEL}
         </a>
       ) : (
-        <Link href={troubleHref} className={className}>
+        <Link href={troubleHref} className={className} data-auth-cta='trouble'>
           {AUTH_TROUBLE_SIGNING_IN_LABEL}
         </Link>
       )}

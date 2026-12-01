@@ -1,10 +1,11 @@
 /**
- * Auth-step free-text that mirrors visible AuthShell CTAs (ONB-74).
+ * Auth-step free-text that mirrors visible AuthShell CTAs (ONB-74 / ONB-76).
  *
- * After Keep reaches Reserve/Claim auth, visitors type the email or
- * “continue with google|apple” into chat instead of using the form.
- * Without a client intercept those phrases hit the LLM and refuse; this
- * parser only admits whole-message CTA mirrors so unrelated chat stays put.
+ * After Keep reaches Reserve/Claim auth, visitors type email, provider CTAs,
+ * Send / Sign-in / Trouble language (or dishonest “save my spot” mirrors)
+ * into chat instead of using the form. Without a client intercept those
+ * phrases hit the LLM and refuse or invent a held waitlist; this parser only
+ * admits whole-message CTA mirrors so unrelated chat stays put.
  */
 
 import { isAuthEmailAddress } from '@/lib/auth/auth-shell-intent';
@@ -12,7 +13,10 @@ import type { PrimaryAuthOAuthProvider } from '@/lib/auth/oauth-providers';
 
 export type AuthStepCtaIntent =
   | { readonly kind: 'email'; readonly email: string }
-  | { readonly kind: 'oauth'; readonly provider: PrimaryAuthOAuthProvider };
+  | { readonly kind: 'oauth'; readonly provider: PrimaryAuthOAuthProvider }
+  | { readonly kind: 'send-code' }
+  | { readonly kind: 'sign-in' }
+  | { readonly kind: 'trouble' };
 
 /**
  * Verb + with + google|apple. Bare “google” alone is rejected so chat about
@@ -20,6 +24,28 @@ export type AuthStepCtaIntent =
  */
 const AUTH_OAUTH_CTA_PATTERN =
   /^(?:(?:i\s+(?:want\s+to|wanna)\s+)?(?:continue|sign(?:\s+me)?\s*[-]?\s*up|log\s*in|login|sign\s*in)(?:\s+with)\s+|with\s+)(google|apple)(?:\s+please)?$/i;
+
+/** Mirrors the visible “Send sign-in code” button. */
+const AUTH_SEND_CODE_PATTERN =
+  /^(?:(?:please\s+)?send(?:\s+(?:me|a|the))?\s+(?:sign(?:-|\s)?in\s+)?code)(?:\s+please)?$/i;
+
+/**
+ * “Save my spot” / “reserve this” without a verified email must not invent a
+ * held waitlist — route to the same Send path (empty → honest email error).
+ */
+const AUTH_RESERVE_SPOT_PATTERN =
+  /^(?:(?:please\s+)?(?:save|reserve)(?:\s+(?:my|your|this|the))?\s+(?:spot|place)|reserve this)(?:\s+please)?$/i;
+
+/** Mirrors “Trouble signing in?”. */
+const AUTH_TROUBLE_PATTERN =
+  /^(?:(?:i(?:'m|\s+am)\s+)?(?:having\s+)?trouble(?:\s+with)?\s+sign(?:-|\s)?in(?:g)?(?:\s+in)?)(?:\?)?(?:\s+please)?$/i;
+
+/**
+ * Bare sign-in / log-in (no provider). Checked after OAuth so
+ * “sign in with google” stays OAuth.
+ */
+const AUTH_SIGN_IN_PATTERN =
+  /^(?:(?:i\s+(?:want\s+to|wanna)\s+)?(?:sign(?:\s+me)?\s*in|log(?:\s+me)?\s*in|login))(?:\s+please)?$/i;
 
 export function parseAuthStepCtaIntent(text: string): AuthStepCtaIntent | null {
   const trimmed = text.replaceAll(/\s+/g, ' ').trim();
@@ -32,11 +58,30 @@ export function parseAuthStepCtaIntent(text: string): AuthStepCtaIntent | null {
   const core = trimmed.replace(/[.!]+$/g, '').trim();
   if (!core) return null;
 
-  const match = AUTH_OAUTH_CTA_PATTERN.exec(core);
-  if (!match?.[1]) return null;
-  const provider = match[1].toLowerCase();
-  if (provider !== 'google' && provider !== 'apple') return null;
-  return { kind: 'oauth', provider };
+  const oauthMatch = AUTH_OAUTH_CTA_PATTERN.exec(core);
+  if (oauthMatch?.[1]) {
+    const provider = oauthMatch[1].toLowerCase();
+    if (provider === 'google' || provider === 'apple') {
+      return { kind: 'oauth', provider };
+    }
+  }
+
+  if (
+    AUTH_SEND_CODE_PATTERN.test(core) ||
+    AUTH_RESERVE_SPOT_PATTERN.test(core)
+  ) {
+    return { kind: 'send-code' };
+  }
+
+  if (AUTH_TROUBLE_PATTERN.test(core)) {
+    return { kind: 'trouble' };
+  }
+
+  if (AUTH_SIGN_IN_PATTERN.test(core)) {
+    return { kind: 'sign-in' };
+  }
+
+  return null;
 }
 
 /** True when the onboarding AuthShell card is mounted (Reserve/Claim). */
