@@ -644,12 +644,11 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
-    // Script contracts run only in the structural lane (merge groups); about
-    // 37 group runs failed on them in the 7 days to 2026-10-12. Full lists
-    // for workflow, toolchain, and non-test JS/TS under scripts/; derived
-    // ones otherwise, including non-JS files under scripts/
-    // (scripts/lib/script-contract-affected.mjs). Resolved beside this module
-    // because Source Validation loads guards from the trusted base archive.
+    // Script contracts: structural lane (merge groups / main) runs the full
+    // catalogs. Aff PR runs scripts/lib/script-contract-affected.mjs — full
+    // lists only for toolchain diffs; derived selection for scripts/ and
+    // product diffs (JOV-16231). Resolved beside this module because Source
+    // Validation loads guards from the trusted base archive.
     id: 'script-contracts',
     command: `node ${JSON.stringify(
       fileURLToPath(
@@ -3038,13 +3037,13 @@ export async function runStructural(opts = {}) {
   // docs sources. Without operations, run the ones whose derived imports/reads
   // the diff touches (#20922 reddened main through rubric.test.mjs).
   // Landing events (push to main, merge groups) validate the exact tree the
-  // PR fleet judges: the PR-time script-contracts source guard runs the FULL
-  // lists on every PR, and its repo-wide ratchets scan the tree dynamically
-  // (git ls-files + whole-repo scans), so the static derived selector can
-  // never pick them. #25864's apps/ios-only landing carried a wall-clock
-  // assertion that kept every open PR's merged-tree guard red for ~53h while
-  // main's own push stayed green (JOV-13095). On landing events run the full
-  // lists too, so the break reds main/merge-group, not PRs on stale heads.
+  // PR fleet judges. Aff PR script-contracts uses dependency selection
+  // (toolchain-only full); repo-wide ratchets that scan dynamically
+  // (git ls-files + whole-repo scans) can miss on that PR path. #25864's
+  // apps/ios-only landing carried a wall-clock assertion that kept every
+  // open PR's merged-tree guard red for ~53h while main's own push stayed
+  // green (JOV-13095). On landing events run the full lists too, so the
+  // break reds main/merge-group, not PRs on stale heads (JOV-16231).
   const landingEvent = event === 'push' || event === 'merge_group';
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
