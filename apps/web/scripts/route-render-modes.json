@@ -315,6 +315,7 @@
     "/ui/tooltips": "static html=22388",
     "/unavailable": "static html=25662",
     "/v/[token]": "dynamic",
+    "/values": "static html=57526",
     "/voice": "static html=70546",
     "/waitlist": "dynamic",
     "/waitlist/invite": "dynamic",

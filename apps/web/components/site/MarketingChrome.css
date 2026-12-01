@@ -69,7 +69,7 @@
   left: calc(50% - 50vw);
 }
 
-/* Brand: the 28px mark with the Jovie wordmark beside it, always shown. */
+/* Brand: the 28px mark with the Jovie wordmark beside it at rest; mark only when scrolled. */
 .marketing-chrome .header-nav .logo-reveal {
   gap: 0.625rem;
 }
@@ -85,6 +85,36 @@
   opacity: 1;
   clip-path: none;
   translate: none;
+  transition:
+    opacity var(--ds-motion-cinematic-duration)
+    var(--ds-motion-cinematic-easing),
+    clip-path var(--ds-motion-cinematic-duration)
+    var(--ds-motion-cinematic-easing);
+}
+
+.marketing-chrome .header-nav[data-scrolled="true"] .logo-reveal__wordmark {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.marketing-chrome
+  .header-nav[data-scrolled="true"]
+  .logo-reveal:hover
+  .logo-reveal__wordmark,
+.marketing-chrome
+  .header-nav[data-scrolled="true"]
+  .logo-reveal:focus-visible
+  .logo-reveal__wordmark {
+  opacity: 0;
+  clip-path: inset(50%);
 }
 
 /* The nav geometry (link rhythm, padding, type, current-page pill) is a
