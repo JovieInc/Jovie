@@ -7,9 +7,9 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PROBE_PARENT } from '../biome-repo-probe.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
 // Call the workspace Biome binary directly: `pnpm exec` adds ~0.8s of pnpm
@@ -146,9 +146,11 @@ describe('Biome a11y exemption scope', () => {
   });
 
   it('fails committed deliberate-red siblings when biome actually sees them', () => {
-    // A separate project preserves path-sensitive rules without exposing
-    // temporary source files to concurrent scans of the checkout.
-    const probeRoot = mkdtempSync(resolve(tmpdir(), 'jovie-biome-a11y-'));
+    // Keep Biome probes inside the repo but outside the web source roots.
+    // The nested project preserves the original path-sensitive rules.
+    const probeParent = resolve(REPO_ROOT, PROBE_PARENT);
+    mkdirSync(probeParent, { recursive: true });
+    const probeRoot = mkdtempSync(resolve(probeParent, 'a11y-'));
     const probes = RED_FIXTURE_PATHS.map(rel =>
       rel.replace(/\.a11y-red\.tsx$/, '.probe.tsx')
     );
