@@ -14,6 +14,7 @@
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
     "overrides": {
+      "cross-spawn": "7.1.0",
       "parse5": "7.1.2",
       "jws": "4.0.1",
       "path-to-regexp": "8.4.2",
