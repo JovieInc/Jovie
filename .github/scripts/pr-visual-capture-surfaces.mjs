@@ -243,6 +243,9 @@ const EXACT_CAPTURE_ROUTES = [
     new Set([
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
       'apps/web/app/l/[code]/page.tsx',
+      // Flag-off claim paints 404; when on it shares release-landing chrome.
+      // Gated 404 proof stays in jovie-link-404-visual.spec.ts.
+      'apps/web/app/l/[code]/claim/page.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
