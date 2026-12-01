@@ -4,7 +4,7 @@ import {
   CircleDollarSign,
   ExternalLink,
   Eye,
-  Image,
+  ImageIcon,
   Link2,
   MessageCircle,
   Pencil,
@@ -123,8 +123,8 @@ export function buildConnectionActions(
     const { onFixPhoto } = callbacks;
     items.push({
       id: 'connection-fix-photo',
-      label: 'Fix photo',
-      icon: <Image className='h-3.5 w-3.5' aria-hidden />,
+      label: 'Fix Photo',
+      icon: <ImageIcon className='h-3.5 w-3.5' aria-hidden />,
       onClick: () => onFixPhoto(row),
     });
   }

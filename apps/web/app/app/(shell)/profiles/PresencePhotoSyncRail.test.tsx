@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as presencePhotoSync from '@/lib/profile-surfaces/presence-photo-sync';
-import { PresencePhotoSyncRail } from './PresencePhotoSyncRail';
 import type { ProfilesWorkspaceData, ProfileWorkspaceSurfaceRow } from './data';
+import { PresencePhotoSyncRail } from './PresencePhotoSyncRail';
 
 const row: ProfileWorkspaceSurfaceRow = {
   id: 'youtube',
@@ -142,7 +142,9 @@ describe('PresencePhotoSyncRail', () => {
         artist: { ...data.artist, avatarUrl: null },
       },
     });
-    expect(screen.getByTestId('presence-photo-sync-add-photo')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('presence-photo-sync-add-photo')
+    ).toBeInTheDocument();
     expect(screen.getByTestId('presence-photo-sync-apply')).toBeDisabled();
   });
 

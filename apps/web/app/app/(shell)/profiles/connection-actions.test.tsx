@@ -107,7 +107,7 @@ describe('buildConnectionActions', () => {
     expect(onFix).toHaveBeenCalledWith(spotify);
   });
 
-  it('adds Fix photo only for confirmed external surfaces', () => {
+  it('adds Fix Photo only for confirmed external surfaces', () => {
     const onFixPhoto = vi.fn();
     const base = {
       onViewDetails: vi.fn(),
@@ -118,12 +118,12 @@ describe('buildConnectionActions', () => {
     const labels = (actions: ReturnType<typeof buildConnectionActions>) =>
       actions.flatMap(a => ('label' in a ? [a.label] : []));
     const confirmed = buildConnectionActions(spotify, 'open', base);
-    expect(labels(confirmed)).toContain('Fix photo');
+    expect(labels(confirmed)).toContain('Fix Photo');
     const action = confirmed.find(
       item => 'id' in item && item.id === 'connection-fix-photo'
     );
     if (!action || !('onClick' in action)) {
-      throw new Error('Expected Fix photo');
+      throw new Error('Expected Fix Photo');
     }
     action.onClick();
     expect(onFixPhoto).toHaveBeenCalledWith(spotify);
@@ -136,7 +136,7 @@ describe('buildConnectionActions', () => {
           base
         )
       )
-    ).not.toContain('Fix photo');
+    ).not.toContain('Fix Photo');
     expect(
       labels(
         buildConnectionActions(
@@ -150,7 +150,7 @@ describe('buildConnectionActions', () => {
           base
         )
       )
-    ).not.toContain('Fix photo');
+    ).not.toContain('Fix Photo');
   });
 });
 

@@ -52,10 +52,10 @@ const data: ProfilesWorkspaceData = {
 function RailFrame({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div
-      className='dark min-h-[720px] bg-[#0D0E12] p-4 text-primary-token'
+      className='dark min-h-screen bg-base p-4 text-primary-token'
       data-testid='presence-photo-sync-story-frame'
     >
-      <div className='ml-auto w-[360px] max-w-full border-l border-subtle bg-surface-0'>
+      <div className='ml-auto w-(--app-shell-sidebar-width) max-w-full border-l border-subtle bg-surface-0'>
         {children}
       </div>
     </div>

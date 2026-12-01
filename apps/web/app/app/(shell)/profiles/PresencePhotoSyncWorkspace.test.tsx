@@ -1,6 +1,12 @@
 import { TooltipProvider } from '@jovie/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,7 +176,9 @@ describe('Presence photo sync short path', () => {
     fireEvent.contextMenu(
       screen.getByRole('row', { name: /@unmarkedpavement/ })
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Fix photo' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Fix Photo' })
+    );
     await renderRegisteredRail();
     expect(screen.getByTestId('presence-photo-sync-rail')).toBeInTheDocument();
     expect(screen.getByTestId('presence-photo-sync-apply')).toBeEnabled();
@@ -184,7 +192,7 @@ describe('Presence photo sync short path', () => {
     renderWorkspace();
     fireEvent.contextMenu(screen.getByRole('row', { name: /@maybe-me/ }));
     expect(
-      screen.queryByRole('menuitem', { name: 'Fix photo' })
+      screen.queryByRole('menuitem', { name: 'Fix Photo' })
     ).not.toBeInTheDocument();
   });
 });

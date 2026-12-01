@@ -2,13 +2,7 @@
 
 import { Button } from '@jovie/ui';
 import { ImagePlus, RefreshCw } from 'lucide-react';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ChangeEvent,
-} from 'react';
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
 import { PRESENCE_BUTTON_DESKTOP_DENSITY } from '@/components/features/presence/PresenceStatusParts';
 import {
   DrawerPropertyRow,
@@ -269,7 +263,7 @@ export function PresencePhotoSyncRail({
   return (
     <EntitySidebarShell
       isOpen
-      ariaLabel='Fix photo'
+      ariaLabel='Fix Photo'
       onClose={onClose}
       scrollStrategy='shell'
       workspaceSurface='flat'
@@ -287,10 +281,10 @@ export function PresencePhotoSyncRail({
               variant='person'
               src={displayProposedUrl ?? displayCurrentUrl ?? undefined}
               name={data.artist.name}
-              alt={`Fix photo for ${preview.destinationLabel}`}
+              alt={`Fix Photo for ${preview.destinationLabel}`}
             />
           }
-          title='Fix photo'
+          title='Fix Photo'
           subtitle={preview.destinationLabel}
           stableLayout
           titleLineClamp={1}
@@ -347,7 +341,7 @@ export function PresencePhotoSyncRail({
             value={<span className={statusTone}>{statusLabel}</span>}
           />
           <DrawerPropertyRow
-            label='Network write'
+            label='Network Write'
             value={
               <span className='text-secondary-token'>
                 {preview.writeCapabilityLabel}
@@ -394,7 +388,7 @@ export function PresencePhotoSyncRail({
               data-testid='presence-photo-sync-add-photo'
             >
               <ImagePlus className='mr-1.5 h-3.5 w-3.5' aria-hidden />
-              Add photo
+              Add Photo
             </Button>
           </>
         ) : null}
