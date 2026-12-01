@@ -550,7 +550,7 @@
     "scripts/lib/__tests__/lesson-analysis.test.mjs": 1243,
     "scripts/lib/__tests__/linear-sync-on-merge.test.mjs": 2567,
     "scripts/lib/__tests__/merge-group-admission.test.mjs": 2300,
-    "scripts/lib/__tests__/merge-group-failure-hold.test.mjs": 3004,
+    "scripts/lib/__tests__/merge-group-failure-hold.test.mjs": 2628,
     "scripts/lib/__tests__/merge-group-member-policy.test.mjs": 1558,
     "scripts/lib/__tests__/merge-group-workflow-contract.test.mjs": 4846,
     "scripts/lib/__tests__/merge-queue-backend.test.mjs": 3567,
