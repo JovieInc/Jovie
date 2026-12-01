@@ -142,7 +142,8 @@ export const CONNECTOR_REGISTRY = validateConnectorRegistry({
     id: CONNECTOR_PROVIDERS.spotify,
     transport: 'oauth',
     label: 'Spotify',
-    description: 'Read playlists and publish playlists you approve.',
+    description:
+      'Read and publish approved playlists. This is playlist OAuth, not Spotify for Artists analytics.',
     iconKey: 'spotify',
     oauthBundle: 'spotify',
     artistProfile: DSP_PROFILE_CATALOG.spotify.artistProfile,
