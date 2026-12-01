@@ -13,9 +13,11 @@ export interface OnboardingProfilePeekStripProps {
 }
 
 /**
- * 390 peek strip above the keyboard (JOV-14243). Shows draft identity only;
- * never grows into the composer or pushes inputs. Full phone preview stays
- * on the side rail at lg+.
+ * 390 peek strip above the keyboard (JOV-14243 / JOV-16296). Shows draft
+ * identity only; never grows into the composer or pushes inputs. Badge states
+ * the draft is not published so phone users see the same honesty desktop’s
+ * side rail caption provides. Full phone preview stays on the side rail at
+ * lg+.
  */
 export function OnboardingProfilePeekStrip({
   state,
@@ -31,7 +33,7 @@ export function OnboardingProfilePeekStrip({
     <div
       className={cn('system-b-onboarding-profile-peek', className)}
       data-testid='onboarding-profile-peek-strip'
-      aria-label='Profile Preview'
+      aria-label='Profile Preview. Draft Preview. Not Published.'
       role='status'
     >
       <div className='system-b-onboarding-profile-peek-inner'>
@@ -60,7 +62,9 @@ export function OnboardingProfilePeekStrip({
             </p>
           ) : null}
         </div>
-        <span className='system-b-onboarding-profile-peek-badge'>Preview</span>
+        <span className='system-b-onboarding-profile-peek-badge'>
+          Not published
+        </span>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-captur
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
+const CONNECTORS = '/renders/surfaces/settings-connectors';
 const WORK = '/renders/surfaces/library-work';
 
 function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
@@ -86,6 +87,33 @@ describe('app render fixture producers', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ present: ['earn'] }), REFERRAL)
     ).rejects.toThrow('promised a payout');
+  });
+
+  it('requires setup-unavailable Spotify without Connect and a usable YouTube Connect', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), CONNECTORS);
+    expect(observed).toEqual({
+      state: 'settings-connectors-setup-truth',
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(CONNECTORS, observed)).toBe(true);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'connector-setup-notice' }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('Missing connector-setup-notice');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['Connect Spotify'] }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('Setup-unavailable Spotify still offered Connect');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['coming soon'] }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('coming-soon dead-end copy');
   });
 
   it('requires every Work row and the opened Files inspector', async () => {

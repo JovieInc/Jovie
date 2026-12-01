@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
 import { HOME_MARKETING_HEADER_CTA } from './headerCta';
@@ -94,8 +95,8 @@ export const MARKETING_PAGE_CONTRACTS = {
       'interactive dial across two real release examples and a live Smart Link',
     successEvent: 'artist starts the Smart Link creation path',
     primaryCta: {
-      href: `${APP_ROUTES.SIGNUP}?source=smart-links`,
-      label: 'Create a Smart Link',
+      href: getSmartLinkCreateIntent().href,
+      label: getSmartLinkCreateIntent().label,
     },
   },
   '(marketing)/artist-profile/page.tsx': {
