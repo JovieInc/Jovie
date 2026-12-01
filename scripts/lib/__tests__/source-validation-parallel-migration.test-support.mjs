@@ -264,9 +264,13 @@ export function normalizeParallelMigration(workflow, options = {}) {
       step.if = `${NOT_REUSED} && (${GUARD_ROLE} || steps.scope.outputs.web == 'true' || steps.scope.outputs.ui == 'true' || steps.scope.outputs.ovie == 'true' || steps.mq-parity.outputs.typecheck == 'true' || steps.mq-parity.outputs.remaining == 'true')`;
     }
     if (step.name === SETUP_PLAYWRIGHT) {
-      assert.equal(
-        step.if,
-        `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))`
+      // Current: remaining-only early warm. Baseline (origin/main): combined
+      // Aff+remaining warm before units. Both rewrite to the same target if.
+      const remainingOnly = `${NOT_REUSED} && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'`;
+      const legacyCombined = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))`;
+      assert.ok(
+        step.if === remainingOnly || step.if === legacyCombined,
+        step.if
       );
       step.if = `${NOT_REUSED} && (${GUARD_ROLE} || steps.scope.outputs.web == 'true')`;
     }

@@ -20,6 +20,7 @@ import {
   SETUP_MERGED_DEPS,
   SETUP_NODE,
   SETUP_PLAYWRIGHT,
+  SETUP_PLAYWRIGHT_AFTER_UNITS,
   TWIN_TSC_HOUR,
   TWIN_TSC_RESTORE,
   TYPECHECK_TWIN,
@@ -280,6 +281,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     TWIN_TSC_RESTORE,
     UNIT_FLAKY_UPLOAD,
     PRODUCT_SCREENSHOTS,
+    SETUP_PLAYWRIGHT_AFTER_UNITS,
   ]);
   const strip = job => ({
     ...job,
@@ -324,7 +326,8 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === REMAINING_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
-              name === UNIT_FLAKY_UPLOAD)) ||
+              name === UNIT_FLAKY_UPLOAD ||
+              name === SETUP_PLAYWRIGHT_AFTER_UNITS)) ||
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;

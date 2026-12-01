@@ -459,11 +459,11 @@ export function unitStepEnabledOnReuse({
       (row.shard === 'contracts' && ci === 'true')
     );
   if (name === 'Setup Playwright warm path')
-    // Aff/guard-unit script-contracts launch Chromium; remaining web also warms.
-    return (
-      row.role === 'guard-unit' ||
-      (row.parity_group === 'remaining' && web === 'true')
-    );
+    // Remaining web parity still warms early.
+    return row.parity_group === 'remaining' && web === 'true';
+  if (name === 'Setup Playwright warm path after units')
+    // Aff/guard-unit Chromium warm after jsdom units (script-contracts).
+    return row.role === 'guard-unit';
   return true;
 }
 

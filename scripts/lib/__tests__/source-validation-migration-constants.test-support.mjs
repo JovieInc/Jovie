@@ -6,6 +6,8 @@ export const DISK_READ_GUARD =
   'Validate disk-read source contracts from trusted base';
 export const SETUP_NODE = 'Setup Node.js and pnpm';
 export const SETUP_PLAYWRIGHT = 'Setup Playwright warm path';
+export const SETUP_PLAYWRIGHT_AFTER_UNITS =
+  'Setup Playwright warm path after units';
 export const CHECKOUT_UNIT =
   'Checkout exact source head for unit and merged guard proofs';
 export const FETCH_HEAD = 'Fetch head and base history only';
