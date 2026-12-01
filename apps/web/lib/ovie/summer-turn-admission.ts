@@ -33,6 +33,19 @@ export function summerErrorCode(error: unknown): string {
   return 'unknown_error';
 }
 
+/**
+ * Summer's non-ok admission body names the gate in `code`. Keep that string
+ * for logs and UI failure metadata; never invent one when the body omitted it.
+ */
+export function summerAdmissionCode(
+  body: Record<string, unknown>
+): string | undefined {
+  if (typeof body.code !== 'string') return undefined;
+  const code = body.code.trim();
+  if (!code || code.length > 120) return undefined;
+  return code;
+}
+
 /** Never reached Summer, so resending the same event id is safe. */
 class SummerTransportError extends Error {
   constructor(readonly cause: unknown) {
