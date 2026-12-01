@@ -2,7 +2,13 @@
 
 import { Button, Input } from '@jovie/ui';
 import { ArrowDown, ArrowUp, Plus, Settings2 } from 'lucide-react';
-import { type FormEvent, useEffect, useRef } from 'react';
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+} from 'react';
 import {
   TableFilterDropdown,
   type TableFilterDropdownCategory,
@@ -38,7 +44,7 @@ const TASK_TOOLBAR_ICON_BUTTON_CLASSNAME = cn(
   'sm:before:w-7'
 );
 
-export type TaskSubviewId = 'all' | 'mine' | 'jovie';
+export type TaskSubviewId = 'all' | 'mine' | 'jovie' | 'agents' | 'team';
 
 export interface TaskSubviewOption {
   readonly id: TaskSubviewId;
@@ -54,6 +60,10 @@ export interface TaskWorkspaceHeaderBarProps {
   readonly activeSubview: TaskSubviewId;
   readonly onSubviewChange: (subview: TaskSubviewId) => void;
   readonly onDraftTitleChange: (value: string) => void;
+  readonly onDraftKeyDown?: (
+    event: ReactKeyboardEvent<HTMLInputElement>
+  ) => void;
+  readonly createControls?: ReactNode;
   readonly onCancelCreate: () => void;
   readonly onSubmitCreate: (event: FormEvent<HTMLFormElement>) => void;
   readonly createPending: boolean;
@@ -76,6 +86,8 @@ export function TaskWorkspaceHeaderBar({
   draftTitle,
   taskCount,
   onDraftTitleChange,
+  onDraftKeyDown,
+  createControls,
   onCancelCreate,
   onSubmitCreate,
   createPending,
@@ -115,10 +127,12 @@ export function TaskWorkspaceHeaderBar({
           ref={draftInputRef}
           value={draftTitle}
           onChange={event => onDraftTitleChange(event.target.value)}
-          placeholder='Draft press release, update bio, pitch sync supervisor...'
+          onKeyDown={onDraftKeyDown}
+          placeholder='Add task… type @name or @role to assign'
           aria-label='New Task Name'
           className='h-7 max-w-lg min-w-0'
         />
+        {createControls}
       </form>
     ) : (
       <TaskSubviewTabs

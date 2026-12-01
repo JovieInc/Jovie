@@ -6,7 +6,12 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TASK_DATA_TABLE_MULTILINE_CELL_CONTENT_CLASSNAME } from '@/components/features/dashboard/tasks/TaskDataTable';
 import { APP_ROUTES } from '@/constants/routes';
-import type { TaskBoardResult, TaskStatus, TaskView } from '@/lib/tasks/types';
+import type {
+  TaskAssigneeDirectory,
+  TaskBoardResult,
+  TaskStatus,
+  TaskView,
+} from '@/lib/tasks/types';
 
 const {
   mockRouterPush,
@@ -19,6 +24,7 @@ const {
   mockOpenChatWithPrompt,
   mockToastError,
   editorTestState,
+  mockUnifiedTable,
 } = vi.hoisted(() => ({
   mockRouterPush: vi.fn(),
   mockRegisterRightPanel: vi.fn(),
@@ -30,7 +36,15 @@ const {
   mockOpenChatWithPrompt: vi.fn(),
   mockToastError: vi.fn(),
   editorTestState: { real: false },
+  mockUnifiedTable: vi.fn(),
 }));
+
+vi.mock('@/components/organisms/table', async () => {
+  const { createTableModuleMock } = await import(
+    './fixtures/tasks-page-client-table-mock'
+  );
+  return createTableModuleMock(mockUnifiedTable);
+});
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -77,80 +91,7 @@ vi.mock('@/components/organisms/RichTextEditor', async () => {
   };
 });
 
-vi.mock('@jovie/ui', async () => {
-  const actual = await vi.importActual<typeof import('@jovie/ui')>('@jovie/ui');
-
-  return {
-    ...actual,
-    DropdownMenu: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuContent: ({
-      children,
-      className,
-      onCloseAutoFocus: _onCloseAutoFocus,
-      sideOffset: _sideOffset,
-      ...props
-    }: React.HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      onCloseAutoFocus?: unknown;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuSub: ({ children }: { children: React.ReactNode }) => (
-      <>{children}</>
-    ),
-    DropdownMenuSubTrigger: ({
-      children,
-      className,
-      inset: _inset,
-      ...props
-    }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-      className?: string;
-      inset?: unknown;
-    }) => (
-      <button type='button' className={className} {...props}>
-        {children}
-      </button>
-    ),
-    DropdownMenuSubContent: ({
-      children,
-      className,
-      sideOffset: _sideOffset,
-      ...props
-    }: React.HTMLAttributes<HTMLDivElement> & {
-      className?: string;
-      sideOffset?: unknown;
-    }) => (
-      <div role='menu' className={className} {...props}>
-        {children}
-      </div>
-    ),
-    DropdownMenuSeparator: (props: React.HTMLAttributes<HTMLHRElement>) => (
-      <hr {...props} />
-    ),
-    DropdownMenuItem: ({
-      children,
-      className,
-      onSelect,
-      ...props
-    }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-      className?: string;
-      onSelect?: () => void;
-    }) => (
-      <button type='button' className={className} onClick={onSelect} {...props}>
-        {children}
-      </button>
-    ),
-    TooltipShortcut: ({ children }: { children: React.ReactNode }) => children,
-  };
-});
+import './fixtures/tasks-page-client-ui-mock';
 
 const mockTask = {
   id: 'task-1',
@@ -257,6 +198,10 @@ const mockDeleteTask = vi.fn();
 const mockUpdateTask = vi.fn();
 const mockUpdateTaskAsync = vi.fn();
 const mockMoveTask = vi.fn();
+const mockReviewAgentWork = vi.fn();
+const mockCreateCreatorAgent = vi.fn();
+const mockCreateTaskCollaborator = vi.fn();
+let mockAssigneeDirectory: TaskAssigneeDirectory | undefined;
 let mockIsXlUp = true;
 let mockIs2xlUp = true;
 let mockTasksData: TaskView[] = [mockTask, mockTaskTwo];
@@ -274,7 +219,6 @@ let mockReleaseEntityData: {
 } | null = null;
 let mockReleaseEntityIsError = false;
 let mockReleaseEntityIsLoading = false;
-const mockUnifiedTable = vi.fn();
 const mockSetViewMode = vi.fn((viewMode: 'board' | 'list') => {
   mockViewMode = viewMode;
 });
@@ -426,6 +370,9 @@ vi.mock('@/lib/queries/useTasksQuery', () => ({
   useTaskQuery: (taskId: string | null) => ({
     data: mockTasksData.find(task => task.id === taskId),
   }),
+  useTaskAssigneesQuery: () => ({
+    data: mockAssigneeDirectory,
+  }),
 }));
 
 vi.mock('@/lib/queries/useTaskMutations', () => ({
@@ -445,6 +392,21 @@ vi.mock('@/lib/queries/useTaskMutations', () => ({
   }),
   useMoveTaskMutation: () => ({
     mutate: mockMoveTask,
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/lib/queries/useTaskAssigneeMutations', () => ({
+  useReviewTaskAgentWorkMutation: () => ({
+    mutate: mockReviewAgentWork,
+    isPending: false,
+  }),
+  useCreateCreatorAgentMutation: () => ({
+    mutateAsync: mockCreateCreatorAgent,
+    isPending: false,
+  }),
+  useCreateTaskCollaboratorMutation: () => ({
+    mutateAsync: mockCreateTaskCollaborator,
     isPending: false,
   }),
 }));
@@ -529,184 +491,6 @@ vi.mock('@/components/organisms/PageShell', async importOriginal => {
     ),
   };
 });
-
-vi.mock('@/components/organisms/table', () => ({
-  PAGE_TOOLBAR_MENU_TRIGGER_CLASS: '',
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ACTIVE_CLASS: '',
-  PAGE_TOOLBAR_ACTION_ICON_ONLY_BUTTON_CLASS: '',
-  PAGE_TOOLBAR_ICON_CLASS: '',
-  PAGE_TOOLBAR_ICON_STROKE_WIDTH: 1.75,
-  PageToolbarActionButton: ({
-    label,
-    onClick,
-    ariaLabel,
-    disabled,
-    icon,
-    iconOnly,
-  }: {
-    label: React.ReactNode;
-    onClick?: () => void;
-    ariaLabel?: string;
-    disabled?: boolean;
-    icon?: React.ReactNode;
-    iconOnly?: boolean;
-  }) => (
-    <button
-      type='button'
-      onClick={onClick}
-      aria-label={ariaLabel}
-      disabled={disabled}
-    >
-      {icon}
-      {iconOnly ? <span className='sr-only'>{label}</span> : label}
-    </button>
-  ),
-  PageToolbar: ({
-    start,
-    end,
-  }: {
-    start: React.ReactNode;
-    end?: React.ReactNode;
-  }) => (
-    <div>
-      {start}
-      {end}
-    </div>
-  ),
-  ShellListRowButton: ({
-    children,
-    className,
-    isSelected,
-    type = 'button',
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    isSelected?: boolean;
-  }) => (
-    <button
-      type={type}
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  ShellListRowFrame: ({
-    children,
-    className,
-    isSelected,
-    ...props
-  }: React.HTMLAttributes<HTMLDivElement> & {
-    isSelected?: boolean;
-  }) => (
-    <div
-      data-shell-list-row='true'
-      data-selected={isSelected ? 'true' : undefined}
-      className={className}
-      {...props}
-    >
-      {children}
-    </div>
-  ),
-  TableEmptyState: ({
-    heading,
-    description,
-    action,
-    secondaryAction,
-  }: {
-    heading: string;
-    description?: string;
-    action?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-    secondaryAction?:
-      | { label: string; onClick: () => void }
-      | { label: string; href: string };
-  }) => (
-    <div>
-      <p>{heading}</p>
-      {description ? <p>{description}</p> : null}
-      {action ? (
-        'href' in action ? (
-          <a href={action.href}>{action.label}</a>
-        ) : (
-          <button type='button' onClick={action.onClick}>
-            {action.label}
-          </button>
-        )
-      ) : null}
-      {secondaryAction ? (
-        'href' in secondaryAction ? (
-          <a href={secondaryAction.href}>{secondaryAction.label}</a>
-        ) : (
-          <button type='button' onClick={secondaryAction.onClick}>
-            {secondaryAction.label}
-          </button>
-        )
-      ) : null}
-    </div>
-  ),
-  UnifiedTable: (props: {
-    minWidth?: string;
-    containerClassName?: string;
-    isLoading?: boolean;
-  }) => {
-    mockUnifiedTable(props);
-    return (
-      <div
-        data-testid='tasks-table'
-        data-min-width={props.minWidth ?? ''}
-        data-container-class-name={props.containerClassName ?? ''}
-        data-loading={props.isLoading ? 'true' : 'false'}
-      />
-    );
-  },
-  TableRowOverflowTrigger: ({
-    ariaLabel = 'More actions',
-    disabled,
-    onClick,
-    children,
-    ...props
-  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-    ariaLabel?: string;
-    visibility?: string;
-  }) => (
-    <button
-      type='button'
-      aria-label={ariaLabel}
-      disabled={disabled}
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </button>
-  ),
-  TableRowActionBar: ({
-    actions,
-    overflowAriaLabel = 'More actions',
-  }: {
-    actions?: readonly {
-      id: string;
-      label: string;
-      onClick?: () => void;
-    }[];
-    overflowAriaLabel?: string;
-  }) => (
-    <div data-testid='table-row-action-bar'>
-      {(actions ?? []).map(action => (
-        <button key={action.id} type='button' onClick={action.onClick}>
-          {action.label}
-        </button>
-      ))}
-      <button type='button' aria-label={overflowAriaLabel}>
-        More
-      </button>
-    </div>
-  ),
-  convertContextMenuItems: vi.fn(() => []),
-}));
 
 vi.mock('@/components/atoms/table-action-menu/TableActionMenu', () => ({
   TableActionMenu: ({ children }: { children: React.ReactNode }) => (
@@ -816,6 +600,10 @@ describe('TasksPageClient', () => {
     mockUpdateTask.mockReset();
     mockUpdateTaskAsync.mockReset().mockResolvedValue(undefined);
     mockMoveTask.mockReset();
+    mockReviewAgentWork.mockReset();
+    mockCreateCreatorAgent.mockReset();
+    mockCreateTaskCollaborator.mockReset();
+    mockAssigneeDirectory = undefined;
     mockSetViewMode.mockClear();
     mockRegisterRightPanel.mockReset();
     mockRouterPush.mockReset();
@@ -2382,5 +2170,190 @@ describe('TasksPageClient metadata controls (JOV-12567)', () => {
     );
     expect(source).toContain('sm:before:h-7 sm:before:min-w-0');
     expect(source).not.toContain('-mx-1 relative inline-flex h-8');
+  });
+});
+
+describe('TasksPageClient agents, collaborators, and flow shortcuts', () => {
+  const richDirectory = {
+    me: {
+      userId: 'user-me',
+      name: 'Tim',
+      email: 'tim@jov.ie',
+      role: 'owner',
+      isSelf: true,
+    },
+    agents: [
+      {
+        id: 'agent-claude',
+        name: 'Claude Code',
+        kind: 'claude_code' as const,
+        roleLabel: 'Engineering',
+        status: 'connected' as const,
+        webhookUrl: 'https://agent.example.com/hook',
+        tokenPrefix: 'jva_12345678',
+        lastSeenAt: new Date('2026-12-01T18:00:00.000Z'),
+      },
+    ],
+    team: [
+      {
+        userId: 'user-me',
+        name: 'Tim',
+        email: 'tim@jov.ie',
+        role: 'owner',
+        isSelf: true,
+      },
+    ],
+    contacts: [
+      {
+        id: 'contact-maya',
+        name: 'Maya Lin',
+        email: 'maya@studio.co',
+        companyName: 'Studio Lin',
+        roleLabel: 'Graphic Designer',
+        phone: null,
+      },
+      {
+        id: 'contact-devon',
+        name: 'Devon Brooks',
+        email: 'devon@cuts.tv',
+        companyName: null,
+        roleLabel: 'Video Editor',
+        phone: null,
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    editorTestState.real = false;
+    mockCreateTask.mockReset();
+    mockUpdateTask.mockReset();
+    mockUpdateTaskAsync.mockReset().mockResolvedValue(undefined);
+    mockReviewAgentWork.mockReset();
+    mockAssigneeDirectory = richDirectory;
+    mockTasksData = [mockTask, mockTaskTwo];
+    mockViewMode = 'list';
+    mockIsXlUp = true;
+    mockIs2xlUp = true;
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  it('routes @designer mention in quick capture straight to the matching collaborator', () => {
+    renderPage();
+
+    fireEvent.keyDown(window, { key: 'c' });
+    const input = screen.getByLabelText('New Task Name');
+    fireEvent.change(input, {
+      target: { value: 'Finalize single cover art @designer' },
+    });
+    fireEvent.submit(input.closest('form')!);
+
+    expect(mockCreateTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Finalize single cover art',
+        assigneeKind: 'contact',
+        assigneeContactPersonId: 'contact-maya',
+      })
+    );
+  });
+
+  it('accepts Tab smart-route suggestion during quick capture', () => {
+    renderPage();
+
+    fireEvent.keyDown(window, { key: 'c' });
+    const input = screen.getByLabelText('New Task Name');
+    fireEvent.change(input, {
+      target: { value: 'Edit tour recap video reel' },
+    });
+
+    expect(screen.getByText(/Devon Brooks/)).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Tab' });
+    fireEvent.submit(input.closest('form')!);
+
+    expect(mockCreateTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Edit tour recap video reel',
+        assigneeKind: 'contact',
+        assigneeContactPersonId: 'contact-devon',
+      })
+    );
+  });
+
+  it('supports single-keystroke l (delegate to Jovie) and d (toggle done) flow shortcuts', () => {
+    renderPage();
+    act(() => {
+      getLatestTableProps()?.onRowClick?.(mockTask);
+    });
+
+    fireEvent.keyDown(window, { key: 'l' });
+    expect(mockUpdateTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskId: mockTask.id,
+        data: expect.objectContaining({
+          assigneeKind: 'jovie',
+          agentStatus: 'queued',
+        }),
+      }),
+      expect.any(Object)
+    );
+
+    mockUpdateTask.mockReset();
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(mockUpdateTask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskId: mockTask.id,
+        data: expect.objectContaining({
+          status: mockTask.status === 'done' ? 'todo' : 'done',
+        }),
+      }),
+      expect.any(Object)
+    );
+  });
+
+  it('shows the Agents subview and approves connected agent work in one click', () => {
+    const agentTask: TaskView = {
+      ...mockTask,
+      id: 'task-agent-review',
+      title: 'Deploy merch drop microsite',
+      status: 'in_progress',
+      assigneeKind: 'agent',
+      assigneeUserId: null,
+      assigneeAgentId: 'agent-claude',
+      assigneeName: 'Claude Code',
+      assigneeRole: 'Engineering',
+      assigneeAgentKind: 'claude_code',
+      assigneeAgentConnectionStatus: 'connected',
+      agentStatus: 'awaiting_review',
+      agentOutput: {
+        summary: 'Preview deployed and verified on mobile + desktop.',
+        deliverableUrl: 'https://preview.jov.ie/merch',
+      },
+    };
+    mockTasksData = [agentTask];
+
+    renderPage();
+
+    fireEvent.click(screen.getByTestId('drawer-tab-agents'));
+    act(() => {
+      getLatestTableProps()?.onRowClick?.(agentTask);
+    });
+
+    expect(
+      screen.getByText('Preview deployed and verified on mobile + desktop.')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve & Complete' }));
+
+    expect(mockReviewAgentWork).toHaveBeenCalledWith(
+      expect.objectContaining({
+        taskId: 'task-agent-review',
+        decision: 'approve',
+      }),
+      expect.any(Object)
+    );
   });
 });
