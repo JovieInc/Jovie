@@ -319,18 +319,26 @@ jobs:
           # default save/browser behavior.
           save_package_cache: ${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}
           skip_browser_download: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
-      # CI-102: same history contract as other lanes, but after restore so the
-      # Ready pole is not blocked on unshallow before node_modules. Needed for
-      # HEAD^ / merge-base in control proofs (hosted #27479 depth-1 miss).
+      # CI-102: history after restore so the Ready pole is not blocked on
+      # unshallow before node_modules. Needed for HEAD^ / merge-base in control
+      # proofs (hosted #27479 depth-1 miss).
+      # CI-106 / JOV-16231: pin the event base.sha (Aff tip-pack pattern) instead
+      # of tip-fetching refs/heads/$BASE_REF. Hosted #27495 control post-restore
+      # was 7s vs Aff BASE_SHA 3s, and tip-fetch raced a newer main into the
+      # design-system base ratchet on a stale remasure head.
       - name: Fetch control tip and base history after restore
         if: matrix.lane == 'control-contracts'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime
@@ -634,7 +642,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
           lane="${SOURCE_VALIDATION_LANE:-all}"
           # Select this worker once; nested contract fixtures need their own default.
           unset SOURCE_VALIDATION_LANE
@@ -642,6 +649,14 @@ jobs:
             all|types|test-types|stories-scripts|lint|components|control-contracts|cli|workflows) ;;
             *) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;
           esac
+          # CI-106 / JOV-16231: control-contracts already pinned origin/base to the
+          # event base.sha after restore. Tip-fetching here re-widens Ready-pole
+          # history and can race a newer main (hosted #27495).
+          if [[ "$lane" == control-contracts ]]; then
+            test "$(git rev-parse "origin/${{ github.base_ref }}")" = "${{ github.event.pull_request.base.sha }}"
+          else
+            git fetch --no-tags origin "${{ github.base_ref }}"
+          fi
           selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
           # The union is the original contract. Each required runner owns one
           # disjoint part; no nested pools compete with tsc on the same host.

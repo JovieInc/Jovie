@@ -123,12 +123,34 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     step => step.name === 'Fetch control tip and base history after restore'
   );
   assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
-  assert.equal(controlFetch.run, fetch.run);
+  // CI-106: control pins event base.sha (Aff pattern); other lanes still
+  // tip-fetch refs/heads/$BASE_REF before setup.
+  assert.equal(
+    controlFetch.env?.BASE_SHA,
+    '${{ github.event.pull_request.base.sha }}'
+  );
+  assert.ok(
+    controlFetch.run.includes('"+$BASE_SHA:refs/remotes/origin/$BASE_REF"'),
+    'control post-restore pins BASE_SHA'
+  );
+  assert.ok(
+    fetch.run.includes(
+      '"+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"'
+    ),
+    'non-control pre-setup still tip-fetches branch heads'
+  );
   assert.ok(
     steps.indexOf(checkout) < steps.indexOf(fetch) &&
       steps.indexOf(fetch) < steps.indexOf(setup) &&
       steps.indexOf(setup) < steps.indexOf(controlFetch),
     'control skips pre-setup unshallow; restore runs; then history fetch'
+  );
+  const deterministic = steps.find(
+    step => step.name === 'Run deterministic source contract'
+  );
+  assert.match(
+    deterministic.run,
+    /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"[\s\S]*?else\n\s+git fetch --no-tags origin "\$\{\{ github\.base_ref \}\}"/
   );
   assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
   const prime = steps.find(
