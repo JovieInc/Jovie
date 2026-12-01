@@ -248,12 +248,17 @@ async function main(args) {
   const base = parseSourceGuardBase(baseArgs[0]?.slice('--base='.length));
   const changed =
     paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
+  // Selection wall (ms) is for hosted remasure receipts: Aff disk-read logs
+  // must show affected vs full without relying on trusted-base archives alone
+  // (JOV-16231 fair after for #27387).
+  const selectStarted = performance.now();
   const selection = selectScriptContracts(changed, { derivedOnly });
+  const selectMs = Math.round(performance.now() - selectStarted);
   const full = selection.full;
   const node = partitionSourceGuardEntries(selection.node, shard);
   const vitest = partitionSourceGuardEntries(selection.vitest, shard);
   console.log(
-    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
+    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest select=${selectMs}ms${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
   );
   if (args.includes('--list')) {
     for (const test of [...node, ...vitest]) console.log(test);
