@@ -8,6 +8,8 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // Batch ingestion returns JSON only; its route suite verifies the outcome.
+  'apps/web/app/api/admin/batch-ingest/route.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Authenticated runtime database attestation and startup checks return no markup.
   'apps/web/app/api/health/db/route.ts',
