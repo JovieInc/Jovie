@@ -21,6 +21,49 @@ test('the shared toolbar search captures the real Work toolbar', () => {
   );
 });
 
+test('people-table consumers require their actual loaded and loading presentations', () => {
+  const root = 'apps/web/components/features/dashboard/organisms/';
+  for (const [file, routes] of [
+    [
+      'contacts-table/ContactsTable.tsx',
+      ['/app/contacts', '/demo/audience?capture=contacts-loading'],
+    ],
+    [
+      'contacts-table/ContactsTableSkeleton.tsx',
+      ['/demo/audience?capture=contacts-skeleton'],
+    ],
+    [
+      'dashboard-audience-table/DashboardAudienceTableUnified.tsx',
+      ['/demo/audience?capture=crm'],
+    ],
+    [
+      'dashboard-audience-table/AudienceTableLoadingShell.tsx',
+      ['/demo/audience?capture=loading'],
+    ],
+  ]) {
+    assert.deepEqual(routeChangedFiles([root + file]), {
+      shouldReview: true,
+      routes,
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
+test('the customer sidebar captures its actual populated Contacts workspace', () => {
+  for (const file of [
+    'apps/web/components/organisms/UnifiedSidebar.tsx',
+    'apps/web/components/organisms/UnifiedSidebar.stories.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
 test('global style sources capture the public home and the loaded app shell', () => {
   assert.deepEqual(
     routeChangedFiles([
