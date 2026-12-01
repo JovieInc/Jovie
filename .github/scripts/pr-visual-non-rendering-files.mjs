@@ -157,6 +157,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/canonical-surfaces.ts',
   // Model id constants for the screenshot defect review; renders nothing.
   'apps/web/lib/agent-os/visual-defects/review-image.ts',
+  // Muse listing readiness + trust-surface-visual receipt emitter: JSON
+  // adapters over route-DOM artifacts; no route renders them. Unit suites
+  // and emit-trust-surface-visual CLI dry-run prove them (MAR-9).
+  'apps/web/lib/agent-distribution/readiness.ts',
+  'apps/web/lib/agent-distribution/trust-surface-visual.ts',
   // Provider catalog import and release SQL writes (JOV-14403).
   'apps/web/lib/discography/apple-music-catalog.ts',
   'apps/web/lib/discography/apple-music-import.ts',
