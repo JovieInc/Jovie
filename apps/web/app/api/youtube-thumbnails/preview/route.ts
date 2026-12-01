@@ -9,6 +9,7 @@ import { trackEvent } from '@/lib/analytics/runtime-aware';
 import { captureError } from '@/lib/error-tracking';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { NO_STORE_HEADERS, RETRY_AFTER_SERVICE } from '@/lib/http/headers';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { getClientIP } from '@/lib/rate-limit';
 import { extractAsnFromRequest } from '@/lib/utils/bot-detection';
 import { logger } from '@/lib/utils/logger';
@@ -193,20 +194,22 @@ export async function POST(request: Request) {
       remaining,
       items,
     };
-    void trackEvent(YOUTUBE_THUMBNAILS_EVENTS.PREVIEWED, {
-      experimentId: YOUTUBE_THUMBNAILS_OPTIMIZATION.experimentId,
-      variantIdentity: YOUTUBE_THUMBNAILS_OPTIMIZATION.variantIdentity,
-      launchAcquisitionVariant: LAUNCH_ACQUISITION_VARIANT_ID,
-      parentVariantIdentity:
-        YOUTUBE_THUMBNAILS_OPTIMIZATION.parentVariantIdentity,
-      channelId: result.channel.id,
-      platform: 'web',
-      contentVariant: 'paste-channel',
-      mode: result.mode,
-      itemCount: result.items.length,
-      generatedCount: generated,
-      cachedCount: result.items.filter(item => item.afterUrl !== null).length,
-    });
+    scheduleAfter(() =>
+      trackEvent(YOUTUBE_THUMBNAILS_EVENTS.PREVIEWED, {
+        experimentId: YOUTUBE_THUMBNAILS_OPTIMIZATION.experimentId,
+        variantIdentity: YOUTUBE_THUMBNAILS_OPTIMIZATION.variantIdentity,
+        launchAcquisitionVariant: LAUNCH_ACQUISITION_VARIANT_ID,
+        parentVariantIdentity:
+          YOUTUBE_THUMBNAILS_OPTIMIZATION.parentVariantIdentity,
+        channelId: result.channel.id,
+        platform: 'web',
+        contentVariant: 'paste-channel',
+        mode: result.mode,
+        itemCount: result.items.length,
+        generatedCount: generated,
+        cachedCount: result.items.filter(item => item.afterUrl !== null).length,
+      })
+    );
     return NextResponse.json(
       { ok: true, ...result },
       { status: 200, headers: NO_STORE_HEADERS }
