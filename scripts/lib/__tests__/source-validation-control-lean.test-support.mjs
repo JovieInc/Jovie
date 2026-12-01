@@ -10,15 +10,22 @@ export const CONTROL_POST_RESTORE_FETCH =
 const TIP_FILTER =
   "${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}";
 const CONTROL_FETCH_IF = "matrix.lane != 'control-contracts'";
-const UNSHALLOW_RUN =
+/** CI-106: control post-restore pins event base.sha (Aff tip-pack pattern). */
+export const CONTROL_POST_RESTORE_BASE_SHA_RUN =
+  'set -euo pipefail\n[[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1\ntest "$(git rev-parse HEAD)" = "$HEAD_SHA"\ngit fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"\ntest "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"\n';
+/** Pre-CI-106 / non-control tip-fetch unshallow body. */
+export const CONTROL_POST_RESTORE_TIP_RUN =
   'set -euo pipefail\ngit fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"\n';
 
 /**
- * CI-100 / CI-102: strip control lean forms so live + legacySixLanes clones
- * deepequal. residual-lanes hard-requires the live shapes.
+ * CI-100 / CI-102 / CI-106: strip control lean forms so live + legacySixLanes
+ * clones deepequal. residual-lanes hard-requires the live shapes.
+ * Accepts CI-106 BASE_SHA pin or legacy tip-fetch post-restore bodies so
+ * origin/main baselines still normalize.
  * @param {SourceJob} source
+ * @param {{ requireControlBaseShaPin?: boolean }} [opts]
  */
-export function normalizeControlLeanSetup(source) {
+export function normalizeControlLeanSetup(source, opts = {}) {
   const leanSetup = source.steps.filter(
     step => step.uses === './.github/actions/setup-node-pnpm'
   );
@@ -54,9 +61,72 @@ export function normalizeControlLeanSetup(source) {
       String(post[0].if),
       /^matrix\.lane == 'control(?:-contracts)?'$/
     );
-    assert.equal(post[0].run, UNSHALLOW_RUN);
+    if (post[0].run === CONTROL_POST_RESTORE_BASE_SHA_RUN) {
+      assert.equal(
+        post[0].env?.BASE_SHA,
+        '${{ github.event.pull_request.base.sha }}'
+      );
+    } else if (opts.requireControlBaseShaPin) {
+      assert.equal(post[0].run, CONTROL_POST_RESTORE_BASE_SHA_RUN);
+    } else {
+      assert.equal(post[0].run, CONTROL_POST_RESTORE_TIP_RUN);
+    }
     source.steps = source.steps.filter(
       step => step.name !== CONTROL_POST_RESTORE_FETCH
     );
+  } else if (opts.requireControlBaseShaPin) {
+    assert.fail('missing control post-restore BASE_SHA pin');
   }
+}
+
+/**
+ * CI-106: consume the live control pin preamble or the legacy tip-fetch
+ * preamble from a trimmed deterministic-run line list. Returns the normalized
+ * tip-fetch command pair used by original-job deepequal.
+ * @param {string[]} lines
+ * @param {string[]} lanes
+ * @returns {string[]}
+ */
+export function consumeControlSourceDispatchPreamble(lines, lanes) {
+  const laneCase = `all|${lanes.join('|')}) ;;`;
+  const unknown =
+    '*) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;';
+  const selected = 'selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }';
+  const dispatchLegacy = [
+    'set -euo pipefail',
+    'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
+    'git fetch --no-tags origin "${{ github.base_ref }}"',
+    'lane="${SOURCE_VALIDATION_LANE:-all}"',
+    'unset SOURCE_VALIDATION_LANE',
+    'case "$lane" in',
+    laneCase,
+    unknown,
+    'esac',
+    selected,
+  ];
+  const dispatchLive = [
+    'set -euo pipefail',
+    'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
+    'lane="${SOURCE_VALIDATION_LANE:-all}"',
+    'unset SOURCE_VALIDATION_LANE',
+    'case "$lane" in',
+    laneCase,
+    unknown,
+    'esac',
+    'if [[ "$lane" == control-contracts ]]; then',
+    'test "$(git rev-parse "origin/${{ github.base_ref }}")" = "${{ github.event.pull_request.base.sha }}"',
+    'else',
+    'git fetch --no-tags origin "${{ github.base_ref }}"',
+    'fi',
+    selected,
+  ];
+  const dispatch =
+    lines[2] === 'lane="${SOURCE_VALIDATION_LANE:-all}"'
+      ? dispatchLive
+      : dispatchLegacy;
+  assert.deepEqual(lines.splice(0, dispatch.length), dispatch);
+  return [
+    'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
+    'git fetch --no-tags origin "${{ github.base_ref }}"',
+  ];
 }

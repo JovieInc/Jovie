@@ -5,7 +5,10 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
-import { normalizeControlLeanSetup } from './source-validation-control-lean.test-support.mjs';
+import {
+  consumeControlSourceDispatchPreamble,
+  normalizeControlLeanSetup,
+} from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
@@ -437,20 +440,7 @@ function normalizeSourceCommands(run, lanes) {
     .map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
   if (lanes) {
-    const dispatch = [
-      'set -euo pipefail',
-      'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
-      'git fetch --no-tags origin "${{ github.base_ref }}"',
-      'lane="${SOURCE_VALIDATION_LANE:-all}"',
-      'unset SOURCE_VALIDATION_LANE',
-      'case "$lane" in',
-      `all|${lanes.join('|')}) ;;`,
-      '*) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;',
-      'esac',
-      'selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }',
-    ];
-    assert.deepEqual(lines.splice(0, dispatch.length), dispatch);
-    const commands = dispatch.slice(1, 3);
+    const commands = consumeControlSourceDispatchPreamble(lines, lanes);
     // Workflow tooling and CLI publication live in separate unchanged steps.
     // Every other lane owns one nonempty part of the original command union.
     for (const lane of lanes.filter(
