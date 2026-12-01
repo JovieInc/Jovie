@@ -22,6 +22,8 @@ const COMPONENTS = new Set([
   'OnboardingStartStepRail',
   'OnboardingToolField',
   'OnboardingToolStatusCards',
+  // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
+  'ChatProposeNextStepCard',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
