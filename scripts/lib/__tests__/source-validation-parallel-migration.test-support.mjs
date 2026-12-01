@@ -8,6 +8,7 @@ import { normalizeCoverageMatrix } from './source-validation-coverage-migration.
 import {
   BASE_PROOF,
   DISK_READ_GUARD,
+  FETCH_HEAD,
   GUARD_ROLE,
   LEGACY_SOURCE_LANES,
   NOT_REUSED,
@@ -158,20 +159,6 @@ export function normalizeParallelMigration(workflow, options = {}) {
       );
       assert.equal(setup.length, 1);
       assert.equal(setup[0].if, "matrix.lane != 'workflows'");
-      // CI-100: live workflow carries control lean with: — assert then strip so
-      // original-jobs deepequal pins the rest. Fixture/mutated workflows used by
-      // dedup/original-jobs may omit with:; residual-lanes owns the hard require.
-      if (setup[0].with) {
-        assert.equal(
-          setup[0].with.save_package_cache,
-          "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
-        );
-        assert.equal(
-          setup[0].with.skip_browser_download,
-          "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
-        );
-        delete setup[0].with;
-      }
       delete setup[0].if;
       for (const expected of [
         {
@@ -192,6 +179,40 @@ export function normalizeParallelMigration(workflow, options = {}) {
         assert.deepEqual(matches, [expected]);
         source.steps = source.steps.filter(step => step.name !== expected.name);
       }
+    }
+    // CI-100 / CI-102: strip control lean forms whenever present so both the
+    // live eight-lane workflow (split=true) and legacySixLanes clones
+    // (split=false, still carrying the live with:/filter/if) deepequal.
+    // residual-lanes owns the hard require on the live workflow.
+    const leanSetup = source.steps.filter(
+      step => step.uses === './.github/actions/setup-node-pnpm'
+    );
+    if (leanSetup[0]?.with) {
+      assert.equal(
+        leanSetup[0].with.save_package_cache,
+        "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+      );
+      assert.equal(
+        leanSetup[0].with.skip_browser_download,
+        "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+      );
+      delete leanSetup[0].with;
+    }
+    const tipCheckout = source.steps.find(
+      step =>
+        typeof step.uses === 'string' &&
+        step.uses.startsWith('actions/checkout@') &&
+        step.with?.ref === '${{ github.event.pull_request.head.sha }}'
+    );
+    if (
+      tipCheckout?.with?.filter ===
+      "${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}"
+    ) {
+      tipCheckout.with.filter = 'blob:none';
+    }
+    const tipFetch = source.steps.find(step => step.name === FETCH_HEAD);
+    if (tipFetch?.if === "matrix.lane != 'control-contracts'") {
+      delete tipFetch.if;
     }
     source.name = 'Source Validation';
     delete source.strategy;

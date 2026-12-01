@@ -287,13 +287,21 @@ jobs:
           # step (p50 47s, p90 57s). Blobless history is ~34 MB for main;
           # the head's blobs arrive with the checkout and the few trusted-base
           # blobs a guard reads are fetched on demand from the public origin.
+          # CI-102 / JOV-16231: control-contracts skips blob:none so the tip
+          # arrives as one pack. Hosted #27476 spent ~16s on "Checking out the
+          # ref" under on-demand promisor fetches before setup could start.
           fetch-depth: 1
-          filter: blob:none
+          filter: ${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}
           persist-credentials: false
       # actions/checkout with fetch-depth 0 pulls every branch and tag (1,800+
       # heads, mostly backup/codex branches: ~12s, 58 MB). Guards only need the
       # head and the single base ref, blobless, for merge bases.
+      # CI-102: control-contracts skips this unshallow (~8s on #27476) so
+      # node_modules restore can start immediately. Control's deterministic
+      # step fetches the base tip itself; the suite is path-complete (--control),
+      # not affected-diff, so unshallow history is not on the Ready pole.
       - name: Fetch head and base history only
+        if: matrix.lane != 'control-contracts'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
