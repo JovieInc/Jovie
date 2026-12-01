@@ -11,7 +11,7 @@ vi.mock('@/lib/auth/cached', () => ({
   getOptionalAuth: mockGetOptionalAuth,
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardDataEssential: mockGetDashboardDataEssential,
 }));
 

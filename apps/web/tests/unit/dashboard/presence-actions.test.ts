@@ -45,7 +45,7 @@ vi.mock('@/lib/db/query-timeout', () => ({
   dashboardQuery: dashboardQueryMock,
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardDataEssential: getDashboardDataEssentialMock,
 }));
 

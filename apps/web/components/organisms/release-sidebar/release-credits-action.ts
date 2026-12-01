@@ -3,7 +3,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { groupReleaseCredits } from '@/app/[username]/[slug]/_lib/data';
-import { getDashboardDataEssential } from '@/app/app/(shell)/dashboard/actions';
+import { getDashboardDataEssential } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
 import { getOptionalAuth } from '@/lib/auth/cached';
 import { db } from '@/lib/db';
 import {

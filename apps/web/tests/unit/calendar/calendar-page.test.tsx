@@ -31,7 +31,7 @@ vi.mock('@/features/feedback/PageErrorState', () => ({
   ),
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardShellData: mocks.getDashboardShellData,
 }));
 

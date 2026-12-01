@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
     throw new Error('redirect:' + url);
   },
 }));
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardData: mocks.profile,
 }));
 vi.mock('@/lib/auth/gate', () => ({

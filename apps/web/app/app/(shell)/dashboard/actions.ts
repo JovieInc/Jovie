@@ -26,13 +26,7 @@ export { DSP_PLATFORMS } from '@/lib/services/social-links/types';
 export type { DashboardData } from './actions/dashboard-data';
 // Server actions (from barrel - all async)
 export {
-  getDashboardData,
-  getDashboardDataCached,
-  getDashboardDataEssential,
-  getDashboardDataFresh,
-  getDashboardShellData,
   getProfileSocialLinks,
-  prefetchDashboardData,
   publishProfileBasics,
   setSidebarCollapsed,
   updateAllowProfilePhotoDownloads,

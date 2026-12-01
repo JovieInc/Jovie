@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { APP_ROUTES } from '@/constants/routes';
-import { getDashboardDataEssential } from './actions';
+import { getDashboardDataEssential } from './actions/dashboard-data';
 
 export async function requireProfileId(): Promise<string> {
   const data = await getDashboardDataEssential();

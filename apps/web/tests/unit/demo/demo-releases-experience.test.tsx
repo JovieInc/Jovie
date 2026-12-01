@@ -84,13 +84,6 @@ vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   prefetchDashboardData: vi.fn(),
 }));
 
-vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
-  getDashboardData: vi.fn(),
-  getDashboardDataFresh: vi.fn(),
-  getDashboardDataCached: vi.fn(),
-  prefetchDashboardData: vi.fn(),
-}));
-
 // releases/actions.ts is imported by ReleaseProviderMatrix (via column-renderers
 // → AvailabilityCell) and directly imports drizzle-orm — mock it to stop the
 // schema evaluation chain.

@@ -6092,48 +6092,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataCached",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataEssential",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataFresh",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardShellData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "prefetchDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/actions/link-clicks.ts",
       "kind": "action",
       "export": "getLinkClicksByPlatform",

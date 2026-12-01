@@ -15,7 +15,7 @@ import { getDspArtistImageUrl } from '@/lib/dsp-enrichment/artist-image';
 import type { DspMatchStatus, DspProviderId } from '@/lib/dsp-enrichment/types';
 import { PROVIDER_DOMAINS } from '@/lib/dsp-registry';
 import { captureError } from '@/lib/error-tracking';
-import { getDashboardDataEssential } from '../actions';
+import { getDashboardDataEssential } from '../actions/dashboard-data';
 
 // ============================================================================
 // Types
