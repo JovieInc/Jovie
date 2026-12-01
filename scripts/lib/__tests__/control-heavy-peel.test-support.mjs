@@ -90,15 +90,19 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   ]) {
     expect(scriptCommand.split(' ')).not.toContain(deduped);
   }
+  // Four misc residual packs after #27455 (CI-93): markers one per pack A–D.
   const residualCommands = capturedCommands.filter(
     command =>
       command.startsWith('exec vitest --root scripts ') &&
       !command.includes('--coverage') &&
-      (command.includes('lib/__tests__/ci-script-test-inventory.test.mjs') ||
-        command.includes('lib/__tests__/design-exception-registry.test.mjs') ||
-        command.includes('lib/__tests__/preview-env-contract.test.mjs'))
+      (command.includes('lib/__tests__/actions-cache-gc.test.mjs') ||
+        command.includes('lib/__tests__/ci-script-test-inventory.test.mjs') ||
+        command.includes('lib/__tests__/preview-env-contract.test.mjs') ||
+        command.includes(
+          'lib/__tests__/queue-deferred-release-admission.test.mjs'
+        ))
   );
-  expect(residualCommands).toHaveLength(3);
+  expect(residualCommands).toHaveLength(4);
   for (const residual of residualCommands) {
     for (const singleton of CONTROL_NATIVE_SINGLETON_TEST_FILES) {
       expect(residual.split(' ')).not.toContain(singleton);
