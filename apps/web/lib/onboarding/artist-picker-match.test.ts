@@ -57,7 +57,7 @@ describe('assessArtistPickerMatch', () => {
     expect(assessment.proposal).toBeNull();
   });
 
-  it('forces disambiguation on a weak name match', () => {
+  it('forces disambiguation on a weak-but-close name match', () => {
     const assessment = assessArtistPickerMatch({
       query: 'Taylor Swift',
       results: [
@@ -66,6 +66,7 @@ describe('assessArtistPickerMatch', () => {
     });
     expect(assessment.decision).toBe('disambiguate');
     expect(assessment.reason).toBe('weak_name');
+    expect(assessment.candidates).toHaveLength(1);
   });
 
   it('forces disambiguation when several close names compete', () => {
@@ -105,6 +106,34 @@ describe('assessArtistPickerMatch', () => {
       }).decision
     ).toBe('empty');
   });
+
+  it('hides category / popularity strangers with no name match (ONB-66)', () => {
+    const assessment = assessArtistPickerMatch({
+      query: 'hip hop',
+      results: [
+        artist({ id: 'hiphop', name: 'Hiphop Tamizha', followers: 2_000_000 }),
+        artist({ id: 'wayne', name: 'Lil Wayne', followers: 40_000_000 }),
+        artist({ id: 'drake', name: 'Drake', followers: 90_000_000 }),
+      ],
+    });
+    expect(assessment.decision).toBe('disambiguate');
+    expect(assessment.reason).toBe('weak_name');
+    expect(assessment.candidates.map(c => c.artist.id)).toEqual(['hiphop']);
+    expect(assessment.candidates[0]?.differentiator).toMatch(/^Similar/);
+  });
+
+  it('returns empty-honest when Spotify hits share no name with the query', () => {
+    const assessment = assessArtistPickerMatch({
+      query: 'Daft Punk',
+      results: [
+        artist({ id: 'bunny', name: 'Bad Bunny', followers: 80_000_000 }),
+        artist({ id: 'x', name: 'Xavier Wulf', followers: 1_200_000 }),
+      ],
+    });
+    expect(assessment.decision).toBe('empty');
+    expect(assessment.reason).toBe('no_name_match');
+    expect(assessment.candidates).toHaveLength(0);
+  });
 });
 
 describe('formatArtistPickerDifferentiator', () => {
@@ -117,7 +146,7 @@ describe('formatArtistPickerDifferentiator', () => {
     ).toMatch(/Exact name/);
   });
 
-  it('falls back to followers for near matches', () => {
+  it('labels near matches as Similar, not bare followers', () => {
     expect(
       formatArtistPickerDifferentiator(
         artist({
@@ -127,6 +156,6 @@ describe('formatArtistPickerDifferentiator', () => {
         }),
         'Billie Eilish'
       )
-    ).toMatch(/followers/);
+    ).toMatch(/^Similar · .+followers/);
   });
 });

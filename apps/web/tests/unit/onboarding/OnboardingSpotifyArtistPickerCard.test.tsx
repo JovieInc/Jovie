@@ -271,4 +271,76 @@ describe('OnboardingSpotifyArtistPickerCard match guard', () => {
     expect(screen.queryByRole('button', { name: /Music 2 Win/ })).toBeNull();
     expect(mocks.artistSearch.clear).toHaveBeenCalled();
   });
+
+  it('hides category strangers and keeps only similar names (ONB-66 / JOV-16243)', () => {
+    mocks.artistSearch.query = 'hip hop';
+    mocks.artistSearch.results = [
+      {
+        id: 'hiphop',
+        name: 'Hiphop Tamizha',
+        url: 'https://open.spotify.com/artist/hiphop',
+        followers: 2_000_000,
+        popularity: 55,
+      },
+      {
+        id: 'wayne',
+        name: 'Lil Wayne',
+        url: 'https://open.spotify.com/artist/wayne',
+        followers: 40_000_000,
+        popularity: 90,
+      },
+      {
+        id: 'drake',
+        name: 'Drake',
+        url: 'https://open.spotify.com/artist/drake',
+        followers: 90_000_000,
+        popularity: 100,
+      },
+    ];
+    fastRender(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'hip hop' }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText('Is This You?')).toBeNull();
+    expect(
+      screen.getByText(/Similar names only — check the photo before choosing/i)
+    ).toBeDefined();
+    expect(screen.getByText('Hiphop Tamizha')).toBeDefined();
+    expect(screen.getByText(/^Similar · /)).toBeDefined();
+    expect(screen.queryByText('Lil Wayne')).toBeNull();
+    expect(screen.queryByText('Drake')).toBeNull();
+    expect(screen.getByRole('button', { name: 'None of These' })).toBeDefined();
+  });
+
+  it('shows empty-honest copy when Spotify hits share no name with the query', () => {
+    mocks.artistSearch.query = 'Daft Punk';
+    mocks.artistSearch.results = [
+      {
+        id: 'bunny',
+        name: 'Bad Bunny',
+        url: 'https://open.spotify.com/artist/bunny',
+        followers: 80_000_000,
+        popularity: 100,
+      },
+    ];
+    fastRender(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: 'Daft Punk' }}
+        onSelectArtist={vi.fn()}
+        onNoneOfThese={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText('Bad Bunny')).toBeNull();
+    expect(screen.getByText(/No exact match yet/i)).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: 'Continue Without Spotify' })
+    ).toBeDefined();
+  });
 });

@@ -313,7 +313,7 @@ export function OnboardingSpotifyArtistPickerCard({
   if (selectedId !== null) return null;
 
   const hasQuery = query.trim().length > 0;
-  const results = hasQuery ? artistSearch.results : [];
+  const rawResults = hasQuery ? artistSearch.results : [];
   // Query identity also covers the render before the debounced hook observes
   // a keystroke. Previous-query data must never become a selectable identity.
   const isSearching =
@@ -329,9 +329,20 @@ export function OnboardingSpotifyArtistPickerCard({
   };
   const matchAssessment = assessArtistPickerMatch({
     query,
-    results,
+    results: rawResults,
     rejectedIds,
   });
+  // Only name-matched rows are selectable — category / popularity fillers
+  // stay out of the list (ONB-66 / JOV-16243 D3). While a replacement
+  // search is pending, keep the prior rows mounted (invisible + disabled)
+  // so keystrokes cannot select a stale identity.
+  const matchedResults = matchAssessment.candidates.map(
+    candidate => candidate.artist
+  );
+  const results = isSearching ? rawResults : matchedResults;
+  const hasExactNameMatch = matchAssessment.candidates.some(
+    candidate => candidate.exactName
+  );
   const proposal =
     matchAssessment.decision === 'propose' ? matchAssessment.proposal : null;
   const forceDisambiguate =
@@ -380,7 +391,9 @@ export function OnboardingSpotifyArtistPickerCard({
         </p>
         <p className='mt-1 min-h-5 text-xs leading-5 text-secondary-token'>
           {forceDisambiguate
-            ? 'Check the name and photo before choosing a match.'
+            ? hasExactNameMatch
+              ? 'Check the name and photo before choosing a match.'
+              : 'Similar names only — check the photo before choosing.'
             : 'Search by artist name as it appears on Spotify.'}
         </p>
       </div>
@@ -444,7 +457,7 @@ export function OnboardingSpotifyArtistPickerCard({
           </div>
         ) : null}
 
-        {!isSearching && !artistSearch.error && results.length === 0 ? (
+        {!isSearching && !artistSearch.error && matchedResults.length === 0 ? (
           <div className='px-2 py-3 text-xs leading-5 text-secondary-token'>
             {hasQuery
               ? 'No exact match yet. Try the artist name from Spotify.'
@@ -483,7 +496,7 @@ export function OnboardingSpotifyArtistPickerCard({
           className='w-full'
           data-testid='onboarding-artist-none-of-these'
         >
-          {!isSearching && results.length > 0
+          {!isSearching && matchedResults.length > 0
             ? NONE_OF_THESE_CTA_LABEL
             : CONTINUE_WITHOUT_SPOTIFY_COPY}
         </Button>
