@@ -40,9 +40,9 @@ const { values } = parseArgs({
 
 const manifest = loadBillingMutationJourneys();
 const validation = validateBillingMutationJourneys(manifest);
-if (!validation.ok) {
+if (validation.ok === false) {
   console.error('billing-mutation-journeys validation failed:');
-  for (const err of validation.errors ?? []) console.error(`  - ${err}`);
+  for (const err of validation.errors) console.error(`  - ${err}`);
   process.exit(1);
 }
 
