@@ -8,6 +8,8 @@ type RequiredCardField = {
 
 const CARD_FIELD_UNAVAILABLE = 'Ordinary Stripe TEST card field unavailable';
 const CARD_CHOICE = { name: /^(card|pay with card)$/i };
+const NAMED_CARD_NUMBER = 'input[name="cardnumber"], input[name="cardNumber"]';
+const NATIVE_SUBMIT = 'button[type="submit"], input[type="submit"]';
 
 function hostedStripeFrames(page: Page) {
   const checkout = URL.parse(page.url());
@@ -191,32 +193,89 @@ export async function fillStripeInput(
   }
 }
 
+async function observeNativeCardSubmits(page: Page) {
+  const observed = await Promise.all(
+    hostedStripeFrames(page).map(async frame => {
+      const visibleCardNumber = frame
+        .locator(`${NAMED_CARD_NUMBER}, input[autocomplete~="cc-number"]`)
+        .and(frame.locator(':not([form])'))
+        .filter({ visible: true });
+      // A native submit in the card form can have a different label from the
+      // main Checkout button. Require the card field and use the form owner
+      // so a similarly labelled wallet or disclosure cannot qualify.
+      const control = frame
+        .locator('form')
+        .filter({ has: visibleCardNumber })
+        .locator(`:is(${NATIVE_SUBMIT}):not([form])`)
+        .filter({ visible: true });
+      try {
+        return { frame, control, count: await control.count() };
+      } catch (error) {
+        if (!isDetachedFrame(frame, error)) throw error;
+        return undefined;
+      }
+    })
+  );
+  const frames = observed.filter(result => result !== undefined);
+  return {
+    cardCount: frames.reduce((sum, frame) => sum + frame.count, 0),
+    single: frames.find(frame => frame.count === 1),
+  };
+}
+
 async function submitOrdinaryCheckoutForm(
   page: Page,
   billingNameFilled: boolean,
   postalCodeFilled: boolean
 ) {
-  if (URL.parse(page.url())?.origin !== 'https://checkout.stripe.com') {
-    throw new Error(
-      'Stripe TEST Checkout left its hosted origin before submission'
-    );
-  }
   const buttons = page
     .getByRole('button', {
-      name: /^(?:pay(?!\s+(?:with|without)\b)|subscribe|complete order|start trial|place order)\b/i,
+      name: /^(?:pay(?!\s+(?:with|without|using|via)\b)|subscribe|complete order|start trial|place order)\b/i,
     })
     .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
     .filter({ visible: true });
-  const nativeSubmit = buttons.and(
-    page.locator('button[type="submit"], input[type="submit"]')
-  );
-  const submit = (await nativeSubmit.count()) > 0 ? nativeSubmit : buttons;
+  const namedNative = buttons.and(page.locator(NATIVE_SUBMIT));
+  let submit: { frame: Frame; control: Locator } | undefined;
+  let cardCount = 0;
   try {
-    await expect(submit).toBeEnabled({ timeout: 10_000 });
+    await expect
+      .poll(
+        async () => {
+          if (URL.parse(page.url())?.origin !== 'https://checkout.stripe.com') {
+            throw new Error('Stripe TEST Checkout left its hosted origin');
+          }
+          const observed = await observeNativeCardSubmits(page);
+          cardCount = observed.cardCount;
+          if (cardCount > 1) return false;
+
+          const frame = observed.single?.frame ?? page.mainFrame();
+          const control =
+            observed.single?.control ??
+            ((await namedNative.count()) > 0 ? namedNative : buttons);
+          try {
+            if ((await control.count()) !== 1 || !(await control.isEnabled())) {
+              return false;
+            }
+            submit = { frame, control };
+            return true;
+          } catch (error) {
+            if (!isDetachedFrame(frame, error)) throw error;
+            return false;
+          }
+        },
+        { timeout: 10_000 }
+      )
+      .toBe(true);
   } catch (error) {
     const [visible, native, invalid] = await Promise.all([
       buttons.count().catch(() => null),
-      nativeSubmit.count().catch(() => null),
+      Promise.all(
+        hostedStripeFrames(page).map(frame =>
+          frame.locator(NATIVE_SUBMIT).filter({ visible: true }).count()
+        )
+      )
+        .then(counts => counts.reduce((sum, count) => sum + count, 0))
+        .catch(() => null),
       page
         .locator(
           'input:invalid, select:invalid, input[aria-invalid="true"], select[aria-invalid="true"]'
@@ -226,11 +285,16 @@ async function submitOrdinaryCheckoutForm(
         .catch(() => null),
     ]);
     throw new Error(
-      `Stripe TEST submit unavailable (buttons=${visible}, native=${native}, invalid=${invalid}, name filled=${billingNameFilled}, postal filled=${postalCodeFilled})`,
+      `Stripe TEST submit unavailable (buttons=${visible}, native=${native}, card form=${cardCount}, invalid=${invalid}, name filled=${billingNameFilled}, postal filled=${postalCodeFilled})`,
       { cause: error }
     );
   }
-  await submit.click();
+  if (!submit || !hostedStripeFrames(page).includes(submit.frame)) {
+    throw new Error(
+      'Stripe TEST Checkout left its hosted origin before submission'
+    );
+  }
+  await submit.control.click();
 }
 
 export async function submitCardPayment(page: Page, card: CardDetails) {
@@ -240,12 +304,10 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
       'Card fixtures may only be entered on the Stripe hosted Checkout origin'
     );
   }
-  await fillStripeInput(
-    page,
-    'input[name="cardnumber"], input[name="cardNumber"]',
-    card.number,
-    { name: 'card number', autocomplete: 'cc-number' }
-  );
+  await fillStripeInput(page, NAMED_CARD_NUMBER, card.number, {
+    name: 'card number',
+    autocomplete: 'cc-number',
+  });
   await fillStripeInput(
     page,
     'input[name="exp-date"], input[name="cardExpiry"]',
