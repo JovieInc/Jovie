@@ -80,7 +80,7 @@ describe('OvieFleetAgentsWorkspace', () => {
       'unavailable'
     );
     expect(screen.queryByText('Not seen', { exact: true })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(useRouter().refresh).toHaveBeenCalledOnce();
   });
 });
