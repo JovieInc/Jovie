@@ -3288,9 +3288,10 @@ export function buildControlTestCommands() {
   ]);
 }
 
-// Five control slots overlap peeled automation-verify + contract Vitest files
-// with the residual native-queue coverage suite and source-admission (JOV-16231).
-export const CONTROL_TEST_CONCURRENCY = 5;
+// Six control slots overlap peeled automation-verify + contract Vitest files
+// with residual native-queue coverage and source-admission from T0 (JOV-16231).
+// Five slots left admission (~36s hosted) waiting on the first wave.
+export const CONTROL_TEST_CONCURRENCY = 6;
 
 export async function runControlTestCommands(
   execute = (command, args) =>

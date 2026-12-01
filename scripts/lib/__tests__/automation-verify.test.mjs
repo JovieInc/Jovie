@@ -1051,7 +1051,7 @@ describe('structural control stage execution', () => {
       return 0;
     });
     expect(status).toBe(0);
-    expect(CONTROL_TEST_CONCURRENCY).toBe(5);
+    expect(CONTROL_TEST_CONCURRENCY).toBe(6);
     expect(peak).toBe(CONTROL_TEST_CONCURRENCY);
     peak = 0;
     expect(
