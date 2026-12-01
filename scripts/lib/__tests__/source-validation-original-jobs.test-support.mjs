@@ -33,6 +33,8 @@ import {
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
 import {
+  assertScriptsTypecheckTwinRemoved,
+  isScriptsTypecheckTwinRemoval,
   normalizeLatePlaywrightWebGate,
   normalizeScriptsWebScopeStep,
 } from './source-validation-scripts-web-scope.test-support.mjs';
@@ -302,8 +304,7 @@ export function assertOriginalJobsRetained(current, baseline) {
     Object.keys(baseline.jobs).filter(keep)
   );
   for (const [id, job] of Object.entries(baseline.jobs)) {
-    // Added jobs are checked by the job list above. A called lane like visual
-    // has no steps of its own to compare.
+    // Added called lanes (e.g. visual) have no baseline steps to compare.
     if (added.has(id)) continue;
     const actual =
       id === 'ready'
@@ -339,12 +340,12 @@ export function assertOriginalJobsRetained(current, baseline) {
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
-      // Aff contracts twin removed; stories-scripts covers typecheck:scripts.
-      const intentionalRemoval =
-        id === 'unit' &&
-        name === SCRIPTS_TYPECHECK_TWIN &&
-        kept.length === 1 &&
-        added.length === 0;
+      const intentionalRemoval = isScriptsTypecheckTwinRemoval(
+        id,
+        name,
+        kept.length,
+        added.length
+      );
       assert.ok(
         kept.length === added.length || firstLanding || intentionalRemoval,
         `${id}: ${name}`
@@ -439,9 +440,8 @@ export function assertOriginalJobsRetained(current, baseline) {
     /steps\.mq-parity\.outputs\.remaining == 'true'/
   );
   assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  assert.equal(unitSteps.some(s => s.name === SCRIPTS_TYPECHECK_TWIN), false);
-  // Warm start for the twin's overlapped tsc programs: read-only restore of
-  // the main-scoped buildinfo, gated exactly like the twin, placed before it.
+  assertScriptsTypecheckTwinRemoved(unitSteps);
+  // Twin tsc warm: read-only restore of main-scoped buildinfo, before twin.
   const restore = unitSteps.find(step => step.name === TWIN_TSC_RESTORE);
   if (restore) {
     const hour = unitSteps.find(step => step.name === TWIN_TSC_HOUR);
@@ -458,8 +458,7 @@ export function assertOriginalJobsRetained(current, baseline) {
       'parity tsc restore must run before the typecheck twin'
     );
   }
-  // Observability-only artifact upload (JOV-12621): never blocks, never
-  // uploads more than the retry sidecar, never fails on a missing file.
+  // Observability-only flaky upload (JOV-12621): never blocks Ready.
   const flaky = unitSteps.find(step => step.name === UNIT_FLAKY_UPLOAD);
   if (flaky) {
     assert.match(String(flaky.uses), /^actions\/upload-artifact@[a-f0-9]{40}/);
