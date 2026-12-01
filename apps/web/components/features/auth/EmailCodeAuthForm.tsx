@@ -475,6 +475,8 @@ export function EmailCodeAuthForm({
         static
         disabled={isPending || !isHydrated}
         aria-busy={isPending || undefined}
+        // ONB-94: pinTranscriptToLatest clears this CTA above the Reply dock.
+        data-onboarding-auth-primary-cta=''
       >
         {isPending ? AUTH_EMAIL_SENDING_LABEL : AUTH_EMAIL_SEND_LABEL}
       </Button>
