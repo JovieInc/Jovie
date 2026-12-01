@@ -80,6 +80,7 @@ import linear_sync, urgent_sla  # noqa: E402  (local issue mirror, claim ledger,
 import escalation_reconcile  # noqa: E402  (lane-fix-escalating is consumed, never parked)
 import board_intake  # noqa: E402  (mesh board work for codex, closed on verified outcomes)
 import ownership  # noqa: E402  (started-state live-owner invariant)
+from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
 import empty_review, pr_events  # noqa: E402
@@ -2609,45 +2610,6 @@ def template(args: list[str], values: dict) -> list[str]:
     return [arg.format(**{"here": str(HERE), **values}) for arg in args]
 
 
-def process_group_alive(group: int) -> bool:
-    permission_error = None
-    try:
-        os.killpg(group, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError as error:
-        permission_error = error
-    # A successful signal probe also sees zombie-only groups on Linux; Darwin
-    # can report EPERM for an empty group. Neither proves a live member remains.
-    try:
-        members = subprocess.run(["ps", "-axo", "pgid=,stat="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        if permission_error is not None:
-            raise permission_error
-        return True  # unreadable membership cannot prove drainage
-    rows = [line.split() for line in (members.stdout or "").splitlines() if line.strip()] if members.returncode == 0 else []
-    # ps includes itself, so an empty or partially parsed table is unknown.
-    # Preserve Linux/BSD state modifiers instead of mistaking them for rows to drop.
-    valid = rows and all(len(fields) == 2 and re.fullmatch(r"[0-9]+", fields[0])
-                         and re.fullmatch(r"[DIRSTUWZXIt][<NLsl+>AEVWXJKCP]*", fields[1]) for fields in rows)
-    if not valid:
-        if permission_error is not None:
-            raise permission_error
-        return True
-    return any(fields[0] == str(group) and not fields[1].startswith("Z")
-               for fields in rows)
-
-
-def process_snapshot() -> dict:
-    """Only process identity/parent/group metadata; never commands or environments."""
-    result = subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="],
-                            capture_output=True, text=True, timeout=5)
-    if result.returncode:
-        raise RuntimeError("process-ownership-unavailable")
-    return {int(parts[0]): (int(parts[1]), int(parts[2]), parts[3], parts[4])
-            for line in result.stdout.splitlines() if len(parts := line.split(None, 4)) == 5}
-
-
 class AgentProcesses:
     """Remember observed descendants across setsid/reparenting; reject reused PIDs."""
     def __init__(self, pid):
@@ -2669,7 +2631,8 @@ class AgentProcesses:
 
     def stop(self, proc):
         import signal
-        for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+        term_grace, kill_grace = process_stop_signal_grace()
+        for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
             rows = self.observe()
             # Signal individual proven identities: a detached child's group may also
             # contain unrelated processes. Refresh identity immediately before each kill.
@@ -3202,7 +3165,8 @@ def run_agent(cmd: list[str], cwd: Path, log, timeout: int, *, guard=None,
             # `--timeout 600` trufflehog gate lived 2d17h). Re-verify drainage afterwards.
             stop_failure = failure
         finally:
-            for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+            term_grace, kill_grace = process_stop_signal_grace()
+            for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
                 # A reaped leader's PID/PGID may now belong to an unrelated job.
                 # Observed descendants are handled by their start identities above.
                 if proc.poll() is not None:
