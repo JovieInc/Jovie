@@ -17,6 +17,6 @@ export const Default: Story = { args: { priority: 'high' } };
 
 export const Empty: Story = { args: { priority: 'none' } };
 
-export const Partial: Story = {
+export const Partial: StoryObj = {
   render: () => <TaskAssigneeLeadingVisual assigneeKind='jovie' />,
 };

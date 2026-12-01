@@ -528,7 +528,7 @@ function TaskAssigneeInline({
       {compact ? (
         <span className='sr-only'>{meta.label}</span>
       ) : (
-        <span className='max-w-36 truncate font-semibold text-secondary-token'>
+        <span className='max-w-40 truncate font-semibold text-secondary-token'>
           {meta.label}
         </span>
       )}
