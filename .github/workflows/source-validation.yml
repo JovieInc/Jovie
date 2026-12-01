@@ -1262,6 +1262,13 @@ jobs:
           # This dedicated runner overlaps two isolated contract files.
           command="$(node -e "import('./scripts/ci-fast-lanes.mjs').then(m => process.stdout.write(m.webCiContractTestsCommand()))")"
           bash -c "$command --fileParallelism --maxWorkers=2"
+      # scripts-only Aff used to force remaining=true (blanket scripts/), which
+      # paid three node_modules restores for pen-token-only / scripts-typecheck
+      # work (#27416 Ready 202s). Non-design scripts keep the typecheck twin
+      # here when remaining is off; remaining still owns it when selected.
+      - name: Run scripts typecheck twin
+        if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ci == 'true' && matrix.shard == 'contracts' && steps.mq-parity.outputs.remaining != 'true'
+        run: pnpm run typecheck:scripts
       - name: Run packages/ui unit tests
         if: steps.reuse.outputs.reuse != 'true' && steps.scope.outputs.ui == 'true' && matrix.shard == '1/8'
         run: pnpm turbo test --filter=@jovie/ui
