@@ -19,6 +19,7 @@ export const CONTROL_NATIVE_DEDUPED_TEST_FILES = [
 export const CONTROL_NATIVE_SINGLETON_TEST_FILES = [
   'lib/__tests__/production-lane-range.test.mjs',
   'lib/__tests__/merge-queue-backend.test.mjs',
+  'lib/__tests__/golden-path-source-scope.test.mjs',
 ];
 
 /** Coverage includes that travel with peeled / singleton slots. */
@@ -47,11 +48,11 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   for (const peeled of CONTROL_HEAVY_PEEL_TEST_FILES) {
     expect(scriptCommand.split(' ')).not.toContain(peeled);
     if (peeled === 'lib/__tests__/ci-fast-workflow-contract.test.mjs') {
-      // Two complementary pack runners (JOVIE_WF_CONTRACT_PACK=1|2).
+      // Three complementary pack runners (JOVIE_WF_CONTRACT_PACK=1|2|3).
       const packCommands = capturedCommands.filter(command =>
         command.includes('exec node scripts/run-workflow-contract-pack.mjs')
       );
-      expect(packCommands, peeled).toHaveLength(2);
+      expect(packCommands, peeled).toHaveLength(3);
       expect(
         packCommands.some(command =>
           command.includes('exec node scripts/run-workflow-contract-pack.mjs 1')
@@ -60,6 +61,11 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
       expect(
         packCommands.some(command =>
           command.includes('exec node scripts/run-workflow-contract-pack.mjs 2')
+        )
+      ).toBe(true);
+      expect(
+        packCommands.some(command =>
+          command.includes('exec node scripts/run-workflow-contract-pack.mjs 3')
         )
       ).toBe(true);
       continue;
@@ -117,6 +123,13 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
       command.includes('lib/__tests__/merge-queue-backend.test.mjs')
   );
   expect(mergeQueueBackendCommands).toHaveLength(1);
+  const goldenPathSourceScopeCommands = capturedCommands.filter(
+    command =>
+      command.startsWith('exec vitest --root scripts ') &&
+      command.includes('run lib/__tests__/golden-path-source-scope.test.mjs') &&
+      !command.includes('--coverage')
+  );
+  expect(goldenPathSourceScopeCommands).toHaveLength(1);
   expect(
     capturedCommands.some(command =>
       command.includes('test:rolling-ci-fx:coverage')

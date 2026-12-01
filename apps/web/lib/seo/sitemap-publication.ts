@@ -127,6 +127,7 @@ const UNBOUND_COMMERCIAL_HUB_REVISIONS = {
   '/product/pre-save': '2026-10-23',
   // PR #22730 unique-OG-card revision of the prose commercial pages.
   '/about': '2026-10-23',
+  '/values': '2026-12-01',
   '/support': '2026-10-23',
   '/developers': '2026-10-23',
   // PR #23608 introduces the generated agent connector docs page.
