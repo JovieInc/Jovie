@@ -1092,7 +1092,7 @@
   "scripts/lib/__tests__/sentry-error-gate-request.test.mjs": 620,
   "scripts/lib/__tests__/sentry-validation-observation.test.mjs": 1794,
   "scripts/lib/__tests__/shipping-slo.test.mjs": 1003,
-  "scripts/lib/__tests__/source-admission-policy.test.mjs": 1802,
+  "scripts/lib/__tests__/source-admission-policy.test.mjs": 1110,
   "scripts/lib/__tests__/source-guard-dependency-generation.test.mjs": 862,
   "scripts/lib/__tests__/source-qualification-receipt.test.mjs": 663,
   "scripts/lib/__tests__/sparse-checkout-import-closure.test.mjs": 708,

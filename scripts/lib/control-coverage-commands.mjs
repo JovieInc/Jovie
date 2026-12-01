@@ -27,11 +27,72 @@ export const CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS = [
   'scripts/lib/__tests__/rolling-ci-dispatch.test.mjs',
 ];
 
+/** Residual Vitest files that own the native-queue / merge-queue coverage
+ * includes. Everything else peels to `native-residual` so the coverage pack
+ * and the misc pack overlap under CONTROL_TEST_CONCURRENCY (JOV-16231).
+ */
+export const CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS = [
+  'scripts/lib/__tests__/sentry-validation-observation.test.mjs',
+  'scripts/lib/__tests__/native-queue-group-evidence.test.mjs',
+  'scripts/lib/__tests__/native-queue-policy-evidence.test.mjs',
+  'scripts/lib/__tests__/native-queue-eval.test.mjs',
+  'scripts/lib/__tests__/native-queue-collector.test.mjs',
+  'scripts/lib/__tests__/merge-queue-guard.test.mjs',
+  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
+  'scripts/lib/__tests__/pr-conflict-handler.test.mjs',
+  'scripts/lib/__tests__/pr-conflict-event.test.mjs',
+  'scripts/lib/__tests__/github-open-prs-rest.test.mjs',
+  'scripts/lib/__tests__/github-merge-queue.test.mjs',
+  'scripts/lib/__tests__/merge-group-admission.test.mjs',
+  'scripts/lib/__tests__/merge-group-member-policy.test.mjs',
+  'scripts/lib/__tests__/merge-group-size-bootstrap-contract.test.mjs',
+  'scripts/lib/__tests__/merge-group-sibling-burn-contract.test.mjs',
+  'scripts/lib/__tests__/product-lane-classifier.test.mjs',
+];
+
 export function controlCoverageReportsDirectory(
   name,
   base = process.env.RUNNER_TEMP || tmpdir()
 ) {
   return `--coverage.reportsDirectory=${resolve(base, 'jovie-control-coverage', name)}`;
+}
+
+function nativeVitestArgs(files, reportsName, withCoverageIncludes) {
+  const args = [
+    'exec',
+    'vitest',
+    '--root',
+    'scripts',
+    '--config',
+    'vitest.config.mts',
+    'run',
+    ...files.map(file => file.replace(/^scripts\//, '')),
+  ];
+  if (withCoverageIncludes) {
+    args.push(
+      '--coverage',
+      '--coverage.include=merge-queue-backend.mjs',
+      '--coverage.include=lib/merge-group-admission.mjs',
+      '--coverage.include=lib/merge-queue-guard.mjs',
+      '--coverage.include=lib/native-queue-group-evidence.mjs',
+      '--coverage.include=lib/native-queue-policy-evidence.mjs',
+      '--coverage.include=lib/native-queue-eval.mjs',
+      '--coverage.include=native-queue-eval.mjs',
+      // run-affected-tests.mjs coverage moves with automation-verify (peeled).
+      '--coverage.include=lib/git-base-ref.mjs',
+      '--coverage.include=lib/github-open-prs-rest.mjs',
+      '--coverage.include=lib/pr-conflict-event.mjs',
+      '--coverage.include=lib/pr-conflict-handler.mjs',
+      '--coverage.include=lib/product-lane-classifier.mjs',
+      '--coverage.include=lib/sentry-validation-observation.mjs',
+      '--coverage.thresholds.perFile=true',
+      '--coverage.thresholds.lines=85',
+      '--coverage.thresholds.branches=75',
+      '--coverage.thresholds.functions=82',
+      controlCoverageReportsDirectory(reportsName)
+    );
+  }
+  return args;
 }
 
 /** @param {{ scriptTests: string[], ownerlessTest: string, ownerlessCoverageArgs: string[] }} input */
@@ -45,38 +106,12 @@ export function buildControlCoverageCommands({
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
-  const nativeCoverageArgs = [
-    'exec',
-    'vitest',
-    '--root',
-    'scripts',
-    '--config',
-    'vitest.config.mts',
-    'run',
-    ...scriptTests
-      .filter(file => !heavyExcluded.has(file))
-      .map(file => file.replace(/^scripts\//, '')),
-    '--coverage',
-    '--coverage.include=merge-queue-backend.mjs',
-    '--coverage.include=lib/merge-group-admission.mjs',
-    '--coverage.include=lib/merge-queue-guard.mjs',
-    '--coverage.include=lib/native-queue-group-evidence.mjs',
-    '--coverage.include=lib/native-queue-policy-evidence.mjs',
-    '--coverage.include=lib/native-queue-eval.mjs',
-    '--coverage.include=native-queue-eval.mjs',
-    // run-affected-tests.mjs coverage moves with automation-verify (peeled).
-    '--coverage.include=lib/git-base-ref.mjs',
-    '--coverage.include=lib/github-open-prs-rest.mjs',
-    '--coverage.include=lib/pr-conflict-event.mjs',
-    '--coverage.include=lib/pr-conflict-handler.mjs',
-    '--coverage.include=lib/product-lane-classifier.mjs',
-    '--coverage.include=lib/sentry-validation-observation.mjs',
-    '--coverage.thresholds.perFile=true',
-    '--coverage.thresholds.lines=85',
-    '--coverage.thresholds.branches=75',
-    '--coverage.thresholds.functions=82',
-    controlCoverageReportsDirectory('native-queue'),
-  ];
+  const coveragePack = new Set(CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS);
+  const residualFiles = scriptTests.filter(file => !heavyExcluded.has(file));
+  const nativeCoverageFiles = residualFiles.filter(file =>
+    coveragePack.has(file)
+  );
+  const nativeMiscFiles = residualFiles.filter(file => !coveragePack.has(file));
   const automationVerifyCommand = [
     'pnpm',
     [
@@ -129,7 +164,9 @@ export function buildControlCoverageCommands({
   return [
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
-    ['pnpm', nativeCoverageArgs],
+    ['pnpm', nativeVitestArgs(nativeCoverageFiles, 'native-queue', true)],
+    // Misc residual overlaps the coverage pack under concurrency 6.
+    ['pnpm', nativeVitestArgs(nativeMiscFiles, 'native-residual', false)],
     automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],

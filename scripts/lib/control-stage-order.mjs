@@ -13,6 +13,12 @@ export function prioritizeControlProofs(commands) {
     if (!Array.isArray(args)) return false;
     if (args.includes('--coverage.include=lib/native-queue-eval.mjs'))
       return true;
+    // Misc residual pack (no coverage includes) still starts in the first wave.
+    if (
+      args.includes('lib/__tests__/ci-script-test-inventory.test.mjs') &&
+      !args.includes('--coverage')
+    )
+      return true;
     if (
       args.includes(
         '--test-coverage-include=scripts/lib/source-admission-policy.mjs'
