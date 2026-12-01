@@ -33,8 +33,8 @@ export default async function ClaimJovieLinkPage({
   return (
     <main className='mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-6 py-16'>
       <p className='text-sm text-secondary-token'>Jovie</p>
-      <h1 className='text-3xl font-semibold tracking-tight'>
-        This Jovie link is unclaimed
+      <h1 className='text-balance text-3xl font-semibold tracking-tight'>
+        This Jovie Link Is Unclaimed
       </h1>
       <p className='text-base leading-7 text-secondary-token'>
         {link.title ? `${link.title} is public.` : 'This page is public.'}{' '}

@@ -701,13 +701,15 @@
       "remainingScope": "Redirect, report and shared-link entrypoints require explicit destination/state audit.",
       "evidence": {
         "kind": "source-audit",
-        "at": "2026-10-15T04:36:00Z",
-        "ref": "48075f7f958"
+        "at": "2026-12-01T06:00:00Z",
+        "ref": "JOV-7663: registered gated /l/[code] unclaimed Jovie link pages alongside release/shared-link utility holdouts; SMART_LINK_MVP stays default off."
       },
       "sources": [
         "apps/web/app/account/page.tsx",
         "apps/web/app/app/money/page.tsx",
         "apps/web/app/drop/[token]/page.tsx",
+        "apps/web/app/l/[code]/claim/page.tsx",
+        "apps/web/app/l/[code]/page.tsx",
         "apps/web/app/out/[id]/page.tsx",
         "apps/web/app/p/[token]/page.tsx",
         "apps/web/app/r/[slug]/page.tsx",
@@ -909,6 +911,20 @@
       "to": "holdout",
       "at": "2026-12-01T06:00:00Z",
       "evidence": "Company /values page (seven operating principles); marketing holdout, source registration only."
+    },
+    {
+      "source": "apps/web/app/l/[code]/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-01T06:00:00Z",
+      "evidence": "JOV-7663 privately gated unclaimed Jovie link page (/l/{code}); SMART_LINK_MVP default off; source registration only, not rendered certification."
+    },
+    {
+      "source": "apps/web/app/l/[code]/claim/page.tsx",
+      "from": null,
+      "to": "holdout",
+      "at": "2026-12-01T06:00:00Z",
+      "evidence": "JOV-7663 claim path for unclaimed /l/{code} links; SMART_LINK_MVP default off; source registration only, not rendered certification."
     }
   ]
 }

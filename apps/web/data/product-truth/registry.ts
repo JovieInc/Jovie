@@ -631,6 +631,10 @@ export const PRODUCT_FLAG_CAPABILITIES = {
       'ChatGPT directory MCP kill switch; anonymous public creator reads; default off',
   },
   ...INTERNAL_FLAG_CAPABILITIES,
+  SMART_LINK_MVP: {
+    nonMarketing:
+      'privately gated create→/l/{code} read→reuse transport; default off until dogfood flip (JOV-7663)',
+  },
   SOCIAL_HTML_ISOLATED_PROVIDER: {
     nonMarketing:
       'internal ingestion routing kill switch; reserved for future isolated provider rollout',

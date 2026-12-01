@@ -26,6 +26,8 @@ describe('jovieLinkMetadata', () => {
       pageUrl: 'https://jov.ie/l/abcd2345',
     });
     expect(metadata.openGraph?.images).toBeUndefined();
-    expect(metadata.twitter?.card).toBe('summary');
+    expect((metadata.twitter as { card?: string } | undefined)?.card).toBe(
+      'summary'
+    );
   });
 });

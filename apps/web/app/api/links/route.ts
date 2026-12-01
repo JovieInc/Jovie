@@ -1,7 +1,12 @@
+import { NextResponse } from 'next/server';
 import { BASE_URL } from '@/constants/app';
+import {
+  type AccessPolicy,
+  defineRoute,
+  type RateLimitStage,
+} from '@/lib/api/route-pipeline';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
-import { parseJsonBody } from '@/lib/http/parse-json';
 import {
   createRateLimitHeaders,
   getClientIP,
@@ -17,18 +22,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
+const ROUTE = '/api/links';
 const BODY_MAX_BYTES = 4_096;
-
-function json(
-  body: unknown,
-  status: number,
-  headers: Record<string, string> = {}
-): Response {
-  return Response.json(body, {
-    status,
-    headers: { ...NO_STORE_HEADERS, ...headers },
-  });
-}
 
 function statusFor(code: string | undefined, domain: string): number {
   if (
@@ -46,61 +41,85 @@ function statusFor(code: string | undefined, domain: string): number {
   return 502;
 }
 
+/** Off unless FEATURE_SMART_LINK_MVP=true. */
+function smartLinkMvpAccess(): AccessPolicy<null> {
+  return {
+    name: 'smart-link-mvp',
+    async authorize() {
+      if (!isCodeFlagEnabled('SMART_LINK_MVP')) {
+        return {
+          ok: false,
+          status: 404,
+          body: { status: 'error', code: 'FEATURE_DISABLED' },
+        };
+      }
+      return { ok: true, auth: null };
+    },
+  };
+}
+
+const rateLimit: RateLimitStage<null> = async ({
+  request,
+  responseHeaders,
+}) => {
+  const limit = await publicArtistApiLimiter.limit(getClientIP(request));
+  if (limit.success) return null;
+  return NextResponse.json(
+    {
+      status: 'error',
+      code: limit.unavailable ? 'UPSTREAM_FAILURE' : 'RATE_LIMITED',
+    },
+    {
+      status: limit.unavailable ? 503 : 429,
+      headers: {
+        ...responseHeaders,
+        ...createRateLimitHeaders(limit),
+        'Retry-After': '60',
+      },
+    }
+  );
+};
+
 /**
  * Public Jovie link creation. Off unless FEATURE_SMART_LINK_MVP=true.
  * Anonymous callers are rate limited and capped at three new links a month.
  * Repeats of the same recording return the existing link.
  */
-export async function POST(request: Request) {
-  if (!isCodeFlagEnabled('SMART_LINK_MVP')) {
-    return json({ status: 'error', code: 'FEATURE_DISABLED' }, 404);
+export const POST = defineRoute(
+  {
+    route: ROUTE,
+    access: smartLinkMvpAccess(),
+    rateLimit,
+    body: {
+      schema: makeLinkInputSchema,
+      maxBodySize: BODY_MAX_BYTES,
+      invalidBody: () => ({ status: 'error', code: 'UNSUPPORTED_INPUT' }),
+    },
+  },
+  async ({ request, body }) => {
+    const result = await createSmartLink({
+      query: body.query,
+      ...(body.kind ? { kind: body.kind } : {}),
+      origin: new URL(BASE_URL).origin,
+      actor: await resolveLinkActor(request),
+      store: createSmartLinkStore(),
+      resolver: createSmartLinkResolver(),
+    });
+    return NextResponse.json(result, {
+      status: statusFor(result.code, result.status),
+      headers: NO_STORE_HEADERS,
+    });
   }
+);
 
-  const limit = await publicArtistApiLimiter.limit(getClientIP(request));
-  if (!limit.success) {
-    return json(
-      {
-        status: 'error',
-        code: limit.unavailable ? 'UPSTREAM_FAILURE' : 'RATE_LIMITED',
-      },
-      limit.unavailable ? 503 : 429,
-      {
-        ...createRateLimitHeaders(limit),
-        'Retry-After': '60',
-      }
-    );
-  }
-
-  const body = await parseJsonBody(request, {
-    route: 'smart-link-mvp',
-    maxBodySize: BODY_MAX_BYTES,
-    redactParseErrors: true,
-    headers: NO_STORE_HEADERS,
-  });
-  if (!body.ok) return body.response;
-
-  const parsed = makeLinkInputSchema.safeParse(body.data);
-  if (!parsed.success) {
-    return json({ status: 'error', code: 'UNSUPPORTED_INPUT' }, 400);
-  }
-
-  const result = await createSmartLink({
-    query: parsed.data.query,
-    ...(parsed.data.kind ? { kind: parsed.data.kind } : {}),
-    origin: new URL(BASE_URL).origin,
-    actor: await resolveLinkActor(request),
-    store: createSmartLinkStore(),
-    resolver: createSmartLinkResolver(),
-  });
-  return json(result, statusFor(result.code, result.status));
-}
-
-export function GET() {
-  if (!isCodeFlagEnabled('SMART_LINK_MVP')) {
-    return new Response(null, { status: 404, headers: NO_STORE_HEADERS });
-  }
-  return new Response(null, {
-    status: 405,
-    headers: { ...NO_STORE_HEADERS, Allow: 'POST' },
-  });
-}
+export const GET = defineRoute(
+  {
+    route: ROUTE,
+    access: smartLinkMvpAccess(),
+  },
+  () =>
+    new Response(null, {
+      status: 405,
+      headers: { ...NO_STORE_HEADERS, Allow: 'POST' },
+    })
+);
