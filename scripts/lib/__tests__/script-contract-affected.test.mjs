@@ -357,7 +357,7 @@ test('the CLI lists the selection for explicit paths', () => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(
     result.stdout,
-    /^\[script-contracts\] affected: 0 node, 0 vitest select=\d+ms$/m
+    /^\[script-contracts\] affected: 0 node, 0 vitest select=\d+ms changed=\d+$/m
   );
 });
 
