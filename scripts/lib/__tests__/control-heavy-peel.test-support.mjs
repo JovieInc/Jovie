@@ -83,9 +83,10 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
       command.startsWith('exec vitest --root scripts ') &&
       !command.includes('--coverage') &&
       (command.includes('lib/__tests__/ci-script-test-inventory.test.mjs') ||
+        command.includes('lib/__tests__/design-exception-registry.test.mjs') ||
         command.includes('lib/__tests__/preview-env-contract.test.mjs'))
   );
-  expect(residualCommands).toHaveLength(2);
+  expect(residualCommands).toHaveLength(3);
   for (const residual of residualCommands) {
     for (const singleton of CONTROL_NATIVE_SINGLETON_TEST_FILES) {
       expect(residual.split(' ')).not.toContain(singleton);
