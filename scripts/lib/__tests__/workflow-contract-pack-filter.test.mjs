@@ -13,8 +13,9 @@ describe('workflow-contract pack filter', () => {
     expect(parseWorkflowContractPack('1')).toBe(1);
     expect(parseWorkflowContractPack('2')).toBe(2);
     expect(parseWorkflowContractPack('3')).toBe(3);
+    expect(parseWorkflowContractPack('4')).toBe(4);
     expect(() => parseWorkflowContractPack('0')).toThrow(/Invalid/);
-    expect(() => parseWorkflowContractPack('4')).toThrow(/Invalid/);
+    expect(() => parseWorkflowContractPack('5')).toThrow(/Invalid/);
   });
 
   it('assigns every title to exactly one stable pack', () => {
