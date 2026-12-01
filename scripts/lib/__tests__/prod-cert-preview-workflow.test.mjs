@@ -29,6 +29,7 @@ const root = resolve(import.meta.dirname, '../../..');
  *     queue?: string,
  *     'cancel-in-progress'?: boolean,
  *   },
+ *   outputs?: Record<string, string>,
  *   steps: WorkflowStep[],
  * }} WorkflowJob */
 const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
@@ -261,7 +262,7 @@ describe('independent same-build Preview certification', () => {
     }
   });
 
-  it('merges partial artifacts and qualifies Preview proof using the terminal job result', () => {
+  it('merges partial artifacts and qualifies Preview proof using producer integrity', () => {
     const cert = workflow.jobs['golden-path-cert'];
     expect(cert.needs).toContain('preview-certification');
     expect(cert.needs).toContain('preview-certification-controls');
@@ -286,12 +287,32 @@ describe('independent same-build Preview certification', () => {
     );
     const collect = cert.steps.find(step => step.id === 'certify');
     expect(collect.run).toContain('prod-cert-preview-steps.jsonl');
+    // Integrity (recorded steps after a completed journey) qualifies observed
+    // passes; the GitHub job result still fails on product/provider errors.
     expect(collect.env.PROD_CERT_PREVIEW_JOB_STATUS).toBe(
-      '${{ needs.preview-certification.result }}'
+      '${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}'
     );
     expect(collect.env.PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS).toBe(
-      '${{ needs.preview-certification-controls.result }}'
+      '${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}'
     );
+    for (const name of [
+      'preview-certification',
+      'preview-certification-controls',
+    ]) {
+      const job = workflow.jobs[name];
+      expect(job.outputs.producer_integrity).toBe(
+        '${{ steps.producer-integrity.outputs.status }}'
+      );
+      const integrity = job.steps.find(
+        step => step.id === 'producer-integrity'
+      );
+      expect(integrity.if).toBe('${{ always() }}');
+      expect(integrity.env.JOURNEY_OUTCOME).toBe(
+        '${{ steps.preview-journey.outcome }}'
+      );
+      expect(integrity.run).toContain('status=success');
+      expect(integrity.run).toContain('PROD_CERT_STEPS_FILE');
+    }
     const runner = readFileSync(resolve(root, 'scripts/prod-cert.mjs'), 'utf8');
     expect(runner).toContain('collectCertificationSteps(');
     expect(runner).toContain("loadCertSteps(values['preview-controls-steps'])");

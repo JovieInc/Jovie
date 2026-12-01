@@ -165,7 +165,13 @@ export function qualifyCheck(
       };
 }
 
-/** New Preview proof is provisional until its entire producer job succeeds. */
+/**
+ * New Preview proof is provisional until producer integrity succeeds.
+ * The post-deploy Preview jobs publish `producer_integrity=success` when the
+ * harness finished recording the steps file after a completed journey attempt,
+ * even if Playwright exits non-zero for a later product/provider failure.
+ * That keeps observed claim passes from being masked as harness blocks.
+ */
 export function qualifyCollectedCheck(
   /** @type {any} */ check,
   /** @type {string} */ surface,
