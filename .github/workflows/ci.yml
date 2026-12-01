@@ -2808,6 +2808,8 @@ jobs:
         shell: bash
         env: *base-fetch-start-env
         run: *base-fetch-start
+      # Workspace restore is required: UpdateTest and mesh proofs assert
+      # apps/desktop/node_modules (MG 46546853291 shard a/d failed without it).
       - uses: ./.github/actions/setup-node-pnpm
         if: needs.ci-path-changes.outputs.skip_structural != 'true'
         with:
