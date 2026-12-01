@@ -13,7 +13,6 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import type { HomeLoopConstraint } from '@/lib/home-loop/contract';
 import {
   COMPANY_FUNNEL_STEPS,
   type CompanyFunnelStep,
@@ -23,6 +22,8 @@ import {
   type RevenueConeStep,
   type UnknownCause,
 } from '@/lib/ovie/company-state';
+
+export { homeConstraint } from './home-constraint';
 
 /**
  * Acquisition-eligibility receipts that roll up into Home's
@@ -345,17 +346,4 @@ export function companyBlocker(
     };
   }
   return null;
-}
-
-/** Home shows the revenue blocker; shipping health only when none is known. */
-export function homeConstraint(
-  revenue: CompanyBlocker | null,
-  shipping: HomeLoopConstraint | null
-): HomeLoopConstraint | null {
-  if (!revenue) return shipping;
-  return {
-    tone: revenue.tone,
-    text: revenue.text,
-    detailsHref: revenue.detailsHref,
-  };
 }

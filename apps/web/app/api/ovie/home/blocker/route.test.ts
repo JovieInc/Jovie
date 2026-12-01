@@ -69,6 +69,7 @@ describe('GET /api/ovie/home/blocker', () => {
     expect(await response.json()).toEqual({
       blocker,
       generatedAt: '2026-11-08T23:00:00.000Z',
+      publicSignupClosed: false,
     });
     expect(mocks.read).toHaveBeenCalledWith({ track: false });
   });
@@ -86,6 +87,7 @@ describe('GET /api/ovie/home/blocker', () => {
       blocker,
       generatedAt: '2026-11-08T23:05:00.000Z',
       source: 'live',
+      publicSignupClosed: false,
     });
   });
 

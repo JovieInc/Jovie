@@ -12,7 +12,6 @@ import {
   type HomeLoopTile,
   type HomeLoopTone,
 } from '@/lib/home-loop/contract';
-import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import type { HudOverviewMetrics } from '@/types/hud';
 
 export type OvieCompanyKey = 'runway' | 'mrr' | 'users' | 'golden-path';
@@ -76,8 +75,14 @@ export function buildCompanyTiles(input: {
   readonly overview: HudOverviewMetrics | null;
   readonly funnel: OvieFunnelInput | null;
   readonly goldenPath: readonly OvieGoldenPathRow[] | null;
+  /**
+   * Server-evaluated `PUBLIC_SIGNUP_CLOSED`. Keep the waitlist/code-flags
+   * modules out of the admin Home client graph (route-js budget).
+   */
+  readonly publicSignupClosed?: boolean;
 }): readonly OvieCompanyTile[] {
   const { overview, funnel, goldenPath } = input;
+  const publicSignupClosed = input.publicSignupClosed === true;
   const ops = `${APP_ROUTES.ADMIN_OPS}#${OVIE_METRIC_ANCHORS.companyNow}`;
   const finance = overview?.financialDataAvailable ? overview : null;
   const revenue =
@@ -121,9 +126,7 @@ export function buildCompanyTiles(input: {
         target: mrrZero
           ? `${revenue.activeSubscribers} paying after exclusions`
           : `${revenue.activeSubscribers} paying`,
-        sourceCaption: mrrZero
-          ? 'Stripe MRR net of coupons and discounts'
-          : null,
+        sourceCaption: mrrZero ? 'Stripe MRR net of coupons/discounts' : null,
         href: ops,
       }
     : unmeasured('mrr', 'MRR', ops);
@@ -134,9 +137,8 @@ export function buildCompanyTiles(input: {
   const activated = funnel?.stages.find(
     stage => stage.key === 'onboarding_complete'
   );
-  const signupClosed = isPublicSignupClosed();
   const usersZeroClosed =
-    created !== undefined && created.count === 0 && signupClosed;
+    created !== undefined && created.count === 0 && publicSignupClosed;
   const users: OvieCompanyTile = created
     ? {
         key: 'users',
@@ -151,7 +153,7 @@ export function buildCompanyTiles(input: {
             ? null
             : `${activated.count} reached first value`,
         sourceCaption: usersZeroClosed
-          ? 'PUBLIC_SIGNUP_CLOSED — zeros are invite-only, not acquisition death'
+          ? 'Invite-only — not acquisition death'
           : null,
         href: created.drillDownHref,
       }

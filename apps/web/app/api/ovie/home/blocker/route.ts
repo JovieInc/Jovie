@@ -8,6 +8,7 @@ import { authorizeSummerControl } from '@/lib/ovie/control';
 import type { CompanyBlocker } from '@/lib/ovie/home/company-blocker';
 import { joinHomeBlockerWithProdCert } from '@/lib/ovie/home/join-prod-cert';
 import { resolveOviePrincipal } from '@/lib/ovie/mcp/principal';
+import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 
 export const runtime = 'nodejs';
 
@@ -55,6 +56,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   }
 
   try {
+    const publicSignupClosed = isPublicSignupClosed();
     const readback = await readCompanyStateCache({ track: false });
     if (!readback) {
       const live = await readLiveCompanyBlocker();
@@ -62,6 +64,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         {
           ...live,
           blocker: await withProdCertJoin(live.blocker),
+          publicSignupClosed,
         },
         { headers }
       );
@@ -70,6 +73,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       {
         blocker: await withProdCertJoin(readback.answer.blocker),
         generatedAt: readback.snapshot.generatedAt,
+        publicSignupClosed,
       },
       { headers }
     );

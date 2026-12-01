@@ -7,15 +7,13 @@ import {
   StoryFirstCanvas,
 } from '@/components/organisms/home-loop';
 import { APP_ROUTES } from '@/constants/routes';
-import {
-  type CompanyBlocker,
-  homeConstraint,
-} from '@/lib/ovie/home/company-blocker';
+import type { CompanyBlocker } from '@/lib/ovie/home/company-blocker';
 import {
   buildCompanyTiles,
   type OvieFunnelInput,
   type OvieGoldenPathRow,
 } from '@/lib/ovie/home/company-tiles';
+import { homeConstraint } from '@/lib/ovie/home/home-constraint';
 import { reportOvieHomePanelError } from '@/lib/ovie/home/panel-alerts';
 import {
   buildOvieHomeShipping,
@@ -94,6 +92,13 @@ const COMPANY_PLACEHOLDER = buildCompanyTiles({
 interface OvieHomeBlockerResponse {
   readonly blocker: CompanyBlocker | null;
   readonly generatedAt: string;
+  readonly publicSignupClosed?: boolean;
+}
+
+interface OvieHomeCompanySources {
+  readonly overview: HudMetrics['overview'] | null;
+  readonly funnel: OvieFunnelInput | null;
+  readonly goldenPath: readonly OvieGoldenPathRow[] | null;
 }
 
 /**
@@ -120,9 +125,9 @@ export function OvieHomeCanvas() {
   });
 
   const [lastVisit] = useState<OvieLastVisit>(readLastVisit);
-  const company = useQuery({
+  const companySources = useQuery({
     queryKey: ['ovie', 'home', 'company'],
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<OvieHomeCompanySources> => {
       const [metrics, funnel, certifications] = await Promise.allSettled([
         fetchJson<HudMetrics>('/api/hud/metrics', signal),
         fetchJson<OvieFunnelInput>(
@@ -139,7 +144,7 @@ export function OvieHomeCanvas() {
       ).length;
       if (failed > 0)
         reportOvieHomePanelError('company', `${failed} of 3 sources failed`);
-      return buildCompanyTiles({
+      return {
         overview:
           metrics.status === 'fulfilled' ? metrics.value.overview : null,
         funnel: funnel.status === 'fulfilled' ? funnel.value : null,
@@ -147,7 +152,7 @@ export function OvieHomeCanvas() {
           certifications.status === 'fulfilled'
             ? certifications.value.rows
             : null,
-      });
+      };
     },
     ...FREQUENT_CACHE,
     refetchInterval: 60_000,
@@ -222,7 +227,18 @@ export function OvieHomeCanvas() {
   }, [loopErrorReason]);
 
   useOvieHomeReadyTiming(
-    loopStatus !== 'loading' && !company.isPending && revenueRead
+    loopStatus !== 'loading' && !companySources.isPending && revenueRead
+  );
+
+  const companyTiles = useMemo(
+    () =>
+      companySources.data
+        ? buildCompanyTiles({
+            ...companySources.data,
+            publicSignupClosed: revenueData?.publicSignupClosed === true,
+          })
+        : COMPANY_PLACEHOLDER,
+    [companySources.data, revenueData?.publicSignupClosed]
   );
 
   const { buckets, highlight } = useMemo(
@@ -245,10 +261,10 @@ export function OvieHomeCanvas() {
     () =>
       buildStoryFirstGlance({
         delivery: snapshot?.view.delivery ?? null,
-        company: company.data ?? COMPANY_PLACEHOLDER,
+        company: companyTiles,
         shippingPulse: home?.pulse ?? [],
       }),
-    [snapshot, company.data, home]
+    [snapshot, companyTiles, home]
   );
 
   return (
@@ -257,7 +273,7 @@ export function OvieHomeCanvas() {
       glance={glance}
       stages={buckets}
       inFlightHref={APP_ROUTES.ADMIN_SHIPPING}
-      glanceLoading={company.isPending || loopStatus === 'loading'}
+      glanceLoading={companySources.isPending || loopStatus === 'loading'}
       stagesStatus={loopStatus}
       onRetryStages={() => void shipping.refetch()}
     />
