@@ -351,7 +351,7 @@ export function SettingsProfileSection({
                 handleFieldChange('careerHighlights', e.target.value)
               }
               onBlur={() => flushSave()}
-              placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play on KCRW...' // ui-casing-allow: example placeholder with E.g.
+              placeholder='E.g. 500K+ monthly listeners on Spotify, featured on New Music Friday twice, recent radio play...' // ui-casing-allow: example placeholder with E.g.
               rows={4}
               maxLength={2000}
               className={`w-full resize-y ${PROFILE_INPUT_CLASS}`}

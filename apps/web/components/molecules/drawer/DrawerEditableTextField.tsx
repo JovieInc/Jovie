@@ -239,11 +239,8 @@ export const DrawerEditableTextField = React.memo(
               placeholder={placeholder ?? emptyLabel}
               aria-label={`Edit ${label}`}
               aria-keyshortcuts='Control+Enter Meta+Enter'
-              className={cn(
-                'w-full rounded-lg border-(--app-shell-frame-seam) bg-surface-0 px-2.5 text-app text-primary-token',
-                monospace && 'font-mono tracking-wider',
-                inputClassName
-              )}
+              textareaSize='sm'
+              className={inputClassName}
             />
           ) : null}
           {isEditing && editable && !multiline ? (
