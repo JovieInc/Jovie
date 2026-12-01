@@ -219,15 +219,27 @@ test('the people-table slice preserves every required capture within the unchang
     captures: [
       ...captures,
       {
-        route: '/extra',
+        route: '/extra-a',
         viewport: 'desktop',
         status: 'captured',
-        path: 'extra.png',
+        path: 'extra-a.png',
+      },
+      {
+        route: '/extra-b',
+        viewport: 'desktop',
+        status: 'captured',
+        path: 'extra-b.png',
+      },
+      {
+        route: '/extra-c',
+        viewport: 'desktop',
+        status: 'captured',
+        path: 'extra-c.png',
       },
     ],
   };
   assert.ok(
-    validateCaptureManifest(tooMany).failures.includes('too many captures: 13')
+    validateCaptureManifest(tooMany).failures.includes('too many captures: 15')
   );
 });
 

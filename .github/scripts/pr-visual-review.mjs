@@ -168,7 +168,9 @@ export function validateCaptureManifest(manifest, expected = {}) {
     failures.push('no required routes');
   if (!Array.isArray(viewportNames) || viewportNames.length === 0)
     failures.push('no required viewports');
-  if (captures.length > 12)
+  // Seven app render fixtures × desktop+mobile = 14 when shared registry files
+  // change (settings-connectors joined the set under JOV-7363).
+  if (captures.length > 14)
     failures.push(`too many captures: ${captures.length}`);
 
   const byTarget = new Map();

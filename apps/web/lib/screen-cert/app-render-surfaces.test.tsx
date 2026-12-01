@@ -15,6 +15,7 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
     expect(isAppRenderSurfaceId('referral-link')).toBe(true);
     expect(isAppRenderSurfaceId('fleet-agents')).toBe(true);
+    expect(isAppRenderSurfaceId('settings-connectors')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
 

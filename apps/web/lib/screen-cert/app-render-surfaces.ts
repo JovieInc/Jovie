@@ -12,6 +12,7 @@ export const APP_RENDER_SURFACE_IDS = [
   'referral-link',
   'presence-connections',
   'fleet-agents',
+  'settings-connectors',
 ] as const;
 
 export type AppRenderSurfaceId = (typeof APP_RENDER_SURFACE_IDS)[number];

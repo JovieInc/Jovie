@@ -53,6 +53,10 @@ const SURFACES: Readonly<
     testId: 'fleet-agents-render-fixture',
     text: ['Summer'],
   },
+  'settings-connectors': {
+    testId: 'settings-connectors-render-fixture',
+    text: ['Connected accounts'],
+  },
 };
 
 test('every app render surface has visual evidence', () => {
@@ -80,7 +84,22 @@ for (const viewport of [
       for (const text of expected.text) {
         await expect(fixture.getByText(text).first()).toBeVisible();
       }
-      expect(await fixture.innerText()).not.toMatch(DEAD_END_COPY);
+      if (surface === 'settings-connectors') {
+        // This fixture deliberately demonstrates deployment_setup. Verify
+        // the available path and the truthful blocked path together.
+        await expect(
+          fixture.getByTestId('connector-setup-notice')
+        ).toContainText('Spotify');
+        await expect(
+          fixture.getByRole('button', { name: 'Connect YouTube' })
+        ).toBeEnabled();
+        await expect(
+          fixture.getByRole('button', { name: 'Connect Spotify' })
+        ).toHaveCount(0);
+        expect(await fixture.innerText()).not.toMatch(/coming soon/i);
+      } else {
+        expect(await fixture.innerText()).not.toMatch(DEAD_END_COPY);
+      }
       await expectNoDocumentOverflow(
         page,
         testInfo,

@@ -30,6 +30,14 @@ export const FLEET_AGENTS_CAPTURE_ROUTE = '/renders/surfaces/fleet-agents';
 export const FLEET_AGENTS_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx',
 ]);
+// Settings → Integrations: actual ConnectorsClient + ConnectorCard with an
+// available Connect path and a deployment_setup unavailable bundle.
+export const SETTINGS_CONNECTORS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+  'apps/web/components/features/connectors/ConnectorCard.tsx',
+  'apps/web/lib/connectors/registry.ts',
+  'apps/web/lib/screen-cert/SettingsConnectorsRenderFixture.tsx',
+]);
 export const APP_FIXTURE_SHARED_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx',
   'apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx',

@@ -6,6 +6,7 @@ import {
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
+  SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { fleetCaptureRoute } from './pr-visual-capture-fleet.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
@@ -51,6 +52,8 @@ export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
+export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
+  '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -223,6 +226,7 @@ const EXACT_CAPTURE_ROUTES = [
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
+  [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
   [FLEET_AGENTS_CAPTURE_FILES, FLEET_AGENTS_CAPTURE_ROUTE],
 ];
@@ -306,6 +310,7 @@ export function routeChangedFiles(files) {
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
       routes.add(FLEET_AGENTS_CAPTURE_ROUTE);
+      routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
