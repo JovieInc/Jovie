@@ -20,22 +20,26 @@ describe('bindStagingAliasForCert', () => {
         executed.push(args);
         return { status: 0 };
       },
-      async fetchImpl(url) {
-        fetches += 1;
-        assert.equal(url, 'https://staging.jov.ie/api/health/build-info');
-        return {
-          status: 200,
-          redirected: false,
-          url: 'https://staging.jov.ie/api/health/build-info',
-          async text() {
-            return JSON.stringify({
-              commitSha: SHA,
-              deploymentId: DEPLOYMENT,
-              environment: 'preview',
-            });
-          },
-        };
-      },
+      fetchImpl: /** @type {typeof fetch} */ (
+        /** @type {unknown} */ (
+          async url => {
+            fetches += 1;
+            assert.equal(url, 'https://staging.jov.ie/api/health/build-info');
+            return {
+              status: 200,
+              redirected: false,
+              url: 'https://staging.jov.ie/api/health/build-info',
+              async text() {
+                return JSON.stringify({
+                  commitSha: SHA,
+                  deploymentId: DEPLOYMENT,
+                  environment: 'preview',
+                });
+              },
+            };
+          }
+        )
+      ),
       async sleep() {},
       attempts: 2,
       sleepMs: 0,
@@ -86,20 +90,22 @@ describe('bindStagingAliasForCert', () => {
           execute() {
             return { status: 0 };
           },
-          async fetchImpl() {
-            return {
-              status: 200,
-              redirected: false,
-              url: 'https://staging.jov.ie/api/health/build-info',
-              async text() {
-                return JSON.stringify({
-                  commitSha: 'ffffffffffffffffffffffffffffffffffffffff',
-                  deploymentId: 'dpl_OtherTip',
-                  environment: 'preview',
-                });
-              },
-            };
-          },
+          fetchImpl: /** @type {typeof fetch} */ (
+            /** @type {unknown} */ (
+              async () => ({
+                status: 200,
+                redirected: false,
+                url: 'https://staging.jov.ie/api/health/build-info',
+                async text() {
+                  return JSON.stringify({
+                    commitSha: 'ffffffffffffffffffffffffffffffffffffffff',
+                    deploymentId: 'dpl_OtherTip',
+                    environment: 'preview',
+                  });
+                },
+              })
+            )
+          ),
           async sleep() {},
           attempts: 2,
           sleepMs: 0,
