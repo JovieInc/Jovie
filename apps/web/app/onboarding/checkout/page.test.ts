@@ -40,6 +40,9 @@ vi.mock('@/lib/onboarding/upgrade-offer', () => ({
   hasOnboardingUpgradeOfferState: mocks.hasOfferState,
   recordOnboardingUpgradeOfferEvent: mocks.recordOfferEvent,
 }));
+vi.mock('@/lib/server-analytics', () => ({
+  trackServerEvent: vi.fn(async () => ({ ok: true })),
+}));
 vi.mock('./OnboardingCheckoutClient', () => ({
   OnboardingCheckoutClient: () => null,
 }));

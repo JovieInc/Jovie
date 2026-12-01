@@ -294,6 +294,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     events: ['checkout_initiated'],
   },
   {
+    path: 'app/onboarding/checkout/page.tsx',
+    invocations: 1,
+    events: ['onboarding_checkout_shown'],
+  },
+  {
     path: 'lib/stripe/webhooks/handlers/payment-handler.ts',
     invocations: 1,
     events: ['payment_succeeded', 'subscription_renewed'],

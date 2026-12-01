@@ -84,13 +84,13 @@ describe('server analytics contract', () => {
     expect(SERVER_ANALYTICS_CONSENT_POLICY).toBe(
       'first_party_operational_measurement'
     );
-    expect(countProductionCallSites(WEB_ROOT)).toBe(42);
+    expect(countProductionCallSites(WEB_ROOT)).toBe(43);
     expect(
       SERVER_ANALYTICS_CALLSITE_INVENTORY.reduce(
         (total, entry) => total + entry.invocations,
         0
       )
-    ).toBe(42);
+    ).toBe(43);
 
     for (const entry of SERVER_ANALYTICS_CALLSITE_INVENTORY) {
       const source = readFileSync(join(WEB_ROOT, entry.path), 'utf8');
@@ -567,6 +567,9 @@ describe('server analytics contract', () => {
     expect(SERVER_ANALYTICS_EVENTS.signup_completed.category).toBe('funnel');
     expect(SERVER_ANALYTICS_EVENTS.activation_achieved.category).toBe('funnel');
     expect(SERVER_ANALYTICS_EVENTS.checkout_initiated.category).toBe('funnel');
+    expect(SERVER_ANALYTICS_EVENTS.onboarding_checkout_shown.category).toBe(
+      'billing'
+    );
     expect(SERVER_ANALYTICS_EVENTS.payment_succeeded.category).toBe('billing');
     expect(SERVER_ANALYTICS_EVENTS.subscription_renewed.category).toBe(
       'billing'

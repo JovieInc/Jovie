@@ -1,6 +1,7 @@
 import type { AcquisitionEligibilityReport } from '@/lib/acquisition/eligibility.server';
 import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
 import type { WaitlistMetrics } from '@/lib/admin/waitlist';
+import type { BillingFunnelCounts } from '@/lib/analytics/billing-funnel';
 import type { SummerFunnelResponse } from '@/lib/analytics/signup-funnel.server';
 import type { ShippingStateProjection } from '@/lib/ovie/shipping-state';
 
@@ -129,6 +130,8 @@ export interface BuildCompanyStateInput {
   readonly signupFunnel: SummerFunnelResponse;
   readonly founderFunnel: FounderFunnelData;
   readonly waitlist: WaitlistMetrics;
+  /** Durable checkout/claim event counts; null keeps those steps unknown. */
+  readonly billingFunnel?: BillingFunnelCounts | null;
   readonly shippingProjection?: ShippingStateProjection | null;
   readonly linearIssues?:
     | readonly {
@@ -632,29 +635,61 @@ export function buildCompanyState(
     ]),
     activation_dashboard: certificationMetric(['activation']),
   } satisfies CompanyStateSnapshot['certification'];
-  const productMetric = (value: number | null, source: string) =>
+  const productMetric = (
+    value: number | null,
+    source: string,
+    options?: {
+      readonly observedAt?: string | null;
+      readonly sourceRevision?: string | null;
+      readonly sourceWindow?: string;
+    }
+  ) =>
     companyMetric({
       value,
-      observedAt,
+      observedAt: options?.observedAt ?? observedAt,
       source,
-      sourceRevision: input.signupFunnel.contractVersion,
-      sourceWindow: 'rolling-7d',
+      sourceRevision:
+        options?.sourceRevision ?? input.signupFunnel.contractVersion,
+      sourceWindow: options?.sourceWindow ?? 'rolling-7d',
       freshnessBudgetMs: PRODUCT_FRESHNESS_MS,
     });
   const signupCount = (step: string) =>
     productMetric(countStep(input.signupFunnel, step), 'signup-funnel');
   const founderMetric = (key: string) =>
     productMetric(founderCount(input.founderFunnel, key), 'founder-funnel');
+  const billing = input.billingFunnel ?? null;
+  const billingMetric = (
+    value: number | null,
+    source:
+      | 'billing-funnel:checkout-shown'
+      | 'billing-funnel:checkout-started'
+      | 'signup-funnel:claim-attempted'
+  ) =>
+    productMetric(value, source, {
+      observedAt: billing?.observedAt ?? null,
+      sourceRevision: billing?.contractVersion ?? null,
+      sourceWindow: billing?.sourceWindow ?? 'rolling-7d',
+    });
   const funnel = {
     visits: signupCount('landing_view'),
     eligible_entries: signupCount('cta_click'),
     onboarding_starts: signupCount('onboarding_started'),
     account_creation: founderMetric('accounts_created'),
+    // No durable claim-shown ledger yet; leave unknown rather than fake zero.
     claim_shown: productMetric(null, 'signup-funnel:claim-shown'),
-    claim_attempted: productMetric(null, 'signup-funnel:claim-attempted'),
+    claim_attempted: billingMetric(
+      billing ? billing.claim_attempted : null,
+      'signup-funnel:claim-attempted'
+    ),
     claim_completed: signupCount('claim_complete'),
-    checkout_shown: productMetric(null, 'billing-funnel:checkout-shown'),
-    checkout_started: productMetric(null, 'billing-funnel:checkout-started'),
+    checkout_shown: billingMetric(
+      billing ? billing.checkout_shown : null,
+      'billing-funnel:checkout-shown'
+    ),
+    checkout_started: billingMetric(
+      billing ? billing.checkout_started : null,
+      'billing-funnel:checkout-started'
+    ),
     paid: founderMetric('paid'),
     activated: founderMetric('onboarding_complete'),
   } satisfies CompanyStateSnapshot['funnel'];
