@@ -37,6 +37,7 @@ const VALUES_CAPTURE_FILES = new Set([
   'apps/web/lib/desktop/desktop-marketing-guard.ts',
   'apps/web/lib/routing/static-top-level-route-segments.ts',
   'apps/web/lib/seo/sitemap-publication.ts',
+  'apps/web/lib/seo/geo-certification.ts',
   'apps/web/lib/theme/route-policy.ts',
   'apps/web/lib/validation/username-core.ts',
 ]);
