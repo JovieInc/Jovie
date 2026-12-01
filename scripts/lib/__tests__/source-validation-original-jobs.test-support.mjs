@@ -222,7 +222,63 @@ function normalizeWebPartition(step) {
   return { ...step, if: ifExpr, env, run };
 }
 
-/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean }} [opts] */
+/** JOV-16231: scripts/ no longer forces web=true (Aff scripts-only cut).
+ * Collapse comment + web-selection drift so deepEqual pins everything else.
+ * @param {Step} step
+ * @param {{ requireScriptsWebCut?: boolean }} [opts]
+ */
+function normalizeScriptsWebScopeStep(step, opts = {}) {
+  if (step?.id !== 'scope' && step?.name !== 'Select unit-affecting diff') {
+    return step;
+  }
+  const legacyWeb =
+    'if changed apps/web packages pnpm-lock.yaml package.json turbo.json scripts .github; then web=true; fi';
+  const cutWeb =
+    'if changed apps/web packages pnpm-lock.yaml package.json turbo.json .github; then web=true; fi';
+  const ciLine = 'if changed scripts .github; then ci=true; fi';
+  const canonical = `# Web units follow apps/web + packages + lockfile/tooling + workflow
+# YAML. Repo-root scripts/ no longer force web=true.
+${cutWeb}`;
+  let run = String(step.run ?? '');
+  if (opts.requireScriptsWebCut) {
+    assert.ok(run.includes(cutWeb), 'scripts must not force web=true');
+    assert.ok(!run.includes(legacyWeb), 'legacy scripts→web scope must be gone');
+  }
+  assert.ok(run.includes(ciLine), 'scripts/.github must still set ci=true');
+  // Drop comment drift around the web=true line; keep ci=true verbatim.
+  run = run
+    .replace(
+      /# Web unit tests also import scripts\/ and \.github\/ modules, so\n# those paths select their related tests too\.\n[^\n]*turbo\.json scripts \.github; then web=true; fi/,
+      canonical
+    )
+    .replace(
+      /# Web units follow[\s\S]*?turbo\.json \.github; then web=true; fi/,
+      canonical
+    );
+  assert.ok(run.includes(cutWeb));
+  return { ...step, run };
+}
+
+/** Late Chromium warm after units: scripts-only Aff (web=false) skips PW.
+ * @param {Step} step
+ * @param {{ requireScriptsWebCut?: boolean }} [opts]
+ */
+function normalizeLatePlaywrightWebGate(step, opts = {}) {
+  if (step?.name !== SETUP_PLAYWRIGHT_AFTER_UNITS) return step;
+  const legacy =
+    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'";
+  const gated = `${legacy} && steps.scope.outputs.web == 'true'`;
+  const ifExpr = String(step.if ?? '');
+  if (opts.requireScriptsWebCut) {
+    assert.equal(ifExpr, gated);
+  }
+  if (ifExpr === legacy || ifExpr === gated) {
+    return { ...step, if: gated };
+  }
+  return step;
+}
+
+/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
     ...job,
@@ -231,6 +287,7 @@ function normalizeUnitJob(job, opts = {}) {
       .map(step => {
         let next = normalizeWebPartition(normalizeReuseStep(step, opts));
         next = normalizeUnit4x4ReuseGate(next, opts);
+        next = normalizeScriptsWebScopeStep(next, opts);
         if (next.name === DISK_READ_GUARD) {
           const gatedIf = String(next.if ?? '');
           next = { ...normalizeDiskReadStep(next), if: gatedIf };
@@ -308,6 +365,7 @@ export function assertOriginalJobsRetained(current, baseline) {
             requireTypecheck: true,
             requireRemaining: true,
             requireCi28: true,
+            requireScriptsWebCut: true,
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
@@ -350,6 +408,17 @@ export function assertOriginalJobsRetained(current, baseline) {
         const original = { ...kept[0].env };
         delete original.CI_FAST_SKIP_LANE_IDS;
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
+        continue;
+      }
+      // JOV-16231: late PW warm gains web=true; compare after normalizing if.
+      if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
+        assert.deepEqual(
+          added.map(step =>
+            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+          ),
+          kept.map(step => normalizeLatePlaywrightWebGate(step)),
+          `${id}: ${name}`
+        );
         continue;
       }
       assert.deepEqual(
