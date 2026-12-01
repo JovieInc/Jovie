@@ -8,6 +8,7 @@ import {
 } from '../utils/prod-cert-steps';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import { expectFreeTasksGate } from './golden-path-tasks-gate';
 import { expectHostedCardDecline, submitCardPayment } from './hosted-checkout';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
@@ -148,11 +149,7 @@ export async function completeCertifiedPaidJourney(
       isPro: false,
       plan: 'free',
     });
-    await page.goto(`${origin}${APP_ROUTES.TASKS}`);
-    await expect(page.getByTestId('tasks-upgrade-interstitial')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'New Task', exact: true })
-    ).toHaveCount(0);
+    await expectFreeTasksGate(page, origin);
 
     const create = async (suffix: string) => {
       const checkout = await createCheckoutSession(page, priceId, {
