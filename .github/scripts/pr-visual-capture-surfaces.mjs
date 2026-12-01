@@ -215,7 +215,14 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
-    new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
+    // These modules build and project the profile payload used by the loaded shell.
+    new Set([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/actions.ts',
+      'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
+      'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
+    ]),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
   // Contacts renders the shared sidebar, Audience root, and segmented views.

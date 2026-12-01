@@ -472,3 +472,20 @@ it('a mixed diff still routes rendered UI and fails closed for unclassified file
     { file: unknown, reason: 'unsupported-surface' },
   ]);
 });
+
+describe('dashboard shell profile payload capture', () => {
+  it.each([
+    'DashboardShellContent.tsx',
+    'app-shell-route-context.tsx',
+    'dashboard/actions.ts',
+    'dashboard/actions/dashboard-data.ts',
+    'dashboard/dashboard-shell-data.ts',
+  ])('captures the loaded authenticated shell for %s', file => {
+    expect(routeChangedFiles([`apps/web/app/app/(shell)/${file}`])).toEqual({
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+});

@@ -130,9 +130,11 @@ vi.mock('@/app/app/(shell)/DashboardShellPrivacyBoundary', () => ({
   },
 }));
 vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
+  setSidebarCollapsed: vi.fn(),
+}));
+vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardData: mocks.dashboard,
   getDashboardShellData: mocks.shellDashboard,
-  setSidebarCollapsed: vi.fn(),
 }));
 vi.mock('@/app/app/(shell)/shell-route-matches', () => ({
   shouldRedirectToOnboarding: () => false,
