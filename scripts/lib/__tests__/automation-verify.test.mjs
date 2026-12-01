@@ -25,7 +25,6 @@ import {
   buildVerificationEnv,
   CONTROL_TEST_CONCURRENCY,
   classifyBlogContentForAffectedTests,
-  controlCoverageReportsDirectory,
   formatAffectedTestPlanDiagnostic,
   runCommandStatus,
   runControlTestCommands,
