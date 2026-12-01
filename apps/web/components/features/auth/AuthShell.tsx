@@ -360,7 +360,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         data-auth-shell-hydrated={hasHydrated ? 'true' : 'false'}
         data-auth-shell-providers='0'
         onTouchEndCapture={preserveAuthTouchOwnership}
-        className='relative min-h-72'
+        className={cn(
+          'relative min-h-72',
+          compact && 'auth-shell-compact-enter'
+        )}
       >
         <AuthOAuthStartSurface
           mode={mode}
@@ -400,7 +403,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           ? 'apps/web/components/features/auth/AuthShell.tsx'
           : undefined
       }
-      className={cn('relative', compact ? 'min-h-72' : 'min-h-96')}
+      className={cn(
+        'relative',
+        compact ? 'auth-shell-compact-enter min-h-72' : 'min-h-96'
+      )}
     >
       <GoogleOneTap
         mode={mode}
@@ -463,12 +469,22 @@ function AuthShellIdentity({
     <div
       data-auth-shell-identity
       className={cn(
-        'mb-6 flex flex-col',
+        // Compact/overlay left column: tighter identity so Reserve sits with
+        // the transcript (StatusShell). Page keeps roomy centered mb-6.
+        align === 'left' ? 'mb-4' : 'mb-6',
+        'flex flex-col',
         align === 'left' ? 'items-start text-left' : 'items-center text-center'
       )}
     >
       {back ? <AuthQuietBackLink href={back.href} label={back.label} /> : null}
-      <h1 className='max-w-full wrap-anywhere text-balance text-xl font-semibold leading-6 tracking-tight text-primary-token'>
+      <h1
+        className={cn(
+          'max-w-full wrap-anywhere text-balance font-semibold tracking-tight text-primary-token',
+          // Compact/overlay: one type step up so Reserve owns the CTA zone
+          // over StatusShell + optional chips (hierarchy via scale, not chrome).
+          align === 'left' ? 'text-2xl leading-7' : 'text-xl leading-6'
+        )}
+      >
         {getAuthShellHeading(intent, claimHandle)}
       </h1>
     </div>
@@ -516,9 +532,10 @@ function AuthOAuthStartSurface({
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
-  // Pen oaz9c (Route /signin, auth column): one centered 360 column on the
-  // canvas, no card, on the page and in the dialog alike.
-  const align = 'center';
+  // Page + marketing captures stay centered (Pen oaz9c). Compact onboarding
+  // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
+  // Overlay densify (isPageSurface) is independent of this text alignment.
+  const align = acceptChatCta ? 'left' : 'center';
 
   return (
     <div data-auth-sso-surface>
@@ -535,7 +552,10 @@ function AuthOAuthStartSurface({
         {offerSummary ? (
           <div
             data-auth-offer-summary
-            className={cn('mb-4 text-center text-secondary-token')}
+            className={cn(
+              'mb-4 text-secondary-token',
+              align === 'left' ? 'text-left' : 'text-center'
+            )}
           >
             <p>{offerSummary.title}</p>
             {offerSummary.detail ? <p>{offerSummary.detail}</p> : null}
@@ -545,7 +565,11 @@ function AuthOAuthStartSurface({
         {hasProviders ? (
           <fieldset
             data-auth-provider-slots
-            className='grid grid-cols-1 gap-1'
+            className={cn(
+              'grid grid-cols-1',
+              // Overlay: one scale step more air between 44px pills.
+              isPageSurface ? 'gap-1' : 'gap-2'
+            )}
             aria-busy={providersBusy ? 'true' : undefined}
           >
             <legend className='sr-only'>Social sign-in options</legend>
@@ -575,7 +599,10 @@ function AuthOAuthStartSurface({
 
         <div
           data-auth-oauth-error-slot
-          className={cn('mt-3 min-h-5 text-center')}
+          className={cn(
+            'mt-3 min-h-5',
+            align === 'left' ? 'text-left' : 'text-center'
+          )}
           aria-live='polite'
         >
           {errorMessage ? (
@@ -596,7 +623,7 @@ function AuthOAuthStartSurface({
         />
       </div>
 
-      <AuthLegalText mode={mode} />
+      <AuthLegalText mode={mode} align={align} />
     </div>
   );
 }
@@ -639,8 +666,12 @@ function AuthModeSwitchLink({
     <div
       data-auth-mode-switch
       className={cn(
-        'mt-1 flex flex-col text-app text-secondary-token',
-        align === 'left' ? 'items-start text-left' : 'items-center text-center'
+        'flex flex-col text-app text-secondary-token',
+        // Compact column: more air after Send so secondary nav does not crowd
+        // the primary CTA; page stays tight under the centered stack.
+        align === 'left'
+          ? 'mt-3 items-start text-left'
+          : 'mt-1 items-center text-center'
       )}
     >
       {isSignUp ? (
@@ -678,7 +709,10 @@ function AuthModeSwitchLink({
   );
 }
 
-function AuthLegalText({ mode }: Readonly<{ mode: AuthShellMode }>) {
+function AuthLegalText({
+  mode,
+  align = 'center',
+}: Readonly<{ mode: AuthShellMode; align?: 'left' | 'center' }>) {
   const termsHref = resolveLegalHref(
     APP_ROUTES.LEGAL_TERMS,
     AUTH_LEGAL_FALLBACK_HREFS.terms
@@ -691,7 +725,10 @@ function AuthLegalText({ mode }: Readonly<{ mode: AuthShellMode }>) {
   return (
     <p
       data-auth-legal-copy
-      className='mx-auto mt-6 max-w-sm text-center text-2xs leading-normal text-tertiary-token'
+      className={cn(
+        'max-w-sm text-2xs leading-normal text-tertiary-token',
+        align === 'left' ? 'mt-4 mr-auto text-left' : 'mt-6 mx-auto text-center'
+      )}
     >
       <span data-auth-legal-prefix className='block'>
         By {mode === 'sign-up' ? 'signing up' : 'continuing'}, you agree to our

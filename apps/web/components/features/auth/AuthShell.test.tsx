@@ -250,6 +250,9 @@ describe('AuthShell states', () => {
     expect(
       compactContainer.querySelector('[data-auth-shell-compact="true"]')
     ).toHaveClass('min-h-72');
+    expect(
+      compactContainer.querySelector('[data-auth-shell-compact="true"]')
+    ).toHaveClass('auth-shell-compact-enter');
 
     const { container: pageContainer } = render(
       <AuthShell mode='sign-up' suppressOneTap />
@@ -269,6 +272,63 @@ describe('AuthShell states', () => {
     expect(theme).toMatch(
       /\[data-auth-surface=["']overlay["']\] \[data-auth-method-divider\]/
     );
+    expect(theme).toMatch(/auth-shell-compact-enter/);
+  });
+
+  it('left-aligns compact overlay with transcript; page stays centered', async () => {
+    const { container: compactContainer } = render(
+      <AuthShell
+        mode='sign-up'
+        compact
+        suppressOneTap
+        claimHandle='motion'
+        accessKind='waitlist'
+      />
+    );
+    const compactIdentity = compactContainer.querySelector(
+      '[data-auth-shell-identity]'
+    );
+    expect(compactIdentity).toHaveClass('items-start');
+    expect(compactIdentity).toHaveClass('text-left');
+    expect(compactIdentity).toHaveClass('mb-4');
+    expect(
+      compactContainer.querySelector('[data-auth-shell-identity] h1')
+    ).toHaveClass('text-2xl');
+    expect(
+      compactContainer.querySelector('[data-auth-provider-slots]')
+    ).toHaveClass('gap-2');
+    expect(
+      compactContainer.querySelector('[data-auth-mode-switch]')
+    ).toHaveClass('mt-3');
+    expect(
+      compactContainer.querySelector('[data-auth-legal-copy]')
+    ).toHaveClass('text-left');
+    expect(
+      compactContainer.querySelector('[data-auth-legal-copy]')
+    ).toHaveClass('mt-4');
+
+    const { container: pageContainer } = render(
+      <AuthShell mode='sign-up' suppressOneTap claimHandle='motion' />
+    );
+    const pageIdentity = pageContainer.querySelector(
+      '[data-auth-shell-identity]'
+    );
+    expect(pageIdentity).toHaveClass('items-center');
+    expect(pageIdentity).toHaveClass('text-center');
+    expect(pageIdentity).toHaveClass('mb-6');
+    expect(
+      pageContainer.querySelector('[data-auth-shell-identity] h1')
+    ).toHaveClass('text-xl');
+    expect(
+      pageContainer.querySelector('[data-auth-provider-slots]')
+    ).toHaveClass('gap-1');
+
+    const { container: marketingContainer } = render(
+      <AuthShell mode='sign-up' marketingCapture suppressOneTap />
+    );
+    expect(
+      marketingContainer.querySelector('[data-auth-shell-identity]')
+    ).toHaveClass('items-center');
   });
 
   it('honors chat continue-with-google via compact CTA bridge (ONB-74)', async () => {

@@ -66,8 +66,8 @@ interface EmailCodeAuthFormProps {
    */
   readonly onOtpStepChange?: (active: boolean) => void;
   /**
-   * Full-page shells read left-aligned and tight; overlay captures keep
-   * their centered presentation.
+   * Page shells stay centered (Pen oaz9c). Compact onboarding overlay
+   * left-aligns with the transcript StatusShell column.
    */
   readonly align?: 'left' | 'center';
   /**

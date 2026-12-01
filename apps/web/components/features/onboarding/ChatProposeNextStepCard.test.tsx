@@ -452,7 +452,7 @@ describe('ChatProposeNextStepCard states', () => {
     ).toBe(true);
   });
 
-  it('densifies the Keep→auth stack so phone CTAs clear peek + composer (ONB-70)', () => {
+  it('keeps densified Keep→auth stack with one-step rhythm (ONB-70 + design pass)', () => {
     const { container } = render(
       <ChatProposeNextStepCard
         payload={payload('waitlist')}
@@ -461,9 +461,12 @@ describe('ChatProposeNextStepCard states', () => {
     );
     const anchor = container.querySelector('[data-onboarding-auth-anchor]');
     const enrichment = screen.getByTestId('onboarding-post-keep-enrichment');
-    expect(anchor).toHaveClass('space-y-2');
-    expect(enrichment.className).toMatch(/pt-2/);
+    const intro = anchor?.querySelector('p');
+    expect(anchor).toHaveClass('space-y-3');
+    expect(intro).toHaveClass('text-secondary-token');
+    expect(intro).toHaveClass('text-sm');
+    expect(enrichment.className).toMatch(/pt-3/);
+    expect(enrichment.className).toMatch(/pb-1/);
     expect(enrichment.className).not.toMatch(/\bmt-4\b/);
-    expect(enrichment.className).not.toMatch(/\bpt-3\b/);
   });
 });
