@@ -1,19 +1,9 @@
 // @vitest-environment node
-import { existsSync } from 'node:fs';
-import { chromium } from 'playwright';
 import { expect, it } from 'vitest';
+import { chromiumInstalled } from './helpers/chromium-installed';
 import { runFollowupNetworkFixture } from './fixtures/product-crawl-network.mjs';
 
-// Source Validation aff-unit shards run test:fast before Setup Playwright (main).
-const chromiumReady = (() => {
-  try {
-    return existsSync(chromium.executablePath());
-  } catch {
-    return false;
-  }
-})();
-
-it.skipIf(!chromiumReady)(
+it.skipIf(!chromiumInstalled())(
   'preserves cache, worker coverage and device identity with scoped admission',
   async () => {
     const result = await runFollowupNetworkFixture();

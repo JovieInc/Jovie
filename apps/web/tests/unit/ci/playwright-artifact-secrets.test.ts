@@ -19,7 +19,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { chromium } from 'playwright';
 import { load as parseYaml } from 'js-yaml';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,19 +42,11 @@ import {
   validPlaywrightPng,
 } from '../../../../../scripts/lib/playwright-png.mjs';
 import { allowanceEnabled } from './artifact-allowance';
+import { chromiumInstalled } from '../helpers/chromium-installed';
 import productionSmokeProducers from './fixtures/production-smoke-producers.json';
 
 const webRoot = resolve(import.meta.dirname, '../../..');
 const repoRoot = resolve(webRoot, '../..');
-
-// Aff-unit shards run test:fast before Setup Playwright (main).
-const playwrightCliReady = (() => {
-  try {
-    return existsSync(chromium.executablePath());
-  } catch {
-    return false;
-  }
-})();
 const githubRoot = join(repoRoot, '.github');
 const workflowsRoot = join(githubRoot, 'workflows');
 const guardScriptName = 'guard-playwright-artifacts.mjs';
@@ -882,7 +873,7 @@ describe('Playwright artifact secret boundary', () => {
     }
   });
 
-  it.skipIf(!playwrightCliReady)(
+  it.skipIf(!chromiumInstalled())(
     'inherits child env without JSON disclosure and rejects a real credential trace',
     async () => {
     const directory = fixture('.artifact-json-', webRoot);
@@ -2133,7 +2124,7 @@ ${fixtureCheckout}
     expect(`${leak.stdout}\n${leak.stderr}`).toContain('credential-text:1');
   });
 
-  it.skipIf(!playwrightCliReady)(
+  it.skipIf(!chromiumInstalled())(
     'accepts only decoded metadata-free Playwright PNG bytes',
     () => {
     const valid = png();
