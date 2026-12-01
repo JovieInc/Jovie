@@ -564,63 +564,6 @@ describe('golden path visual review', () => {
       expect(exitSpy).toHaveBeenCalledWith(1);
     });
 
-    it('writes the same confirm schema under --advisory without exiting 1', async () => {
-      const dir = setupDir(
-        { ...record(), expectedArtistName: 'UNMARKED' },
-        record()
-      );
-      const out = join(dir, 'replay.json');
-      const firstVerdicts = {
-        keyframes: [verdict('public-profile', true), verdict('other', true)],
-      };
-      const confirm = join(dir, 'first.json');
-      writeFileSync(confirm, JSON.stringify(firstVerdicts));
-      const exitSpy = vi
-        .spyOn(process, 'exit')
-        .mockImplementation((() => undefined) as never);
-      const logSpy = vi
-        .spyOn(console, 'log')
-        .mockImplementation(() => undefined);
-      const blockerFetch = async () =>
-        Response.json({
-          choices: [
-            {
-              message: {
-                content: '{"verdict":"blocker","findings":["layout: clipped"]}',
-              },
-            },
-          ],
-        });
-      await main(
-        [
-          '--dir',
-          dir,
-          '--out',
-          out,
-          '--confirm-against',
-          confirm,
-          '--advisory',
-        ],
-        { WORKERS_AI_TOKEN: 'k' },
-        blockerFetch
-      );
-      const written = JSON.parse(readFileSync(out, 'utf8'));
-      expect(written.schema).toBe('jovie.golden-path-visual-review/v1');
-      expect(written.phase).toBe('replay');
-      expect(written.confirmed).toEqual(['public-profile']);
-      expect(exitSpy).not.toHaveBeenCalled();
-      expect(
-        logSpy.mock.calls.some(
-          ([line]) =>
-            typeof line === 'string' &&
-            line.includes(
-              '::warning title=Golden path visual keyframe review (advisory)::'
-            )
-        )
-      ).toBe(true);
-      logSpy.mockRestore();
-    });
-
     it('rejects rather than silently passing when --confirm-against has no keyframes', async () => {
       const dir = setupDir(record());
       const confirm = join(dir, 'first.json');

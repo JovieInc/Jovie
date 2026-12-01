@@ -425,8 +425,7 @@ process.stdout.write('${source}\\n${live}\\n');
       };
     };
 
-    // Regression for run 44680980672 / design-cert enforce: visual_review
-    // exited 1 (crash or GOLDEN_PATH_VISUAL_REVIEW_ENFORCE), and all 5
+    // Regression for run 44680980672: visual_review exited 1, and all 5
     // canonical evidence steps + canonical_certification must still run while
     // the job conclusion stays failure even if certification itself exits 0.
     const visualFailureRun = simulateJobAfterJourney({
@@ -447,31 +446,6 @@ process.stdout.write('${source}\\n${live}\\n');
       ])
     );
     expect(visualFailureRun.conclusion).toBe('failure');
-
-    // Default revenue path uses --advisory: confirmed keyframes warn + exit 0,
-    // so visual_review success alone must not force the job red when journey
-    // and certification succeed (JOV-6920; no continue-on-error — #26108).
-    const advisoryVisualRun = simulateJobAfterJourney({
-      canonical_journey: 'success',
-      visual_review: 'success',
-      canonical_certification: 'success',
-    });
-    expect(advisoryVisualRun.executedIds).toEqual(
-      expect.arrayContaining([
-        'canonical_journey',
-        'visual_review',
-        'canonical_certification',
-      ])
-    );
-    expect(advisoryVisualRun.conclusion).toBe('success');
-    const visualStep = steps.find(
-      candidate => candidate.id === 'visual_review'
-    );
-    expect(visualStep?.['continue-on-error']).toBeFalsy();
-    expect(visualStep?.run).toContain('REVIEW_ARGS+=(--advisory)');
-    expect(visualStep?.env?.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
-      'enforce_visual_review'
-    );
 
     // Conversely, if visual_review passes and canonical_certification fails,
     // the job conclusion still fails.
