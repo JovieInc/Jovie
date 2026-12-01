@@ -2,7 +2,7 @@
  * Read-only usage-ledger admission for Summer (JOV-16313). Does not replace
  * codex-accounts.json or doctor capacity evidence; attaches optional pools.
  *
- * @typedef {{ lanesStateDir: string, nowMs?: number, maxAgeMs?: number }} UsageLedgerAdmissionOptions
+ * @typedef {{ lanesStateDir?: string, nowMs?: number, maxAgeMs?: number }} UsageLedgerAdmissionOptions
  * @typedef {{ provider: string, accountId: string, pool: string, maxAgeMs?: number, staleRead?: boolean }} UsageLedgerPoolLookup
  */
 import { statSync } from 'node:fs';
@@ -17,13 +17,15 @@ import { loadUsageLedger, USAGE_LEDGER_FILE } from './usage-ledger-store.mjs';
 export const USAGE_LEDGER_MAX_AGE_MS = 60 * 60 * 1000;
 
 /** @param {UsageLedgerAdmissionOptions} [options] */
-export function readUsageLedgerFile(
-  {
+export function readUsageLedgerFile(options = {}) {
+  const {
     lanesStateDir,
     nowMs = Date.now(),
     maxAgeMs = USAGE_LEDGER_MAX_AGE_MS,
-  } = /** @type {UsageLedgerAdmissionOptions} */ ({})
-) {
+  } = options;
+  if (typeof lanesStateDir !== 'string' || !lanesStateDir) {
+    return null;
+  }
   const path = join(lanesStateDir, USAGE_LEDGER_FILE);
   let observedAtMs;
   try {
