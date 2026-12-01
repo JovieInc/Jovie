@@ -176,7 +176,9 @@ describe('ProfileAboutTab (colocated cert)', () => {
     ) as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInput, 'click');
 
-    await user.click(screen.getByRole('button', { name: 'Add Press Photo' }));
+    const addPhoto = screen.getByRole('button', { name: 'Add Press Photo' });
+    expect(addPhoto).toHaveClass('profile-about-add-photo');
+    await user.click(addPhoto);
     expect(clickSpy).toHaveBeenCalled();
   });
 
