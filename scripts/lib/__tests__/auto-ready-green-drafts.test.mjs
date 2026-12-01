@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   classifyGreenSourceDraft,
   GREEN_SOURCE_HOLD_LABELS,
@@ -457,13 +457,14 @@ describe('missed-event cohort selection', () => {
   });
 });
 
-describe('green-source shell controller (fake gh)', () => {
+describe.concurrent('green-source shell controller (fake gh)', () => {
   const runController = createGreenSourceController({
     repoRoot,
     head,
     writerBody,
     checks: greenChecks(),
   });
+  afterAll(() => runController.cleanup());
 
   const ready = {
     TARGET_PR: '20874',
@@ -471,15 +472,15 @@ describe('green-source shell controller (fake gh)', () => {
     MISSED_COHORT: '0',
     DRY_RUN: '0',
   };
-  it('waits for lazily computed mergeability before judging a green draft', () => {
+  it('waits for lazily computed mergeability before judging a green draft', async () => {
     const unknown = { mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' };
     const clean = { mergeable: 'MERGEABLE', mergeStateStatus: 'CLEAN' };
-    const settled = runController([listed(unknown)], {
+    const settled = await runController([listed(unknown)], {
       ...ready,
       STATE_AFTER_FIRST_READ: JSON.stringify(clean),
     });
     expect(settled.stdout).toContain('marked #20874 ready');
-    const never = runController([listed(unknown)], {
+    const never = await runController([listed(unknown)], {
       ...ready,
       MERGEABLE_SETTLE_DELAYS: '0 0',
     });
@@ -487,9 +488,9 @@ describe('green-source shell controller (fake gh)', () => {
     expect(never.calls.some(call => call.startsWith('pr ready'))).toBe(false);
   });
 
-  it('a parked draft stays draft despite successful checks', () => {
+  it('a parked draft stays draft despite successful checks', async () => {
     const body = 'Still working.\n<!-- jovie-auto-ready: park -->';
-    const result = runController([listed({ body })], ready);
+    const result = await runController([listed({ body })], ready);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('writer-parked');
     expect(result.calls.some(call => call.startsWith('pr ready'))).toBe(false);
@@ -499,8 +500,8 @@ describe('green-source shell controller (fake gh)', () => {
     ['a newer head', { headRefOid: other, body: writerBody(20874, other) }],
     ['a new park marker', { body: '<!-- jovie-auto-ready: park -->' }],
     ['a different author', { author: { login: 'another-writer' } }],
-  ])('revalidates %s immediately before readiness', (_name, patch) => {
-    const result = runController([listed()], {
+  ])('revalidates %s immediately before readiness', async (_name, patch) => {
+    const result = await runController([listed()], {
       TARGET_PR: '20874',
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
@@ -516,8 +517,8 @@ describe('green-source shell controller (fake gh)', () => {
     ['an on-green opted-in', { body: '<!-- jovie-auto-ready: on-green -->' }],
   ])(
     '%s exact current head reaches verified ready without queue writes',
-    (_n, patch) => {
-      const result = runController([listed(patch)], ready);
+    async (_n, patch) => {
+      const result = await runController([listed(patch)], ready);
       expect(result.status).toBe(0);
       expect(result.stdout).toContain('marked #20874 ready');
       expect(
@@ -592,8 +593,8 @@ describe('green-source shell controller (fake gh)', () => {
     ],
   ])(
     'preserves GraphQL actor identity: %s',
-    (_name, rawAuthor, ready, reason) => {
-      const result = runController(
+    async (_name, rawAuthor, ready, reason) => {
+      const result = await runController(
         [listed({ rawAuthor, body: botProof })],
         botTarget
       );
@@ -606,8 +607,8 @@ describe('green-source shell controller (fake gh)', () => {
     }
   );
 
-  it('refuses a Bot-to-User identity change before mutation', () => {
-    const result = runController(
+  it('refuses a Bot-to-User identity change before mutation', async () => {
+    const result = await runController(
       [
         listed({
           rawAuthor: { __typename: 'Bot', login: 'jovie-bot' },
@@ -628,8 +629,8 @@ describe('green-source shell controller (fake gh)', () => {
 
   it.each(['', writerBody(20874, other, 'renovate[bot]')])(
     'keeps strict proof required for an untrusted Bot',
-    body => {
-      const result = runController(
+    async body => {
+      const result = await runController(
         [
           listed({
             rawAuthor: { __typename: 'Bot', login: 'renovate' },
@@ -646,8 +647,8 @@ describe('green-source shell controller (fake gh)', () => {
     }
   );
 
-  it('evaluates the missed cohort instead of crashing in jq (regression)', () => {
-    const result = runController([
+  it('evaluates the missed cohort instead of crashing in jq (regression)', async () => {
+    const result = await runController([
       listed({ number: 20874 }),
       listed({ number: 20834, mergeStateStatus: 'UNSTABLE' }),
       listed({ number: 20991, labels: [{ name: 'hold' }] }),
@@ -659,8 +660,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.stdout).not.toContain('#20991');
   });
 
-  it('recovers a missed draft after a non-JSON GitHub response', () => {
-    const result = runController(
+  it('recovers a missed draft after a non-JSON GitHub response', async () => {
+    const result = await runController(
       Array.from({ length: 25 }, (_, i) =>
         listed({ number: i + 1, isDraft: i === 24 })
       ),
@@ -672,8 +673,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('caps discovery at 200 PRs while retaining cohort rotation', () => {
-    const result = runController(
+  it('caps discovery at 200 PRs while retaining cohort rotation', async () => {
+    const result = await runController(
       Array.from({ length: 205 }, (_, i) => listed({ number: i + 1 })),
       { MISSED_COHORT: '1', RUN_OFFSET: '199' }
     );
@@ -685,8 +686,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.stdout).not.toContain('would mark #201 ready');
   });
 
-  it('does not act on a partial cohort when a later discovery page fails', () => {
-    const result = runController(
+  it('does not act on a partial cohort when a later discovery page fails', async () => {
+    const result = await runController(
       Array.from({ length: 25 }, (_, i) => listed({ number: i + 1 })),
       { DRY_RUN: '0', FAIL_COHORT_PAGE: '20' }
     );
@@ -697,8 +698,8 @@ describe('green-source shell controller (fake gh)', () => {
 
   it.each(greenPushReceiptCases({ head, other, listed }))(
     'uses native push evidence for $name',
-    ({ pr, eligible }) => {
-      const result = runController([pr], {
+    async ({ pr, eligible }) => {
+      const result = await runController([pr], {
         TARGET_PR: '21429',
         TARGET_HEAD: head,
         MISSED_COHORT: '0',
@@ -710,20 +711,23 @@ describe('green-source shell controller (fake gh)', () => {
     }
   );
 
-  it('an event for a ready PR costs one API read and never lists every PR', () => {
-    const result = runController([listed({ number: 21261, isDraft: false })], {
-      TARGET_PR: '21261',
-      TARGET_HEAD: head,
-      MISSED_COHORT: '0',
-    });
+  it('an event for a ready PR costs one API read and never lists every PR', async () => {
+    const result = await runController(
+      [listed({ number: 21261, isDraft: false })],
+      {
+        TARGET_PR: '21261',
+        TARGET_HEAD: head,
+        MISSED_COHORT: '0',
+      }
+    );
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('green-source not-draft');
     expect(result.calls, result.calls.join('\n')).toHaveLength(1);
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('resolves a head-only event with the commit pulls API, not a PR scan', () => {
-    const result = runController([listed({ number: 20783 })], {
+  it('resolves a head-only event with the commit pulls API, not a PR scan', async () => {
+    const result = await runController([listed({ number: 20783 })], {
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
     });
@@ -733,8 +737,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.join('\n')).not.toContain('pr list');
   });
 
-  it('reuses a cached head association and skips the commit pulls read', () => {
-    const result = runController([listed({ number: 20783 })], {
+  it('reuses a cached head association and skips the commit pulls read', async () => {
+    const result = await runController([listed({ number: 20783 })], {
       TARGET_HEAD: head,
       MISSED_COHORT: '0',
       HEAD_PR_CACHE_DIR: 'head-prs',
@@ -746,8 +750,8 @@ describe('green-source shell controller (fake gh)', () => {
     expect(result.calls.join('\n')).not.toContain(`commits/${head}/pulls`);
   });
 
-  it('bounds a one-draft missed cohort to a single list plus one PR evaluation', () => {
-    const result = runController(
+  it('bounds a one-draft missed cohort to a single list plus one PR evaluation', async () => {
+    const result = await runController(
       [listed({ number: 1 }), listed({ number: 2 }), listed({ number: 3 })],
       { MISSED_COHORT: '1', RUN_OFFSET: '1' }
     );
