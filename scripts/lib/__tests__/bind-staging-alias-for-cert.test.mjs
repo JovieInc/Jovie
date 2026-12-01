@@ -24,7 +24,11 @@ describe('ensureFloorAncestryVisible', () => {
         if (args[0] === 'git' && args[1] === 'fetch') {
           return '';
         }
-        if (args[0] === 'git' && args[1] === 'merge-base' && args[2] !== '--is-ancestor') {
+        if (
+          args[0] === 'git' &&
+          args[1] === 'merge-base' &&
+          args[2] !== '--is-ancestor'
+        ) {
           mergeBaseCalls += 1;
           // First tip fetch still shallow-cut; after unshallow, connected.
           if (mergeBaseCalls === 1) {
@@ -262,9 +266,7 @@ describe('bindStagingAliasForCert', () => {
           args.includes(SHA)
       )
     );
-    assert.ok(
-      executed.some(args => args[0] === './node_modules/.bin/vercel')
-    );
+    assert.ok(executed.some(args => args[0] === './node_modules/.bin/vercel'));
     assert.equal(fetches, 1);
     assert.equal(result.commitSha, SHA);
   });
