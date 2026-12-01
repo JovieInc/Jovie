@@ -65,6 +65,7 @@ describe('main-red ejector qualification closure', () => {
     ...behavior,
     'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
     'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+    'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
     'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
     'scripts/lib/__tests__/automation-verify.test.mjs',
   ];
@@ -1268,7 +1269,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[8]).toEqual(
+    expect(buildControlTestCommands()[10]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1307,7 +1308,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[9]).toEqual(
+      expect(buildControlTestCommands()[11]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1323,6 +1324,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = [
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
   'scripts/run-affected-tests.mjs',
@@ -1394,6 +1396,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
   'scripts/lib/pre-land-changelog.mjs',
   'scripts/lib/resolve-merge-group-path-diff.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -1409,6 +1412,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -1876,6 +1880,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/pre-push-gate.test.mjs',
         'scripts/lib/__tests__/setup-worktree-health.test.mjs',
       ],
@@ -1961,6 +1966,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
       ],
@@ -2487,6 +2493,9 @@ describe('automation-verify affected scope', () => {
     );
     expect(nativeControl[1]).not.toContain(
       'lib/__tests__/ci-fast-workflow-contract.test.mjs'
+    );
+    expect(nativeControl[1]).not.toContain(
+      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'
     );
     expect(nativeControl[1]).not.toContain(
       'lib/__tests__/merge-group-workflow-contract.test.mjs'
@@ -4370,6 +4379,7 @@ describe('deployment repair qualification regressions', () => {
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
       ])
     );
   });

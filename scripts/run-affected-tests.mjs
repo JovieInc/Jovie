@@ -438,6 +438,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = new Set([
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
   'scripts/run-affected-tests.mjs',
@@ -446,6 +447,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = new Set([
 const CI_UI_DRIFT_GUARDRAIL_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
 ];
@@ -483,6 +485,7 @@ const CI_CONTROL_SCRIPT_TESTS = [
   'scripts/lib/__tests__/github-merge-queue.test.mjs',
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/codeql-workflow-contract.test.mjs',
   'scripts/lib/__tests__/design-exception-registry.test.mjs',
   'scripts/lib/__tests__/design-system-source-ratchet.test.mjs',
@@ -705,6 +708,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
   'scripts/lib/pre-land-changelog.mjs',
   'scripts/lib/resolve-merge-group-path-diff.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -721,6 +725,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = new Set([
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -868,6 +873,7 @@ const NO_UNATTENDED_RED_LANE = new Set([
   'scripts/ci-fast-lanes.mjs',
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   ...NO_UNATTENDED_RED_PRIMARY_INPUTS,
   ...AFFECTED_TEST_SELECTOR_MANIFEST,
   '.github/workflows/fleet-gate-refresh.yml',
@@ -896,6 +902,7 @@ const NO_UNATTENDED_RED_PYTEST_TESTS = [
 const NO_UNATTENDED_RED_SCRIPT_TESTS = [
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
 ];
@@ -1289,6 +1296,7 @@ const MAIN_RED_EJECT_BEHAVIOR_TESTS = [
 const MAIN_RED_EJECT_PLUMBING_TESTS = [
   'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
   ...AFFECTED_TEST_SELECTOR_TESTS,
 ];
@@ -1752,6 +1760,7 @@ function planAffectedTests(
         ...AFFECTED_TEST_SELECTOR_TESTS,
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
       ],
       nodeTests: [
         'scripts/summer-commissioning/company-registry.test.mjs',
