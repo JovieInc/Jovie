@@ -136,6 +136,26 @@
   margin-bottom: calc(var(--spacing) * 3);
 }
 
+/* Compact Keep→auth: opacity entrance only (no translate/scale on auth). */
+@keyframes auth-shell-compact-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.auth-shell-compact-enter {
+  animation: auth-shell-compact-enter 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell-compact-enter {
+    animation: none;
+  }
+}
+
 /* .auth-showcase-panel marker class kept for unit-test selectors; styling
    now lives inline on AuthBrandPanel (white card + carousel). */
 
