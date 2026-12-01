@@ -1,6 +1,6 @@
 #!/usr/bin/env node
+import { access, mkdir, readFile } from 'node:fs/promises';
 import http from 'node:http';
-import { readFile, mkdir, access } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
@@ -11,7 +11,11 @@ const OUT_DIR =
   '/cursor/stores/bc-e002334e-11db-461f-9c83-e7b6b3b929e9/media/presence-identity';
 
 const SHOTS = [
-  { state: 'mismatch', desktop: 'impl-fix-desktop.png', mobile: 'impl-fix-mobile.png' },
+  {
+    state: 'mismatch',
+    desktop: 'impl-fix-desktop.png',
+    mobile: 'impl-fix-mobile.png',
+  },
   {
     state: 'recorded',
     desktop: 'impl-fix-recorded-desktop.png',

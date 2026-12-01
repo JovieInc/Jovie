@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { PresenceIdentitySubject } from './presence-identity';
 import {
   applyPresencePhotoSync,
   canOfferPresencePhotoSync,
@@ -7,7 +8,6 @@ import {
   resetPresencePhotoSyncLedgerForTests,
   undoPresencePhotoSync,
 } from './presence-photo-sync';
-import type { PresenceIdentitySubject } from './presence-identity';
 
 const youtube: PresenceIdentitySubject = {
   kind: 'social',
