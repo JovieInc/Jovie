@@ -92,12 +92,14 @@ function ArtistAvatar({
 function OnboardingArtistProposal({
   artist,
   disabled,
+  searchStatus,
   onConfirm,
   onNotMe,
   onSkip,
 }: {
   readonly artist: SpotifyArtistResult | null;
   readonly disabled: boolean;
+  readonly searchStatus: string;
   readonly onConfirm: (artist: SpotifyArtistResult) => void;
   readonly onNotMe: () => void;
   readonly onSkip?: () => void;
@@ -145,7 +147,7 @@ function OnboardingArtistProposal({
           role='status'
         >
           <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
-          Searching Spotify
+          {searchStatus}
         </div>
       )}
       <div className='mt-3 flex flex-wrap items-center gap-2'>
@@ -313,6 +315,9 @@ export function OnboardingSpotifyArtistPickerCard({
   if (selectedId !== null) return null;
 
   const hasQuery = query.trim().length > 0;
+  const searchStatus = artistSearch.isPaused
+    ? 'Waiting for connection. Search resumes automatically.'
+    : 'Searching Spotify';
   const results = hasQuery ? artistSearch.results : [];
   // Query identity also covers the render before the debounced hook observes
   // a keystroke. Previous-query data must never become a selectable identity.
@@ -355,6 +360,7 @@ export function OnboardingSpotifyArtistPickerCard({
       <OnboardingArtistProposal
         artist={isSearching ? null : proposal}
         disabled={disabled}
+        searchStatus={searchStatus}
         onConfirm={selectArtist}
         onSkip={onNoneOfThese}
         onNotMe={() => {
@@ -410,7 +416,7 @@ export function OnboardingSpotifyArtistPickerCard({
           {isSearching ? (
             <div className='absolute inset-0 flex items-start gap-2 px-2 py-3 text-xs text-secondary-token'>
               <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
-              Searching Spotify
+              {searchStatus}
             </div>
           ) : null}
         </div>

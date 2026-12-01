@@ -34,6 +34,8 @@ describe('isolated onboarding render admission', () => {
       { surface: 'picker' },
       { surface: 'recovery' },
       { surface: 'waitlist-reserved' },
+      { surface: 'intake-retry' },
+      { surface: 'restored' },
       { surface: 'waitlist-artist-search' },
     ]);
   });
@@ -48,7 +50,8 @@ describe('isolated onboarding render admission', () => {
     'picker-extra',
     'waitlist',
     'picker/extra',
-    'restored',
+    'restored-extra',
+    'intake-retry-extra',
     'picker-pending',
     'waitlist-pending',
     'waitlist-failed',
@@ -62,6 +65,8 @@ describe('isolated onboarding render admission', () => {
     'picker',
     'recovery',
     'waitlist-reserved',
+    'intake-retry',
+    'restored',
     'waitlist-artist-search',
   ])(
     'keeps the real %s fixture reachable for targeted review',

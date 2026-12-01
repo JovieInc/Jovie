@@ -108,5 +108,30 @@ describe('WaitlistIntakeChat', () => {
       biggestBlocker: 'Keeping assets organized',
       launchGoal: 'Launch with less manual follow-up',
     });
+
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ success: true, outcome: 'already_waitlisted' })
+    );
+    await answerRequired('Launch with less manual follow-up', true);
+    expect(
+      await screen.findByRole('heading', { name: 'Request Saved' })
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retryPayload = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(retryPayload.waitlist).toEqual(submittedPayload.waitlist);
+    expect(retryPayload.metadata).toEqual(submittedPayload.metadata);
+    expect(
+      retryPayload.transcript.filter(
+        (entry: { questionId: string }) => entry.questionId === 'launchGoal'
+      )
+    ).toEqual([
+      expect.objectContaining({
+        answer: 'Launch with less manual follow-up',
+        skipped: false,
+      }),
+    ]);
+    expect(retryPayload.transcript.slice(0, -1)).toEqual(
+      submittedPayload.transcript.slice(0, -1)
+    );
   });
 });

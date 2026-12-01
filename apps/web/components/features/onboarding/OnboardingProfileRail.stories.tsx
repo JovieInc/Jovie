@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { expect, within } from 'storybook/test';
 import '@/styles/system-b-app.css';
 import {
   advanceOnboardingProfileDraft,
@@ -117,17 +118,34 @@ export const WithRealCatalog: Story = {
   ),
 };
 
-/** Golden-path mobile width (390×844) uses the inline rail. */
+/** Inline content also serves a compact rail when desktop text is enlarged. */
 export const InlineClearance: Story = {
   args: {
     placement: 'inline',
     state: CATALOG_ARTIST_STATE,
   },
+  parameters: { layout: 'fullscreen', chromatic: { viewports: [390, 1440] } },
   render: () => (
-    <div data-testid='onboarding-rail-clearance-fixture' style={{ width: 360 }}>
+    <div
+      data-testid='onboarding-rail-clearance-fixture'
+      style={{ maxWidth: 390, width: '100%' }}
+    >
       <OnboardingProfileRail placement='inline' state={CATALOG_ARTIST_STATE} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const rail = canvas.getByTestId('onboarding-profile-rail-inline');
+    const phone = canvas.getByTestId('onboarding-phone-preview');
+    await expect(phone.getBoundingClientRect().width).toBeGreaterThan(
+      rail.getBoundingClientRect().width * 0.9
+    );
+    const title = canvas.getByText('Newest Single', { exact: true });
+    await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
+    const listen = canvas.getByRole('link', { name: 'Listen now' });
+    listen.scrollIntoView({ block: 'nearest' });
+    await expect(listen).toBeVisible();
+  },
 };
 
 const founderDraft = advanceOnboardingProfileDraft(
@@ -154,7 +172,7 @@ export const FounderDraft: Story = {
   render: args => (
     <>
       <OnboardingProfileRail {...args} placement='inline' />
-      <div className='h-170 w-95 max-lg:hidden'>
+      <div className='h-170 w-96 max-lg:hidden'>
         <OnboardingProfileRail {...args} placement='side' />
       </div>
     </>

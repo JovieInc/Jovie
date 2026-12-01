@@ -35,12 +35,18 @@ import {
 import { cn } from '@/lib/utils';
 import { OnboardingChat } from './OnboardingChat';
 import { OnboardingProfileRail } from './OnboardingProfileRailLazy';
+import headerStyles from './OnboardingSessionHeader.module.css';
 import { OnboardingStartStepRail } from './OnboardingStartStepRail';
 import {
   isOnboardingTurnstilePanelVisible,
   OnboardingTurnstile,
   type OnboardingTurnstileState,
 } from './OnboardingTurnstile';
+import {
+  OnboardingProfilePreviewContext,
+  renderOnboardingProfilePreview,
+  useOnboardingProfilePreviewControls,
+} from './onboarding-profile-preview';
 import { ONBOARDING_FRAME_CLASS } from './onboarding-shell-frame';
 import type { OnboardingShellProps } from './onboarding-shell-types';
 import { endsInTerminalNextStep } from './onboardingChatHelpers';
@@ -78,6 +84,7 @@ export function OnboardingShell({
   actionError = null,
   onBusyChange,
 }: OnboardingShellProps) {
+  const profilePreview = useOnboardingProfilePreviewControls();
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [profileBuilderState, setProfileBuilderState] =
     useState<OnboardingProfileBuilderState>(
@@ -241,6 +248,7 @@ export function OnboardingShell({
           flushContent
           containerClassName={ONBOARDING_FRAME_CLASS}
           contentClassName='overflow-clip!'
+          rightPanel={renderOnboardingProfilePreview(profilePreview, railState)}
           main={
             <div className='system-b-onboarding-frame flex min-h-0 min-w-0 flex-1'>
               <div
@@ -263,25 +271,29 @@ export function OnboardingShell({
                     />
                   ) : null}
                 </OnboardingIdentityConflict>
-                <OnboardingChat
-                  initialMessages={initialMessages}
-                  conversationId={conversationId}
-                  interactionDisabled={actionPending}
-                  onBusyChange={onBusyChange}
-                  intentId={intentId}
-                  onConversationActivity={handleConversationActivity}
-                  onProfileBuilderChange={setProfileBuilderState}
-                  profilePeekState={railState}
-                  starterHandoff={starterHandoff}
-                  entryProfile={entryProfile}
-                  turnstileToken={failOpen.token}
-                  turnstileStatus={failOpen.status}
-                  turnstilePanel={turnstilePanel}
-                  turnstilePanelVisible={turnstilePanelVisible}
-                  turnstileHasSiteKey={Boolean(turnstileSiteKey)}
-                  onTurnstileRequired={handleTurnstileRequired}
-                  onTurnstileRejected={handleTurnstileRejected}
-                />
+                <OnboardingProfilePreviewContext.Provider
+                  value={profilePreview}
+                >
+                  <OnboardingChat
+                    initialMessages={initialMessages}
+                    conversationId={conversationId}
+                    interactionDisabled={actionPending}
+                    onBusyChange={onBusyChange}
+                    intentId={intentId}
+                    onConversationActivity={handleConversationActivity}
+                    onProfileBuilderChange={setProfileBuilderState}
+                    profilePeekState={railState}
+                    starterHandoff={starterHandoff}
+                    entryProfile={entryProfile}
+                    turnstileToken={failOpen.token}
+                    turnstileStatus={failOpen.status}
+                    turnstilePanel={turnstilePanel}
+                    turnstilePanelVisible={turnstilePanelVisible}
+                    turnstileHasSiteKey={Boolean(turnstileSiteKey)}
+                    onTurnstileRequired={handleTurnstileRequired}
+                    onTurnstileRejected={handleTurnstileRejected}
+                  />
+                </OnboardingProfilePreviewContext.Provider>
 
                 <OnboardingShellStatus
                   kind='error'
@@ -300,7 +312,7 @@ export function OnboardingShell({
                   visible={claimStatus === 'error'}
                 />
               </div>
-              <div className='system-b-onboarding-preview-column shrink-0'>
+              <div className='system-b-onboarding-preview-column w-96 shrink-0'>
                 {sideProfileRail}
               </div>
             </div>
@@ -380,30 +392,37 @@ export function OnboardingIdentityConflict({
       <div
         className={cn(
           'mx-auto flex w-full max-w-(--system-b-chat-composer-max-width) shrink-0 items-center justify-end gap-3',
+          headerStyles.header,
           leading ? 'system-b-onboarding-session-toolbar' : 'h-11'
         )}
         data-testid='onboarding-sign-in-header'
       >
-        {leading ? <div className='min-w-0 flex-1'>{leading}</div> : null}
-        {visible ? (
-          <>
-            <span role='alert' aria-live='assertive' className='sr-only'>
-              This artist already has a Jovie profile. Sign in with the original
-              account or use the verified profile claim flow.
-            </span>
-            <Button
-              variant='ghost'
-              size='sm'
-              className='mr-auto shrink-0'
-              aria-expanded={expanded}
-              aria-controls={detailsId}
-              onClick={() => setExpanded(value => !value)}
-            >
-              Profile Conflict
-            </Button>
-          </>
+        {leading ? (
+          <div data-header-leading className='min-w-0 flex-1'>
+            {leading}
+          </div>
         ) : null}
-        {children}
+        <div className={headerStyles.actions} data-header-actions>
+          {visible ? (
+            <>
+              <span role='alert' aria-live='assertive' className='sr-only'>
+                This artist already has a Jovie profile. Sign in with the
+                original account or use the verified profile claim flow.
+              </span>
+              <Button
+                variant='ghost'
+                size='sm'
+                className='mr-auto shrink-0'
+                aria-expanded={expanded}
+                aria-controls={detailsId}
+                onClick={() => setExpanded(value => !value)}
+              >
+                Profile Conflict
+              </Button>
+            </>
+          ) : null}
+          {children}
+        </div>
       </div>
       {visible && expanded ? (
         <div

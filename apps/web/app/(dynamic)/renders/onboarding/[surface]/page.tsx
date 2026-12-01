@@ -13,6 +13,8 @@ const ONBOARDING_RENDER_STATES = [
   'picker',
   'recovery',
   'waitlist-reserved',
+  'intake-retry',
+  'restored',
   'waitlist-artist-search',
 ];
 

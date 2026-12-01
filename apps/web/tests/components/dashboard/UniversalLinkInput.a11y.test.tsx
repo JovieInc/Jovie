@@ -13,6 +13,7 @@ vi.mock('@/lib/queries', () => ({
     clear: vi.fn(),
     query: '',
     isPending: false,
+    isPaused: false,
   })),
 }));
 
@@ -54,6 +55,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: mockClear,
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -99,6 +101,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -143,6 +146,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -191,6 +195,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -228,6 +233,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -256,6 +262,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -295,6 +302,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: 'test',
         isPending: false,
+        isPaused: false,
       });
 
       render(
@@ -323,6 +331,7 @@ describe('UniversalLinkInput Accessibility', () => {
         clear: vi.fn(),
         query: '',
         isPending: false,
+        isPaused: false,
       });
 
       render(

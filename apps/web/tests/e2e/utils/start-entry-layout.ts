@@ -104,6 +104,19 @@ export type ClaimSignInFrame = {
   fontStatus: FontFaceSet['status'] | null;
 };
 
+export type ClaimHeaderFrame = {
+  startTime: number;
+  nodes: Record<
+    string,
+    {
+      present: boolean;
+      children: number;
+      text: boolean;
+      rect: { x: number; y: number; width: number; height: number } | null;
+    }
+  >;
+};
+
 type GuidanceLayoutShiftRect = { y: number; h: number; w: number };
 
 type GuidanceLayoutShiftEntry = {
@@ -136,6 +149,8 @@ declare global {
       entries?: GuidanceLayoutShiftEntry[];
       /** Diagnostic: changed sign-in text/style/geometry frames, first 2s. */
       signInFrames?: ClaimSignInFrame[];
+      /** First 2s, at most 16 changed snapshots; geometry/presence only. */
+      headerFrames?: ClaimHeaderFrame[];
       /** Diagnostic: rect heights/tops of the layout chain at both samples. */
       firstDetail?: Record<string, string>;
       guidedDetail?: Record<string, string>;
@@ -160,6 +175,9 @@ export function installDelayedGuidanceLayoutProbe(fontSize: number): void {
   // Read only, retain changes only, and stop after two seconds.
   const signInFrames: ClaimSignInFrame[] = [];
   metric.signInFrames = signInFrames;
+  const headerFrames: ClaimHeaderFrame[] = [];
+  metric.headerFrames = headerFrames;
+  let previousHeaderSignature = '';
   const signInDeadline = performance.now() + 2000;
   let previousSignInSignature = '';
   const sampleSignIn = () => {
@@ -190,6 +208,41 @@ export function installDelayedGuidanceLayoutProbe(fontSize: number): void {
     if (signature !== previousSignInSignature) {
       previousSignInSignature = signature;
       signInFrames.push({ startTime: performance.now(), ...snapshot });
+    }
+    const nodes = Object.fromEntries(
+      [
+        ['header', '[data-testid="onboarding-sign-in-header"]'],
+        ['leading', '[data-header-leading]'],
+        ['steps', '[data-testid="onboarding-start-step-rail"]'],
+        ['hint', '[data-testid="onboarding-start-step-panel"]'],
+        ['actions', '[data-header-actions]'],
+        [
+          'options',
+          '[data-testid="onboarding-sign-in-header"] button[aria-haspopup="menu"]',
+        ],
+      ].map(([name, selector]) => {
+        const el = document.querySelector(selector);
+        const r = el?.getBoundingClientRect();
+        return [
+          name,
+          {
+            present: Boolean(el),
+            children: el?.childElementCount ?? 0,
+            text: Boolean(el?.textContent?.trim()),
+            rect: r
+              ? { x: r.x, y: r.y, width: r.width, height: r.height }
+              : null,
+          },
+        ];
+      })
+    );
+    const headerSignature = JSON.stringify(nodes);
+    if (
+      headerSignature !== previousHeaderSignature &&
+      headerFrames.length < 16
+    ) {
+      previousHeaderSignature = headerSignature;
+      headerFrames.push({ startTime: performance.now(), nodes });
     }
     if (performance.now() < signInDeadline) requestAnimationFrame(sampleSignIn);
   };

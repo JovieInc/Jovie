@@ -3,10 +3,14 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   hasOnboardingCaptureState,
+  installOnboardingCapture,
+  ONBOARDING_INTAKE_CAPTURE_ROUTE,
+  ONBOARDING_RESTORED_CAPTURE_ROUTE,
   prepareOnboardingCapture,
 } from '../../../.github/scripts/pr-visual-capture-onboarding.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
+import { capturePage } from './helpers/onboarding-capture-page.mjs';
 
 const reviewRoutes = ['picker', 'recovery', 'waitlist-reserved'].map(
   state => `/renders/onboarding/${state}`
@@ -28,11 +32,15 @@ test('the picker fixture pins existing v5 copy without inventing a script varian
 test('onboarding fixes capture real stateful surfaces, not a generic homepage', () => {
   for (const file of [
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
+    'apps/web/components/features/onboarding/OnboardingShell.recovery.stories.tsx',
+    'apps/web/components/features/onboarding/OnboardingSessionHeader.module.css',
     'apps/web/components/features/onboarding/OnboardingSessionBoundary.tsx',
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
+    'apps/web/lib/queries/useArtistSearchQuery.ts',
+    'apps/web/lib/queries/useUnifiedArtistSearchQuery.ts',
   ]) {
     const result = routeChangedFiles([file]);
     assert.deepEqual(result.routes, reviewRoutes, file);
@@ -99,6 +107,48 @@ test('navigation and shared segmented controls render in populated Contacts', ()
   );
 });
 
+test('follow-up captures preserve public identity and separate intake from confirmed catalog within twelve images', () => {
+  const intake = 'apps/web/components/features/waitlist/WaitlistIntakeChat.tsx';
+  const catalog = 'apps/web/lib/screen-cert/onboarding-confirmed-profile.ts';
+  assert.deepEqual(routeChangedFiles([intake]).routes, [
+    ONBOARDING_INTAKE_CAPTURE_ROUTE,
+  ]);
+  assert.deepEqual(routeChangedFiles([catalog]).routes, [
+    ONBOARDING_RESTORED_CAPTURE_ROUTE,
+  ]);
+  for (const name of [
+    'OnboardingProfilePeekStrip.tsx',
+    'OnboardingProfilePreviewDrawer.tsx',
+    'OnboardingProfileRail.module.css',
+    'onboarding-profile-preview.ts',
+  ])
+    assert.deepEqual(
+      routeChangedFiles([`apps/web/components/features/onboarding/${name}`])
+        .routes,
+      [ONBOARDING_RESTORED_CAPTURE_ROUTE]
+    );
+  const result = routeChangedFiles([
+    intake,
+    catalog,
+    'apps/web/components/features/onboarding/OnboardingShell.recovery.stories.tsx',
+    'apps/web/components/features/onboarding/OnboardingProfileRail.module.css',
+    'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
+    'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
+    'apps/web/components/features/profile/ProfileIdentityHeader.tsx',
+  ]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.deepEqual(
+    result.routes,
+    [
+      '/demo/showcase/public-profile',
+      ...reviewRoutes,
+      ONBOARDING_INTAKE_CAPTURE_ROUTE,
+      ONBOARDING_RESTORED_CAPTURE_ROUTE,
+    ].sort()
+  );
+  assert.equal(result.routes.length * 2, 12);
+});
+
 test('retained waitlist artist search routes to its own picker capture', () => {
   const route = '/renders/onboarding/waitlist-artist-search';
   const result = routeChangedFiles([
@@ -123,25 +173,6 @@ test('unknown onboarding neighbours still fail closed', () => {
   ]);
 });
 
-function capturePage({ missing = '', stale = false, query = '' } = {}) {
-  const locator = path => ({
-    viewportSize: () => ({ width: 1440, height: 900 }),
-    first: () => locator(path),
-    getAttribute: async () => 'ready',
-    getByRole: (role, options) => locator(`${path}/${role}:${options?.name}`),
-    getByTestId: id => locator(`${path}/${id}`),
-    getByText: text => locator(`${path}/${text}`),
-    waitFor: async () => {
-      if (missing && path.includes(missing))
-        throw new Error(`Missing ${missing}`);
-    },
-    inputValue: async () => query,
-    fill: async () => {},
-    count: async () => (stale ? 1 : 0),
-  });
-  return locator('page');
-}
-
 test('captures require the actual state and reject stale selectable artists', async () => {
   for (const route of reviewRoutes) {
     const observed = await prepareOnboardingCapture(capturePage(), route);
@@ -161,6 +192,13 @@ test('captures require the actual state and reject stale selectable artists', as
       '/renders/onboarding/picker'
     ),
     /Category became/
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ activeStep: 'claim' }),
+      '/renders/onboarding/picker'
+    ),
+    /did not represent the find step/
   );
   await assert.rejects(
     prepareOnboardingCapture(
@@ -185,9 +223,234 @@ test('captures require the actual state and reject stale selectable artists', as
   );
   await assert.rejects(
     prepareOnboardingCapture(
-      capturePage({ missing: 'onboarding-profile-rail' }),
+      capturePage({ missing: 'system-b-onboarding-preview-column' }),
       '/renders/onboarding/picker'
     ),
-    /Missing onboarding-profile-rail/
+    /Missing system-b-onboarding-preview-column/
   );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ previewWidth: 0 }),
+      '/renders/onboarding/picker'
+    ),
+    /did not reserve its preview column/
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ profileMounted: true }),
+      '/renders/onboarding/picker'
+    ),
+    /showed a claimed profile/
+  );
+});
+
+test('automatic intake capture completes the real questions and stops before its first POST', async () => {
+  const page = capturePage();
+  const observed = await prepareOnboardingCapture(
+    page,
+    ONBOARDING_INTAKE_CAPTURE_ROUTE
+  );
+  assert.equal(observed.intakeEvidence, 'before-first-save');
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_INTAKE_CAPTURE_ROUTE, observed),
+    true
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_INTAKE_CAPTURE_ROUTE, {
+      state: 'onboarding-intake-retry',
+      presentationOnly: true,
+    }),
+    false
+  );
+  assert.deepEqual(
+    page.actions.filter(action => action.fill).map(action => action.fill),
+    [
+      'artist',
+      'https://instagram.com/artist',
+      'A new single rollout',
+      'Keeping assets organized',
+      'Reach more listeners',
+    ]
+  );
+  assert.equal(
+    page.actions.filter(action => action.click?.endsWith('button:Skip')).length,
+    2
+  );
+  assert.equal(
+    page.actions.some(action => action.click?.includes('Save request')),
+    false
+  );
+  const routes = new Map();
+  await installOnboardingCapture(
+    { route: async (url, handler) => routes.set(url, handler) },
+    ONBOARDING_INTAKE_CAPTURE_ROUTE
+  );
+  let aborted = false;
+  await routes.get('**/api/onboarding/intake')({
+    abort: async () => {
+      aborted = true;
+    },
+  });
+  assert.equal(aborted, true, 'Automatic capture cannot write an intake');
+  assert.deepEqual(
+    page.actions.filter(action => action.key).map(action => action.key),
+    ['Home', 'End']
+  );
+  assert.equal(observed.intakeLayoutVerified, true);
+});
+
+test('intake capture rejects document growth, unbounded messages, and clipped save controls', async () => {
+  for (const options of [
+    { viewportFits: false },
+    { conversationScrolls: false },
+    { clipped: 'Request Access' },
+    { clipped: 'What would make Jovie' },
+    { clipped: 'Save request' },
+  ])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage(options),
+        ONBOARDING_INTAKE_CAPTURE_ROUTE
+      ),
+      /viewport|bounded scroll area/
+    );
+});
+
+test('expanded profile capture rejects thumbnail width, clipped titles, and unreachable listening', async () => {
+  for (const options of [
+    { profileFillsWidth: false },
+    { titleFits: false },
+    { clipped: 'Listen now' },
+  ])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width: 390, previewState: 'ready', ...options }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /thumbnail width|clipped/
+    );
+});
+
+test('confirmed profile proof requires decoded catalog artwork in the side rail or settled drawer', async () => {
+  const desktop = await prepareOnboardingCapture(
+    capturePage({ previewState: 'ready' }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(desktop.profileEvidence, 'catalog-artwork-decoded');
+  assert.equal(desktop.largeTextVerified, true);
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, desktop),
+    true
+  );
+  const mobile = await prepareOnboardingCapture(
+    capturePage({ width: 390, previewState: 'ready' }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(mobile.profileEvidence, 'expanded-catalog-artwork-decoded');
+  assert.equal(mobile.largeTextVerified, false);
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, mobile),
+    true
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+    }),
+    false
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+      profileEvidence: 'identity-only',
+    }),
+    false
+  );
+  assert.equal(
+    hasOnboardingCaptureState(ONBOARDING_RESTORED_CAPTURE_ROUTE, {
+      state: 'onboarding-restored',
+      presentationOnly: true,
+      profileEvidence: 'catalog-artwork-decoded',
+      largeTextVerified: false,
+    }),
+    false
+  );
+  await assert.rejects(
+    prepareOnboardingCapture(
+      capturePage({ width: 390, previewState: 'ready', phase: 'opening' }),
+      ONBOARDING_RESTORED_CAPTURE_ROUTE
+    ),
+    /has not settled/
+  );
+  const largeText = await prepareOnboardingCapture(
+    capturePage({ width: 1440, previewState: 'ready', peekVisible: true }),
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  assert.equal(largeText.profileEvidence, 'expanded-catalog-artwork-decoded');
+  for (const width of [390, 1440]) {
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width, previewState: 'ready', clearDraftOnClose: true }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /changed the composer draft/
+    );
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ width, previewState: 'ready', focusReturned: false }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /return focus/
+    );
+  }
+  for (const options of [{ catalog: '0' }, { decoded: false }])
+    await assert.rejects(
+      prepareOnboardingCapture(
+        capturePage({ ...options, previewState: 'ready' }),
+        ONBOARDING_RESTORED_CAPTURE_ROUTE
+      ),
+      /catalog/
+    );
+});
+
+test('catalog capture serves the existing WebP for the exact fixture URL', async () => {
+  const routes = new Map();
+  await installOnboardingCapture(
+    { route: async (url, handler) => routes.set(url, handler) },
+    ONBOARDING_RESTORED_CAPTURE_ROUTE
+  );
+  const artworkUrl =
+    'https://onboarding-fixture.public.blob.vercel-storage.com/take-me-over-remix.webp';
+  /** @type {Array<{contentType?: string, path?: string, json?: object}>} */
+  const responses = [];
+  await routes.get(artworkUrl)({
+    fulfill: async value => {
+      responses.push(value);
+    },
+  });
+  const artwork = responses.shift();
+  assert.ok(artwork);
+  assert.equal(artwork.contentType, 'image/webp');
+  assert.ok(artwork.path);
+  const bytes = readFileSync(artwork.path);
+  assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
+  assert.equal(bytes.subarray(8, 12).toString(), 'WEBP');
+  assert.ok(
+    readFileSync(
+      new URL(
+        '../../../apps/web/lib/screen-cert/onboarding-confirmed-profile.ts',
+        import.meta.url
+      ),
+      'utf8'
+    ).includes(artworkUrl)
+  );
+  await routes.get('**/api/handle/check?handle=timwhite')({
+    fulfill: async value => {
+      responses.push(value);
+    },
+  });
+  const handle = responses.shift();
+  assert.ok(handle);
+  assert.deepEqual(handle.json, { available: true, handle: 'timwhite' });
 });

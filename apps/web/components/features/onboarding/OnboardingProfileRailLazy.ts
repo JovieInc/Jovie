@@ -18,7 +18,7 @@ const OnboardingProfileRailChunk = lazy(() =>
 );
 
 const SIDE_RAIL_PLACEHOLDER_CLASS =
-  'max-lg:hidden lg:relative lg:h-full lg:w-95 lg:border-l lg:border-(--app-shell-border) bg-(--app-shell-content-surface)';
+  'max-lg:hidden lg:relative lg:h-full lg:w-96 lg:border-l lg:border-(--app-shell-border) bg-(--app-shell-content-surface)';
 
 /** Same props as the rail; renders nothing until there is a preview. */
 export function OnboardingProfileRail(props: {

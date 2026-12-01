@@ -1,6 +1,12 @@
 import '../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
+import {
+  identityMessages,
+  playIdentityPreview,
+  signupMessages,
+} from '@/tests/fixtures/onboarding-profile-preview';
 import { OnboardingOverflowMenu, OnboardingShell } from './OnboardingShell';
 
 /**
@@ -63,6 +69,33 @@ export const SignedIn: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole('link', { name: 'Sign in' })).toBeNull();
   },
+};
+
+// Use the live provider with Storybook's signed-out get-session response.
+const withSignedOutAuth: Decorator = Story => (
+  <JovieAuthValuesProvider>
+    <Story />
+  </JovieAuthValuesProvider>
+);
+
+export const WaitlistSignup: Story = {
+  decorators: [withSignedOutAuth],
+  args: { initialMessages: signupMessages('waitlist') },
+};
+
+export const InstantSignup: Story = {
+  ...WaitlistSignup,
+  args: { initialMessages: signupMessages('instant_access') },
+};
+
+/** An identity-only preview closes back to the same draft. */
+export const IdentityPreviewKeepsDraft: Story = {
+  args: { initialMessages: identityMessages },
+  parameters: {
+    chromatic: { viewports: [390] },
+    viewport: { defaultViewport: 'mobile1' },
+  },
+  play: playIdentityPreview,
 };
 
 /**

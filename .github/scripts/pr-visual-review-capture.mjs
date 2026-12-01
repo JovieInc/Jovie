@@ -17,6 +17,7 @@ import {
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
 import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import { runIntakeInteractionProof } from './pr-visual-intake-interaction.mjs';
 import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
@@ -472,6 +473,7 @@ async function runFooterInteractionProof() {
 }
 
 await runFooterInteractionProof();
+await runIntakeInteractionProof({ routes, baseUrl, outDir, exactHead });
 
 function isThemeSwitchingBuild(env) {
   const flag = env.NEXT_PUBLIC_FEATURE_THEME_SWITCHING;

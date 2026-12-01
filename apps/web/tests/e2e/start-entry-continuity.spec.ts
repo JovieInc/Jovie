@@ -5,6 +5,7 @@ import {
   ONBOARDING_SESSION_COOKIE_NAME,
 } from './utils/runtime-automation-bypass';
 import {
+  type ClaimHeaderFrame,
   type ClaimSignInFrame,
   inspectStartEntryEssentialViewport,
   installDelayedGuidanceLayoutProbe,
@@ -18,31 +19,24 @@ const prompt = 'I want to claim jov.ie/sam.';
 const startUrl =
   '/start?starter_prompt=I+want+to+claim+jov.ie%2Fsam.&handle=sam';
 
+type ClaimLayoutMetric = {
+  supported: boolean;
+  total: number | null;
+  entries?: readonly unknown[];
+  composerFrames?: readonly string[];
+  signInFrames?: readonly ClaimSignInFrame[];
+  headerFrames?: readonly ClaimHeaderFrame[];
+};
+
 async function expectZeroLayoutShift(
-  metric:
-    | {
-        supported: boolean;
-        total: number | null;
-        entries?: readonly unknown[];
-        composerFrames?: readonly string[];
-        signInFrames?: readonly ClaimSignInFrame[];
-      }
-    | undefined,
+  metric: ClaimLayoutMetric | undefined,
   testInfo: TestInfo
 ) {
   assertZeroLayoutShift(metric, testInfo);
 }
 
 function assertZeroLayoutShift(
-  metric:
-    | {
-        supported: boolean;
-        total: number | null;
-        entries?: readonly unknown[];
-        composerFrames?: readonly string[];
-        signInFrames?: readonly ClaimSignInFrame[];
-      }
-    | undefined,
+  metric: ClaimLayoutMetric | undefined,
   testInfo: TestInfo
 ) {
   expect(metric).toBeDefined();
@@ -52,7 +46,7 @@ function assertZeroLayoutShift(
     if (metric!.entries) {
       expect(
         metric!.total,
-        `layout-shift entries ${JSON.stringify(metric!.entries)} composerFrames ${JSON.stringify(metric!.composerFrames)} signInFrames ${JSON.stringify(metric!.signInFrames)}`
+        `layout-shift entries ${JSON.stringify(metric!.entries)} composerFrames ${JSON.stringify(metric!.composerFrames)} signInFrames ${JSON.stringify(metric!.signInFrames)} headerFrames ${JSON.stringify(metric!.headerFrames)}`
       ).toBe(0);
     } else {
       expect(metric!.total).toBe(0);

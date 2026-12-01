@@ -144,27 +144,49 @@ describe('ClaimArtistSearch', () => {
     expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('answers a repeated query from the cache and keeps results visible while the next one loads', async () => {
+  it('hides prior claim links while the next query loads and restores repeated queries from cache', async () => {
     respondWith(RESULTS);
     const user = await typeQuery('ab');
     const list = await screen.findByTestId('claim-artist-results');
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    fetchMock.mockImplementation(() => new Promise<Response>(() => undefined));
+    const pending = Promise.withResolvers<Response>();
+    fetchMock.mockImplementation(() => pending.promise);
     await user.type(searchInput(), 'c');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(screen.queryByText('Searching…')).not.toBeInTheDocument();
-    expect(list.parentElement).toHaveAttribute('aria-busy', 'true');
-    expect(list).toHaveClass('opacity-90');
-    // Previous results stay on screen instead of flashing to empty.
-    expect(screen.getByTestId('claim-artist-results')).toBe(list);
+    expect(screen.getByText('Searching…').parentElement).toHaveAttribute(
+      'aria-busy',
+      'true'
+    );
+    expect(list).not.toBeInTheDocument();
+    expect(screen.queryByTestId('claim-artist-option')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('claim-artist-owned')).not.toBeInTheDocument();
+
+    pending.resolve(
+      new Response(
+        JSON.stringify([
+          { ...RESULTS[0], id: 'latest-1', name: 'Latest Artist' },
+        ])
+      )
+    );
+    const latest = await screen.findByTestId('claim-artist-option');
+    expect(latest).toHaveTextContent('Latest Artist');
+    expect(latest).toHaveAttribute(
+      'href',
+      `${APP_ROUTES.CLAIM_START}?spotify=latest-1`
+    );
+    expect(screen.queryByText('Open Artist')).not.toBeInTheDocument();
 
     await user.type(searchInput(), '{Backspace}');
     await waitFor(() =>
-      expect(list.parentElement).toHaveAttribute('aria-busy', 'false')
+      expect(screen.getByTestId('claim-artist-option')).toHaveTextContent(
+        'Open Artist'
+      )
     );
-    expect(screen.getByTestId('claim-artist-results')).toBe(list);
-    expect(list).not.toHaveClass('opacity-90');
+    expect(
+      screen.getByTestId('claim-artist-results').parentElement
+    ).toHaveAttribute('aria-busy', 'false');
+    expect(screen.queryByText('Latest Artist')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

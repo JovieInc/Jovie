@@ -7,7 +7,10 @@ import {
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
-import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
+import {
+  ONBOARDING_INTAKE_PROOF_FILES,
+  onboardingCaptureRoutes,
+} from './pr-visual-capture-onboarding.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
 import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
@@ -233,6 +236,7 @@ export function routeChangedFiles(files) {
       !UNIT_TEST_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
+        ONBOARDING_INTAKE_PROOF_FILES.has(file) ||
         NATIVE_UI_FILE.test(file) ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||

@@ -1,0 +1,54 @@
+/* Reserve the complete header before later child nodes can affect its tracks. */
+.header:global(.system-b-onboarding-session-toolbar) {
+  --onboarding-header-leading-size: calc(
+    var(--space-5) +
+    var(--space-2) +
+    var(--text-xs) *
+    1.5
+  );
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--space-7), max-content);
+  min-height: max(
+    var(--space-20),
+    calc(var(--space-3) * 2 + var(--onboarding-header-leading-size))
+  );
+}
+
+.header > [data-header-leading] {
+  align-self: start;
+  min-height: var(--onboarding-header-leading-size);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  justify-self: end;
+  gap: var(--space-3);
+  min-width: var(--space-7);
+  min-height: var(--space-7);
+}
+
+.header:not(:global(.system-b-onboarding-session-toolbar)) > .actions {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+/* Match the progress hint's existing two-line minimum on narrow screens. */
+@media (max-width: 30rem) {
+  .header:global(.system-b-onboarding-session-toolbar) {
+    --onboarding-header-leading-size: calc(
+      var(--space-5) +
+      var(--space-2) +
+      var(--text-xs) *
+      3
+    );
+  }
+}
+
+@container onboarding-session (height < 24rem) {
+  .header:global(.system-b-onboarding-session-toolbar) {
+    --onboarding-header-leading-size: 0px;
+    min-height: var(--space-11);
+  }
+}

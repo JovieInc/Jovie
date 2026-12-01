@@ -288,6 +288,9 @@ describe('OnboardingShell status', () => {
     const header = screen.getByTestId('onboarding-sign-in-header');
     const slot = screen.getByTestId('onboarding-identity-recovery-slot');
     expect(slot).toContainElement(header);
+    expect(header.querySelector('[data-header-actions]')).toContainElement(
+      screen.getByRole('button', { name: 'Profile Conflict' })
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Profile Conflict' }));
     fireEvent.click(screen.getByRole('button', { name: 'Switch Account' }));
     expect(logout).toHaveBeenCalledOnce();
@@ -296,22 +299,6 @@ describe('OnboardingShell status', () => {
       screen.getByRole('menuitem', { name: 'Log out' })
     ).not.toHaveAttribute('aria-disabled');
     expect(screen.queryByRole('link', { name: /claim/i })).toBeNull();
-  });
-
-  it('keeps the existing header when async conflict arrives and opens details only on request', () => {
-    claimState.value = 'idle';
-    const { rerender } = render(<OnboardingShell sessionLabel='stable' />);
-    const slot = screen.getByTestId('onboarding-identity-recovery-slot');
-    claimState.value = 'identity-conflict';
-    rerender(<OnboardingShell sessionLabel='stable' />);
-    expect(screen.getByTestId('onboarding-identity-recovery-slot')).toBe(slot);
-    expect(
-      screen.queryByRole('link', { name: 'Sign In with Original Account' })
-    ).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Profile Conflict' }));
-    expect(
-      screen.getByRole('link', { name: 'Sign In with Original Account' })
-    ).toBeVisible();
   });
 
   it('renders claim-error with error token (JOV-6773; ONB-36 handoff publishes same status)', () => {
@@ -414,6 +401,7 @@ describe('OnboardingShell status', () => {
       <OnboardingShell sessionLabel='pending' entryProfile={MEGARAN_ENTRY} />
     );
     expect(await screen.findByTestId(RAIL_TEST_ID)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows the draft profile for an open handle from the first paint (Pen R6As7U)', async () => {

@@ -53,6 +53,17 @@ const meta = {
 export default meta;
 export const Verified: StoryObj<typeof meta> = {};
 
+/** Multiple previews coexist with the actual page's named route transition. */
+export const PageWithTwoPreviews: StoryObj<typeof meta> = {
+  render: args => (
+    <div className='flex flex-col gap-6'>
+      <ProfileIdentityHeader {...args} />
+      <ProfileIdentityHeader {...args} headingAs='p' />
+      <ProfileIdentityHeader {...args} headingAs='p' />
+    </div>
+  ),
+};
+
 export const GetUpdates: StoryObj<typeof meta> = {
   args: { onGetUpdatesClick: fn() },
 };

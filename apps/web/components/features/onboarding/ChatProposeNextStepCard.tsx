@@ -382,26 +382,24 @@ export function ChatProposeNextStepCard({
     }
 
     return (
-      <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
+      <div className='min-h-72 space-y-3 px-1 py-1'>
         <p className='mb-3 text-mid leading-7 text-primary-token'>
           Save your spot. Add a verified email to save this request and reserve
           your name and profile. You are not on the list until the confirmation
           appears.
         </p>
-        {/*
-         * ONB-30: chips above AuthShell so the default Keep pin viewport
-         * (ONB-27) shows optional enrichment without scrolling past the tall
-         * auth form. Ghost + “Optional” keep AuthShell primary; carry (ONB-26)
-         * and Reserve paint (ONB-28) unchanged.
-         */}
-        <PostKeepEnrichmentChips />
-        <AuthShell
-          mode='sign-up'
-          compact
-          claimHandle={claimHandle ?? undefined}
-          accessKind='waitlist'
-          fallbackRedirectUrl={APP_ROUTES.START}
-        />
+        {/* Pin chips and heading after the preamble so the email path clears
+         * the composer, retaining the ONB-27/30 Keep pin contract. */}
+        <div className='space-y-3' data-onboarding-auth-anchor>
+          <PostKeepEnrichmentChips />
+          <AuthShell
+            mode='sign-up'
+            compact
+            claimHandle={claimHandle ?? undefined}
+            accessKind='waitlist'
+            fallbackRedirectUrl={APP_ROUTES.START}
+          />
+        </div>
       </div>
     );
   }
@@ -437,22 +435,19 @@ export function ChatProposeNextStepCard({
   }
 
   return (
-    <div className='space-y-3 px-1 py-1' data-onboarding-auth-anchor>
+    <div className='space-y-3 px-1 py-1'>
       <p className='mb-3 text-mid leading-7 text-primary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
-      {/*
-       * ONB-30: same chip-above-AuthShell order for Claim as for Reserve.
-       * Instant-access copy stays Claim `@handle`; pin/top-fade clearance
-       * stays on this auth-anchor (ONB-27).
-       */}
-      <PostKeepEnrichmentChips />
-      <AuthShell
-        mode='sign-up'
-        compact
-        claimHandle={claimHandle ?? undefined}
-        fallbackRedirectUrl={APP_ROUTES.START}
-      />
+      <div className='space-y-3' data-onboarding-auth-anchor>
+        <PostKeepEnrichmentChips />
+        <AuthShell
+          mode='sign-up'
+          compact
+          claimHandle={claimHandle ?? undefined}
+          fallbackRedirectUrl={APP_ROUTES.START}
+        />
+      </div>
     </div>
   );
 }

@@ -1,13 +1,18 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../..');
-// Call the workspace Biome binary directly: `pnpm exec` adds ~0.8s of pnpm
-// startup per call, which pushed this suite past Vitest's 5s budget under
-// ci-fast CPU contention.
-const BIOME_BIN = resolve(REPO_ROOT, 'node_modules/.bin/biome');
 const BIOME_CONFIG = readFileSync(resolve(REPO_ROOT, 'biome.json'), 'utf8');
 const FORMER_WHOLE_FILE_EXEMPTIONS = [
   'LoadingSpinner.tsx',
@@ -75,11 +80,66 @@ const REMAINING_GLOB_A11Y_INCLUDES = [
   '**/scripts/**',
 ];
 
-function runBiome(paths) {
-  return spawnSync(BIOME_BIN, ['check', '--reporter=json', ...paths], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-  });
+// Call the workspace Biome binary directly: `pnpm exec` adds ~0.8s of pnpm
+// startup per call, which pushed this suite past Vitest's 5s budget under
+// ci-fast CPU contention.
+function runBiome(paths, root = REPO_ROOT, env = process.env) {
+  return spawnSync(
+    resolve(root, 'node_modules/.bin/biome'),
+    ['check', '--reporter=json', ...paths],
+    { cwd: root, env, encoding: 'utf8' }
+  );
+}
+
+function runIsolatedRedProbes() {
+  const root = mkdtempSync(resolve(tmpdir(), 'jovie-a11y-probes-'));
+  const probes = RED_FIXTURE_PATHS.map(rel =>
+    rel.replace(/\.a11y-red\.tsx$/, '.probe.tsx')
+  );
+  try {
+    const configs = new Set(['biome.json', '.gitignore']);
+    for (const rel of RED_FIXTURE_PATHS) {
+      for (let dir = dirname(rel); dir !== '.'; dir = dirname(dir)) {
+        for (const name of ['biome.json', 'biome.jsonc', '.gitignore']) {
+          const config = `${dir}/${name}`;
+          if (existsSync(resolve(REPO_ROOT, config))) configs.add(config);
+        }
+      }
+    }
+    for (const rel of configs) {
+      const target = resolve(root, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(resolve(REPO_ROOT, rel), target);
+      expect(readFileSync(target)).toEqual(
+        readFileSync(resolve(REPO_ROOT, rel))
+      );
+    }
+    symlinkSync(
+      resolve(REPO_ROOT, 'node_modules'),
+      resolve(root, 'node_modules'),
+      'dir'
+    );
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))
+    );
+    const initialized = spawnSync('git', ['init', '--quiet'], {
+      cwd: root,
+      env,
+      encoding: 'utf8',
+    });
+    expect(initialized.status, initialized.stderr).toBe(0);
+    for (const [index, rel] of RED_FIXTURE_PATHS.entries()) {
+      const source = resolve(REPO_ROOT, rel);
+      expect(readFileSync(source, 'utf8')).toContain('data-deliberate-red');
+      const target = resolve(root, probes[index]);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(source, target);
+      expect(existsSync(resolve(REPO_ROOT, probes[index]))).toBe(false);
+    }
+    return { probes, result: runBiome(probes, root, env) };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 function parseBiomeReport(result) {
@@ -137,29 +197,17 @@ describe('Biome a11y exemption scope', () => {
     expect(result.status, result.stderr || result.stdout).toBe(0);
   });
 
-  it('fails committed deliberate-red siblings when biome actually sees them', () => {
-    // Biome 2.6 exits 101 with empty stdout for a path outside the project
-    // root. Probes stay in-repo, beside the fixtures. *.a11y-red.tsx is excluded.
-    const probes = RED_FIXTURE_PATHS.map(rel =>
-      rel.replace(/\.a11y-red\.tsx$/, '.probe.tsx')
-    );
-    try {
-      for (const [index, rel] of RED_FIXTURE_PATHS.entries()) {
-        const source = readFileSync(resolve(REPO_ROOT, rel), 'utf8');
-        expect(source).toContain('data-deliberate-red');
-        writeFileSync(resolve(REPO_ROOT, probes[index]), source);
-      }
-      // One Biome process for every probe; each file must still fail on its own.
-      const byPath = a11yCategoriesByPath(parseBiomeReport(runBiome(probes)));
-      for (const rel of probes) {
-        expect((byPath.get(rel) ?? []).join('\n'), rel).toMatch(
-          /lint\/a11y\/(noStaticElementInteractions|noNoninteractiveElementInteractions|useKeyWithClickEvents)/
-        );
-      }
-    } finally {
-      for (const rel of probes) {
-        rmSync(resolve(REPO_ROOT, rel), { force: true });
-      }
+  it('fails committed deliberate-red siblings without mutating the production tree', () => {
+    // Preserve production-relative paths and config in a fixture-owned Git root.
+    // Shared source readers must never discover a probe that cleanup can delete.
+    const { probes, result } = runIsolatedRedProbes();
+    expect(result.status, result.stderr || result.stdout).toBe(1);
+    const byPath = a11yCategoriesByPath(parseBiomeReport(result));
+    for (const rel of probes) {
+      expect((byPath.get(rel) ?? []).join('\n'), rel).toMatch(
+        /lint\/a11y\/(noStaticElementInteractions|noNoninteractiveElementInteractions|useKeyWithClickEvents)/
+      );
+      expect(existsSync(resolve(REPO_ROOT, rel))).toBe(false);
     }
   });
 });

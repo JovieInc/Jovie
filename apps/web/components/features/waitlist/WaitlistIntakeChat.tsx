@@ -8,6 +8,7 @@ import { getPlanIntent } from '@/lib/auth/plan-intent';
 import { isMeaningfulIntakeAnswer } from '@/lib/chat/onboarding-script/widget-events';
 import { cn } from '@/lib/utils';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
+import { observeIntakeScrollability } from './observeIntakeScrollability';
 import type { WaitlistDisplayOutcome } from './WaitlistOutcomeView';
 import { WaitlistSuccessView } from './WaitlistSuccessView';
 
@@ -113,6 +114,11 @@ export function WaitlistIntakeChat({
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const contextRef = useRef<HTMLElement | null>(null);
+  const [scrollable, setScrollable] = useState({
+    conversation: false,
+    context: false,
+  });
 
   // Cancel any in-flight intake POST on unmount so we don't update state on
   // an unmounted component or hold the connection open.
@@ -170,6 +176,15 @@ export function WaitlistIntakeChat({
     if (!node) return;
     node.scrollTop = node.scrollHeight;
   }, [visibleMessages.length, saving]);
+
+  useEffect(
+    () =>
+      observeIntakeScrollability(
+        [messagesContainerRef.current, contextRef.current],
+        setScrollable
+      ),
+    [visibleMessages, saving, answers, outcome]
+  );
 
   async function submitIntake(
     nextTranscript: TranscriptEntry[],
@@ -279,7 +294,7 @@ export function WaitlistIntakeChat({
     setAnswers(nextAnswers);
 
     const nextTranscript = [
-      ...transcript,
+      ...transcript.filter(entry => entry.questionId !== step.id),
       {
         questionId: step.id,
         prompt: step.prompt,
@@ -315,9 +330,15 @@ export function WaitlistIntakeChat({
   }
 
   return (
-    <div className='flex min-h-dvh w-full bg-base text-primary-token'>
-      <main className='mx-auto flex w-full max-w-260 flex-col px-4 py-5 sm:px-6 lg:px-8'>
-        <header className='flex h-11 items-center justify-between'>
+    <div
+      className='flex h-dvh min-h-0 w-full overflow-hidden bg-base text-primary-token'
+      style={{
+        paddingBlockStart: 'env(safe-area-inset-top)',
+        paddingBlockEnd: 'env(safe-area-inset-bottom)',
+      }}
+    >
+      <main className='mx-auto flex min-h-0 w-full max-w-260 flex-col px-4 py-5 sm:px-6 lg:px-8'>
+        <header className='flex h-11 shrink-0 items-center justify-between'>
           <div className='inline-flex items-center gap-2'>
             <BrandLogo size='chrome' aria-hidden />
             <span className='text-mid font-semibold text-primary-token'>
@@ -331,9 +352,9 @@ export function WaitlistIntakeChat({
           ) : null}
         </header>
 
-        <section className='grid flex-1 gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch'>
-          <div className='flex min-h-140 flex-col overflow-hidden rounded-2xl border border-subtle bg-surface-0 shadow-xl'>
-            <div className='bg-surface-1 px-4 py-3 sm:px-5'>
+        <section className='grid min-h-0 flex-1 gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch'>
+          <div className='flex min-h-0 flex-col overflow-hidden rounded-2xl border border-subtle bg-surface-0 shadow-xl'>
+            <div className='shrink-0 bg-surface-1 px-4 py-3 sm:px-5'>
               <h1 className='text-lg text-balance font-semibold leading-6 text-primary-token'>
                 Request Access
               </h1>
@@ -345,8 +366,11 @@ export function WaitlistIntakeChat({
 
             <div
               ref={messagesContainerRef}
-              className='flex-1 space-y-3 overflow-y-auto px-4 py-5 sm:px-5'
+              className='focus-ring-themed min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5'
+              role='log'
+              aria-label='Access Request Conversation'
               aria-live='polite'
+              tabIndex={scrollable.conversation ? 0 : undefined}
             >
               {visibleMessages.map(message => (
                 <div
@@ -379,7 +403,11 @@ export function WaitlistIntakeChat({
               ) : null}
             </div>
 
-            <form onSubmit={handleSubmit} className='bg-surface-1 p-3 sm:p-4'>
+            <form
+              onSubmit={handleSubmit}
+              aria-label='Access Request Answer'
+              className='shrink-0 bg-surface-1 p-3 sm:p-4'
+            >
               {error ? (
                 <p className='mb-2 text-app text-error' role='alert'>
                   {error}
@@ -425,7 +453,12 @@ export function WaitlistIntakeChat({
             </form>
           </div>
 
-          <aside className='hidden rounded-2xl border border-subtle bg-surface-1 p-4 lg:block'>
+          <aside
+            ref={contextRef}
+            className='focus-ring-themed hidden min-h-0 overflow-y-auto rounded-2xl border border-subtle bg-surface-1 p-4 lg:block'
+            aria-label='Saved Context'
+            tabIndex={scrollable.context ? 0 : undefined}
+          >
             <h2 className='text-sm text-balance font-semibold text-primary-token'>
               Saved Context
             </h2>

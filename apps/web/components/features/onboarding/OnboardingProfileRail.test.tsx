@@ -61,74 +61,80 @@ const CONFIRMED_STATE: OnboardingProfileBuilderState = {
 };
 
 describe('OnboardingProfileRail', () => {
-  it('renders the confirmed artist real catalog on the preview (JOV-9758)', () => {
-    const output = {
-      action: 'spotify_artist_confirmed',
-      spotifyArtistId: 'artist-1',
-      artist: {
-        id: 'artist-1',
-        name: 'Test Artist',
-        url: 'https://open.spotify.com/artist/artist-1',
-      },
-      catalog: {
-        total: 22,
-        releases: [
-          {
-            id: 'album-new',
-            title: 'Newest single',
-            releaseType: 'single',
-            releaseDate: '2026-08-14',
-            artworkUrl: 'https://i.scdn.co/image/new',
-            spotifyUrl: 'https://open.spotify.com/album/albumnew',
-          },
-        ],
-      },
-    };
-    const state = deriveProfileBuilderState({
-      handleDraft: null,
-      selectedArtist: null,
-      messages: [
-        {
-          id: 'assistant-confirm',
-          role: 'assistant',
-          parts: [
+  it.each(['side', 'inline'] as const)(
+    'renders the confirmed catalog in the %s preview',
+    placement => {
+      const output = {
+        action: 'spotify_artist_confirmed',
+        spotifyArtistId: 'artist-1',
+        artist: {
+          id: 'artist-1',
+          name: 'Test Artist',
+          url: 'https://open.spotify.com/artist/artist-1',
+        },
+        catalog: {
+          total: 22,
+          releases: [
             {
-              type: 'dynamic-tool',
-              toolName: 'confirmSpotifyArtist',
-              toolCallId: 'confirm',
-              state: 'output-available',
-              input: {},
-              output,
-            },
-            // The confirm-artist turn always ships the handle card next to
-            // the confirm output (JOV-10168), so the preview artist has a
-            // real handle and the rail renders (JOV-10169: no fabricated
-            // jov.ie/your-handle placeholder when it is still unknown).
-            {
-              type: 'dynamic-tool',
-              toolName: 'checkHandle',
-              toolCallId: 'handle',
-              state: 'output-available',
-              input: { handle: 'testartist' },
-              output: {
-                action: 'check_handle',
-                handle: 'testartist',
-                summary: 'Checking @testartist.',
-              },
+              id: 'album-new',
+              title: 'Newest single',
+              releaseType: 'single',
+              releaseDate: '2026-08-14',
+              artworkUrl: 'https://i.scdn.co/image/new',
+              spotifyUrl: 'https://open.spotify.com/album/albumnew',
             },
           ],
-        } as UIMessage,
-      ],
-    });
-    render(<OnboardingProfileRail state={state} />);
-    expect(screen.getByTestId('onboarding-profile-rail')).toHaveAttribute(
-      'data-catalog-releases',
-      '1'
-    );
-    expect(screen.getByTestId('preview-release')).toHaveTextContent(
-      'Newest single'
-    );
-  });
+        },
+      };
+      const state = deriveProfileBuilderState({
+        handleDraft: null,
+        selectedArtist: null,
+        messages: [
+          {
+            id: 'assistant-confirm',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'dynamic-tool',
+                toolName: 'confirmSpotifyArtist',
+                toolCallId: 'confirm',
+                state: 'output-available',
+                input: {},
+                output,
+              },
+              // The confirm-artist turn always ships the handle card next to
+              // the confirm output (JOV-10168), so the preview artist has a
+              // real handle and the rail renders (JOV-10169: no fabricated
+              // jov.ie/your-handle placeholder when it is still unknown).
+              {
+                type: 'dynamic-tool',
+                toolName: 'checkHandle',
+                toolCallId: 'handle',
+                state: 'output-available',
+                input: { handle: 'testartist' },
+                output: {
+                  action: 'check_handle',
+                  handle: 'testartist',
+                  summary: 'Checking @testartist.',
+                },
+              },
+            ],
+          } as UIMessage,
+        ],
+      });
+      render(<OnboardingProfileRail state={state} placement={placement} />);
+      expect(
+        screen.getByTestId(
+          placement === 'inline'
+            ? 'onboarding-profile-rail-inline'
+            : 'onboarding-profile-rail'
+        )
+      ).toHaveAttribute('data-catalog-releases', '1');
+      expect(screen.getByTestId('preview-release')).toHaveTextContent(
+        'Newest single'
+      );
+    }
+  );
 
   it.each(
     onboardingRoleSchema.options.flatMap(role =>
@@ -243,14 +249,14 @@ describe('OnboardingProfileRail', () => {
     expect(screen.queryByText(/enrichment|\(source:/i)).toBeNull();
   });
 
-  it('renders the inline rail variant at mobile widths', () => {
+  it('lets its shell place the inline rail at phone or compact desktop widths', () => {
     render(
       <OnboardingProfileRail placement='inline' state={CONFIRMED_STATE} />
     );
 
-    expect(
-      screen.getByTestId('onboarding-profile-rail-inline')
-    ).toBeInTheDocument();
+    const rail = screen.getByTestId('onboarding-profile-rail-inline');
+    expect(rail).toBeInTheDocument();
+    expect(rail).not.toHaveClass('lg:hidden');
   });
 
   it('lets keyboard users enter the side preview scroll region', async () => {
