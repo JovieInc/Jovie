@@ -483,6 +483,8 @@ export {
   contentSlugTypeEnum,
   contextFactKindEnum,
   conversationFunnelStageEnum,
+  creatorAgentKindEnum,
+  creatorAgentStatusEnum,
   creatorDistributionEventTypeEnum,
   creatorDistributionPlatformEnum,
   creatorTypeEnum,
@@ -1424,7 +1426,10 @@ export {
 } from './suppression';
 // Tasks
 export {
+  type CreatorAgent,
+  creatorAgents,
   insertTaskSchema,
+  type NewCreatorAgent,
   type NewTask,
   selectTaskSchema,
   type Task,

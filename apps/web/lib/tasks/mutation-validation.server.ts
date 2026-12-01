@@ -8,8 +8,11 @@ import {
   releaseTaskPriorityEnum,
   taskAssigneeKindEnum,
 } from '@/lib/db/schema/enums';
-import { userProfileClaims } from '@/lib/db/schema/profiles';
-import { type Task, tasks } from '@/lib/db/schema/tasks';
+import {
+  creatorContactPeople,
+  userProfileClaims,
+} from '@/lib/db/schema/profiles';
+import { creatorAgents, type Task, tasks } from '@/lib/db/schema/tasks';
 import {
   TaskMutationAccessError,
   TaskMutationConflictError,
@@ -138,26 +141,63 @@ export function validateTaskFields(
 export async function assertAssigneeAccess(
   tx: TransactionType,
   profileId: string,
-  assigneeUserId: string | null | undefined
+  assigneeUserId: string | null | undefined,
+  assigneeAgentId?: string | null,
+  assigneeContactPersonId?: string | null
 ): Promise<void> {
-  if (assigneeUserId == null) return;
-  const [claim] = await tx
-    .select({ id: userProfileClaims.id })
-    .from(userProfileClaims)
-    .innerJoin(users, eq(users.id, userProfileClaims.userId))
-    .where(
-      and(
-        eq(userProfileClaims.creatorProfileId, profileId),
-        eq(drizzleSql`${userProfileClaims.userId}::text`, assigneeUserId),
-        isNull(users.deletedAt),
-        eq(users.userStatus, 'active')
+  if (assigneeUserId != null) {
+    const [claim] = await tx
+      .select({ id: userProfileClaims.id })
+      .from(userProfileClaims)
+      .innerJoin(users, eq(users.id, userProfileClaims.userId))
+      .where(
+        and(
+          eq(userProfileClaims.creatorProfileId, profileId),
+          eq(drizzleSql`${userProfileClaims.userId}::text`, assigneeUserId),
+          isNull(users.deletedAt),
+          eq(users.userStatus, 'active')
+        )
       )
-    )
-    .limit(1);
-  if (!claim)
-    throw new TaskMutationAccessError(
-      'Assignee does not have access to this profile'
-    );
+      .limit(1);
+    if (!claim)
+      throw new TaskMutationAccessError(
+        'Assignee does not have access to this profile'
+      );
+  }
+
+  if (assigneeAgentId != null) {
+    const [agent] = await tx
+      .select({ id: creatorAgents.id })
+      .from(creatorAgents)
+      .where(
+        and(
+          eq(creatorAgents.id, assigneeAgentId),
+          eq(creatorAgents.creatorProfileId, profileId)
+        )
+      )
+      .limit(1);
+    if (!agent) {
+      throw new TaskMutationAccessError('Agent not found or access denied');
+    }
+  }
+
+  if (assigneeContactPersonId != null) {
+    const [contact] = await tx
+      .select({ id: creatorContactPeople.id })
+      .from(creatorContactPeople)
+      .where(
+        and(
+          eq(creatorContactPeople.id, assigneeContactPersonId),
+          eq(creatorContactPeople.creatorProfileId, profileId)
+        )
+      )
+      .limit(1);
+    if (!contact) {
+      throw new TaskMutationAccessError(
+        'Collaborator not found or access denied'
+      );
+    }
+  }
 }
 
 export function assertMoveInput(input: MoveTaskInput): void {

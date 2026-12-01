@@ -172,6 +172,7 @@ export const DATA_CLASSES: DataClass[] = [
       'apple_wallet_pass_devices',
       'apple_wallet_pass_registrations',
       'apple_wallet_profile_passes',
+      'creator_agents',
     ],
     retention:
       'While the connection/pass is active; revoked tokens persist as tombstones.',

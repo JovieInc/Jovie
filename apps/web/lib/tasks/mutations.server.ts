@@ -46,6 +46,41 @@ export {
   TaskMutationValidationError,
 } from './errors';
 
+function normalizeExclusiveAssigneePatch(
+  data: UpdateTaskInput
+): UpdateTaskInput {
+  if (data.assigneeKind === 'human') {
+    return {
+      ...data,
+      assigneeAgentId: null,
+      assigneeContactPersonId: null,
+    };
+  }
+  if (data.assigneeKind === 'jovie') {
+    return {
+      ...data,
+      assigneeUserId: null,
+      assigneeAgentId: null,
+      assigneeContactPersonId: null,
+    };
+  }
+  if (data.assigneeKind === 'agent') {
+    return {
+      ...data,
+      assigneeUserId: null,
+      assigneeContactPersonId: null,
+    };
+  }
+  if (data.assigneeKind === 'contact') {
+    return {
+      ...data,
+      assigneeUserId: null,
+      assigneeAgentId: null,
+    };
+  }
+  return data;
+}
+
 /** Optional target ID is allocated by a trusted dispatcher, never a public actor argument. */
 export async function createTaskInTransaction(
   tx: TransactionType,
@@ -57,6 +92,17 @@ export async function createTaskInTransaction(
   if (data.title === undefined) {
     throw new TaskMutationValidationError('Task title is required');
   }
+  const assigneeKind = data.assigneeKind ?? 'human';
+  if (assigneeKind === 'agent' && !data.assigneeAgentId) {
+    throw new TaskMutationValidationError(
+      'Select an agent to assign this task'
+    );
+  }
+  if (assigneeKind === 'contact' && !data.assigneeContactPersonId) {
+    throw new TaskMutationValidationError(
+      'Select a collaborator to assign this task'
+    );
+  }
   await assertReleaseAccess(tx, profileId, data.releaseId);
   await assertParentAccess(
     tx,
@@ -64,7 +110,13 @@ export async function createTaskInTransaction(
     preallocatedTaskId,
     data.parentTaskId
   );
-  await assertAssigneeAccess(tx, profileId, data.assigneeUserId);
+  await assertAssigneeAccess(
+    tx,
+    profileId,
+    assigneeKind === 'human' ? data.assigneeUserId : null,
+    assigneeKind === 'agent' ? data.assigneeAgentId : null,
+    assigneeKind === 'contact' ? data.assigneeContactPersonId : null
+  );
   const taskNumber = await reserveTaskNumber(profileId, tx);
   const position = await getNextTaskPosition(profileId, tx);
   const [created] = await tx
@@ -77,10 +129,21 @@ export async function createTaskInTransaction(
       description: data.description ?? null,
       status: data.status,
       priority: data.priority ?? 'medium',
-      assigneeKind: data.assigneeKind ?? 'human',
-      assigneeUserId: data.assigneeUserId ?? null,
+      assigneeKind,
+      assigneeUserId:
+        assigneeKind === 'human' ? (data.assigneeUserId ?? null) : null,
+      assigneeAgentId:
+        assigneeKind === 'agent' ? (data.assigneeAgentId ?? null) : null,
+      assigneeContactPersonId:
+        assigneeKind === 'contact'
+          ? (data.assigneeContactPersonId ?? null)
+          : null,
       agentType: data.agentType ?? null,
-      agentStatus: data.agentStatus ?? 'idle',
+      agentStatus:
+        data.agentStatus ??
+        (assigneeKind === 'agent' || assigneeKind === 'jovie'
+          ? 'queued'
+          : 'idle'),
       agentInput: data.agentInput ?? {},
       agentOutput: data.agentOutput ?? {},
       agentError: data.agentError ?? null,
@@ -140,12 +203,36 @@ export async function updateTaskInTransaction(
   data: UpdateTaskInput
 ): Promise<Task> {
   validateTaskFields(data);
+  const normalized = normalizeExclusiveAssigneePatch(data);
   const task = await getOwnedTask(tx, profileId, taskId);
-  assertExpectedVersion(task, data.expectedMutationVersion);
-  await assertReleaseAccess(tx, profileId, data.releaseId);
-  await assertParentAccess(tx, profileId, taskId, data.parentTaskId);
-  await assertAssigneeAccess(tx, profileId, data.assigneeUserId);
-  return updateOwnedTask(tx, profileId, task, data);
+  assertExpectedVersion(task, normalized.expectedMutationVersion);
+  const effectiveKind = normalized.assigneeKind ?? task.assigneeKind;
+  if (
+    normalized.assigneeKind === 'agent' &&
+    !(normalized.assigneeAgentId ?? task.assigneeAgentId)
+  ) {
+    throw new TaskMutationValidationError(
+      'Select an agent to assign this task'
+    );
+  }
+  if (
+    normalized.assigneeKind === 'contact' &&
+    !(normalized.assigneeContactPersonId ?? task.assigneeContactPersonId)
+  ) {
+    throw new TaskMutationValidationError(
+      'Select a collaborator to assign this task'
+    );
+  }
+  await assertReleaseAccess(tx, profileId, normalized.releaseId);
+  await assertParentAccess(tx, profileId, taskId, normalized.parentTaskId);
+  await assertAssigneeAccess(
+    tx,
+    profileId,
+    effectiveKind === 'human' ? normalized.assigneeUserId : null,
+    effectiveKind === 'agent' ? normalized.assigneeAgentId : null,
+    effectiveKind === 'contact' ? normalized.assigneeContactPersonId : null
+  );
+  return updateOwnedTask(tx, profileId, task, normalized);
 }
 
 export async function deleteTaskInTransaction(
@@ -209,16 +296,23 @@ export async function bulkUpdateTasksInTransaction(
     );
   }
   await assertReleaseAccess(tx, profileId, data.releaseId);
-  await assertAssigneeAccess(tx, profileId, data.assigneeUserId);
+  const normalized = normalizeExclusiveAssigneePatch(data);
+  await assertAssigneeAccess(
+    tx,
+    profileId,
+    normalized.assigneeUserId,
+    normalized.assigneeAgentId,
+    normalized.assigneeContactPersonId
+  );
   const updated: Task[] = [];
   for (const task of ownedTasks) {
-    await assertParentAccess(tx, profileId, task.id, data.parentTaskId);
+    await assertParentAccess(tx, profileId, task.id, normalized.parentTaskId);
     updated.push(
       await updateOwnedTask(tx, profileId, task, {
-        ...data,
+        ...normalized,
         expectedMutationVersion:
           expectedMutationVersions[task.id] ??
-          data.expectedMutationVersion ??
+          normalized.expectedMutationVersion ??
           task.mutationVersion,
       })
     );

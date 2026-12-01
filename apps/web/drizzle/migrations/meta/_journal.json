@@ -1177,6 +1177,13 @@
       "when": 1795935752023,
       "tag": "0188_work_version_stacks",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796155223906,
+      "tag": "0189_task_agents_and_collaborators",
+      "breakpoints": true
     }
   ]
 }

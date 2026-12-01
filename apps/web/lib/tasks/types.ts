@@ -9,7 +9,63 @@ export type TaskStatus =
 
 export type TaskPriority = 'urgent' | 'high' | 'medium' | 'low' | 'none';
 
-export type TaskAssigneeKind = 'human' | 'jovie';
+export type TaskAssigneeKind = 'human' | 'jovie' | 'agent' | 'contact';
+
+export type CreatorAgentKind =
+  | 'claude_code'
+  | 'codex'
+  | 'cursor'
+  | 'chatgpt'
+  | 'grok'
+  | 'mcp'
+  | 'webhook'
+  | 'custom';
+
+export type CreatorAgentStatus = 'connected' | 'paused' | 'disconnected';
+
+export interface CreatorAgentSummary {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: CreatorAgentKind;
+  readonly roleLabel: string | null;
+  readonly webhookUrl: string | null;
+  readonly tokenPrefix: string;
+  readonly status: CreatorAgentStatus;
+  readonly lastSeenAt: Date | null;
+}
+
+export interface TaskTeamMember {
+  readonly userId: string;
+  readonly name: string;
+  readonly email: string | null;
+  readonly role: string;
+  readonly isSelf: boolean;
+}
+
+export interface TaskCollaborator {
+  readonly id: string;
+  readonly name: string;
+  readonly roleLabel: string;
+  readonly email: string | null;
+  readonly phone: string | null;
+  readonly companyName: string | null;
+}
+
+export interface TaskAssigneeDirectory {
+  readonly me: TaskTeamMember | null;
+  readonly agents: readonly CreatorAgentSummary[];
+  readonly team: readonly TaskTeamMember[];
+  readonly contacts: readonly TaskCollaborator[];
+}
+
+export interface TaskAssigneeSelection {
+  readonly assigneeKind: TaskAssigneeKind;
+  readonly assigneeUserId?: string | null;
+  readonly assigneeAgentId?: string | null;
+  readonly assigneeContactPersonId?: string | null;
+  readonly label?: string | null;
+  readonly roleLabel?: string | null;
+}
 
 export type TaskAgentStatus =
   | 'idle'
@@ -44,6 +100,13 @@ export interface TaskView {
   readonly priority: TaskPriority;
   readonly assigneeKind: TaskAssigneeKind;
   readonly assigneeUserId: string | null;
+  readonly assigneeAgentId?: string | null;
+  readonly assigneeContactPersonId?: string | null;
+  readonly assigneeName?: string | null;
+  readonly assigneeRole?: string | null;
+  readonly assigneeEmail?: string | null;
+  readonly assigneeAgentKind?: CreatorAgentKind | null;
+  readonly assigneeAgentConnectionStatus?: CreatorAgentStatus | null;
   readonly agentType: string | null;
   readonly agentStatus: TaskAgentStatus;
   readonly agentInput: Record<string, unknown> | null;
@@ -122,6 +185,8 @@ export interface CreateTaskInput {
   readonly priority?: TaskPriority;
   readonly assigneeKind?: TaskAssigneeKind;
   readonly assigneeUserId?: string | null;
+  readonly assigneeAgentId?: string | null;
+  readonly assigneeContactPersonId?: string | null;
   readonly agentType?: string | null;
   readonly agentStatus?: TaskAgentStatus;
   readonly agentInput?: Record<string, unknown> | null;
@@ -147,6 +212,8 @@ export interface UpdateTaskInput {
   readonly priority?: TaskPriority;
   readonly assigneeKind?: TaskAssigneeKind;
   readonly assigneeUserId?: string | null;
+  readonly assigneeAgentId?: string | null;
+  readonly assigneeContactPersonId?: string | null;
   readonly agentType?: string | null;
   readonly agentStatus?: TaskAgentStatus;
   readonly agentInput?: Record<string, unknown> | null;

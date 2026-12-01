@@ -14,6 +14,21 @@ export function mapTaskRow(
     priority: row.priority,
     assigneeKind: row.assigneeKind,
     assigneeUserId: row.assigneeUserId ?? null,
+    ...(row.assigneeAgentId != null
+      ? { assigneeAgentId: row.assigneeAgentId }
+      : {}),
+    ...(row.assigneeContactPersonId != null
+      ? { assigneeContactPersonId: row.assigneeContactPersonId }
+      : {}),
+    ...(row.assigneeName != null ? { assigneeName: row.assigneeName } : {}),
+    ...(row.assigneeRole != null ? { assigneeRole: row.assigneeRole } : {}),
+    ...(row.assigneeEmail != null ? { assigneeEmail: row.assigneeEmail } : {}),
+    ...(row.assigneeAgentKind != null
+      ? { assigneeAgentKind: row.assigneeAgentKind }
+      : {}),
+    ...(row.assigneeAgentConnectionStatus != null
+      ? { assigneeAgentConnectionStatus: row.assigneeAgentConnectionStatus }
+      : {}),
     agentType: row.agentType ?? null,
     agentStatus: row.agentStatus,
     agentInput: row.agentInput ?? null,

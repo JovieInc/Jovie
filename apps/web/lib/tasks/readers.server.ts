@@ -11,8 +11,10 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import type { DbOrTransaction } from '@/lib/db';
+import { users } from '@/lib/db/schema/auth';
 import { discogReleases } from '@/lib/db/schema/content';
-import { tasks } from '@/lib/db/schema/tasks';
+import { creatorContactPeople } from '@/lib/db/schema/profiles';
+import { creatorAgents, tasks } from '@/lib/db/schema/tasks';
 import { dedupeReleaseTasks } from './dedupe-release-tasks';
 import { mapTaskRow } from './task-view';
 import type {
@@ -113,7 +115,7 @@ export function getPageRows<T>(rows: T[], limit: number): T[] {
   return rows.length > limit ? rows.slice(0, limit) : rows;
 }
 
-const taskViewSelection = {
+export const taskViewSelection = {
   id: tasks.id,
   taskNumber: tasks.taskNumber,
   creatorProfileId: tasks.creatorProfileId,
@@ -123,6 +125,17 @@ const taskViewSelection = {
   priority: tasks.priority,
   assigneeKind: tasks.assigneeKind,
   assigneeUserId: tasks.assigneeUserId,
+  assigneeAgentId: tasks.assigneeAgentId,
+  assigneeContactPersonId: tasks.assigneeContactPersonId,
+  assigneeName: drizzleSql<
+    string | null
+  >`coalesce(${creatorAgents.name}, ${creatorContactPeople.displayName}, ${users.name})`,
+  assigneeRole: creatorAgents.roleLabel,
+  assigneeEmail: drizzleSql<
+    string | null
+  >`coalesce(${creatorContactPeople.email}, ${users.email})`,
+  assigneeAgentKind: creatorAgents.kind,
+  assigneeAgentConnectionStatus: creatorAgents.status,
   agentType: tasks.agentType,
   agentStatus: tasks.agentStatus,
   agentInput: tasks.agentInput,
@@ -144,6 +157,19 @@ const taskViewSelection = {
   updatedAt: tasks.updatedAt,
 };
 
+export function selectHydratedTasks(connection: DbOrTransaction) {
+  return connection
+    .select(taskViewSelection)
+    .from(tasks)
+    .leftJoin(discogReleases, eq(tasks.releaseId, discogReleases.id))
+    .leftJoin(creatorAgents, eq(tasks.assigneeAgentId, creatorAgents.id))
+    .leftJoin(
+      creatorContactPeople,
+      eq(tasks.assigneeContactPersonId, creatorContactPeople.id)
+    )
+    .leftJoin(users, eq(drizzleSql`${users.id}::text`, tasks.assigneeUserId));
+}
+
 /** Caller proves profile access; both UI and Actions use this query/mapping. */
 export async function readTaskList(
   connection: DbOrTransaction,
@@ -152,10 +178,7 @@ export async function readTaskList(
 ): Promise<TaskListResult> {
   const limit = clampLimit(filters?.limit);
 
-  const rows = await connection
-    .select(taskViewSelection)
-    .from(tasks)
-    .leftJoin(discogReleases, eq(tasks.releaseId, discogReleases.id))
+  const rows = await selectHydratedTasks(connection)
     .where(getTaskListWhereClause(profileId, filters))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .limit(limit + 1);
@@ -174,10 +197,7 @@ export async function readTask(
   profileId: string,
   taskId: string
 ) {
-  const [row] = await connection
-    .select(taskViewSelection)
-    .from(tasks)
-    .leftJoin(discogReleases, eq(tasks.releaseId, discogReleases.id))
+  const [row] = await selectHydratedTasks(connection)
     .where(
       and(
         eq(tasks.id, taskId),
@@ -196,16 +216,12 @@ export async function readTasksByIds(
   ids: readonly string[]
 ) {
   if (ids.length === 0) return [];
-  const rows = await connection
-    .select(taskViewSelection)
-    .from(tasks)
-    .leftJoin(discogReleases, eq(tasks.releaseId, discogReleases.id))
-    .where(
-      and(
-        eq(tasks.creatorProfileId, profileId),
-        isNull(tasks.deletedAt),
-        inArray(tasks.id, [...ids])
-      )
-    );
+  const rows = await selectHydratedTasks(connection).where(
+    and(
+      eq(tasks.creatorProfileId, profileId),
+      isNull(tasks.deletedAt),
+      inArray(tasks.id, [...ids])
+    )
+  );
   return rows.map(mapTaskRow);
 }

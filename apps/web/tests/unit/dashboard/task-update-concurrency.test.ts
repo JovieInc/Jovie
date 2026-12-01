@@ -20,6 +20,8 @@ function task(overrides: Partial<Task> = {}): Task {
     priority: 'medium',
     assigneeKind: 'human',
     assigneeUserId: null,
+    assigneeAgentId: null,
+    assigneeContactPersonId: null,
     agentType: null,
     agentStatus: 'idle',
     agentInput: {},

@@ -10,6 +10,8 @@ export interface TaskUpdateFieldPatch {
   readonly priority?: TaskView['priority'];
   readonly assigneeKind?: TaskView['assigneeKind'];
   readonly assigneeUserId?: string | null;
+  readonly assigneeAgentId?: string | null;
+  readonly assigneeContactPersonId?: string | null;
   readonly agentType?: string | null;
   readonly agentStatus?: TaskView['agentStatus'];
   readonly agentInput?: Record<string, unknown> | null;
@@ -59,6 +61,12 @@ export function buildTaskUpdateFieldPatch(
   if (data.assigneeKind !== undefined) patch.assigneeKind = data.assigneeKind;
   if (data.assigneeUserId !== undefined) {
     patch.assigneeUserId = data.assigneeUserId;
+  }
+  if (data.assigneeAgentId !== undefined) {
+    patch.assigneeAgentId = data.assigneeAgentId;
+  }
+  if (data.assigneeContactPersonId !== undefined) {
+    patch.assigneeContactPersonId = data.assigneeContactPersonId;
   }
   if (data.agentType !== undefined) patch.agentType = data.agentType;
   if (data.agentStatus !== undefined) patch.agentStatus = data.agentStatus;

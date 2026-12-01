@@ -14,13 +14,47 @@ import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { chatConversations } from './chat';
 import { discogReleases } from './content';
 import {
+  creatorAgentKindEnum,
+  creatorAgentStatusEnum,
   releaseTaskPriorityEnum,
   releaseTaskStatusEnum,
   taskAgentStatusEnum,
   taskAssigneeKindEnum,
 } from './enums';
-import { creatorProfiles } from './profiles';
+import { creatorContactPeople, creatorProfiles } from './profiles';
 import { releaseTaskTemplateItems } from './release-tasks';
+
+export const creatorAgents = pgTable(
+  'creator_agents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    creatorProfileId: uuid('creator_profile_id')
+      .notNull()
+      .references(() => creatorProfiles.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    kind: creatorAgentKindEnum('kind').notNull().default('custom'),
+    roleLabel: text('role_label'),
+    webhookUrl: text('webhook_url'),
+    tokenHash: text('token_hash').notNull(),
+    tokenPrefix: text('token_prefix').notNull(),
+    status: creatorAgentStatusEnum('status').notNull().default('connected'),
+    lastSeenAt: timestamp('last_seen_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  table => ({
+    profileStatusIdx: index('creator_agents_profile_status_idx').on(
+      table.creatorProfileId,
+      table.status
+    ),
+    tokenHashUnique: uniqueIndex('creator_agents_token_hash_unique').on(
+      table.tokenHash
+    ),
+  })
+);
+
+export type CreatorAgent = typeof creatorAgents.$inferSelect;
+export type NewCreatorAgent = typeof creatorAgents.$inferInsert;
 
 export const tasks = pgTable(
   'tasks',
@@ -38,6 +72,14 @@ export const tasks = pgTable(
       .notNull()
       .default('human'),
     assigneeUserId: text('assignee_user_id'),
+    assigneeAgentId: uuid('assignee_agent_id').references(
+      () => creatorAgents.id,
+      { onDelete: 'set null' }
+    ),
+    assigneeContactPersonId: uuid('assignee_contact_person_id').references(
+      () => creatorContactPeople.id,
+      { onDelete: 'set null' }
+    ),
     agentType: text('agent_type'),
     agentStatus: taskAgentStatusEnum('agent_status').notNull().default('idle'),
     agentInput: jsonb('agent_input')

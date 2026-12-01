@@ -716,6 +716,25 @@ export const releaseTaskAssigneeTypeEnum = pgEnum(
 export const taskAssigneeKindEnum = pgEnum('task_assignee_kind', [
   'human',
   'jovie',
+  'agent',
+  'contact',
+]);
+
+export const creatorAgentKindEnum = pgEnum('creator_agent_kind', [
+  'claude_code',
+  'codex',
+  'cursor',
+  'chatgpt',
+  'grok',
+  'mcp',
+  'webhook',
+  'custom',
+]);
+
+export const creatorAgentStatusEnum = pgEnum('creator_agent_status', [
+  'connected',
+  'paused',
+  'disconnected',
 ]);
 
 export const taskAgentStatusEnum = pgEnum('task_agent_status', [

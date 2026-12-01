@@ -5009,6 +5009,22 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/v1/agent-tasks/[taskId]/route.ts",
+      "kind": "handler",
+      "route": "/api/v1/agent-tasks/[taskId]",
+      "methods": ["PATCH"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/v1/agent-tasks/route.ts",
+      "kind": "handler",
+      "route": "/api/v1/agent-tasks",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/v1/fleet/[operation]/route.ts",
       "kind": "handler",
       "route": "/api/v1/fleet/[operation]",
@@ -6685,6 +6701,48 @@
       "source": "apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts",
       "kind": "action",
       "export": "updateTask",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "createCreatorAgent",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "createTaskCollaborator",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "deleteCreatorAgent",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "getTaskAssignees",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "reviewTaskAgentWork",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tasks/task-assignee-actions.ts",
+      "kind": "action",
+      "export": "updateCreatorAgent",
       "surface": "deferred",
       "classification": "C"
     },
