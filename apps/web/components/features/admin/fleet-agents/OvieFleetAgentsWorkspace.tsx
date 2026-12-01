@@ -17,7 +17,7 @@ import type {
   FleetAgentPresenceSnapshot,
   FleetAgentTableRow,
 } from '@/lib/ovie/fleet-agents';
-import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
+import type { ColumnDef } from '@/lib/tanstack-table';
 import { formatTimestampUTC } from '@/lib/utils/date-formatting';
 
 // The shell registers this inspector after hydration; keep its code separate
@@ -26,16 +26,13 @@ const FleetAgentRail = dynamic(() =>
   import('./FleetAgentRail').then(module => module.FleetAgentRail)
 );
 
-// biome-ignore lint/suspicious/noExplicitAny: matches AdminDataTable legacy column helper typing
-type FleetAgentColumn = ColumnDef<FleetAgentTableRow, any>;
-
-const columnHelper = createColumnHelper<FleetAgentTableRow>();
+type FleetAgentColumn = ColumnDef<FleetAgentTableRow, unknown>;
 
 function buildColumns(
   displayNames: Readonly<Record<string, string>>
 ): FleetAgentColumn[] {
   return [
-    columnHelper.display({
+    {
       id: 'agent',
       header: 'Agent',
       cell: ({ row }) => {
@@ -53,11 +50,12 @@ function buildColumns(
           </span>
         );
       },
-    }),
-    columnHelper.accessor('presence', {
+    },
+    {
+      accessorKey: 'presence',
       header: 'Activity',
-      cell: ({ getValue }) => {
-        const presence = getValue();
+      cell: ({ row }) => {
+        const presence = row.original.presence;
         return (
           <HudStatusPill
             label={presence ? AGENT_PRESENCE_LABEL[presence] : 'Unknown'}
@@ -65,26 +63,28 @@ function buildColumns(
           />
         );
       },
-    }),
-    columnHelper.accessor('readiness', {
+    },
+    {
+      accessorKey: 'readiness',
       header: 'Readiness',
-      cell: ({ getValue }) => (
+      cell: ({ row }) => (
         <span
           className='text-xs text-secondary-token'
-          data-fleet-readiness={getValue()}
+          data-fleet-readiness={row.original.readiness}
         >
           Unverified
         </span>
       ),
-    }),
-    columnHelper.accessor('role', {
+    },
+    {
+      accessorKey: 'role',
       header: 'Lane',
-      cell: ({ getValue }) => (
+      cell: ({ row }) => (
         <span className='max-w-48 truncate text-xs text-tertiary-token'>
-          {getValue()}
+          {row.original.role}
         </span>
       ),
-    }),
+    },
   ];
 }
 
