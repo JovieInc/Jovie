@@ -1172,6 +1172,7 @@ jobs:
               echo "::error::Could not resolve exact current main for the desktop release stamp."
               exit 1
             }
+            # lineage-semantic: forward-only (equal generations need no ancestry lookup).
             if [ "$current_main_sha" = "$RELEASE_SHA" ]; then
               printf '%s\n' "$current_main_sha"
               return 0
