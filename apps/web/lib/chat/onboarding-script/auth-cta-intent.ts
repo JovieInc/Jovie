@@ -1,13 +1,13 @@
 /**
  * Auth-step free-text that mirrors visible AuthShell CTAs
- * (ONB-74 / ONB-76 / ONB-82 / ONB-84).
+ * (ONB-74 / ONB-76 / ONB-82 / ONB-84 / ONB-86).
  *
  * After Keep reaches Reserve/Claim auth, visitors type email, provider CTAs,
  * Send / Sign-in / Trouble / Reserve @handle / already-have-account /
- * hold-my-name language (or dishonest “save my spot” mirrors) into chat
- * instead of using the form. Without a client intercept those phrases hit
- * the LLM and refuse or invent a held waitlist; this parser only admits
- * whole-message CTA mirrors so unrelated chat stays put.
+ * hold-my-name / waitlist-status language (or dishonest “save my spot”
+ * mirrors) into chat instead of using the form. Without a client intercept
+ * those phrases hit the LLM and refuse or invent a held waitlist; this
+ * parser only admits whole-message CTA mirrors so unrelated chat stays put.
  */
 
 import { isAuthEmailAddress } from '@/lib/auth/auth-shell-intent';
@@ -39,6 +39,14 @@ const AUTH_SEND_CODE_PATTERN =
  */
 const AUTH_RESERVE_SPOT_PATTERN =
   /^(?:(?:please\s+)?(?:save|reserve|hold)(?:\s+(?:my|your|this|the))?\s+(?:spot|place)|reserve this|(?:please\s+)?(?:reserve|hold)(?:\s+(?:my|your|this|the)\s+(?:name|handle)|\s+@[\w.-]{2,32}))(?:\s+please)?$/i;
+
+/**
+ * Waitlist/receipt status invent cousins (ONB-86): “is my name reserved”,
+ * “am I on the waitlist”, “where is my receipt”, “lock this name” without
+ * verified signup must not invent held waitlist/receipt — same Send path.
+ */
+const AUTH_WAITLIST_STATUS_PATTERN =
+  /^(?:(?:is\s+(?:my|the|this|your)\s+(?:name|handle|spot)\s+reserved)|(?:am\s+i\s+on\s+the\s+wait\s*-?\s*list)|(?:where(?:'?s|\s+is)\s+(?:my|the)\s+receipt)|(?:(?:please\s+)?lock(?:\s+(?:my|your|this|the))?\s+(?:name|handle|spot)))(?:\?)?(?:\s+please)?$/i;
 
 /** Mirrors “Trouble signing in?”. */
 const AUTH_TROUBLE_PATTERN =
@@ -79,7 +87,8 @@ export function parseAuthStepCtaIntent(text: string): AuthStepCtaIntent | null {
 
   if (
     AUTH_SEND_CODE_PATTERN.test(core) ||
-    AUTH_RESERVE_SPOT_PATTERN.test(core)
+    AUTH_RESERVE_SPOT_PATTERN.test(core) ||
+    AUTH_WAITLIST_STATUS_PATTERN.test(core)
   ) {
     return { kind: 'send-code' };
   }
