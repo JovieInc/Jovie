@@ -77,6 +77,7 @@ test('metadata reuse skips every guard worker and separate parity role', () => {
   const names = [
     'Checkout exact source head for unit and merged guard proofs',
     'Fetch head and base history only',
+    'Fetch Aff tip and base history after restore',
     'Setup Node.js and pnpm',
     'Setup Playwright warm path',
     'Setup Playwright warm path after units',
