@@ -111,13 +111,14 @@ describe('library type data labels (JOV-8963)', () => {
 
     render(<LibraryCatalogArtistCell asset={asset!} />);
 
-    const cell = screen.getByText('A Very Long Collaborative Artist Billing');
-    expect(cell).toHaveAttribute(
-      'title',
-      'A Very Long Collaborative Artist Billing'
-    );
-    expect(cell).toHaveClass('whitespace-nowrap');
-    expect(cell.className).not.toContain('truncate');
+    // Pasteable cells put title on @jovie/ui Button; typography lives on the
+    // inner label span (Button stays no-restyle).
+    const billing = 'A Very Long Collaborative Artist Billing';
+    const control = screen.getByTitle(billing);
+    expect(control).toHaveTextContent(billing);
+    const label = screen.getByText(billing);
+    expect(label).toHaveClass('whitespace-nowrap');
+    expect(label.className).not.toContain('truncate');
   });
 });
 
