@@ -89,6 +89,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/auth/auth-shell-callbacks.ts',
   'apps/web/components/features/auth/useCompactOnboardingAuthNavCta.ts',
   'apps/web/components/features/auth/useCompactOnboardingAuthOauthCta.ts',
+  // ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No
+  // markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start.
+  'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
+  'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   // Server turn execution and model constants; the assistant-bar A/B
@@ -297,6 +301,9 @@ export const NON_RENDERING_FILES = new Set([
   // ONB-74/76: auth-step free-text CTA parser (email / oauth / send / sign-in /
   // trouble). No markup; OnboardingChat + AuthShell unit tests pin behaviour.
   'apps/web/lib/chat/onboarding-script/auth-cta-intent.ts',
+  // ONB-78: auth-step Instagram/TikTok expand free-text parser. No markup;
+  // enrichment bridge + ChatProposeNextStepCard unit tests pin behaviour.
+  'apps/web/lib/chat/onboarding-script/enrichment-cta-intent.ts',
   // The Resend send call (server-only): a send budget, no markup. The transport
   // timeout and gateway wiring unit tests prove it.
   'apps/web/lib/email/gateway/resend-transport.ts',

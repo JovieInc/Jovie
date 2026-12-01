@@ -8,6 +8,10 @@ import {
   resetOnboardingAuthCtaListenersForTests,
   subscribeOnboardingAuthCta,
 } from '@/lib/auth/onboarding-auth-cta-bridge';
+import {
+  resetOnboardingEnrichmentCtaListenersForTests,
+  subscribeOnboardingEnrichmentCta,
+} from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { OnboardingChat } from './OnboardingChat';
 
 const chat = vi.hoisted(() => ({
@@ -67,6 +71,7 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     chat.status = 'ready';
     chat.sendMessage.mockClear();
     resetOnboardingAuthCtaListenersForTests();
+    resetOnboardingEnrichmentCtaListenersForTests();
   });
 
   it('routes auth-step CTA free-text to the AuthShell bridge instead of chat', async () => {
@@ -119,6 +124,36 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     } finally {
       unsubscribe();
       resetOnboardingAuthCtaListenersForTests();
+      anchor.remove();
+    }
+  });
+
+  it('routes Instagram/TikTok expand free-text to enrichment bridge (ONB-78)', async () => {
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingEnrichmentCta(handled);
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+    document.body.appendChild(anchor);
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+      await user.type(composer, 'add instagram');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({
+        kind: 'platform',
+        platform: 'instagram',
+      });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+
+      await user.type(composer, 'Add Instagram / TikTok');
+      await user.keyboard('{Enter}');
+      expect(handled).toHaveBeenCalledWith({ kind: 'open-social' });
+      expect(chat.sendMessage).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+      resetOnboardingEnrichmentCtaListenersForTests();
       anchor.remove();
     }
   });
