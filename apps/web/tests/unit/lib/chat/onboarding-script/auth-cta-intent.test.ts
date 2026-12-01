@@ -87,6 +87,20 @@ describe('parseAuthStepCtaIntent', () => {
     }
   });
 
+  it('maps Reserve @handle / reserve-this-name to send-code (ONB-82)', () => {
+    for (const text of [
+      'reserve @daftpunk',
+      'Reserve @DaftPunk',
+      'reserve this name',
+      'reserve my name',
+      'reserve the handle',
+      'reserve this handle please',
+      'please reserve @jovie',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'send-code' });
+    }
+  });
+
   it('admits bare sign-in / trouble mirrors without stealing OAuth (ONB-76)', () => {
     expect(parseAuthStepCtaIntent('sign in')).toEqual({ kind: 'sign-in' });
     expect(parseAuthStepCtaIntent('sign me in')).toEqual({ kind: 'sign-in' });
@@ -111,10 +125,26 @@ describe('parseAuthStepCtaIntent', () => {
     });
   });
 
+  it('maps already-have-an-account free-text to sign-in (ONB-82)', () => {
+    for (const text of [
+      'I already have an account',
+      'already have an account',
+      'I have an account',
+      'have an account',
+      'I already have an account?',
+      'already have a account please',
+    ]) {
+      expect(parseAuthStepCtaIntent(text)).toEqual({ kind: 'sign-in' });
+    }
+  });
+
   it('rejects unrelated auth-adjacent chatter', () => {
     expect(parseAuthStepCtaIntent('what genres work best?')).toBeNull();
     expect(parseAuthStepCtaIntent('send me inspiration')).toBeNull();
     expect(parseAuthStepCtaIntent('sign up for my newsletter')).toBeNull();
+    expect(parseAuthStepCtaIntent('reserve studio time')).toBeNull();
+    expect(parseAuthStepCtaIntent('create an account')).toBeNull();
+    expect(parseAuthStepCtaIntent('open an account for me')).toBeNull();
   });
 });
 
