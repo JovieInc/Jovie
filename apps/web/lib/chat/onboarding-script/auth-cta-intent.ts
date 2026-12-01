@@ -4,7 +4,7 @@
  *
  * After Keep reaches Reserve/Claim auth, visitors type email, provider CTAs,
  * Send / Sign-in / Trouble / Reserve @handle / already-have-account /
- * hold-my-name / waitlist-status / spot-confirm / am-I-confirmed language
+ * hold-my-name / waitlist-status / spot-confirm / am-I-confirmed / publish-status language
  * (or dishonest “save my spot” mirrors) into chat instead of using the form.
  * Without a client intercept those phrases hit the LLM and refuse or invent
  * a held waitlist; this parser only admits whole-message CTA mirrors so
@@ -65,6 +65,10 @@ const AUTH_SPOT_CONFIRM_PATTERN =
 const AUTH_CONFIRMATION_STATUS_PATTERN =
   /^(?:(?:am\s+i\s+(?:all\s+)?confirmed(?:\s+yet)?)|(?:is\s+(?:my|the|this|your)\s+(?:name|handle|profile|spot|reservation)?\s*confirmed)|(?:did\s+(?:my|the|this)\s+(?:reservation|confirmation|signup|sign[- ]?up)\s+go\s+through)|(?:is\s+this\s+locked\s+in))(?:\?)?(?:\s+please)?$/i;
 
+/** Publish and readiness questions use the same email verification path as confirmation. */
+const AUTH_PUBLISH_STATUS_PATTERN =
+  /^(?:(?:can|when\s+can)\s+i\s+(?:publish(?:\s+(?:this|(?:my|the|this)\s+(?:profile|page)))?|go\s+live)(?:\s+(?:now|yet))?|when\s+(?:will|does)\s+(?:this|it|(?:my|the|this)\s+(?:profile|page))\s+go\s+live|is\s+(?:my|the|this)\s+(?:spot|reservation)\s+ready(?:\s+yet)?)(?:\s+please)?\??$/i;
+
 /** Mirrors “Trouble signing in?”. */
 const AUTH_TROUBLE_PATTERN =
   /^(?:(?:i(?:'m|\s+am)\s+)?(?:having\s+)?trouble(?:\s+with)?\s+sign(?:-|\s)?in(?:g)?(?:\s+in)?)(?:\?)?(?:\s+please)?$/i;
@@ -107,7 +111,8 @@ export function parseAuthStepCtaIntent(text: string): AuthStepCtaIntent | null {
     AUTH_RESERVE_SPOT_PATTERN.test(core) ||
     AUTH_WAITLIST_STATUS_PATTERN.test(core) ||
     AUTH_SPOT_CONFIRM_PATTERN.test(core) ||
-    AUTH_CONFIRMATION_STATUS_PATTERN.test(core)
+    AUTH_CONFIRMATION_STATUS_PATTERN.test(core) ||
+    AUTH_PUBLISH_STATUS_PATTERN.test(core)
   ) {
     return { kind: 'send-code' };
   }

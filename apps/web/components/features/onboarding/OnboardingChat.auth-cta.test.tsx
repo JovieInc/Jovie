@@ -293,6 +293,45 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     }
   });
 
+  it('routes publish and readiness questions to Send only while auth is visible', async () => {
+    const handled = vi.fn(() => true);
+    const unsubscribe = subscribeOnboardingAuthCta(handled);
+    const anchor = document.createElement('div');
+    anchor.setAttribute('data-onboarding-auth-anchor', '');
+
+    try {
+      const user = userEvent.setup();
+      render(<OnboardingChat {...verified} />);
+      const composer = await screen.findByRole('textbox');
+
+      document.body.appendChild(anchor);
+      for (const text of [
+        'can I publish now',
+        'when will this go live',
+        'is my spot ready',
+      ]) {
+        handled.mockClear();
+        await user.type(composer, text);
+        await user.keyboard('{Enter}');
+        expect(handled).toHaveBeenCalledExactlyOnceWith({ kind: 'send-code' });
+        expect(chat.sendMessage).not.toHaveBeenCalled();
+        expect(composer).toHaveValue('');
+      }
+
+      anchor.remove();
+      handled.mockClear();
+      await user.type(composer, 'can I publish now');
+      await user.keyboard('{Enter}');
+      expect(chat.sendMessage).toHaveBeenCalledWith({
+        text: 'can I publish now',
+      });
+      expect(handled).not.toHaveBeenCalled();
+    } finally {
+      unsubscribe();
+      anchor.remove();
+    }
+  });
+
   it('routes Instagram/TikTok expand free-text to enrichment bridge (ONB-78)', async () => {
     const handled = vi.fn(() => true);
     const unsubscribe = subscribeOnboardingEnrichmentCta(handled);
