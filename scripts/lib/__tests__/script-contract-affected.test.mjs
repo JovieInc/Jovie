@@ -145,14 +145,13 @@ test('toolchain diffs run both full contract lists; scripts/ stays derived', () 
       { full: true, node, vitest },
       path
     );
-  // An unreadable diff fails closed onto everything present.
+  // Unreadable diff fails closed onto everything present.
   assert.deepEqual(selectScriptContracts(null, { root: ROOT, node, vitest }), {
     full: true,
     node,
     vitest,
   });
-  // Non-test scripts/ edits no longer force full (JOV-16231); MQ/main
-  // structural still runs every contract. Absent catalog entries stay out.
+  // Non-test scripts/ edits stay derived (JOV-16231); absent entries stay out.
   const scriptsSrc = selectScriptContracts(['scripts/lib/pr-size-guard.mjs'], {
     root: ROOT,
     node: [...node, 'scripts/absent.test.mjs'],
@@ -163,8 +162,6 @@ test('toolchain diffs run both full contract lists; scripts/ stays derived', () 
 });
 
 test('script source and test files use derived selection, not the full lists', () => {
-  // Toolchain-only full-run (JOV-16231). Scripts/ edits — test or leaf source —
-  // stay derived so Aff Ready does not pay 270+261 (~40–72s shards).
   for (const path of [
     'scripts/lib/__tests__/mutation-score-floor.test.mjs',
     'scripts/lib/__tests__/script-contract-affected.test.mjs',
@@ -173,41 +170,30 @@ test('script source and test files use derived selection, not the full lists', (
     'scripts/lib/pr-size-guard.mjs',
     'scripts/lib/script-contract-affected.mjs',
     'scripts/test-hygiene.mjs',
-  ]) {
+  ])
     assert.equal(forcesScriptContractFullRun(path), false, path);
-  }
-  for (const path of ['package.json', '.github/workflows/ci.yml', 'biome.json']) {
+  for (const path of ['package.json', '.github/workflows/ci.yml', 'biome.json'])
     assert.equal(forcesScriptContractFullRun(path), true, path);
-  }
 
   const floor = 'scripts/lib/__tests__/mutation-score-floor.test.mjs';
+  const underFull = selected => {
+    assert.equal(selected.full, false);
+    assert.ok(selected.node.length + selected.vitest.length < 120);
+  };
   const selected = selectScriptContracts([floor], { root: ROOT });
-  assert.equal(selected.full, false);
   assert.ok(selected.vitest.includes(floor));
-  assert.ok(
-    selected.node.length + selected.vitest.length < 120,
-    `expected derived << full, got ${selected.node.length}+${selected.vitest.length}`
+  underFull(selected);
+  // #26235: test + baseline json stay derived (json is not toolchain).
+  underFull(
+    selectScriptContracts([floor, 'scripts/mutation-score-baseline.json'], {
+      root: ROOT,
+    })
   );
-  // #26235 shape: test + baseline json must stay derived (json is not toolchain).
-  const floorWithJson = selectScriptContracts(
-    [floor, 'scripts/mutation-score-baseline.json'],
-    { root: ROOT }
-  );
-  assert.equal(floorWithJson.full, false);
-  assert.ok(
-    floorWithJson.node.length + floorWithJson.vitest.length < 120,
-    `expected derived << full for test+json, got ${floorWithJson.node.length}+${floorWithJson.vitest.length}`
-  );
-
-  // Leaf scripts/ source: derived and far below the Aff full catalogs.
-  const hygiene = selectScriptContracts(
-    ['scripts/test-hygiene.mjs', 'scripts/lib/test-hygiene-scope.mjs'],
-    { root: ROOT }
-  );
-  assert.equal(hygiene.full, false);
-  assert.ok(
-    hygiene.node.length + hygiene.vitest.length < 120,
-    `expected hygiene leaf << full, got ${hygiene.node.length}+${hygiene.vitest.length}`
+  underFull(
+    selectScriptContracts(
+      ['scripts/test-hygiene.mjs', 'scripts/lib/test-hygiene-scope.mjs'],
+      { root: ROOT }
+    )
   );
 });
 
@@ -419,15 +405,11 @@ test('Node contract coverage isolates the original behavior suites and preserves
     assert.ok(SCRIPT_CONTRACT_NODE_TESTS.includes(file));
     assert.equal(SCRIPT_CONTRACT_NODE_COMMAND.split(file).length, 2);
   }
-  // Aff PR uses derived selection for scripts/ sources (JOV-16231); changing
-  // preflight.mjs selects its behavior suite without forcing the full catalog.
+  // Aff PR derives scripts/ sources (JOV-16231); preflight stays << full.
   const preflight = selectScriptContracts(['scripts/preflight.mjs']);
   assert.equal(preflight.full, false);
   assert.ok(preflight.node.includes('scripts/preflight.test.mjs'));
-  assert.ok(
-    preflight.node.length + preflight.vitest.length < 120,
-    `expected preflight << full, got ${preflight.node.length}+${preflight.vitest.length}`
-  );
+  assert.ok(preflight.node.length + preflight.vitest.length < 120);
 });
 
 test('scriptContractNodeArgs flattens space-joined catalog entries for spawn', () => {
