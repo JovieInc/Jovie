@@ -25,7 +25,10 @@ export type GoldenPathQualityExposureSkipReason =
   | 'not_certified';
 
 export type GoldenPathQualityExposureResult =
-  | { readonly status: 'skipped'; readonly reason: GoldenPathQualityExposureSkipReason }
+  | {
+      readonly status: 'skipped';
+      readonly reason: GoldenPathQualityExposureSkipReason;
+    }
   | {
       readonly status: 'recorded' | 'replayed';
       readonly receiptId: string;

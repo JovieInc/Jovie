@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { caseChecks, SHA } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
+import {
+  caseChecks,
+  SHA,
+} from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import { memoryCertificationBackend } from './fixtures';
+import { goldenPathCertificate } from './prod-golden-path-carry';
 import {
   PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
   PROD_GOLDEN_PATH_SURFACE_IDS,
+  type ProdGoldenPathReceipt,
   readProdGoldenPathLedger,
   recordProdGoldenPathRun,
-  type ProdGoldenPathReceipt,
 } from './prod-golden-path-ledger';
-import { goldenPathCertificate } from './prod-golden-path-carry';
-import {
-  buildGoldenPathExposureReceiptId,
-  recordGoldenPathQualityExposureIfCertified,
-} from './quality-scoreboard-producer';
 import {
   projectQualityScoreboard,
   QUALITY_SCOREBOARD_CONTRACT,
 } from './quality-scoreboard';
 import { readQualityScoreboardLedger } from './quality-scoreboard-ledger';
+import {
+  buildGoldenPathExposureReceiptId,
+  recordGoldenPathQualityExposureIfCertified,
+} from './quality-scoreboard-producer';
 
 const T = '2026-10-28T20:00:05.000Z';
 
@@ -61,7 +64,9 @@ describe('recordGoldenPathQualityExposureIfCertified', () => {
 
   it('records a durable exposure receipt when certification is complete', async () => {
     const backend = memoryCertificationBackend();
-    const { readProdGoldenPathLedger } = await import('./prod-golden-path-ledger');
+    const { readProdGoldenPathLedger } = await import(
+      './prod-golden-path-ledger'
+    );
     await recordProdGoldenPathRun({
       backend,
       receipts: PROD_GOLDEN_PATH_SURFACE_IDS.map(surfaceReceipt),

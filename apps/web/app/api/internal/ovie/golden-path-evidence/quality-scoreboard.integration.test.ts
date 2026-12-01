@@ -1,9 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  SHA,
-  T,
-  caseChecks,
-} from '../../../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import { memoryCertificationBackend } from '@/lib/ovie/certifications/fixtures';
 import {
   PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
@@ -15,6 +10,11 @@ import {
   QUALITY_SCOREBOARD_CONTRACT,
 } from '@/lib/ovie/certifications/quality-scoreboard';
 import { readQualityScoreboardLedger } from '@/lib/ovie/certifications/quality-scoreboard-ledger';
+import {
+  caseChecks,
+  SHA,
+  T,
+} from '../../../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 import { POST } from './route';
 
 const records = new Map<string, unknown>();
@@ -74,7 +74,9 @@ describe('POST golden-path-evidence -> Summer quality scoreboard producer', () =
   });
 
   it('persists a scoreboard receipt after a complete golden-path post', async () => {
-    const response = await post(PROD_GOLDEN_PATH_SURFACE_IDS.map(surfaceReceipt));
+    const response = await post(
+      PROD_GOLDEN_PATH_SURFACE_IDS.map(surfaceReceipt)
+    );
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.qualityScoreboard.status).toBe('recorded');

@@ -169,13 +169,12 @@ export async function POST(request: Request): Promise<NextResponse> {
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
         const ledger = await readProdGoldenPathLedger(backend);
-        const qualityScoreboard = await recordGoldenPathQualityExposureIfCertified(
-          {
+        const qualityScoreboard =
+          await recordGoldenPathQualityExposureIfCertified({
             backend,
             ledger,
             recordedAt,
-          }
-        );
+          });
         return jsonResponse({ ok: true, ...result, qualityScoreboard }, 200);
       } catch (error) {
         if (error instanceof ProdGoldenPathPersistenceError) {
