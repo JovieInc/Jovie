@@ -1,3 +1,5 @@
+import { APP_ROUTES } from '@/constants/routes';
+
 /**
  * /values copy — company operating principles (Tim, 2026-11-30).
  * gbrain-unavailable: drafted from design-push register; not a timwhite.co transcription.
@@ -52,4 +54,13 @@ export const VALUES_COPY = {
         'Pace and clarity beat heroics; protect the people doing the work.',
     },
   ],
+  related: {
+    label: 'Related',
+    links: [
+      { label: 'About', href: APP_ROUTES.ABOUT },
+      { label: 'Product', href: APP_ROUTES.PRODUCT },
+      { label: 'Pricing', href: APP_ROUTES.PRICING },
+      { label: 'Support', href: APP_ROUTES.SUPPORT },
+    ],
+  },
 } as const;

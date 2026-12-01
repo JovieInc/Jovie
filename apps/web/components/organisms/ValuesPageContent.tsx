@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
-import { APP_ROUTES } from '@/constants/routes';
 import { VALUES_COPY } from '@/data/valuesCopy';
 
 const ROW_CLASS =
@@ -41,16 +40,23 @@ export function ValuesPageContent() {
               <p className={DETAIL_CLASS}>{item.detail}</p>
             </div>
           ))}
-          <div className={`${ROW_CLASS} pt-16`}>
-            <p className='text-sm font-medium text-tertiary-token md:col-span-12'>
-              <Link
-                href={APP_ROUTES.ABOUT}
-                prefetch={false}
-                className='text-primary-token underline underline-offset-4'
-              >
-                About Jovie
-              </Link>
-            </p>
+          <div className={ROW_CLASS}>
+            <h2 className={LABEL_CLASS}>{VALUES_COPY.related.label}</h2>
+            <ul
+              className={`${DETAIL_CLASS} flex flex-wrap gap-x-8 gap-y-2 text-base text-secondary-token`}
+            >
+              {VALUES_COPY.related.links.map(link => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    prefetch={false}
+                    className='text-primary-token underline underline-offset-4'
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </MarketingContainer>
