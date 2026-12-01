@@ -24,6 +24,10 @@ import { KNOWN_VITEST_FIXTURE_PRODUCERS } from './lib/onboarding-test-producers.
 
 export { CI_CONTROL_HEAVY_SCRIPT_TESTS, controlCoverageReportsDirectory };
 
+/** SELECTOR pin: real include is owned by control-coverage-commands. */
+export const PR_CONFLICT_EVENT_COVERAGE_INCLUDE =
+  '--coverage.include=lib/pr-conflict-event.mjs';
+
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 // Full-suite shards are deliberately independent so one Vitest process cannot
 // retain the entire suite in memory. They still need a finite wall-clock
