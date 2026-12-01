@@ -644,12 +644,11 @@ export const SOURCE_GUARDS = Object.freeze([
     prOnly: true,
   }),
   Object.freeze({
-    // Script contracts run only in the structural lane (merge groups); about
-    // 37 group runs failed on them in the 7 days to 2026-10-12. Full lists
-    // for workflow, toolchain, and non-test JS/TS under scripts/; derived
-    // ones otherwise, including non-JS files under scripts/
-    // (scripts/lib/script-contract-affected.mjs). Resolved beside this module
-    // because Source Validation loads guards from the trusted base archive.
+    // Script contracts: structural lane (merge groups / main) runs the full
+    // catalogs. Aff PR runs scripts/lib/script-contract-affected.mjs — full
+    // lists only for toolchain diffs; derived selection for scripts/ and
+    // product diffs (JOV-16231). Resolved beside this module because Source
+    // Validation loads guards from the trusted base archive.
     id: 'script-contracts',
     command: `node ${JSON.stringify(
       fileURLToPath(
