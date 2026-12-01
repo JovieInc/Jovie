@@ -137,6 +137,9 @@
     ]
   },
   "waivers": {
+    "apps/web/components/features/dashboard/tasks/TaskListRow.tsx": {
+      "permission-denied": "The row shows a collaborator or teammate role label. It has no access gate."
+    },
     "apps/web/components/features/dashboard/organisms/dashboard-theme-toggle/DashboardThemeToggle.tsx": {
       "empty": "The theme options come from the fixed THEME_OPTIONS constant, so the list is never empty."
     },

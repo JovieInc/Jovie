@@ -110,6 +110,34 @@ const task: TaskView = {
 };
 
 describe('TaskBoard interactions', () => {
+  it('shows a collaborator on the card', () => {
+    const collaborator = {
+      ...task,
+      assigneeKind: 'contact' as const,
+      assigneeName: 'Ada Lane',
+      assigneeRole: 'Graphic Designer',
+    };
+    render(
+      <TaskBoard
+        {...boardProps}
+        isLoading={false}
+        board={{
+          totalCount: 1,
+          columns: [
+            {
+              status: 'todo',
+              tasks: [collaborator],
+              totalCount: 1,
+              nextCursor: null,
+            },
+          ],
+        }}
+      />
+    );
+
+    expect(screen.getByText('Ada Lane')).toBeVisible();
+  });
+
   it('opens a task card and creates a task from a column', async () => {
     const user = userEvent.setup();
     const onOpenTask = vi.fn();

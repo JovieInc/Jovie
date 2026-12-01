@@ -36,6 +36,23 @@ const task: TaskView = {
 };
 
 describe('TaskListRow', () => {
+  it('shows a collaborator and their role', () => {
+    render(
+      <TaskListRow
+        task={{
+          ...task,
+          assigneeKind: 'contact',
+          assigneeName: 'Ada Lane',
+          assigneeRole: 'Graphic Designer',
+        }}
+      />
+    );
+
+    expect(
+      screen.getByTitle('Assignee Ada Lane · Graphic Designer')
+    ).toBeVisible();
+  });
+
   it('opens the release from its button without activating the row', async () => {
     const user = userEvent.setup();
     const onOpenRelease = vi.fn();
