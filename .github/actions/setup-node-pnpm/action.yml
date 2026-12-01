@@ -10,6 +10,14 @@ inputs:
     description: 'Restore installed trees/tools without saving; disables the setup-node store fallback (both read and post-job save)'
     required: false
     default: 'false'
+  save_package_cache:
+    description: 'When false, restore/install still run but skip node_modules cache save (Aff multi-shard PRs; avoids critical-path save + egress amplification)'
+    required: false
+    default: 'true'
+  skip_browser_download:
+    description: 'Set PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD during fetch/install so pure Node/script lanes do not download Chromium/FFmpeg'
+    required: false
+    default: 'false'
   reuse_merge_group_workspace:
     description: 'Require the prepared merge-group installed tree and skip dependency fetch/install'
     required: false
@@ -126,6 +134,23 @@ runs:
     # dependency-only fallback; its missing tool uses the existing installer.
     # Bump the family when install semantics or pruning change;
     # scripts/lib/actions-cache-supersede.mjs tracks both live families.
+    # Lookup-only first so an Azure egress interrupt during download can be
+    # classified as interrupted-hit (not true miss) — hosted #27458 Aff 7/8.
+    - name: Lookup installed node_modules key (GitHub-hosted)
+      id: node-modules-cache-lookup
+      if: steps.runner-prereqs.outputs.dependencies_warm != 'true' && runner.environment == 'github-hosted' && inputs.package_cache == 'true'
+      uses: ./.github/actions/vendor/actions-cache/restore # actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 v6.1.0 (vendored, JOV-8754)
+      with:
+        path: |
+          node_modules
+          apps/*/node_modules
+          packages/*/node_modules
+          workers/*/node_modules
+        key: pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'package.json', 'apps/*/package.json', 'packages/*/package.json', 'workers/*/package.json', 'patches/**', '.github/actions/setup-node-pnpm/pnpm-tool-pin.json') }}
+        restore-keys: |
+          pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-
+          pnpm-node-modules-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-
+        lookup-only: true
     - name: Restore installed node_modules (GitHub-hosted)
       id: node-modules-cache
       if: steps.runner-prereqs.outputs.dependencies_warm != 'true' && runner.environment == 'github-hosted' && inputs.package_cache == 'true'
@@ -140,6 +165,18 @@ runs:
         restore-keys: |
           pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-
           pnpm-node-modules-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-
+    - name: Classify node_modules cache restore
+      id: node-modules-cache-class
+      if: steps.node-modules-cache-lookup.conclusion != 'skipped' || steps.node-modules-cache.conclusion != 'skipped'
+      shell: bash
+      env:
+        LOOKUP_HIT: ${{ steps.node-modules-cache-lookup.outputs.cache-hit }}
+        LOOKUP_MATCHED: ${{ steps.node-modules-cache-lookup.outputs.cache-matched-key }}
+        LOOKUP_OUTCOME: ${{ steps.node-modules-cache-lookup.outcome }}
+        RESTORE_HIT: ${{ steps.node-modules-cache.outputs.cache-hit }}
+        RESTORE_MATCHED: ${{ steps.node-modules-cache.outputs.cache-matched-key }}
+        RESTORE_OUTCOME: ${{ steps.node-modules-cache.outcome }}
+      run: node .github/actions/setup-node-pnpm/classify-cache-restore.mjs
 
     # Reuse only bytes matching npm's checked-in release integrity, never a
     # cached version string. Rehydrate into the same per-job home so pnpm's
@@ -194,6 +231,7 @@ runs:
       shell: bash
       env:
         ONNXRUNTIME_NODE_INSTALL: skip
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: ${{ inputs.skip_browser_download == 'true' && '1' || '' }}
       run: pnpm fetch --frozen-lockfile
 
     - name: Install dependencies
@@ -202,6 +240,7 @@ runs:
       shell: bash
       env:
         ONNXRUNTIME_NODE_INSTALL: skip
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: ${{ inputs.skip_browser_download == 'true' && '1' || '' }}
         USE_PREPARED_WORKSPACE: ${{ github.event_name == 'merge_group' && runner.environment == 'github-hosted' && inputs.prefer_prepared_workspace == 'true' && steps.node-modules-cache.outputs.cache-hit == 'true' }}
       run: |
         web_tools_ready() {
@@ -271,6 +310,8 @@ runs:
     - name: Drop unloadable binaries before save
       if: >-
         inputs.package_cache_read_only != 'true' &&
+        inputs.save_package_cache == 'true' &&
+        steps.node-modules-cache-class.outputs.save_eligible == 'true' &&
         runner.os == 'Linux' &&
         steps.node-modules-cache.outcome == 'success' &&
         steps.node-modules-cache.outputs.cache-hit != 'true' &&
@@ -314,6 +355,8 @@ runs:
       id: pnpm-tool-cache-prepare
       if: >-
         inputs.package_cache_read_only != 'true' &&
+        inputs.save_package_cache == 'true' &&
+        steps.node-modules-cache-class.outputs.save_eligible == 'true' &&
         runner.os == 'Linux' &&
         steps.node-modules-cache.outcome == 'success' &&
         steps.node-modules-cache.outputs.cache-hit != 'true' &&
@@ -327,9 +370,13 @@ runs:
     # Save right after install, before any job step can write build or test
     # output under node_modules. Same-repository pushes/PRs seed their scoped
     # caches; one merge-group producer seeds its queue ref for sibling jobs.
+    # Aff multi-shard PRs pass save_package_cache=false; interrupted restores
+    # also gate save_eligible=false so we do not re-upload an existing key.
     - name: Save installed node_modules (GitHub-hosted)
       if: >-
         inputs.package_cache_read_only != 'true' &&
+        inputs.save_package_cache == 'true' &&
+        steps.node-modules-cache-class.outputs.save_eligible == 'true' &&
         steps.node-modules-cache.outcome == 'success' &&
         steps.node-modules-cache.outputs.cache-hit != 'true' &&
         (runner.os != 'Linux' || steps.pnpm-tool-cache-prepare.outputs.ready == 'true') &&
