@@ -8,7 +8,7 @@ import {
 } from '../utils/prod-cert-steps';
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
-import { submitCardPayment } from './hosted-checkout';
+import { expectHostedCardDecline, submitCardPayment } from './hosted-checkout';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,
@@ -215,9 +215,7 @@ export async function completeCertifiedPaidJourney(
     await page.goto(checkout.url);
     await step('checkout', 'cone-checkout-failure-truthful', async () => {
       await submitCardPayment(page, TEST_CARD_DECLINE);
-      await expect(
-        page.getByText(/your card was declined|card has been declined/i).first()
-      ).toBeVisible({ timeout: 30_000 });
+      await expectHostedCardDecline(page);
       const original =
         await stripeContext.stripeClient.checkout.sessions.retrieve(
           checkout.sessionId
