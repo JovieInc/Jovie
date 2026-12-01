@@ -92,6 +92,20 @@ test('the exact legacy six-lane baseline retains every command while current req
 
 test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
   const steps = workflow.jobs.deterministic.steps;
+  const checkout = steps.find(
+    step =>
+      typeof step.uses === 'string' &&
+      step.uses.startsWith('actions/checkout@') &&
+      step.with?.ref === '${{ github.event.pull_request.head.sha }}'
+  );
+  assert.equal(
+    checkout.with.filter,
+    "${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}"
+  );
+  const fetch = steps.find(
+    step => step.name === 'Fetch head and base history only'
+  );
+  assert.equal(fetch.if, "matrix.lane != 'control-contracts'");
   const setup = steps.find(
     step => step.uses === './.github/actions/setup-node-pnpm'
   );
@@ -103,6 +117,17 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
   assert.equal(
     setup.with?.skip_browser_download,
     "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+  );
+  const controlFetch = steps.find(
+    step => step.name === 'Fetch control tip and base history after restore'
+  );
+  assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
+  assert.equal(controlFetch.run, fetch.run);
+  assert.ok(
+    steps.indexOf(checkout) < steps.indexOf(fetch) &&
+      steps.indexOf(fetch) < steps.indexOf(setup) &&
+      steps.indexOf(setup) < steps.indexOf(controlFetch),
+    'control skips pre-setup unshallow; restore runs; then history fetch'
   );
   const prime = steps.find(
     step => step.name === 'Prime workflow download runtime'
