@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import {
   captureAuthPersona,
+  fleetCaptureAssertion,
   prepareFleetCapture,
 } from './pr-visual-capture-fleet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -272,12 +273,12 @@ try {
         CAPTURE_TIMEOUT_MS
       );
       if (fleetState) {
-        actions.push('assert-actual-fleet-presentation');
+        const assertion = fleetCaptureAssertion(fleetState.state);
+        actions.push(assertion.action);
         Object.assign(observed, fleetState, {
           requiredState: fleetState.state,
         });
-        result.assertion.expectedOutcome =
-          'Actual fleet route renders its verified page state; Agent readiness remains explicitly unverified.';
+        result.assertion.expectedOutcome = assertion.expectedOutcome;
       }
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';

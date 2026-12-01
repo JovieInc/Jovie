@@ -25,15 +25,9 @@ export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ReferralLinkRenderFixture.tsx',
 ]);
 export const FLEET_AGENTS_CAPTURE_ROUTE = '/renders/surfaces/fleet-agents';
+// Supplemental roster presentation only. Live pages and the inspector keep
+// their actual-route producers in pr-visual-capture-fleet.mjs.
 export const FLEET_AGENTS_CAPTURE_FILES = new Set([
-  'apps/web/app/app/(shell)/admin/agents/page.tsx',
-  'apps/web/app/app/(shell)/admin/operations/page.tsx',
-  'apps/web/app/app/(shell)/admin/system/page.tsx',
-  'apps/web/components/features/admin/fleet-agents/FleetAgentRail.stories.tsx',
-  'apps/web/components/features/admin/fleet-agents/FleetAgentRail.tsx',
-  'apps/web/components/features/admin/fleet-agents/OvieFleetAgentsWorkspace.stories.tsx',
-  'apps/web/components/features/admin/fleet-agents/OvieFleetAgentsWorkspace.tsx',
-  'apps/web/lib/ovie/fleet-agents.ts',
   'apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx',
 ]);
 export const APP_FIXTURE_SHARED_FILES = new Set([

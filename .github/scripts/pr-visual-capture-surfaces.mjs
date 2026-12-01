@@ -305,6 +305,7 @@ export function routeChangedFiles(files) {
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
+      routes.add(FLEET_AGENTS_CAPTURE_ROUTE);
       continue;
     }
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.

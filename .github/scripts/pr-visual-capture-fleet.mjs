@@ -31,21 +31,24 @@ export function captureAuthPersona(route) {
     : 'creator-ready';
 }
 
+/** Keep supplemental presentation claims distinct from actual route evidence. */
+export function fleetCaptureAssertion(state) {
+  return state === 'fleet-agents-roster-fixture'
+    ? {
+        action: 'assert-supplemental-fleet-roster',
+        expectedOutcome:
+          'Supplemental roster fixture renders Unverified readiness and Unknown activity; actual-route evidence remains separate.',
+      }
+    : {
+        action: 'assert-actual-fleet-presentation',
+        expectedOutcome:
+          'Actual fleet route renders its verified page state; Agent readiness remains explicitly unverified.',
+      };
+}
+
 const visible = locator => locator.filter({ visible: true }).first();
 
-async function prepareAgents(page, timeout) {
-  const root = visible(page.getByTestId('admin-agents-page'));
-  await root.waitFor({ state: 'visible', timeout });
-  // The initially selected rail overlays the table on phone. Exercise the
-  // actual dismissal before selecting a row, rather than clicking through it.
-  const initialRail = visible(page.getByTestId('fleet-agent-rail'));
-  await initialRail.waitFor({ state: 'visible', timeout });
-  const close = visible(initialRail.getByTestId('drawer-header-close'));
-  if (await close.count()) {
-    await close.click({ timeout });
-    await initialRail.waitFor({ state: 'hidden', timeout });
-  }
-
+async function readAgentTable(root, timeout) {
   const table = visible(root.getByRole('table'));
   await table.waitFor({ state: 'visible', timeout });
   const rows = table.locator('tbody tr[data-testid^="fleet-agent-row-"]');
@@ -69,6 +72,43 @@ async function prepareAgents(page, timeout) {
     throw new Error(
       'Agents table must not infer readiness from roster activity'
     );
+  return { table, rows, rowCount };
+}
+
+async function prepareRosterFixture(page, timeout) {
+  const root = visible(page.getByTestId('fleet-agents-render-fixture'));
+  await root.waitFor({ state: 'visible', timeout });
+  const { table, rowCount } = await readAgentTable(root, timeout);
+  const sourceStatus = await root
+    .getByTestId('fleet-agent-observation')
+    .getAttribute('data-source-status');
+  if (
+    sourceStatus !== 'unknown' ||
+    (await table.getByText('Unknown', { exact: true }).count()) !== rowCount
+  )
+    throw new Error('The roster fixture cannot claim observed room activity');
+  return {
+    state: 'fleet-agents-roster-fixture',
+    rowCount,
+    readiness: 'unverified',
+    sourceStatus,
+    presentationOnly: true,
+  };
+}
+
+async function prepareAgents(page, timeout) {
+  const root = visible(page.getByTestId('admin-agents-page'));
+  await root.waitFor({ state: 'visible', timeout });
+  // The initially selected rail overlays the table on phone. Exercise the
+  // actual dismissal before selecting a row, rather than clicking through it.
+  const initialRail = visible(page.getByTestId('fleet-agent-rail'));
+  await initialRail.waitFor({ state: 'visible', timeout });
+  const close = visible(initialRail.getByTestId('drawer-header-close'));
+  if (await close.count()) {
+    await close.click({ timeout });
+    await initialRail.waitFor({ state: 'hidden', timeout });
+  }
+  const { table, rows, rowCount } = await readAgentTable(root, timeout);
 
   const observation = visible(page.getByTestId('fleet-agent-observation'));
   const sourceStatus = await observation.getAttribute('data-source-status');
@@ -116,6 +156,8 @@ async function prepareAgents(page, timeout) {
 }
 
 export async function prepareFleetCapture(page, route, timeout = 30_000) {
+  if (route === FLEET_AGENTS_CAPTURE_ROUTE)
+    return prepareRosterFixture(page, timeout);
   if (route === agents) return prepareAgents(page, timeout);
   if (route === operations) {
     const root = visible(page.getByTestId('founder-operations-page'));
@@ -155,6 +197,15 @@ export async function prepareFleetCapture(page, route, timeout = 30_000) {
 }
 
 export function hasFleetCaptureState(route, observed) {
+  if (route === FLEET_AGENTS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'fleet-agents-roster-fixture' &&
+      Number.isInteger(observed.rowCount) &&
+      observed.rowCount > 0 &&
+      observed.readiness === 'unverified' &&
+      observed.sourceStatus === 'unknown' &&
+      observed.presentationOnly === true
+    );
   if (route === agents)
     return (
       observed?.state === 'fleet-agents-selected-detail' &&
@@ -180,3 +231,5 @@ export function hasFleetCaptureState(route, observed) {
     );
   return true;
 }
+
+import { FLEET_AGENTS_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';

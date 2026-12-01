@@ -8,6 +8,10 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 describe('app render fixture routing', () => {
   it.each([
     [
+      'apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx',
+      '/renders/surfaces/fleet-agents',
+    ],
+    [
       'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
       '/renders/surfaces/home-survey',
     ],
@@ -53,6 +57,7 @@ describe('app render fixture routing', () => {
     'captures every fixture when the shared route or registry changes: %s',
     file => {
       expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/fleet-agents',
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
         '/renders/surfaces/library-work',

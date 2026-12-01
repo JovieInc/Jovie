@@ -5,7 +5,7 @@ import { OvieFleetAgentsWorkspace } from '@/components/features/admin/fleet-agen
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import { fleetAgentRowsFromRoster } from '@/lib/ovie/fleet-agents';
 
-/** Presentation-only fleet Agents workspace for PR visual capture (JOV-5459). */
+/** Supplemental roster presentation; no room read or inspector certification. */
 export function FleetAgentsRenderFixture() {
   const rows = fleetAgentRowsFromRoster();
   return (

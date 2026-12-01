@@ -49,13 +49,24 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     fetchSpy.mockRestore();
   });
 
-  it('renders the fleet agents roster table with stub readiness copy', () => {
+  it('renders the fleet roster with unverified readiness and unknown activity', () => {
     render(<FleetAgentsRenderFixture />);
     const fixture = screen.getByTestId('fleet-agents-render-fixture');
     expect(
       within(fixture).getByTestId('ovie-fleet-agents-table')
     ).toBeInTheDocument();
     expect(within(fixture).getByText('Summer')).toBeInTheDocument();
+    const rows = fixture.querySelectorAll(
+      'tbody tr[data-testid^="fleet-agent-row-"]'
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(within(fixture).getAllByText('Unverified')).toHaveLength(
+      rows.length
+    );
+    expect(within(fixture).getAllByText('Unknown')).toHaveLength(rows.length);
+    expect(
+      within(fixture).getByTestId('fleet-agent-observation')
+    ).toHaveAttribute('data-source-status', 'unknown');
     expect(fixture.textContent).not.toMatch(DEAD_END);
   });
 

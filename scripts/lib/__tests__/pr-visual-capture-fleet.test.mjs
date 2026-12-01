@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { FLEET_AGENTS_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-app-fixture-files.mjs';
 import {
   captureAuthPersona,
   FLEET_CAPTURE_ROUTES,
+  fleetCaptureAssertion,
   hasFleetCaptureState,
   prepareFleetCapture,
 } from '../../../.github/scripts/pr-visual-capture-fleet.mjs';
@@ -96,8 +98,88 @@ test('the exact Agents, Operations and System sources select their actual admin 
 test('only explicitly supported fleet routes request the existing admin persona', () => {
   for (const route of Object.values(FLEET_CAPTURE_ROUTES))
     assert.equal(captureAuthPersona(route), 'admin');
-  for (const route of ['/app/chat', '/app/contacts', '/app/ov/unmapped', '/'])
+  for (const route of [
+    '/app/chat',
+    '/app/contacts',
+    '/app/ov/unmapped',
+    '/',
+    FLEET_AGENTS_CAPTURE_ROUTE,
+  ])
     assert.equal(captureAuthPersona(route), 'creator-ready');
+});
+
+test('the supplemental fixture maps only itself and remains covered by registry edits', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx'])
+      .routes,
+    [FLEET_AGENTS_CAPTURE_ROUTE]
+  );
+  assert.ok(
+    routeChangedFiles([
+      'apps/web/lib/screen-cert/app-render-surfaces.ts',
+    ]).routes.includes(FLEET_AGENTS_CAPTURE_ROUTE)
+  );
+  const neighbor = 'apps/web/lib/screen-cert/FutureFleetControl.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the supplemental roster requires truthful table state and cannot certify a live route', async () => {
+  const observed = await prepareFleetCapture(
+    fixture({ sourceStatus: 'unknown' }).page,
+    FLEET_AGENTS_CAPTURE_ROUTE
+  );
+  assert.deepEqual(observed, {
+    state: 'fleet-agents-roster-fixture',
+    rowCount: 2,
+    readiness: 'unverified',
+    sourceStatus: 'unknown',
+    presentationOnly: true,
+  });
+  assert.equal(
+    hasFleetCaptureState(FLEET_AGENTS_CAPTURE_ROUTE, observed),
+    true
+  );
+  assert.equal(
+    fleetCaptureAssertion(observed.state).action,
+    'assert-supplemental-fleet-roster'
+  );
+  assert.equal(
+    hasFleetCaptureState(FLEET_CAPTURE_ROUTES.agents, observed),
+    false
+  );
+  assert.equal(
+    hasFleetCaptureState(FLEET_AGENTS_CAPTURE_ROUTE, undefined),
+    false
+  );
+  for (const options of [
+    { empty: true },
+    { readiness: 'ready' },
+    { readinessLabel: 'Ready' },
+    { sourceStatus: 'ok' },
+    { fabricatedActivity: true },
+  ])
+    await assert.rejects(
+      prepareFleetCapture(
+        fixture({ sourceStatus: 'unknown', ...options }).page,
+        FLEET_AGENTS_CAPTURE_ROUTE
+      )
+    );
+  const capture = {
+    route: FLEET_AGENTS_CAPTURE_ROUTE,
+    viewport: 'desktop',
+    status: 'captured',
+    path: 'fixture.png',
+  };
+  const manifest = {
+    routes: [capture.route],
+    viewports: { desktop: {} },
+    captures: [capture],
+  };
+  assert.equal(validateCaptureManifest(manifest).ok, false);
+  capture.observed = observed;
+  assert.equal(validateCaptureManifest(manifest).ok, true);
 });
 
 test('Agents verifies the actual table and settled matching rail on desktop and phone', async () => {
@@ -118,6 +200,10 @@ test('Agents verifies the actual table and settled matching rail on desktop and 
     assert.equal(
       hasFleetCaptureState(FLEET_CAPTURE_ROUTES.agents, observed),
       true
+    );
+    assert.equal(
+      fleetCaptureAssertion(observed.state).action,
+      'assert-actual-fleet-presentation'
     );
     assert.ok(events.some(event => event.includes('data-rail-phase="open"')));
     assert.ok(events.some(event => event.includes('text:summer')));
