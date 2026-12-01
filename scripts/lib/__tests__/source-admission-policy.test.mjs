@@ -1603,8 +1603,9 @@ test('affected unit tests gate PR Ready and select only unit-affecting diffs (JO
     );
     expectScope(['apps/ovie/app/page.tsx'], 'false', 'false', 'true', 'false');
     expectScope(['pnpm-lock.yaml'], 'true', 'false', 'false', 'false');
-    // Repo-root scripts/ set ci=true only (JOV-16231 #27393): Aff scripts-only
-    // no longer force web units. .github still selects web + ci.
+    // Repo-root scripts/ set ci=true only (JOV-16231 #27400): Aff scripts-only
+    // no longer force web units or late PW warm. .github still selects web + ci.
+    // Hosted remasure PR after #27400 must stay scripts-only (no .github).
     expectScope(
       ['scripts/ci-fast-lanes.mjs'],
       'false',

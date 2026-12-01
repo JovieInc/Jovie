@@ -22,6 +22,11 @@
  * closure: its recursive reads cannot be inferred from literal imports.
  * The node and vitest lists run concurrently.
  *
+ * Remasure note (JOV-16231 #27400): Aff scripts-only PRs no longer set
+ * web=true, so empty web vitest prepartition and late Playwright warm are
+ * skipped. This module stays under scripts/ so a scripts-touch remasure PR
+ * exercises that path without touching .github (which would force web=true).
+ *
  * Usage: node scripts/lib/script-contract-affected.mjs [--list] [changed paths...]
  * With no paths it reads the PR diff via ci-fast-lanes.mjs.
  */
