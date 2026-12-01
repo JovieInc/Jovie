@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskMutationConflictError } from '@/lib/tasks/errors';
 
@@ -65,7 +66,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
 
   it('rejects missing or invalid bearer tokens with 401', async () => {
     const res = await GET(
-      new Request('https://jov.ie/api/v1/agent-tasks', {
+      new NextRequest('https://jov.ie/api/v1/agent-tasks', {
         headers: { authorization: 'Bearer bad_token' },
       })
     );
@@ -75,7 +76,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
   it('rejects paused agents with 403', async () => {
     mockSelectOnce([{ ...VALID_AGENT, status: 'paused' }]);
     const res = await GET(
-      new Request('https://jov.ie/api/v1/agent-tasks', {
+      new NextRequest('https://jov.ie/api/v1/agent-tasks', {
         headers: { authorization: `Bearer ${VALID_TOKEN}` },
       })
     );
@@ -85,7 +86,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
   it('lists delegated tasks for a connected agent and rejects invalid filters', async () => {
     mockSelectOnce([VALID_AGENT]);
     const badFilterRes = await GET(
-      new Request('https://jov.ie/api/v1/agent-tasks?status=not_a_status', {
+      new NextRequest('https://jov.ie/api/v1/agent-tasks?status=not_a_status', {
         headers: { authorization: `Bearer ${VALID_TOKEN}` },
       })
     );
@@ -112,7 +113,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
     mockTouchLastSeen();
 
     const res = await GET(
-      new Request('https://jov.ie/api/v1/agent-tasks?status=todo', {
+      new NextRequest('https://jov.ie/api/v1/agent-tasks?status=todo', {
         headers: { authorization: `Bearer ${VALID_TOKEN}` },
       })
     );
@@ -144,7 +145,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
     );
 
     const conflictRes = await PATCH(
-      new Request(`https://jov.ie/api/v1/agent-tasks/${VALID_TASK_ID}`, {
+      new NextRequest(`https://jov.ie/api/v1/agent-tasks/${VALID_TASK_ID}`, {
         method: 'PATCH',
         headers: {
           authorization: `Bearer ${VALID_TOKEN}`,
@@ -193,7 +194,7 @@ describe('external agent tasks API (/api/v1/agent-tasks)', () => {
     );
 
     const okRes = await PATCH(
-      new Request(`https://jov.ie/api/v1/agent-tasks/${VALID_TASK_ID}`, {
+      new NextRequest(`https://jov.ie/api/v1/agent-tasks/${VALID_TASK_ID}`, {
         method: 'PATCH',
         headers: {
           authorization: `Bearer ${VALID_TOKEN}`,
