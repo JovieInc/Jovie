@@ -2272,7 +2272,8 @@ def status_feed(host, lane, obs: dict, alerts: dict, tick: dict, previous: dict 
             "autoscale": _autoscale_block(host),
             "machine": _machine_block(host),
             # Real-limit record (jovie.capacity-limit): which measured limit holds lanes back.
-            "capacityLimit": _capacity_limit_block(host)}
+            "capacityLimit": _capacity_limit_block(host),
+            "usagePools": _usage_pools_block(host)}
 
 
 def _capacity_limit_block(host) -> dict | None:
@@ -2280,6 +2281,21 @@ def _capacity_limit_block(host) -> dict | None:
         import capacity_limit
         return capacity_limit.read_record(host.state)
     except Exception:  # the feed never fails on an optional record
+        return None
+
+
+def _usage_pools_block(host) -> dict | None:
+    state = getattr(host, "state", None)
+    if state is None:
+        return None
+    try:
+        import usage_ledger
+        path = Path(state) / "usage-ledger.json"
+        ledger = usage_ledger.load(path)
+        if not ledger:
+            return None
+        return usage_ledger.project_ovie_pools(ledger)
+    except Exception:
         return None
 
 
