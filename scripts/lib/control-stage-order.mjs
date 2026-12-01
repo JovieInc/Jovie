@@ -10,6 +10,11 @@
  * the 29s admission wall started ~20s late and ended the control tail. Force
  * admission into a true CONTROL_TEST_CONCURRENCY=6 slot after native+misc
  * (JOV-16231 Ready pole after #27425; STOP +1 concurrency).
+ *
+ * Hosted #27431: misc B ~39s was dominated by golden-path-source-scope (~33s).
+ * Peel that singleton into rank 5 so it owns a first-wave concurrency slot
+ * (native+misc+admission+golden-path = 6) and audit is not blocked behind
+ * misc B (JOV-16231 Ready pole after #27429; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
@@ -41,17 +46,23 @@ export function prioritizeControlProofs(commands) {
       )
     )
       return 4;
-    // Peeled heavies fill remaining first-wave slots after admission.
-    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 5;
-    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 6;
-    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 7;
+    // Golden-path singleton takes the last concurrency-6 first-wave slot.
+    if (
+      !args.includes('--coverage') &&
+      args.includes('lib/__tests__/golden-path-source-scope.test.mjs')
+    )
+      return 5;
+    // Peeled heavies fill remaining slots after the first wave.
+    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 6;
+    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 7;
+    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 8;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
-      return 8;
-    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
       return 9;
-    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 10;
+    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
+      return 10;
+    if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 11;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs'))
-      return 11;
+      return 12;
     return null;
   }
 
