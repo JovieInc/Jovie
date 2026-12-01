@@ -46,7 +46,9 @@ export function SmartLinksLanding() {
                 <Button asChild variant='primary' size='md'>
                   <Link
                     href={createSmartLink.href}
-                    prefetch={resolveMarketingAuthPrefetch(createSmartLink.href)}
+                    prefetch={resolveMarketingAuthPrefetch(
+                      createSmartLink.href
+                    )}
                   >
                     {createSmartLink.label}
                   </Link>

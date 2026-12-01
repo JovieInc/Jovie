@@ -48,9 +48,7 @@ export function buildClaimProfileStartHref(handle?: string): string {
   return buildOpenClaimProfileStartHref(handle?.trim().replace(/^@/, '') ?? '');
 }
 
-export function buildSmartLinkCreateStartHref(
-  source = 'smart-links'
-): string {
+export function buildSmartLinkCreateStartHref(source = 'smart-links'): string {
   const params = new URLSearchParams({
     starter_prompt: SMART_LINK_CREATE_STARTER_PROMPT,
     source,

@@ -1,11 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
+import { getMarketingPageContractForPathname } from '@/data/marketing/pageContracts';
 import {
   getSmartLinkCreateIntent,
   SMART_LINK_CREATE_STARTER_PROMPT,
 } from '@/data/marketingCtaIntents';
-import { getMarketingPageContractForPathname } from '@/data/marketing/pageContracts';
-import { APP_ROUTES } from '@/constants/routes';
 import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import { SmartLinksLanding } from './SmartLinksLanding';
 
