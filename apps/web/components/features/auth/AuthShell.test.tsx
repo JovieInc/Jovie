@@ -265,12 +265,16 @@ describe('AuthShell states', () => {
     ).toBeNull();
 
     // theme.css owns page vs overlay email-stack densify (size budget).
+    // ONB-94: overlay identity + tighter stack so Send clears Reply dock.
     const theme = readFileSync(join(process.cwd(), 'styles/theme.css'), 'utf8');
     expect(theme).toMatch(
       /\[data-auth-surface=["']overlay["']\] \[data-auth-email-form-slot\]/
     );
     expect(theme).toMatch(
       /\[data-auth-surface=["']overlay["']\] \[data-auth-method-divider\]/
+    );
+    expect(theme).toMatch(
+      /\[data-auth-surface=["']overlay["']\] \[data-auth-shell-identity\]/
     );
     expect(theme).toMatch(/auth-shell-compact-enter/);
   });

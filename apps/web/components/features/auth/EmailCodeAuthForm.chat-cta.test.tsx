@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
@@ -69,5 +69,15 @@ describe('EmailCodeAuthForm chat CTA (ONB-74)', () => {
     expect(dispatchOnboardingAuthCta({ kind: 'send-code' })).toBe(true);
     expect(await findByText('Enter your email address.')).toBeTruthy();
     expect(sendVerificationOtp).not.toHaveBeenCalled();
+  });
+
+  it('marks Send as the onboarding primary CTA for Reply-composer clearance (ONB-94)', async () => {
+    render(
+      <EmailCodeAuthForm mode='sign-up' redirectUrl='/start' acceptChatCta />
+    );
+    const send = await screen.findByRole('button', {
+      name: 'Send sign-in code',
+    });
+    expect(send).toHaveAttribute('data-onboarding-auth-primary-cta');
   });
 });

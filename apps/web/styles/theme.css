@@ -119,13 +119,14 @@
 }
 
 /* ONB-70: page keeps roomy email stack; overlay/compact (onboarding Keep→auth
-   + intercepted modal) densifies so Google/Apple/Send clear peek + composer. */
+   + intercepted modal) densifies so Google/Apple/Send clear peek + composer.
+   ONB-94: tighten overlay identity so Send clears the Reply dock on 720px. */
 :where([data-auth-surface="page"] [data-auth-email-form-slot]) {
   margin-top: calc(var(--spacing) * 6);
 }
 
 :where([data-auth-surface="overlay"] [data-auth-email-form-slot]) {
-  margin-top: calc(var(--spacing) * 3);
+  margin-top: calc(var(--spacing) * 2);
 }
 
 :where([data-auth-surface="page"] [data-auth-method-divider]) {
@@ -133,7 +134,11 @@
 }
 
 :where([data-auth-surface="overlay"] [data-auth-method-divider]) {
-  margin-bottom: calc(var(--spacing) * 3);
+  margin-bottom: calc(var(--spacing) * 2);
+}
+
+:where([data-auth-surface="overlay"] [data-auth-shell-identity]) {
+  margin-bottom: calc(var(--spacing) * 2);
 }
 
 /* Compact Keep→auth: opacity entrance only (no translate/scale on auth). */
