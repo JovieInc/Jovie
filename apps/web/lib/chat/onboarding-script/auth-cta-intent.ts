@@ -1,13 +1,13 @@
 /**
  * Auth-step free-text that mirrors visible AuthShell CTAs
- * (ONB-74 / ONB-76 / ONB-82).
+ * (ONB-74 / ONB-76 / ONB-82 / ONB-84).
  *
  * After Keep reaches Reserve/Claim auth, visitors type email, provider CTAs,
- * Send / Sign-in / Trouble / Reserve @handle / already-have-account language
- * (or dishonest “save my spot” mirrors) into chat instead of using the form.
- * Without a client intercept those phrases hit the LLM and refuse or invent a
- * held waitlist; this parser only admits whole-message CTA mirrors so
- * unrelated chat stays put.
+ * Send / Sign-in / Trouble / Reserve @handle / already-have-account /
+ * hold-my-name language (or dishonest “save my spot” mirrors) into chat
+ * instead of using the form. Without a client intercept those phrases hit
+ * the LLM and refuse or invent a held waitlist; this parser only admits
+ * whole-message CTA mirrors so unrelated chat stays put.
  */
 
 import { isAuthEmailAddress } from '@/lib/auth/auth-shell-intent';
@@ -32,12 +32,13 @@ const AUTH_SEND_CODE_PATTERN =
   /^(?:(?:please\s+)?send(?:\s+(?:me|a|the))?\s+(?:sign(?:-|\s)?in\s+)?code)(?:\s+please)?$/i;
 
 /**
- * “Save my spot” / “reserve this” / Reserve @handle / “reserve this name”
- * without a verified email must not invent a held waitlist — route to the
- * same Send path (empty → honest email error). ONB-76 + ONB-82.
+ * “Save my spot” / “reserve this” / Reserve @handle / “reserve this name” /
+ * “hold my name” / “hold this handle” without a verified email must not invent
+ * a held waitlist — route to the same Send path (empty → honest email error).
+ * ONB-76 + ONB-82 + ONB-84.
  */
 const AUTH_RESERVE_SPOT_PATTERN =
-  /^(?:(?:please\s+)?(?:save|reserve)(?:\s+(?:my|your|this|the))?\s+(?:spot|place)|reserve this|(?:please\s+)?reserve(?:\s+(?:my|your|this|the)\s+(?:name|handle)|\s+@[\w.-]{2,32}))(?:\s+please)?$/i;
+  /^(?:(?:please\s+)?(?:save|reserve|hold)(?:\s+(?:my|your|this|the))?\s+(?:spot|place)|reserve this|(?:please\s+)?(?:reserve|hold)(?:\s+(?:my|your|this|the)\s+(?:name|handle)|\s+@[\w.-]{2,32}))(?:\s+please)?$/i;
 
 /** Mirrors “Trouble signing in?”. */
 const AUTH_TROUBLE_PATTERN =
