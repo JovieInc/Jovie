@@ -67,10 +67,7 @@ function AlertsSettingsRow({
         <p className='truncate text-sm font-medium tracking-tight text-on-media'>
           {label}
         </p>
-        <p
-          id={descriptionId}
-          className='truncate text-2xs leading-4 text-on-media/50'
-        >
+        <p id={descriptionId} className='text-2xs leading-4 text-on-media/50'>
           {description}
         </p>
       </div>
@@ -100,6 +97,8 @@ type ViewProps = Readonly<{
   onUnsubscribe: () => void;
   isUnsubscribing: boolean;
   presentation?: 'panel' | 'embedded';
+  unsubscribeLabel?: string;
+  unsubscribingLabel?: string;
 }>;
 
 export function AlertsSettingsView({
@@ -109,6 +108,8 @@ export function AlertsSettingsView({
   onUnsubscribe,
   isUnsubscribing,
   presentation = 'panel',
+  unsubscribeLabel = 'Turn off alerts',
+  unsubscribingLabel = 'Turning off...',
 }: ViewProps) {
   const disabled = !isSubscribed;
 
@@ -148,7 +149,7 @@ export function AlertsSettingsView({
           disabled={isUnsubscribing}
           className='mt-5 w-full px-4 py-3 text-center text-sm font-semibold text-on-media/72 transition-colors duration-subtle hover:text-on-media disabled:cursor-not-allowed disabled:text-on-media/36'
         >
-          {isUnsubscribing ? 'Turning off...' : 'Turn off alerts'}
+          {isUnsubscribing ? unsubscribingLabel : unsubscribeLabel}
         </PlainButton>
       ) : (
         <p className='px-4 pt-4 text-xs leading-5 text-on-media/50'>

@@ -9,6 +9,13 @@ export interface PayViewProps {
   readonly venmoLink: string;
   readonly venmoUsername?: string | null;
   readonly amounts?: readonly number[];
+  /** Use 'flat' inside drawers/sheets that already provide a surface. */
+  readonly surface?: 'card' | 'flat';
+  /**
+   * When resolved server-side (e.g. /[username]/pay), skips the post-mount
+   * capability fetch so the dial mounts once with zero reflow.
+   */
+  readonly initialStripeAvailable?: boolean;
 }
 
 /** The public Pay view shares the fixed-action dial with music Smart Links. */
@@ -18,18 +25,43 @@ export function PayView({
   venmoLink,
   venmoUsername,
   amounts = [5, 10, 20],
+  surface = 'card',
+  initialStripeAvailable,
 }: PayViewProps) {
-  const [capability, setCapability] = useState<{
-    key: string;
-    profileId: string;
-  } | null>(null);
   const lookupKey = profileId
     ? `profileId=${encodeURIComponent(profileId)}`
     : `handle=${encodeURIComponent(artistHandle)}`;
+  const [capabilityState, setCapabilityState] = useState<{
+    key: string;
+    profileId: string | null;
+    resolved: boolean;
+  }>(() =>
+    initialStripeAvailable !== undefined
+      ? {
+          key: lookupKey,
+          profileId: initialStripeAvailable && profileId ? profileId : null,
+          resolved: true,
+        }
+      : { key: lookupKey, profileId: null, resolved: false }
+  );
+  const isCurrentLookup = capabilityState.key === lookupKey;
+  const isCheckingMethods =
+    initialStripeAvailable === undefined &&
+    (!isCurrentLookup || !capabilityState.resolved);
   const checkoutProfileId =
-    capability?.key === lookupKey ? capability.profileId : null;
+    initialStripeAvailable !== undefined
+      ? initialStripeAvailable && profileId
+        ? profileId
+        : null
+      : isCurrentLookup
+        ? capabilityState.profileId
+        : null;
 
   useEffect(() => {
+    if (initialStripeAvailable !== undefined) {
+      return;
+    }
+
     const controller = new AbortController();
     const loadCapability = async () => {
       try {
@@ -42,19 +74,28 @@ export function PayView({
           const eligibleId =
             profileId ||
             (typeof result.profileId === 'string' ? result.profileId : null);
-          setCapability(
-            response.ok && result.available === true && eligibleId
-              ? { key: lookupKey, profileId: eligibleId }
-              : null
-          );
+          setCapabilityState({
+            key: lookupKey,
+            profileId:
+              response.ok && result.available === true && eligibleId
+                ? eligibleId
+                : null,
+            resolved: true,
+          });
         }
       } catch {
-        if (!controller.signal.aborted) setCapability(null);
+        if (!controller.signal.aborted) {
+          setCapabilityState({
+            key: lookupKey,
+            profileId: null,
+            resolved: true,
+          });
+        }
       }
     };
     void loadCapability();
     return () => controller.abort();
-  }, [lookupKey, profileId]);
+  }, [initialStripeAvailable, lookupKey, profileId]);
 
   const startStripeCheckout = useCallback(
     async (amount: number) => {
@@ -91,6 +132,8 @@ export function PayView({
       venmoLink={venmoLink}
       venmoUsername={venmoUsername}
       onStripePayment={checkoutProfileId ? startStripeCheckout : undefined}
+      surface={surface}
+      isCheckingMethods={isCheckingMethods}
     />
   );
 }

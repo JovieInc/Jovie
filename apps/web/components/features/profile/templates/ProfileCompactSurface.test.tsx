@@ -590,8 +590,8 @@ describe('ProfileCompactSurface', () => {
     expect(scrollRegion.className).toContain('overflow-x-clip');
     expect(scrollRegion.className).toContain('touch-pan-y');
     expect(scrollRegion.className).toContain('overflow-y-auto');
+    expect(scrollRegion).toHaveClass('profile-content-scroll-region');
   });
-
   it('keeps the chrome, identity header, and content regions in the responsive layout contract', () => {
     renderSurface();
 

@@ -437,6 +437,7 @@ describe('ProfileDesktopSurface', () => {
     expect(
       screen.getByTestId('profile-primary-tab-artist-streaming')
     ).toHaveClass(PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME);
+    expect(PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME).toContain('overflow-clip');
     expect(screen.getByTestId('profile-listen-dsp-column')).toHaveClass(
       PROFILE_LISTEN_DSP_COLUMN_CLASSNAME
     );

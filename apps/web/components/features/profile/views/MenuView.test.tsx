@@ -38,4 +38,26 @@ describe('MenuView', () => {
       expect(item).toHaveAttribute('type', 'button');
     }
   });
+
+  it('supports ArrowDown, ArrowUp, Home, and End roving focus across menu items', () => {
+    render(<MenuView {...baseProps} />);
+    const items = screen.getAllByRole('menuitem');
+    items[0].focus();
+    expect(document.activeElement).toBe(items[0]);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
+    expect(document.activeElement).toBe(items[2]);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[0]);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(items[2]);
+
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' });
+    expect(document.activeElement).toBe(items[0]);
+  });
 });

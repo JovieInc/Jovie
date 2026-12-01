@@ -417,7 +417,7 @@ describe('ProfileUnifiedDrawer public menu interactions', () => {
     );
 
     expect(
-      screen.getByRole('group', { name: 'Choose a payment method' })
+      await screen.findByRole('group', { name: 'Choose a payment method' })
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

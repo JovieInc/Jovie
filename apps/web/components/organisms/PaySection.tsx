@@ -50,6 +50,10 @@ interface PaySectionProps {
   readonly onStripePayment?: (amount: number) => Promise<void>;
   readonly onVenmoPayment?: (url: string) => void;
   readonly className?: string;
+  /** Use 'flat' inside drawers/sheets that already provide a surface. */
+  readonly surface?: 'card' | 'flat';
+  /** Holds the method dial in a reserved slot while Stripe capability resolves. */
+  readonly isCheckingMethods?: boolean;
 }
 
 export function PaySection({
@@ -60,6 +64,8 @@ export function PaySection({
   onStripePayment,
   onVenmoPayment,
   className,
+  surface = 'card',
+  isCheckingMethods = false,
 }: PaySectionProps) {
   const [loading, setLoading] = useState<number | null>(null);
   const [selectedMethod, setSelectedMethod] = useState<'stripe' | 'venmo'>(
@@ -190,7 +196,7 @@ export function PaySection({
       : []),
   ];
 
-  if (methods.length === 0) {
+  if (!isCheckingMethods && methods.length === 0) {
     return (
       <div className={cn('text-center space-y-4', className)}>
         <p className='text-sm text-secondary-token'>
@@ -206,15 +212,17 @@ export function PaySection({
       : onStripePayment
         ? 'stripe'
         : 'venmo';
+  const showCustomValidationHint = customMode && !validCustomAmount;
+  const surfaceClasses = surface === 'flat' ? 'py-1' : CARD_CLASSES;
 
-  if (methods.length > 0) {
-    return (
-      <div className={cn('w-full max-w-sm', className)}>
-        <div className={CARD_CLASSES}>
-          {/* Hosts (drawer title, intent page) already name the recipient. */}
-          <p className='text-center text-xs text-secondary-token mb-5'>
-            Choose an amount and a payment method
-          </p>
+  return (
+    <div className={cn('w-full max-w-sm mx-auto', className)}>
+      <div className={surfaceClasses}>
+        {/* Hosts (drawer title, intent page) already name the recipient. */}
+        <p className='text-center text-xs text-secondary-token mb-5'>
+          Choose an amount and a payment method
+        </p>
+        <div className='flex min-h-12 items-center'>
           {customMode ? (
             <div className='flex h-12 w-full items-center rounded-full border border-subtle bg-surface-2 px-4 text-primary-token focus-within:outline-none focus-within:ring-2 focus-within:ring-focus'>
               <HostDrawnInput
@@ -230,7 +238,7 @@ export function PaySection({
             </div>
           ) : (
             <fieldset
-              className='m-0 grid grid-cols-3 gap-2 border-0 p-0'
+              className='m-0 grid w-full grid-cols-3 gap-2 border-0 p-0'
               aria-label='Amount Options'
             >
               {amounts.map((amount, index) => (
@@ -245,61 +253,78 @@ export function PaySection({
               ))}
             </fieldset>
           )}
-          <Button
-            type='button'
-            variant='ghost'
-            size='sm'
-            className='mt-2 w-full'
-            aria-pressed={customMode}
-            onClick={() => {
-              if (!customMode && customAmount === '') {
-                setCustomAmount(String(selectedAmount));
-              }
-              setCustomMode(value => !value);
-            }}
-          >
-            Custom Amount
-          </Button>
-          {customMode && !validCustomAmount ? (
-            <p className='mt-1 text-center text-xs text-secondary-token'>
-              Enter an amount from $1 to $500.
-            </p>
-          ) : null}
-          <div className='mt-4'>
-            <p className='mb-1 text-center text-xs font-medium text-secondary-token'>
-              {effectiveMethod === 'venmo' ? 'Venmo' : 'Apple Pay / Card'}
-            </p>
-            <ActionDial
-              options={methods}
-              selectedId={effectiveMethod}
-              onSelect={chooseMethod}
-              onActivate={id => {
-                if (selectedAmount <= 0 || loading !== null) return;
-                if (id === 'venmo') handleVenmoPayment(selectedAmount);
-                else void handleStripePayment(selectedAmount);
-              }}
-              actionLabel={
-                selectedAmount <= 0
-                  ? 'Enter an amount'
-                  : effectiveMethod === 'venmo'
-                    ? 'Continue'
-                    : `Pay ${formatDollarAmount(selectedAmount)}`
-              }
-              groupLabel='Choose a payment method'
-              hint={
-                effectiveMethod === 'venmo'
-                  ? `Send ${formatDollarAmount(selectedAmount)} in Venmo.`
-                  : methods.length > 1
-                    ? 'Swipe to switch methods. Payment starts only when you press Pay.'
-                    : 'Payment starts only when you press Pay.'
-              }
-              disabled={loading !== null || selectedAmount <= 0}
-            />
-          </div>
+        </div>
+        <Button
+          type='button'
+          variant='ghost'
+          size='sm'
+          className='mt-2 w-full'
+          aria-pressed={customMode}
+          onClick={() => {
+            if (!customMode && customAmount === '') {
+              setCustomAmount(String(selectedAmount));
+            }
+            setCustomMode(value => !value);
+          }}
+        >
+          Custom Amount
+        </Button>
+        <p
+          className='mt-1 min-h-4 text-center text-xs tabular-nums text-secondary-token'
+          aria-live='polite'
+        >
+          {showCustomValidationHint ? 'Enter an amount from $1 to $500.' : ''}
+        </p>
+        <div className='mt-4' aria-busy={isCheckingMethods || loading !== null}>
+          {isCheckingMethods ? (
+            <div
+              role='status'
+              aria-busy='true'
+              className='flex min-h-32 flex-col items-center justify-center gap-3'
+              data-testid='pay-methods-loading'
+            >
+              <div className='h-11 w-full rounded-full bg-surface-2/60 animate-pulse' />
+              <span className='sr-only'>Checking payment methods</span>
+            </div>
+          ) : (
+            <>
+              <p className='mb-1 text-center text-xs font-medium text-secondary-token'>
+                {effectiveMethod === 'venmo' ? 'Venmo' : 'Apple Pay / Card'}
+              </p>
+              <ActionDial
+                options={methods}
+                selectedId={effectiveMethod}
+                onSelect={chooseMethod}
+                onActivate={id => {
+                  if (selectedAmount <= 0 || loading !== null) return;
+                  if (id === 'venmo') handleVenmoPayment(selectedAmount);
+                  else void handleStripePayment(selectedAmount);
+                }}
+                actionLabel={
+                  loading !== null
+                    ? 'Starting checkout\u2026'
+                    : selectedAmount <= 0
+                      ? 'Enter an amount'
+                      : effectiveMethod === 'venmo'
+                        ? 'Continue'
+                        : `Pay ${formatDollarAmount(selectedAmount)}`
+                }
+                groupLabel='Choose a payment method'
+                hint={
+                  loading !== null
+                    ? 'Opening secure checkout\u2026'
+                    : effectiveMethod === 'venmo'
+                      ? `Send ${formatDollarAmount(selectedAmount)} in Venmo.`
+                      : methods.length > 1
+                        ? 'Swipe to switch methods. Payment starts only when you press Pay.'
+                        : 'Payment starts only when you press Pay.'
+                }
+                disabled={loading !== null || selectedAmount <= 0}
+              />
+            </>
+          )}
         </div>
       </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }

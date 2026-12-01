@@ -15,7 +15,10 @@ import { BASE_URL } from '@/constants/app';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
 import { buildBreadcrumbObject } from '@/lib/constants/schemas';
 import { getProviderConfidence } from '@/lib/discography/audio-qa';
-import { PROVIDER_CONFIG } from '@/lib/discography/config';
+import {
+  PRIMARY_PROVIDER_KEYS,
+  PROVIDER_CONFIG,
+} from '@/lib/discography/config';
 import { applyPlaylistContext } from '@/lib/discography/playlist-context';
 import { resolveSmartLinkArtistByline } from '@/lib/discography/release-credits';
 import type { ProviderKey } from '@/lib/discography/types';
@@ -175,8 +178,20 @@ export default async function TrackDeepLinkPage({
   const effectiveProviderLinks = track.providerLinks;
   const listenPlaylistContext = getListenPlaylistContext(creator.settings);
 
-  // Build provider data for the landing page
-  const allProviders = (Object.keys(PROVIDER_CONFIG) as ProviderKey[])
+  // Build provider data in the same primary-first order as the release page
+  const primaryProviders = PRIMARY_PROVIDER_KEYS.map(key => {
+    const link = effectiveProviderLinks.find(l => l.providerId === key);
+    return {
+      key,
+      label: PROVIDER_CONFIG[key].label,
+      accent: PROVIDER_CONFIG[key].accent,
+      url: applyPlaylistContext(key, link?.url, listenPlaylistContext),
+      confidence: link ? getProviderConfidence(link) : 'unknown',
+    };
+  }).filter(p => p.url);
+
+  const secondaryProviders = (Object.keys(PROVIDER_CONFIG) as ProviderKey[])
+    .filter(key => !PRIMARY_PROVIDER_KEYS.includes(key))
     .map(key => {
       const link = effectiveProviderLinks.find(l => l.providerId === key);
       return {
@@ -188,6 +203,8 @@ export default async function TrackDeepLinkPage({
       };
     })
     .filter(p => p.url);
+
+  const allProviders = [...primaryProviders, ...secondaryProviders];
   const ownerName = creator.displayName ?? creator.username;
   const artistByline = resolveSmartLinkArtistByline({
     primaryArtists: track.primaryArtists,

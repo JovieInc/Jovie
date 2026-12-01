@@ -85,4 +85,17 @@ describe('PaySection', () => {
     expect(twenty).toHaveAttribute('aria-pressed', 'true');
     await expectNoA11yViolations(container);
   });
+
+  it('reserves an aria-busy slot while payment methods are resolving', async () => {
+    const { container } = render(
+      <PaySection handle='artist' surface='flat' isCheckingMethods />
+    );
+
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-busy', 'true');
+    expect(
+      screen.queryByText('Payments are not available for this artist yet.')
+    ).not.toBeInTheDocument();
+    await expectNoA11yViolations(container);
+  });
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { toast } from '@/components/feedback';
 import { useTrackingMutation } from '@/lib/queries/useTrackingMutation';
 
 /**
@@ -24,7 +25,10 @@ export function useTourDateTicketClick(
         target: ticketUrl,
         context: { contentType: 'tour_date', contentId: tourDateId },
       });
-      globalThis.open(ticketUrl, '_blank', 'noopener,noreferrer');
+      const popup = globalThis.open(ticketUrl, '_blank', 'noopener,noreferrer');
+      if (popup === null) {
+        toast.error('Pop-up blocked. Allow pop-ups to open tickets.');
+      }
     },
     // trackClick.mutate is stable in TanStack Query v5 — omit trackClick object
     // eslint-disable-next-line react-hooks/exhaustive-deps

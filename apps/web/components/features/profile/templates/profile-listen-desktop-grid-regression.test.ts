@@ -20,6 +20,7 @@ describe('desktop listen grid contract', () => {
     expect(listenGrid).not.toContain('xl:grid-cols');
 
     expect(SURFACE).toContain('PROFILE_LISTEN_RELEASES_COLUMN_CLASSNAME');
+    expect(SURFACE).toContain('overflow-clip');
     expect(SURFACE).toContain("data-testid='profile-listen-desktop-grid'");
     expect(SURFACE).toContain("data-testid='profile-listen-dsp-column'");
     expect(SURFACE).not.toContain(

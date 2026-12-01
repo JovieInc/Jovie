@@ -713,6 +713,18 @@
   height: 0;
 }
 
+/* Pure-CSS sticky year divider for public discographies. Opaque surface avoids
+   bleed-through and skips backdrop-filter to prevent Safari sticky flicker. */
+:where(.profile-release-year-header) {
+  background-color: var(--profile-drawer-bg);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+:where(.profile-release-row-deferred) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
 /* Compact profile tab entry. The outgoing panel is replaced in-place, so this
    transform never participates in layout and cannot move the dock or header. */
 :where(.profile-primary-tab-transition) {
@@ -1212,6 +1224,12 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
   .profile-viewport--desktop-surface:not(.profile-viewport--embedded)
     .public-profile-layout-desktop-shell {
     display: flex;
+  }
+
+  :where(.profile-listen-dsp-column) {
+    position: sticky;
+    top: 0;
+    align-self: start;
   }
 }
 

@@ -1,7 +1,16 @@
 'use client';
 
 // @coverage-via apps/web/tests/unit/profile/use-profile-mobile-overflow.test.ts
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 const PROFILE_MOBILE_MEDIA_QUERY = '(max-width: 767px)';
 const PROFILE_IDENTITY_SELECTOR = '[data-testid="profile-identity-header"]';
@@ -38,7 +47,7 @@ export function useProfileMobileOverflow({
     overflowModeRef.current = next;
   }, []);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const mediaQuery = window.matchMedia(PROFILE_MOBILE_MEDIA_QUERY);
     const syncViewport = () => setIsCompactMobileViewport(mediaQuery.matches);
 

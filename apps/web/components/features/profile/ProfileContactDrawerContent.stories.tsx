@@ -48,3 +48,18 @@ export const ReadOnly: Story = {
     interactive: false,
   },
 };
+
+export const Partial: Story = {
+  args: {
+    contacts: [
+      {
+        id: 'management',
+        role: 'management',
+        roleLabel: 'Management',
+        territorySummary: '',
+        territoryCount: 0,
+        channels: [{ type: 'email', encoded: 'mgmt@example.com' }],
+      },
+    ],
+  },
+};

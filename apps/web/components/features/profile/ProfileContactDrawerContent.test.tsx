@@ -33,6 +33,7 @@ describe('ProfileContactDrawerContent territory overflow', () => {
       name: '+1 more territories for Booking',
     });
     expect(trigger).toHaveTextContent('+1');
+    expect(trigger).toHaveClass('before:h-11', 'before:min-w-11');
   });
 });
 
