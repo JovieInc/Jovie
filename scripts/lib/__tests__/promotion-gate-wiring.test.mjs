@@ -292,7 +292,7 @@ const OLD_CANDIDATE = 'e806124e86032850ab67ceeffacb0b399e488495';
 const CURRENT_MAIN = 'ce8fb43d5d9e89e3226ed1de5cad1bab16f4e087';
 // sha256 of scripts/promotion-gate-ci.mjs as it ships (JOV-16161 evidence wait).
 const CURRENT_CLI_SHA256 =
-  '76150677c6ad60e345b6070fc39f9eec9410336fee4f7400c73785ab3c1beb38';
+  '35561df933e580028741b1c274bf2a888925d214238576e141d1bd02b895eb0b';
 const LIVE_BASE = 'c'.repeat(40);
 const DEPLOYMENT = 'dpl_7Gu4wr3uUeGn8jkVhWFBq4Z6n5Xa';
 const OLD_USAGE = 'usage: promotion-gate-ci.mjs range|fetch-evidence ...';
