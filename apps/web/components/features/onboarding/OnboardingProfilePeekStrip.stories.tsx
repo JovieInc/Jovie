@@ -1,9 +1,17 @@
 import '../../../styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import {
+  playOfflineIdentityPreview,
+  playPendingProfilePreview,
+} from '@/tests/fixtures/onboarding-profile-preview';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
 import { OnboardingShell } from './OnboardingShell';
+import { OfflineClaimFailed } from './OnboardingShell.states.stories';
 import { IdentityPreviewKeepsDraft } from './OnboardingShell.stories';
+import {
+  OnboardingProfilePreviewContext,
+  useOnboardingProfilePreviewControls,
+} from './onboarding-profile-preview';
 import {
   EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
   type OnboardingProfileBuilderState,
@@ -52,32 +60,39 @@ export const Empty: Story = {
   args: { state: EMPTY_ONBOARDING_PROFILE_BUILDER_STATE },
 };
 
-export const OpenIdentityPreviewFromChat: Story = {
-  args: { state: PREVIEW_STATE },
-  render: () => (
+export const OpenIdentityPreviewFromChat: StoryObj<typeof OnboardingShell> = {
+  ...IdentityPreviewKeepsDraft,
+  args: { ...IdentityPreviewKeepsDraft.args, sessionLabel: 'peek-story' },
+  render: args => (
     <div className='flex h-dvh flex-col'>
-      <OnboardingShell
-        {...IdentityPreviewKeepsDraft.args}
-        sessionLabel='peek-story'
-      />
+      <OnboardingShell {...args} />
     </div>
   ),
   parameters: {
+    ...IdentityPreviewKeepsDraft.parameters,
     fullRouteFrame: true,
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'mobile1' },
   },
-  play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByRole('button', {
-      name: 'Open Profile Preview',
-    });
-    trigger.focus();
-    await userEvent.keyboard('{Enter}');
-    const drawer = await within(canvasElement.ownerDocument.body).findByTestId(
-      'onboarding-mobile-profile-preview'
+};
+
+/** A real open request before the lazy drawer's ready handshake. */
+export const LoadingPreview: Story = {
+  args: WithDraftIdentity.args,
+  render: function PendingPreview(args) {
+    const controls = useOnboardingProfilePreviewControls();
+    return (
+      <OnboardingProfilePreviewContext.Provider value={controls}>
+        <OnboardingProfilePeekStrip {...args} />
+      </OnboardingProfilePreviewContext.Provider>
     );
-    await expect(
-      within(drawer).getByTestId('onboarding-profile-rail-inline')
-    ).toBeVisible();
   },
+  play: playPendingProfilePreview,
+};
+
+/** Claim transport is offline; cached identity and draft remain usable. */
+export const OfflineCachedIdentity: StoryObj<typeof OnboardingShell> = {
+  ...OpenIdentityPreviewFromChat,
+  ...OfflineClaimFailed,
+  args: { ...OpenIdentityPreviewFromChat.args, ...OfflineClaimFailed.args },
+  play: playOfflineIdentityPreview,
 };

@@ -40,7 +40,7 @@ for (const story of ['waitlist-signup', 'instant-signup']) {
   }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await openSignup(page, story);
-    await testInfo.attach('initial-signup', {
+    await testInfo.attach('initial-signup.png', {
       body: await page.screenshot(),
       contentType: 'image/png',
     });

@@ -29,6 +29,7 @@ export function OnboardingProfilePeekStrip({
 
   const handle = state.handle ? `@${state.handle}` : null;
   const imageUrl = artist.imageUrl ?? null;
+  const badge = preview?.isOpen && preview.isLoading ? 'Opening…' : 'Preview';
   const content = (
     <>
       {imageUrl ? (
@@ -48,17 +49,15 @@ export function OnboardingProfilePeekStrip({
       )}
       <span className='system-b-onboarding-profile-peek-copy min-w-0'>
         <span className='system-b-onboarding-profile-peek-name block truncate'>
-          {artist.name}
+          {artist.name}{' '}
         </span>
         {handle ? (
           <span className='system-b-onboarding-profile-peek-handle block truncate'>
-            {handle}
+            {handle}{' '}
           </span>
         ) : null}
       </span>
-      <span className='system-b-onboarding-profile-peek-badge'>
-        {preview?.isOpen && preview.isLoading ? 'Opening…' : 'Preview'}
-      </span>
+      <span className='system-b-onboarding-profile-peek-badge'>{badge}</span>
     </>
   );
 
@@ -77,7 +76,7 @@ export function OnboardingProfilePeekStrip({
           variant='ghost'
           size='md'
           className='w-full justify-start [&>span]:w-full'
-          aria-label='Open Profile Preview'
+          aria-label={`Open Profile Preview: ${artist.name} ${handle ?? ''} ${badge}`}
           aria-haspopup={preview.isModal ? 'dialog' : undefined}
           aria-expanded={preview.isOpen}
           aria-controls={preview.id}

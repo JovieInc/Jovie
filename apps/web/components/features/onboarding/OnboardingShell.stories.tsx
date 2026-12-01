@@ -1,9 +1,12 @@
 import '../../../styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import type { UIMessage } from 'ai';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
-import { ONBOARDING_CONFIRMED_PROFILE_MESSAGES } from '@/lib/screen-cert/onboarding-confirmed-profile';
+import {
+  identityMessages,
+  playIdentityPreview,
+  signupMessages,
+} from '@/tests/fixtures/onboarding-profile-preview';
 import { OnboardingOverflowMenu, OnboardingShell } from './OnboardingShell';
 
 /**
@@ -68,55 +71,6 @@ export const SignedIn: Story = {
   },
 };
 
-// Storybook has no image-request interceptor for the capture fixture's
-// synthetic cover URL. Keep these interactions explicitly identity-only.
-const identityMessages = ONBOARDING_CONFIRMED_PROFILE_MESSAGES.map(message => ({
-  ...message,
-  parts: message.parts.map(part =>
-    part.type === 'dynamic-tool' &&
-    part.toolName === 'confirmSpotifyArtist' &&
-    part.state === 'output-available' &&
-    part.output &&
-    typeof part.output === 'object'
-      ? { ...part, output: { ...part.output, catalog: null } }
-      : part
-  ),
-}));
-
-const signupMessages = (kind: 'waitlist' | 'instant_access'): UIMessage[] => [
-  ...identityMessages,
-  {
-    id: 'fixture-kept-handle',
-    role: 'user',
-    parts: [{ type: 'text', text: 'Keep @timwhite' }],
-  },
-  {
-    id: `fixture-${kind}-signup`,
-    role: 'assistant',
-    parts: [
-      {
-        type: 'dynamic-tool',
-        toolName: 'checkHandle',
-        toolCallId: 'fixture-confirmed-handle',
-        state: 'output-available',
-        input: { handle: 'timwhite' },
-        output: { action: 'handle_confirmed', handle: 'timwhite' },
-      },
-      {
-        type: 'dynamic-tool',
-        toolName: 'proposeNextStep',
-        toolCallId: 'fixture-signup-decision',
-        state: 'output-available',
-        input: {},
-        output: {
-          action: 'propose_next_step',
-          decision: { kind, rationale: 'Storybook fixture', score: 0 },
-        },
-      },
-    ],
-  },
-];
-
 // Use the live provider with Storybook's signed-out get-session response.
 const withSignedOutAuth: Decorator = Story => (
   <JovieAuthValuesProvider>
@@ -141,36 +95,7 @@ export const IdentityPreviewKeepsDraft: Story = {
     chromatic: { viewports: [390] },
     viewport: { defaultViewport: 'mobile1' },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const body = within(canvasElement.ownerDocument.body);
-    const input = await canvas.findByRole('textbox', {
-      name: 'Chat Message Input',
-    });
-    await userEvent.type(input, 'Keep this draft');
-    const trigger = canvas.getByRole('button', {
-      name: 'Open Profile Preview',
-    });
-    trigger.focus();
-    await userEvent.keyboard('{Enter}');
-    const drawer = await body.findByTestId('onboarding-mobile-profile-preview');
-    await waitFor(() =>
-      expect(drawer).toHaveAttribute('data-rail-phase', 'open')
-    );
-    await expect(
-      within(drawer).getByText('Tim White', { exact: true })
-    ).toBeVisible();
-    await expect(
-      within(drawer).getByTestId('onboarding-profile-rail-inline')
-    ).toHaveAttribute('data-catalog-releases', '0');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(trigger).toHaveFocus());
-    await expect(input).toHaveValue('Keep this draft');
-    await userEvent.click(trigger);
-    await waitFor(() =>
-      expect(drawer).toHaveAttribute('data-rail-phase', 'open')
-    );
-  },
+  play: playIdentityPreview,
 };
 
 /**

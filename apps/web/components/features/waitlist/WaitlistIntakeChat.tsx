@@ -113,6 +113,11 @@ export function WaitlistIntakeChat({
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const contextRef = useRef<HTMLElement | null>(null);
+  const [scrollable, setScrollable] = useState({
+    conversation: false,
+    context: false,
+  });
 
   // Cancel any in-flight intake POST on unmount so we don't update state on
   // an unmounted component or hold the connection open.
@@ -170,6 +175,30 @@ export function WaitlistIntakeChat({
     if (!node) return;
     node.scrollTop = node.scrollHeight;
   }, [visibleMessages.length, saving]);
+
+  // Only overflowing regions need a keyboard stop. Observe content as well as
+  // the viewport so answers, font loading and window resizing stay in sync.
+  useEffect(() => {
+    const regions = [messagesContainerRef.current, contextRef.current];
+    const measure = () => {
+      const [conversation = false, context = false] = regions.map(node =>
+        Boolean(node && node.scrollHeight > node.clientHeight + 1)
+      );
+      setScrollable(previous =>
+        previous.conversation === conversation && previous.context === context
+          ? previous
+          : { conversation, context }
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    for (const node of regions) {
+      if (!node) continue;
+      observer.observe(node);
+      for (const child of node.children) observer.observe(child);
+    }
+    measure();
+    return () => observer.disconnect();
+  }, [visibleMessages, saving, answers, outcome]);
 
   async function submitIntake(
     nextTranscript: TranscriptEntry[],
@@ -355,8 +384,7 @@ export function WaitlistIntakeChat({
               role='log'
               aria-label='Access Request Conversation'
               aria-live='polite'
-              // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for the scrollable transcript (axe scrollable-region-focusable)
-              tabIndex={0}
+              tabIndex={scrollable.conversation ? 0 : undefined}
             >
               {visibleMessages.map(message => (
                 <div
@@ -440,10 +468,10 @@ export function WaitlistIntakeChat({
           </div>
 
           <aside
+            ref={contextRef}
             className='focus-ring-themed hidden min-h-0 overflow-y-auto rounded-2xl border border-subtle bg-surface-1 p-4 lg:block'
             aria-label='Saved Context'
-            // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard entry point for the scrollable context (axe scrollable-region-focusable)
-            tabIndex={0}
+            tabIndex={scrollable.context ? 0 : undefined}
           >
             <h2 className='text-sm text-balance font-semibold text-primary-token'>
               Saved Context

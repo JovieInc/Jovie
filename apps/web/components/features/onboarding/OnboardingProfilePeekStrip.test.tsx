@@ -47,8 +47,11 @@ describe('OnboardingProfilePeekStrip', () => {
     const user = userEvent.setup();
     render(<InteractivePeek />);
     const trigger = screen.getByRole('button', {
-      name: 'Open Profile Preview',
+      name: /^Open Profile Preview:/,
     });
+    expect(trigger).toHaveAccessibleName(
+      'Open Profile Preview: Test Artist @testartist Preview'
+    );
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-controls');
     trigger.focus();
@@ -56,13 +59,17 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-busy', 'true');
     expect(trigger).toHaveTextContent('Opening…');
+    expect(trigger.textContent).toBe('Test Artist @testartist Opening…');
+    expect(trigger).toHaveAccessibleName(
+      'Open Profile Preview: Test Artist @testartist Opening…'
+    );
   });
 
   it('opens from the identity row and keeps focus on its single control', async () => {
     const user = userEvent.setup();
     render(<InteractivePeek />);
     const trigger = screen.getByRole('button', {
-      name: 'Open Profile Preview',
+      name: /^Open Profile Preview:/,
     });
     expect(trigger).toContainElement(screen.getByText('@testartist'));
     await user.click(screen.getByText('Test Artist'));

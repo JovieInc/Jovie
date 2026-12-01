@@ -6,6 +6,41 @@ import { WaitlistIntakeChat } from './WaitlistIntakeChat';
 
 afterEach(() => vi.unstubAllGlobals());
 
+function observeOverflow() {
+  const callbacks = new Set<() => void>();
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class implements ResizeObserver {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      notify: () => void;
+      constructor(callback: ResizeObserverCallback) {
+        this.notify = () => callback([], this);
+        callbacks.add(this.notify);
+      }
+      disconnect() {
+        callbacks.delete(this.notify);
+        disconnect();
+      }
+    }
+  );
+  return {
+    resize: () =>
+      act(() => {
+        for (const callback of callbacks) callback();
+      }),
+    disconnect,
+  };
+}
+
+function setScrollExtent(node: HTMLElement, content: number, viewport: number) {
+  Object.defineProperties(node, {
+    scrollHeight: { configurable: true, value: content },
+    clientHeight: { configurable: true, value: viewport },
+  });
+}
+
 describe('WaitlistIntakeChat', () => {
   it('shows the signed-in email in the header on the tertiary text token', async () => {
     const { container } = render(
@@ -32,10 +67,13 @@ describe('WaitlistIntakeChat', () => {
 
   it('lets keyboard users enter the conversation and return to their unsent answer', async () => {
     const user = userEvent.setup();
+    const observer = observeOverflow();
     render(<WaitlistIntakeChat userEmail={null} />);
     const conversation = screen.getByRole('log', {
       name: 'Access Request Conversation',
     });
+    setScrollExtent(conversation, 600, 200);
+    observer.resize();
     await user.tab();
     expect(conversation).toHaveFocus();
     expect(conversation).toHaveAttribute('aria-live', 'polite');
@@ -51,6 +89,41 @@ describe('WaitlistIntakeChat', () => {
     expect(
       screen.getByRole('form', { name: 'Access Request Answer' })
     ).toContainElement(answer);
+  });
+
+  it('adds only overflowing regions to the Tab order and remeasures content and resize', async () => {
+    const user = userEvent.setup();
+    const observer = observeOverflow();
+    const { container, unmount } = render(
+      <WaitlistIntakeChat userEmail={null} />
+    );
+    const conversation = screen.getByRole('log');
+    const context = screen.getByRole('complementary', {
+      name: 'Saved Context',
+    });
+    expect(conversation).not.toHaveAttribute('tabindex');
+    expect(context).not.toHaveAttribute('tabindex');
+    await user.tab();
+    expect(screen.getByRole('textbox')).toHaveFocus();
+
+    setScrollExtent(conversation, 600, 200);
+    setScrollExtent(context, 400, 200);
+    // Submitting an answer remeasures new transcript and context content.
+    await user.type(screen.getByRole('textbox'), 'artist');
+    await user.click(screen.getByRole('button', { name: 'Send answer' }));
+    expect(conversation).toHaveAttribute('tabindex', '0');
+    expect(context).toHaveAttribute('tabindex', '0');
+    expect(conversation).toHaveAttribute('aria-live', 'polite');
+    await expectNoA11yViolations(container);
+
+    setScrollExtent(conversation, 600, 800);
+    setScrollExtent(context, 400, 800);
+    observer.resize();
+    expect(conversation).not.toHaveAttribute('tabindex');
+    expect(context).not.toHaveAttribute('tabindex');
+    const cleaned = observer.disconnect.mock.calls.length;
+    unmount();
+    expect(observer.disconnect).toHaveBeenCalledTimes(cleaned + 1);
   });
 
   it('draws the answer field as a host-drawn input in the shared shell', async () => {

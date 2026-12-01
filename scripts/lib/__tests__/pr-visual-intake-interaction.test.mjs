@@ -441,11 +441,21 @@ test('the compact report retains failures and global errors without exporting ru
 });
 
 test('two expected outcomes require actual first-attempt passing results', async () => {
+  // Deliberately invalid report data; the actual runner still uses zero retries.
+  const retriedResults = JSON.parse(
+    readFileSync(
+      new URL(
+        './fixtures/pr-visual-intake-retried-results.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
   for (const results of [
     [],
     [{ status: 'skipped', retry: 0 }],
     [{ status: 'failed', retry: 0 }],
-    [{ status: 'passed', retry: 1 }],
+    retriedResults,
   ]) {
     const report = structuredClone(successfulReport);
     report.suites[0].specs[0].tests[1].results = results;

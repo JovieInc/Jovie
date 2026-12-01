@@ -234,7 +234,7 @@ async function requireIntakeLayout(page, fixture, goal, save) {
 }
 
 async function requireConfirmedProfile(page, visible) {
-  const trigger = page.getByRole('button', { name: 'Open Profile Preview' });
+  const trigger = page.getByRole('button', { name: /^Open Profile Preview:/ });
   const expanded = await trigger.isVisible();
   let preview = page.getByTestId('onboarding-profile-rail');
   if (expanded) {
@@ -354,7 +354,7 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
       if ((await composer.inputValue()) !== draft)
         throw new Error('Profile preview changed the composer draft');
       const focused = await page
-        .getByRole('button', { name: 'Open Profile Preview' })
+        .getByRole('button', { name: /^Open Profile Preview:/ })
         .evaluate(function readPreviewFocus(node) {
           return node === node.ownerDocument.activeElement;
         });
@@ -371,7 +371,9 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
       await root.evaluate((node, value) => {
         node.style.fontSize = value;
       }, '32px');
-      await visible(page.getByRole('button', { name: 'Open Profile Preview' }));
+      await visible(
+        page.getByRole('button', { name: /^Open Profile Preview:/ })
+      );
       if (!(await requireConfirmedProfile(page, visible)))
         throw new Error('Large text did not expose a full profile preview');
       await closeAndCheckDraft();

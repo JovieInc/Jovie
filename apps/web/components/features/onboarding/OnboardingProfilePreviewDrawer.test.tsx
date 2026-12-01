@@ -115,7 +115,7 @@ describe('OnboardingProfilePreviewDrawer', () => {
       const input = screen.getByRole('textbox', { name: 'Chat message' });
       await user.type(input, ' for later');
       const trigger = screen.getByRole('button', {
-        name: 'Open Profile Preview',
+        name: /^Open Profile Preview:/,
       });
       expect(
         screen.queryByTestId('onboarding-mobile-profile-preview')
@@ -175,7 +175,7 @@ describe('OnboardingProfilePreviewDrawer', () => {
     const user = userEvent.setup();
     renderShell();
     const trigger = screen.getByRole('button', {
-      name: 'Open Profile Preview',
+      name: /^Open Profile Preview:/,
     });
     await user.click(trigger);
     const drawer = await screen.findByTestId(
@@ -196,7 +196,7 @@ describe('OnboardingProfilePreviewDrawer', () => {
   it('uses the canonical modal accessibility and dismissal surface', async () => {
     renderShell();
     await userEvent.click(
-      screen.getByRole('button', { name: 'Open Profile Preview' })
+      screen.getByRole('button', { name: /^Open Profile Preview:/ })
     );
     const drawer = await screen.findByRole('dialog', {
       name: 'Profile Preview',
