@@ -42,7 +42,8 @@ export async function expectControlStageOrder(stages) {
   expect(stages[0][1]).not.toContain(
     'lib/__tests__/golden-path-source-scope-edges.test.mjs'
   );
-  // Hosted #27446: admission peels into policy + disk×2 + ui first-wave processes.
+  // Hosted #27452: first-wave = policy + disk + ui + golden-matrix + mg-wf
+  // (disk-merge demoted; peel structure kept).
   expect(stages[1]).toEqual([
     'node',
     [
@@ -61,31 +62,38 @@ export async function expectControlStageOrder(stages) {
   ]);
   expect(stages[3]).toEqual([
     'node',
+    ['--test', 'scripts/lib/__tests__/source-admission-policy-ui.test.mjs'],
+  ]);
+  // Golden-path matrix keeps a first-wave slot; edges demoted.
+  expect(stages[4][1]).toEqual(
+    expect.arrayContaining(['lib/__tests__/golden-path-source-scope.test.mjs'])
+  );
+  expect(stages[4][1]).not.toContain('--coverage');
+  expect(stages[4][1]).not.toContain(
+    'lib/__tests__/golden-path-source-scope-edges.test.mjs'
+  );
+  // merge-group-workflow-contract promoted into concurrency-6 first-wave.
+  expect(stages[5][1]).toEqual(
+    expect.arrayContaining([
+      'lib/__tests__/merge-group-workflow-contract.test.mjs',
+    ])
+  );
+  // Disk merge/story demoted out of concurrency-6 first-wave.
+  expect(stages[6]).toEqual([
+    'node',
     [
       '--test',
       'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
     ],
   ]);
-  expect(stages[4]).toEqual([
-    'node',
-    ['--test', 'scripts/lib/__tests__/source-admission-policy-ui.test.mjs'],
-  ]);
-  // Golden-path matrix keeps a first-wave slot; edges demoted for disk-merge.
-  expect(stages[5][1]).toEqual(
-    expect.arrayContaining(['lib/__tests__/golden-path-source-scope.test.mjs'])
-  );
-  expect(stages[5][1]).not.toContain('--coverage');
-  expect(stages[5][1]).not.toContain(
-    'lib/__tests__/golden-path-source-scope-edges.test.mjs'
-  );
-  expect(stages[6][1]).toEqual(
+  expect(stages[7][1]).toEqual(
     expect.arrayContaining([
       'lib/__tests__/golden-path-source-scope-edges.test.mjs',
     ])
   );
-  expect(stages[6][1]).not.toContain('--coverage');
+  expect(stages[7][1]).not.toContain('--coverage');
   // AV demoted out of concurrency-6 first-wave.
-  expect(stages[7][1]).toEqual(
+  expect(stages[8][1]).toEqual(
     expect.arrayContaining([
       'lib/__tests__/automation-verify.test.mjs',
       '--coverage.include=run-affected-tests.mjs',
@@ -95,33 +103,28 @@ export async function expectControlStageOrder(stages) {
       controlCoverageReportsDirectory('automation-verify'),
     ])
   );
-  expect(stages[8][1]).toEqual(
+  expect(stages[9][1]).toEqual(
     expect.arrayContaining(['lib/__tests__/ci-fast-lanes.test.mjs'])
   );
-  expect(stages[9]).toEqual([
+  expect(stages[10]).toEqual([
     'pnpm',
     ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '1'],
   ]);
-  expect(stages[10]).toEqual([
+  expect(stages[11]).toEqual([
     'pnpm',
     ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '2'],
   ]);
-  expect(stages[11]).toEqual([
+  expect(stages[12]).toEqual([
     'pnpm',
     ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '3'],
   ]);
-  expect(stages[12]).toEqual([
+  expect(stages[13]).toEqual([
     'pnpm',
     ['exec', 'node', 'scripts/run-workflow-contract-pack.mjs', '4'],
   ]);
-  expect(stages[13][1]).toEqual(
-    expect.arrayContaining([
-      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
-    ])
-  );
   expect(stages[14][1]).toEqual(
     expect.arrayContaining([
-      'lib/__tests__/merge-group-workflow-contract.test.mjs',
+      'lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
     ])
   );
   expect(stages[15][1]).toEqual(

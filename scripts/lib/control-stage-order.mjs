@@ -33,6 +33,12 @@
  * Hosted #27449: admission-disk peel worked (~18s / merge ~13s) but max
  * wf-contract pack still ~22.8s floored control (Ready 135s). Quad-split
  * wf packs 3→4 shrinks that second-wave wall (JOV-16231; STOP +1 concurrency).
+ *
+ * Hosted #27452: wf packs demoted (max ~13s) but merge-group-workflow-contract
+ * ~20.1s started ~29s into proofs and floored the second-wave tail beside misc
+ * (Ready 123s). Promote mg-wf into ranked first-wave; demote short
+ * admission-disk-merge (~12s) so concurrency-6 is native + admission×3 +
+ * golden-matrix + mg-wf (JOV-16231; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}
@@ -62,38 +68,39 @@ export function prioritizeControlProofs(commands) {
       )
     )
       return 2;
-    // Disk merge/story fixtures own a first-wave slot (no coverage gate).
-    if (
-      args.includes(
-        'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs'
-      )
-    )
-      return 3;
     // UI fixtures own a first-wave slot (no coverage gate).
     if (
       args.includes('scripts/lib/__tests__/source-admission-policy-ui.test.mjs')
     )
-      return 4;
+      return 3;
     // Golden-path path-matrix keeps a first-wave slot; edges demoted.
     if (
       !args.includes('--coverage') &&
       args.includes('lib/__tests__/golden-path-source-scope.test.mjs') &&
       !args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
+      return 4;
+    // merge-group-workflow-contract promoted into concurrency-6 first-wave.
+    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
       return 5;
+    // Disk merge/story demoted out of concurrency-6 first-wave (short ~12s).
+    if (
+      args.includes(
+        'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs'
+      )
+    )
+      return 6;
     if (
       !args.includes('--coverage') &&
       args.includes('lib/__tests__/golden-path-source-scope-edges.test.mjs')
     )
-      return 6;
+      return 7;
     // AV demoted out of concurrency-6 first-wave.
-    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 7;
+    if (args.includes('lib/__tests__/automation-verify.test.mjs')) return 8;
     // Peeled heavies fill remaining slots after the first wave.
-    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 8;
-    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 9;
+    if (args.includes('lib/__tests__/ci-fast-lanes.test.mjs')) return 9;
+    if (args.includes('scripts/run-workflow-contract-pack.mjs')) return 10;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'))
-      return 10;
-    if (args.includes('lib/__tests__/merge-group-workflow-contract.test.mjs'))
       return 11;
     if (args.includes('lib/__tests__/merge-queue-backend.test.mjs')) return 12;
     if (args.includes('lib/__tests__/ci-fast-workflow-contract.test.mjs'))
