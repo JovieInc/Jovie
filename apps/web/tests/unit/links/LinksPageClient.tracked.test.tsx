@@ -56,9 +56,12 @@ describe('LinksPageClient tracked copy', () => {
     await user.click(copyTracked);
 
     const expected = buildOneTapTrackedUrl(linksBaseRow);
-    expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
+    expect(expected.url).not.toBe(linksBaseRow.jovieUrl);
     expect(expected.url).toContain('utm_source=instagram');
+    expect(expected.url).toContain('utm_medium=');
+    expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
     expect(toastSuccessMock).toHaveBeenCalled();
+    expect(toastErrorMock).not.toHaveBeenCalled();
     expect(
       await screen.findByRole('button', { name: 'Copied Tracked Link' })
     ).toBeInTheDocument();
@@ -103,8 +106,30 @@ describe('LinksPageClient tracked copy', () => {
     await user.click(await openWhereToShare(user));
 
     expect(toastErrorMock).toHaveBeenCalled();
+    expect(toastSuccessMock).not.toHaveBeenCalled();
     expect(
       screen.getByRole('button', { name: 'Copy Tracked Link' })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Copied Tracked Link' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('overflow Copy Tracked Link mints the same tracked URL', async () => {
+    const user = userEvent.setup();
+    renderLinksWorkspace(<LinksPageClient rows={[linksBaseRow]} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
+    );
+    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
+    );
+
+    const expected = buildOneTapTrackedUrl(linksBaseRow);
+    expect(copyToClipboardMock).toHaveBeenCalledWith(expected.url);
+    expect(expected.url).toContain('utm_source=instagram');
   });
 });
