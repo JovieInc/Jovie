@@ -28,8 +28,11 @@
  * Hosted #27446: admission-disk still floored first-wave at ~24.1s after the
  * disk/ui peel. Split disk bootstrap vs merge/story into two first-wave
  * processes; demote golden-edges out of the ranked lead so concurrency-6 is
- * native + admission×4 + golden-matrix (JOV-16231 Ready pole after #27444;
- * STOP +1 concurrency).
+ * native + admission×4 + golden-matrix (JOV-16231 Ready pole after #27444).
+ *
+ * Hosted #27449: admission-disk peel worked (~18s / merge ~13s) but max
+ * wf-contract pack still ~22.8s floored control (Ready 135s). Quad-split
+ * wf packs 3→4 shrinks that second-wave wall (JOV-16231; STOP +1 concurrency).
  * @template {Array<unknown>} T
  * @param {T[]} commands
  * @returns {T[]}

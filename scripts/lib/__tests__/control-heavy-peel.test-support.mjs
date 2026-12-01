@@ -49,11 +49,11 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   for (const peeled of CONTROL_HEAVY_PEEL_TEST_FILES) {
     expect(scriptCommand.split(' ')).not.toContain(peeled);
     if (peeled === 'lib/__tests__/ci-fast-workflow-contract.test.mjs') {
-      // Three complementary pack runners (JOVIE_WF_CONTRACT_PACK=1|2|3).
+      // Four complementary pack runners (JOVIE_WF_CONTRACT_PACK=1|2|3|4).
       const packCommands = capturedCommands.filter(command =>
         command.includes('exec node scripts/run-workflow-contract-pack.mjs')
       );
-      expect(packCommands, peeled).toHaveLength(3);
+      expect(packCommands, peeled).toHaveLength(4);
       expect(
         packCommands.some(command =>
           command.includes('exec node scripts/run-workflow-contract-pack.mjs 1')
@@ -67,6 +67,11 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
       expect(
         packCommands.some(command =>
           command.includes('exec node scripts/run-workflow-contract-pack.mjs 3')
+        )
+      ).toBe(true);
+      expect(
+        packCommands.some(command =>
+          command.includes('exec node scripts/run-workflow-contract-pack.mjs 4')
         )
       ).toBe(true);
       continue;
