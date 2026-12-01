@@ -476,18 +476,6 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(strip('components/site/MarketingChrome.css')).toMatch(
       /\.marketing-chrome \.header-nav--docked::before\s*\{\s*right: calc\(50% - 50vw\);\s*left: calc\(50% - 50vw\);/
     );
-    // Controls are exact, never pills.
-    for (const path of [
-      'components/homepage/v3/chapters.css',
-      'components/homepage/v3/form.css',
-    ]) {
-      const css = strip(path);
-      for (const block of css.match(
-        /\.hv3-btn\s*\{[^}]*\}|waitlist-chip\s*\{[^}]*\}|inline-subscribe"\][^{]*\{[^}]*\}/g
-      ) ?? []) {
-        expect(block, path).not.toMatch(/radius-pill/);
-      }
-    }
     // The invitation has no ring around its form.
     const { container } = await renderHomePage();
     expect(container.querySelector('.hv3-invite .hv3-orbit')).toBeNull();

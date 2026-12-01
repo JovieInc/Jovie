@@ -10,11 +10,13 @@ import { resolve } from 'node:path';
 export const CI_CONTROL_AUTOMATION_VERIFY_TEST =
   'scripts/lib/__tests__/automation-verify.test.mjs';
 
-/** Hosted Ready pole after #27409: single wf-contract Vitest ~44s. Vitest
- * --shard is file-level only and size-500 forbids a second oversized sibling,
- * so two complementary JOVIE_WF_CONTRACT_PACK runners overlap under
- * CONTROL_TEST_CONCURRENCY. The JOV-7573 argv-boundary suite peels beside them
- * as its own ≤500-line file (JOV-16231).
+/** Hosted Ready pole after #27409 / remasure #27433: single wf-contract Vitest
+ * still serializes when left as one file. Vitest --shard is file-level only and
+ * size-500 forbids a second oversized sibling, so three complementary
+ * JOVIE_WF_CONTRACT_PACK runners overlap under CONTROL_TEST_CONCURRENCY.
+ * Hosted #27433: pack1 ~30s ended near the control tail after golden-path peel;
+ * 2→3 shrinks that second-wave wall (JOV-16231; STOP +1 concurrency).
+ * The JOV-7573 argv-boundary suite peels beside them as its own ≤500-line file.
  */
 export const CI_CONTROL_WORKFLOW_CONTRACT_TEST =
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs';
@@ -22,7 +24,7 @@ export const CI_CONTROL_WORKFLOW_CONTRACT_ARGV_TEST =
   'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs';
 export const CI_CONTROL_WORKFLOW_CONTRACT_PACK_RUNNER =
   'scripts/run-workflow-contract-pack.mjs';
-export const CI_CONTROL_WORKFLOW_CONTRACT_PACKS = 2;
+export const CI_CONTROL_WORKFLOW_CONTRACT_PACKS = 3;
 
 export const CI_CONTROL_HEAVY_SCRIPT_TESTS = [
   CI_CONTROL_AUTOMATION_VERIFY_TEST,

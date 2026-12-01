@@ -115,6 +115,7 @@ export const STATIC_TOP_LEVEL_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   'ui',
   'unavailable',
   'v',
+  'values',
   'videos',
   'voice',
   'waitlist',

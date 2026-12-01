@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Run one complementary pack of ci-fast-workflow-contract tests.
- * Usage: node scripts/run-workflow-contract-pack.mjs <1|2>
+ * Usage: node scripts/run-workflow-contract-pack.mjs <1|2|3>
  */
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';

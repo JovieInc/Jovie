@@ -227,8 +227,8 @@ export function MarketingHeader({
     (canonicalMarketing
       ? HOME_MARKETING_HEADER_CTA
       : resolveMarketingHeaderPrimaryCta(pathname));
-  // leftWordmark (the homepage) renders the mark with its reveal wordmark; the
-  // homepage stylesheet keeps that wordmark shown beside the 28px mark.
+  // leftWordmark (the homepage) renders the mark with its reveal wordmark;
+  // MarketingChrome shows the wordmark at rest and hides it once scrolled.
   const resolvedLogoVariant = leftWordmark
     ? 'icon'
     : presentation === 'marketing-glass' || isArtistProfiles || iconOnly
