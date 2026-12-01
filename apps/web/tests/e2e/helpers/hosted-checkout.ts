@@ -8,6 +8,8 @@ type RequiredCardField = {
 
 const CARD_FIELD_UNAVAILABLE = 'Ordinary Stripe TEST card field unavailable';
 const CARD_CHOICE = { name: /^(card|pay with card)$/i };
+const NAMED_CARD_NUMBER = 'input[name="cardnumber"], input[name="cardNumber"]';
+const NATIVE_SUBMIT = 'button[type="submit"], input[type="submit"]';
 
 function hostedStripeFrames(page: Page) {
   const checkout = URL.parse(page.url());
@@ -27,9 +29,27 @@ function isDetachedFrame(frame: Frame, error: unknown) {
   );
 }
 
-async function openOrdinaryCardForm(page: Page): Promise<boolean> {
+async function findUniqueStripeControl(
+  page: Page,
+  locate: (frame: Frame) => Locator
+) {
   let candidate: { frame: Frame; control: Locator } | undefined;
   for (const frame of hostedStripeFrames(page)) {
+    const control = locate(frame).filter({ visible: true });
+    try {
+      const count = await control.count();
+      if (count === 0) continue;
+      if (candidate || count !== 1 || !(await control.isEnabled())) return;
+      candidate = { frame, control };
+    } catch (error) {
+      if (!isDetachedFrame(frame, error)) throw error;
+    }
+  }
+  return candidate;
+}
+
+async function openOrdinaryCardForm(page: Page): Promise<boolean> {
+  const candidate = await findUniqueStripeControl(page, frame => {
     const radio = frame.getByRole('radio', { ...CARD_CHOICE, checked: false });
     const namedCard = frame
       .getByRole('button', { name: /^card$/i })
@@ -40,20 +60,8 @@ async function openOrdinaryCardForm(page: Page): Promise<boolean> {
     const disclosure = frame
       .getByRole('button', CARD_CHOICE)
       .and(frame.locator('[aria-expanded="false"]'));
-    const control = radio
-      .or(namedCard)
-      .or(disclosure)
-      .filter({ visible: true });
-    try {
-      const count = await control.count();
-      if (count === 0) continue;
-      if (candidate || count !== 1 || !(await control.isEnabled()))
-        return false;
-      candidate = { frame, control };
-    } catch (error) {
-      if (!isDetachedFrame(frame, error)) throw error;
-    }
-  }
+    return radio.or(namedCard).or(disclosure);
+  });
   if (!candidate) return false;
 
   try {
@@ -64,6 +72,28 @@ async function openOrdinaryCardForm(page: Page): Promise<boolean> {
     // an attempted selection so a second click cannot close the new form.
   }
   return true;
+}
+
+function autocompleteSelector(field: RequiredCardField) {
+  return `input[autocomplete~="${field.autocomplete}"]`;
+}
+
+async function fillUniqueStripeInput(
+  page: Page,
+  selector: string,
+  value: string
+) {
+  const input = await findUniqueStripeControl(page, frame =>
+    frame.locator(selector)
+  );
+  if (!input) return false;
+  try {
+    await input.control.fill(value, { timeout: 2_000 });
+    return true;
+  } catch (error) {
+    if (isDetachedFrame(input.frame, error)) return false;
+    throw error;
+  }
 }
 
 async function observeCardForm(
@@ -78,7 +108,7 @@ async function observeCardForm(
     stripeFrames.map(async frame => {
       const controls = [
         frame.locator(selector),
-        frame.locator(`input[autocomplete="${field.autocomplete}"]`),
+        frame.locator(autocompleteSelector(field)),
         frame
           .getByRole('radio', CARD_CHOICE)
           .or(frame.getByRole('button', CARD_CHOICE)),
@@ -132,6 +162,15 @@ export async function fillStripeInput(
             if (await fillVisibleStripeInput(frame, selector, value))
               return true;
           }
+          if (
+            field &&
+            (await fillUniqueStripeInput(
+              page,
+              autocompleteSelector(field),
+              value
+            ))
+          )
+            return true;
           if (field?.name === 'card number' && !attemptedCardSelection) {
             attemptedCardSelection = await openOrdinaryCardForm(page);
           }
@@ -154,6 +193,110 @@ export async function fillStripeInput(
   }
 }
 
+async function observeNativeCardSubmits(page: Page) {
+  const observed = await Promise.all(
+    hostedStripeFrames(page).map(async frame => {
+      const visibleCardNumber = frame
+        .locator(`${NAMED_CARD_NUMBER}, input[autocomplete~="cc-number"]`)
+        .and(frame.locator(':not([form])'))
+        .filter({ visible: true });
+      // A native submit in the card form can have a different label from the
+      // main Checkout button. Require the card field and use the form owner
+      // so a similarly labelled wallet or disclosure cannot qualify.
+      const control = frame
+        .locator('form')
+        .filter({ has: visibleCardNumber })
+        .locator(`:is(${NATIVE_SUBMIT}):not([form])`)
+        .filter({ visible: true });
+      try {
+        return { frame, control, count: await control.count() };
+      } catch (error) {
+        if (!isDetachedFrame(frame, error)) throw error;
+        return undefined;
+      }
+    })
+  );
+  const frames = observed.filter(result => result !== undefined);
+  return {
+    cardCount: frames.reduce((sum, frame) => sum + frame.count, 0),
+    single: frames.find(frame => frame.count === 1),
+  };
+}
+
+async function submitOrdinaryCheckoutForm(
+  page: Page,
+  billingNameFilled: boolean,
+  postalCodeFilled: boolean
+) {
+  const buttons = page
+    .getByRole('button', {
+      name: /^(?:pay(?!\s+(?:with|without|using|via)\b)|subscribe|complete order|start trial|place order)\b/i,
+    })
+    .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
+    .filter({ visible: true });
+  const namedNative = buttons.and(page.locator(NATIVE_SUBMIT));
+  let submit: { frame: Frame; control: Locator } | undefined;
+  let cardCount = 0;
+  try {
+    await expect
+      .poll(
+        async () => {
+          if (URL.parse(page.url())?.origin !== 'https://checkout.stripe.com') {
+            throw new Error('Stripe TEST Checkout left its hosted origin');
+          }
+          const observed = await observeNativeCardSubmits(page);
+          cardCount = observed.cardCount;
+          if (cardCount > 1) return false;
+
+          const frame = observed.single?.frame ?? page.mainFrame();
+          const control =
+            observed.single?.control ??
+            ((await namedNative.count()) > 0 ? namedNative : buttons);
+          try {
+            if ((await control.count()) !== 1 || !(await control.isEnabled())) {
+              return false;
+            }
+            submit = { frame, control };
+            return true;
+          } catch (error) {
+            if (!isDetachedFrame(frame, error)) throw error;
+            return false;
+          }
+        },
+        { timeout: 10_000 }
+      )
+      .toBe(true);
+  } catch (error) {
+    const [visible, native, invalid] = await Promise.all([
+      buttons.count().catch(() => null),
+      Promise.all(
+        hostedStripeFrames(page).map(frame =>
+          frame.locator(NATIVE_SUBMIT).filter({ visible: true }).count()
+        )
+      )
+        .then(counts => counts.reduce((sum, count) => sum + count, 0))
+        .catch(() => null),
+      page
+        .locator(
+          'input:invalid, select:invalid, input[aria-invalid="true"], select[aria-invalid="true"]'
+        )
+        .filter({ visible: true })
+        .count()
+        .catch(() => null),
+    ]);
+    throw new Error(
+      `Stripe TEST submit unavailable (buttons=${visible}, native=${native}, card form=${cardCount}, invalid=${invalid}, name filled=${billingNameFilled}, postal filled=${postalCodeFilled})`,
+      { cause: error }
+    );
+  }
+  if (!submit || !hostedStripeFrames(page).includes(submit.frame)) {
+    throw new Error(
+      'Stripe TEST Checkout left its hosted origin before submission'
+    );
+  }
+  await submit.control.click();
+}
+
 export async function submitCardPayment(page: Page, card: CardDetails) {
   const url = new URL(page.url());
   if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') {
@@ -161,12 +304,10 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
       'Card fixtures may only be entered on the Stripe hosted Checkout origin'
     );
   }
-  await fillStripeInput(
-    page,
-    'input[name="cardnumber"], input[name="cardNumber"]',
-    card.number,
-    { name: 'card number', autocomplete: 'cc-number' }
-  );
+  await fillStripeInput(page, NAMED_CARD_NUMBER, card.number, {
+    name: 'card number',
+    autocomplete: 'cc-number',
+  });
   await fillStripeInput(
     page,
     'input[name="exp-date"], input[name="cardExpiry"]',
@@ -179,26 +320,35 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     card.cvc,
     { name: 'security code', autocomplete: 'cc-csc' }
   );
-  const name = page
-    .locator('input[name="billingName"]')
-    .filter({ visible: true })
-    .first();
-  if (await name.isVisible()) await name.fill('Jovie Sandbox Certification');
+  const billingName = 'Jovie Sandbox Certification';
+  const billingNameFilled =
+    (await fillVisibleStripeInput(
+      page.mainFrame(),
+      'input[name="billingName"]',
+      billingName
+    )) ||
+    (await fillUniqueStripeInput(
+      page,
+      'input[autocomplete~="cc-name"], input[autocomplete~="billing"][autocomplete~="name"]',
+      billingName
+    ));
+  let postalCodeFilled = false;
   for (const frame of page.frames()) {
-    await fillVisibleStripeInput(
+    const filled = await fillVisibleStripeInput(
       frame,
       'input[name="postal"], input[name="billingPostalCode"]',
       card.postal
     );
+    postalCodeFilled ||= filled;
   }
-  const payButton = page
-    .getByRole('button', {
-      name: /pay|subscribe|complete order|start trial|place order/i,
-    })
-    .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
-    .first();
-  await expect(payButton).toBeEnabled({ timeout: 10_000 });
-  await payButton.click();
+  if (!postalCodeFilled) {
+    postalCodeFilled = await fillUniqueStripeInput(
+      page,
+      'input[autocomplete~="postal-code"]',
+      card.postal
+    );
+  }
+  await submitOrdinaryCheckoutForm(page, billingNameFilled, postalCodeFilled);
 }
 
 /**

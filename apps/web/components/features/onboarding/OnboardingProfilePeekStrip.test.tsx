@@ -50,7 +50,7 @@ describe('OnboardingProfilePeekStrip', () => {
       name: /^Open Profile Preview:/,
     });
     expect(trigger).toHaveAccessibleName(
-      'Open Profile Preview: Test Artist @testartist Preview'
+      'Open Profile Preview: Test Artist @testartist Not published'
     );
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-controls');
@@ -59,9 +59,11 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(trigger).toHaveAttribute('aria-busy', 'true');
     expect(trigger).toHaveTextContent('Opening…');
-    expect(trigger.textContent).toBe('Test Artist @testartist Opening…');
+    expect(trigger.textContent).toBe(
+      'Test Artist @testartist Not published · Opening…'
+    );
     expect(trigger).toHaveAccessibleName(
-      'Open Profile Preview: Test Artist @testartist Opening…'
+      'Open Profile Preview: Test Artist @testartist Not published · Opening…'
     );
   });
 
@@ -86,7 +88,7 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows draft identity above the keyboard without Manage chrome', async () => {
+  it('shows draft identity and not-published honesty without Manage chrome', async () => {
     const { container } = render(
       <OnboardingProfilePeekStrip state={PREVIEW_STATE} />
     );
@@ -94,8 +96,12 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(screen.getByTestId('onboarding-profile-peek-strip')).toBeVisible();
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
     expect(screen.getByText('@testartist')).toBeInTheDocument();
-    expect(screen.getByText('Preview')).toBeInTheDocument();
+    expect(screen.getByText('Not published')).toBeInTheDocument();
+    expect(screen.queryByText('Preview')).not.toBeInTheDocument();
     expect(screen.queryByText('Manage')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveAccessibleName(
+      'Profile Preview. Draft Preview. Not Published.'
+    );
     await expectNoA11yViolations(container);
   });
 });

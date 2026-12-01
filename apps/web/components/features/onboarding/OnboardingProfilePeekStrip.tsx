@@ -16,8 +16,9 @@ export interface OnboardingProfilePeekStripProps {
 }
 
 /**
- * Compact identity above the composer, with a direct action for the full
- * profile. The shell owns the disclosure so chat input stays mounted.
+ * Compact draft identity above the composer. The badge keeps its not-published
+ * status visible while the shell-owned disclosure opens the full profile and
+ * the chat input stays mounted (JOV-14243 / JOV-16296).
  */
 export function OnboardingProfilePeekStrip({
   state,
@@ -29,7 +30,10 @@ export function OnboardingProfilePeekStrip({
 
   const handle = state.handle ? `@${state.handle}` : null;
   const imageUrl = artist.imageUrl ?? null;
-  const badge = preview?.isOpen && preview.isLoading ? 'Opening…' : 'Preview';
+  const badge =
+    preview?.isOpen && preview.isLoading
+      ? 'Not published · Opening…'
+      : 'Not published';
   const content = (
     <>
       {imageUrl ? (
@@ -92,7 +96,7 @@ export function OnboardingProfilePeekStrip({
         <div
           className='system-b-onboarding-profile-peek-inner'
           role='status'
-          aria-label='Profile Preview'
+          aria-label='Profile Preview. Draft Preview. Not Published.'
         >
           {content}
         </div>

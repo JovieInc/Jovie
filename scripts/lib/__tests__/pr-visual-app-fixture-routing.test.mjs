@@ -39,6 +39,22 @@ describe('app render fixture routing', () => {
       'apps/web/app/app/(shell)/settings/referral/ReferralLinkRowView.tsx',
       '/renders/surfaces/referral-link',
     ],
+    [
+      'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+      '/renders/surfaces/settings-connectors',
+    ],
+    [
+      'apps/web/components/features/connectors/ConnectorCard.tsx',
+      '/renders/surfaces/settings-connectors',
+    ],
+    [
+      'apps/web/lib/connectors/registry.ts',
+      '/renders/surfaces/settings-connectors',
+    ],
+    [
+      'apps/web/lib/screen-cert/SettingsConnectorsRenderFixture.tsx',
+      '/renders/surfaces/settings-connectors',
+    ],
   ])('captures %s at %s', (file, route) => {
     const routing = routeChangedFiles([file]);
     expect(routing.missingCoverage).toBeUndefined();
@@ -59,9 +75,44 @@ describe('app render fixture routing', () => {
         '/renders/surfaces/metadata-agent',
         '/renders/surfaces/presence-connections',
         '/renders/surfaces/referral-link',
+        '/renders/surfaces/settings-connectors',
       ]);
     }
   );
+
+  it.each([
+    'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+    'apps/web/lib/connectors/availability.server.ts',
+    'apps/web/lib/connectors/token-vault.ts',
+    'apps/web/lib/connectors/types.ts',
+  ])('skips non-rendering connectors source %s', file => {
+    expect(routeChangedFiles([file])).toMatchObject({
+      shouldReview: false,
+      routes: [],
+      reason: 'no-ui-change',
+      review_status: 'skipped',
+    });
+  });
+
+  it('captures the JOV-7363 connectors change set with no missing coverage', () => {
+    const routing = routeChangedFiles([
+      'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.test.tsx',
+      'apps/web/app/app/(shell)/settings/connectors/ConnectorsClient.tsx',
+      'apps/web/app/app/(shell)/settings/connectors/connectors-data.ts',
+      'apps/web/components/features/connectors/ConnectorCard.test.tsx',
+      'apps/web/components/features/connectors/ConnectorCard.tsx',
+      'apps/web/lib/connectors/availability.server.test.ts',
+      'apps/web/lib/connectors/availability.server.ts',
+      'apps/web/lib/connectors/registry.ts',
+      'apps/web/lib/connectors/token-vault.test.ts',
+      'apps/web/lib/connectors/token-vault.ts',
+      'apps/web/lib/connectors/types.ts',
+      'apps/web/tests/unit/api/connectors/google/callback.test.ts',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(routing.routes).toEqual(['/renders/surfaces/settings-connectors']);
+    expect(routing.review_status).toBe('advisory');
+  });
 
   // PR #27157 failed the gate: Work page source had no producer. The Work
   // fixture renders the real LibrarySurface with the inspector's Files tab.
