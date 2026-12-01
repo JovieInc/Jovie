@@ -31,8 +31,8 @@ export function ValuesPageContent() {
 
       <MarketingContainer width='page' className='pb-24'>
         <section
-          data-testid='marketing-section-values-list'
-          data-marketing-variant='values-list'
+          data-testid='marketing-section-content-prose'
+          data-marketing-variant='article-body'
           data-marketing-owner='apps/web/components/organisms/ValuesPageContent.tsx'
         >
           {VALUES_COPY.items.map(item => (
