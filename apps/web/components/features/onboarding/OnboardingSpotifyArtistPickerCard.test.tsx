@@ -32,6 +32,7 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     vi.clearAllMocks();
   });
 
+  // ONB-66 / JOV-16243: colocated receipt; match honesty lives in unit tests.
   it('announces a pending search and keeps focus through the empty result', async () => {
     const user = userEvent.setup();
     const picker = (
