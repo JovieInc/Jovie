@@ -1,4 +1,4 @@
-'use client';
+'use client'; // @coverage-via apps/web/tests/components/dashboard/organisms/ProfileAboutTab.test.tsx
 
 import {
   Badge,

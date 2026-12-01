@@ -76,6 +76,7 @@ function readWebSource(sourcePath: string): string {
 }
 
 describe('ProfileAboutTab', () => {
+  // Press affordance on the dashed upload control uses the shared `press` token.
   describe('read-only mode', () => {
     it('displays bio, location, hometown, activeSinceYear, and genres', () => {
       render(<ProfileAboutTab {...baseProps} />);
