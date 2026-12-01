@@ -1343,7 +1343,8 @@ const FLEET_PROMOTION_GATE_LANE = [
 const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
-  'scripts/lib/__tests__/source-admission-policy-heavy.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
   '--experimental-test-coverage',

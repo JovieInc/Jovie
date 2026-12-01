@@ -63,7 +63,8 @@ export async function expectControlStageOrder(stages) {
       '--test-coverage-branches=90',
       '--test-coverage-functions=100',
       'scripts/lib/__tests__/source-admission-policy.test.mjs',
-      'scripts/lib/__tests__/source-admission-policy-heavy.test.mjs',
+      'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+      'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
     ],
   ]);
   expect(stages[7]).toEqual(buildCompanyRegistryTestCommand());

@@ -637,8 +637,7 @@
     "scripts/typecheck-singleflight.mjs": 520,
     "scripts/voc/voc-mine.mjs": 559,
     "scripts/workflow-token-scope.mjs": 830,
-    "workers/observability-ingest/src/audit/index.ts": 745,
-    "scripts/lib/__tests__/source-admission-policy-heavy.test.mjs": 639
+    "workers/observability-ingest/src/audit/index.ts": 745
   },
   "prefix": {
     "*/admin-* (cross-folder)": 39,
