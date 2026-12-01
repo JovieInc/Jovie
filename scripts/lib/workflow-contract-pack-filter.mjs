@@ -11,6 +11,14 @@ import { beforeEach } from 'vitest';
 
 export const WORKFLOW_CONTRACT_PACK_COUNT = 2;
 
+/**
+ * @typedef {{
+ *   name?: string,
+ *   type?: string,
+ *   suite?: WorkflowContractTask | null,
+ * }} WorkflowContractTask
+ */
+
 /** @param {string | undefined} value */
 export function parseWorkflowContractPack(value) {
   if (value === undefined || value === '') return undefined;
@@ -36,9 +44,10 @@ export function workflowContractPackOf(title) {
   return ((hash >>> 0) % WORKFLOW_CONTRACT_PACK_COUNT) + 1;
 }
 
-/** @param {{ name?: string, suite?: { name?: string, type?: string } | null }} task */
+/** @param {WorkflowContractTask} task */
 export function workflowContractTaskTitle(task) {
   const parts = [];
+  /** @type {WorkflowContractTask | null | undefined} */
   let current = task;
   while (current) {
     if (current.name && current.type !== 'suite' && current.type !== 'file') {
