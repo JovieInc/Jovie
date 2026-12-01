@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import * as sharedModule from './shared';
@@ -42,6 +44,15 @@ describe('shared public-profile CTA primitives', () => {
       screen.getByTestId('subscription-pearl-composer')
     ).toBeInTheDocument();
     expect(screen.getByText('First name')).toBeInTheDocument();
+  });
+
+  it('uses text-success on subscription CheckCircle2, not raw emerald/green palette', () => {
+    const source = readFileSync(
+      fileURLToPath(new URL('./shared.tsx', import.meta.url)),
+      'utf8'
+    );
+    expect(source).toContain('text-success');
+    expect(source).not.toMatch(/text-(?:emerald|green)-\d/);
   });
 
   it('renders the desktop error tooltip on the error token, not raw red-* (JOV-6773)', () => {

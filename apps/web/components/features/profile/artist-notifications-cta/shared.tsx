@@ -97,9 +97,6 @@ export const subscriptionFeedbackRailClassName =
 export const subscriptionFeedbackCopyClassName =
   'text-2xs leading-4 tracking-tight text-secondary-token/80';
 
-export const subscriptionSuccessTextClassName =
-  'text-xs leading-4 tracking-[-0.012em] text-emerald-400';
-
 export const subscriptionDesktopErrorAffordanceClassName =
   'inline-flex items-center gap-1.5 text-error';
 
@@ -333,7 +330,7 @@ export function SubscriptionOtpResendAction({
     return (
       <button
         type='button'
-        className='py-2 text-2xs leading-4 text-primary-token/72 underline underline-offset-2 transition-colors hover:text-primary-token'
+        className='press py-2 text-2xs leading-4 text-primary-token/72 underline underline-offset-2 transition-colors hover:text-primary-token'
         onClick={onResend}
       >
         Resend code
@@ -481,7 +478,7 @@ export function SubscriptionSuccess({
       >
         <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
           <CheckCircle2
-            className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+            className='h-4 w-4 shrink-0 text-success'
             aria-hidden='true'
           />
           <span>{channelLabel}</span>
@@ -502,7 +499,7 @@ export function SubscriptionSuccess({
                 handleSaveName();
               }}
               disabled={phase === 'saving' || !nameInput.trim()}
-              className={subscriptionPrimaryActionClassName}
+              className={cn('press', subscriptionPrimaryActionClassName)}
               style={noFontSynthesisStyle}
             >
               {phase === 'saving' ? 'Saving…' : 'Save'}
@@ -528,7 +525,7 @@ export function SubscriptionSuccess({
           type='button'
           onClick={handleSkip}
           disabled={phase === 'saving'}
-          className='w-full text-center text-xs text-secondary-token/80 hover:text-secondary-token transition-colors'
+          className='press w-full text-center text-xs text-secondary-token/80 hover:text-secondary-token transition-colors'
           style={noFontSynthesisStyle}
         >
           Skip
@@ -543,7 +540,7 @@ export function SubscriptionSuccess({
       <div className='space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-slower'>
         <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
           <CheckCircle2
-            className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+            className='h-4 w-4 shrink-0 text-success'
             aria-hidden='true'
           />
           <span>Thanks, {savedName}!</span>
@@ -568,7 +565,7 @@ export function SubscriptionSuccess({
     >
       <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
         <CheckCircle2
-          className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+          className='h-4 w-4 shrink-0 text-success'
           aria-hidden='true'
         />
         <span>{channelLabel}</span>
