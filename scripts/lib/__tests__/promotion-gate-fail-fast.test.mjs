@@ -42,6 +42,16 @@ describe('fail-fast pre-promotion journey preflight', () => {
     );
     expect(preflight['continue-on-error']).toBeUndefined();
     expect(preflight.run).not.toContain('|| true');
+    expect(preflight.env.GH_TOKEN).toBe('${{ github.token }}');
+    expect(
+      names.some(name =>
+        /Mint read-only Jovie Bot token for journey preflight/.test(name)
+      )
+    ).toBe(false);
+    const firstAppToken = job.steps.findIndex(s =>
+      /create-github-app-token@/.test(s.uses ?? '')
+    );
+    expect(firstAppToken).toBeGreaterThan(names.indexOf(stage.name));
     expect(preflight.run).toContain('--wait-seconds 0 --defer-in-flight true');
     expect(preflight.run).not.toContain('--wait-seconds 900');
     expect(preflight.run).toContain('rm -rf "$gate_tools"');
