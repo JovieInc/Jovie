@@ -332,7 +332,6 @@ export function assertOriginalJobsRetained(current, baseline) {
               name === MQ_PARITY_SCOPE ||
               name === TYPECHECK_TWIN ||
               name === REMAINING_TWIN ||
-              name === SCRIPTS_TYPECHECK_TWIN ||
               name === TWIN_TSC_HOUR ||
               name === TWIN_TSC_RESTORE ||
               name === UNIT_FLAKY_UPLOAD ||
@@ -340,9 +339,20 @@ export function assertOriginalJobsRetained(current, baseline) {
           (id === 'coverage' && name === PRODUCT_SCREENSHOTS)) &&
         !kept.length &&
         added.length === 1;
-      assert.ok(kept.length === added.length || firstLanding, `${id}: ${name}`);
+      // JOV-16231: Aff contracts scripts-typecheck twin removed; stories-scripts
+      // already covers typecheck:scripts (#27419 Ready 127s critical path).
+      const intentionalRemoval =
+        id === 'unit' &&
+        name === SCRIPTS_TYPECHECK_TWIN &&
+        kept.length === 1 &&
+        added.length === 0;
+      assert.ok(
+        kept.length === added.length || firstLanding || intentionalRemoval,
+        `${id}: ${name}`
+      );
       // The LFS pull's include may widen; its exact value is asserted below.
-      if (!kept.length || name === PRODUCT_SCREENSHOTS) continue;
+      if (!kept.length || name === PRODUCT_SCREENSHOTS || intentionalRemoval)
+        continue;
       // Tools stub may grow twin keys without rewriting the rest of the step.
       if (name === MQ_PARITY_TOOLS && id === 'unit') {
         assert.equal(added[0]?.id, 'mq-parity-tools');
@@ -430,15 +440,10 @@ export function assertOriginalJobsRetained(current, baseline) {
     /steps\.mq-parity\.outputs\.remaining == 'true'/
   );
   assert.match(String(remaining?.if), /matrix\.shard == '1\/4'/);
-  const scriptsTwin = unitSteps.find(
-    step => step.name === SCRIPTS_TYPECHECK_TWIN
-  );
-  assert.equal(scriptsTwin?.run, 'pnpm run typecheck:scripts');
-  assert.match(String(scriptsTwin?.if), /scope\.outputs\.ci == 'true'/);
-  assert.match(String(scriptsTwin?.if), /matrix\.shard == 'contracts'/);
-  assert.match(
-    String(scriptsTwin?.if),
-    /mq-parity\.outputs\.remaining != 'true'/
+  assert.equal(
+    unitSteps.some(step => step.name === SCRIPTS_TYPECHECK_TWIN),
+    false,
+    'Aff contracts scripts-typecheck twin must stay removed'
   );
   // Warm start for the twin's overlapped tsc programs: read-only restore of
   // the main-scoped buildinfo, gated exactly like the twin, placed before it.

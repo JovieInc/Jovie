@@ -22,8 +22,8 @@ const MQ_PARITY_TOOLING =
  * Do not blanket-match `scripts/`. Aff remaining boots three Setup Node /
  * node_modules restore shards; scripts-only remasure #27416 paid ~104s restore
  * on rem3 for a ~6s pen-token lane when the only scripts/ hit was contract
- * tooling. Design/pen/component scripts still select remaining; other scripts/
- * keep scripts-typecheck via the Aff contracts shard (ci=true).
+ * tooling. Design/pen/component scripts still select remaining; scripts-typecheck
+ * stays on deterministic stories-scripts (and Aff remaining when selected).
  */
 const REMAINING_INPUTS =
   /^(?:apps\/|packages\/|\.github\/|pnpm-lock\.yaml$|package\.json$|turbo\.json$|tsconfig|DESIGN\.md$|design\.tokens\.json$|biome\.json|\.nvmrc$|\.npmrc$|scripts\/(?:invariants\/|pen-review\/|design-|component-))/;
