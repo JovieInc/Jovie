@@ -3037,13 +3037,13 @@ export async function runStructural(opts = {}) {
   // docs sources. Without operations, run the ones whose derived imports/reads
   // the diff touches (#20922 reddened main through rubric.test.mjs).
   // Landing events (push to main, merge groups) validate the exact tree the
-  // PR fleet judges: the PR-time script-contracts source guard runs the FULL
-  // lists on every PR, and its repo-wide ratchets scan the tree dynamically
-  // (git ls-files + whole-repo scans), so the static derived selector can
-  // never pick them. #25864's apps/ios-only landing carried a wall-clock
-  // assertion that kept every open PR's merged-tree guard red for ~53h while
-  // main's own push stayed green (JOV-13095). On landing events run the full
-  // lists too, so the break reds main/merge-group, not PRs on stale heads.
+  // PR fleet judges. Aff PR script-contracts uses dependency selection
+  // (toolchain-only full); repo-wide ratchets that scan dynamically
+  // (git ls-files + whole-repo scans) can miss on that PR path. #25864's
+  // apps/ios-only landing carried a wall-clock assertion that kept every
+  // open PR's merged-tree guard red for ~53h while main's own push stayed
+  // green (JOV-13095). On landing events run the full lists too, so the
+  // break reds main/merge-group, not PRs on stale heads (JOV-16231).
   const landingEvent = event === 'push' || event === 'merge_group';
   const dependentScriptTests =
     selected.has('operations') || !changed?.length
