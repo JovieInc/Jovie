@@ -8,12 +8,16 @@ const { agents, operations, system } = FLEET_CAPTURE_ROUTES;
 const FILE_ROUTES = new Map([
   ['apps/web/app/app/(shell)/admin/agents/page.tsx', agents],
   ['apps/web/lib/ovie/fleet-agents.ts', agents],
+  ['apps/web/lib/ovie/privacy-lock/server.ts', agents],
   ['apps/web/components/organisms/operator-navigation.ts', agents],
   ...['FleetAgentRail', 'OvieFleetAgentsWorkspace'].flatMap(name =>
-    ['tsx', 'stories.tsx'].map(extension => [
-      `apps/web/components/features/admin/fleet-agents/${name}.${extension}`,
-      agents,
-    ])
+    ['tsx', 'stories.tsx'].map(
+      /** @returns {[string, typeof agents]} */
+      extension => [
+        `apps/web/components/features/admin/fleet-agents/${name}.${extension}`,
+        agents,
+      ]
+    )
   ),
   ['apps/web/app/app/(shell)/admin/operations/page.tsx', operations],
   ['apps/web/app/app/(shell)/admin/system/page.tsx', system],
@@ -31,19 +35,32 @@ export function captureAuthPersona(route) {
     : 'creator-ready';
 }
 
-/** Keep supplemental presentation claims distinct from actual route evidence. */
-export function fleetCaptureAssertion(state) {
-  return state === 'fleet-agents-roster-fixture'
-    ? {
-        action: 'assert-supplemental-fleet-roster',
-        expectedOutcome:
-          'Supplemental roster fixture renders Unverified readiness and Unknown activity; actual-route evidence remains separate.',
-      }
-    : {
-        action: 'assert-actual-fleet-presentation',
-        expectedOutcome:
-          'Actual fleet route renders its verified page state; Agent readiness remains explicitly unverified.',
-      };
+/** @satisfies {import('../../apps/web/lib/ovie/lists/types.ts').SidebarListsPayload} */
+const EMPTY_SIDEBAR_LISTS = { lists: [], smartViews: [] };
+
+/** Seed only the unrelated sidebar read in these secretless capture contexts. */
+export async function installFleetCapture(page, route, baseUrl, actions = []) {
+  if (!Object.values(FLEET_CAPTURE_ROUTES).includes(route)) return;
+  const origin = new URL(baseUrl).origin;
+  await page.route(
+    url =>
+      url.origin === origin &&
+      url.pathname === '/api/admin/ov-lists' &&
+      url.search === '',
+    request =>
+      request.request().method() === 'GET'
+        ? request.fulfill({ json: EMPTY_SIDEBAR_LISTS })
+        : request.fallback()
+  );
+  actions.push('fixture-empty-ovie-sidebar-lists');
+}
+
+export function fleetCaptureAssertion() {
+  return {
+    action: 'assert-actual-fleet-presentation',
+    expectedOutcome:
+      'Actual fleet route renders its verified page state; Agent readiness remains explicitly unverified.',
+  };
 }
 
 const visible = locator => locator.filter({ visible: true }).first();
@@ -73,27 +90,6 @@ async function readAgentTable(root, timeout) {
       'Agents table must not infer readiness from roster activity'
     );
   return { table, rows, rowCount };
-}
-
-async function prepareRosterFixture(page, timeout) {
-  const root = visible(page.getByTestId('fleet-agents-render-fixture'));
-  await root.waitFor({ state: 'visible', timeout });
-  const { table, rowCount } = await readAgentTable(root, timeout);
-  const sourceStatus = await root
-    .getByTestId('fleet-agent-observation')
-    .getAttribute('data-source-status');
-  if (
-    sourceStatus !== 'unknown' ||
-    (await table.getByText('Unknown', { exact: true }).count()) !== rowCount
-  )
-    throw new Error('The roster fixture cannot claim observed room activity');
-  return {
-    state: 'fleet-agents-roster-fixture',
-    rowCount,
-    readiness: 'unverified',
-    sourceStatus,
-    presentationOnly: true,
-  };
 }
 
 async function prepareAgents(page, timeout) {
@@ -156,8 +152,6 @@ async function prepareAgents(page, timeout) {
 }
 
 export async function prepareFleetCapture(page, route, timeout = 30_000) {
-  if (route === FLEET_AGENTS_CAPTURE_ROUTE)
-    return prepareRosterFixture(page, timeout);
   if (route === agents) return prepareAgents(page, timeout);
   if (route === operations) {
     const root = visible(page.getByTestId('founder-operations-page'));
@@ -197,15 +191,6 @@ export async function prepareFleetCapture(page, route, timeout = 30_000) {
 }
 
 export function hasFleetCaptureState(route, observed) {
-  if (route === FLEET_AGENTS_CAPTURE_ROUTE)
-    return (
-      observed?.state === 'fleet-agents-roster-fixture' &&
-      Number.isInteger(observed.rowCount) &&
-      observed.rowCount > 0 &&
-      observed.readiness === 'unverified' &&
-      observed.sourceStatus === 'unknown' &&
-      observed.presentationOnly === true
-    );
   if (route === agents)
     return (
       observed?.state === 'fleet-agents-selected-detail' &&
@@ -231,5 +216,3 @@ export function hasFleetCaptureState(route, observed) {
     );
   return true;
 }
-
-import { FLEET_AGENTS_CAPTURE_ROUTE } from './pr-visual-app-fixture-files.mjs';

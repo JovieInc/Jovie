@@ -158,15 +158,42 @@ describe('session-bound Ovie privacy persistence', () => {
       expect(mocks.select).toHaveBeenCalledTimes(read === 'receipt' ? 3 : 2);
     }
   );
-  it('skips the Postgres policy read for the synthetic capture session', async () => {
+  it('gives the shell and page the same synthetic capture privacy state', async () => {
     mocks.syntheticCapture = true;
     mocks.bypassSession = { dbUserId: 'u1' };
     mocks.select.mockImplementation(() => {
       throw Error('DB down');
     });
+    await expect(getOviePrivacyLockState(auth)).resolves.toEqual({
+      enabled: false,
+      locked: false,
+      unlockedUntil: null,
+    });
     await expect(assertOviePrivacyUnlocked(auth)).resolves.toBeUndefined();
     expect(mocks.select).not.toHaveBeenCalled();
   });
+  it.each([
+    { syntheticCapture: true, bypassSession: null },
+    { syntheticCapture: true, bypassSession: { dbUserId: 'other-user' } },
+    { syntheticCapture: false, bypassSession: { dbUserId: 'u1' } },
+  ])(
+    'keeps the real policy authoritative outside the exact fixture identity: %j',
+    async scenario => {
+      Object.assign(mocks, scenario);
+      mocks.results = [[enabled], []];
+      await expect(getOviePrivacyLockState(auth)).resolves.toEqual({
+        enabled: true,
+        locked: true,
+        unlockedUntil: null,
+      });
+      expect(mocks.select).toHaveBeenCalledTimes(2);
+      mocks.select.mockImplementation(() => {
+        throw Error('DB down');
+      });
+      await expect(getOviePrivacyLockState(auth)).rejects.toThrow('DB down');
+      await expect(assertOviePrivacyUnlocked(auth)).rejects.toThrow('DB down');
+    }
+  );
   it('still checks the policy for real sessions while capture is enabled', async () => {
     mocks.syntheticCapture = true;
     mocks.results = [[enabled], []];

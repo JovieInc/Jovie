@@ -66,6 +66,18 @@ function privacyReceiptId(sessionId: string) {
   return `ovie-privacy-unlock:${sessionId}`;
 }
 export async function getOviePrivacyLockState(auth: PrivacyAuth) {
+  // Secretless visual capture has no Postgres policy (JOV-7126). Reuse the
+  // existing exact dev-test-auth identity exemption for both shell state and
+  // the page/DAL assertion. Real sessions still read their persisted policy.
+  if (
+    isVisualCaptureSyntheticAuthEnabled() &&
+    (await getCachedDevTestAuthSession())?.dbUserId === auth.userId
+  )
+    return resolveOviePrivacyState(
+      { enabled: false, version: 0, lockedAt: null },
+      undefined,
+      auth.userId
+    );
   const policy = await readOviePrivacyPolicy(auth.userId);
   if (!policy.enabled)
     return resolveOviePrivacyState(policy, undefined, auth.userId);
@@ -91,16 +103,6 @@ export async function assertOviePrivacyUnlocked(
   const identity = auth ?? (await getFreshAuth());
   if (!identity.userId || !identity.sessionId)
     throw new OviePrivacyLockError('UNAUTHORIZED', 'Please sign in.', 401);
-  // Secretless visual capture has no database to read a policy from
-  // (JOV-7126). Only the producer's own dev-test-auth bypass session is
-  // exempt — isAdmin already grants that same synthetic actor under this
-  // exact gate, so a real session still falls through to the
-  // Postgres-backed check below.
-  if (
-    isVisualCaptureSyntheticAuthEnabled() &&
-    (await getCachedDevTestAuthSession())?.dbUserId === identity.userId
-  )
-    return;
   if ((await getOviePrivacyLockState(identity as PrivacyAuth)).locked)
     throw new OviePrivacyLockError(
       'PRIVACY_UNLOCK_REQUIRED',

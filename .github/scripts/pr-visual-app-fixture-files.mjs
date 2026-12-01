@@ -24,12 +24,6 @@ export const REFERRAL_LINK_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/settings/referral/page.tsx',
   'apps/web/lib/screen-cert/ReferralLinkRenderFixture.tsx',
 ]);
-export const FLEET_AGENTS_CAPTURE_ROUTE = '/renders/surfaces/fleet-agents';
-// Supplemental roster presentation only. Live pages and the inspector keep
-// their actual-route producers in pr-visual-capture-fleet.mjs.
-export const FLEET_AGENTS_CAPTURE_FILES = new Set([
-  'apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx',
-]);
 // Settings → Integrations: actual ConnectorsClient + ConnectorCard with an
 // available Connect path and a deployment_setup unavailable bundle.
 export const SETTINGS_CONNECTORS_CAPTURE_FILES = new Set([

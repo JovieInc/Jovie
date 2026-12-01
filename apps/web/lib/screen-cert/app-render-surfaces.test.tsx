@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { isAppRenderSurfaceId } from './app-render-surfaces';
-import { FleetAgentsRenderFixture } from './FleetAgentsRenderFixture';
 import { LibraryCatalogRenderFixture } from './LibraryCatalogRenderFixture';
 import { MetadataAgentRenderFixture } from './MetadataAgentRenderFixture';
 import { ReferralLinkRenderFixture } from './ReferralLinkRenderFixture';
@@ -14,7 +13,6 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(isAppRenderSurfaceId('library-work')).toBe(true);
     expect(isAppRenderSurfaceId('metadata-agent')).toBe(true);
     expect(isAppRenderSurfaceId('referral-link')).toBe(true);
-    expect(isAppRenderSurfaceId('fleet-agents')).toBe(true);
     expect(isAppRenderSurfaceId('settings-connectors')).toBe(true);
     expect(isAppRenderSurfaceId('profile')).toBe(false);
   });
@@ -48,27 +46,6 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     expect(fixture.textContent).not.toMatch(DEAD_END);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
-  });
-
-  it('renders the fleet roster with unverified readiness and unknown activity', () => {
-    render(<FleetAgentsRenderFixture />);
-    const fixture = screen.getByTestId('fleet-agents-render-fixture');
-    expect(
-      within(fixture).getByTestId('ovie-fleet-agents-table')
-    ).toBeInTheDocument();
-    expect(within(fixture).getByText('Summer')).toBeInTheDocument();
-    const rows = fixture.querySelectorAll(
-      'tbody tr[data-testid^="fleet-agent-row-"]'
-    );
-    expect(rows.length).toBeGreaterThan(0);
-    expect(within(fixture).getAllByText('Unverified')).toHaveLength(
-      rows.length
-    );
-    expect(within(fixture).getAllByText('Unknown')).toHaveLength(rows.length);
-    expect(
-      within(fixture).getByTestId('fleet-agent-observation')
-    ).toHaveAttribute('data-source-status', 'unknown');
-    expect(fixture.textContent).not.toMatch(DEAD_END);
   });
 
   it('renders the referral section loaded and reserved, with no payout claim', () => {

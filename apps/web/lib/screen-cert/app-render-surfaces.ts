@@ -11,7 +11,6 @@ export const APP_RENDER_SURFACE_IDS = [
   'metadata-agent',
   'referral-link',
   'presence-connections',
-  'fleet-agents',
   'settings-connectors',
 ] as const;
 

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FLEET_AGENTS_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-app-fixture-files.mjs';
 import {
   captureAuthPersona,
   FLEET_CAPTURE_ROUTES,
   fleetCaptureAssertion,
   hasFleetCaptureState,
+  installFleetCapture,
   prepareFleetCapture,
 } from '../../../.github/scripts/pr-visual-capture-fleet.mjs';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
@@ -19,8 +19,11 @@ function fixture(options = {}) {
     filter: () => locator(path),
     first: () => locator(path),
     getByTestId: id => locator(`${path}/${id}`),
-    getByRole: (role, { name } = {}) =>
-      locator(`${path}/${role}:${name ?? ''}`),
+    getByRole: (
+      role,
+      /** @type {{ name?: string | RegExp }} */
+      { name } = {}
+    ) => locator(`${path}/${role}:${name ?? ''}`),
     getByText: text => locator(`${path}/text:${text}`),
     locator: selector => locator(`${path}/${selector}`),
     count: async () => {
@@ -77,6 +80,7 @@ test('the exact Agents, Operations and System sources select their actual admin 
     'apps/web/app/app/(shell)/admin/operations/page.tsx',
     'apps/web/app/app/(shell)/admin/system/page.tsx',
     'apps/web/lib/ovie/fleet-agents.ts',
+    'apps/web/lib/ovie/privacy-lock/server.ts',
     'apps/web/components/organisms/operator-navigation.ts',
     ...['FleetAgentRail', 'OvieFleetAgentsWorkspace'].flatMap(name =>
       ['tsx', 'stories.tsx'].map(
@@ -103,83 +107,92 @@ test('only explicitly supported fleet routes request the existing admin persona'
     '/app/contacts',
     '/app/ov/unmapped',
     '/',
-    FLEET_AGENTS_CAPTURE_ROUTE,
+    '/renders/surfaces/fleet-agents',
   ])
     assert.equal(captureAuthPersona(route), 'creator-ready');
 });
 
-test('the supplemental fixture maps only itself and remains covered by registry edits', () => {
-  assert.deepEqual(
-    routeChangedFiles(['apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx'])
-      .routes,
-    [FLEET_AGENTS_CAPTURE_ROUTE]
+test('Fleet seeds only the exact GET sidebar read for its three actual routes', async () => {
+  const origin = 'http://127.0.0.1:3100';
+  for (const route of Object.values(FLEET_CAPTURE_ROUTES)) {
+    const registrations = [];
+    const actions = [];
+    const page = {
+      route: async (matches, handle) => registrations.push({ matches, handle }),
+    };
+    await installFleetCapture(page, route, origin, actions);
+    assert.equal(registrations.length, 1);
+    assert.deepEqual(actions, ['fixture-empty-ovie-sidebar-lists']);
+    const [registration] = registrations;
+    assert.equal(
+      registration.matches(new URL(`${origin}/api/admin/ov-lists`)),
+      true
+    );
+    for (const url of [
+      `${origin}/api/admin/ov-lists/other`,
+      `${origin}/api/admin/ov-lists?scope=other`,
+      `${origin}/api/admin/other`,
+      'https://example.com/api/admin/ov-lists',
+    ])
+      assert.equal(registration.matches(new URL(url)), false);
+    for (const method of ['GET', 'POST', 'DELETE']) {
+      let response;
+      let fellThrough = false;
+      await registration.handle({
+        request: () => ({ method: () => method }),
+        fulfill: async value => {
+          response = value;
+        },
+        fallback: async () => {
+          fellThrough = true;
+        },
+      });
+      assert.equal(fellThrough, method !== 'GET');
+      assert.deepEqual(
+        response,
+        method === 'GET' ? { json: { lists: [], smartViews: [] } } : undefined
+      );
+    }
+  }
+  await installFleetCapture(
+    { route: () => assert.fail('unexpected interception') },
+    '/app/ov/unmapped',
+    origin
   );
-  assert.ok(
-    routeChangedFiles([
-      'apps/web/lib/screen-cert/app-render-surfaces.ts',
-    ]).routes.includes(FLEET_AGENTS_CAPTURE_ROUTE)
-  );
-  const neighbor = 'apps/web/lib/screen-cert/FutureFleetControl.tsx';
-  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
-    { file: neighbor, reason: 'unsupported-surface' },
-  ]);
 });
 
-test('the supplemental roster requires truthful table state and cannot certify a live route', async () => {
-  const observed = await prepareFleetCapture(
-    fixture({ sourceStatus: 'unknown' }).page,
-    FLEET_AGENTS_CAPTURE_ROUTE
-  );
-  assert.deepEqual(observed, {
+test('a retired static roster cannot substitute for actual Agents evidence', () => {
+  const retiredFile = 'apps/web/lib/screen-cert/FleetAgentsRenderFixture.tsx';
+  assert.deepEqual(routeChangedFiles([retiredFile]).missingCoverage, [
+    { file: retiredFile, reason: 'unsupported-surface' },
+  ]);
+  const observed = {
     state: 'fleet-agents-roster-fixture',
     rowCount: 2,
     readiness: 'unverified',
     sourceStatus: 'unknown',
     presentationOnly: true,
-  });
-  assert.equal(
-    hasFleetCaptureState(FLEET_AGENTS_CAPTURE_ROUTE, observed),
-    true
-  );
-  assert.equal(
-    fleetCaptureAssertion(observed.state).action,
-    'assert-supplemental-fleet-roster'
-  );
+  };
   assert.equal(
     hasFleetCaptureState(FLEET_CAPTURE_ROUTES.agents, observed),
     false
   );
   assert.equal(
-    hasFleetCaptureState(FLEET_AGENTS_CAPTURE_ROUTE, undefined),
+    validateCaptureManifest({
+      routes: [FLEET_CAPTURE_ROUTES.agents],
+      viewports: { desktop: {} },
+      captures: [
+        {
+          route: FLEET_CAPTURE_ROUTES.agents,
+          viewport: 'desktop',
+          status: 'captured',
+          path: 'fixture.png',
+          observed,
+        },
+      ],
+    }).ok,
     false
   );
-  for (const options of [
-    { empty: true },
-    { readiness: 'ready' },
-    { readinessLabel: 'Ready' },
-    { sourceStatus: 'ok' },
-    { fabricatedActivity: true },
-  ])
-    await assert.rejects(
-      prepareFleetCapture(
-        fixture({ sourceStatus: 'unknown', ...options }).page,
-        FLEET_AGENTS_CAPTURE_ROUTE
-      )
-    );
-  const capture = {
-    route: FLEET_AGENTS_CAPTURE_ROUTE,
-    viewport: 'desktop',
-    status: 'captured',
-    path: 'fixture.png',
-  };
-  const manifest = {
-    routes: [capture.route],
-    viewports: { desktop: {} },
-    captures: [capture],
-  };
-  assert.equal(validateCaptureManifest(manifest).ok, false);
-  capture.observed = observed;
-  assert.equal(validateCaptureManifest(manifest).ok, true);
 });
 
 test('Agents verifies the actual table and settled matching rail on desktop and phone', async () => {
@@ -202,7 +215,7 @@ test('Agents verifies the actual table and settled matching rail on desktop and 
       true
     );
     assert.equal(
-      fleetCaptureAssertion(observed.state).action,
+      fleetCaptureAssertion().action,
       'assert-actual-fleet-presentation'
     );
     assert.ok(events.some(event => event.includes('data-rail-phase="open"')));
@@ -263,17 +276,35 @@ test('Operations proves its real Agents link and System proves the renamed roste
 
 test('a captured PNG alone cannot certify any fleet state', async () => {
   const routes = Object.values(FLEET_CAPTURE_ROUTES);
-  const captures = routes.map(route => ({
-    route,
-    viewport: 'desktop',
-    status: 'captured',
-    path: 'capture.png',
-  }));
-  const manifest = { routes, viewports: { desktop: {} }, captures };
+  const captures = routes.flatMap(route =>
+    ['desktop', 'mobile'].map(viewport => ({
+      route,
+      viewport,
+      status: 'captured',
+      path: `${viewport}.png`,
+    }))
+  );
+  assert.equal(captures.length, 6);
+  const manifest = { routes, viewports: { desktop: {}, mobile: {} }, captures };
   assert.equal(validateCaptureManifest(manifest).ok, false);
-  for (const capture of captures)
-    capture.observed = await prepareFleetCapture(fixture().page, capture.route);
-  assert.equal(validateCaptureManifest(manifest).ok, true);
-  captures[0].observed.readiness = 'ready';
-  assert.equal(validateCaptureManifest(manifest).ok, false);
+  const observedCaptures = await Promise.all(
+    captures.map(async capture => ({
+      ...capture,
+      observed: await prepareFleetCapture(fixture().page, capture.route),
+    }))
+  );
+  const observedManifest = { ...manifest, captures: observedCaptures };
+  assert.equal(validateCaptureManifest(observedManifest).ok, true);
+  const [first, ...rest] = observedCaptures;
+  const fabricatedCaptures = [
+    { ...first, observed: { ...first.observed, readiness: 'ready' } },
+    ...rest,
+  ];
+  assert.equal(
+    validateCaptureManifest({
+      ...observedManifest,
+      captures: fabricatedCaptures,
+    }).ok,
+    false
+  );
 });

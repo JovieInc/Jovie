@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import {
   captureAuthPersona,
   fleetCaptureAssertion,
+  installFleetCapture,
   prepareFleetCapture,
 } from './pr-visual-capture-fleet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
@@ -170,6 +171,7 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       await installOnboardingCapture(page, route);
+      await installFleetCapture(page, route, baseUrl, actions);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
@@ -273,7 +275,7 @@ try {
         CAPTURE_TIMEOUT_MS
       );
       if (fleetState) {
-        const assertion = fleetCaptureAssertion(fleetState.state);
+        const assertion = fleetCaptureAssertion();
         actions.push(assertion.action);
         Object.assign(observed, fleetState, {
           requiredState: fleetState.state,
