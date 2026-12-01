@@ -1165,11 +1165,11 @@ jobs:
       - name: Setup Node.js and pnpm
         if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
-      # Guard-unit shards run `test:fast` (forks/jsdom) — not Vitest browser mode.
-      # Keep Playwright warm only for remaining-lane parity that still needs
-      # Chromium. Disk-read guards restore browsers via their own setup steps.
+      # Aff/guard-unit still runs script-contracts (component-rendered-evaluator
+      # launches Chromium). Warm for guard-unit + remaining web parity; do not
+      # treat test:fast jsdom as the only Aff workload.
       - name: Setup Playwright warm path
-        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))
         uses: ./.github/actions/setup-playwright
       - name: Run remaining lane parity
         # Cheap remaining lanes only; structural subsets stay on dedicated

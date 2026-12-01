@@ -1378,11 +1378,11 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           continue; // Full truth table covers reused/no-diff cases.
         }
         if (step.name === 'Setup Playwright warm path') {
-          // Guard-unit Aff shards run test:fast (jsdom); Chromium warm stays on
-          // remaining-lane parity only (JOV-16231 Aff Ready pole).
+          // Aff/guard-unit script-contracts still launch Chromium
+          // (component-rendered-evaluator); remaining web parity also warms.
           assert.equal(
             step.if,
-            "steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'"
+            "steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))"
           );
           continue;
         }

@@ -459,8 +459,11 @@ export function unitStepEnabledOnReuse({
       (row.shard === 'contracts' && ci === 'true')
     );
   if (name === 'Setup Playwright warm path')
-    // Guard-unit uses test:fast (jsdom/forks); Chromium warm is remaining-only.
-    return row.parity_group === 'remaining' && web === 'true';
+    // Aff/guard-unit script-contracts launch Chromium; remaining web also warms.
+    return (
+      row.role === 'guard-unit' ||
+      (row.parity_group === 'remaining' && web === 'true')
+    );
   return true;
 }
 

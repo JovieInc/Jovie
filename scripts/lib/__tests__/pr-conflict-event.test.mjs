@@ -170,10 +170,18 @@ const ROLLING_WORKFLOW = readFileSync(
   ),
   'utf8'
 );
-const SELECTOR = readFileSync(
-  resolve(import.meta.dirname, '..', '..', 'run-affected-tests.mjs'),
-  'utf8'
-);
+const SELECTOR = [
+  readFileSync(
+    resolve(import.meta.dirname, '..', '..', 'run-affected-tests.mjs'),
+    'utf8'
+  ),
+  // Coverage includes for the peeled native-queue bundle live here after the
+  // JOV-16231 control extract.
+  readFileSync(
+    resolve(import.meta.dirname, '..', 'control-coverage-commands.mjs'),
+    'utf8'
+  ),
+].join('\n');
 
 function workflowRunScript(workflow, name) {
   const start = workflow.indexOf(`      - name: ${name}\n`);
