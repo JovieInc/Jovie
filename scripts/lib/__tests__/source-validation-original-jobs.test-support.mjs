@@ -31,6 +31,10 @@ import {
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
+import {
+  normalizeLatePlaywrightWebGate,
+  normalizeScriptsWebScopeStep,
+} from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
@@ -220,65 +224,6 @@ function normalizeWebPartition(step) {
     '--shard=${{ matrix.shard }}'
   );
   return { ...step, if: ifExpr, env, run };
-}
-
-/** JOV-16231: scripts/ no longer forces web=true (Aff scripts-only cut).
- * Collapse comment + web-selection drift so deepEqual pins everything else.
- * @param {Step} step
- * @param {{ requireScriptsWebCut?: boolean }} [opts]
- */
-function normalizeScriptsWebScopeStep(step, opts = {}) {
-  if (step?.id !== 'scope' && step?.name !== 'Select unit-affecting diff') {
-    return step;
-  }
-  const legacyWeb =
-    'if changed apps/web packages pnpm-lock.yaml package.json turbo.json scripts .github; then web=true; fi';
-  const cutWeb =
-    'if changed apps/web packages pnpm-lock.yaml package.json turbo.json .github; then web=true; fi';
-  const ciLine = 'if changed scripts .github; then ci=true; fi';
-  const canonical = `# Web units follow apps/web + packages + lockfile/tooling + workflow
-# YAML. Repo-root scripts/ no longer force web=true.
-${cutWeb}`;
-  let run = String(step.run ?? '');
-  if (opts.requireScriptsWebCut) {
-    assert.ok(run.includes(cutWeb), 'scripts must not force web=true');
-    assert.ok(
-      !run.includes(legacyWeb),
-      'legacy scripts→web scope must be gone'
-    );
-  }
-  assert.ok(run.includes(ciLine), 'scripts/.github must still set ci=true');
-  // Drop comment drift around the web=true line; keep ci=true verbatim.
-  run = run
-    .replace(
-      /# Web unit tests also import scripts\/ and \.github\/ modules, so\n# those paths select their related tests too\.\n[^\n]*turbo\.json scripts \.github; then web=true; fi/,
-      canonical
-    )
-    .replace(
-      /# Web units follow[\s\S]*?turbo\.json \.github; then web=true; fi/,
-      canonical
-    );
-  assert.ok(run.includes(cutWeb));
-  return { ...step, run };
-}
-
-/** Late Chromium warm after units: scripts-only Aff (web=false) skips PW.
- * @param {Step} step
- * @param {{ requireScriptsWebCut?: boolean }} [opts]
- */
-function normalizeLatePlaywrightWebGate(step, opts = {}) {
-  if (step?.name !== SETUP_PLAYWRIGHT_AFTER_UNITS) return step;
-  const legacy =
-    "steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'";
-  const gated = `${legacy} && steps.scope.outputs.web == 'true'`;
-  const ifExpr = String(step.if ?? '');
-  if (opts.requireScriptsWebCut) {
-    assert.equal(ifExpr, gated);
-  }
-  if (ifExpr === legacy || ifExpr === gated) {
-    return { ...step, if: gated };
-  }
-  return step;
 }
 
 /** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
