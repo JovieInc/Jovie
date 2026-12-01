@@ -1335,7 +1335,7 @@ export function OnboardingChat({
   const peekState = profilePeekState ?? profileBuilderState;
   const onboardingComposerSurface = (
     <div className='mx-auto w-full max-w-[45rem]'>
-      <OnboardingProfilePeekStrip state={peekState} className='mb-1.5' />
+      <OnboardingProfilePeekStrip state={peekState} className='mb-2' />
       {isSecurityCheckRecovery || !flowStatus ? null : (
         <div ref={starterBannerWrapRef}>{flowStatus}</div>
       )}
