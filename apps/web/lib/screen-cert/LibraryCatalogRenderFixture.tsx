@@ -107,6 +107,8 @@ const FIXTURE_RELEASE: ReleaseViewModel = {
   title: 'All This Noise EP',
   artistNames: ['Fixture Artist'],
   status: 'released',
+  // ReleaseViewModel.artworkUrl is `string | undefined`, not null.
+  artworkUrl: undefined,
   slug: 'all-this-noise',
   smartLinkPath: '/fixture/all-this-noise',
   providers: [],
