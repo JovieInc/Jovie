@@ -9,9 +9,11 @@ import {
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import { readHostedCheckoutFormProgress } from './hosted-checkout';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,
+  readOriginalCheckoutPaymentProgress,
   readOriginalCheckoutProof,
 } from './original-checkout-proof';
 import {
@@ -131,7 +133,20 @@ export async function completeCertifiedPaidJourney(
               body: JSON.stringify(receipt),
             }),
         });
-        await completeCardPayment(page, TEST_CARD_SUCCESS);
+        try {
+          await completeCardPayment(page, TEST_CARD_SUCCESS);
+        } catch (error) {
+          const [form, provider] = await Promise.all([
+            readHostedCheckoutFormProgress(page).catch(() => 'unavailable'),
+            readOriginalCheckoutPaymentProgress(stripeClient, expected).catch(
+              () => 'unavailable'
+            ),
+          ]);
+          throw new Error(
+            `Original Stripe TEST Checkout did not return (form=${JSON.stringify(form)}, provider=${JSON.stringify(provider)})`,
+            { cause: error }
+          );
+        }
         expect(new URL(page.url()).origin).toBe(origin);
         const original = await readOriginalCheckoutProof(
           stripeClient,

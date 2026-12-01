@@ -420,6 +420,35 @@ export async function expectHostedCardDecline(
   }
 }
 
+/** Record counts while the original hosted form is still present. */
+export async function readHostedCheckoutFormProgress(page: Page) {
+  const frames = hostedStripeFrames(page);
+  const states = await Promise.allSettled(
+    frames.map(async frame => {
+      const [alerts, invalidFields] = await Promise.all([
+        frame.getByRole('alert').filter({ visible: true }).count(),
+        frame
+          .locator('input:invalid, select:invalid, [aria-invalid="true"]')
+          .filter({ visible: true })
+          .count(),
+      ]);
+      return { alerts, invalidFields };
+    })
+  );
+  const observed = states.flatMap(state =>
+    state.status === 'fulfilled' ? [state.value] : []
+  );
+  return {
+    frames: frames.length,
+    observedFrames: observed.length,
+    alerts: observed.reduce((total, state) => total + state.alerts, 0),
+    invalidFields: observed.reduce(
+      (total, state) => total + state.invalidFields,
+      0
+    ),
+  };
+}
+
 /**
  * Exercise the supported customer form with a documented TEST card. Stripe
  * frontend security can block automation (docs.stripe.com/automated-testing);
