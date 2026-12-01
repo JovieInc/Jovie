@@ -9,7 +9,7 @@ import {
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
-import { readHostedCheckoutFormProgress } from './hosted-checkout';
+import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,

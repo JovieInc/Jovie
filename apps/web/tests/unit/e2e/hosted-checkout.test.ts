@@ -1,14 +1,19 @@
 import type { Frame, Page } from '@playwright/test';
 import { describe, expect, it, vi } from 'vitest';
 import { fillStripeInput } from '../../e2e/helpers/hosted-checkout';
+import { readHostedCheckoutFormProgress } from '../../e2e/helpers/hosted-checkout-form';
 
 const SELECTOR = 'input[name="cardNumber"]';
+const CHECKOUT_URL = 'https://checkout.stripe.com/fixture';
 
 function checkoutFrame(
   input: {
     count: () => Promise<number>;
     isVisible: () => Promise<boolean>;
     fill: (value: string) => Promise<void>;
+    inputValue?: () => Promise<string>;
+    press?: (key: string) => Promise<void>;
+    pressSequentially?: (value: string) => Promise<void>;
   },
   isDetached = () => false
 ): Frame {
@@ -80,7 +85,10 @@ describe('hosted Stripe Sandbox fields', () => {
 
   it('opens the ordinary Card choice once when the card form is closed', async () => {
     let formOpen = false;
-    const fill = vi.fn();
+    let stored = '';
+    const fill = vi.fn(async (value: string) => {
+      stored = value;
+    });
     const click = vi.fn(async () => {
       formOpen = true;
     });
@@ -96,10 +104,11 @@ describe('hosted Stripe Sandbox fields', () => {
       count: async () => Number(formOpen),
       isVisible: async () => formOpen,
       fill,
+      inputValue: async () => stored,
     });
     const frame = {
       ...input,
-      url: () => 'https://checkout.stripe.com/fixture',
+      url: () => CHECKOUT_URL,
       locator: (selector: string) => {
         if (selector === SELECTOR) return input.locator(selector);
         if (selector.startsWith('input[autocomplete'))
@@ -114,12 +123,56 @@ describe('hosted Stripe Sandbox fields', () => {
     } as unknown as Page;
 
     const field = { name: 'card number', autocomplete: 'cc-number' } as const;
-    await fillStripeInput(page, SELECTOR, 'first fixture', field);
-    await fillStripeInput(page, SELECTOR, 'second fixture', field);
+    await fillStripeInput(page, SELECTOR, '1234', field);
+    await fillStripeInput(page, SELECTOR, '5678', field);
 
     expect(click).toHaveBeenCalledTimes(1);
-    expect(fill.mock.calls).toEqual([['first fixture'], ['second fixture']]);
+    expect(fill).toHaveBeenNthCalledWith(1, '1234', { timeout: 2_000 });
+    expect(fill).toHaveBeenNthCalledWith(2, '5678', { timeout: 2_000 });
   });
+
+  it.each([true, false])(
+    'uses one keyboard entry when the mask drops digits (successful: %s)',
+    async successful => {
+      const press = vi.fn();
+      const pressSequentially = vi.fn();
+      const inputValue = vi
+        .fn()
+        .mockResolvedValueOnce('12')
+        .mockResolvedValueOnce(successful ? '12 / 34' : '12');
+      const frame = {
+        ...checkoutFrame({
+          count: async () => 1,
+          isVisible: async () => true,
+          fill: vi.fn(),
+          inputValue,
+          press,
+          pressSequentially,
+        }),
+        url: () => CHECKOUT_URL,
+      };
+      const page = { url: frame.url, frames: () => [frame] } as unknown as Page;
+      const entry = fillStripeInput(page, 'input[name="cardExpiry"]', '12/34', {
+        name: 'expiry',
+        autocomplete: 'cc-exp',
+      });
+
+      if (successful) {
+        await entry;
+      } else {
+        await expect(entry).rejects.toThrow(
+          'expiry did not retain its entered digits'
+        );
+      }
+      expect(press).toHaveBeenCalledExactlyOnceWith('ControlOrMeta+a', {
+        timeout: 2_000,
+      });
+      expect(pressSequentially).toHaveBeenCalledExactlyOnceWith('12/34', {
+        timeout: 2_000,
+      });
+      expect(inputValue).toHaveBeenCalledTimes(2);
+    }
+  );
 
   it('fills the ordinary autocomplete field only on a Stripe frame', async () => {
     const trustedFill = vi.fn();
@@ -140,27 +193,65 @@ describe('hosted Stripe Sandbox fields', () => {
                   count: async () => 1,
                   isEnabled: async () => true,
                   fill,
+                  inputValue: async () => '12 34',
                 }),
               }
             : named.locator(selector),
       };
     };
     const page = {
-      url: () => 'https://checkout.stripe.com/fixture',
+      url: () => CHECKOUT_URL,
       frames: () => [
         frameWithField('https://other.example', unrelatedFill),
         frameWithField('https://js.stripe.com', trustedFill),
       ],
     } as unknown as Page;
 
-    await fillStripeInput(page, SELECTOR, 'fixture value', {
+    await fillStripeInput(page, SELECTOR, '1234', {
       name: 'card number',
       autocomplete: 'cc-number',
     });
 
-    expect(trustedFill).toHaveBeenCalledExactlyOnceWith('fixture value', {
+    expect(trustedFill).toHaveBeenCalledExactlyOnceWith('1234', {
       timeout: 2_000,
     });
     expect(unrelatedFill).not.toHaveBeenCalled();
+  });
+
+  it('records validation categories without returning hosted form values', async () => {
+    const expiry = document.createElement('input');
+    expiry.autocomplete = 'cc-exp';
+    expiry.setAttribute('aria-invalid', 'true');
+    expiry.value = 'private expiry text';
+    const postal = document.createElement('input');
+    postal.autocomplete = 'postal-code';
+    postal.required = true;
+    const frame = {
+      url: () => CHECKOUT_URL,
+      getByRole: () => ({ filter: () => ({ count: async () => 1 }) }),
+      locator: () => ({
+        filter: () => ({
+          evaluateAll: (
+            callback: (
+              controls: Element[],
+              fields: [string, string][]
+            ) => unknown,
+            fields: [string, string][]
+          ) => callback([expiry, postal], fields),
+        }),
+      }),
+    };
+    const page = { url: frame.url, frames: () => [frame] } as unknown as Page;
+
+    await expect(readHostedCheckoutFormProgress(page)).resolves.toEqual({
+      frames: 1,
+      observedFrames: 1,
+      alerts: 1,
+      invalidFields: 2,
+      invalidControls: [
+        { field: 'expiry', reason: 'ariaInvalid' },
+        { field: 'postalCode', reason: 'required' },
+      ],
+    });
   });
 });

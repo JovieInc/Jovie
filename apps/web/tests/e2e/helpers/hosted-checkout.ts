@@ -1,4 +1,12 @@
 import { expect, type Frame, type Locator, type Page } from '@playwright/test';
+import {
+  CARD_NUMBER_INPUT,
+  hostedStripeFrames,
+  NAMED_CARD_CVC,
+  NAMED_CARD_EXPIRY,
+  NAMED_CARD_NUMBER,
+  readHostedCheckoutFormProgress,
+} from './hosted-checkout-form';
 import type { CardDetails } from './stripe-helpers';
 
 type RequiredCardField = {
@@ -8,17 +16,7 @@ type RequiredCardField = {
 
 const CARD_FIELD_UNAVAILABLE = 'Ordinary Stripe TEST card field unavailable';
 const CARD_CHOICE = { name: /^(card|pay with card)$/i };
-const NAMED_CARD_NUMBER = 'input[name="cardnumber"], input[name="cardNumber"]';
 const NATIVE_SUBMIT = 'button[type="submit"], input[type="submit"]';
-
-function hostedStripeFrames(page: Page) {
-  const checkout = URL.parse(page.url());
-  if (checkout?.origin !== 'https://checkout.stripe.com') return [];
-  return page.frames().filter(frame => {
-    const url = URL.parse(frame.url());
-    return url?.protocol === 'https:' && url.hostname.endsWith('.stripe.com');
-  });
-}
 
 function isDetachedFrame(frame: Frame, error: unknown) {
   // An iframe replacement can be detected before its detach event arrives.
@@ -78,17 +76,47 @@ function autocompleteSelector(field: RequiredCardField) {
   return `input[autocomplete~="${field.autocomplete}"]`;
 }
 
+async function fillCheckoutInput(
+  input: Locator,
+  value: string,
+  options?: { field?: RequiredCardField; timeout: number }
+) {
+  if (!options) {
+    await input.fill(value);
+    return;
+  }
+  const { field, timeout } = options;
+  await input.fill(value, { timeout });
+  if (!field) return;
+
+  const digits = value.replace(/\D/g, '');
+  const readDigits = async () =>
+    (await input.inputValue({ timeout })).replace(/\D/g, '');
+  if ((await readDigits()) === digits) return;
+
+  // An input mask can discard part of a bulk fill. Retry entry through
+  // ordinary key events on this field before any Checkout submission.
+  await input.press('ControlOrMeta+a', { timeout });
+  await input.pressSequentially(value, { timeout });
+  if ((await readDigits()) !== digits) {
+    throw new Error(
+      `Stripe TEST ${field.name} did not retain its entered digits`
+    );
+  }
+}
+
 async function fillUniqueStripeInput(
   page: Page,
   selector: string,
-  value: string
+  value: string,
+  field?: RequiredCardField
 ) {
   const input = await findUniqueStripeControl(page, frame =>
     frame.locator(selector)
   );
   if (!input) return false;
   try {
-    await input.control.fill(value, { timeout: 2_000 });
+    await fillCheckoutInput(input.control, value, { field, timeout: 2_000 });
     return true;
   } catch (error) {
     if (isDetachedFrame(input.frame, error)) return false;
@@ -133,12 +161,17 @@ async function observeCardForm(
 async function fillVisibleStripeInput(
   frame: Frame,
   selector: string,
-  value: string
+  value: string,
+  field?: RequiredCardField
 ): Promise<boolean> {
   const input = frame.locator(selector).filter({ visible: true }).first();
   try {
     if (!(await input.isVisible())) return false;
-    await input.fill(value);
+    await fillCheckoutInput(
+      input,
+      value,
+      field ? { field, timeout: 2_000 } : undefined
+    );
     return true;
   } catch (error) {
     if (isDetachedFrame(frame, error)) return false;
@@ -158,8 +191,10 @@ export async function fillStripeInput(
     await expect
       .poll(
         async () => {
-          for (const frame of page.frames()) {
-            if (await fillVisibleStripeInput(frame, selector, value))
+          for (const frame of field
+            ? hostedStripeFrames(page)
+            : page.frames()) {
+            if (await fillVisibleStripeInput(frame, selector, value, field))
               return true;
           }
           if (
@@ -167,7 +202,8 @@ export async function fillStripeInput(
             (await fillUniqueStripeInput(
               page,
               autocompleteSelector(field),
-              value
+              value,
+              field
             ))
           )
             return true;
@@ -197,7 +233,7 @@ async function observeNativeCardSubmits(page: Page) {
   const observed = await Promise.all(
     hostedStripeFrames(page).map(async frame => {
       const visibleCardNumber = frame
-        .locator(`${NAMED_CARD_NUMBER}, input[autocomplete~="cc-number"]`)
+        .locator(CARD_NUMBER_INPUT)
         .and(frame.locator(':not([form])'))
         .filter({ visible: true });
       // A native submit in the card form can have a different label from the
@@ -308,18 +344,14 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     name: 'card number',
     autocomplete: 'cc-number',
   });
-  await fillStripeInput(
-    page,
-    'input[name="exp-date"], input[name="cardExpiry"]',
-    card.exp,
-    { name: 'expiry', autocomplete: 'cc-exp' }
-  );
-  await fillStripeInput(
-    page,
-    'input[name="cvc"], input[name="cardCvc"]',
-    card.cvc,
-    { name: 'security code', autocomplete: 'cc-csc' }
-  );
+  await fillStripeInput(page, NAMED_CARD_EXPIRY, card.exp, {
+    name: 'expiry',
+    autocomplete: 'cc-exp',
+  });
+  await fillStripeInput(page, NAMED_CARD_CVC, card.cvc, {
+    name: 'security code',
+    autocomplete: 'cc-csc',
+  });
   const billingName = 'Jovie Sandbox Certification';
   const billingNameFilled =
     (await fillVisibleStripeInput(
@@ -333,7 +365,7 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
       billingName
     ));
   let postalCodeFilled = false;
-  for (const frame of page.frames()) {
+  for (const frame of hostedStripeFrames(page)) {
     const filled = await fillVisibleStripeInput(
       frame,
       'input[name="postal"], input[name="billingPostalCode"]',
@@ -413,40 +445,12 @@ export async function expectHostedCardDecline(
     // An alert advising another payment method is truthful decline feedback
     // only when Stripe also records that this TEST payment was declined.
     if (retryAlerts > 0 && providerDeclined === true) return;
+    const form = await readHostedCheckoutFormProgress(page);
     throw new Error(
-      `Stripe TEST decline message unavailable (frames=${frames.length}, alerts=${visibleAlerts}, retry alerts=${retryAlerts}, provider decline=${providerDeclined ?? 'unavailable'})`,
+      `Stripe TEST decline message unavailable (frames=${frames.length}, alerts=${visibleAlerts}, retry alerts=${retryAlerts}, provider decline=${providerDeclined ?? 'unavailable'}, invalid controls=${JSON.stringify(form.invalidControls)})`,
       { cause: error }
     );
   }
-}
-
-/** Record counts while the original hosted form is still present. */
-export async function readHostedCheckoutFormProgress(page: Page) {
-  const frames = hostedStripeFrames(page);
-  const states = await Promise.allSettled(
-    frames.map(async frame => {
-      const [alerts, invalidFields] = await Promise.all([
-        frame.getByRole('alert').filter({ visible: true }).count(),
-        frame
-          .locator('input:invalid, select:invalid, [aria-invalid="true"]')
-          .filter({ visible: true })
-          .count(),
-      ]);
-      return { alerts, invalidFields };
-    })
-  );
-  const observed = states.flatMap(state =>
-    state.status === 'fulfilled' ? [state.value] : []
-  );
-  return {
-    frames: frames.length,
-    observedFrames: observed.length,
-    alerts: observed.reduce((total, state) => total + state.alerts, 0),
-    invalidFields: observed.reduce(
-      (total, state) => total + state.invalidFields,
-      0
-    ),
-  };
 }
 
 /**
