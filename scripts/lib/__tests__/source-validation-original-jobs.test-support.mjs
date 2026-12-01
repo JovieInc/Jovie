@@ -31,6 +31,10 @@ import {
 } from './source-validation-migration-constants.test-support.mjs';
 import { normalizeParallelMigration } from './source-validation-parallel-migration.test-support.mjs';
 import { normalizeReadyWidening } from './source-validation-ready-widening.test-support.mjs';
+import {
+  normalizeLatePlaywrightWebGate,
+  normalizeScriptsWebScopeStep,
+} from './source-validation-scripts-web-scope.test-support.mjs';
 import { normalizeSecurityMigration } from './source-validation-security-migration.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
@@ -222,7 +226,7 @@ function normalizeWebPartition(step) {
   return { ...step, if: ifExpr, env, run };
 }
 
-/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean }} [opts] */
+/** @param {Job} job @param {{ requireTypecheck?: boolean, requireRemaining?: boolean, requireCi28?: boolean, requireScriptsWebCut?: boolean }} [opts] */
 function normalizeUnitJob(job, opts = {}) {
   return {
     ...job,
@@ -231,6 +235,7 @@ function normalizeUnitJob(job, opts = {}) {
       .map(step => {
         let next = normalizeWebPartition(normalizeReuseStep(step, opts));
         next = normalizeUnit4x4ReuseGate(next, opts);
+        next = normalizeScriptsWebScopeStep(next, opts);
         if (next.name === DISK_READ_GUARD) {
           const gatedIf = String(next.if ?? '');
           next = { ...normalizeDiskReadStep(next), if: gatedIf };
@@ -308,6 +313,7 @@ export function assertOriginalJobsRetained(current, baseline) {
             requireTypecheck: true,
             requireRemaining: true,
             requireCi28: true,
+            requireScriptsWebCut: true,
           })
         : normalizeSourceJob(actual, { requireCi28: true });
     const right =
@@ -350,6 +356,17 @@ export function assertOriginalJobsRetained(current, baseline) {
         const original = { ...kept[0].env };
         delete original.CI_FAST_SKIP_LANE_IDS;
         assert.deepEqual({ ...added[0], env }, { ...kept[0], env: original });
+        continue;
+      }
+      // JOV-16231: late PW warm gains web=true; compare after normalizing if.
+      if (name === SETUP_PLAYWRIGHT_AFTER_UNITS && id === 'unit') {
+        assert.deepEqual(
+          added.map(step =>
+            normalizeLatePlaywrightWebGate(step, { requireScriptsWebCut: true })
+          ),
+          kept.map(step => normalizeLatePlaywrightWebGate(step)),
+          `${id}: ${name}`
+        );
         continue;
       }
       assert.deepEqual(
