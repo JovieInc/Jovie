@@ -12,6 +12,7 @@ import {
   type HomeLoopTile,
   type HomeLoopTone,
 } from '@/lib/home-loop/contract';
+import { isPublicSignupClosed } from '@/lib/waitlist/public-signup-gate';
 import type { HudOverviewMetrics } from '@/types/hud';
 
 export type OvieCompanyKey = 'runway' | 'mrr' | 'users' | 'golden-path';
@@ -103,18 +104,26 @@ export function buildCompanyTiles(input: {
         }
       : unmeasured('runway', 'Runway', ops);
 
+  const mrrZero = revenue !== null && revenue.mrrUsd === 0;
   const mrr: OvieCompanyTile = revenue
     ? {
         key: 'mrr',
         label: 'MRR',
-        value: usd.format(revenue.mrrUsd),
+        // Stripe MRR is net after coupons/discounts (JOV-1089); a measured
+        // zero must say so or Tim reads it as "Stripe unread / acquisition dead".
+        value: mrrZero ? '$0 after exclusions' : usd.format(revenue.mrrUsd),
         was:
           revenue.weekAgo === undefined
             ? null
             : `${usd.format(revenue.weekAgo.mrrUsd)} 7d ago`,
         tone: trendTone(revenue.mrrUsd, revenue.weekAgo?.mrrUsd),
         measured: true,
-        target: `${revenue.activeSubscribers} paying`,
+        target: mrrZero
+          ? `${revenue.activeSubscribers} paying after exclusions`
+          : `${revenue.activeSubscribers} paying`,
+        sourceCaption: mrrZero
+          ? 'Stripe MRR net of coupons and discounts'
+          : null,
         href: ops,
       }
     : unmeasured('mrr', 'MRR', ops);
@@ -125,18 +134,25 @@ export function buildCompanyTiles(input: {
   const activated = funnel?.stages.find(
     stage => stage.key === 'onboarding_complete'
   );
+  const signupClosed = isPublicSignupClosed();
+  const usersZeroClosed =
+    created !== undefined && created.count === 0 && signupClosed;
   const users: OvieCompanyTile = created
     ? {
         key: 'users',
         label: 'New accounts (7d)',
-        value: String(created.count),
+        value: usersZeroClosed ? '0 · signup closed' : String(created.count),
         was: null,
         tone: created.count > 0 ? (activated?.count ? 'good' : 'warn') : 'bad',
         measured: true,
-        target:
-          activated === undefined
+        target: usersZeroClosed
+          ? 'Public signup closed (waitlist / invite)'
+          : activated === undefined
             ? null
             : `${activated.count} reached first value`,
+        sourceCaption: usersZeroClosed
+          ? 'PUBLIC_SIGNUP_CLOSED — zeros are invite-only, not acquisition death'
+          : null,
         href: created.drillDownHref,
       }
     : unmeasured('users', 'New accounts (7d)', null);

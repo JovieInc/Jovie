@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HudOverviewMetrics } from '@/types/hud';
 import { buildCompanyTiles } from './company-tiles';
 
@@ -44,9 +44,10 @@ describe('buildCompanyTiles', () => {
       target: 'Default dead · $23 cash',
     });
     expect(byKey.mrr).toMatchObject({
-      value: '$0',
+      value: '$0 after exclusions',
       was: '$0 7d ago',
       tone: 'bad',
+      target: '0 paying after exclusions',
     });
     expect(byKey.users).toMatchObject({
       value: '4',
@@ -95,10 +96,34 @@ describe('buildCompanyTiles', () => {
         goldenPath: null,
       }).map(tile => [tile.key, tile])
     );
-    expect(byKey.mrr).toMatchObject({ value: '$0', measured: true });
+    expect(byKey.mrr).toMatchObject({
+      value: '$0 after exclusions',
+      measured: true,
+    });
     expect(byKey.runway).toMatchObject({
       value: 'Not measured',
       measured: false,
     });
+  });
+
+  it('annotates zero new accounts when public signup is closed', () => {
+    vi.stubEnv('FEATURE_PUBLIC_SIGNUP_CLOSED', 'true');
+    const users = buildCompanyTiles({
+      overview: null,
+      funnel: {
+        stages: [{ key: 'accounts_created', count: 0, drillDownHref: null }],
+      },
+      goldenPath: null,
+    }).find(tile => tile.key === 'users');
+    expect(users).toMatchObject({
+      value: '0 · signup closed',
+      target: 'Public signup closed (waitlist / invite)',
+      measured: true,
+      tone: 'bad',
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 });

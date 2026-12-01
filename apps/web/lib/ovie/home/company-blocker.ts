@@ -13,6 +13,10 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
+import {
+  type ConeRequirementId,
+  REVENUE_CONE_REQUIREMENTS,
+} from '@/lib/acquisition/eligibility';
 import type { HomeLoopConstraint } from '@/lib/home-loop/contract';
 import {
   COMPANY_FUNNEL_STEPS,
@@ -23,6 +27,22 @@ import {
   type RevenueConeStep,
   type UnknownCause,
 } from '@/lib/ovie/company-state';
+
+/**
+ * Acquisition-eligibility receipts that roll up into Home's
+ * `checkout_payment_entitlement` cone step (keep ordered with
+ * `buildCompanyState` in company-state.ts).
+ */
+export const CHECKOUT_PAYMENT_REQUIREMENT_IDS = [
+  'selected_rail',
+  'offer_checkout',
+  'jov6258_preflight',
+  'handoff_correlation',
+  'payment_journey',
+  'payment_entitlement',
+  'reversal',
+  'commerce_canary',
+] as const satisfies readonly ConeRequirementId[];
 
 export const COMPANY_BLOCKER_SCHEMA = 'jovie.company-blocker/v1' as const;
 
@@ -186,6 +206,57 @@ function funnelText(
   return { tone: 'bad', text: `No ${FUNNEL_COPY[step]} this week` };
 }
 
+/**
+ * First non-green checkout cone receipt in journey order. Missing ids count
+ * as gaps (same rule as company-state `requirementStatus`).
+ */
+export function firstCheckoutRequirementGap(
+  requirements:
+    | readonly {
+        readonly id: string;
+        readonly label: string;
+        readonly owner: string;
+        readonly nextAction: string;
+        readonly status: string;
+      }[]
+    | null
+    | undefined
+): {
+  readonly id: string;
+  readonly label: string;
+  readonly owner: string;
+  readonly nextAction: string;
+} | null {
+  if (!requirements) return null;
+  const byId = new Map(requirements.map(item => [item.id, item]));
+  for (const id of CHECKOUT_PAYMENT_REQUIREMENT_IDS) {
+    const observed = byId.get(id);
+    if (observed && observed.status === 'green') continue;
+    if (observed)
+      return {
+        id: observed.id,
+        label: observed.label,
+        owner: observed.owner,
+        nextAction: observed.nextAction,
+      };
+    const catalog = REVENUE_CONE_REQUIREMENTS.find(item => item.id === id);
+    if (!catalog) continue;
+    return {
+      id: catalog.id,
+      label: catalog.label,
+      owner: catalog.owner,
+      nextAction: catalog.nextAction,
+    };
+  }
+  return null;
+}
+
+function namedCheckoutNextAction(
+  gap: NonNullable<ReturnType<typeof firstCheckoutRequirementGap>>
+): string {
+  return `${gap.label}. ${gap.nextAction} Owner: ${gap.owner}. See Certifications.`;
+}
+
 export function companyBlocker(
   snapshot: Pick<
     CompanyStateSnapshot,
@@ -194,7 +265,12 @@ export function companyBlocker(
     | 'funnel'
     | 'generatedAt'
     | 'investigations'
-  >,
+  > & {
+    readonly sourcePayloads?: Pick<
+      CompanyStateSnapshot['sourcePayloads'],
+      'acquisitionEligibility'
+    >;
+  },
   now: Date
 ): CompanyBlocker | null {
   // A funnel step that was never instrumented (company-state hard-codes some
@@ -228,6 +304,28 @@ export function companyBlocker(
   if (kind === 'certification' && isConeStep(step)) {
     const metric = snapshot.certification[step];
     const status = effectiveCompanyMetricStatus(metric, now);
+    let nextAction = base.nextAction;
+    if (
+      step !== 'public_profile' &&
+      status === 'red' &&
+      investigation?.cause === 'product_failure'
+    ) {
+      nextAction = 'Review the failed check before assessing impact.';
+    } else if (
+      step === 'checkout_payment_entitlement' &&
+      status !== 'red' &&
+      (investigation?.cause === 'missing_instrumentation' ||
+        investigation?.cause === 'stale_evidence' ||
+        status === 'unknown' ||
+        metric.status === 'unknown')
+    ) {
+      // Name the first unknown/red checkout receipt instead of the generic
+      // "Ovie is adding the measurement" apology.
+      const gap = firstCheckoutRequirementGap(
+        snapshot.sourcePayloads?.acquisitionEligibility.requirements
+      );
+      if (gap) nextAction = namedCheckoutNextAction(gap);
+    }
     return {
       ...base,
       kind: 'certification',
@@ -235,12 +333,7 @@ export function companyBlocker(
       tone: status === 'red' ? 'bad' : 'warn',
       text: certificationText(step, metric, status),
       detailsHref: APP_ROUTES.ADMIN_CERTIFICATIONS,
-      nextAction:
-        step !== 'public_profile' &&
-        status === 'red' &&
-        investigation?.cause === 'product_failure'
-          ? 'Review the failed check before assessing impact.'
-          : base.nextAction,
+      nextAction,
     };
   }
   if (kind === 'funnel' && isFunnelStep(step)) {

@@ -226,9 +226,10 @@ export function buildStoryFirstGlance(input: {
         : [];
 
   const users = input.company.find(tile => tile.key === 'users');
+  // Value may carry a provenance suffix ("0 · signup closed").
   const usersNow =
     users?.measured && users.value !== HOME_LOOP_NOT_MEASURED
-      ? Number(users.value)
+      ? Number(users.value.match(/^-?\d+(?:\.\d+)?/)?.[0] ?? Number.NaN)
       : null;
   // Funnel 7d is a single measured window today — no invented prior series.
   const usersPoints =
@@ -338,7 +339,11 @@ export function buildStoryFirstBottleneck(input: {
 
   if (input.revenue) {
     const moving = input.rows
-      ? movingForBlocker(input.rows, input.revenue.step)
+      ? movingForBlocker(input.rows, input.revenue.step, {
+          // Measurement/cert gaps should surface instrumentation owners, not
+          // the first checkout-regex title in the shipping board.
+          preferInstrumentation: input.revenue.kind === 'certification',
+        })
       : input.highlight;
     const since =
       input.revenue.since != null

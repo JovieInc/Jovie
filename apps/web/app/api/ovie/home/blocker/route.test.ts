@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   principal: vi.fn(),
   read: vi.fn(),
   live: vi.fn(),
+  goldenPath: vi.fn(),
 }));
 
 vi.mock('@/lib/ovie/mcp/principal', () => ({
@@ -13,6 +14,9 @@ vi.mock('@/lib/ovie/mcp/principal', () => ({
 vi.mock('@/lib/ovie/company-state.server', () => ({
   readCompanyStateCache: mocks.read,
   readLiveCompanyBlocker: mocks.live,
+}));
+vi.mock('@/lib/ovie/certifications/golden-path-funnel.server', () => ({
+  loadGoldenPathFunnel: mocks.goldenPath,
 }));
 
 const request = () => new Request('https://jov.ie/api/ovie/home/blocker');
@@ -36,6 +40,11 @@ beforeEach(() => {
   mocks.read.mockResolvedValue({
     snapshot: { generatedAt: '2026-11-08T23:00:00.000Z' },
     answer: { blocker },
+  });
+  // No claim bottleneck → join is a no-op for the fixture blocker.
+  mocks.goldenPath.mockResolvedValue({
+    bottleneckId: null,
+    stages: [],
   });
 });
 
