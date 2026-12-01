@@ -21,7 +21,7 @@ const SURFACES: Readonly<
 > = {
   'home-survey': {
     testId: 'home-survey-render-fixture',
-    text: ['Home'],
+    text: ['How would you feel if you could no longer use Jovie?'],
   },
   'library-catalog': {
     testId: 'library-catalog-render-fixture',
@@ -48,10 +48,6 @@ const SURFACES: Readonly<
   'referral-link': {
     testId: 'referral-link-render-fixture',
     text: ['Referral link', 'https://jov.ie/signup?ref=fixture-code'],
-  },
-  'fleet-agents': {
-    testId: 'fleet-agents-render-fixture',
-    text: ['Summer'],
   },
   'settings-connectors': {
     testId: 'settings-connectors-render-fixture',

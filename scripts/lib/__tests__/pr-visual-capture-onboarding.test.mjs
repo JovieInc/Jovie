@@ -30,9 +30,11 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
     'apps/web/components/features/onboarding/OnboardingSessionBoundary.tsx',
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
+    'apps/web/components/features/onboarding/OnboardingToolStatusCards.tsx',
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
+    'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
     const result = routeChangedFiles([file]);
     assert.deepEqual(result.routes, reviewRoutes, file);

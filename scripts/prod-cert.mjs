@@ -47,6 +47,7 @@ import {
   surfacesToCertify,
 } from './lib/prod-cert-carry.mjs';
 import { isCompleteCertificate } from './lib/prod-cert-evidence.mjs';
+import { collectCertificationSteps } from './lib/prod-cert-preview-tracks.mjs';
 import {
   confirmedCertificate,
   persistAndReadback,
@@ -341,6 +342,8 @@ async function main() {
     options: {
       origin: { type: 'string', default: 'https://jov.ie' },
       steps: { type: 'string' },
+      'preview-paid-steps': { type: 'string' },
+      'preview-controls-steps': { type: 'string' },
       out: { type: 'string', default: 'prod-cert-receipts.json' },
       post: { type: 'boolean', default: false },
       'file-issues': { type: 'boolean', default: false },
@@ -351,7 +354,11 @@ async function main() {
   const runUrl = process.env.GITHUB_RUN_ID
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
     : null;
-  const steps = loadCertSteps(values.steps);
+  const steps = collectCertificationSteps({
+    production: loadCertSteps(values.steps),
+    paid: loadCertSteps(values['preview-paid-steps']),
+    controls: loadCertSteps(values['preview-controls-steps']),
+  });
   const plan = loadCarryPlan(values.carry);
   if (values.carry && !plan)
     console.error(

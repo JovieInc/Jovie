@@ -22,6 +22,7 @@ import {
   admitWithRetry,
   isCurrentCompanySnapshot,
   SUMMER_ADMISSION_ATTEMPTS,
+  summerAdmissionCode,
   summerErrorCode,
 } from '@/lib/ovie/summer-turn-admission';
 
@@ -224,6 +225,14 @@ export function createEveSummerSpeaker(
         } catch {
           // A missing cache is explicit context, never a reason to fan out.
         }
+        // A prior event pins the chain; history must stay empty then
+        // (history_already_migrated). Retired native sessions still need a
+        // bounded continuationHistory (or history under canonicalTailRecovery)
+        // before Summer will admit a rollover.
+        const migrationHistory = input.previousEveEventId
+          ? []
+          : boundedMigrationHistory(input.history);
+        const continuationHistory = boundedMigrationHistory(input.history);
         const rawBody = JSON.stringify({
           eventId,
           conversationId: 'summer-session-current',
@@ -232,9 +241,8 @@ export function createEveSummerSpeaker(
           deploymentId,
           message: input.userText,
           companyState,
-          history: input.previousEveEventId
-            ? []
-            : boundedMigrationHistory(input.history),
+          history: migrationHistory,
+          ...(continuationHistory.length > 0 ? { continuationHistory } : {}),
           ...(input.canonicalTailRecovery
             ? { canonicalTailRecovery: true }
             : {}),
@@ -320,6 +328,7 @@ export function createEveSummerSpeaker(
           admission.code === 'dispatch_unknown' ||
           admission.code === 'conversation_persistence_or_dispatch_unknown';
         if (!response.ok && !recoverableAdmission) {
+          const admissionCode = summerAdmissionCode(admission);
           if (
             admission.code === 'daily_turn_budget_exhausted' &&
             typeof admission.resetAt === 'string'
@@ -340,6 +349,21 @@ export function createEveSummerSpeaker(
               code: 'daily_turn_budget_exhausted',
             };
           }
+          const hop =
+            admission.code === 'daily_turn_budget_exhausted'
+              ? 'summer_budget_exhausted'
+              : 'summer_admission_rejected';
+          // Do not collapse the Summer gate into the hop alone: 409s such as
+          // continuation_history_required were invisible without a Vercel log.
+          logSummerBridgeEvent({
+            event: 'summer_turn_error',
+            eventId,
+            stage: 'admission',
+            hop,
+            cause: admissionCode ?? 'admission_rejected',
+            ...(admissionCode ? { admissionCode } : {}),
+            status: response.status,
+          });
           yield {
             type: 'error',
             // This event id can never produce an answer; record it so Retry
@@ -347,10 +371,8 @@ export function createEveSummerSpeaker(
             state: PERMANENT_ADMISSION_REJECTIONS.has(String(admission.code))
               ? 'failure'
               : 'unavailable',
-            hop:
-              admission.code === 'daily_turn_budget_exhausted'
-                ? 'summer_budget_exhausted'
-                : 'summer_admission_rejected',
+            hop,
+            ...(admissionCode ? { admissionCode } : {}),
           };
           return;
         }

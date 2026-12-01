@@ -353,13 +353,24 @@ fs.closeSync(fd);
         );
         expect(scriptCommands).toHaveLength(1);
         const [scriptCommand] = scriptCommands;
-        expect(scriptCommand.split(' ')).toContain(
-          'lib/__tests__/ci-fast-lanes.test.mjs'
-        );
-        // The structural lane relies on this run instead of repeating it.
-        expect(scriptCommand.split(' ')).toContain(
-          'lib/__tests__/merge-group-workflow-contract.test.mjs'
-        );
+        // Heavy contract suites are peeled into concurrent control slots so
+        // they overlap the native-queue coverage bundle (JOV-16231).
+        for (const peeled of [
+          'lib/__tests__/ci-fast-lanes.test.mjs',
+          'lib/__tests__/ci-fast-workflow-contract.test.mjs',
+          'lib/__tests__/merge-group-workflow-contract.test.mjs',
+        ]) {
+          expect(scriptCommand.split(' ')).not.toContain(peeled);
+          const peeledCommands = capturedCommands.filter(
+            command =>
+              command.startsWith('exec vitest --root scripts ') &&
+              command.includes(`run ${peeled}`) &&
+              !command.includes(
+                'lib/__tests__/native-queue-group-evidence.test.mjs'
+              )
+          );
+          expect(peeledCommands, peeled).toHaveLength(1);
+        }
         expect(scriptCommand).toContain('--coverage');
         const productionCommands = capturedCommands.filter(command =>
           command.includes('--coverage.include=lib/production-lane-range.mjs')

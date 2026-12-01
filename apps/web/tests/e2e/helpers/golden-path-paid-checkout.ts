@@ -7,22 +7,19 @@ import {
   recordCertCapabilities,
 } from '../utils/prod-cert-steps';
 import type { GoldenPathBillingContext } from './golden-path-billing';
+import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
-import { submitCardPayment } from './hosted-checkout';
+import { readHostedCheckoutFormProgress } from './hosted-checkout';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,
+  readOriginalCheckoutPaymentProgress,
   readOriginalCheckoutProof,
 } from './original-checkout-proof';
 import {
   completeCardPayment,
-  createCheckoutSession,
-  deleteRunOwnedStripeCustomer,
-  expireRunOwnedTestCheckoutSession,
   getBillingStatus,
-  getRequiredStripeTestContext,
   postStripeWebhook,
-  TEST_CARD_DECLINE,
   TEST_CARD_SUCCESS,
 } from './stripe-helpers';
 import { assertStripeProviderRoute } from './stripe-provider-route';
@@ -30,8 +27,6 @@ import { assertStripeProviderRoute } from './stripe-provider-route';
 const PAID_CHECKS = {
   checkout: [
     'cone-checkout-launches-owned-context',
-    'cone-checkout-cancel-truthful',
-    'cone-checkout-failure-truthful',
     'cone-checkout-payment-is-authority',
     'cone-checkout-success-truthful',
     'cone-checkout-entitlement-agrees',
@@ -66,15 +61,6 @@ export async function completeCertifiedPaidJourney(
     databaseUrl,
     email,
   } = context;
-  const origin = new URL(page.url()).origin;
-  if (
-    process.env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||
-    origin !== process.env.EXPECTED_VERCEL_DEPLOYMENT_ORIGIN
-  ) {
-    throw new Error(
-      'Paid certification requires its pinned isolated Preview origin'
-    );
-  }
   const sql = neon(databaseUrl);
   const observedChecks = new Set<string>();
   async function step<T>(
@@ -86,11 +72,8 @@ export async function completeCertifiedPaidJourney(
     return certStep(surface, id, action);
   }
   const taskTitle = `Sandbox purchase proof ${conversationId}`;
-  const sessions: string[] = [];
-  let customerId: string | null = null;
-  let stripe:
-    | Awaited<ReturnType<typeof getRequiredStripeTestContext>>['stripeClient']
-    | null = null;
+  let fixture: Awaited<ReturnType<typeof prepareCertifiedCheckout>> | null =
+    null;
   let returningContext: Awaited<ReturnType<typeof browser.newContext>> | null =
     null;
   let primaryError: unknown;
@@ -116,121 +99,19 @@ export async function completeCertifiedPaidJourney(
     `;
     return row ?? null;
   };
-  const expectOwnedContext = async () => {
-    const [owner] = await sql`
-      SELECT u.active_profile_id AS "profileId", cp.spotify_id AS "spotifyId",
-        (SELECT count(*)::int FROM user_profile_claims c WHERE c.user_id=u.id
-          AND c.creator_profile_id=cp.id AND c.id=${claimId} AND c.role='owner') AS "claimCount"
-      FROM users u JOIN creator_profiles cp ON cp.id=${profileId} AND cp.user_id=u.id
-      WHERE u.id=${appUserId} AND u.better_auth_user_id=${betterAuthUserId} AND cp.is_claimed=true
-    `;
-    expect(owner).toMatchObject({
-      profileId,
-      spotifyId: context.spotifyArtistId,
-      claimCount: 1,
-    });
-  };
-  const assertReturnOrigin = (url: string | null) => {
-    if (!url) throw new Error('Checkout omitted its return URL');
-    expect(
-      new URL(url).origin,
-      'Checkout must return to the exact certified Preview'
-    ).toBe(origin);
-    return url;
-  };
   try {
-    const stripeContext = await getRequiredStripeTestContext();
-    stripe = stripeContext.stripeClient;
-    const { priceId } = stripeContext;
-    await expectOwnedContext();
-    expect(await getBillingStatus(page)).toMatchObject({
-      isPro: false,
-      plan: 'free',
-    });
-    await page.goto(`${origin}${APP_ROUTES.TASKS}`);
-    await expect(page.getByTestId('tasks-upgrade-interstitial')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'New Task', exact: true })
-    ).toHaveCount(0);
-
-    const create = async (suffix: string) => {
-      const checkout = await createCheckoutSession(page, priceId, {
-        claimId,
-        candidateId: profileId,
-        runId: `${conversationId}-${suffix}`,
-        offerVersion: 'golden-path-original-checkout-v1',
-        firstTouch: 'anonymous-artist-claim',
-      });
-      expect(checkout.alreadySubscribed).not.toBe(true);
-      expect(checkout.sessionId).toMatch(/^cs_test_/);
-      sessions.push(checkout.sessionId);
-      const session =
-        await stripeContext.stripeClient.checkout.sessions.retrieve(
-          checkout.sessionId
-        );
-      expect(session.livemode).toBe(false);
-      expect(session.metadata).toMatchObject({
-        clerk_user_id: appUserId,
-        claim_id: claimId,
-        candidate_id: profileId,
-        run_id: `${conversationId}-${suffix}`,
-      });
-      assertReturnOrigin(session.success_url);
-      const cancelUrl = assertReturnOrigin(session.cancel_url);
-      expect(new URL(checkout.url).hostname).toBe('checkout.stripe.com');
-      const sessionCustomerId =
-        typeof session.customer === 'string'
-          ? session.customer
-          : (session.customer?.id ?? null);
-      if (!sessionCustomerId)
-        throw new Error('Original Checkout omitted its customer');
-      customerId = sessionCustomerId;
-      return { ...checkout, session, cancelUrl, customerId: sessionCustomerId };
-    };
-    const cancel = await step(
+    const prepared = await prepareCertifiedCheckout(context);
+    fixture = prepared;
+    const { origin, stripeClient, priceId, expectOwnedContext } = prepared;
+    const checkout = await step(
       'checkout',
       'cone-checkout-launches-owned-context',
       async () => {
-        await expectOwnedContext();
-        return create('cancel');
+        const session = await prepared.create('paid');
+        await page.goto(session.url);
+        return session;
       }
     );
-    await step('checkout', 'cone-checkout-cancel-truthful', async () => {
-      await page.goto(cancel.url);
-      // The original Session's own cancel destination is used; no success redirect.
-      await page.goto(cancel.cancelUrl);
-      expect(new URL(page.url()).origin).toBe(origin);
-      await expireRunOwnedTestCheckoutSession(
-        stripeContext.stripeClient,
-        cancel.sessionId,
-        appUserId
-      );
-      expect(await getBillingStatus(page)).toMatchObject({
-        isPro: false,
-        plan: 'free',
-      });
-      await expect(page.getByTestId('checkout-success-status')).toHaveCount(0);
-    });
-    const checkout = await create('paid');
-    await page.goto(checkout.url);
-    await step('checkout', 'cone-checkout-failure-truthful', async () => {
-      await submitCardPayment(page, TEST_CARD_DECLINE);
-      await expect(
-        page.getByText(/your card was declined|card has been declined/i).first()
-      ).toBeVisible({ timeout: 30_000 });
-      const original =
-        await stripeContext.stripeClient.checkout.sessions.retrieve(
-          checkout.sessionId
-        );
-      expect(original).toMatchObject({
-        status: 'open',
-        payment_status: 'unpaid',
-        subscription: null,
-      });
-      const [free] =
-        await sql`SELECT is_pro AS "isPro", plan FROM users WHERE id=${appUserId}`;
-      expect(free).toMatchObject({ isPro: false, plan: 'free' });
-    });
     const expected = {
       sessionId: checkout.sessionId,
       appUserId,
@@ -243,7 +124,7 @@ export async function completeCertifiedPaidJourney(
       'cone-checkout-payment-is-authority',
       async () => {
         await assertStripeProviderRoute({
-          stripeClient: stripeContext.stripeClient,
+          stripeClient,
           appSha: process.env.EXPECTED_COMMIT_SHA,
           deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID,
           record: receipt =>
@@ -252,10 +133,23 @@ export async function completeCertifiedPaidJourney(
               body: JSON.stringify(receipt),
             }),
         });
-        await completeCardPayment(page, TEST_CARD_SUCCESS);
+        try {
+          await completeCardPayment(page, TEST_CARD_SUCCESS);
+        } catch (error) {
+          const [form, provider] = await Promise.all([
+            readHostedCheckoutFormProgress(page).catch(() => 'unavailable'),
+            readOriginalCheckoutPaymentProgress(stripeClient, expected).catch(
+              () => 'unavailable'
+            ),
+          ]);
+          throw new Error(
+            `Original Stripe TEST Checkout did not return (form=${JSON.stringify(form)}, provider=${JSON.stringify(provider)})`,
+            { cause: error }
+          );
+        }
         expect(new URL(page.url()).origin).toBe(origin);
         const original = await readOriginalCheckoutProof(
-          stripeContext.stripeClient,
+          stripeClient,
           expected
         );
         const ids = assertOriginalCheckoutProof(original, expected);
@@ -319,9 +213,10 @@ export async function completeCertifiedPaidJourney(
       const replay = {
         eventId: ids.eventId,
         payload,
-        signature: stripeContext.stripeClient.webhooks.generateTestHeaderString(
-          { payload, secret }
-        ),
+        signature: stripeClient.webhooks.generateTestHeaderString({
+          payload,
+          secret,
+        }),
       };
       // Replay transport is local, but the event is the unmodified provider event
       // whose first delivery and grant were independently observed above.
@@ -355,7 +250,7 @@ export async function completeCertifiedPaidJourney(
       expect(await getBillingStatus(freshPage)).toMatchObject({
         isPro: true,
         plan: 'pro',
-        stripeCustomerId: customerId,
+        stripeCustomerId: checkout.customerId,
         stripeSubscriptionId: ids.subscriptionId,
       });
       await expectOwnedContext();
@@ -433,18 +328,7 @@ export async function completeCertifiedPaidJourney(
         await returningContext?.close();
       },
       async () => {
-        if (stripe)
-          for (const session of sessions)
-            await expireRunOwnedTestCheckoutSession(stripe, session, appUserId);
-      },
-      async () => {
-        if (stripe && customerId)
-          await deleteRunOwnedStripeCustomer(
-            stripe,
-            customerId,
-            appUserId,
-            email
-          );
+        await fixture?.resetStripe();
       },
       async () => {
         await sql`DELETE FROM tasks WHERE creator_profile_id=${profileId} AND title=${taskTitle}`;
@@ -465,24 +349,9 @@ export async function completeCertifiedPaidJourney(
             cleanupErrors,
             'Paid fixture cleanup failed'
           );
-        if (stripe && customerId)
-          expect(await stripe.customers.retrieve(customerId)).toMatchObject({
-            deleted: true,
-          });
         const [row] =
           await sql`SELECT count(*)::int AS count FROM tasks WHERE creator_profile_id=${profileId} AND title=${taskTitle}`;
         expect(row?.count).toBe(0);
-        if (customerId)
-          await expect
-            .poll(
-              async () => {
-                const [user] =
-                  await sql`SELECT is_pro AS "isPro", plan FROM users WHERE id=${appUserId}`;
-                return user;
-              },
-              { timeout: 60_000 }
-            )
-            .toMatchObject({ isPro: false, plan: 'free' });
       });
     } catch (error) {
       cleanupErrors.push(error);

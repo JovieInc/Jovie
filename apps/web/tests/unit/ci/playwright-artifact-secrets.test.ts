@@ -127,6 +127,7 @@ const producerStageRequired = [
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'production-release.yml:alias-staging',
   'production-release.yml:production-oauth-gate',
@@ -169,6 +170,7 @@ const markdownAllowedJobs = new Set([
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'visual-regression.yml:visual-regression',
   // Failure-only claim dogfood evidence includes Playwright error-context.md.

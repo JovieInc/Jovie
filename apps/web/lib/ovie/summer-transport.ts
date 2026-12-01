@@ -25,6 +25,11 @@ import {
 } from '@/lib/ovie/program';
 import type { SummerFailureHop } from '@/lib/ovie/summer-failure';
 import {
+  assertNotForbiddenFallback,
+  FORBIDDEN_SUMMER_FALLBACKS,
+  type ForbiddenSummerFallback,
+} from '@/lib/ovie/summer-forbidden-fallbacks';
+import {
   appendSummerTurn,
   CURRENT_SUMMER_IDENTITY,
   eveBindingFromReceipts,
@@ -38,18 +43,11 @@ import {
   type SummerToolReceipt,
 } from '@/lib/ovie/summer-session';
 
-export const FORBIDDEN_SUMMER_FALLBACKS = [
-  'jovie',
-  'eve-as-speaker',
-  'ovie-as-persona',
-  'zoe',
-  'openclaw',
-  'mock',
-  'empty-persona',
-] as const;
-
-export type ForbiddenSummerFallback =
-  (typeof FORBIDDEN_SUMMER_FALLBACKS)[number];
+export {
+  assertNotForbiddenFallback,
+  FORBIDDEN_SUMMER_FALLBACKS,
+  type ForbiddenSummerFallback,
+};
 
 export type SummerSpeaker = {
   readonly id: 'summer';
@@ -136,6 +134,8 @@ export type SummerSpeakEvent =
         'failure' | 'unavailable' | 'unknown'
       >;
       readonly hop?: SummerFailureHop;
+      /** Exact Summer admission `code` when the hop names a gate rejection. */
+      readonly admissionCode?: string;
     };
 
 export type SummerTurnBinding = {
@@ -159,6 +159,7 @@ export type SummerTurnEvent =
         | 'failed_tool'
         | 'completed';
       readonly hop?: SummerFailureHop;
+      readonly admissionCode?: string;
     }
   | { readonly type: 'text-delta'; readonly text: string }
   | { readonly type: 'notice'; readonly text: string; readonly code: string }
@@ -200,18 +201,6 @@ export function unbindCurrentSummerSpeaker(): void {
 export function resetSummerTransportRuntime(): void {
   boundSpeaker = null;
   transportEnabled = true;
-}
-
-export function assertNotForbiddenFallback(label: string): void {
-  const normalized = label.trim().toLowerCase();
-  for (const fallback of FORBIDDEN_SUMMER_FALLBACKS) {
-    if (normalized === fallback || normalized.includes(fallback)) {
-      throw new OvieProgramError(
-        'ovie-forbidden-fallback',
-        `Ovie door cannot fall back to ${fallback}`
-      );
-    }
-  }
 }
 
 export function bindCurrentSummerSpeaker(
@@ -445,6 +434,7 @@ export async function* runOvieSummerTurn(input: {
         type: 'state',
         state: event.state,
         ...(event.hop ? { hop: event.hop } : {}),
+        ...(event.admissionCode ? { admissionCode: event.admissionCode } : {}),
       };
       break;
     }
