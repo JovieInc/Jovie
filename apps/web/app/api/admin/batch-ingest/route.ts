@@ -96,15 +96,27 @@ async function ingestUrlEntry(entry: string): Promise<BatchIngestResult> {
     }
 
     const payload = (await response.json()) as {
+      ok?: boolean;
       profile?: { id?: string; username?: string; usernameNormalized?: string };
+      warning?: string;
       error?: string;
       details?: string;
     };
 
     if (response.ok) {
+      // A profile can be saved even when link ingestion is incomplete.
+      const reason =
+        payload.warning ||
+        (response.status === 207 || payload.ok === false
+          ? (payload.details ??
+            payload.error ??
+            'Profile ingestion did not complete.')
+          : undefined);
+
       return {
         input: normalizedInput,
-        status: 'success',
+        status: reason === undefined ? 'success' : 'error',
+        reason,
         profileId: payload.profile?.id,
         username:
           payload.profile?.username ?? payload.profile?.usernameNormalized,
