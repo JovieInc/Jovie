@@ -118,10 +118,16 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     setup.with?.skip_browser_download,
     "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
   );
+  const controlFetch = steps.find(
+    step => step.name === 'Fetch control tip and base history after restore'
+  );
+  assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
+  assert.equal(controlFetch.run, fetch.run);
   assert.ok(
     steps.indexOf(checkout) < steps.indexOf(fetch) &&
-      steps.indexOf(fetch) < steps.indexOf(setup),
-    'control skips unshallow so setup can start immediately after tip checkout'
+      steps.indexOf(fetch) < steps.indexOf(setup) &&
+      steps.indexOf(setup) < steps.indexOf(controlFetch),
+    'control skips pre-setup unshallow; restore runs; then history fetch'
   );
   const prime = steps.find(
     step => step.name === 'Prime workflow download runtime'

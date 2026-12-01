@@ -296,10 +296,9 @@ jobs:
       # actions/checkout with fetch-depth 0 pulls every branch and tag (1,800+
       # heads, mostly backup/codex branches: ~12s, 58 MB). Guards only need the
       # head and the single base ref, blobless, for merge bases.
-      # CI-102: control-contracts skips this unshallow (~8s on #27476) so
-      # node_modules restore can start immediately. Control's deterministic
-      # step fetches the base tip itself; the suite is path-complete (--control),
-      # not affected-diff, so unshallow history is not on the Ready pole.
+      # CI-102: control-contracts skips this pre-setup unshallow so
+      # node_modules restore starts immediately after tip-pack checkout.
+      # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
         if: matrix.lane != 'control-contracts'
         shell: bash
@@ -320,6 +319,18 @@ jobs:
           # default save/browser behavior.
           save_package_cache: ${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}
           skip_browser_download: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
+      # CI-102: same history contract as other lanes, but after restore so the
+      # Ready pole is not blocked on unshallow before node_modules. Needed for
+      # HEAD^ / merge-base in control proofs (hosted #27479 depth-1 miss).
+      - name: Fetch control tip and base history after restore
+        if: matrix.lane == 'control-contracts'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime
