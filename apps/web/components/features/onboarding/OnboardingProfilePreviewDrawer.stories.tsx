@@ -1,24 +1,24 @@
 import '@/styles/system-b-app.css';
-import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import type { Meta } from '@storybook/nextjs-vite';
+import { OnboardingProfilePreviewDrawer } from './OnboardingProfilePreviewDrawer';
 import { OnboardingShell } from './OnboardingShell';
-import { IdentityPreviewKeepsDraft } from './OnboardingShell.stories';
+import shell, { IdentityPreviewKeepsDraft } from './OnboardingShell.stories';
 
 /** Render the drawer through its actual trigger and shell-owned disclosure. */
 const meta = {
   title: 'Features/Onboarding/OnboardingProfilePreviewDrawer',
-  component: OnboardingShell,
-  decorators: [
-    Story => (
-      <div className='flex h-dvh flex-col'>
-        <Story />
-      </div>
-    ),
-  ],
+  component: OnboardingProfilePreviewDrawer,
+  render: () => (
+    <OnboardingShell
+      sessionLabel='profile-preview'
+      {...IdentityPreviewKeepsDraft.args}
+    />
+  ),
+  decorators: shell.decorators,
   parameters: { layout: 'fullscreen' },
-  args: { sessionLabel: 'profile-preview', isSignedIn: false },
-} satisfies Meta<typeof OnboardingShell>;
+} satisfies Meta<typeof OnboardingProfilePreviewDrawer>;
 
 export default meta;
-export const IdentityOpenedFromChat: StoryObj<typeof meta> = {
+export const IdentityOpenedFromChat = {
   ...IdentityPreviewKeepsDraft,
 };

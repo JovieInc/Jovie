@@ -411,6 +411,9 @@ describe('ChatProposeNextStepCard states', () => {
     expect(waitlistAnchor).toContainElement(
       waitlist.getByRole('heading', { name: 'Reserve @reservepath' })
     );
+    expect(waitlistAnchor).not.toContainElement(
+      waitlist.getByText(/Save your spot\. Add a verified email/)
+    );
     waitlist.unmount();
 
     const claim = render(
@@ -425,6 +428,9 @@ describe('ChatProposeNextStepCard states', () => {
     expect(claimAnchor?.hasAttribute('data-onboarding-auth-anchor')).toBe(true);
     expect(claimAnchor).toContainElement(
       claim.getByRole('heading', { name: `Claim @${handle}` })
+    );
+    expect(claimAnchor).not.toContainElement(
+      claim.getByText(/Add an email to save your profile/)
     );
   });
 

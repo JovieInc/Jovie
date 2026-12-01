@@ -7,6 +7,7 @@ import { OnboardingSpotifyArtistPickerCard } from './OnboardingSpotifyArtistPick
 const search = vi.hoisted(() => ({
   error: null as string | null,
   query: '',
+  isPaused: false,
   search: vi.fn(),
   searchImmediate: vi.fn(),
   clear: vi.fn(),
@@ -21,7 +22,8 @@ vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
     searchImmediate: search.searchImmediate,
     clear: search.clear,
     query: search.query,
-    isPending: false,
+    isPending: search.isPaused,
+    isPaused: search.isPaused,
   }),
 }));
 
@@ -29,6 +31,7 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
   beforeEach(() => {
     search.error = null;
     search.query = '';
+    search.isPaused = false;
     vi.clearAllMocks();
   });
 
@@ -80,6 +83,37 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Spotify search did not load'
     );
+  });
+
+  it('keeps the live announcement available while offline and clears it after reconnecting', async () => {
+    const user = userEvent.setup();
+    const props = {
+      state: 'output-available' as const,
+      output: { action: 'open_artist_picker' as const, query: null },
+      onSelectArtist: vi.fn(),
+    };
+    const { rerender } = render(
+      <OnboardingSpotifyArtistPickerCard {...props} />
+    );
+    const status = screen.getByRole('status');
+    const input = screen.getByRole('textbox', {
+      name: 'Search Spotify artists',
+    });
+    search.isPaused = true;
+    await user.type(input, 'Alex');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toHaveTextContent(
+      'Waiting for connection. Search resumes automatically.'
+    );
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
+    expect(input).toHaveFocus();
+    search.query = 'Alex';
+    search.isPaused = false;
+    rerender(<OnboardingSpotifyArtistPickerCard {...props} />);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(input).toHaveValue('Alex');
+    expect(input).toHaveFocus();
   });
 
   it('offers a way past the picker when Spotify search fails (JOV-16140)', async () => {
