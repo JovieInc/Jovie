@@ -10,10 +10,8 @@ import { captureError } from '@/lib/error-tracking';
 import type { AppFlagName } from '@/lib/flags/contracts';
 import { getAppFlagValue } from '@/lib/flags/server';
 import { withTimeout } from '@/lib/resilience/primitives';
-import {
-  getDashboardShellData,
-  type ServerDashboardData,
-} from './dashboard/actions/dashboard-data';
+import { getDashboardShellData } from './dashboard/actions';
+import type { ServerDashboardData } from './dashboard/actions/dashboard-data';
 
 export interface AppShellRouteContext {
   readonly ok: true;

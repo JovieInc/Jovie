@@ -29,7 +29,7 @@ vi.mock('@/lib/auth/request-session', () => ({
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/flags/server', () => ({ getAppFlagValue: mocks.flag }));
 vi.mock('@/lib/error-tracking', () => ({ captureError: mocks.capture }));
-vi.mock('../dashboard/actions/dashboard-data', () => ({
+vi.mock('../dashboard/actions', () => ({
   getDashboardShellData: mocks.shell,
 }));
 vi.mock('../profiles/data', () => ({

@@ -1,3 +1,5 @@
+import 'server-only';
+
 /**
  * Dashboard actions re-export file.
  *
@@ -24,9 +26,15 @@ export {
 export { DSP_PLATFORMS } from '@/lib/services/social-links/types';
 // Types and constants (imported directly from source to avoid "use server" conflicts)
 export type { DashboardData } from './actions/dashboard-data';
-// Server actions (from barrel - all async)
+// Dashboard reads and actions for server callers
 export {
+  getDashboardData,
+  getDashboardDataCached,
+  getDashboardDataEssential,
+  getDashboardDataFresh,
+  getDashboardShellData,
   getProfileSocialLinks,
+  prefetchDashboardData,
   publishProfileBasics,
   setSidebarCollapsed,
   updateAllowProfilePhotoDownloads,

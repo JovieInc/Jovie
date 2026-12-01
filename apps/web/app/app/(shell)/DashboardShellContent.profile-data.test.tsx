@@ -1,14 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import { isValidElement } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   mocks,
   resetDashboardShellMocks,
 } from '@/tests/fixtures/dashboard-shell-content';
-import {
-  dashboardData,
-  essentialReady,
-  shell,
-} from './DashboardShellContent.test-helpers';
+import { EssentialShellReady } from './DashboardShellContent';
+import { dashboardData, shell } from './DashboardShellContent.test-helpers';
 import { useDashboardData } from './dashboard/DashboardDataContext';
 
 function ShellProfiles() {
@@ -41,14 +39,26 @@ describe('dashboard shell profile payload', () => {
         selectedProfile: profile,
       };
 
-      if (path === 'essential') {
-        render(
-          await essentialReady(Promise.resolve([data, {}]), <ShellProfiles />)
-        );
+      const essential = path === 'essential';
+      mocks.essential.mockReturnValue(essential);
+      (essential ? mocks.shellDashboard : mocks.dashboard).mockResolvedValue(
+        data
+      );
+      const frame = await shell('customer', <ShellProfiles />);
+      if (essential) {
+        if (!isValidElement<{ children: unknown }>(frame)) {
+          throw new Error('Expected the streaming shell frame');
+        }
+        const ready = frame.props.children;
+        if (
+          !isValidElement<Parameters<typeof EssentialShellReady>[0]>(ready) ||
+          ready.type !== EssentialShellReady
+        ) {
+          throw new Error('Expected an essential shell ready component');
+        }
+        render(await EssentialShellReady(ready.props));
       } else {
-        mocks.essential.mockReturnValue(false);
-        mocks.dashboard.mockResolvedValue(data);
-        render(await shell('customer', <ShellProfiles />));
+        render(frame);
       }
 
       const payload = JSON.parse(

@@ -14,10 +14,10 @@ import { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import { logger } from '@/lib/utils/logger';
 import { loadAuthenticatedAppShellUserId } from './app-shell-route-context';
 import {
+  getDashboardShellData,
   getProfileSocialLinks,
   type ProfileSocialLink,
 } from './dashboard/actions';
-import { getDashboardShellData } from './dashboard/actions/dashboard-data';
 import { PipelineBottleneckBannerLazy } from './PipelineBottleneckBannerLazy';
 import { dismissPmfSurvey, submitPmfSurveyAnswer } from './pmf-survey-actions';
 

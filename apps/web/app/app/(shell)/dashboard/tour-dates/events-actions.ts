@@ -11,7 +11,7 @@ import { CACHE_TAGS, createProfileTag } from '@/lib/cache/tags';
 import { db } from '@/lib/db';
 import { tourDates } from '@/lib/db/schema/tour';
 import { trackServerEvent } from '@/lib/server-analytics';
-import { getDashboardDataEssential } from '../actions/dashboard-data';
+import { getDashboardDataEssential } from '../actions';
 
 /**
  * Trust-gate server actions for events. Confirm, reject, and undo-reject —

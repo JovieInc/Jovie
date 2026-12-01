@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DashboardData } from './dashboard/actions';
+import type { ServerDashboardData } from './dashboard/actions/dashboard-data';
 
 const {
   captureErrorMock,
@@ -47,7 +47,7 @@ vi.mock('@/lib/flags/server', () => ({
   getAppFlagValue: getAppFlagValueMock,
 }));
 
-vi.mock('./dashboard/actions/dashboard-data', () => ({
+vi.mock('./dashboard/actions', () => ({
   getDashboardShellData: getDashboardShellDataMock,
 }));
 
@@ -64,14 +64,14 @@ function shellData(
     readonly selectedProfile: { readonly id: string } | null;
     readonly user: { readonly id: string } | null;
   }> = {}
-): DashboardData {
+): ServerDashboardData {
   return {
     dashboardLoadError: undefined,
     needsOnboarding: false,
     selectedProfile: { id: 'profile_1' },
     user: { id: 'dashboard_user_1' },
     ...overrides,
-  } as unknown as DashboardData;
+  } as unknown as ServerDashboardData;
 }
 
 describe('loadAppShellRouteContext', () => {

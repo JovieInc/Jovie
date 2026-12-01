@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getProfileSocialLinks } from '@/app/app/(shell)/dashboard/actions';
-import { getDashboardDataFresh } from '@/app/app/(shell)/dashboard/actions/dashboard-data';
+import {
+  getDashboardDataFresh,
+  getProfileSocialLinks,
+} from '@/app/app/(shell)/dashboard/actions';
 import { requireAuth } from '@/lib/auth/session';
 import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';

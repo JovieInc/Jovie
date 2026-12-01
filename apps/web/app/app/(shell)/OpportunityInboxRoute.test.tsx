@@ -102,15 +102,17 @@ vi.mock('@/lib/profile-dsps', () => ({
   getCanonicalProfileDSPs: mocks.getCanonicalProfileDSPs,
 }));
 
+vi.mock('@/lib/utils/logger', () => ({
+  logger: { error: vi.fn() },
+}));
+
 vi.mock('@/app/app/(shell)/app-shell-route-context', () => ({
   loadAuthenticatedAppShellUserId: mocks.loadAuthenticatedAppShellUserId,
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
-  getProfileSocialLinks: mocks.getProfileSocialLinks,
-}));
-vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
   getDashboardShellData: mocks.getDashboardShellData,
+  getProfileSocialLinks: mocks.getProfileSocialLinks,
 }));
 
 import { OpportunityInboxRoute } from './OpportunityInboxRoute';

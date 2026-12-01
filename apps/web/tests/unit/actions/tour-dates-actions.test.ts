@@ -52,7 +52,7 @@ vi.mock('@/lib/auth/cached', () => ({
 
 // The source file imports getDashboardDataEssential from '../actions' which
 // resolves to the dashboard actions barrel. We mock the barrel re-export here.
-vi.mock('@/app/app/(shell)/dashboard/actions/dashboard-data', () => ({
+vi.mock('@/app/app/(shell)/dashboard/actions', () => ({
   getDashboardDataEssential: mockGetDashboardDataEssential,
 }));
 
