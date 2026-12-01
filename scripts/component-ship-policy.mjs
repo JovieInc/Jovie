@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { storyExercisesMatrixProp } from './lib/story-matrix-prop.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, '..');
@@ -537,9 +538,8 @@ export function extractExportedComponentNames(sourceText) {
   return [...new Set(names)];
 }
 
-/**
- * Parse story allowlist: parameters.jovie.uncoveredProps
- */
+export { storyExercisesMatrixProp } from './lib/story-matrix-prop.mjs';
+
 export function extractUncoveredPropsAllowlist(storyText) {
   const out = new Set();
   // parameters: { jovie: { uncoveredProps: ['a', "b"] } }
@@ -643,10 +643,10 @@ export function checkStoryMatchesComponent({
     );
     if (!hasProp) continue;
     if (allowlist.has(hint.prop)) continue;
-    if (!new RegExp(`\\b${escapeRegExp(hint.prop)}\\b`).test(storySource)) {
+    if (!storyExercisesMatrixProp(storySource, hint.prop)) {
       findings.push({
         rule: 'story-state-matrix',
-        detail: `${storyRel} should exercise the ${hint.label} state (prop \`${hint.prop}\`) or allowlist it via parameters.jovie.uncoveredProps.`,
+        detail: `${storyRel} should exercise the ${hint.label} state (prop \`${hint.prop}\` via args, JSX, or data-state) or allowlist it via parameters.jovie.uncoveredProps.`,
       });
     }
   }

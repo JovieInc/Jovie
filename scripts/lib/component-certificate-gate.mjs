@@ -58,9 +58,15 @@ export function evaluateCertificateGates(report, gates = {}) {
   return { ok: !errors.length && !failures.length, errors, gated, failures };
 }
 
+const GATE_HONESTY_FOOTER =
+  'Note: this gate checks only the criteria listed per prefix in docs/design-system/component-certification.json (typically static ds-owner…forced-caps). Whole-tree certified (no unknown on mutation, visual, benchmark, etc.) is separate — see `node scripts/component-certificate.mjs --all --summary`.';
+
 export function formatGateResult(result) {
   if (result.ok)
-    return `component certificate gate: ${result.gated} gated component(s) pass`;
+    return [
+      `component certificate gate: ${result.gated} gated component(s) pass (static criteria only)`,
+      GATE_HONESTY_FOOTER,
+    ].join('\n');
   return [
     'component certificate gate failed:',
     ...result.errors.map(e => `  config: ${e}`),
@@ -69,5 +75,6 @@ export function formatGateResult(result) {
         `  ${f.component} [${f.criterion}] ${f.status}${f.detail ? `: ${f.detail}` : ''}`
     ),
     'Fix the component, or for a state the component cannot reach, add a written waiver in docs/design-system/component-certification.json.',
+    GATE_HONESTY_FOOTER,
   ].join('\n');
 }

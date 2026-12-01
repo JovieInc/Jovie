@@ -10,10 +10,23 @@
  */
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
+import {
+  applicableStates,
+  STATES,
+  statesCovered,
+} from './component-certificate-states.mjs';
 import { storyCriterion } from './component-story-receipts.mjs';
 import { forcedCapsCriterion } from './design-rules/forced-caps.mjs';
 import { RAW_COLOR_PATTERNS } from './design-rules/raw-colors.mjs';
 import { moduleKey } from './mutation-sweep.mjs';
+
+export {
+  applicableStates,
+  STATES,
+  statesCovered,
+  storyExercisesState,
+  storyExportNames,
+} from './component-certificate-states.mjs';
 
 export const CERT_SCHEMA = 'jovie.component-certificate/v1';
 export const REPORT_SCHEMA = 'jovie.component-certificate-report/v1';
@@ -31,29 +44,6 @@ export const CRITERIA = Object.freeze([
   'journeys',
   'benchmark',
 ]);
-
-export const STATES = Object.freeze([
-  'loading',
-  'empty',
-  'error',
-  'partial',
-  'long-content',
-  'offline',
-  'permission-denied',
-  'rtl-overflow',
-]);
-
-const STATE_STORY_RE = {
-  loading: /^(loading|pending|skeleton)/i,
-  empty: /^(empty|noData|zero)/i,
-  error: /^(error|failed|failure)/i,
-  partial: /^(partial|incomplete|sparse|missing)/i,
-  'long-content': /^(long|overflow|many)/i,
-  offline: /^(offline|disconnected)/i,
-  'permission-denied':
-    /^(permission|denied|restricted|forbidden|locked|gated|readOnly)/i,
-  'rtl-overflow': /^(rtl|rightToLeft|arabic|hebrew)/i,
-};
 
 export const DEFAULT_POLICY = Object.freeze({
   mutationMin: 80,
@@ -309,66 +299,6 @@ function jankFromSourceFile(sf) {
   };
   surf(sf, 0);
   return findings;
-}
-
-/** Which states can this component reach? Derived from its source; waivers override. */
-export function applicableStates(text, _fileName = 'x.tsx') {
-  const hasInput = /<(input|textarea|select)\b|<(Input|Textarea|Select)\b/.test(
-    text
-  );
-  const loading =
-    /\b(isLoading|isPending|isFetching|loading|pending|skeleton|Skeleton|useQuery|useSWR|Suspense)\b/.test(
-      text
-    );
-  const dataList =
-    /\.map\(|\b(items|rows|entries|links|releases|results|list)\b/.test(text);
-  const errorish = /\b(error|isError|onError|errorMessage|catch)\b/.test(text);
-  const textual =
-    /\b(title|name|label|description|text|subtitle|message|children)\b/.test(
-      text
-    );
-  const mutates =
-    /\b(fetch\(|mutate|useMutation|onSubmit|submit|action=|startTransition|useActionState)\b/.test(
-      text
-    );
-  const permission =
-    /\b(permission|isAdmin|isOwner|canEdit|entitlement|role|gated|locked|upgrade|plan)\b/i.test(
-      text
-    );
-  const optionalProps = (text.match(/\w+\?:/g) ?? []).length;
-  const out = {};
-  out.loading = loading;
-  out.empty = dataList;
-  out.error = errorish || mutates;
-  out.partial = optionalProps >= 2 && textual;
-  out['long-content'] = textual;
-  out.offline = mutates || loading;
-  out['permission-denied'] = permission;
-  out['rtl-overflow'] = textual || hasInput;
-  return out;
-}
-
-export function storyExportNames(storySource) {
-  const names = [];
-  for (const m of storySource.matchAll(/export\s+const\s+([A-Za-z0-9_]+)/g))
-    names.push(m[1]);
-  for (const m of storySource.matchAll(/export\s*\{([^}]+)\}/g))
-    for (const part of m[1].split(','))
-      names.push(
-        part
-          .trim()
-          .split(/\s+as\s+/)
-          .pop()
-      );
-  return names.filter(Boolean);
-}
-
-export function statesCovered(storySource) {
-  const names = storyExportNames(storySource ?? '');
-  const covered = {};
-  for (const state of STATES)
-    covered[state] = names.some(n => STATE_STORY_RE[state].test(n));
-  return covered;
 }
 
 const INTERACTIVE =
@@ -718,6 +648,8 @@ export function buildReport({
     totals: {
       components: certificates.length,
       certified: certificates.filter(c => c.certified).length,
+      /** Same count as certified; whole-tree requires every criterion pass or na (unknown fails). */
+      wholeTreeCertified: certificates.filter(c => c.certified).length,
       byCriterion,
     },
     certificates,
@@ -734,7 +666,7 @@ export function renderAgentSpec(
   return [
     `# Certify ${cert.component}`,
     '',
-    'Goal: make every criterion below pass so the component certificate reports certified. Batch it: ship this with the other components of its area in one PR, not a PR per component; UI fast lane if the diff stays visual-only (labels ui + fast and a Fast-track UI eligibility section with Why eligible, Before, After, Checks run).',
+    'Goal: make every criterion below pass so the component certificate reports **whole-tree certified** (no fail/unknown on any applicable criterion). `pnpm component-certificate:gate` only checks static criteria listed in component-certification.json — do not treat gate green as done. Batch it: ship this with the other components of its area in one PR, not a PR per component; UI fast lane if the diff stays visual-only (labels ui + fast and a Fast-track UI eligibility section with Why eligible, Before, After, Checks run).',
     '',
     '## Missing criteria',
     ...cert.missing.map(m => `- [${m.criterion}] ${m.reason}. Do: ${m.how}`),

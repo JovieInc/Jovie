@@ -395,7 +395,7 @@ describe('component certificate CLI evidence freshness', () => {
       'scripts/lib/design-rules/raw-colors.mjs',
       ...`component-render-inputs component-render-closure component-story-receipts
         component-story-evidence-lib mutation-sweep mutation-sweep-root mutation-diff
-        mutation-source mutation-score-math`
+        mutation-source mutation-score-math component-certificate-states story-matrix-prop`
         .split(/\s+/)
         .map(name => `scripts/lib/${name}.mjs`),
     ]) {
