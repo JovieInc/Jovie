@@ -4,6 +4,7 @@ import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import { normalizeControlLeanSetup } from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
@@ -27,7 +28,6 @@ import {
   UNIT_QUARANTINE,
   UNIT_WEB,
 } from './source-validation-migration-constants.test-support.mjs';
-import { normalizeControlLeanSetup } from './source-validation-control-lean.test-support.mjs';
 import { normalizePinnedBase } from './source-validation-pinned-base.test-support.mjs';
 
 const SOURCE_PARTITIONS = new Map(
