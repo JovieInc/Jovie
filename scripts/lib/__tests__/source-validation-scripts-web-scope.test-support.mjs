@@ -69,6 +69,44 @@ ${cutWeb}`;
   return { ...step, run };
 }
 
+/**
+ * Rewrite the pre-CI-28 setup form so deepEqual can pin the rest of the step.
+ * Old: `matrix.shard == '4/4' || (reuse != true && (…))`
+ * New: `reuse != true && (matrix.shard == '4/4' || …)`
+ * @param {string} ifExpr
+ */
+export function rewriteUnitSetupReuseGate(ifExpr) {
+  const playwright =
+    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && steps\.scope\.outputs\.web == 'true'\)$/;
+  if (playwright.test(ifExpr)) {
+    return "steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || steps.scope.outputs.web == 'true')";
+  }
+  const node =
+    /^matrix\.shard == '4\/4' \|\| \(steps\.reuse\.outputs\.reuse != 'true' && \((.+)\)\)$/;
+  const match = ifExpr.match(node);
+  if (match) {
+    return `steps.reuse.outputs.reuse != 'true' && (matrix.shard == '4/4' || ${match[1]})`;
+  }
+  return ifExpr;
+}
+
+/**
+ * CI-96 Aff lean setup-node-pnpm inputs: assert when required, then strip so
+ * original-jobs deepequal still pins the rest against origin/main.
+ * @param {Step} step
+ * @param {{ requireScriptsWebCut?: boolean }} [opts]
+ * @returns {Step}
+ */
+export function normalizeAffLeanSetupNodeWith(step, opts = {}) {
+  if (!step?.with) return step;
+  if (opts.requireScriptsWebCut) {
+    assert.equal(step.with.save_package_cache, 'false');
+    assert.equal(step.with.skip_browser_download, 'true');
+  }
+  const { with: _ownedLeanSetup, ...rest } = step;
+  return rest;
+}
+
 /** Late Chromium warm after units: scripts-only Aff (web=false) skips PW.
  * @param {Step} step
  * @param {{ requireScriptsWebCut?: boolean }} [opts]
