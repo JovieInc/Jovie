@@ -14,7 +14,7 @@
 
 import { spawnSync } from 'node:child_process';
 
-import { listOpenPrs } from './pr-no-stall-list.mjs';
+import { listOpenPrs, runGhJsonWithRetry } from './pr-no-stall-list.mjs';
 
 export const SCHEMA = 'jovie-summer-pr-no-stall/v1';
 export const DEFAULT_IDLE_HOURS = 6;
@@ -340,18 +340,10 @@ export function parseArgs(args) {
 /**
  * @param {string[]} args
  * @param {RunSync} [run]
+ * @param {(ms: number) => void} [sleep]
  */
-function ghJson(args, run = spawnSync) {
-  const done = run('gh', args, {
-    encoding: 'utf8',
-    env: process.env,
-  });
-  if (done.status !== 0) {
-    throw new Error(
-      `gh ${args.join(' ')} failed: ${(done.stderr || done.stdout || '').slice(0, 400)}`
-    );
-  }
-  return JSON.parse(done.stdout || '[]');
+function ghJson(args, run = spawnSync, sleep) {
+  return runGhJsonWithRetry(args, { run, sleep });
 }
 
 /**
@@ -403,7 +395,7 @@ export function emptyHeadBump(target, deps = {}) {
 
 /**
  * @param {string[]} argv
- * @param {{ run?: RunSync, listPrs?: () => unknown[], nowMs?: number }} [deps]
+ * @param {{ run?: RunSync, listPrs?: () => unknown[], nowMs?: number, sleep?: (ms: number) => void }} [deps]
  */
 export function main(argv = process.argv.slice(2), deps = {}) {
   const args = parseArgs(argv);
@@ -418,7 +410,7 @@ export function main(argv = process.argv.slice(2), deps = {}) {
   const listPrs =
     deps.listPrs ??
     (() => {
-      const listed = listOpenPrs(args => ghJson(args, deps.run), {
+      const listed = listOpenPrs(args => ghJson(args, deps.run, deps.sleep), {
         idleHours: args.idleHours,
         nowMs: deps.nowMs,
       });
