@@ -1,16 +1,16 @@
 'use client';
 
 import { Input } from '@jovie/ui';
-import { useEffect, useState } from 'react';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
 import { AGENT_PRESENCE_LABEL } from '@/components/features/agent-room/AgentRoster';
+import { DrawerSection } from '@/components/molecules/drawer/DrawerSection';
 import {
-  DrawerSection,
   EntityHeader,
   EntityHeaderThumbnail,
-} from '@/components/molecules/drawer';
+} from '@/components/molecules/drawer/EntityHeader';
 import { AdminDetailRail } from '@/features/admin/layout/AdminDetailRail';
 import type { FleetAgentTableRow } from '@/lib/ovie/fleet-agents';
+import { formatTimestampUTC } from '@/lib/utils/date-formatting';
 
 export interface FleetAgentRailProps {
   readonly row: FleetAgentTableRow | null;
@@ -19,32 +19,12 @@ export interface FleetAgentRailProps {
   readonly onClose: () => void;
 }
 
-const STATUS_LABEL: Record<FleetAgentTableRow['status'], string> = {
-  live: 'Live',
-  degraded: 'Degraded',
-  draft: 'Draft',
-};
-
-function statusTone(
-  status: FleetAgentTableRow['status']
-): 'good' | 'warning' | 'bad' | 'neutral' {
-  if (status === 'live') return 'good';
-  if (status === 'degraded') return 'warning';
-  return 'neutral';
-}
-
 export function FleetAgentRail({
   row,
   displayName,
   onDisplayNameChange,
   onClose,
 }: FleetAgentRailProps) {
-  const [draftName, setDraftName] = useState(displayName);
-
-  useEffect(() => {
-    setDraftName(displayName);
-  }, [displayName, row?.id]);
-
   if (!row) {
     return (
       <AdminDetailRail
@@ -55,7 +35,7 @@ export function FleetAgentRail({
         onClose={onClose}
         headerMode='minimal'
         isEmpty
-        emptyMessage='Select an agent to view profile, status, and readiness gates.'
+        emptyMessage='Select an agent to view profile, room activity, and readiness.'
       >
         {null}
       </AdminDetailRail>
@@ -67,6 +47,7 @@ export function FleetAgentRail({
   return (
     <AdminDetailRail
       isOpen
+      data-testid='fleet-agent-rail'
       ariaLabel={`${displayName} profile`}
       scrollStrategy='child'
       title={displayName}
@@ -79,35 +60,32 @@ export function FleetAgentRail({
         thumbnail={
           <EntityHeaderThumbnail variant='person' name={displayName} />
         }
-        statusGlyph={
-          <HudStatusPill
-            label={STATUS_LABEL[row.status]}
-            tone={statusTone(row.status)}
-          />
-        }
+        statusGlyph={<HudStatusPill label='Unverified' tone='neutral' />}
       />
-      {presence ? (
-        <p className='px-3 text-2xs text-tertiary-token'>
-          Presence:{' '}
+      <div className='px-3 text-2xs text-tertiary-token'>
+        <p>
+          Room activity:{' '}
           <span className='text-secondary-token'>
-            {AGENT_PRESENCE_LABEL[presence]}
+            {presence ? AGENT_PRESENCE_LABEL[presence] : 'Unknown'}
           </span>
         </p>
-      ) : null}
+        {row.lastAt ? (
+          <p>
+            Last message:{' '}
+            <time dateTime={row.lastAt}>{formatTimestampUTC(row.lastAt)}</time>
+          </p>
+        ) : null}
+      </div>
 
       <DrawerSection title='Display name'>
         <Input
-          value={draftName}
-          onChange={event => {
-            const next = event.target.value;
-            setDraftName(next);
-            onDisplayNameChange(next);
-          }}
+          value={displayName}
+          onChange={event => onDisplayNameChange(event.target.value)}
           aria-label='Display Name'
           data-testid='fleet-agent-display-name'
         />
         <p className='mt-1.5 text-2xs text-tertiary-token'>
-          Saves locally for now; persistence lands with fleet agent profiles.
+          Session only. Edits last until you leave or reload this page.
         </p>
       </DrawerSection>
 
@@ -115,30 +93,15 @@ export function FleetAgentRail({
         <p className='font-mono text-xs text-secondary-token'>{row.fleetId}</p>
       </DrawerSection>
 
-      <DrawerSection title='Readiness gaps'>
-        <p className='mb-2 text-2xs text-tertiary-token'>
-          Stub gate labels only; not a live readiness verdict.
-        </p>
-        <ul
-          className='flex flex-col gap-2'
-          data-testid='fleet-agent-readiness-gaps'
+      <DrawerSection title='Readiness'>
+        <p
+          className='text-xs text-secondary-token'
+          data-testid='fleet-agent-readiness'
+          data-fleet-readiness={row.readiness}
         >
-          {row.readinessGaps.length === 0 ? (
-            <li className='text-xs text-secondary-token'>No gaps on record.</li>
-          ) : (
-            row.readinessGaps.map(gap => (
-              <li
-                key={gap}
-                className='flex items-center justify-between gap-2 text-xs'
-              >
-                <span className='text-primary-token'>{gap}</span>
-                <span className='text-tertiary-token'>
-                  Pending verification
-                </span>
-              </li>
-            ))
-          )}
-        </ul>
+          Readiness is unverified. Room activity does not confirm that an agent
+          is ready to run.
+        </p>
       </DrawerSection>
     </AdminDetailRail>
   );

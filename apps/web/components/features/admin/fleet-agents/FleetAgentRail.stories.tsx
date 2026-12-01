@@ -9,10 +9,9 @@ const row: FleetAgentTableRow = {
   role: 'Company governor',
   kind: 'agent',
   defaultDisplayName: 'Summer',
-  status: 'degraded',
-  readinessSummary: '3 gaps',
-  readinessGaps: ['Gbrain', 'Company context', 'Registry'],
+  readiness: 'unverified',
   presence: 'active',
+  lastAt: '2026-12-01T00:00:00.000Z',
 };
 
 const meta = {
@@ -23,7 +22,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Contact-style rail: display name edits stay in this session; readiness gaps are illustrative stubs, not live verdicts.',
+          'Contact-style rail: display name edits stay in this session; observed room activity remains separate from unverified readiness.',
       },
     },
   },
@@ -57,5 +56,12 @@ export const Empty: Story = {
     displayName: '',
     onDisplayNameChange: () => {},
     onClose: () => {},
+  },
+};
+
+export const UnknownActivity: Story = {
+  args: {
+    ...Selected.args,
+    row: { ...row, presence: null, lastAt: null },
   },
 };

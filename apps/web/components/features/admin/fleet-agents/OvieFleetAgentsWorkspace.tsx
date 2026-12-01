@@ -1,35 +1,35 @@
 'use client';
 
-import { UserAvatar } from '@jovie/ui';
+import { Button, UserAvatar } from '@jovie/ui';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { HudStatusPill } from '@/app/app/(shell)/admin/ops/HudStatusPill';
-import { rowState } from '@/components/organisms/table';
+import {
+  AGENT_PRESENCE_LABEL,
+  AGENT_PRESENCE_TONE,
+} from '@/components/features/agent-room/AgentRoster';
+import { rowState } from '@/components/organisms/table/table.styles';
 import { AdminDataTable } from '@/features/admin/table/AdminDataTable';
 import { AdminTableShell } from '@/features/admin/table/AdminTableShell';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
-import type { FleetAgentTableRow } from '@/lib/ovie/fleet-agents';
+import type {
+  FleetAgentPresenceSnapshot,
+  FleetAgentTableRow,
+} from '@/lib/ovie/fleet-agents';
 import { type ColumnDef, createColumnHelper } from '@/lib/tanstack-table';
-import { cn } from '@/lib/utils';
-import { FleetAgentRail } from './FleetAgentRail';
+import { formatTimestampUTC } from '@/lib/utils/date-formatting';
+
+// The shell registers this inspector after hydration; keep its code separate
+// from the immediately rendered roster without changing the initial selection.
+const FleetAgentRail = dynamic(() =>
+  import('./FleetAgentRail').then(module => module.FleetAgentRail)
+);
 
 // biome-ignore lint/suspicious/noExplicitAny: matches AdminDataTable legacy column helper typing
 type FleetAgentColumn = ColumnDef<FleetAgentTableRow, any>;
 
 const columnHelper = createColumnHelper<FleetAgentTableRow>();
-
-const STATUS_LABEL: Record<FleetAgentTableRow['status'], string> = {
-  live: 'Live',
-  degraded: 'Degraded',
-  draft: 'Draft',
-};
-
-function statusTone(
-  status: FleetAgentTableRow['status']
-): 'good' | 'warning' | 'bad' | 'neutral' {
-  if (status === 'live') return 'good';
-  if (status === 'degraded') return 'warning';
-  return 'neutral';
-}
 
 function buildColumns(
   displayNames: Readonly<Record<string, string>>
@@ -44,29 +44,37 @@ function buildColumns(
         return (
           <span className='flex min-w-0 items-center gap-2'>
             <UserAvatar name={name} size='sm' />
-            <span className='min-w-0 truncate text-app font-medium text-primary-token'>
+            <span
+              className='min-w-0 truncate text-app font-medium text-primary-token'
+              data-testid='fleet-agent-name'
+            >
               {name}
             </span>
           </span>
         );
       },
     }),
-    columnHelper.accessor('status', {
-      header: 'Status',
+    columnHelper.accessor('presence', {
+      header: 'Activity',
       cell: ({ getValue }) => {
-        const status = getValue() as FleetAgentTableRow['status'];
+        const presence = getValue();
         return (
           <HudStatusPill
-            label={STATUS_LABEL[status]}
-            tone={statusTone(status)}
+            label={presence ? AGENT_PRESENCE_LABEL[presence] : 'Unknown'}
+            tone={presence ? AGENT_PRESENCE_TONE[presence] : 'neutral'}
           />
         );
       },
     }),
-    columnHelper.accessor('readinessSummary', {
+    columnHelper.accessor('readiness', {
       header: 'Readiness',
       cell: ({ getValue }) => (
-        <span className='text-xs text-secondary-token'>{getValue()}</span>
+        <span
+          className='text-xs text-secondary-token'
+          data-fleet-readiness={getValue()}
+        >
+          Unverified
+        </span>
       ),
     }),
     columnHelper.accessor('role', {
@@ -82,11 +90,16 @@ function buildColumns(
 
 export interface OvieFleetAgentsWorkspaceProps {
   readonly rows: readonly FleetAgentTableRow[];
+  readonly sourceStatus?: FleetAgentPresenceSnapshot['status'];
+  readonly observedAt?: string | null;
 }
 
 export function OvieFleetAgentsWorkspace({
   rows,
+  sourceStatus,
+  observedAt,
 }: OvieFleetAgentsWorkspaceProps) {
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(
     rows[0]?.id ?? null
   );
@@ -158,14 +171,31 @@ export function OvieFleetAgentsWorkspace({
           />
         )}
       </AdminTableShell>
-      <p
-        className={cn(
-          'border-t border-(--app-shell-frame-seam) px-3 py-1.5 text-2xs text-tertiary-token'
-        )}
+      <div
+        className='flex flex-wrap items-center justify-between gap-2 border-t border-(--app-shell-frame-seam) px-3 py-1.5 text-2xs text-tertiary-token'
+        data-testid='fleet-agent-observation'
+        data-source-status={sourceStatus ?? 'unknown'}
       >
-        Roster source: fleet-room contract until agent profiles persist in Neon.
-        Readiness counts and gap labels are stub data, not live probes.
-      </p>
+        <p>
+          {sourceStatus === 'unavailable' ? (
+            'Room activity could not be read.'
+          ) : observedAt ? (
+            <>
+              Activity snapshot:{' '}
+              <time dateTime={observedAt}>
+                {formatTimestampUTC(observedAt)}
+              </time>
+              .
+            </>
+          ) : (
+            'Room activity has not been observed.'
+          )}{' '}
+          Readiness has not been verified.
+        </p>
+        <Button variant='ghost' size='sm' onClick={() => router.refresh()}>
+          {sourceStatus === 'unavailable' ? 'Retry' : 'Refresh'}
+        </Button>
+      </div>
     </div>
   );
 }

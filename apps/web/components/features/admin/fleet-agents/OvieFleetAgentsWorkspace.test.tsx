@@ -1,68 +1,86 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { RightPanelProvider } from '@/contexts/RightPanelContext';
+import { describe, expect, it } from 'vitest';
+import {
+  RightPanelProvider,
+  useRightPanel,
+} from '@/contexts/RightPanelContext';
 import { fleetAgentRowsFromRoster } from '@/lib/ovie/fleet-agents';
 import { OvieFleetAgentsWorkspace } from './OvieFleetAgentsWorkspace';
 
-vi.mock('@/hooks/useRegisterRightPanel', () => ({
-  useRegisterRightPanel: vi.fn(),
-}));
-
-vi.mock('@/features/admin/table/AdminDataTable', () => ({
-  AdminDataTable: ({
-    data,
-    onRowClick,
-    getRowTestId,
-  }: {
-    readonly data: { id: string; defaultDisplayName: string }[];
-    readonly onRowClick: (row: { id: string }) => void;
-    readonly getRowTestId: (row: { id: string }) => string;
-  }) => (
-    <table data-testid='fleet-agents-mock-table'>
-      <tbody>
-        {data.map(row => (
-          <tr
-            key={row.id}
-            data-testid={getRowTestId(row)}
-            onClick={() => onRowClick(row)}
-          >
-            <td>{row.defaultDisplayName}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
-}));
+function RegisteredPanel() {
+  return useRightPanel();
+}
 
 function renderWorkspace(children: ReactNode) {
-  return render(<RightPanelProvider>{children}</RightPanelProvider>);
+  return render(
+    <RightPanelProvider>
+      {children}
+      <RegisteredPanel />
+    </RightPanelProvider>
+  );
 }
 
 describe('OvieFleetAgentsWorkspace', () => {
-  it('serves roster rows at /app/ov/agents with truth-in-UI stub copy', () => {
+  it('renders real table cells without inventing readiness or observed activity', async () => {
     const rows = fleetAgentRowsFromRoster().slice(0, 3);
     renderWorkspace(<OvieFleetAgentsWorkspace rows={rows} />);
 
+    await screen.findByTestId('fleet-agent-display-name');
+    const table = within(screen.getByRole('table'));
     expect(screen.getByTestId('ovie-fleet-agents-table')).toBeVisible();
-    expect(screen.getByTestId('fleet-agents-mock-table')).toBeVisible();
-    expect(
-      screen.getByText(
-        /Roster source: fleet-room contract until agent profiles persist in Neon/i
-      )
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        /Readiness counts and gap labels are stub data, not live probes/i
-      )
-    ).toBeVisible();
+    expect(screen.getByRole('table')).toBeVisible();
+    expect(table.getAllByText('Unverified', { exact: true })).toHaveLength(3);
+    expect(table.getAllByText('Unknown', { exact: true })).toHaveLength(3);
+    expect(screen.queryByText(/^(Ready|Live|Degraded|3 gaps)$/)).toBeNull();
   });
 
-  it('selects a row when clicked', () => {
+  it('loads the selected inspector and preserves session edits between rows', async () => {
     const rows = fleetAgentRowsFromRoster().slice(0, 2);
     renderWorkspace(<OvieFleetAgentsWorkspace rows={rows} />);
 
+    const input = await screen.findByTestId('fleet-agent-display-name');
+    expect(input).toHaveValue(rows[0]!.defaultDisplayName);
+    fireEvent.change(input, { target: { value: 'Session name' } });
+    expect(
+      within(screen.getByRole('table')).getByText('Session name')
+    ).toBeVisible();
     fireEvent.click(screen.getByTestId(`fleet-agent-row-${rows[1]!.id}`));
-    expect(screen.getByTestId(`fleet-agent-row-${rows[1]!.id}`)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByTestId('fleet-agent-display-name')).toHaveValue(
+        rows[1]!.defaultDisplayName
+      )
+    );
+    fireEvent.click(screen.getByTestId(`fleet-agent-row-${rows[0]!.id}`));
+    await waitFor(() =>
+      expect(screen.getByTestId('fleet-agent-display-name')).toHaveValue(
+        'Session name'
+      )
+    );
+  });
+
+  it('exposes a failed-source retry without confusing it with an empty room', async () => {
+    renderWorkspace(
+      <OvieFleetAgentsWorkspace
+        rows={fleetAgentRowsFromRoster().slice(0, 1)}
+        sourceStatus='unavailable'
+        observedAt={null}
+      />
+    );
+    await screen.findByTestId('fleet-agent-display-name');
+    expect(screen.getByTestId('fleet-agent-observation')).toHaveAttribute(
+      'data-source-status',
+      'unavailable'
+    );
+    expect(screen.queryByText('Not seen', { exact: true })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry', exact: true }));
+    expect(useRouter().refresh).toHaveBeenCalledOnce();
   });
 });

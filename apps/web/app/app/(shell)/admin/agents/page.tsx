@@ -2,10 +2,7 @@ import type { Metadata } from 'next';
 import { OvieFleetAgentsWorkspace } from '@/components/features/admin/fleet-agents/OvieFleetAgentsWorkspace';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
 import { requireCurrentAdminPageAccess } from '@/lib/admin/page-access';
-import {
-  fleetAgentPresenceMap,
-  fleetAgentRowsFromRoster,
-} from '@/lib/ovie/fleet-agents';
+import { fleetAgentRowsFromRoster } from '@/lib/ovie/fleet-agents';
 import { readOvieFleetRoom } from '@/lib/ovie/fleet-room.server';
 import { NOINDEX_ROBOTS } from '@/lib/seo/noindex-metadata';
 
@@ -20,19 +17,22 @@ export default async function AdminAgentsPage() {
   await requireCurrentAdminPageAccess();
 
   const room = await readOvieFleetRoom();
-  const presenceById = fleetAgentPresenceMap(room.view.agents);
-  const rows = fleetAgentRowsFromRoster(undefined, presenceById);
+  const rows = fleetAgentRowsFromRoster(undefined, room);
 
   return (
     <AdminPage
       layout='workspace'
       views='operations'
       title='Agents'
-      description='Fleet agents, onboarding status, and readiness: one row per roster member.'
+      description='Fleet members, room activity, and readiness: one row per roster member.'
       testId='admin-agents-page'
       viewTestId='admin-agents-view'
     >
-      <OvieFleetAgentsWorkspace rows={rows} />
+      <OvieFleetAgentsWorkspace
+        rows={rows}
+        sourceStatus={room.status}
+        observedAt={room.status === 'ok' ? room.view.generatedAt : null}
+      />
     </AdminPage>
   );
 }

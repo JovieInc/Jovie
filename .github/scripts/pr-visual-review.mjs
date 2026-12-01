@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
+import { hasFleetCaptureState } from './pr-visual-capture-fleet.mjs';
 import { hasLaunchCaptureState } from './pr-visual-capture-launch.mjs';
 import {
   AUTHENTICATED_CHAT_CAPTURE_ROUTE,
@@ -198,6 +199,8 @@ export function validateCaptureManifest(manifest, expected = {}) {
         failures.push(`missing populated launch presentation ${key}`);
       if (!hasPeopleCaptureState(route, capture.observed, viewport))
         failures.push(`missing primary people-table presentation ${key}`);
+      if (!hasFleetCaptureState(route, capture.observed))
+        failures.push(`missing actual fleet presentation ${key}`);
       if (typeof capture.path !== 'string' || capture.path.length === 0)
         failures.push(`missing artifact path ${key}`);
     }

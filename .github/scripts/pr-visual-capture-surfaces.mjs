@@ -7,6 +7,7 @@ import {
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import { fleetCaptureRoute } from './pr-visual-capture-fleet.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
@@ -247,6 +248,11 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const fleet = fleetCaptureRoute(file);
+    if (fleet) {
+      routes.add(fleet);
+      continue;
+    }
     const onboarding = onboardingCaptureRoutes(file);
     if (onboarding) {
       for (const route of onboarding) routes.add(route);

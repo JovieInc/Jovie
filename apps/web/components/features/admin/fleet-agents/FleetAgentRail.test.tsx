@@ -9,10 +9,9 @@ const row: FleetAgentTableRow = {
   role: 'Company governor',
   kind: 'agent',
   defaultDisplayName: 'Summer',
-  status: 'degraded',
-  readinessSummary: '3 gaps',
-  readinessGaps: ['Gbrain', 'Company context', 'Registry'],
+  readiness: 'unverified',
   presence: 'active',
+  lastAt: '2026-12-01T00:00:00.000Z',
 };
 
 vi.mock('@/features/admin/layout/AdminDetailRail', () => ({
@@ -33,7 +32,7 @@ vi.mock('@/features/admin/layout/AdminDetailRail', () => ({
 }));
 
 describe('FleetAgentRail', () => {
-  it('labels local display names and stub readiness gaps', () => {
+  it('keeps observed activity separate from unverified readiness and session edits', () => {
     const onDisplayNameChange = vi.fn();
     render(
       <FleetAgentRail
@@ -46,20 +45,37 @@ describe('FleetAgentRail', () => {
 
     expect(
       screen.getByText(
-        /Saves locally for now; persistence lands with fleet agent profiles/i
+        /Session only. Edits last until you leave or reload this page/i
       )
     ).toBeVisible();
-    expect(
-      screen.getByText(/Stub gate labels only; not a live readiness verdict/i)
-    ).toBeVisible();
-    expect(screen.getAllByText('Pending verification').length).toBe(
-      row.readinessGaps.length
+    expect(screen.getByText(/Readiness is unverified/i)).toBeVisible();
+    expect(screen.getByText('Active', { exact: true })).toBeVisible();
+    expect(screen.getByText('Unverified', { exact: true })).toBeVisible();
+    expect(screen.getByText('2026-12-01 00:00 UTC')).toHaveAttribute(
+      'datetime',
+      row.lastAt
     );
+    expect(screen.queryByText(/^(Ready|Live|Degraded|3 gaps)$/)).toBeNull();
 
     fireEvent.change(screen.getByTestId('fleet-agent-display-name'), {
       target: { value: 'Summer (local)' },
     });
     expect(onDisplayNameChange).toHaveBeenCalledWith('Summer (local)');
+  });
+
+  it('labels missing activity as unknown without inventing a readiness verdict', () => {
+    render(
+      <FleetAgentRail
+        row={{ ...row, presence: null, lastAt: null }}
+        displayName='Summer'
+        onDisplayNameChange={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Unknown', { exact: true })).toBeVisible();
+    expect(screen.getByText('Unverified', { exact: true })).toBeVisible();
+    expect(screen.queryByText(/Last message:/)).toBeNull();
+    expect(screen.queryByText('No gaps on record.')).toBeNull();
   });
 
   it('renders closed when no row is selected', () => {

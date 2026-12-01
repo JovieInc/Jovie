@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import {
+  captureAuthPersona,
+  prepareFleetCapture,
+} from './pr-visual-capture-fleet.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -193,9 +197,10 @@ try {
       });
       const url = new URL(route, baseUrl).toString();
       if (route.startsWith('/app/')) {
-        actions.push('bootstrap-creator-ready-session');
+        const persona = captureAuthPersona(route);
+        actions.push(`bootstrap-${persona}-session`);
         const authEntryUrl = new URL(
-          `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
+          `/api/dev/test-auth/enter?persona=${persona}&redirect=${encodeURIComponent(route)}`,
           baseUrl
         );
         const authResponse = await context.request.get(
@@ -261,6 +266,19 @@ try {
           'The signup chat intro and composer render on /start.';
       }
       await waitForAuthenticatedShell(page, route);
+      const fleetState = await prepareFleetCapture(
+        page,
+        route,
+        CAPTURE_TIMEOUT_MS
+      );
+      if (fleetState) {
+        actions.push('assert-actual-fleet-presentation');
+        Object.assign(observed, fleetState, {
+          requiredState: fleetState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual fleet route renders its verified page state; Agent readiness remains explicitly unverified.';
+      }
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
         actions.push('await-populated-contacts-and-select-detail');

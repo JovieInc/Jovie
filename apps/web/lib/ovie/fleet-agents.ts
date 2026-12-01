@@ -1,24 +1,15 @@
 import type {
   AgentRoomAgentView,
   AgentRoomRosterEntry,
+  AgentRoomView,
 } from '@jovie/agent-transport-contracts/agent-room';
 import { OVIE_FLEET_ROSTER } from '@/lib/ovie/fleet-room';
 
-/** Fleet onboarding status until live gates are wired. */
-export type FleetAgentStatus = 'live' | 'degraded' | 'draft';
-
-/** Stub readiness gates (agent-onboarding vision); probes land in a later slice. */
-export const FLEET_READINESS_GATE_STUBS = [
-  'Gbrain',
-  'Company context',
-  'Ovie / Summer mesh',
-  'Registry',
-  'Secrets',
-  'Usage ledger',
-] as const;
-
-export type FleetReadinessGateStub =
-  (typeof FLEET_READINESS_GATE_STUBS)[number];
+/** A room observation proves activity, never onboarding or execution readiness. */
+export interface FleetAgentPresenceSnapshot {
+  readonly status: 'ok' | 'unavailable';
+  readonly view: Pick<AgentRoomView, 'agents' | 'generatedAt'>;
+}
 
 export interface FleetAgentTableRow {
   readonly id: string;
@@ -26,54 +17,33 @@ export interface FleetAgentTableRow {
   readonly role: string;
   readonly kind: AgentRoomRosterEntry['kind'];
   readonly defaultDisplayName: string;
-  readonly status: FleetAgentStatus;
-  readonly readinessSummary: string;
-  readonly readinessGaps: readonly FleetReadinessGateStub[];
-  readonly presence?: AgentRoomAgentView['presence'];
+  readonly readiness: 'unverified';
+  /** Null means no usable observation; unseen is an observed member with no events. */
+  readonly presence: AgentRoomAgentView['presence'] | null;
+  readonly lastAt: string | null;
 }
 
-function stubStatus(kind: AgentRoomRosterEntry['kind']): FleetAgentStatus {
-  if (kind === 'human') return 'live';
-  return 'degraded';
-}
-
-function stubGaps(
-  kind: AgentRoomRosterEntry['kind']
-): readonly FleetReadinessGateStub[] {
-  if (kind === 'human') return [];
-  return FLEET_READINESS_GATE_STUBS.slice(0, 3);
-}
-
-function readinessSummary(status: FleetAgentStatus, gapCount: number): string {
-  if (status === 'live' && gapCount === 0) return 'Ready';
-  if (gapCount === 0) return 'Gates pending';
-  return `${gapCount} gap${gapCount === 1 ? '' : 's'}`;
-}
-
-/** Table rows from the canonical roster until Neon-backed profiles exist. */
+/** Keep roster identity, observed room activity, and unverified readiness separate. */
 export function fleetAgentRowsFromRoster(
   roster = OVIE_FLEET_ROSTER,
-  presenceById: ReadonlyMap<string, AgentRoomAgentView['presence']> = new Map()
+  snapshot?: FleetAgentPresenceSnapshot
 ): FleetAgentTableRow[] {
+  const observed = new Map(
+    snapshot?.status === 'ok'
+      ? snapshot.view.agents.map(agent => [agent.id, agent] as const)
+      : []
+  );
   return roster.agents.map(entry => {
-    const status = stubStatus(entry.kind);
-    const readinessGaps = stubGaps(entry.kind);
+    const activity = observed.get(entry.id);
     return {
       id: entry.id,
       fleetId: entry.id,
       role: entry.role,
       kind: entry.kind,
       defaultDisplayName: entry.name,
-      status,
-      readinessSummary: readinessSummary(status, readinessGaps.length),
-      readinessGaps,
-      presence: presenceById.get(entry.id),
+      readiness: 'unverified',
+      presence: activity?.presence ?? null,
+      lastAt: activity?.lastAt ?? null,
     };
   });
-}
-
-export function fleetAgentPresenceMap(
-  agents: readonly AgentRoomAgentView[]
-): Map<string, AgentRoomAgentView['presence']> {
-  return new Map(agents.map(agent => [agent.id, agent.presence]));
 }

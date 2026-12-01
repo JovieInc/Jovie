@@ -14,7 +14,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Fleet Agents at /app/ov/agents (rewrites to /app/admin/agents). Display names and readiness gaps are local stub UI until Neon profiles and live probes land.',
+          'Fleet Agents at /app/ov/agents (rewrites to /app/admin/agents). Display-name edits are session only. Room activity never certifies readiness.',
       },
     },
   },
@@ -35,4 +35,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: { rows },
+};
+
+export const SourceReadFailed: Story = {
+  args: { rows, sourceStatus: 'unavailable', observedAt: null },
 };

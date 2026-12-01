@@ -84,7 +84,10 @@ describe('AdminAgentsPage', () => {
     vi.clearAllMocks();
     mockReadRoom.mockResolvedValue({
       status: 'ok',
-      view: { agents: [ROOM_AGENT_VIEW] },
+      view: {
+        agents: [ROOM_AGENT_VIEW],
+        generatedAt: '2026-12-01T00:00:00.000Z',
+      },
     });
   });
 
@@ -101,6 +104,43 @@ describe('AdminAgentsPage', () => {
       'data-row-count',
       '8'
     );
+    expect(mockWorkspace.mock.calls[0]?.[0]).toMatchObject({
+      sourceStatus: 'ok',
+      observedAt: '2026-12-01T00:00:00.000Z',
+      rows: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'summer',
+          readiness: 'unverified',
+          presence: 'active',
+        }),
+      ]),
+    });
+  });
+
+  it('carries source failure to the workspace without inventing observed absence', async () => {
+    mockReadRoom.mockResolvedValue({
+      status: 'unavailable',
+      reason: 'redis-unavailable',
+      view: {
+        agents: [ROOM_AGENT_VIEW],
+        generatedAt: '2026-12-01T00:00:00.000Z',
+      },
+    });
+
+    render(await AdminAgentsPage());
+
+    expect(mockWorkspace.mock.calls[0]?.[0]).toMatchObject({
+      sourceStatus: 'unavailable',
+      observedAt: null,
+      rows: expect.arrayContaining([
+        expect.objectContaining({
+          id: 'summer',
+          readiness: 'unverified',
+          presence: null,
+          lastAt: null,
+        }),
+      ]),
+    });
   });
 });
 
