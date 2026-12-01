@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils';
 import { PriorityBars } from './TaskListRow';
 import { TaskRowActionMenu } from './TaskRowActionMenu';
 import {
-  getTaskAssigneeVisual,
+  getTaskCardAssigneeVisual,
   getTaskPriorityVisual,
   getTaskStageVisual,
   getTaskStatusVisual,
@@ -395,7 +395,7 @@ const TaskBoardCard = memo(function TaskBoardCard({
   const stageAccent = getAccentCssVars(stage.accent);
   const priority = getTaskPriorityVisual(task.priority);
   const priorityAccent = getAccentCssVars(priority.accent);
-  const assignee = getTaskAssigneeVisual(task.assigneeKind, artistName);
+  const assignee = getTaskCardAssigneeVisual(task, artistName);
   const agentLabel = TASK_AGENT_STATUS_LABELS[task.agentStatus];
   const StageIcon = stage.icon;
 

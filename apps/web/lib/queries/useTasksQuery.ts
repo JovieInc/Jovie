@@ -7,6 +7,7 @@ import {
   getTaskStats,
   getTasks,
 } from '@/app/app/(shell)/dashboard/tasks/task-actions';
+import { getTaskAssignees } from '@/app/app/(shell)/dashboard/tasks/task-assignee-actions';
 import { queryKeys, STANDARD_CACHE } from '@/lib/queries';
 import type { TaskFilters } from '@/lib/tasks/types';
 
@@ -97,6 +98,20 @@ export function useTaskStatsQuery(
     // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
     queryFn: () => getTaskStats({ newerThan: options?.seenAt ?? null }),
     ...TASK_STATS_CACHE,
+    enabled: Boolean(profileId) && (options?.enabled ?? true),
+    retry: shouldRetryTaskQuery,
+  });
+}
+
+export function useTaskAssigneesQuery(
+  profileId?: string,
+  options?: { readonly enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: queryKeys.tasks.assignees(profileId),
+    // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
+    queryFn: () => getTaskAssignees(),
+    ...STANDARD_CACHE,
     enabled: Boolean(profileId) && (options?.enabled ?? true),
     retry: shouldRetryTaskQuery,
   });

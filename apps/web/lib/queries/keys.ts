@@ -471,6 +471,12 @@ export const queryKeys = {
         'stats',
         ...(profileId === undefined ? [] : [profileId]),
       ] as const,
+    assignees: (profileId?: string) =>
+      [
+        ...queryKeys.tasks.all,
+        'assignees',
+        ...(profileId === undefined ? [] : [profileId]),
+      ] as const,
   },
 
   // Ad pixel settings

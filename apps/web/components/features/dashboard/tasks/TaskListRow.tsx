@@ -98,13 +98,21 @@ function TaskAssigneeInline({
   task: TaskView;
   artistName?: string | null;
 }>) {
-  const meta = getTaskAssigneeVisual(task.assigneeKind, artistName);
+  const meta = getTaskAssigneeVisual(task.assigneeKind, artistName, {
+    name: task.assigneeName,
+    role: task.assigneeRole,
+    agentKind: task.assigneeAgentKind,
+  });
   const accent = getAccentCssVars(meta.accent);
 
   return (
     <span
       className='inline-flex min-w-0 max-w-full items-center gap-1.5 text-secondary-token'
-      title={`Assignee ${meta.label}`}
+      title={
+        meta.roleLabel
+          ? `Assignee ${meta.label} · ${meta.roleLabel}`
+          : `Assignee ${meta.label}`
+      }
     >
       <span
         aria-hidden='true'

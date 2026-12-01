@@ -1,9 +1,12 @@
 import { Circle, CircleDashed, type LucideIcon, XCircle } from 'lucide-react';
+import { formatCreatorAgentKind } from '@/lib/tasks/flow-routing';
 import type {
+  CreatorAgentKind,
   TaskAgentStatus,
   TaskAssigneeKind,
   TaskPriority,
   TaskStatus,
+  TaskView,
 } from '@/lib/tasks/types';
 import type { AccentPaletteName } from '@/lib/ui/accent-palette';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
@@ -25,6 +28,14 @@ export interface TaskAssigneeMeta {
   readonly label: string;
   readonly avatarName: string;
   readonly accent: AccentPaletteName;
+  readonly roleLabel?: string | null;
+  readonly kind?: TaskAssigneeKind;
+}
+
+export interface TaskAssigneeDisplayInput {
+  readonly name?: string | null;
+  readonly role?: string | null;
+  readonly agentKind?: CreatorAgentKind | null;
 }
 
 export interface TaskStatusVisual {
@@ -152,20 +163,55 @@ export function getTaskPriorityVisual(
 }
 
 /**
- * Assignee chips always resolve from `assigneeKind` only.
- * Never bind release/song titles (or display names) into the chip label —
- * GH-12331: wrong field binding showed "Take Me Over" etc. as the assignee.
- * The optional `artistName` arg is retained for call-site compatibility and ignored.
+ * Assignee chips resolve strictly from explicit assignee identity — never from
+ * release/song titles (`_artistName` is ignored; GH-12331).
  */
 export function getTaskAssigneeVisual(
   assigneeKind: TaskAssigneeKind,
-  _artistName?: string | null
+  _artistName?: string | null,
+  assignee?: TaskAssigneeDisplayInput | null
 ): TaskAssigneeMeta {
   if (assigneeKind === 'jovie') {
     return {
       label: 'Jovie',
       avatarName: 'Jovie',
       accent: 'purple',
+      roleLabel: 'Built-in agent',
+      kind: 'jovie',
+    };
+  }
+
+  if (assigneeKind === 'agent') {
+    const label = assignee?.name?.trim() || 'Agent';
+    return {
+      label,
+      avatarName: label,
+      accent: 'teal',
+      roleLabel:
+        assignee?.role?.trim() || formatCreatorAgentKind(assignee?.agentKind),
+      kind: 'agent',
+    };
+  }
+
+  if (assigneeKind === 'contact') {
+    const label = assignee?.name?.trim() || 'Collaborator';
+    return {
+      label,
+      avatarName: label,
+      accent: 'orange',
+      roleLabel: assignee?.role?.trim() || 'Collaborator',
+      kind: 'contact',
+    };
+  }
+
+  const teammateName = assignee?.name?.trim();
+  if (teammateName) {
+    return {
+      label: teammateName,
+      avatarName: teammateName,
+      accent: 'blue',
+      roleLabel: assignee?.role?.trim() || 'Team',
+      kind: 'human',
     };
   }
 
@@ -173,7 +219,22 @@ export function getTaskAssigneeVisual(
     label: 'Me',
     avatarName: 'Me',
     accent: 'blue',
+    kind: 'human',
   };
+}
+
+export function getTaskCardAssigneeVisual(
+  task: Pick<
+    TaskView,
+    'assigneeKind' | 'assigneeName' | 'assigneeRole' | 'assigneeAgentKind'
+  >,
+  artistName?: string | null
+): TaskAssigneeMeta {
+  return getTaskAssigneeVisual(task.assigneeKind, artistName, {
+    name: task.assigneeName,
+    role: task.assigneeRole,
+    agentKind: task.assigneeAgentKind,
+  });
 }
 
 // DEPRECATION: use getTaskStageVisual instead.
@@ -213,7 +274,7 @@ export function isTaskAgentWorking(
   agentStatus: TaskAgentStatus
 ): boolean {
   return (
-    assigneeKind === 'jovie' &&
+    (assigneeKind === 'jovie' || assigneeKind === 'agent') &&
     status === 'in_progress' &&
     ACTIVE_AGENT_STATUSES.has(agentStatus)
   );

@@ -222,7 +222,7 @@ function restoreTaskCacheSnapshot(
   }
 }
 
-async function invalidateTaskQueries(
+export async function invalidateTaskQueries(
   queryClient: TaskQueryClient,
   options: Readonly<{ includeStats?: boolean }> = {}
 ) {

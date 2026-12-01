@@ -90,6 +90,29 @@ describe('task-presentation', () => {
       label: 'Jovie',
       avatarName: 'Jovie',
     });
+
+    expect(
+      getTaskAssigneeVisual('agent', null, {
+        name: 'Claude Code',
+        agentKind: 'claude_code',
+      })
+    ).toMatchObject({
+      label: 'Claude Code',
+      avatarName: 'Claude Code',
+      accent: 'teal',
+    });
+
+    expect(
+      getTaskAssigneeVisual('contact', null, {
+        name: 'Maya Lin',
+        role: 'Graphic Designer',
+      })
+    ).toMatchObject({
+      label: 'Maya Lin',
+      avatarName: 'Maya Lin',
+      accent: 'orange',
+      roleLabel: 'Graphic Designer',
+    });
   });
 
   it('Title-Cases category labels and degrades on blank input', () => {
@@ -101,18 +124,27 @@ describe('task-presentation', () => {
     expect(getTaskCategoryLabel(undefined)).toBeNull();
   });
 
-  it('flags the agent-working glyph only for live Jovie in-progress work', () => {
+  it('flags the agent-working glyph only for live Jovie or external agent in-progress work', () => {
     expect(isTaskAgentWorking('jovie', 'in_progress', 'drafting')).toBe(true);
     expect(isTaskAgentWorking('jovie', 'in_progress', 'queued')).toBe(true);
     expect(isTaskAgentWorking('jovie', 'in_progress', 'awaiting_review')).toBe(
       true
     );
+    expect(isTaskAgentWorking('agent', 'in_progress', 'drafting')).toBe(true);
+    expect(isTaskAgentWorking('agent', 'in_progress', 'queued')).toBe(true);
+    expect(isTaskAgentWorking('agent', 'in_progress', 'awaiting_review')).toBe(
+      true
+    );
     // Terminal / idle agent states are not "in-flight".
     expect(isTaskAgentWorking('jovie', 'in_progress', 'idle')).toBe(false);
+    expect(isTaskAgentWorking('agent', 'in_progress', 'idle')).toBe(false);
     expect(isTaskAgentWorking('jovie', 'in_progress', 'approved')).toBe(false);
     expect(isTaskAgentWorking('jovie', 'in_progress', 'failed')).toBe(false);
-    // Human-owned or non-active statuses never show the glyph.
+    // Human-owned, contact-owned, or non-active statuses never show the glyph.
     expect(isTaskAgentWorking('human', 'in_progress', 'drafting')).toBe(false);
+    expect(isTaskAgentWorking('contact', 'in_progress', 'drafting')).toBe(
+      false
+    );
     expect(isTaskAgentWorking('jovie', 'todo', 'drafting')).toBe(false);
     expect(isTaskAgentWorking('jovie', 'done', 'approved')).toBe(false);
   });

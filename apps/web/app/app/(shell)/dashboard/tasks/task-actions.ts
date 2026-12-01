@@ -7,13 +7,14 @@
  */
 
 import { and, asc, count, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { after } from 'next/server';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
-import { discogReleases } from '@/lib/db/schema/content';
-import { tasks } from '@/lib/db/schema/tasks';
+import { creatorAgents, tasks } from '@/lib/db/schema/tasks';
 import { requireTasksWorkspaceAccess } from '@/lib/entitlements/tasks-gate';
 import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
+import { dispatchAgentTaskWake } from '@/lib/tasks/agent-token.server';
 import {
   bulkUpdateTasksInTransaction,
   createTaskInTransaction,
@@ -29,6 +30,7 @@ import {
   mapAndDedupeTaskRows,
   readTask,
   readTaskList,
+  selectHydratedTasks,
 } from '@/lib/tasks/readers.server';
 import { TASK_BOARD_STATUSES } from '@/lib/tasks/task-board';
 import { mapTaskRow } from '@/lib/tasks/task-view';
@@ -129,39 +131,7 @@ export async function getTaskBoard(
         .from(tasks)
         .where(getTaskListWhereClause(profileId, boardFilters));
 
-      const rows = await db
-        .select({
-          id: tasks.id,
-          taskNumber: tasks.taskNumber,
-          creatorProfileId: tasks.creatorProfileId,
-          title: tasks.title,
-          description: tasks.description,
-          status: tasks.status,
-          priority: tasks.priority,
-          assigneeKind: tasks.assigneeKind,
-          assigneeUserId: tasks.assigneeUserId,
-          agentType: tasks.agentType,
-          agentStatus: tasks.agentStatus,
-          agentInput: tasks.agentInput,
-          agentOutput: tasks.agentOutput,
-          agentError: tasks.agentError,
-          releaseId: tasks.releaseId,
-          releaseTitle: discogReleases.title,
-          parentTaskId: tasks.parentTaskId,
-          category: tasks.category,
-          dueAt: tasks.dueAt,
-          scheduledFor: tasks.scheduledFor,
-          startedAt: tasks.startedAt,
-          completedAt: tasks.completedAt,
-          position: tasks.position,
-          sourceTemplateId: tasks.sourceTemplateId,
-          metadata: tasks.metadata,
-          mutationVersion: tasks.mutationVersion,
-          createdAt: tasks.createdAt,
-          updatedAt: tasks.updatedAt,
-        })
-        .from(tasks)
-        .leftJoin(discogReleases, eq(tasks.releaseId, discogReleases.id))
+      const rows = await selectHydratedTasks(db)
         .where(getTaskListWhereClause(profileId, boardFilters))
         .orderBy(asc(tasks.position), asc(tasks.id))
         .limit(limit + 1);
@@ -198,13 +168,51 @@ export async function getTask(taskId: string): Promise<TaskView> {
   return task;
 }
 
+function scheduleAgentWakeIfNeeded(
+  profileId: string,
+  task: TaskView,
+  event: 'task.delegated' | 'task.changes_requested' = 'task.delegated'
+) {
+  const agentId = task.assigneeKind === 'agent' ? task.assigneeAgentId : null;
+  if (!agentId) return;
+  const run = async () => {
+    const [agent] = await db
+      .select({
+        id: creatorAgents.id,
+        name: creatorAgents.name,
+        webhookUrl: creatorAgents.webhookUrl,
+        status: creatorAgents.status,
+      })
+      .from(creatorAgents)
+      .where(
+        and(
+          eq(creatorAgents.id, agentId),
+          eq(creatorAgents.creatorProfileId, profileId)
+        )
+      )
+      .limit(1);
+    if (agent) {
+      await dispatchAgentTaskWake({ agent, task, event });
+    }
+  };
+  try {
+    after(run);
+  } catch {
+    void run().catch(() => {});
+  }
+}
+
 export async function createTask(data: CreateTaskInput): Promise<TaskView> {
   const { actorId, profileId } = await requireTaskMutationScope();
   const created = await runAtomicDbOperation(
-    tx => createTaskInTransaction(tx, profileId, data),
+    async tx => {
+      const saved = await createTaskInTransaction(tx, profileId, data);
+      return (await readTask(tx, profileId, saved.id)) ?? mapTaskRow(saved);
+    },
     { actorId, retry: 'serialization' }
   );
-  return mapTaskRow(created);
+  scheduleAgentWakeIfNeeded(profileId, created, 'task.delegated');
+  return created;
 }
 
 async function requireTaskMutationScope() {
@@ -221,10 +229,16 @@ export async function updateTask(
 ): Promise<TaskView> {
   const { actorId, profileId } = await requireTaskMutationScope();
   const updated = await runAtomicDbOperation(
-    tx => updateTaskInTransaction(tx, profileId, taskId, data),
+    async tx => {
+      const saved = await updateTaskInTransaction(tx, profileId, taskId, data);
+      return (await readTask(tx, profileId, saved.id)) ?? mapTaskRow(saved);
+    },
     { actorId, retry: 'serialization' }
   );
-  return mapTaskRow(updated);
+  if (data.assigneeKind === 'agent' || data.assigneeAgentId) {
+    scheduleAgentWakeIfNeeded(profileId, updated, 'task.delegated');
+  }
+  return updated;
 }
 
 export async function moveTask(input: MoveTaskInput): Promise<MoveTaskResult> {
