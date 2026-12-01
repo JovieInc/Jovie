@@ -204,7 +204,9 @@ describe('workflow wiring', () => {
     expect(tooling.with.ref).not.toContain('expected_sha');
   });
   it('visual review is a separate verdict that cannot rewrite journey evidence', () => {
-    const steps = yaml('golden-path.yml').jobs['ci-golden-path'].steps;
+    const workflow = yaml('golden-path.yml');
+    const golden = workflow.jobs['ci-golden-path'];
+    const steps = golden.steps;
     const idx = id => steps.findIndex(s => s.id === id);
     const journey = steps[idx('canonical_journey')];
     const visual = steps[idx('visual_review')];
@@ -222,6 +224,24 @@ describe('workflow wiring', () => {
     // Evidence is still emitted and uploaded after the visual step fails.
     expect(emit.if).toBe('${{ always() }}');
     expect(upload.if).toBe('${{ always() }}');
+    // Revenue default passes --advisory; design-cert enforces via input/var.
+    expect(visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
+      'GOLDEN_PATH_VISUAL_REVIEW_ENFORCE'
+    );
+    expect(visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
+      'enforce_visual_review'
+    );
+    expect(visual.run).toContain('REVIEW_ARGS+=(--advisory)');
+    expect(visual.run).toContain('"${REVIEW_ARGS[@]}"');
+    expect(
+      workflow.on.workflow_dispatch.inputs.enforce_visual_review.type
+    ).toBe('boolean');
+    expect(golden.outputs.visual_review_mode).toContain(
+      'steps.visual_review.outputs.mode'
+    );
+    expect(golden.outputs.visual_review_confirmed).toContain(
+      'steps.visual_review.outputs.confirmed_count'
+    );
   });
 
   it('journeys that pass with a failing visual review emit success evidence', () => {
