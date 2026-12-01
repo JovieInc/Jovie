@@ -1,7 +1,33 @@
 import assert from 'node:assert/strict';
-import { SETUP_PLAYWRIGHT_AFTER_UNITS } from './source-validation-migration-constants.test-support.mjs';
+import {
+  SCRIPTS_TYPECHECK_TWIN,
+  SETUP_PLAYWRIGHT_AFTER_UNITS,
+} from './source-validation-migration-constants.test-support.mjs';
 
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Step} Step */
+
+/** Aff contracts twin removed; stories-scripts covers typecheck:scripts.
+ * @param {string} id
+ * @param {string} name
+ * @param {number} keptLen
+ * @param {number} addedLen
+ */
+export function isScriptsTypecheckTwinRemoval(id, name, keptLen, addedLen) {
+  return (
+    id === 'unit' &&
+    name === SCRIPTS_TYPECHECK_TWIN &&
+    keptLen === 1 &&
+    addedLen === 0
+  );
+}
+
+/** @param {readonly Step[]} unitSteps */
+export function assertScriptsTypecheckTwinRemoved(unitSteps) {
+  assert.equal(
+    unitSteps.some(s => s.name === SCRIPTS_TYPECHECK_TWIN),
+    false
+  );
+}
 
 /** JOV-16231: scripts/ no longer forces web=true (Aff scripts-only cut).
  * Collapse comment + web-selection drift so deepEqual pins everything else.

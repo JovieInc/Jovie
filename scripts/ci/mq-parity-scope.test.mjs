@@ -75,7 +75,7 @@ test('remaining lane inputs select the remaining twin', () => {
   );
 });
 
-test('scripts-only non-design paths skip Aff remaining (contracts owns scripts-typecheck)', () => {
+test('scripts-only non-design paths skip Aff remaining (stories-scripts owns scripts-typecheck)', () => {
   assert.equal(
     selectMqParityScope(['scripts/lib/script-contract-affected.mjs']).remaining,
     false
@@ -125,16 +125,10 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
     remaining.env.CI_FAST_LANE_BASE,
     '${{ needs.source-base.outputs.sha }}'
   );
-  const scriptsTwin = steps.find(
-    step => step.name === 'Run scripts typecheck twin'
-  );
-  assert.ok(scriptsTwin, 'scripts typecheck twin step missing');
-  assert.equal(scriptsTwin.run, 'pnpm run typecheck:scripts');
-  assert.match(String(scriptsTwin.if), /scope\.outputs\.ci == 'true'/);
-  assert.match(String(scriptsTwin.if), /matrix\.shard == 'contracts'/);
-  assert.match(
-    String(scriptsTwin.if),
-    /mq-parity\.outputs\.remaining != 'true'/
+  assert.equal(
+    steps.some(step => step.name === 'Run scripts typecheck twin'),
+    false,
+    'Aff contracts scripts-typecheck twin must stay off (stories-scripts covers it)'
   );
   const exclusions = parseSkipLaneIds(remaining.env.CI_FAST_SKIP_LANE_IDS);
   assert.deepEqual([...exclusions], ['source-guards']);
