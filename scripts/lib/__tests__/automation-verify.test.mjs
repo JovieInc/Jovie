@@ -1269,7 +1269,6 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    // Pack1+pack2+argv peel shifts company-registry from [8] → [10] (JOV-16231).
     expect(buildControlTestCommands()[10]).toEqual(
       buildCompanyRegistryTestCommand()
     );
@@ -1309,7 +1308,6 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      // Pack1+pack2+argv peel shifts project-creation from [9] → [11] (JOV-16231).
       expect(buildControlTestCommands()[11]).toEqual(
         buildProjectCreationTestCommand()
       );
