@@ -561,7 +561,7 @@
     "scripts/lib/__tests__/production-release-supersession.test.mjs": 2444,
     "scripts/lib/__tests__/rolling-ci-fx.test.mjs": 2114,
     "scripts/lib/__tests__/sentry-validation-observation.test.mjs": 1794,
-    "scripts/lib/__tests__/source-admission-policy.test.mjs": 1777,
+    "scripts/lib/__tests__/source-admission-policy.test.mjs": 1110,
     "scripts/lib/__tests__/validation-lifecycle.test.mjs": 1064,
     "scripts/lib/__tests__/validation-sync.test.mjs": 1130,
     "scripts/lib/automation-registry.mjs": 585,
@@ -637,7 +637,8 @@
     "scripts/typecheck-singleflight.mjs": 520,
     "scripts/voc/voc-mine.mjs": 559,
     "scripts/workflow-token-scope.mjs": 830,
-    "workers/observability-ingest/src/audit/index.ts": 745
+    "workers/observability-ingest/src/audit/index.ts": 745,
+    "scripts/lib/__tests__/source-admission-policy-heavy.test.mjs": 639
   },
   "prefix": {
     "*/admin-* (cross-folder)": 39,

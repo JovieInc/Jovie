@@ -665,9 +665,15 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   [
-    'scripts/lib/__tests__/source-admission-policy.test.mjs',
+    // Split across files so --test-concurrency overlaps the heavy trusted-UI /
+    // disk-read fixtures with the lighter policy cases (JOV-16231 control wall).
+    [
+      'scripts/lib/__tests__/source-admission-policy.test.mjs',
+      'scripts/lib/__tests__/source-admission-policy-heavy.test.mjs',
+    ],
     'scripts/lib/source-admission-policy.mjs',
     [
+      '--test-concurrency=2',
       '--test-coverage-lines=95',
       '--test-coverage-branches=90',
       '--test-coverage-functions=100',
@@ -762,6 +768,7 @@ const DEPENDABOT_AUTO_MERGE_SCRIPT_TESTS = [
 const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-heavy.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
   '--experimental-test-coverage',
