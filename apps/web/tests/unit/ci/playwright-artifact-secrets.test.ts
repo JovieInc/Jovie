@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import type { PlaywrightTestConfig } from '@playwright/test';
+import { chromium } from 'playwright';
 import { load as parseYaml } from 'js-yaml';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -46,6 +47,15 @@ import productionSmokeProducers from './fixtures/production-smoke-producers.json
 
 const webRoot = resolve(import.meta.dirname, '../../..');
 const repoRoot = resolve(webRoot, '../..');
+
+// Aff-unit shards run test:fast before Setup Playwright (main).
+const playwrightCliReady = (() => {
+  try {
+    return existsSync(chromium.executablePath());
+  } catch {
+    return false;
+  }
+})();
 const githubRoot = join(repoRoot, '.github');
 const workflowsRoot = join(githubRoot, 'workflows');
 const guardScriptName = 'guard-playwright-artifacts.mjs';
@@ -872,7 +882,9 @@ describe('Playwright artifact secret boundary', () => {
     }
   });
 
-  it('inherits child env without JSON disclosure and rejects a real credential trace', async () => {
+  it.skipIf(!playwrightCliReady)(
+    'inherits child env without JSON disclosure and rejects a real credential trace',
+    async () => {
     const directory = fixture('.artifact-json-', webRoot);
     const serverPort = await port();
     const report = join(directory, 'report.json');
@@ -944,7 +956,9 @@ describe('Playwright artifact secret boundary', () => {
     expect(`${guarded.stdout}\n${guarded.stderr}`).not.toMatch(
       /TRACE_|trace-password|trace-header|trace-cookie/
     );
-  }, 120_000);
+    },
+    120_000
+  );
 
   it.each([0, 37])(
     'keeps structural base-fetch auth scoped and propagates exit %i',
@@ -2119,7 +2133,9 @@ ${fixtureCheckout}
     expect(`${leak.stdout}\n${leak.stderr}`).toContain('credential-text:1');
   });
 
-  it('accepts only decoded metadata-free Playwright PNG bytes', () => {
+  it.skipIf(!playwrightCliReady)(
+    'accepts only decoded metadata-free Playwright PNG bytes',
+    () => {
     const valid = png();
     expect(validPlaywrightPng(valid)).toBe(true);
     expect(validPlaywrightPng(png([], undefined, 6))).toBe(true);
@@ -2384,7 +2400,9 @@ ${fixtureCheckout}
         { workspace: chromiumDir, allowImages: true }
       )
     ).toEqual([]);
-  }, 120_000);
+    },
+    120_000
+  );
 
   it('retains filtered profile diagnostics and only explicitly public profile images', () => {
     const workflow = readFileSync(
