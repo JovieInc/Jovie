@@ -159,6 +159,8 @@ function normalizeSetupNodeStep(step, opts = {}) {
   if (opts.requireCi28) {
     assert.match(ifExpr, /^steps\.reuse\.outputs\.reuse != 'true'/);
   }
+  /** @type {Step} */
+  let next = { ...step, if: ifExpr };
   if (step.name === SETUP_NODE) {
     assert.match(ifExpr, /steps\.scope\.outputs\.web == 'true'/);
     if (opts.requireTypecheck) {
@@ -172,8 +174,20 @@ function normalizeSetupNodeStep(step, opts = {}) {
       .replace(/steps\.mq-parity\.outputs\.typecheck == 'true'\s*\|\|\s*/, '')
       .replace(/\s*\|\|\s*steps\.mq-parity\.outputs\.remaining == 'true'/, '')
       .replace(/steps\.mq-parity\.outputs\.remaining == 'true'\s*\|\|\s*/, '');
+    next = { ...next, if: ifExpr };
+    // CI-96: Aff lean setup inputs (no multi-shard save; skip Chromium on
+    // install). Assert when present, then strip so deepEqual pins the rest
+    // against origin/main's bare uses: setup-node-pnpm step.
+    if (opts.requireScriptsWebCut && step.with) {
+      assert.equal(step.with.save_package_cache, 'false');
+      assert.equal(step.with.skip_browser_download, 'true');
+    }
+    if (step.with) {
+      const { with: _ownedLeanSetup, ...rest } = next;
+      next = rest;
+    }
   }
-  return { ...step, if: ifExpr };
+  return next;
 }
 
 /**
