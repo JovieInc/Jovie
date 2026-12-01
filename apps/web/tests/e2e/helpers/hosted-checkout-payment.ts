@@ -1,17 +1,17 @@
 import { expect, type Frame, type Locator, type Page } from '@playwright/test';
 import {
+  fillStripeInput,
+  fillUniqueStripeInput,
+  fillVisibleStripeInput,
+  isDetachedFrame,
+} from './hosted-checkout';
+import {
   CARD_NUMBER_INPUT,
   hostedStripeFrames,
   NAMED_CARD_CVC,
   NAMED_CARD_EXPIRY,
   NAMED_CARD_NUMBER,
 } from './hosted-checkout-form';
-import {
-  fillStripeInput,
-  fillUniqueStripeInput,
-  fillVisibleStripeInput,
-  isDetachedFrame,
-} from './hosted-checkout';
 import type { CardDetails } from './stripe-helpers';
 
 const NATIVE_SUBMIT = 'button[type="submit"], input[type="submit"]';
