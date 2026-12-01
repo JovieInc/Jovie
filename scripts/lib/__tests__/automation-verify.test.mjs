@@ -1270,7 +1270,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[14]).toEqual(
+    expect(buildControlTestCommands()[15]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1309,7 +1309,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[15]).toEqual(
+      expect(buildControlTestCommands()[16]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1347,6 +1347,7 @@ const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
   'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
   'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [

@@ -669,6 +669,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ],
   // #27438: split admission (~44s) into policy (coverage) + disk/ui processes.
   // #27443: peel disk vs ui so neither alone floors the first wave (~25.6s).
+  // #27446: peel disk bootstrap vs merge/story (disk still ~24.1s first-wave).
   [
     'scripts/lib/__tests__/source-admission-policy.test.mjs',
     'scripts/lib/source-admission-policy.mjs',
@@ -679,6 +680,11 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   ['scripts/lib/__tests__/source-admission-policy-disk.test.mjs', null, []],
+  [
+    'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+    null,
+    [],
+  ],
   ['scripts/lib/__tests__/source-admission-policy-ui.test.mjs', null, []],
 ];
 const CI_CONTROL_WEB_TESTS = [
@@ -772,6 +778,7 @@ const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
   'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
   'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
