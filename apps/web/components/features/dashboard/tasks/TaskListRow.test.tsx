@@ -45,6 +45,7 @@ describe('TaskListRow', () => {
           assigneeName: 'Ada Lane',
           assigneeRole: 'Graphic Designer',
         }}
+        onOpenRelease={vi.fn()}
       />
     );
 
