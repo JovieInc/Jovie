@@ -10,6 +10,7 @@ import {
   filterDesignEslintRules,
   generateLlmsDesignManifest,
   isContractToken,
+  listUiBarrelComponents,
   parseCanonicalSurfaces,
   parseCssCustomProperties,
   parseEnabledJovieRules,
@@ -17,6 +18,7 @@ import {
   stripReducedMotionOverrides,
 } from './generate-llms-design-manifest.mjs';
 import {
+  DESIGN_AUTHORITY_ARTIFACT_VERSION,
   findDesignInvariantProjectionViolations,
   parseDesignAgentContract,
   readDesignAgentContract,
@@ -117,6 +119,10 @@ test('buildLlmsDesignManifest includes required llms.txt sections', () => {
   const manifest = buildLlmsDesignManifest({ repoRoot: REPO_ROOT });
   const contract = readDesignAgentContract(REPO_ROOT);
   assert.match(manifest, /^# Jovie Design System — AI Agent Contract/m);
+  assert.ok(
+    manifest.includes(DESIGN_AUTHORITY_ARTIFACT_VERSION),
+    'manifest must project authority artifact version'
+  );
   assert.match(manifest, /## Design Tokens/);
   assert.match(manifest, /## Shared UI Components/);
   assert.match(manifest, /## Canonical Surfaces/);
@@ -257,6 +263,33 @@ test('rejects stale generated design invariant projections', () => {
     findDesignInvariantProjectionViolations(staleManifest, contract)[0],
     /projection differs from JOV-INV-019/
   );
+});
+
+test('manifest shared UI names match packages/ui barrel exports', () => {
+  const manifest = buildLlmsDesignManifest({ repoRoot: REPO_ROOT });
+  const barrelExports = new Set(
+    listUiBarrelComponents({ repoRoot: REPO_ROOT }).map(entry => entry.name)
+  );
+  const section = manifest
+    .split('## Shared UI Components')[1]
+    .split(/^## /m)[0];
+  const advertised = [...section.matchAll(/\*\*([^*]+)\*\*/g)].map(
+    match => match[1]
+  );
+
+  assert.ok(advertised.length > 0, 'manifest must list shared UI exports');
+  for (const name of advertised) {
+    assert.ok(
+      barrelExports.has(name),
+      `${name} is not a value export from packages/ui/index.ts`
+    );
+  }
+
+  assert.ok(barrelExports.has('CloseButtonIcon'));
+  assert.ok(!advertised.includes('CloseButton'));
+  assert.ok(barrelExports.has('MenuScrollBody'));
+  assert.ok(barrelExports.has('HostDrawnInput'));
+  assert.ok(!advertised.includes('HostDrawnField'));
 });
 
 test('generateLlmsDesignManifest --check detects drift', () => {
