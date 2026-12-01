@@ -29,6 +29,17 @@ export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
+export const VALUES_CAPTURE_ROUTE = '/values';
+const VALUES_CAPTURE_FILES = new Set([
+  'apps/web/app/(marketing)/values/page.tsx',
+  'apps/web/components/organisms/ValuesPageContent.tsx',
+  'apps/web/data/valuesCopy.ts',
+  'apps/web/lib/desktop/desktop-marketing-guard.ts',
+  'apps/web/lib/routing/static-top-level-route-segments.ts',
+  'apps/web/lib/seo/sitemap-publication.ts',
+  'apps/web/lib/theme/route-policy.ts',
+  'apps/web/lib/validation/username-core.ts',
+]);
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
@@ -318,6 +329,10 @@ export function routeChangedFiles(files) {
     }
     if (LINKS_CAPTURE_FILES.has(file)) {
       routes.add(LINKS_CAPTURE_ROUTE);
+      continue;
+    }
+    if (VALUES_CAPTURE_FILES.has(file)) {
+      routes.add(VALUES_CAPTURE_ROUTE);
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
