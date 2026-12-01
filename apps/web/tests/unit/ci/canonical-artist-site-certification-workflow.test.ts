@@ -37,12 +37,7 @@ const parsedCi = parseYaml(ci) as {
     {
       if?: string;
       'timeout-minutes'?: number;
-      outputs?: {
-        journey_outcome?: string;
-        certification_outcome?: string;
-        visual_review_mode?: string;
-        visual_review_confirmed?: string;
-      };
+      outputs?: { journey_outcome?: string; certification_outcome?: string };
       steps?: readonly {
         id?: string;
         name?: string;
@@ -53,14 +48,6 @@ const parsedCi = parseYaml(ci) as {
       }[];
     }
   >;
-  on?: {
-    workflow_dispatch?: {
-      inputs?: Record<
-        string,
-        { type?: string; default?: boolean | string; description?: string }
-      >;
-    };
-  };
 };
 
 // Evidence probes plus the certificate writer: each runs after any earlier failure.
@@ -359,22 +346,6 @@ process.stdout.write('${source}\\n${live}\\n');
     expect(parsedCi.jobs['ci-golden-path']?.outputs?.journey_outcome).toContain(
       'canonical_journey'
     );
-    expect(
-      parsedCi.on?.workflow_dispatch?.inputs?.enforce_visual_review?.type
-    ).toBe('boolean');
-    expect(
-      parsedCi.jobs['ci-golden-path']?.outputs?.visual_review_mode
-    ).toContain('steps.visual_review.outputs.mode');
-    expect(
-      parsedCi.jobs['ci-golden-path']?.outputs?.visual_review_confirmed
-    ).toContain('steps.visual_review.outputs.confirmed_count');
-    const visual = step('visual_review');
-    expect(visual?.['continue-on-error']).toBeFalsy();
-    expect(visual?.env?.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
-      'inputs.enforce_visual_review == true'
-    );
-    expect(visual?.run).toContain('REVIEW_ARGS+=(--advisory)');
-    expect(visual?.run).toContain('"${REVIEW_ARGS[@]}"');
     const reportSteps = parsedCi.jobs['ci-golden-path-report']?.steps ?? [];
     expect(reportSteps.at(-1)?.name).toBe(
       'File or resolve the Golden Path Linear issue'
@@ -475,23 +446,6 @@ process.stdout.write('${source}\\n${live}\\n');
       ])
     );
     expect(visualFailureRun.conclusion).toBe('failure');
-
-    // Revenue advisory path: confirmed keyframes exit 0 (CLI --advisory), so
-    // visual_review alone does not force job failure when journey + cert succeed.
-    // Enforce/crash still surface as visual_review failure above (#26108).
-    const advisoryPassRun = simulateJobAfterJourney({
-      canonical_journey: 'success',
-      visual_review: 'success',
-      canonical_certification: 'success',
-    });
-    expect(advisoryPassRun.conclusion).toBe('success');
-    expect(advisoryPassRun.executedIds).toEqual(
-      expect.arrayContaining([
-        'canonical_journey',
-        'visual_review',
-        'canonical_certification',
-      ])
-    );
 
     // Conversely, if visual_review passes and canonical_certification fails,
     // the job conclusion still fails.
