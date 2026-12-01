@@ -411,6 +411,13 @@ describe('merge_group workflow contract', () => {
       expect(job, jobId).toContain('ci-merge-group-workspace');
       expect(job, jobId).toContain("reuse_merge_group_workspace: 'true'");
     }
+    // Regression: light Node (actions/setup-node only, no pnpm workspace) fails
+    // UpdateTest mesh proofs that need apps/desktop/node_modules
+    // (MG run 46546853291 shards a/d). Keep setup-node-pnpm + workspace reuse.
+    const lanes = getJobBlock(CI_WORKFLOW, 'ci-fast-structural-lanes-shards');
+    expect(lanes).toMatch(/uses: \.\/\.github\/actions\/setup-node-pnpm/);
+    expect(lanes).toContain("reuse_merge_group_workspace: 'true'");
+    expect(lanes).not.toMatch(/uses:\s*actions\/setup-node@/);
 
     for (const fragment of [
       'key: pnpm-node-modules-v5-',
