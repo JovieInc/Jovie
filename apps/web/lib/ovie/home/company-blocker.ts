@@ -13,10 +13,6 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import {
-  type ConeRequirementId,
-  REVENUE_CONE_REQUIREMENTS,
-} from '@/lib/acquisition/eligibility';
 import type { HomeLoopConstraint } from '@/lib/home-loop/contract';
 import {
   COMPANY_FUNNEL_STEPS,
@@ -31,7 +27,9 @@ import {
 /**
  * Acquisition-eligibility receipts that roll up into Home's
  * `checkout_payment_entitlement` cone step (keep ordered with
- * `buildCompanyState` in company-state.ts).
+ * `buildCompanyState` in company-state.ts). Kept as plain ids — do not import
+ * `REVENUE_CONE_REQUIREMENTS` here; OvieHomeCanvas pulls this module into the
+ * admin shell and that catalog is too heavy for first-load JS.
  */
 export const CHECKOUT_PAYMENT_REQUIREMENT_IDS = [
   'selected_rail',
@@ -42,7 +40,7 @@ export const CHECKOUT_PAYMENT_REQUIREMENT_IDS = [
   'payment_entitlement',
   'reversal',
   'commerce_canary',
-] as const satisfies readonly ConeRequirementId[];
+] as const;
 
 export const COMPANY_BLOCKER_SCHEMA = 'jovie.company-blocker/v1' as const;
 
@@ -232,20 +230,21 @@ export function firstCheckoutRequirementGap(
   for (const id of CHECKOUT_PAYMENT_REQUIREMENT_IDS) {
     const observed = byId.get(id);
     if (observed && observed.status === 'green') continue;
-    if (observed)
+    if (observed) {
       return {
         id: observed.id,
         label: observed.label,
         owner: observed.owner,
         nextAction: observed.nextAction,
       };
-    const catalog = REVENUE_CONE_REQUIREMENTS.find(item => item.id === id);
-    if (!catalog) continue;
+    }
+    // Missing from the report entirely — same as company-state unknown.
     return {
-      id: catalog.id,
-      label: catalog.label,
-      owner: catalog.owner,
-      nextAction: catalog.nextAction,
+      id,
+      label: `Checkout cone receipt "${id}" is missing`,
+      owner: 'acquisition-eligibility',
+      nextAction:
+        'Restore the missing checkout cone receipt, then open Certifications.',
     };
   }
   return null;
