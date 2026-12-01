@@ -39,6 +39,11 @@ import {
   getPreferredErrorMessage,
 } from '@/components/jovie/utils';
 import { track } from '@/lib/analytics';
+import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
+import {
+  isOnboardingAuthStepVisible,
+  parseAuthStepCtaIntent,
+} from '@/lib/chat/onboarding-script/auth-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
   WIDGET_COMPLETION_ACTIONS,
@@ -985,6 +990,21 @@ export function OnboardingChat({
         pendingStarterPromptRef.current = null;
         hasAutoSubmittedStarterPromptRef.current = true;
         return;
+      }
+      // ONB-74: when Reserve/Claim AuthShell is visible, free-text that
+      // mirrors Email / Continue with Google|Apple drives those CTAs
+      // instead of the LLM refuse path. Unrelated chat still sends.
+      if (!metadata) {
+        const authCta = parseAuthStepCtaIntent(text);
+        if (
+          authCta &&
+          isOnboardingAuthStepVisible() &&
+          dispatchOnboardingAuthCta(authCta)
+        ) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
       }
       // JOV-12023: the starter auto-send has no gesture, so submit warms too.
       preloadOnboardingConversationChunks();
