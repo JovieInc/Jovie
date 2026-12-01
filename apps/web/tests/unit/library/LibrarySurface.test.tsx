@@ -1856,11 +1856,13 @@ describe('LibrarySurface', () => {
 
     const row = screen.getByTestId('library-catalog-row-release-1');
     // The artist column shows the whole value on one line instead of
-    // truncating it.
-    const artistCell = within(row).getByTitle(longBilling);
-    expect(artistCell.textContent).toBe(longBilling);
-    expect(artistCell.className).toContain('whitespace-nowrap');
-    expect(artistCell.className).not.toContain('truncate');
+    // truncating it. Pasteable cells use Button; typography lives on the
+    // inner span (Button itself stays no-restyle).
+    const artistControl = within(row).getByTitle(longBilling);
+    expect(artistControl.textContent).toBe(longBilling);
+    const artistLabel = within(artistControl).getByText(longBilling);
+    expect(artistLabel.className).toContain('whitespace-nowrap');
+    expect(artistLabel.className).not.toContain('truncate');
     // EP is the data label, never title-cased to "Ep".
     expect(within(row).getByTitle('EP').textContent).toBe('EP');
   });
