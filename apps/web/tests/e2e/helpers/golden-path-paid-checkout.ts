@@ -12,6 +12,7 @@ import { expectHostedCardDecline, submitCardPayment } from './hosted-checkout';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,
+  readOriginalCheckoutDecline,
   readOriginalCheckoutProof,
 } from './original-checkout-proof';
 import {
@@ -215,7 +216,12 @@ export async function completeCertifiedPaidJourney(
     await page.goto(checkout.url);
     await step('checkout', 'cone-checkout-failure-truthful', async () => {
       await submitCardPayment(page, TEST_CARD_DECLINE);
-      await expectHostedCardDecline(page);
+      await expectHostedCardDecline(page, () =>
+        readOriginalCheckoutDecline(
+          stripeContext.stripeClient,
+          checkout.session
+        )
+      );
       const original =
         await stripeContext.stripeClient.checkout.sessions.retrieve(
           checkout.sessionId
