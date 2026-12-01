@@ -268,6 +268,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     events: ['smart_link_clicked'],
   },
   {
+    path: 'app/l/[code]/page.tsx',
+    invocations: 1,
+    events: ['smart_link_clicked'],
+  },
+  {
     path: 'lib/notifications/analytics.ts',
     invocations: 7,
     events: [

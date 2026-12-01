@@ -702,7 +702,7 @@
       "evidence": {
         "kind": "source-audit",
         "at": "2026-12-01T06:00:00Z",
-        "ref": "JOV-7663: registered gated /l/[code] unclaimed Jovie link pages alongside release/shared-link utility holdouts; SMART_LINK_MVP stays default off."
+        "ref": "JOV-7663: registered gated unclaimed Jovie link pages under the l code route alongside release and shared-link utility holdouts; SMART_LINK_MVP stays default off."
       },
       "sources": [
         "apps/web/app/account/page.tsx",

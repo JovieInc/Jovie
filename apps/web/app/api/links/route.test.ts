@@ -1,3 +1,4 @@
+import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FREE_LINKS_PER_MONTH,
@@ -138,12 +139,16 @@ const TRACK = 'https://open.spotify.com/track/70LcF31zb1H0PyJoS1Sx1r';
 
 function post(body: unknown) {
   return POST(
-    new Request('https://jov.ie/api/links', {
+    new NextRequest('https://jov.ie/api/links', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
   );
+}
+
+function get() {
+  return GET(new NextRequest('https://jov.ie/api/links'));
 }
 
 describe('POST /api/links', () => {
@@ -174,7 +179,7 @@ describe('POST /api/links', () => {
       code: 'FEATURE_DISABLED',
     });
     expect(state.resolveCalls).toBe(0);
-    expect((await GET()).status).toBe(404);
+    expect((await get()).status).toBe(404);
   });
 
   it('rate limits before resolving', async () => {
@@ -219,6 +224,6 @@ describe('POST /api/links', () => {
     expect(state.resolveCalls).toBe(1);
     expect(state.rows).toHaveLength(1);
     expect(FREE_LINKS_PER_MONTH).toBe(3);
-    expect((await GET()).status).toBe(405);
+    expect((await get()).status).toBe(405);
   });
 });

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, sql as drizzleSql, eq, gte, lt } from 'drizzle-orm';
 import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
@@ -124,7 +124,7 @@ export function createSmartLinkStore(): SmartLinkStore {
     async countAnonymousInMonth(subjectHash, month) {
       const [row] = await db
         .select({
-          total: sql<number>`count(*)::int`,
+          total: drizzleSql<number>`count(*)::int`,
         })
         .from(smartLinks)
         .where(
@@ -146,7 +146,7 @@ export function createSmartLinkStore(): SmartLinkStore {
               }
               const [countRow] = await tx
                 .select({
-                  total: sql<number>`count(*)::int`,
+                  total: drizzleSql<number>`count(*)::int`,
                 })
                 .from(smartLinks)
                 .where(
@@ -214,7 +214,7 @@ export async function recordSmartLinkClick(code: string): Promise<void> {
   await db
     .update(smartLinks)
     .set({
-      clickCount: sql`${smartLinks.clickCount} + 1`,
+      clickCount: drizzleSql`${smartLinks.clickCount} + 1`,
     })
     .where(eq(smartLinks.code, code));
 }
