@@ -103,6 +103,27 @@ export const PermissionDeniedLocked: Story = {
 
 /** The lock check fails while unlocked: the boundary fails closed and offers
  * a manual retry. Only the privacy-lock route is stubbed. */
+/** Recovery path when `navigator.onLine` is false (offline retry branch). */
+export const OfflineDisconnected: Story = {
+  args: {
+    mode: 'ov',
+    privacyEnabled: true,
+    lockedUntil: inOneHour(),
+  } satisfies Partial<BoundaryProps>,
+  beforeEach: () => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      value: false,
+    });
+    return () => {
+      Object.defineProperty(navigator, 'onLine', {
+        configurable: true,
+        value: true,
+      });
+    };
+  },
+};
+
 export const ErrorLockCheckFailed: Story = {
   args: {
     mode: 'ov',

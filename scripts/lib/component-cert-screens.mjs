@@ -28,6 +28,29 @@ export const SCREENS_SCHEMA = 'jovie.cert-screens/v1';
 const CLEAR = new Set(['pass', 'na']);
 
 /**
+ * Golden Path Pen frames with no approved design yet (informational only).
+ * @param {string} repoRoot
+ * @returns {Map<string, string>}
+ */
+export function penLooksGoodGaps(repoRoot) {
+  const path = join(repoRoot, 'docs/pen-stills/golden-path/manifest.json');
+  if (!existsSync(path)) return new Map();
+  const manifest = JSON.parse(readFileSync(path, 'utf8'));
+  const gaps = new Map();
+  for (const frame of manifest.frames ?? []) {
+    if (
+      frame.penNodeId === 'pending-no-design' ||
+      frame.status === 'parked'
+    )
+      gaps.set(
+        frame.sectionId,
+        `looksGood gap: Pen ${frame.penNodeId} (${frame.status ?? 'unknown'}) — static screen cert ≠ visual certified`
+      );
+  }
+  return gaps;
+}
+
+/**
  * A debt entry is the criteria a component still owes, written as one
  * comma-separated string ("a11y,states,tests") so the registry stays one line
  * per component. Arrays are read too.
@@ -205,7 +228,13 @@ export function failedStateNames(cert) {
  * @param {Map<string, string[]>} byScreen
  * @param {any} [base] registry on the base branch, when readable
  */
-export function evaluateScreenGates(report, screens, byScreen, base = null) {
+export function evaluateScreenGates(
+  report,
+  screens,
+  byScreen,
+  base = null,
+  repoRoot = null
+) {
   const errors = [];
   const failures = [];
   const stale = [];
@@ -281,6 +310,7 @@ export function evaluateScreenGates(report, screens, byScreen, base = null) {
           `cert-screens: criterion ${id} was removed; screen criteria only grow`
         );
   }
+  const penGaps = repoRoot ? penLooksGoodGaps(repoRoot) : new Map();
   const perScreen = [...byScreen].map(([id, list]) => {
     const owing = list.filter(
       c => failingCriteria(certs.get(c), criteria).length
@@ -293,6 +323,7 @@ export function evaluateScreenGates(report, screens, byScreen, base = null) {
       components: list.length,
       passing: list.length - owing.length,
       gate: owing.length ? 'debt' : 'must-pass',
+      looksGoodGap: penGaps.get(id) ?? null,
     };
   });
   return {
@@ -311,11 +342,17 @@ function formatCriterion(failure, id) {
 }
 
 export function formatScreenGate(result) {
-  const lines = result.perScreen.map(
-    s =>
-      `  ${s.id.padEnd(30)} ${String(s.passing).padStart(4)}/${s.components} pass${s.passing === s.components ? ' (must-pass)' : ''}`
-  );
-  if (result.ok) return ['screen certificate gate: pass', ...lines].join('\n');
+  const lines = result.perScreen.map(s => {
+    const base = `  ${s.id.padEnd(30)} ${String(s.passing).padStart(4)}/${s.components} pass${s.passing === s.components ? ' (must-pass)' : ''}`;
+    return s.looksGoodGap ? `${base} | ${s.looksGoodGap}` : base;
+  });
+  const info = result.perScreen.some(s => s.looksGoodGap)
+    ? [
+        'looksGood: Pen/Figma gaps are informational and do not fail this static gate.',
+      ]
+    : [];
+  if (result.ok)
+    return ['screen certificate gate: pass', ...info, ...lines].join('\n');
   return [
     'screen certificate gate failed:',
     ...result.errors.map(e => `  config: ${e}`),

@@ -39,7 +39,7 @@ describe('component certificate gate', () => {
     );
     assert.equal(r.ok, true);
     assert.equal(r.gated, 1);
-    assert.match(formatGateResult(r), /1 gated component\(s\) pass/);
+    assert.match(formatGateResult(r), /1 gated component\(s\) pass \(static criteria only\)/);
   });
 
   it('fails closed on unknown and fail, naming component, criterion and missing states', () => {

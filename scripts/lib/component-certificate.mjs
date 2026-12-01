@@ -311,41 +311,71 @@ function jankFromSourceFile(sf) {
   return findings;
 }
 
+/** Props / type blocks only — ignore label maps like `offline: 'Update paused'`. */
+function propsBlocksText(text) {
+  const blocks = [];
+  const blockRe = /(?:interface|type)\s+\w+[^{]*\{([\s\S]*?)\}/g;
+  let m;
+  while ((m = blockRe.exec(text))) blocks.push(m[1]);
+  const inlinePropsRe = /\}\s*:\s*\{([^}]+)\}/g;
+  while ((m = inlinePropsRe.exec(text))) blocks.push(m[1]);
+  return blocks.join('\n');
+}
+
 /** Which states can this component reach? Derived from its source; waivers override. */
 export function applicableStates(text, _fileName = 'x.tsx') {
+  const props = propsBlocksText(text);
   const hasInput = /<(input|textarea|select)\b|<(Input|Textarea|Select)\b/.test(
     text
   );
   const loading =
-    /\b(isLoading|isPending|isFetching|loading|pending|skeleton|Skeleton|useQuery|useSWR|Suspense)\b/.test(
+    /\b(isLoading|isPending|isFetching|loading|pending)\s*\??\s*:\s*boolean/.test(
+      props
+    ) ||
+    (/\b(Skeleton|skeleton)\b/.test(text) &&
+      /\b(isLoading|loading|pending|isPending)\b/.test(text)) ||
+    (/\b(useQuery|useSWR)\b/.test(text) &&
+      /\b(isLoading|isPending|isFetching|status\s*===)/.test(text)) ||
+    /\b<Suspense[\s>]/.test(text);
+  const collectionSurface =
+    /\b(items|rows|entries|links|releases|results)\s*(\??\s*:\s*|=\s*use\w*\()/i.test(
       text
-    );
-  const dataList =
-    /\.map\(|\b(items|rows|entries|links|releases|results|list)\b/.test(text);
-  const errorish = /\b(error|isError|onError|errorMessage|catch)\b/.test(text);
+    ) || /\b(items|rows|entries)\?\./.test(text);
+  const empty =
+    collectionSurface &&
+    (/\b(length\s*===\s*0|\.length\s*[<>=]=?\s*0|isEmpty|emptyState)\b/i.test(
+      text
+    ) ||
+      /\?\s*(<|\().{0,80}\b(empty|no\s+(items|results|data))\b/i.test(text));
+  const errorish =
+    /\b(isError|errorMessage|onError)\b/.test(text) ||
+    (/\berror\s*\??\s*:/.test(text) && /\bif\s*\(\s*error\b/.test(text));
+  const mutates = /\b(useMutation|onSubmit|useActionState)\b/.test(text);
   const textual =
-    /\b(title|name|label|description|text|subtitle|message|children)\b/.test(
-      text
-    );
-  const mutates =
-    /\b(fetch\(|mutate|useMutation|onSubmit|submit|action=|startTransition|useActionState)\b/.test(
-      text
-    );
-  const permission =
-    /\b(permission|isAdmin|isOwner|canEdit|entitlement|role|gated|locked|upgrade|plan)\b/i.test(
+    /\b(title|name|label|description|subtitle|message)\s*(\??\s*:|=)/.test(
       text
     );
   const optionalProps = (text.match(/\w+\?:/g) ?? []).length;
-  const out = {};
-  out.loading = loading;
-  out.empty = dataList;
-  out.error = errorish || mutates;
-  out.partial = optionalProps >= 2 && textual;
-  out['long-content'] = textual;
-  out.offline = mutates || loading;
-  out['permission-denied'] = permission;
-  out['rtl-overflow'] = textual || hasInput;
-  return out;
+  const offline =
+    /\b(isOffline|offline)\s*\??\s*:\s*boolean/.test(props) ||
+    /\bnavigator\.onLine\b/.test(text) ||
+    /\bonLine\s*===\s*false\b/.test(text) ||
+    /data-state=["']offline["']/.test(text);
+  const permission =
+    /\b(canEdit|isOwner|isAdmin|entitlement|permissionDenied|readOnly)\s*\??\s*:\s*boolean/.test(
+      props
+    ) ||
+    (/\b(permission|gated|locked|upgrade|plan)\s*\??\s*:\s*boolean/i.test(props));
+  return {
+    loading,
+    empty,
+    error: errorish || mutates,
+    partial: optionalProps >= 2 && textual,
+    'long-content': textual,
+    offline,
+    'permission-denied': permission,
+    'rtl-overflow': textual || hasInput,
+  };
 }
 
 export function storyExportNames(storySource) {
@@ -363,11 +393,53 @@ export function storyExportNames(storySource) {
   return names.filter(Boolean);
 }
 
+const STATE_DATA_ATTR = {
+  loading: 'loading',
+  empty: 'empty',
+  error: 'error',
+  partial: 'partial',
+  'long-content': 'long',
+  offline: 'offline',
+  'permission-denied': 'permission-restricted',
+  'rtl-overflow': 'rtl',
+};
+
+/** Story args / data-state / jovie.states — not Tailwind or comments alone (JOV-14425). */
+export function storyExercisesState(storySource, state) {
+  const text = storySource ?? '';
+  const names = storyExportNames(text);
+  if (names.some(n => STATE_STORY_RE[state].test(n))) return true;
+  const attr = STATE_DATA_ATTR[state];
+  if (attr && new RegExp(`data-state=["']${attr}["']`).test(text)) return true;
+  if (
+    new RegExp(
+      `jovie\\s*:\\s*\\{[^}]*states\\s*:\\s*\\[[^\\]]*['"]${state}['"]`
+    ).test(text)
+  )
+    return true;
+  const argHints = {
+    loading: ['isLoading', 'loading', 'pending', 'isPending'],
+    empty: ['empty', 'items', 'rows'],
+    error: ['error', 'isError'],
+    offline: ['offline', 'isOffline'],
+    'permission-denied': ['canEdit', 'isOwner', 'gated', 'readOnly'],
+  }[state];
+  if (argHints) {
+    for (const key of argHints) {
+      if (
+        new RegExp(`\\bargs\\s*:\\s*\\{[^}]*\\b${key}\\b`, 's').test(text) ||
+        new RegExp(`\\b${key}\\s*:\\s*(true|false|null|\\[)`).test(text)
+      )
+        return true;
+    }
+  }
+  return false;
+}
+
 export function statesCovered(storySource) {
-  const names = storyExportNames(storySource ?? '');
   const covered = {};
   for (const state of STATES)
-    covered[state] = names.some(n => STATE_STORY_RE[state].test(n));
+    covered[state] = storyExercisesState(storySource, state);
   return covered;
 }
 
@@ -718,6 +790,8 @@ export function buildReport({
     totals: {
       components: certificates.length,
       certified: certificates.filter(c => c.certified).length,
+      /** Same count as certified; whole-tree requires every criterion pass or na (unknown fails). */
+      wholeTreeCertified: certificates.filter(c => c.certified).length,
       byCriterion,
     },
     certificates,
@@ -734,7 +808,7 @@ export function renderAgentSpec(
   return [
     `# Certify ${cert.component}`,
     '',
-    'Goal: make every criterion below pass so the component certificate reports certified. Batch it: ship this with the other components of its area in one PR, not a PR per component; UI fast lane if the diff stays visual-only (labels ui + fast and a Fast-track UI eligibility section with Why eligible, Before, After, Checks run).',
+    'Goal: make every criterion below pass so the component certificate reports **whole-tree certified** (no fail/unknown on any applicable criterion). `pnpm component-certificate:gate` only checks static criteria listed in component-certification.json — do not treat gate green as done. Batch it: ship this with the other components of its area in one PR, not a PR per component; UI fast lane if the diff stays visual-only (labels ui + fast and a Fast-track UI eligibility section with Why eligible, Before, After, Checks run).',
     '',
     '## Missing criteria',
     ...cert.missing.map(m => `- [${m.criterion}] ${m.reason}. Do: ${m.how}`),

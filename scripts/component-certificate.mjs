@@ -314,7 +314,8 @@ if (values.gate) {
       report,
       screenRegistry,
       byScreen,
-      readBaseScreens(root, values.screens, values['screens-base'])
+      readBaseScreens(root, values.screens, values['screens-base']),
+      root
     );
     console.log(formatScreenGate(screenResult));
     screensOk = screenResult.ok;
@@ -335,7 +336,9 @@ if (values.spec)
       );
 if (values.summary || !values.out) {
   const t = report.totals;
-  console.log(`components ${t.components}, certified ${t.certified}`);
+  console.log(
+    `components ${t.components}, whole-tree certified ${t.certified} (unknown/fail on any applicable criterion blocks certified; registry gate is static-only)`
+  );
   for (const [k, v] of Object.entries(t.byCriterion))
     console.log(
       `  ${k.padEnd(15)} pass ${v.pass} fail ${v.fail} unknown ${v.unknown} na ${v.na}`

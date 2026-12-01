@@ -540,6 +540,21 @@ export function extractExportedComponentNames(sourceText) {
 /**
  * Parse story allowlist: parameters.jovie.uncoveredProps
  */
+/**
+ * Whether a story deliberately sets a matrix prop (args, JSX, or data-state) —
+ * not a Tailwind `disabled:` variant or comment mention (JOV-6773, JOV-14425).
+ */
+export function storyExercisesMatrixProp(storySource, prop) {
+  const text = storySource ?? '';
+  if (new RegExp(`\\bargs\\s*:\\s*\\{[^}]*\\b${prop}\\b`, 's').test(text))
+    return true;
+  if (new RegExp(`\\b${prop}\\s*:\\s*(true|false|null)`).test(text)) return true;
+  if (new RegExp(`data-state=["']${prop}["']`).test(text)) return true;
+  if (new RegExp(`\\b${prop}\\s*=\\s*\\{?(true|false)`).test(text)) return true;
+  if (new RegExp(`<[^>]+\\b${prop}\\b`).test(text)) return true;
+  return false;
+}
+
 export function extractUncoveredPropsAllowlist(storyText) {
   const out = new Set();
   // parameters: { jovie: { uncoveredProps: ['a', "b"] } }
@@ -643,10 +658,10 @@ export function checkStoryMatchesComponent({
     );
     if (!hasProp) continue;
     if (allowlist.has(hint.prop)) continue;
-    if (!new RegExp(`\\b${escapeRegExp(hint.prop)}\\b`).test(storySource)) {
+    if (!storyExercisesMatrixProp(storySource, hint.prop)) {
       findings.push({
         rule: 'story-state-matrix',
-        detail: `${storyRel} should exercise the ${hint.label} state (prop \`${hint.prop}\`) or allowlist it via parameters.jovie.uncoveredProps.`,
+        detail: `${storyRel} should exercise the ${hint.label} state (prop \`${hint.prop}\` via args, JSX, or data-state) or allowlist it via parameters.jovie.uncoveredProps.`,
       });
     }
   }
