@@ -109,8 +109,10 @@ export function useTaskAssigneesQuery(
 ) {
   return useQuery({
     queryKey: queryKeys.tasks.assignees(profileId),
-    // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
-    queryFn: () => getTaskAssignees(),
+    queryFn: ({ signal }) => {
+      void signal;
+      return getTaskAssignees();
+    },
     ...STANDARD_CACHE,
     enabled: Boolean(profileId) && (options?.enabled ?? true),
     retry: shouldRetryTaskQuery,
