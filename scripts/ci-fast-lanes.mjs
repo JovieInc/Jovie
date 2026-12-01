@@ -724,9 +724,9 @@ export const SOURCE_GUARDS = Object.freeze([
     // Existing ones are baselined per file and may only go down.
     id: 'test-hygiene',
     command:
-      'node scripts/test-hygiene.mjs && node scripts/lib/__tests__/guard-test-network-guard.test.mjs && pnpm exec vitest run --config scripts/vitest.config.mts lib/__tests__/test-hygiene.test.mjs',
+      'node scripts/test-hygiene.mjs && node scripts/lib/__tests__/guard-test-network-guard.test.mjs && pnpm exec vitest run --config scripts/vitest.config.mts lib/__tests__/test-hygiene.test.mjs lib/__tests__/test-hygiene-scope.test.mjs',
     inputs:
-      /(?:\.(?:test|spec)\.(?:ts|tsx|mjs|js)$|^scripts\/(?:test-hygiene\.mjs|lib\/(?:test-hygiene|guard-test-network-guard)\.mjs|lib\/guard-test-network\.ratchet\.gen\.json|test-quality\/test-hygiene-baseline\.json|test-quality\/test-hygiene-landmines\.ratchet\.json|ci-fast-lanes\.mjs)$)/u,
+      /(?:\.(?:test|spec)\.(?:ts|tsx|mjs|js)$|^scripts\/(?:test-hygiene\.mjs|lib\/(?:test-hygiene(?:-scope|-landmines)?|guard-test-network-guard)\.mjs|lib\/guard-test-network\.ratchet\.gen\.json|test-quality\/test-hygiene-baseline\.json|test-quality\/test-hygiene-landmines\.ratchet\.json|ci-fast-lanes\.mjs)$)/u,
     prOnly: false,
   }),
   Object.freeze({
@@ -1348,6 +1348,7 @@ export const SCRIPT_CONTRACT_VITEST_TESTS = Object.freeze([
   'scripts/lib/__tests__/mutation-sweep-timeout.test.mjs',
   'scripts/lib/__tests__/mutation-sweep-file-issues.test.mjs',
   'scripts/lib/__tests__/test-quality-rank.test.mjs',
+  'scripts/lib/__tests__/test-hygiene-scope.test.mjs',
   'scripts/lib/__tests__/knip-web-tooling.test.mjs',
   'scripts/lib/__tests__/actions-cache-supersede.test.mjs',
   'scripts/lib/__tests__/next-build-cache-contract.test.mjs scripts/lib/__tests__/next-build-benchmark.test.mjs',
