@@ -56,6 +56,14 @@ export const CI_CONTROL_PRODUCTION_LANE_RANGE_TEST =
 export const CI_CONTROL_MERGE_QUEUE_BACKEND_TEST =
   'scripts/lib/__tests__/merge-queue-backend.test.mjs';
 
+/** Hosted Ready pole after #27431: misc B ~39s was dominated by
+ * golden-path-source-scope (~33s). Peel into its own first-wave slot so misc B
+ * shrinks and test-coverage-audit is not blocked behind that wall (JOV-16231;
+ * STOP +1 concurrency).
+ */
+export const CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST =
+  'scripts/lib/__tests__/golden-path-source-scope.test.mjs';
+
 /** Residual Vitest files that own the native-queue / merge-queue coverage
  * includes. Everything else peels to `native-residual` so the coverage pack
  * and the misc pack overlap under CONTROL_TEST_CONCURRENCY (JOV-16231).
@@ -133,6 +141,7 @@ export function buildControlCoverageCommands({
     ownerlessTest,
     CI_CONTROL_PRODUCTION_LANE_RANGE_TEST,
     CI_CONTROL_MERGE_QUEUE_BACKEND_TEST,
+    CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST,
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
@@ -142,9 +151,8 @@ export function buildControlCoverageCommands({
     coveragePack.has(file)
   );
   // Split the misc residual into three packs so they overlap under
-  // CONTROL_TEST_CONCURRENCY. Hosted #27424: two-pack A was ~38s while B
-  // was ~20s — the Ready-critical control wall after mq-backend peel
-  // (JOV-16231; STOP +1 concurrency).
+  // CONTROL_TEST_CONCURRENCY. Hosted #27431: misc B was ~39s with
+  // golden-path-source-scope peeled out (JOV-16231; STOP +1 concurrency).
   const nativeMiscFiles = residualFiles
     .filter(file => !coveragePack.has(file))
     .slice()
@@ -272,6 +280,20 @@ export function buildControlCoverageCommands({
         '--coverage.thresholds.branches=75',
         '--coverage.thresholds.functions=82',
         controlCoverageReportsDirectory('merge-queue-backend'),
+      ],
+    ],
+    // Plain Vitest singleton (was misc residual, no coverage includes).
+    [
+      'pnpm',
+      [
+        'exec',
+        'vitest',
+        '--root',
+        'scripts',
+        '--config',
+        'vitest.config.mts',
+        'run',
+        CI_CONTROL_GOLDEN_PATH_SOURCE_SCOPE_TEST.replace(/^scripts\//, ''),
       ],
     ],
   ];
