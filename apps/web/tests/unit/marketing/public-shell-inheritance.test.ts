@@ -176,9 +176,12 @@ describe('one shared marketing chrome (homepage v3 header and column)', () => {
     expect(source).toMatch(
       /--ds-public-gutter:\s*var\(--marketing-chrome-gutter\)/
     );
-    // The wordmark is always shown beside the mark, on every page.
+    // The wordmark sits beside the mark at rest; it hides once the header scrolls.
     expect(source).toMatch(/logo-reveal__wordmark\s*\{[^}]*position:\s*static/);
     expect(source).toMatch(/logo-reveal__wordmark\s*\{[^}]*opacity:\s*1/);
+    expect(source).toMatch(
+      /header-nav\[data-scrolled='true'\][\s\S]*logo-reveal__wordmark/
+    );
     // The bleed override keeps escaping the column.
     expect(source).toContain(':not(.public-container--bleed)');
   });
