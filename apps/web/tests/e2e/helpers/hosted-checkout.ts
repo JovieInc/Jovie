@@ -351,6 +351,48 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
   await submitOrdinaryCheckoutForm(page, billingNameFilled, postalCodeFilled);
 }
 
+export async function expectHostedCardDecline(page: Page) {
+  try {
+    await expect
+      .poll(
+        async () => {
+          const matches = await Promise.all(
+            hostedStripeFrames(page).map(async frame => {
+              try {
+                return await frame
+                  .getByText(/\bcard (?:was |has been )?declined\b/i)
+                  .filter({ visible: true })
+                  .count();
+              } catch (error) {
+                if (!isDetachedFrame(frame, error)) throw error;
+                return 0;
+              }
+            })
+          );
+          return matches.some(count => count > 0);
+        },
+        { timeout: 30_000 }
+      )
+      .toBe(true);
+  } catch (error) {
+    const frames = hostedStripeFrames(page);
+    const alerts = await Promise.allSettled(
+      frames.map(frame =>
+        frame.getByRole('alert').filter({ visible: true }).count()
+      )
+    );
+    const visibleAlerts = alerts.reduce(
+      (total, result) =>
+        total + (result.status === 'fulfilled' ? result.value : 0),
+      0
+    );
+    throw new Error(
+      `Stripe TEST decline message unavailable (frames=${frames.length}, alerts=${visibleAlerts})`,
+      { cause: error }
+    );
+  }
+}
+
 /**
  * Exercise the supported customer form with a documented TEST card. Stripe
  * frontend security can block automation (docs.stripe.com/automated-testing);
