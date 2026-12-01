@@ -206,11 +206,50 @@ describe('terminal Preview producer qualification', () => {
     }
   );
 
-  it('qualifies all 31 cases only after the entire Preview job succeeds', async () => {
+  it('qualifies all 31 cases only after Preview producer integrity succeeds', async () => {
     const { receipts } = await collect('success');
     expect(certificationVerdict(receipts, { servedSha: SHA })).toMatchObject({
       certified: true,
       scoreboard: { counts: { total: 31, passed: 31 } },
+    });
+  });
+
+  it('keeps observed claim passes when integrity is success even if checkout failed in-process', async () => {
+    const claimPass = {
+      surface: 'claim',
+      ...caseChecks('claim').find(
+        row => row.id === 'cone-claim-intent-survives-auth'
+      ),
+    };
+    const checkoutFail = {
+      surface: 'checkout',
+      ...caseChecks('checkout').find(
+        row => row.id === 'cone-checkout-payment-is-authority'
+      ),
+      status: 'failed',
+      failureClass: 'provider',
+      summary: 'Stripe TEST provider route blocked: alias-build-mismatch',
+    };
+    const { receipts } = await runProductionCertification({
+      fetchImpl: fakeFetch(),
+      now: () => T,
+      producerSourceSha: HARNESS_SHA,
+      authStatus: 'passed',
+      // Workflow maps producer_integrity=success when steps were recorded.
+      previewJobStatus: 'success',
+      steps: [claimPass, checkoutFail],
+      surfaces: ['claim', 'checkout'],
+    });
+    const checks = new Map(
+      receipts.flatMap(receipt => receipt.checks).map(row => [row.id, row])
+    );
+    expect(checks.get('cone-claim-intent-survives-auth')).toMatchObject({
+      status: 'passed',
+      evidence: evidence(SHA, 'preview'),
+    });
+    expect(checks.get('cone-checkout-payment-is-authority')).toMatchObject({
+      status: 'failed',
+      failureClass: 'provider',
     });
   });
 

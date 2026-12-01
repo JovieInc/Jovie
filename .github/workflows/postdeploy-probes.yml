@@ -892,6 +892,10 @@ jobs:
       actions: read
     outputs:
       cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+      # Product/provider failure still fails this job. Integrity is whether the
+      # harness finished recording check-level evidence so observed passes are
+      # not masked behind the job result (JOV-9854 claim cones).
+      producer_integrity: ${{ steps.producer-integrity.outputs.status }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       GOLDEN_PATH_CHECKOUT_TRACK: paid
@@ -962,6 +966,24 @@ jobs:
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test tests/e2e/golden-path.spec.ts \
                     --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Record Preview producer integrity
+        id: producer-integrity
+        if: ${{ always() }}
+        env:
+          JOURNEY_OUTCOME: ${{ steps.preview-journey.outcome }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          set -euo pipefail
+          # Checkout/product failures fail the job, but recorded claim/onboarding
+          # passes must still qualify. Integrity = harness finished writing the
+          # steps file after a completed journey attempt (JOV-9854 / JOV-11623).
+          if { [ "$JOURNEY_OUTCOME" = "success" ] || [ "$JOURNEY_OUTCOME" = "failure" ]; } && [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          elif [ "$JOURNEY_OUTCOME" = "cancelled" ] || [ "$JOURNEY_OUTCOME" = "skipped" ]; then
+            echo "status=$JOURNEY_OUTCOME" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check same-build Preview certification steps
         id: check-cert-steps
         if: ${{ always() }}
@@ -1003,6 +1025,10 @@ jobs:
       actions: read
     outputs:
       cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+      # Product/provider failure still fails this job. Integrity is whether the
+      # harness finished recording check-level evidence so observed passes are
+      # not masked behind the job result (JOV-9854 claim cones).
+      producer_integrity: ${{ steps.producer-integrity.outputs.status }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       GOLDEN_PATH_CHECKOUT_TRACK: controls
@@ -1073,6 +1099,24 @@ jobs:
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test tests/e2e/golden-path.spec.ts \
                     --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Record Preview producer integrity
+        id: producer-integrity
+        if: ${{ always() }}
+        env:
+          JOURNEY_OUTCOME: ${{ steps.preview-journey.outcome }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          set -euo pipefail
+          # Checkout/product failures fail the job, but recorded claim/onboarding
+          # passes must still qualify. Integrity = harness finished writing the
+          # steps file after a completed journey attempt (JOV-9854 / JOV-11623).
+          if { [ "$JOURNEY_OUTCOME" = "success" ] || [ "$JOURNEY_OUTCOME" = "failure" ]; } && [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          elif [ "$JOURNEY_OUTCOME" = "cancelled" ] || [ "$JOURNEY_OUTCOME" = "skipped" ]; then
+            echo "status=$JOURNEY_OUTCOME" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check same-build Preview certification steps
         id: check-cert-steps
         if: ${{ always() }}
@@ -1562,8 +1606,8 @@ jobs:
         env:
           PROD_CERT_PEN_DIFF_RECEIPT: ${{ runner.temp }}/pen-golden-path/receipt.json
           AUTH_SMOKE_STATUS: ${{ needs.auth-smoke.outputs.auth_smoke_status || (needs.auth-smoke.result == 'success' && 'passed') || 'failed' }}
-          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.result }}
-          PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.result }}
+          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}
+          PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}
           PROD_CERT_PINNED_PREVIEW_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
           PROD_CERT_PINNED_PREVIEW_ORIGIN: ${{ needs.preview-certification-target.outputs.origin }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
