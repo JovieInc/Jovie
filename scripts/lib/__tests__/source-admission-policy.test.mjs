@@ -21,6 +21,7 @@ import {
   runProofReuse,
   sourceValidationWorkflow,
 } from './source-proof-reuse.test-support.mjs';
+import { assertAffTipPackAdmissionStep } from './source-validation-aff-tip-pack.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
 
@@ -817,21 +818,8 @@ test('reuse skips every proof step except body-dependent and exact-head evidence
           }
           continue; // Executable matrix/cleanup coverage lives in the generation suite.
         }
-        if (
-          [
-            'Checkout exact source head for unit and merged guard proofs',
-            'Fetch head and base history only',
-          ].includes(step.name)
-        ) {
-          assert.equal(step.if, gate);
-          continue;
-        }
-        if (step.name === 'Setup Node.js and pnpm') {
-          assert.match(
-            step.if,
-            /^steps\.reuse\.outputs\.reuse != 'true' && \(matrix\.role == 'guard-unit' \|\| /
-          );
-          continue; // Full truth table covers reused/no-diff cases.
+        if (assertAffTipPackAdmissionStep(step, gate)) {
+          continue; // CI-104 Aff tip-pack / restore-first gates (incl. Setup).
         }
         if (step.name === 'Setup Playwright warm path') {
           // Remaining web parity still warms early.

@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
+import { assertAffTipPackLiveShapes } from './source-validation-aff-tip-pack.test-support.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -129,6 +130,7 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
       steps.indexOf(setup) < steps.indexOf(controlFetch),
     'control skips pre-setup unshallow; restore runs; then history fetch'
   );
+  assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
   const prime = steps.find(
     step => step.name === 'Prime workflow download runtime'
   );

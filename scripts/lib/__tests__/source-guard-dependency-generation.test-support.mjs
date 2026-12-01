@@ -451,6 +451,11 @@ export function unitStepEnabledOnReuse({
   if (reuse === 'true') return false;
   if (name === guardName || name === 'Prepare merged source guard generation')
     return row.role === 'guard-unit';
+  if (name === 'Fetch head and base history only')
+    // CI-104: Aff guard-unit skips pre-setup unshallow (restore-first).
+    return row.role !== 'guard-unit';
+  if (name === 'Fetch Aff tip and base history after restore')
+    return row.role === 'guard-unit';
   if (name === 'Setup Node.js and pnpm')
     return (
       row.role === 'guard-unit' ||

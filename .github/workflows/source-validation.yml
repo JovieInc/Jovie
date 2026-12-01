@@ -1102,15 +1102,49 @@ jobs:
         # Label/body metadata edits reuse the exact-head proof for every unit
         # shard, including every merged source guard partition (CI-28 / JOV-12616 slice 5).
         # Fail closed when reuse is false: checkout and qualify normally.
+        # CI-104 / JOV-16231: Aff guard-unit skips blob:none so the tip arrives
+        # as one pack (mirror control CI-102). Hosted #27485 Aff 1/8 spent ~20s
+        # on tip checkout under promisor fetches before setup could start.
         if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
-          filter: blob:none
+          filter: ${{ matrix.role != 'guard-unit' && 'blob:none' || '' }}
           persist-credentials: false
+      # CI-104: Aff guard-unit skips this pre-setup unshallow so node_modules
+      # restore starts immediately after tip-pack checkout. Parity/contracts
+      # still need history before scope decides whether setup runs.
       - name: Fetch head and base history only
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
+      # CI-104: Aff Ready pole (guard-unit) restores before history. Scope and
+      # MQ tools still need BASE_SHA after this early setup — post-restore fetch
+      # below supplies the same contract as the pre-setup fetch on other roles.
+      - name: Setup Node.js and pnpm
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          # Aff multi-shard PRs restore for decision path only; do not save the
+          # ~559 MB tree on every shard (hosted #27458: ~16s save + egress).
+          # Main/merge_group producers remain the seeders.
+          save_package_cache: 'false'
+          # Never download Chromium/FFmpeg during Aff pnpm install. Browser
+          # lanes warm explicitly via setup-playwright (remaining / post-units).
+          # Hosted #27458 scripts-only Aff 7/8 still paid browser install.
+          skip_browser_download: 'true'
+      - name: Fetch Aff tip and base history after restore
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1194,7 +1228,7 @@ jobs:
           set -euo pipefail
           node "$MQ_PARITY_TOOLS_ROOT/scripts/ci/mq-parity-scope.mjs" "$BASE_SHA" >> "$GITHUB_OUTPUT"
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
         with:
           # Aff multi-shard PRs restore for decision path only; do not save the

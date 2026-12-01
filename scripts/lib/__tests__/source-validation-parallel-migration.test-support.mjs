@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { normalizeAffTipPackSetup } from './source-validation-aff-tip-pack.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 import {
   BRAND_STEP,
@@ -114,7 +115,7 @@ bash -c "$command"
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
- * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean }} [options]
+ * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean, requireAffTipPack?: boolean }} [options]
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);
@@ -211,6 +212,10 @@ export function normalizeParallelMigration(workflow, options = {}) {
 
   const unit = result.jobs.unit;
   if (unit.strategy?.matrix?.role === undefined) return result;
+  // CI-104: collapse Aff tip-pack / restore-first forms before Setup if rewrite.
+  normalizeAffTipPackSetup(unit, {
+    requireAffTipPack: Boolean(options.requireAffTipPack),
+  });
   assert.deepEqual(unit.strategy, {
     'fail-fast': true,
     matrix: {
@@ -259,9 +264,15 @@ export function normalizeParallelMigration(workflow, options = {}) {
   ]);
   for (const step of unit.steps) {
     if (step.name === SETUP_NODE) {
-      assert.equal(
-        step.if,
-        `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`
+      // CI-104: Aff guard-unit restores early; parity/contracts keep late setup.
+      const earlyGuard = `${NOT_REUSED} && ${GUARD_ROLE}`;
+      const lateParity = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+      const legacyCombined = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+      assert.ok(
+        step.if === earlyGuard ||
+          step.if === lateParity ||
+          step.if === legacyCombined,
+        step.if
       );
       step.if = `${NOT_REUSED} && (${GUARD_ROLE} || steps.scope.outputs.web == 'true' || steps.scope.outputs.ui == 'true' || steps.scope.outputs.ovie == 'true' || steps.mq-parity.outputs.typecheck == 'true' || steps.mq-parity.outputs.remaining == 'true')`;
     }
