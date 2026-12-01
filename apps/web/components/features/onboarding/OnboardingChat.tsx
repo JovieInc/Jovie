@@ -1022,6 +1022,12 @@ export function OnboardingChat({
     [submitText]
   );
 
+  const handleSuggestionSelect = (prompt: string) => {
+    // Verification resumes the send from the editable composer draft.
+    setComposerInput(prompt);
+    handleSubmit();
+  };
+
   const handleInputChange = useCallback(
     (nextInput: string) => {
       setComposerInput(nextInput);
@@ -1429,7 +1435,7 @@ export function OnboardingChat({
             selectedArtistId={profileBuilderState.artist?.id ?? null}
             shouldDockComposer={shouldDockComposer}
             pinThreadToTop={hasInitialStarterPrompt}
-            onSuggestionSelect={submitText}
+            onSuggestionSelect={handleSuggestionSelect}
           />
         </div>
       </section>
