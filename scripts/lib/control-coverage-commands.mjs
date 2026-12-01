@@ -27,6 +27,12 @@ export const CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS = [
   'scripts/lib/__tests__/rolling-ci-dispatch.test.mjs',
 ];
 
+/** Owns its own coverage slot in `buildControlCoverageCommands`; must not also
+ * serialize inside the native-misc residual packs (JOV-16231 Ready pole).
+ */
+export const CI_CONTROL_PRODUCTION_LANE_RANGE_TEST =
+  'scripts/lib/__tests__/production-lane-range.test.mjs';
+
 /** Residual Vitest files that own the native-queue / merge-queue coverage
  * includes. Everything else peels to `native-residual` so the coverage pack
  * and the misc pack overlap under CONTROL_TEST_CONCURRENCY (JOV-16231).
@@ -103,6 +109,7 @@ export function buildControlCoverageCommands({
 }) {
   const heavyExcluded = new Set([
     ownerlessTest,
+    CI_CONTROL_PRODUCTION_LANE_RANGE_TEST,
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
@@ -111,7 +118,16 @@ export function buildControlCoverageCommands({
   const nativeCoverageFiles = residualFiles.filter(file =>
     coveragePack.has(file)
   );
-  const nativeMiscFiles = residualFiles.filter(file => !coveragePack.has(file));
+  // Split the misc residual into two packs so they overlap under
+  // CONTROL_TEST_CONCURRENCY instead of one ~48s hosted serial Vitest
+  // (JOV-16231 control wall after #27407).
+  const nativeMiscFiles = residualFiles
+    .filter(file => !coveragePack.has(file))
+    .slice()
+    .sort((left, right) => left.localeCompare(right));
+  const nativeMiscMidpoint = Math.ceil(nativeMiscFiles.length / 2);
+  const nativeMiscPackA = nativeMiscFiles.slice(0, nativeMiscMidpoint);
+  const nativeMiscPackB = nativeMiscFiles.slice(nativeMiscMidpoint);
   const automationVerifyCommand = [
     'pnpm',
     [
@@ -165,8 +181,10 @@ export function buildControlCoverageCommands({
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeVitestArgs(nativeCoverageFiles, 'native-queue', true)],
-    // Misc residual overlaps the coverage pack under concurrency 6.
-    ['pnpm', nativeVitestArgs(nativeMiscFiles, 'native-residual', false)],
+    // Two misc residual packs overlap the coverage pack + peeled heavies
+    // under concurrency 6 (JOV-16231 Ready pole after #27407/#27408).
+    ['pnpm', nativeVitestArgs(nativeMiscPackA, 'native-residual-a', false)],
+    ['pnpm', nativeVitestArgs(nativeMiscPackB, 'native-residual-b', false)],
     automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],
@@ -180,7 +198,7 @@ export function buildControlCoverageCommands({
         '--config',
         'vitest.config.mts',
         'run',
-        'lib/__tests__/production-lane-range.test.mjs',
+        CI_CONTROL_PRODUCTION_LANE_RANGE_TEST.replace(/^scripts\//, ''),
         '--coverage',
         '--coverage.include=lib/production-lane-range.mjs',
         '--coverage.thresholds.perFile=true',

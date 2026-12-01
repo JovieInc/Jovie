@@ -14,6 +14,11 @@ export const CONTROL_NATIVE_DEDUPED_TEST_FILES = [
   'lib/__tests__/rolling-ci-dispatch.test.mjs',
 ];
 
+/** Owns its dedicated coverage slot — must not also sit in native-misc packs. */
+export const CONTROL_NATIVE_SINGLETON_TEST_FILES = [
+  'lib/__tests__/production-lane-range.test.mjs',
+];
+
 /** Assert JOV-16231 peel: heavies leave native, AV keeps run-affected coverage. */
 export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   for (const peeled of CONTROL_HEAVY_PEEL_TEST_FILES) {
@@ -26,8 +31,24 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
     );
     expect(peeledCommands, peeled).toHaveLength(1);
   }
-  for (const deduped of CONTROL_NATIVE_DEDUPED_TEST_FILES) {
+  for (const deduped of [
+    ...CONTROL_NATIVE_DEDUPED_TEST_FILES,
+    ...CONTROL_NATIVE_SINGLETON_TEST_FILES,
+  ]) {
     expect(scriptCommand.split(' ')).not.toContain(deduped);
+  }
+  const residualCommands = capturedCommands.filter(
+    command =>
+      command.startsWith('exec vitest --root scripts ') &&
+      !command.includes('--coverage') &&
+      (command.includes('lib/__tests__/ci-script-test-inventory.test.mjs') ||
+        command.includes('lib/__tests__/preview-env-contract.test.mjs'))
+  );
+  expect(residualCommands).toHaveLength(2);
+  for (const residual of residualCommands) {
+    for (const singleton of CONTROL_NATIVE_SINGLETON_TEST_FILES) {
+      expect(residual.split(' ')).not.toContain(singleton);
+    }
   }
   expect(scriptCommand).not.toContain(
     '--coverage.include=run-affected-tests.mjs'

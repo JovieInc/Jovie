@@ -279,6 +279,10 @@ import {
 import { classifyCiRepoLanes } from '../ci-repo-lanes.mjs';
 import { classifyProductLanes } from '../product-lane-classifier.mjs';
 import { expectControlHeavyPeel } from './control-heavy-peel.test-support.mjs';
+import {
+  feedbackStructuralSmokes,
+  registerFeedbackInventoryScanContract,
+} from './invariant-feedback-routing.test-support.mjs';
 
 const WEB_CI_CONTRACT_TESTS_COMMAND = webCiContractTestsCommand(
   resolve(
@@ -998,21 +1002,21 @@ describe('invariant-scanned structural selection', () => {
     expect(plan.runJovieProduct).toBe(false);
   });
 
-  it.each([
-    ...new Set([
-      'LESSONS.md',
-      'LESSONS.guards.json',
-      ...readFeedbackGuardPaths(),
-    ]),
-  ])('routes feedback input %s through invariants', async path => {
-    expect(isInvariantScannedPath(path), path).toBe(true);
-    const { execute } = await runFor(
-      'pull_request',
-      [path],
-      classifyProductLanes([path]).selectedLanes
-    );
-    expect(invariantRuns(execute), path).toBe(1);
-  });
+  // Full runStructural per feedback path was the hosted lanes pole; keep
+  // exhaustive sync inventory + a few structural smokes (JOV-16231).
+  registerFeedbackInventoryScanContract();
+  it.each(feedbackStructuralSmokes())(
+    'routes feedback input %s through invariants',
+    async path => {
+      expect(isInvariantScannedPath(path), path).toBe(true);
+      const { execute } = await runFor(
+        'pull_request',
+        [path],
+        classifyProductLanes([path]).selectedLanes
+      );
+      expect(invariantRuns(execute), path).toBe(1);
+    }
+  );
 
   it('classifies every scanned path into a lane that reaches structural', () => {
     for (const root of INVARIANT_SCANNED_PATHS) {
