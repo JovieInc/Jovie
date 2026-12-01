@@ -143,16 +143,6 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/ExternalAssigneeRenderFixture.tsx',
 ]);
 
-// Nested release-matrix track rows (JOV-14762). Shell siblings match
-// `shell` → /app/chat; TrackRow lives under `components/` so it needs an
-// exact producer. Stories certify presentation; chat shell is the same
-// capture lane shell-releases already use.
-const RELEASE_MATRIX_TRACK_ROW_CAPTURE_FILES = new Set([
-  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
-  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.stories.tsx',
-  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.states.stories.tsx',
-]);
-
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
@@ -235,7 +225,6 @@ const EXACT_CAPTURE_ROUTES = [
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
-  [RELEASE_MATRIX_TRACK_ROW_CAPTURE_FILES, AUTHENTICATED_CHAT_CAPTURE_ROUTE],
 ];
 
 export function routeChangedFiles(files) {

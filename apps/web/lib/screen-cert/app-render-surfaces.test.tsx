@@ -48,6 +48,31 @@ describe('app render surfaces for PR visual capture (JOV-5459)', () => {
     fetchSpy.mockRestore();
   });
 
+  it('renders the actual table and stack track states without playback or requests', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    render(<LibraryCatalogRenderFixture />);
+    expect(
+      within(screen.getByTestId('catalog-shell-release')).getByRole(
+        'listitem',
+        {
+          name: 'All This Noise EP',
+        }
+      )
+    ).toBeInTheDocument();
+    for (const mode of ['table', 'stack']) {
+      const track = screen.getByTestId(`catalog-track-${mode}`);
+      expect(
+        within(track).getByText('Take Me Over (Extended Mix)')
+      ).toBeInTheDocument();
+      expect(within(track).getByText('3:34')).toBeInTheDocument();
+      expect(
+        within(track).queryByRole('button', { name: /^Play / })
+      ).not.toBeInTheDocument();
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
   it('renders the referral section loaded and reserved, with no payout claim', () => {
     render(<ReferralLinkRenderFixture />);
     const loaded = screen.getByTestId('referral-link-loaded');

@@ -14,6 +14,9 @@ import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
+const LIBRARY_TRACK_TITLE = 'Take Me Over (Extended Mix)';
+const LIBRARY_TRACK_MODES = ['table', 'stack'];
+const LIBRARY_SHELL_RELEASE_TITLE = 'All This Noise EP';
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
 const DEAD_END_COPY = /unavailable|not available|coming soon/i;
@@ -35,9 +38,30 @@ async function prepareLibraryCatalog(page, timeout) {
     throw new Error('Library catalog offered a column with no data source');
   if (await fixture.getByText(DEAD_END_COPY).count())
     throw new Error('Library catalog rendered dead-end copy');
+  const release = visible(fixture.getByTestId('catalog-shell-release'));
+  await visible(
+    release.getByRole('listitem', { name: LIBRARY_SHELL_RELEASE_TITLE })
+  ).waitFor({ state: 'visible', timeout });
+  for (const mode of LIBRARY_TRACK_MODES) {
+    const track = visible(fixture.getByTestId(`catalog-track-${mode}`));
+    await track.waitFor({ state: 'visible', timeout });
+    await visible(
+      track.getByText(LIBRARY_TRACK_TITLE, { exact: true })
+    ).waitFor({
+      state: 'visible',
+      timeout,
+    });
+    await visible(track.getByText('3:34', { exact: true })).waitFor({
+      state: 'visible',
+      timeout,
+    });
+  }
   return {
     state: 'library-catalog-row-states',
     rows: LIBRARY_FIXTURE_TITLES,
+    trackTitle: LIBRARY_TRACK_TITLE,
+    trackModes: LIBRARY_TRACK_MODES,
+    shellReleaseTitle: LIBRARY_SHELL_RELEASE_TITLE,
     presentationOnly: true,
   };
 }
@@ -233,6 +257,9 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'library-catalog-row-states' &&
       LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.trackTitle === LIBRARY_TRACK_TITLE &&
+      LIBRARY_TRACK_MODES.every(mode => observed.trackModes?.includes(mode)) &&
+      observed.shellReleaseTitle === LIBRARY_SHELL_RELEASE_TITLE &&
       observed.presentationOnly === true
     );
   if (route === LIBRARY_WORK_CAPTURE_ROUTE)

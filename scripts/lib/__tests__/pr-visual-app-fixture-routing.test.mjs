@@ -29,6 +29,34 @@ describe('app render fixture routing', () => {
 
   it.each([
     [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/organisms/table/atoms/AppTableCellContent.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/organisms/table/atoms/AppTableCellContent.stories.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/organisms/table/atoms/app-table-row.ts',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.stories.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.states.stories.tsx',
+      '/renders/surfaces/library-catalog',
+    ],
+    [
       'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
       '/renders/surfaces/home-survey',
     ],

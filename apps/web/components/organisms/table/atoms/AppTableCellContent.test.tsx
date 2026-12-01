@@ -66,4 +66,31 @@ describe('AppTableCellContent', () => {
     expect(cell).toHaveClass('text-right', 'tabular-nums');
     expect(cell).toHaveAttribute('data-app-table-cell', 'numeric');
   });
+
+  it('keeps numeric copying separate from ordinary row activation', () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const onRowClick = vi.fn();
+    render(
+      <table>
+        <tbody>
+          <tr onClick={onRowClick}>
+            <td>
+              <AppTableNumericCell copyValue='3:34' copyLabel='Duration'>
+                3:34
+              </AppTableNumericCell>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    );
+    const button = screen.getByRole('button', { name: /^Copy Duration/ });
+    fireEvent.click(button);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    fireEvent.click(button, { ctrlKey: true });
+    expect(writeText).toHaveBeenCalledWith('3:34');
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
 });

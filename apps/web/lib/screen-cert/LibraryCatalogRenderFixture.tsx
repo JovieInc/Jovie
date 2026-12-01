@@ -2,8 +2,12 @@
 
 import '@/styles/system-b-app.css';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
+import { TrackRow } from '@/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow';
+import { ShellReleaseRow } from '@/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow';
 import { LIBRARY_CATALOG_TABLE_COLUMNS } from '@/components/features/library/library-catalog-columns';
 import { UnifiedTable } from '@/components/organisms/table';
+import { PROVIDER_CONFIG } from '@/lib/discography/config';
+import type { ReleaseViewModel, TrackViewModel } from '@/lib/discography/types';
 
 const BASE_ASSET: LibraryReleaseAsset = {
   id: 'fixture-release-released',
@@ -78,6 +82,46 @@ export const LIBRARY_CATALOG_FIXTURE_ASSETS: readonly LibraryReleaseAsset[] = [
   },
 ];
 
+const FIXTURE_TRACK: TrackViewModel = {
+  id: 'fixture-catalog-track',
+  releaseId: BASE_ASSET.id,
+  releaseSlug: 'take-me-over',
+  title: 'Take Me Over (Extended Mix)',
+  slug: 'take-me-over-extended',
+  smartLinkPath: '/fixture/take-me-over-extended',
+  trackNumber: 1,
+  discNumber: 1,
+  durationMs: 214_000,
+  isrc: 'USABC2600001',
+  isExplicit: false,
+  previewUrl: null,
+  audioUrl: null,
+  audioFormat: null,
+  providers: [],
+};
+
+const FIXTURE_RELEASE: ReleaseViewModel = {
+  profileId: 'fixture-profile',
+  id: 'fixture-shell-release',
+  title: 'All This Noise EP',
+  artistNames: ['Fixture Artist'],
+  status: 'released',
+  artworkUrl: null,
+  slug: 'all-this-noise',
+  smartLinkPath: '/fixture/all-this-noise',
+  providers: [],
+  releaseType: 'ep',
+  isExplicit: false,
+  totalTracks: 0,
+  totalDurationMs: 214_000,
+  releaseDate: '2026-04-28',
+  previewUrl: null,
+  primaryIsrc: null,
+  upc: null,
+};
+
+const selectFixtureRelease = () => {};
+
 export function LibraryCatalogRenderFixture() {
   return (
     <div
@@ -92,6 +136,34 @@ export function LibraryCatalogRenderFixture() {
         minWidth='0'
         caption='Library'
       />
+      <section className='mt-4 space-y-2' aria-label='Release tracks'>
+        <ul data-testid='catalog-shell-release' aria-label='Releases'>
+          <ShellReleaseRow
+            release={FIXTURE_RELEASE}
+            isSelected={false}
+            onSelect={selectFixtureRelease}
+          />
+        </ul>
+        <table className='w-full' data-testid='catalog-track-table'>
+          <tbody>
+            <TrackRow
+              track={FIXTURE_TRACK}
+              providerConfig={PROVIDER_CONFIG}
+              allProviders={[]}
+              columnCount={9}
+            />
+          </tbody>
+        </table>
+        <div data-testid='catalog-track-stack'>
+          <TrackRow
+            track={FIXTURE_TRACK}
+            providerConfig={PROVIDER_CONFIG}
+            allProviders={[]}
+            columnCount={9}
+            renderMode='stack'
+          />
+        </div>
+      </section>
     </div>
   );
 }
