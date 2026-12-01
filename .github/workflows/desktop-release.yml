@@ -1277,12 +1277,25 @@ jobs:
           - The native merge queue and normal CI remain authoritative.
           EOF
           )"
-          if ! publication="$(pnpm --dir origin-policy --silent pr:open open --repo "$GITHUB_WORKSPACE" --base main \
-            --title "chore(release): stamp desktop $release_version" \
-            --expected-head "$stamp_head" --summary "$summary")"; then
+          open_stamp_pr() {
+            pnpm --dir origin-policy --silent pr:open open --repo "$GITHUB_WORKSPACE" --base main \
+              --title "chore(release): stamp desktop $release_version" \
+              --expected-head "$stamp_head" --summary "$summary" "$@"
+          }
+          publication="$(open_stamp_pr)" || {
+            status=$?
             printf '%s\n' "$publication"
-            exit 1
-          fi
+            if [ "$status" -ne 3 ] || ! grep -q '^FAIL  wip-cap: ' <<<"$publication"; then
+              exit "$status"
+            fi
+            # This single-owner release stamp is required to publish a verified
+            # generation. The writer still enforces quota, CI and diff gates.
+            publication="$(open_stamp_pr --wip-override 'Required deterministic desktop release stamp (JOV-16335)')" || {
+              status=$?
+              printf '%s\n' "$publication"
+              exit "$status"
+            }
+          }
           printf '%s\n' "$publication"
           pr_url="${publication##*$'\n'}"
           if [[ ! "$pr_url" =~ ^https://github\.com/$REPOSITORY/pull/[1-9][0-9]*$ ]]; then
