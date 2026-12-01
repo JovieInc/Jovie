@@ -164,18 +164,23 @@ export function buildControlCoverageCommands({
   const nativeCoverageFiles = residualFiles.filter(file =>
     coveragePack.has(file)
   );
-  // Split the misc residual into three packs so they overlap under
+  // Split the misc residual into four packs so they overlap under
   // CONTROL_TEST_CONCURRENCY. Hosted #27431: misc B was ~39s with
-  // golden-path-source-scope peeled out (JOV-16231; STOP +1 concurrency).
+  // golden-path-source-scope peeled out; triple-split landed in #27425.
+  // Hosted #27455: after mg-wf first-wave promote, misc C ~18s started late
+  // and floored the control tail (Ready 139s). 3→4 shrinks that second-wave
+  // wall (JOV-16231; STOP +1 concurrency).
   const nativeMiscFiles = residualFiles
     .filter(file => !coveragePack.has(file))
     .slice()
     .sort((left, right) => left.localeCompare(right));
-  const nativeMiscCut1 = Math.ceil(nativeMiscFiles.length / 3);
-  const nativeMiscCut2 = Math.ceil((2 * nativeMiscFiles.length) / 3);
+  const nativeMiscCut1 = Math.ceil(nativeMiscFiles.length / 4);
+  const nativeMiscCut2 = Math.ceil((2 * nativeMiscFiles.length) / 4);
+  const nativeMiscCut3 = Math.ceil((3 * nativeMiscFiles.length) / 4);
   const nativeMiscPackA = nativeMiscFiles.slice(0, nativeMiscCut1);
   const nativeMiscPackB = nativeMiscFiles.slice(nativeMiscCut1, nativeMiscCut2);
-  const nativeMiscPackC = nativeMiscFiles.slice(nativeMiscCut2);
+  const nativeMiscPackC = nativeMiscFiles.slice(nativeMiscCut2, nativeMiscCut3);
+  const nativeMiscPackD = nativeMiscFiles.slice(nativeMiscCut3);
   const automationVerifyCommand = [
     'pnpm',
     [
@@ -247,11 +252,12 @@ export function buildControlCoverageCommands({
     // Native coverage suite first so prioritizeControlProofs keeps it as the
     // lead control stage (observation-failure contracts pin stages[0]).
     ['pnpm', nativeVitestArgs(nativeCoverageFiles, 'native-queue', true)],
-    // Three misc residual packs overlap the coverage pack + peeled heavies
-    // under concurrency 6 (JOV-16231 Ready pole after #27424).
+    // Four misc residual packs overlap the coverage pack + peeled heavies
+    // under concurrency 6 (JOV-16231 Ready pole after #27455).
     ['pnpm', nativeVitestArgs(nativeMiscPackA, 'native-residual-a', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackB, 'native-residual-b', false)],
     ['pnpm', nativeVitestArgs(nativeMiscPackC, 'native-residual-c', false)],
+    ['pnpm', nativeVitestArgs(nativeMiscPackD, 'native-residual-d', false)],
     automationVerifyCommand,
     ...heavyCommands,
     ['pnpm', ownerlessCoverageArgsList],
