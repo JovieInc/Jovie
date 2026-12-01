@@ -1,7 +1,11 @@
 /**
- * Optional JOVIE_WF_CONTRACT_PACK=1|2 filter for ci-fast-workflow-contract.
- * Unset → full suite (structural coverage / local). Set → complementary half
- * so CONTROL_TEST_CONCURRENCY overlaps two poles (JOV-16231).
+ * Optional JOVIE_WF_CONTRACT_PACK=1|2|3 filter for ci-fast-workflow-contract.
+ * Unset → full suite (structural coverage / local). Set → complementary third
+ * so CONTROL_TEST_CONCURRENCY overlaps three poles (JOV-16231).
+ *
+ * Hosted #27433: after golden-path peel, wf-pack-1 still ~30s and ended near
+ * the control tail. Triple-split shrinks that second-wave wall without raising
+ * concurrency (STOP +1 concurrency).
  *
  * Pack assignment is stable hash of the full title so it.each expansions and
  * cross-file define*() cases stay complementary without depending on
@@ -9,7 +13,7 @@
  */
 import { beforeEach } from 'vitest';
 
-export const WORKFLOW_CONTRACT_PACK_COUNT = 2;
+export const WORKFLOW_CONTRACT_PACK_COUNT = 3;
 
 /**
  * @typedef {{
