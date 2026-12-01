@@ -18,6 +18,7 @@ import {
   stripReducedMotionOverrides,
 } from './generate-llms-design-manifest.mjs';
 import {
+  DESIGN_AUTHORITY_ARTIFACT_VERSION,
   findDesignInvariantProjectionViolations,
   parseDesignAgentContract,
   readDesignAgentContract,
@@ -118,6 +119,10 @@ test('buildLlmsDesignManifest includes required llms.txt sections', () => {
   const manifest = buildLlmsDesignManifest({ repoRoot: REPO_ROOT });
   const contract = readDesignAgentContract(REPO_ROOT);
   assert.match(manifest, /^# Jovie Design System — AI Agent Contract/m);
+  assert.ok(
+    manifest.includes(DESIGN_AUTHORITY_ARTIFACT_VERSION),
+    'manifest must project authority artifact version'
+  );
   assert.match(manifest, /## Design Tokens/);
   assert.match(manifest, /## Shared UI Components/);
   assert.match(manifest, /## Canonical Surfaces/);

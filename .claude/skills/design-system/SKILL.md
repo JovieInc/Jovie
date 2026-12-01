@@ -9,6 +9,8 @@ One skill for design-system work across Pen and code. Read this page, pick the r
 
 ## Authority
 
+**Authority artifact version:** `jovie.design-authority-artifact/step1-2026-11-30` (must match `docs/llms-design-manifest.txt`; `DESIGN.md` stays within agent-context byte budget — do not duplicate the table there).
+
 Written precedence and stale-pattern checks: `DESIGN.md`, `.claude/rules/ui.md`, and `scripts/design-authority-guard.mjs` (run via design CI guards and `pnpm preflight:changed` when design authority files change). This skill is the operating model on top of those sources; it does not override them.
 
 | Layer | Role | Canonical source |

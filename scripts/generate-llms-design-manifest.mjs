@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  DESIGN_AUTHORITY_ARTIFACT_VERSION,
   formatDesignInvariantLines,
   readDesignAgentContract,
 } from './invariants/design-agent-contract.mjs';
@@ -431,7 +432,19 @@ export function buildLlmsDesignManifest({
   const lines = [
     '# Jovie Design System — AI Agent Contract',
     '',
+    `> **Authority artifact version:** \`${DESIGN_AUTHORITY_ARTIFACT_VERSION}\``,
     '> Machine-readable design contract for AI agents editing Jovie UI. Tokens come from `apps/web/styles/design-system.css`; shared primitives from `@jovie/ui`.',
+    '',
+    '## Authority layers (Step 1 artifact)',
+    '',
+    `- **Version:** \`${DESIGN_AUTHORITY_ARTIFACT_VERSION}\` (cite in PRs; bump when layer table or barrel policy changes)`,
+    '| Layer | Role | Canonical source |',
+    '| --- | --- | --- |',
+    '| Written contract | Precedence, founder locks | `DESIGN.md`, `.claude/rules/ui.md` |',
+    '| Figma | Approved composition reference | Mapped frames + `docs/design/FIGMA_VARIABLES.md` |',
+    '| Code | Tokens + behavior | `design-system.css`, `design.tokens.json`, `@jovie/ui` |',
+    '| Pen | Exploration + parity evidence | ZiaWI `ziawi-color-sot-v1`, `.pen` masters |',
+    '| Paper / bridges | Scratch only | Figma MCP, Paper — never override written contract |',
     '',
     '## Source of Truth',
     '',
