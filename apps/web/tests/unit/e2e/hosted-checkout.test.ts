@@ -77,4 +77,43 @@ describe('hosted Stripe Sandbox fields', () => {
     ).rejects.toThrow(error);
     expect(fill).toHaveBeenCalledTimes(1);
   });
+
+  it('opens the ordinary Card choice once when the card form is closed', async () => {
+    let formOpen = false;
+    const fill = vi.fn();
+    const click = vi.fn(async () => {
+      formOpen = true;
+    });
+    const choice = {
+      or: () => choice,
+      and: () => choice,
+      filter: () => choice,
+      count: async () => Number(!formOpen),
+      isEnabled: async () => true,
+      click,
+    };
+    const input = checkoutFrame({
+      count: async () => Number(formOpen),
+      isVisible: async () => formOpen,
+      fill,
+    });
+    const frame = {
+      ...input,
+      url: () => 'https://checkout.stripe.com/fixture',
+      locator: (selector: string) =>
+        selector === SELECTOR ? input.locator(selector) : choice,
+      getByRole: () => choice,
+    };
+    const page = {
+      frames: () => [frame],
+      url: frame.url,
+    } as unknown as Page;
+
+    const field = { name: 'card number', autocomplete: 'cc-number' } as const;
+    await fillStripeInput(page, SELECTOR, 'first fixture', field);
+    await fillStripeInput(page, SELECTOR, 'second fixture', field);
+
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(fill.mock.calls).toEqual([['first fixture'], ['second fixture']]);
+  });
 });

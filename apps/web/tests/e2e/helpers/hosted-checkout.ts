@@ -1,4 +1,4 @@
-import { expect, type Frame, type Page } from '@playwright/test';
+import { expect, type Frame, type Locator, type Page } from '@playwright/test';
 import type { CardDetails } from './stripe-helpers';
 
 type RequiredCardField = {
@@ -7,6 +7,64 @@ type RequiredCardField = {
 };
 
 const CARD_FIELD_UNAVAILABLE = 'Ordinary Stripe TEST card field unavailable';
+const CARD_CHOICE = { name: /^(card|pay with card)$/i };
+
+function hostedStripeFrames(page: Page) {
+  const checkout = URL.parse(page.url());
+  if (checkout?.origin !== 'https://checkout.stripe.com') return [];
+  return page.frames().filter(frame => {
+    const url = URL.parse(frame.url());
+    return url?.protocol === 'https:' && url.hostname.endsWith('.stripe.com');
+  });
+}
+
+function isDetachedFrame(frame: Frame, error: unknown) {
+  // An iframe replacement can be detected before its detach event arrives.
+  return (
+    frame.isDetached() ||
+    (error instanceof Error &&
+      /^(?:locator\.\w+: )?Frame was detached\b/i.test(error.message))
+  );
+}
+
+async function openOrdinaryCardForm(page: Page): Promise<boolean> {
+  let candidate: { frame: Frame; control: Locator } | undefined;
+  for (const frame of hostedStripeFrames(page)) {
+    const radio = frame.getByRole('radio', { ...CARD_CHOICE, checked: false });
+    const namedCard = frame
+      .getByRole('button', { name: /^card$/i })
+      .and(
+        frame.locator(':not([aria-expanded="true"]):not([aria-pressed="true"])')
+      );
+    // A pay-labelled button is only a choice when it is a closed disclosure.
+    const disclosure = frame
+      .getByRole('button', CARD_CHOICE)
+      .and(frame.locator('[aria-expanded="false"]'));
+    const control = radio
+      .or(namedCard)
+      .or(disclosure)
+      .filter({ visible: true });
+    try {
+      const count = await control.count();
+      if (count === 0) continue;
+      if (candidate || count !== 1 || !(await control.isEnabled()))
+        return false;
+      candidate = { frame, control };
+    } catch (error) {
+      if (!isDetachedFrame(frame, error)) throw error;
+    }
+  }
+  if (!candidate) return false;
+
+  try {
+    await candidate.control.click({ timeout: 2_000 });
+  } catch (error) {
+    if (!isDetachedFrame(candidate.frame, error)) throw error;
+    // A rerender can detach the frame after the click. Poll for fields after
+    // an attempted selection so a second click cannot close the new form.
+  }
+  return true;
+}
 
 async function observeCardForm(
   page: Page,
@@ -15,17 +73,15 @@ async function observeCardForm(
 ) {
   // Retain only signals about the ordinary form on Stripe-controlled frames.
   // Frame URLs, field values and provider text never enter the receipt.
-  const stripeFrames = page.frames().filter(frame => {
-    const url = URL.parse(frame.url());
-    return url?.protocol === 'https:' && url.hostname.endsWith('.stripe.com');
-  });
+  const stripeFrames = hostedStripeFrames(page);
   const fields = await Promise.allSettled(
     stripeFrames.map(async frame => {
-      const card = { name: /^(card|pay with card)$/i };
       const controls = [
         frame.locator(selector),
         frame.locator(`input[autocomplete="${field.autocomplete}"]`),
-        frame.getByRole('radio', card).or(frame.getByRole('button', card)),
+        frame
+          .getByRole('radio', CARD_CHOICE)
+          .or(frame.getByRole('button', CARD_CHOICE)),
         frame.getByRole('button', {
           name: /^(pay without link|pay as guest)$/i,
         }),
@@ -55,15 +111,7 @@ async function fillVisibleStripeInput(
     await input.fill(value);
     return true;
   } catch (error) {
-    // Checkout can replace its iframe while Playwright is probing a field.
-    // A replacement can be detected before the detach event reaches Frame.
-    if (
-      frame.isDetached() ||
-      (error instanceof Error &&
-        /^(?:locator\.\w+: )?Frame was detached\b/i.test(error.message))
-    ) {
-      return false;
-    }
+    if (isDetachedFrame(frame, error)) return false;
     throw error;
   }
 }
@@ -75,6 +123,7 @@ export async function fillStripeInput(
   value: string,
   field?: RequiredCardField
 ) {
+  let attemptedCardSelection = false;
   try {
     await expect
       .poll(
@@ -82,6 +131,9 @@ export async function fillStripeInput(
           for (const frame of page.frames()) {
             if (await fillVisibleStripeInput(frame, selector, value))
               return true;
+          }
+          if (field?.name === 'card number' && !attemptedCardSelection) {
+            attemptedCardSelection = await openOrdinaryCardForm(page);
           }
           return false;
         },
@@ -143,6 +195,7 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
     .getByRole('button', {
       name: /pay|subscribe|complete order|start trial|place order/i,
     })
+    .and(page.locator(':not([aria-expanded]):not([aria-pressed])'))
     .first();
   await expect(payButton).toBeEnabled({ timeout: 10_000 });
   await payButton.click();
