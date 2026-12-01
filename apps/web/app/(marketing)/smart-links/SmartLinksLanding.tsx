@@ -1,8 +1,8 @@
 import { Button } from '@jovie/ui';
 import Link from 'next/link';
 import { MarketingContainer, MarketingPageShell } from '@/components/marketing';
-import { PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { resolveMarketingAuthPrefetch } from '@/data/marketing/authEntryPrefetch';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { getSmartLinksHeroCopy } from '@/data/smartLinksHeroCopy';
 import { isCodeFlagEnabled } from '@/lib/flags/code-flags';
 import { SmartLinksDemo } from './SmartLinksDemo';
@@ -17,6 +17,7 @@ export function SmartLinksLanding() {
   const hero = getSmartLinksHeroCopy(
     isCodeFlagEnabled('MARKETING_GENERIC_CREATOR_NAV')
   );
+  const createSmartLink = getSmartLinkCreateIntent();
 
   return (
     <MarketingPageShell className='bg-base text-primary-token'>
@@ -44,10 +45,10 @@ export function SmartLinksLanding() {
               <div className='mt-8 flex flex-wrap items-center gap-x-6 gap-y-3'>
                 <Button asChild variant='primary' size='md'>
                   <Link
-                    href={`${PUBLIC_ENTRY_HREF}?source=smart-links`}
-                    prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+                    href={createSmartLink.href}
+                    prefetch={resolveMarketingAuthPrefetch(createSmartLink.href)}
                   >
-                    Create a Smart Link
+                    {createSmartLink.label}
                   </Link>
                 </Button>
                 <Link
@@ -112,10 +113,10 @@ export function SmartLinksLanding() {
           <div className='mt-8'>
             <Button asChild variant='secondary' size='md'>
               <Link
-                href={`${PUBLIC_ENTRY_HREF}?source=smart-links&intent=create`}
-                prefetch={resolveMarketingAuthPrefetch(PUBLIC_ENTRY_HREF)}
+                href={createSmartLink.href}
+                prefetch={resolveMarketingAuthPrefetch(createSmartLink.href)}
               >
-                Create a Smart Link
+                {createSmartLink.label}
               </Link>
             </Button>
           </div>
