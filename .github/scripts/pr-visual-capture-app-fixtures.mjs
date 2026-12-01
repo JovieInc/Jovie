@@ -134,8 +134,9 @@ async function requireLibraryTrackViewport(page, fixture, timeout) {
   } finally {
     await viewport.evaluate((element, left) => {
       element.scrollTo({ left, behavior: 'instant' });
-      if (element.contains(document.activeElement))
-        document.activeElement.blur();
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && element.contains(active))
+        active.blur();
     }, initial.left);
     await focused.evaluate(element => {
       if (element instanceof HTMLElement)
