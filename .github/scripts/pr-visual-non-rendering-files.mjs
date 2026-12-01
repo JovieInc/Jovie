@@ -138,6 +138,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
+  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
   // Speaker choice, Eve admission, and the chat HTTP handler return events,
   // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
