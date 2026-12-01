@@ -47,7 +47,8 @@ function verdict(id: string, suspected: boolean): KeyframeVerdict {
 describe('golden path visual review advisory', () => {
   const dirs: string[] = [];
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0))
+      rmSync(dir, { recursive: true, force: true });
     vi.restoreAllMocks();
   });
 

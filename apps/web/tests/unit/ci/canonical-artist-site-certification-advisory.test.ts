@@ -98,10 +98,10 @@ describe('golden-path keyframe advisory demotion contracts', () => {
       canonical_certification: 'success',
     };
     for (const candidate of steps.slice(startIndex)) {
-      if (!evalStepIf(candidate.if, { jobFailed, isCancelled: false })) continue;
+      if (!evalStepIf(candidate.if, { jobFailed, isCancelled: false }))
+        continue;
       if (candidate.id) executedIds.push(candidate.id);
-      const outcome =
-        (candidate.id && outcomesById[candidate.id]) ?? 'success';
+      const outcome = (candidate.id && outcomesById[candidate.id]) ?? 'success';
       if (outcome === 'failure' && candidate['continue-on-error'] !== true) {
         jobFailed = true;
       }
