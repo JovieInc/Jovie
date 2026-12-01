@@ -1,6 +1,49 @@
 import { expect, type Frame, type Page } from '@playwright/test';
 import type { CardDetails } from './stripe-helpers';
 
+type RequiredCardField = {
+  readonly name: 'card number' | 'expiry' | 'security code';
+  readonly autocomplete: 'cc-number' | 'cc-exp' | 'cc-csc';
+};
+
+const CARD_FIELD_UNAVAILABLE = 'Ordinary Stripe TEST card field unavailable';
+
+async function observeCardForm(
+  page: Page,
+  selector: string,
+  field: RequiredCardField
+) {
+  // Retain only signals about the ordinary form on Stripe-controlled frames.
+  // Frame URLs, field values and provider text never enter the receipt.
+  const stripeFrames = page.frames().filter(frame => {
+    const url = URL.parse(frame.url());
+    return url?.protocol === 'https:' && url.hostname.endsWith('.stripe.com');
+  });
+  const fields = await Promise.allSettled(
+    stripeFrames.map(async frame => {
+      const card = { name: /^(card|pay with card)$/i };
+      const controls = [
+        frame.locator(selector),
+        frame.locator(`input[autocomplete="${field.autocomplete}"]`),
+        frame.getByRole('radio', card).or(frame.getByRole('button', card)),
+        frame.getByRole('button', {
+          name: /^(pay without link|pay as guest)$/i,
+        }),
+      ];
+      return Promise.all(
+        controls.map(control => control.filter({ visible: true }).count())
+      );
+    })
+  );
+  const observed = fields.flatMap(result =>
+    result.status === 'fulfilled' ? [result.value] : []
+  );
+  const [named, standard, choice, guest] = [0, 1, 2, 3].map(index =>
+    observed.reduce((total, signals) => total + signals[index], 0)
+  );
+  return `frames=${observed.length}/${stripeFrames.length}, name=${named}, autocomplete=${standard}, card choice=${choice}, guest choice=${guest}`;
+}
+
 async function fillVisibleStripeInput(
   frame: Frame,
   selector: string,
@@ -29,23 +72,34 @@ async function fillVisibleStripeInput(
 export async function fillStripeInput(
   page: Page,
   selector: string,
-  value: string
+  value: string,
+  field?: RequiredCardField
 ) {
-  await expect
-    .poll(
-      async () => {
-        for (const frame of page.frames()) {
-          if (await fillVisibleStripeInput(frame, selector, value)) return true;
-        }
-        return false;
-      },
-      {
-        timeout: 15_000,
-        message:
-          'Ordinary Stripe TEST card field unavailable; no provider challenge bypass is permitted',
-      }
+  try {
+    await expect
+      .poll(
+        async () => {
+          for (const frame of page.frames()) {
+            if (await fillVisibleStripeInput(frame, selector, value))
+              return true;
+          }
+          return false;
+        },
+        { timeout: 15_000, message: CARD_FIELD_UNAVAILABLE }
+      )
+      .toBe(true);
+  } catch (error) {
+    if (
+      !field ||
+      !(error instanceof Error) ||
+      !error.message.startsWith(CARD_FIELD_UNAVAILABLE)
     )
-    .toBe(true);
+      throw error;
+    const observation = await observeCardForm(page, selector, field);
+    throw new Error(`Stripe TEST ${field.name} unavailable (${observation})`, {
+      cause: error,
+    });
+  }
 }
 
 export async function submitCardPayment(page: Page, card: CardDetails) {
@@ -58,17 +112,20 @@ export async function submitCardPayment(page: Page, card: CardDetails) {
   await fillStripeInput(
     page,
     'input[name="cardnumber"], input[name="cardNumber"]',
-    card.number
+    card.number,
+    { name: 'card number', autocomplete: 'cc-number' }
   );
   await fillStripeInput(
     page,
     'input[name="exp-date"], input[name="cardExpiry"]',
-    card.exp
+    card.exp,
+    { name: 'expiry', autocomplete: 'cc-exp' }
   );
   await fillStripeInput(
     page,
     'input[name="cvc"], input[name="cardCvc"]',
-    card.cvc
+    card.cvc,
+    { name: 'security code', autocomplete: 'cc-csc' }
   );
   const name = page
     .locator('input[name="billingName"]')
