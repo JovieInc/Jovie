@@ -9,6 +9,7 @@ import {
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
+import { expectPaidTasksWorkspace } from './golden-path-tasks-gate';
 import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
@@ -256,13 +257,7 @@ export async function completeCertifiedPaidJourney(
       await expectOwnedContext();
     });
     await step('onboarding', 'cone-activation-immediate-value', async () => {
-      await freshPage.goto(`${origin}${APP_ROUTES.TASKS}`);
-      await expect(freshPage.getByTestId('tasks-workspace')).toBeVisible({
-        timeout: 30_000,
-      });
-      await expect(
-        freshPage.getByTestId('tasks-upgrade-interstitial')
-      ).toHaveCount(0);
+      await expectPaidTasksWorkspace(freshPage, origin);
     });
     await step('onboarding', 'cone-activation-visible-path', async () => {
       const toolbar = freshPage.getByTestId('tasks-workspace-subheader');
