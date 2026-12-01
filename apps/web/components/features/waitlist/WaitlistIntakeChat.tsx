@@ -8,6 +8,7 @@ import { getPlanIntent } from '@/lib/auth/plan-intent';
 import { isMeaningfulIntakeAnswer } from '@/lib/chat/onboarding-script/widget-events';
 import { cn } from '@/lib/utils';
 import type { WaitlistAccessOutcome } from '@/lib/waitlist/access-request';
+import { observeIntakeScrollability } from './observeIntakeScrollability';
 import type { WaitlistDisplayOutcome } from './WaitlistOutcomeView';
 import { WaitlistSuccessView } from './WaitlistSuccessView';
 
@@ -176,29 +177,14 @@ export function WaitlistIntakeChat({
     node.scrollTop = node.scrollHeight;
   }, [visibleMessages.length, saving]);
 
-  // Only overflowing regions need a keyboard stop. Observe content as well as
-  // the viewport so answers, font loading and window resizing stay in sync.
-  useEffect(() => {
-    const regions = [messagesContainerRef.current, contextRef.current];
-    const measure = () => {
-      const [conversation = false, context = false] = regions.map(node =>
-        Boolean(node && node.scrollHeight > node.clientHeight + 1)
-      );
-      setScrollable(previous =>
-        previous.conversation === conversation && previous.context === context
-          ? previous
-          : { conversation, context }
-      );
-    };
-    const observer = new ResizeObserver(measure);
-    for (const node of regions) {
-      if (!node) continue;
-      observer.observe(node);
-      for (const child of node.children) observer.observe(child);
-    }
-    measure();
-    return () => observer.disconnect();
-  }, [visibleMessages, saving, answers, outcome]);
+  useEffect(
+    () =>
+      observeIntakeScrollability(
+        [messagesContainerRef.current, contextRef.current],
+        setScrollable
+      ),
+    [visibleMessages, saving, answers, outcome]
+  );
 
   async function submitIntake(
     nextTranscript: TranscriptEntry[],
