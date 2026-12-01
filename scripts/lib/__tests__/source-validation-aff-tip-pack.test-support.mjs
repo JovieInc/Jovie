@@ -13,17 +13,28 @@ import {
 export const AFF_POST_RESTORE_FETCH =
   'Fetch Aff tip and base history after restore';
 
+/** CI-104 guard-unit + CI-108 typecheck tip-pack / restore-first. */
+const AFF_TIP_LEAN =
+  "(matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')";
 const AFF_TIP_FILTER =
-  "${{ matrix.role != 'guard-unit' && 'blob:none' || '' }}";
-const AFF_PRE_FETCH_IF = `${NOT_REUSED} && matrix.role != 'guard-unit'`;
-const AFF_POST_FETCH_IF = `${NOT_REUSED} && matrix.role == 'guard-unit'`;
-const AFF_EARLY_SETUP_IF = `${NOT_REUSED} && ${GUARD_ROLE}`;
-const AFF_LATE_SETUP_IF = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+  "${{ matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}";
+const AFF_PRE_FETCH_IF = `${NOT_REUSED} && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'`;
+const AFF_POST_FETCH_IF = `${NOT_REUSED} && ${AFF_TIP_LEAN}`;
+const AFF_EARLY_SETUP_IF = `${NOT_REUSED} && ${AFF_TIP_LEAN}`;
+const AFF_LATE_SETUP_IF = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+/** Pre-CI-108 late setup still gated typecheck after mq-parity. */
+const LEGACY_LATE_WITH_TYPECHECK = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
 const LEGACY_COMBINED_SETUP_IF = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+/** CI-104-only tip filter (guard-unit alone) — dual-accept while normalizing. */
+const LEGACY_GUARD_ONLY_FILTER =
+  "${{ matrix.role != 'guard-unit' && 'blob:none' || '' }}";
+const LEGACY_GUARD_ONLY_PRE = `${NOT_REUSED} && matrix.role != 'guard-unit'`;
+const LEGACY_GUARD_ONLY_POST = `${NOT_REUSED} && ${GUARD_ROLE}`;
+const LEGACY_GUARD_ONLY_EARLY = `${NOT_REUSED} && ${GUARD_ROLE}`;
 
 /**
- * CI-104 / JOV-16231: strip Aff tip-pack + restore-first forms so live unit
- * and origin/main baselines deepequal. residual / admission hard-require live.
+ * CI-104/CI-108 / JOV-16231: strip Aff tip-pack + restore-first forms so live
+ * unit and origin/main baselines deepequal. residual / admission hard-require.
  * Run body may already be pinned-base-normalized (short unshallow) before this
  * runs inside normalizeParallelMigration.
  * @param {UnitJob} unit
@@ -31,14 +42,20 @@ const LEGACY_COMBINED_SETUP_IF = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.par
  */
 export function normalizeAffTipPackSetup(unit, opts = {}) {
   const tipCheckout = unit.steps.find(step => step.name === CHECKOUT_UNIT);
-  if (tipCheckout?.with?.filter === AFF_TIP_FILTER) {
+  if (
+    tipCheckout?.with?.filter === AFF_TIP_FILTER ||
+    tipCheckout?.with?.filter === LEGACY_GUARD_ONLY_FILTER
+  ) {
     tipCheckout.with.filter = 'blob:none';
   } else if (opts.requireAffTipPack) {
     assert.equal(tipCheckout?.with?.filter, AFF_TIP_FILTER);
   }
 
   const tipFetch = unit.steps.find(step => step.name === FETCH_HEAD);
-  if (tipFetch?.if === AFF_PRE_FETCH_IF) {
+  if (
+    tipFetch?.if === AFF_PRE_FETCH_IF ||
+    tipFetch?.if === LEGACY_GUARD_ONLY_PRE
+  ) {
     tipFetch.if = NOT_REUSED;
   } else if (opts.requireAffTipPack) {
     assert.equal(tipFetch?.if, AFF_PRE_FETCH_IF);
@@ -47,7 +64,10 @@ export function normalizeAffTipPackSetup(unit, opts = {}) {
   const post = unit.steps.filter(step => step.name === AFF_POST_RESTORE_FETCH);
   if (post.length) {
     assert.equal(post.length, 1);
-    assert.equal(post[0].if, AFF_POST_FETCH_IF);
+    assert.ok(
+      post[0].if === AFF_POST_FETCH_IF || post[0].if === LEGACY_GUARD_ONLY_POST,
+      'Aff post-restore tip fetch gate'
+    );
     assert.match(String(post[0].run), /git fetch --no-tags --unshallow/);
     unit.steps = unit.steps.filter(
       step => step.name !== AFF_POST_RESTORE_FETCH
@@ -58,10 +78,16 @@ export function normalizeAffTipPackSetup(unit, opts = {}) {
 
   const setups = unit.steps.filter(step => step.name === SETUP_NODE);
   if (setups.length === 2) {
-    const early = setups.find(step => step.if === AFF_EARLY_SETUP_IF);
-    const late = setups.find(step => step.if === AFF_LATE_SETUP_IF);
-    assert.ok(early, 'Aff early guard-unit setup');
-    assert.ok(late, 'Aff late parity/contracts setup');
+    const early = setups.find(
+      step =>
+        step.if === AFF_EARLY_SETUP_IF || step.if === LEGACY_GUARD_ONLY_EARLY
+    );
+    const late = setups.find(
+      step =>
+        step.if === AFF_LATE_SETUP_IF || step.if === LEGACY_LATE_WITH_TYPECHECK
+    );
+    assert.ok(early, 'Aff early tip-lean setup');
+    assert.ok(late, 'Aff late remaining/contracts setup');
     assert.equal(early.with?.save_package_cache, 'false');
     assert.equal(early.with?.skip_browser_download, 'true');
     assert.equal(late.with?.save_package_cache, 'false');
@@ -85,6 +111,7 @@ export function assertAffTipPackLiveShapes(unitSteps) {
   const affSetups = unitSteps.filter(step => step.name === SETUP_NODE);
   assert.equal(affSetups.length, 2);
   assert.equal(affSetups[0]?.if, AFF_EARLY_SETUP_IF);
+  assert.equal(affSetups[1]?.if, AFF_LATE_SETUP_IF);
   const affPostFetch = unitSteps.find(
     step => step.name === AFF_POST_RESTORE_FETCH
   );
@@ -94,7 +121,7 @@ export function assertAffTipPackLiveShapes(unitSteps) {
     unitSteps.indexOf(affCheckout) < unitSteps.indexOf(affSetups[0]) &&
       unitSteps.indexOf(affSetups[0]) < unitSteps.indexOf(affPostFetch) &&
       unitSteps.indexOf(affPostFetch) < unitSteps.indexOf(affSetups[1]),
-    'Aff guard-unit tip-pack → early setup → post-restore history → late parity setup'
+    'Aff tip-lean tip-pack → early setup → post-restore history → late remaining/contracts setup'
   );
 }
 
@@ -110,22 +137,29 @@ export function assertAffTipPackAdmissionStep(step, gate) {
     return true;
   }
   if (step.name === FETCH_HEAD) {
-    assert.equal(step.if, `${gate} && matrix.role != 'guard-unit'`);
+    assert.equal(
+      step.if,
+      `${gate} && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'`
+    );
     return true;
   }
   if (step.name === AFF_POST_RESTORE_FETCH) {
-    assert.equal(step.if, `${gate} && matrix.role == 'guard-unit'`);
+    assert.equal(step.if, `${gate} && ${AFF_TIP_LEAN}`);
     return true;
   }
   if (step.name === SETUP_NODE) {
-    if (String(step.if).includes("matrix.role == 'guard-unit'")) {
-      assert.equal(step.if, `${gate} && matrix.role == 'guard-unit'`);
+    if (
+      String(step.if).includes("matrix.role == 'guard-unit'") ||
+      String(step.if).includes("parity_group == 'typecheck'")
+    ) {
+      assert.equal(step.if, `${gate} && ${AFF_TIP_LEAN}`);
     } else {
       assert.match(
         step.if,
-        /^steps\.reuse\.outputs\.reuse != 'true' && \(\(matrix\.parity_group == 'typecheck'/
+        /^steps\.reuse\.outputs\.reuse != 'true' && \(\(matrix\.parity_group == 'remaining'/
       );
       assert.doesNotMatch(step.if, /matrix\.role == 'guard-unit'/);
+      assert.doesNotMatch(step.if, /parity_group == 'typecheck'/);
     }
     return true;
   }
