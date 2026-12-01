@@ -360,4 +360,15 @@ export const NON_RENDERING_FILES = new Set([
   // YouTube sync classifies intake metadata before storage and release linking.
   // The classifier and sync unit suites prove this server-side behavior.
   'apps/web/lib/youtube-library/classify.ts',
+  // Privately gated Jovie Link create/read/reuse (JOV-7663): JSON create route,
+  // Drizzle table, code-flag default, and store/principal/resolve helpers. The
+  // /l/[code] and claim pages own paint; their route suites + create-read-reuse
+  // proof certify behavior. SMART_LINK_MVP stays off in public.
+  'apps/web/app/api/links/route.ts',
+  'apps/web/lib/db/schema/smart-links.ts',
+  'apps/web/lib/flags/code-flags.ts',
+  'apps/web/lib/smart-link-mvp/page-metadata.ts',
+  'apps/web/lib/smart-link-mvp/principal.ts',
+  'apps/web/lib/smart-link-mvp/resolve.ts',
+  'apps/web/lib/smart-link-mvp/store.ts',
 ]);

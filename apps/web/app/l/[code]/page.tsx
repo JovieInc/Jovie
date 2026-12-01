@@ -54,20 +54,22 @@ function orderedProviders(
 ) {
   const rank = new Map(PRIMARY_PROVIDER_KEYS.map((key, index) => [key, index]));
   return [...providers]
-    .filter(provider => PROVIDER_CONFIG[provider.key as ProviderKey])
-    .sort((left, right) => {
-      const leftRank = rank.get(left.key as ProviderKey) ?? 100;
-      const rightRank = rank.get(right.key as ProviderKey) ?? 100;
-      return leftRank - rightRank;
+    .flatMap(provider => {
+      const config = PROVIDER_CONFIG[provider.key as ProviderKey];
+      if (!config) return [];
+      return [
+        {
+          key: provider.key as ProviderKey,
+          label: config.label,
+          accent: config.accent,
+          url: provider.url,
+        },
+      ];
     })
-    .map(provider => {
-      const config = PROVIDER_CONFIG[provider.key as ProviderKey]!;
-      return {
-        key: provider.key as ProviderKey,
-        label: config.label,
-        accent: config.accent,
-        url: provider.url,
-      };
+    .sort((left, right) => {
+      const leftRank = rank.get(left.key) ?? 100;
+      const rightRank = rank.get(right.key) ?? 100;
+      return leftRank - rightRank;
     });
 }
 

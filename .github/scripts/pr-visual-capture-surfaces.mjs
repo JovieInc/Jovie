@@ -242,6 +242,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     new Set([
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      'apps/web/app/l/[code]/page.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
