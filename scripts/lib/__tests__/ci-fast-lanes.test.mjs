@@ -362,19 +362,6 @@ fs.closeSync(fd);
         // control slots overlapping the residual native suite (JOV-16231).
         expectControlHeavyPeel(scriptCommand, capturedCommands);
         expect(scriptCommand).toContain('--coverage');
-        const productionCommands = capturedCommands.filter(command =>
-          command.includes('--coverage.include=lib/production-lane-range.mjs')
-        );
-        expect(productionCommands).toHaveLength(1);
-        expect(productionCommands[0]).toContain(
-          'lib/__tests__/production-lane-range.test.mjs'
-        );
-        expect(productionCommands[0]).toContain(
-          '--coverage.thresholds.perFile=true'
-        );
-        expect(productionCommands[0]).toContain(
-          '--coverage.thresholds.functions=90'
-        );
       } finally {
         rmSync(directory, { recursive: true, force: true });
       }

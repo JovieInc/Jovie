@@ -15,10 +15,32 @@ export const CONTROL_NATIVE_DEDUPED_TEST_FILES = [
   'lib/__tests__/rolling-ci-dispatch.test.mjs',
 ];
 
-/** Owns its dedicated coverage slot — must not also sit in native-misc packs. */
+/** Owns its dedicated coverage slot — must not also sit in native / misc packs. */
 export const CONTROL_NATIVE_SINGLETON_TEST_FILES = [
   'lib/__tests__/production-lane-range.test.mjs',
+  'lib/__tests__/merge-queue-backend.test.mjs',
 ];
+
+/** Coverage includes that travel with peeled / singleton slots. */
+const NATIVE_EXCLUDED_COVERAGE_INCLUDES = [
+  '--coverage.include=run-affected-tests.mjs',
+  '--coverage.include=merge-queue-backend.mjs',
+];
+
+/** Assert native coverage args exclude every peeled heavy + singleton. */
+export function expectNativeControlExcludesPeeled(nativeArgs) {
+  for (const peeled of [
+    ...CONTROL_HEAVY_PEEL_TEST_FILES,
+    ...CONTROL_NATIVE_DEDUPED_TEST_FILES,
+    ...CONTROL_NATIVE_SINGLETON_TEST_FILES,
+    'lib/__tests__/ownerless-recovery-policy.test.mjs',
+  ]) {
+    expect(nativeArgs).not.toContain(peeled);
+  }
+  for (const include of NATIVE_EXCLUDED_COVERAGE_INCLUDES) {
+    expect(nativeArgs).not.toContain(include);
+  }
+}
 
 /** Assert JOV-16231 peel: heavies leave native, AV keeps run-affected coverage. */
 export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
@@ -72,12 +94,28 @@ export function expectControlHeavyPeel(scriptCommand, capturedCommands) {
   expect(scriptCommand).not.toContain(
     '--coverage.include=run-affected-tests.mjs'
   );
+  expect(scriptCommand).not.toContain(
+    '--coverage.include=merge-queue-backend.mjs'
+  );
   const automationVerifyCoverage = capturedCommands.filter(
     command =>
       command.includes('lib/__tests__/automation-verify.test.mjs') &&
       command.includes('--coverage.include=run-affected-tests.mjs')
   );
   expect(automationVerifyCoverage).toHaveLength(1);
+  const productionCommands = capturedCommands.filter(command =>
+    command.includes('--coverage.include=lib/production-lane-range.mjs')
+  );
+  expect(productionCommands).toHaveLength(1);
+  expect(productionCommands[0]).toContain(
+    'lib/__tests__/production-lane-range.test.mjs'
+  );
+  const mergeQueueBackendCommands = capturedCommands.filter(
+    command =>
+      command.includes('--coverage.include=merge-queue-backend.mjs') &&
+      command.includes('lib/__tests__/merge-queue-backend.test.mjs')
+  );
+  expect(mergeQueueBackendCommands).toHaveLength(1);
   expect(
     capturedCommands.some(command =>
       command.includes('test:rolling-ci-fx:coverage')

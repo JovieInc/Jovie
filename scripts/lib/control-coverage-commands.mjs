@@ -48,6 +48,14 @@ export const CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS = [
 export const CI_CONTROL_PRODUCTION_LANE_RANGE_TEST =
   'scripts/lib/__tests__/production-lane-range.test.mjs';
 
+/** Hosted Ready pole after #27421: merge-queue-backend Vitest serialized inside
+ * the native coverage pack (~control 106s wall). Peel into its own coverage
+ * slot so it overlaps the residual native suite under CONTROL_TEST_CONCURRENCY
+ * without raising concurrency above 6 (JOV-16231).
+ */
+export const CI_CONTROL_MERGE_QUEUE_BACKEND_TEST =
+  'scripts/lib/__tests__/merge-queue-backend.test.mjs';
+
 /** Residual Vitest files that own the native-queue / merge-queue coverage
  * includes. Everything else peels to `native-residual` so the coverage pack
  * and the misc pack overlap under CONTROL_TEST_CONCURRENCY (JOV-16231).
@@ -59,7 +67,6 @@ export const CI_CONTROL_NATIVE_COVERAGE_SCRIPT_TESTS = [
   'scripts/lib/__tests__/native-queue-eval.test.mjs',
   'scripts/lib/__tests__/native-queue-collector.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
-  'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/pr-conflict-handler.test.mjs',
   'scripts/lib/__tests__/pr-conflict-event.test.mjs',
   'scripts/lib/__tests__/github-open-prs-rest.test.mjs',
@@ -92,7 +99,7 @@ function nativeVitestArgs(files, reportsName, withCoverageIncludes) {
   if (withCoverageIncludes) {
     args.push(
       '--coverage',
-      '--coverage.include=merge-queue-backend.mjs',
+      // merge-queue-backend.mjs coverage moves with its peeled Vitest slot.
       '--coverage.include=lib/merge-group-admission.mjs',
       '--coverage.include=lib/merge-queue-guard.mjs',
       '--coverage.include=lib/native-queue-group-evidence.mjs',
@@ -125,6 +132,7 @@ export function buildControlCoverageCommands({
   const heavyExcluded = new Set([
     ownerlessTest,
     CI_CONTROL_PRODUCTION_LANE_RANGE_TEST,
+    CI_CONTROL_MERGE_QUEUE_BACKEND_TEST,
     ...CI_CONTROL_HEAVY_SCRIPT_TESTS,
     ...CI_CONTROL_NATIVE_DEDUPED_SCRIPT_TESTS,
   ]);
@@ -240,6 +248,26 @@ export function buildControlCoverageCommands({
         '--coverage.thresholds.branches=70',
         '--coverage.thresholds.functions=90',
         controlCoverageReportsDirectory('production-lane-range'),
+      ],
+    ],
+    [
+      'pnpm',
+      [
+        'exec',
+        'vitest',
+        '--root',
+        'scripts',
+        '--config',
+        'vitest.config.mts',
+        'run',
+        CI_CONTROL_MERGE_QUEUE_BACKEND_TEST.replace(/^scripts\//, ''),
+        '--coverage',
+        '--coverage.include=merge-queue-backend.mjs',
+        '--coverage.thresholds.perFile=true',
+        '--coverage.thresholds.lines=85',
+        '--coverage.thresholds.branches=75',
+        '--coverage.thresholds.functions=82',
+        controlCoverageReportsDirectory('merge-queue-backend'),
       ],
     ],
   ];
