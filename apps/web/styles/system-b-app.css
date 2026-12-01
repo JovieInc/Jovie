@@ -228,7 +228,8 @@
   }
 }
 
-/* 390 peek strip above the keyboard: fixed height, never pushes inputs. */
+/* 390 peek strip above the keyboard: fixed height, never pushes inputs.
+   Quiet identity caption — not a second card fighting the composer. */
 :where(.system-b-onboarding-profile-peek) {
   max-height: 2.75rem;
   overflow: hidden;
@@ -239,15 +240,12 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 2.5rem;
-  padding: var(--space-1) var(--space-1-5);
-  border: 1px solid
-    color-mix(in oklab, var(--app-shell-border) 70%, transparent);
-  border-radius: var(--radius-xl);
-  background: color-mix(
-    in oklab,
-    var(--app-shell-content-surface) 92%,
-    transparent
-  );
+  padding: var(--space-1) var(--space-0-5);
+  border: 0;
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--app-shell-border) 55%, transparent);
+  border-radius: 0;
+  background: transparent;
 }
 
 :where(.system-b-onboarding-profile-peek-avatar) {
@@ -276,18 +274,26 @@
   line-height: 1.2;
 }
 
-:where(.system-b-onboarding-profile-peek-handle) {
+:where(.system-b-onboarding-profile-peek-meta) {
   margin: 0;
   color: var(--color-text-secondary-token);
   font-size: var(--text-2xs);
+  font-weight: var(--font-weight-normal);
   line-height: 1.2;
 }
 
-:where(.system-b-onboarding-profile-peek-badge) {
-  flex-shrink: 0;
+:where(.system-b-onboarding-profile-peek-handle) {
+  color: var(--color-text-secondary-token);
+}
+
+:where(.system-b-onboarding-profile-peek-meta-sep) {
+  /* Quaternary is decoration-only (no-quaternary-text); tertiary is the quiet floor. */
   color: var(--color-text-tertiary-token);
-  font-size: var(--text-2xs);
-  font-weight: var(--font-weight-medium);
+}
+
+:where(.system-b-onboarding-profile-peek-caption) {
+  color: var(--color-text-tertiary-token);
+  font-weight: var(--font-weight-normal);
 }
 
 /* JOV-7771: the whole composer and the intro heading stay on screen at any
