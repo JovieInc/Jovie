@@ -96,6 +96,14 @@ test('workflows retain pinned runtimes and the complete actionlint invocation wi
     step => step.uses === './.github/actions/setup-node-pnpm'
   );
   assert.equal(setup.if, "matrix.lane != 'workflows'");
+  assert.equal(
+    setup.with?.save_package_cache,
+    "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+  );
+  assert.equal(
+    setup.with?.skip_browser_download,
+    "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+  );
   const prime = steps.find(
     step => step.name === 'Prime workflow download runtime'
   );

@@ -303,6 +303,15 @@ jobs:
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
         if: matrix.lane != 'workflows'
+        with:
+          # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
+          # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs
+          # and skip package-cache save on the Ready pole so post-proof save +
+          # egress cannot amplify control wall (hosted #27471: setup residual
+          # dominated Ready despite hit class). Other original lanes keep
+          # default save/browser behavior.
+          save_package_cache: ${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}
+          skip_browser_download: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime

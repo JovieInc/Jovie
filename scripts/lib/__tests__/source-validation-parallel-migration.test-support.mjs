@@ -158,7 +158,17 @@ export function normalizeParallelMigration(workflow, options = {}) {
       );
       assert.equal(setup.length, 1);
       assert.equal(setup[0].if, "matrix.lane != 'workflows'");
+      // CI-100: control lean with expressions — assert then strip for baseline pin.
+      assert.equal(
+        setup[0].with?.save_package_cache,
+        "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+      );
+      assert.equal(
+        setup[0].with?.skip_browser_download,
+        "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+      );
       delete setup[0].if;
+      delete setup[0].with;
       for (const expected of [
         {
           name: 'Prime workflow download runtime',
