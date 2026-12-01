@@ -25,6 +25,7 @@ import {
   buildVerificationEnv,
   CONTROL_TEST_CONCURRENCY,
   classifyBlogContentForAffectedTests,
+  controlCoverageReportsDirectory,
   formatAffectedTestPlanDiagnostic,
   runCommandStatus,
   runControlTestCommands,
@@ -1050,7 +1051,7 @@ describe('structural control stage execution', () => {
       return 0;
     });
     expect(status).toBe(0);
-    expect(CONTROL_TEST_CONCURRENCY).toBe(4);
+    expect(CONTROL_TEST_CONCURRENCY).toBe(6);
     expect(peak).toBe(CONTROL_TEST_CONCURRENCY);
     peak = 0;
     expect(
@@ -1074,7 +1075,7 @@ describe('structural control stage execution', () => {
         args.includes('vitest') &&
         args.some(argument => argument.startsWith('--coverage'))
     );
-    expect(vitestCoverageStages).toHaveLength(5);
+    expect(vitestCoverageStages).toHaveLength(6);
     const directories = vitestCoverageStages.map(([, args]) => {
       const flags = args.filter(argument =>
         argument.startsWith('--coverage.reportsDirectory=')
@@ -1267,7 +1268,7 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[5]).toEqual(
+    expect(buildControlTestCommands()[6]).toEqual(
       buildCompanyRegistryTestCommand()
     );
     expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -1306,7 +1307,7 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[6]).toEqual(
+      expect(buildControlTestCommands()[7]).toEqual(
         buildProjectCreationTestCommand()
       );
       expect(runner).toContain('process.exit(await runControlTestCommands());');
@@ -2488,12 +2489,31 @@ describe('automation-verify affected scope', () => {
     expect(nativeControl[1]).not.toContain(
       'lib/__tests__/merge-group-workflow-contract.test.mjs'
     );
+    expect(nativeControl[1]).not.toContain(
+      'lib/__tests__/automation-verify.test.mjs'
+    );
+    expect(nativeControl[1]).not.toContain(
+      '--coverage.include=run-affected-tests.mjs'
+    );
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         '--coverage.thresholds.lines=85',
         '--coverage.thresholds.branches=75',
         '--coverage.thresholds.functions=82',
-        '--coverage.include=run-affected-tests.mjs',
+      ])
+    );
+    const automationVerifyControl = coverageCommands.find(
+      ([, args]) =>
+        args.includes('lib/__tests__/automation-verify.test.mjs') &&
+        args.includes('--coverage.include=run-affected-tests.mjs')
+    );
+    expect(automationVerifyControl).toBeDefined();
+    expect(automationVerifyControl[1]).toEqual(
+      expect.arrayContaining([
+        '--coverage.thresholds.lines=85',
+        '--coverage.thresholds.branches=75',
+        '--coverage.thresholds.functions=82',
+        controlCoverageReportsDirectory('automation-verify'),
       ])
     );
     expect(ownerlessControl[1]).toEqual(
