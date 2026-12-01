@@ -113,7 +113,9 @@ describe('/l/[code] reader', () => {
   it('skips click accounting for crawlers', async () => {
     mocks.detectBot.mockReturnValue({
       isBot: true,
+      isMeta: false,
       reason: 'Known crawler detected',
+      shouldBlock: false,
       userAgent: 'Googlebot',
     });
     const page = await import('./page');
