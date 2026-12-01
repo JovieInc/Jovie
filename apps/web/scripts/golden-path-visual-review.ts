@@ -337,6 +337,7 @@ export async function main(
       dir: { type: 'string' },
       out: { type: 'string' },
       'confirm-against': { type: 'string' },
+      advisory: { type: 'boolean', default: false },
     },
   });
   if (!values.dir || !values.out)
@@ -445,7 +446,15 @@ export async function main(
   console.log(
     `[golden-path-review] routing: ${routing.viaWorkersAi} via Workers AI, ${routing.unavailable} unavailable, ${routing.skipped} skipped`
   );
-  if (first && confirmed.length > 0) process.exit(1);
+  if (first && confirmed.length > 0) {
+    if (values.advisory) {
+      console.log(
+        `::warning title=Golden path visual keyframe review (advisory)::${confirmed.length} confirmed (${confirmed.join(', ')}); non-blocking for revenue; design-cert enforces`
+      );
+      return;
+    }
+    process.exit(1);
+  }
 }
 
 if (process.argv[1]?.endsWith('golden-path-visual-review.ts')) {

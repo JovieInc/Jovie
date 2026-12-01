@@ -213,7 +213,8 @@ describe('workflow wiring', () => {
     // The journey step (whose outcome becomes auth/billing evidence) never runs the reviewer.
     expect(journey.run).not.toContain('golden-path-visual-review');
     expect(visual.run).toContain('golden-path-visual-review');
-    // A failing visual step fails the job directly, with no advisory interval.
+    // A failing visual step fails the job directly, with no continue-on-error.
+    // Revenue demotion uses CLI --advisory instead (#26108).
     expect(visual['continue-on-error']).toBeUndefined();
     expect(visual.if).toContain("steps.canonical_journey.outcome == 'success'");
     expect(idx('visual_review')).toBeGreaterThan(idx('canonical_journey'));
@@ -222,6 +223,37 @@ describe('workflow wiring', () => {
     // Evidence is still emitted and uploaded after the visual step fails.
     expect(emit.if).toBe('${{ always() }}');
     expect(upload.if).toBe('${{ always() }}');
+  });
+
+  it('wires visual_review --advisory unless enforce input/var is true', () => {
+    const doc = yaml('golden-path.yml');
+    const job = doc.jobs['ci-golden-path'];
+    const visual = job.steps.find(s => s.id === 'visual_review');
+    expect(doc.on.workflow_dispatch.inputs.enforce_visual_review.type).toBe(
+      'boolean'
+    );
+    expect(doc.on.workflow_dispatch.inputs.enforce_visual_review.default).toBe(
+      false
+    );
+    expect(job.outputs.visual_review_mode).toContain(
+      'steps.visual_review.outputs.mode'
+    );
+    expect(job.outputs.visual_review_confirmed).toContain(
+      'steps.visual_review.outputs.confirmed_count'
+    );
+    expect(visual['continue-on-error']).toBeUndefined();
+    expect(visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
+      'inputs.enforce_visual_review == true'
+    );
+    expect(visual.env.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE).toContain(
+      "vars.GOLDEN_PATH_VISUAL_REVIEW_ENFORCE == 'true'"
+    );
+    expect(visual.run).toContain('REVIEW_ARGS+=(--advisory)');
+    expect(visual.run).toContain('ENFORCE_VISUAL="${GOLDEN_PATH_VISUAL_REVIEW_ENFORCE:-false}"');
+    expect(visual.run).toContain('"${REVIEW_ARGS[@]}"');
+    expect(visual.run).toContain('mode=advisory');
+    expect(visual.run).toContain('mode=enforced');
+    expect(visual.run).toContain('confirmed_count=');
   });
 
   it('journeys that pass with a failing visual review emit success evidence', () => {
