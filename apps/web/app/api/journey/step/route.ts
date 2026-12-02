@@ -44,7 +44,7 @@ const accepted = () =>
 
 /**
  * First-party beacon sink for client-only signup funnel steps
- * (signup-funnel/v2). Anonymous and fire-and-forget: bots, rate-limited
+ * (signup-funnel/v3). Anonymous and fire-and-forget: bots, rate-limited
  * sources, and a degraded limiter are acknowledged and dropped so the
  * measured product path never sees an error. Nothing identifying is stored.
  */
@@ -83,6 +83,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
+
+  // An anonymous browser cannot prove a saved source-backed artifact. Drop
+  // old clients' shell beacons too; never convert them into first value.
+  if (
+    parsed.data.step === 'first_value' ||
+    parsed.data.step === 'first_action_ready'
+  )
+    return accepted();
 
   // recordFunnelStep ignores steps outside the funnel's ordered list.
   await recordFunnelStep({

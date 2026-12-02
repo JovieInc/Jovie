@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as Sentry from '@sentry/nextjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,34 +30,12 @@ import {
   trackServerEvent,
   trackServerEventTx,
 } from './server-analytics';
+import { countProductionCallSites } from './server-analytics.test-support';
 
 const WEB_ROOT = process.cwd();
 const PROFILE_ID = '11111111-1111-4111-8111-111111111111';
 const RELEASE_ID = '22222222-2222-4222-8222-222222222222';
 const TOUR_DATE_ID = '33333333-3333-4333-8333-333333333333';
-
-function countProductionCallSites(directory: string): number {
-  let count = 0;
-
-  for (const entry of readdirSync(directory)) {
-    if (['.next', 'coverage', 'node_modules'].includes(entry)) continue;
-    const path = join(directory, entry);
-    const stat = statSync(path);
-    if (stat.isDirectory()) {
-      count += countProductionCallSites(path);
-      continue;
-    }
-    if (!/\.(?:ts|tsx)$/.test(entry) || /\.test\.|\.spec\./.test(entry)) {
-      continue;
-    }
-    if (path.endsWith(join('lib', 'server-analytics.ts'))) continue;
-
-    count +=
-      readFileSync(path, 'utf8').match(/\btrackServerEvent\s*\(/g)?.length ?? 0;
-  }
-
-  return count;
-}
 
 describe('server analytics contract', () => {
   beforeEach(() => {
@@ -77,14 +55,14 @@ describe('server analytics contract', () => {
 
   it('versions and inventories every production call site', {
     timeout: 60000,
-  }, () => {
+  }, async () => {
     expect(SERVER_ANALYTICS_CONTRACT_VERSION).toBe('server-analytics/v2');
     expect(SERVER_ANALYTICS_DELIVERY_TIMEOUT_MS).toBe(17_000);
     expect(SERVER_ANALYTICS_STATEMENT_TIMEOUT_MS).toBe(2_000);
     expect(SERVER_ANALYTICS_CONSENT_POLICY).toBe(
       'first_party_operational_measurement'
     );
-    expect(countProductionCallSites(WEB_ROOT)).toBe(43);
+    expect(await countProductionCallSites(WEB_ROOT)).toBe(43);
     expect(
       SERVER_ANALYTICS_CALLSITE_INVENTORY.reduce(
         (total, entry) => total + entry.invocations,
@@ -117,6 +95,41 @@ describe('server analytics contract', () => {
     expect(inventoriedEvents).toEqual(
       new Set(Object.keys(SERVER_ANALYTICS_EVENTS))
     );
+  });
+
+  it('persists only the allowlisted versioned onboarding artifact proof', async () => {
+    await trackServerEvent(
+      'funnel_step',
+      {
+        funnel_id: 'artist_signup',
+        step: 'first_value',
+        outcome: 'reached',
+        surface: 'server',
+        cohort: 'customer',
+        value_definition: 'source_backed_private_draft_v1',
+        source_kind: 'release',
+        artifact_kind: 'creator_document',
+        intentional_action: 'save_preview',
+        documentId: 'must-not-persist',
+        sourceUrl: 'https://private.example/source',
+      },
+      undefined,
+      {
+        eventIdentity: 'onboarding:first-value:v1:opaque',
+        occurredAt: new Date('2026-11-29T12:00:00Z'),
+      }
+    );
+    expect(mocks.values.mock.calls[0][0].properties).toEqual({
+      funnel_id: 'artist_signup',
+      step: 'first_value',
+      outcome: 'reached',
+      surface: 'server',
+      cohort: 'customer',
+      value_definition: 'source_backed_private_draft_v1',
+      source_kind: 'release',
+      artifact_kind: 'creator_document',
+      intentional_action: 'save_preview',
+    });
   });
 
   it('persists an allowlisted event with a reconcilable source record', async () => {

@@ -1,6 +1,6 @@
 /**
- * POST /api/onboarding/presence-build — advance one presence-build step (JOV-3988).
- * Kill-switch: ONBOARDING_WOW_TASK_QUEUE. Soft-degrades so chat never hard-fails.
+ * Refresh an existing source handoff and advance any legacy presence-build run.
+ * ONBOARDING_WOW_TASK_QUEUE gates only the legacy run. Chat never hard-fails.
  */
 
 import { and, desc, eq } from 'drizzle-orm';
@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server';
 import { getSessionErrorResponse } from '@/app/api/chat/session-error-response';
 import { getSessionContext } from '@/lib/auth/session';
 import { db } from '@/lib/db';
+import { refreshExistingOnboardingFirstAction } from '@/lib/db/refresh-onboarding-first-action';
 import { workflowRuns } from '@/lib/db/schema/connectors';
 import { captureError } from '@/lib/error-tracking';
 import { getAppFlagValue } from '@/lib/flags/server';
@@ -33,11 +34,42 @@ export async function POST() {
       return ok({ error: 'Profile not found' }, 404);
     }
 
+    const handoff = await refreshExistingOnboardingFirstAction({
+      userId: user.id,
+      profileId: profile.id,
+    });
+    const pendingSource = handoff?.pendingSource ?? false;
+    const progress = (body: Record<string, unknown>) =>
+      ok({
+        ...body,
+        done: body.done === true && !pendingSource,
+        // The importer may already have updated the row. Refetch the mounted
+        // transcript when ready, even when this request had nothing to change.
+        advanced:
+          body.advanced === true ||
+          handoff?.sourceReady === true ||
+          handoff?.updated === true,
+        ...(body.disabled === undefined
+          ? {}
+          : { disabled: body.disabled === true && !pendingSource }),
+        ...(body.missing === undefined
+          ? {}
+          : { missing: body.missing === true && !handoff }),
+        ...(body.degraded === undefined
+          ? {}
+          : { degraded: body.degraded === true && !pendingSource }),
+      });
+
     const enabled = await getAppFlagValue('ONBOARDING_WOW_TASK_QUEUE', {
       userId: user.clerkId ?? user.id,
     });
     if (!enabled) {
-      return ok({ ok: true, disabled: true, done: true, advanced: false });
+      return progress({
+        ok: true,
+        disabled: true,
+        done: true,
+        advanced: false,
+      });
     }
 
     const [run] = await db
@@ -53,10 +85,10 @@ export async function POST() {
       .limit(1);
 
     if (!run) {
-      return ok({ ok: true, done: true, advanced: false, missing: true });
+      return progress({ ok: true, done: true, advanced: false, missing: true });
     }
     if (run.status === 'completed' || run.status === 'failed') {
-      return ok({
+      return progress({
         ok: true,
         done: true,
         advanced: false,
@@ -69,7 +101,7 @@ export async function POST() {
       workflowRunId: run.id,
     });
     if (!result) {
-      return ok({
+      return progress({
         ok: true,
         done: true,
         advanced: false,
@@ -78,7 +110,7 @@ export async function POST() {
       });
     }
 
-    return ok({
+    return progress({
       ok: true,
       done: result.done,
       advanced: result.advanced,

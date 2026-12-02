@@ -6,6 +6,7 @@ import {
 import { requireCreatorDocumentAccess } from '@/lib/creator-documents/access';
 import { saveIdeaInputSchema } from '@/lib/creator-documents/domain';
 import { CatalogSelectionUnavailable } from '@/lib/db/creator-documents/catalog-promotion';
+import { recordOnboardingPrivateDraftValue } from '@/lib/db/creator-documents/onboarding-first-value';
 import {
   captureCreatorIdea,
   listCreatorDocuments,
@@ -71,6 +72,14 @@ export async function POST(request: Request) {
       creatorProfileId: profile!.id,
       userId: user!.id,
     });
+    if (parsed.data.catalogSelection) {
+      await recordOnboardingPrivateDraftValue({
+        profileId: profile!.id,
+        userId: user.id,
+        documentId: saved.documentId,
+        releaseId: parsed.data.catalogSelection.releaseId,
+      });
+    }
     return NextResponse.json(saved, {
       status: saved.deduplicated ? 200 : 201,
       headers: NO_STORE_HEADERS,

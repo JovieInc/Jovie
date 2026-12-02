@@ -5,9 +5,10 @@ vi.mock('@/lib/tracking/json-beacon', () => ({ postJsonBeacon }));
 
 const {
   advanceFunnelClock,
-  consumeSignupFirstValue,
+  consumeSignupDashboardArrival,
   forwardAnalyticsEventToFunnel,
   markSignupFirstValuePending,
+  peekSignupFirstValuePending,
   resetFunnelClockForTests,
   SIGNUP_FUNNEL_BEACON_ENDPOINT,
 } = await import('./signup-funnel-client');
@@ -99,16 +100,16 @@ describe('signup funnel client', () => {
     ]);
   });
 
-  it('fires first_value once, and only after a claim in this browser', () => {
-    consumeSignupFirstValue();
+  it('consumes the arrival marker without calling a shell load first value', () => {
+    consumeSignupDashboardArrival();
     expect(postJsonBeacon).not.toHaveBeenCalled();
 
     markSignupFirstValuePending();
-    consumeSignupFirstValue();
-    consumeSignupFirstValue();
-    expect(sent()).toEqual([
-      { funnel: 'artist_signup', step: 'first_value', surface: 'dashboard' },
-    ]);
+    expect(peekSignupFirstValuePending()).toBe(true);
+    consumeSignupDashboardArrival();
+    consumeSignupDashboardArrival();
+    expect(peekSignupFirstValuePending()).toBe(false);
+    expect(postJsonBeacon).not.toHaveBeenCalled();
   });
 
   it('never throws when the transport throws', () => {
