@@ -319,6 +319,10 @@ jobs:
           # default save/browser behavior.
           save_package_cache: ${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}
           skip_browser_download: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
+          # Exact hits already carry a frozen dependency receipt. Reuse only
+          # after the same lock/input, native-tool and patch validation used
+          # by merge groups; every rejected/partial/interrupted hit installs.
+          prefer_prepared_workspace: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
       # CI-102: history after restore so the Ready pole is not blocked on
       # unshallow before node_modules. Needed for HEAD^ / merge-base in control
       # proofs (hosted #27479 depth-1 miss).
@@ -1250,6 +1254,9 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
         with:
+          # The other measured Ready pole uses the same validated full tree.
+          # Remaining parity lanes keep their existing frozen install path.
+          prefer_prepared_workspace: ${{ matrix.shard == 'contracts' && 'true' || 'false' }}
           # Aff multi-shard PRs restore for decision path only; do not save the
           # ~559 MB tree on every shard (hosted #27458: ~16s save + egress).
           # Main/merge_group producers remain the seeders.

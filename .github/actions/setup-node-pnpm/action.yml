@@ -23,7 +23,7 @@ inputs:
     required: false
     default: 'false'
   prefer_prepared_workspace:
-    description: 'Use a verified web workspace on an exact hosted merge-group hit, with frozen install fallback'
+    description: 'Use a verified web workspace on an exact hosted merge-group or Source Validation hit, with frozen install fallback'
     required: false
     default: 'false'
   save_merge_group_workspace:
@@ -241,7 +241,7 @@ runs:
       env:
         ONNXRUNTIME_NODE_INSTALL: skip
         PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: ${{ inputs.skip_browser_download == 'true' && '1' || '' }}
-        USE_PREPARED_WORKSPACE: ${{ github.event_name == 'merge_group' && runner.environment == 'github-hosted' && inputs.prefer_prepared_workspace == 'true' && steps.node-modules-cache.outputs.cache-hit == 'true' }}
+        USE_PREPARED_WORKSPACE: ${{ (github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.workflow == 'Source Validation')) && runner.environment == 'github-hosted' && inputs.prefer_prepared_workspace == 'true' && steps.node-modules-cache.outcome == 'success' && steps.node-modules-cache.outputs.cache-hit == 'true' }}
       run: |
         web_tools_ready() {
           local tool
