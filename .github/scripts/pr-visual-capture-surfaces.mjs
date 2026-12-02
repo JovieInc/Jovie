@@ -264,6 +264,9 @@ const EXACT_CAPTURE_ROUTES = [
 ];
 
 export function routeChangedFiles(files) {
+  const founder = routeFounderFunnelFiles(files);
+  if (founder) return founder;
+
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
@@ -409,3 +412,38 @@ export function routeChangedFiles(files) {
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
 export { prepareLinksCapture } from './pr-visual-links-capture.mjs';
+
+// Cohort logic paints the Growth and cockpit views as well as the chat card.
+// Capture observed and unknown states independently so each fits phone width.
+// This exact contract preserves the normal fail-closed classification of neighbours.
+export const FOUNDER_FUNNEL_CAPTURE_ROUTES = [
+  '/renders/surfaces/founder-funnel-evidence?capture=observed',
+  '/renders/surfaces/founder-funnel-evidence?capture=unknown',
+];
+const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
+  'apps/web/lib/admin/founder-funnel.ts',
+  'apps/web/lib/analytics/funnel-view.ts',
+  'apps/web/lib/hud/cockpit.ts',
+  'apps/web/lib/hud/decision-signals.ts',
+  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
+  'apps/web/app/(render-fixtures)/renders/surfaces/founder-funnel-evidence/page.tsx',
+  '.github/scripts/pr-visual-capture-founder-funnel.mjs',
+]);
+
+function routeFounderFunnelFiles(files) {
+  if (!files.some(file => FOUNDER_FUNNEL_CAPTURE_FILES.has(file))) return null;
+
+  // This call excludes every exact funnel path, so it enters ordinary routing.
+  const other = routeChangedFiles(
+    files.filter(file => !FOUNDER_FUNNEL_CAPTURE_FILES.has(file))
+  );
+  return {
+    ...other,
+    shouldReview: true,
+    routes: [
+      ...new Set([...other.routes, ...FOUNDER_FUNNEL_CAPTURE_ROUTES]),
+    ].sort((a, b) => a.localeCompare(b)),
+    reason: 'ui-change',
+    review_status: other.missingCoverage?.length ? 'unavailable' : 'advisory',
+  };
+}

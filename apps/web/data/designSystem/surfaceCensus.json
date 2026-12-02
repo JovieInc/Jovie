@@ -729,6 +729,7 @@
       "apps/web/app/(marketing)/renders/[state]/page.tsx",
       "apps/web/app/(marketing)/renders/page.tsx",
       "apps/web/app/(profile-admission)/renders/profile-admission/page.tsx",
+      "apps/web/app/(render-fixtures)/renders/surfaces/founder-funnel-evidence/page.tsx",
       "apps/web/app/[username]/profile-mode-render/[profileMode]/[marker]/page.tsx",
       "apps/web/app/demo/audience/page.tsx",
       "apps/web/app/demo/book-landing/page.tsx",

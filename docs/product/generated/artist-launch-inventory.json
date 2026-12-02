@@ -894,6 +894,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(render-fixtures)/renders/surfaces/founder-funnel-evidence/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/founder-funnel-evidence",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/[username]/[...slug]/page.tsx",
       "kind": "page",
       "route": "/[username]/[...slug]",

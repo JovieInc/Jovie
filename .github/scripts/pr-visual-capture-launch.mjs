@@ -7,6 +7,10 @@ import {
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
 import {
+  hasFounderFunnelCaptureState,
+  prepareFounderFunnelCapture,
+} from './pr-visual-capture-founder-funnel.mjs';
+import {
   hasOnboardingCaptureState,
   prepareOnboardingCapture,
 } from './pr-visual-capture-onboarding.mjs';
@@ -127,6 +131,7 @@ export async function prepareLaunchCapture(
   return (
     (await prepareOnboardingCapture(page, route, timeout)) ??
     (await prepareAppFixtureCapture(page, route, timeout)) ??
+    (await prepareFounderFunnelCapture(page, route, timeout)) ??
     prepareExternalCapture(page, route, timeout)
   );
 }
@@ -158,6 +163,7 @@ export function hasLaunchCaptureState(route, observed) {
     hasOnboardingCaptureState(route, observed) &&
     hasTaskStateCapture(route, observed) &&
     hasExternalCaptureState(route, observed) &&
+    hasFounderFunnelCaptureState(route, observed) &&
     hasAppFixtureCaptureState(route, observed)
   );
 }
