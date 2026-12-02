@@ -48,6 +48,24 @@ describe('SidebarChatAction', () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 
+  it('keeps a plain Chat link when another surface owns history', () => {
+    render(
+      <SidebarChatAction
+        current
+        pending={false}
+        recentChats={null}
+        onActivate={vi.fn()}
+      />
+    );
+    const chat = screen.getByRole('link', { name: 'Chat' });
+    fireEvent.pointerOver(chat, { pointerType: 'mouse' });
+    expect(fireEvent.keyDown(chat, { key: 'ArrowRight' })).toBe(true);
+    expect(
+      screen.queryByText('Press Right Arrow for recent chats.')
+    ).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Recent Chats' })).toBeNull();
+  });
+
   it('has no accessibility violations', async () => {
     const { container } = render(
       <SidebarChatAction
