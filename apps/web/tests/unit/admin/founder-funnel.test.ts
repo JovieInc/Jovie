@@ -18,13 +18,14 @@ describe('getFounderFunnelData', () => {
     vi.clearAllMocks();
   });
 
-  function makeFunnelRow(overrides: Record<string, number> = {}) {
+  function makeFunnelRow(overrides: Record<string, number | null> = {}) {
     return {
       onboarding_chats: 200,
       accounts_created: 100,
       profile_claimed: 60,
       onboarding_complete: 40,
       paid_users: 5,
+      linked_onboarding_accounts: 20,
       ...overrides,
     };
   }
@@ -41,37 +42,95 @@ describe('getFounderFunnelData', () => {
       'Accounts created',
       'Profile claimed',
       'Onboarding complete',
-      'Paid',
+      'Subscription reference',
     ]);
   });
 
-  it('calculates conversion rates and drop-offs correctly', async () => {
+  it('compares only the verified account-to-claim subset', async () => {
     mockExecute.mockResolvedValue({ rows: [makeFunnelRow()] });
 
     const { getFounderFunnelData } = await import('@/lib/admin/founder-funnel');
     const result = await getFounderFunnelData('30d');
 
-    // accounts_created=100 / onboarding_chats=200 = 0.5
-    expect(result.stages[1].conversionRate).toBe(0.5);
-    expect(result.stages[1].dropOff).toBe(100);
-    // profile_claimed=60 / accounts_created=100 = 0.6
     expect(result.stages[2].conversionRate).toBe(0.6);
     expect(result.stages[2].dropOff).toBe(40);
-    // first stage has no prior
-    expect(result.stages[0].conversionRate).toBeNull();
-    expect(result.stages[0].dropOff).toBeNull();
+    for (const index of [0, 1, 3, 4]) {
+      expect(result.stages[index].conversionRate).toBeNull();
+      expect(result.stages[index].dropOff).toBeNull();
+    }
+    expect(result.stages[4].count).toBe(5);
+    expect(result.stages[4].description).toContain('not proof of payment');
   });
 
-  it('flags the biggest drop-off stage', async () => {
+  it('keeps 3,255 anonymous conversations and one signup separate', async () => {
+    mockExecute.mockResolvedValue({
+      rows: [
+        makeFunnelRow({
+          onboarding_chats: 3255,
+          accounts_created: 1,
+          profile_claimed: 0,
+          onboarding_complete: 0,
+          paid_users: 0,
+          linked_onboarding_accounts: 0,
+        }),
+      ],
+    });
+
+    const { getFounderFunnelData } = await import('@/lib/admin/founder-funnel');
+    const result = await getFounderFunnelData('30d');
+
+    expect(result.stages[0].count).toBe(3255);
+    expect(result.stages[1]).toMatchObject({
+      count: 1,
+      conversionRate: null,
+      dropOff: null,
+      onboardingSignupLinkage: {
+        linkedAccounts: 0,
+        accountsWithoutRecordedLink: 1,
+      },
+    });
+    expect(result.stages[2]).toMatchObject({
+      count: 0,
+      conversionRate: 0,
+      dropOff: 1,
+    });
+    expect(result.biggestDropOffKey).toBe('profile_claimed');
+  });
+
+  it('counts observed links without inventing an anonymous conversion rate', async () => {
     mockExecute.mockResolvedValue({ rows: [makeFunnelRow()] });
 
     const { getFounderFunnelData } = await import('@/lib/admin/founder-funnel');
     const result = await getFounderFunnelData('30d');
 
-    // Losses: chats→accounts = 100 (biggest), accounts→claimed = 40,
-    // claimed→onboarded = 20, onboarded→paid = 35
-    expect(result.biggestDropOffKey).toBe('accounts_created');
+    expect(result.stages[1]).toMatchObject({
+      count: 100,
+      conversionRate: null,
+      dropOff: null,
+      onboardingSignupLinkage: {
+        linkedAccounts: 20,
+        accountsWithoutRecordedLink: 80,
+      },
+    });
   });
+
+  it.each([null, 101])(
+    'leaves unavailable or inconsistent linkage unknown (%s)',
+    async linked => {
+      mockExecute.mockResolvedValue({
+        rows: [makeFunnelRow({ linked_onboarding_accounts: linked })],
+      });
+
+      const { getFounderFunnelData } = await import(
+        '@/lib/admin/founder-funnel'
+      );
+      const result = await getFounderFunnelData('30d');
+
+      expect(result.stages[1].onboardingSignupLinkage).toBeUndefined();
+      expect(result.stages[1].conversionRate).toBeNull();
+      expect(result.stages[1].dropOff).toBeNull();
+    }
+  );
 
   it('returns null biggestDropOffKey when the funnel is empty', async () => {
     mockExecute.mockResolvedValue({
@@ -104,6 +163,7 @@ describe('getFounderFunnelData', () => {
     expect(result.biggestDropOffKey).toBeNull();
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toContain('connection refused');
+    expect(result.observedAt).toBeUndefined();
     expect(mockCaptureError).toHaveBeenCalled();
   });
 

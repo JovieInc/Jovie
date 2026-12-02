@@ -14,6 +14,7 @@
  */
 import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
 import type { OvieMacHudSnapshot } from '@/lib/hud/ovie-mac-hud';
+import { getSourceFreshnessState } from '@/lib/hud/source-trust';
 
 export const DECISION_RANKING_VERSION = 1;
 export const DECISION_HUD_MAX_ITEMS = 7;
@@ -277,10 +278,8 @@ export function rankDecisionSignals(
 
 /** Extra material signals beyond the three-metric snapshot. */
 export interface DecisionHudExtras {
-  /** Founder funnel: search→claim→activation→payment. */
+  /** Founder funnel counts and evidence coverage, not end-to-end conversion. */
   readonly funnel?: FounderFunnelData | null;
-  /** Minimum acceptable end-to-end funnel conversion (0–1). */
-  readonly funnelTargetRate?: number;
   /**
    * Release/dogfood freshness: when a shipped artifact is too stale to
    * dogfood, release freshness temporarily outranks healthy growth metrics.
@@ -432,44 +431,41 @@ export function candidatesFromOvieMacHud(
   }
 
   const funnel = extras.funnel;
-  if (funnel && funnel.errors.length === 0 && funnel.biggestDropOffKey) {
-    const first = funnel.stages[0];
-    const last = funnel.stages[funnel.stages.length - 1];
-    const endToEnd =
-      first && last && first.count > 0 ? last.count / first.count : null;
-    const target = extras.funnelTargetRate ?? 0.05;
-    const bottleneck = funnel.stages.find(
-      stage => stage.key === funnel.biggestDropOffKey
-    );
-    if (endToEnd != null && endToEnd < target && bottleneck) {
-      candidates.push({
-        id: 'funnel.bottleneck',
-        owner: 'growth',
-        source: 'canonical-metrics:founder-funnel',
-        title: `Activation funnel below target — ${bottleneck.label} is the leak`,
-        whyNow: `End-to-end conversion ${(endToEnd * 100).toFixed(1)}% is under the ${(target * 100).toFixed(0)}% target.`,
-        currentValue: `${bottleneck.label}: ${bottleneck.dropOff ?? 0} lost`,
-        delta:
-          bottleneck.conversionRate != null
-            ? `${(bottleneck.conversionRate * 100).toFixed(1)}% stage conversion`
-            : null,
-        target: `End-to-end ≥${(target * 100).toFixed(0)}%`,
-        confidence: 1,
-        freshness: 'fresh',
-        goalPath: 'revenue',
-        causalHypothesis: `${bottleneck.label} is the narrowest bottleneck in search→claim→activation→payment.`,
-        nextAction: `Run the next experiment/fix against ${bottleneck.label}.`,
-        actionKind: 'act',
-        expectedImpact: 0.95,
-        urgency: 0.85,
-        informationGain: 0.6,
-        unblockValue: 0.9,
-        attentionCost: 1.5,
-        summerCanAct: true,
-        removalEvent: `End-to-end funnel conversion reaches ≥${(target * 100).toFixed(0)}% or a different stage becomes the bottleneck.`,
-        causeKey: 'revenue-path',
-      });
-    }
+  const signup = funnel?.stages.find(stage => stage.key === 'accounts_created');
+  const linkage = signup?.onboardingSignupLinkage;
+  if (
+    funnel?.errors.length === 0 &&
+    getSourceFreshnessState(funnel.observedAt) === 'fresh' &&
+    signup &&
+    signup.count > 0 &&
+    linkage &&
+    linkage.accountsWithoutRecordedLink > 0
+  ) {
+    candidates.push({
+      id: 'funnel.evidence-gap',
+      owner: 'growth',
+      source: 'canonical-metrics:founder-funnel',
+      title: 'Signup attribution is incomplete',
+      whyNow: 'Anonymous conversation totals are not a customer cohort.',
+      currentValue: `${linkage.linkedAccounts} of ${signup.count} accounts have a recorded pre-signup conversation link.`,
+      delta: null,
+      target: null,
+      confidence: 1,
+      freshness: 'fresh',
+      goalPath: 'revenue',
+      causalHypothesis: null,
+      nextAction:
+        'Trace a qualifying signup using first-party journey receipts.',
+      actionKind: 'inspect',
+      expectedImpact: 0.6,
+      urgency: 0.5,
+      informationGain: 0.9,
+      unblockValue: 0.5,
+      attentionCost: 1.5,
+      summerCanAct: false,
+      removalEvent: 'All signups in this cohort have recorded linkage.',
+      causeKey: 'revenue-path',
+    });
   }
 
   if (extras.releaseFreshness?.staleArtifact) {

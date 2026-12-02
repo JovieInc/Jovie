@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
 import {
   composeDecisionHudView,
@@ -8,6 +8,8 @@ import {
   scoreDecisionSignal,
 } from '@/lib/hud/decision-signals';
 import type { OvieMacHudSnapshot } from '@/lib/hud/ovie-mac-hud';
+
+const NOW_ISO = '2026-09-26T00:00:00.000Z';
 
 function baseCandidate(
   overrides: Partial<DecisionSignalCandidate>
@@ -70,7 +72,7 @@ function snapshot(overrides: Partial<OvieMacHudSnapshot>): OvieMacHudSnapshot {
       truncated: false,
       errorMessage: null,
     },
-    generatedAtIso: '2026-09-26T00:00:00.000Z',
+    generatedAtIso: NOW_ISO,
     ...overrides,
   };
 }
@@ -209,28 +211,112 @@ describe('rankDecisionSignals', () => {
 });
 
 describe('composeDecisionHudView scenarios', () => {
-  it('surfaces the funnel bottleneck when activation is below target', () => {
-    const view = composeDecisionHudView(snapshot({}), {
-      funnel: funnel([1000, 200, 40, 30, 10], 'accounts_created'),
-      funnelTargetRate: 0.05,
-    });
-    expect(view.mode).toBe('ranked');
-    expect(view.items[0]?.candidate.id).toBe('funnel.bottleneck');
-    expect(view.items[0]?.candidate.nextAction).toContain('accounts_created');
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW_ISO));
   });
 
-  it('lets healthy activation recede so the next bottleneck surfaces', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('does not authorize any act from historical unmatched funnel totals', () => {
+    const view = composeDecisionHudView(snapshot({}), {
+      funnel: funnel([3255, 1, 0, 0, 0], 'accounts_created'),
+    });
+    const ids = view.items.map(i => i.candidate.id);
+    expect(ids).not.toContain('funnel.bottleneck');
+    expect(ids).not.toContain('funnel.evidence-gap');
+  });
+
+  it('allows inspection, not intervention, on freshly measured missing links', () => {
+    const observed = funnel([3255, 1, 0, 0, 0], 'profile_claimed');
+    const view = composeDecisionHudView(snapshot({}), {
+      funnel: {
+        ...observed,
+        definitionVersion: 'founder-funnel.v3',
+        observedAt: NOW_ISO,
+        stages: observed.stages.map(stage =>
+          stage.key === 'accounts_created'
+            ? {
+                ...stage,
+                onboardingSignupLinkage: {
+                  linkedAccounts: 0,
+                  accountsWithoutRecordedLink: 1,
+                },
+              }
+            : stage
+        ),
+      },
+    });
+    const matching = view.items.find(
+      item => item.candidate.id === 'funnel.evidence-gap'
+    );
+    expect(matching?.candidate).toMatchObject({
+      currentValue:
+        '0 of 1 accounts have a recorded pre-signup conversation link.',
+      actionKind: 'inspect',
+      summerCanAct: false,
+      causalHypothesis: null,
+    });
+    expect(view.items.map(item => item.candidate.id)).not.toContain(
+      'funnel.bottleneck'
+    );
+  });
+
+  it('does not rank stale linkage as a current observation', () => {
+    const observed = funnel([3255, 1, 0, 0, 0], 'profile_claimed');
+    const view = composeDecisionHudView(snapshot({}), {
+      funnel: {
+        ...observed,
+        definitionVersion: 'founder-funnel.v3',
+        observedAt: '2020-01-01T00:00:00Z',
+        stages: observed.stages.map(stage =>
+          stage.key === 'accounts_created'
+            ? {
+                ...stage,
+                onboardingSignupLinkage: {
+                  linkedAccounts: 0,
+                  accountsWithoutRecordedLink: 1,
+                },
+              }
+            : stage
+        ),
+      },
+    });
+    expect(view.items.map(item => item.candidate.id)).not.toContain(
+      'funnel.evidence-gap'
+    );
+  });
+
+  it('does not infer end-to-end health or attrition for a linked signup', () => {
+    const observed = funnel([3255, 1, 1, 1, 0], null);
     const view = composeDecisionHudView(
       snapshot({
         shipping: { shipsThisWeek: 0, available: true, detail: '' },
       }),
       {
-        funnel: funnel([100, 80, 60, 50, 20], 'onboarding_complete'),
-        funnelTargetRate: 0.05,
+        funnel: {
+          ...observed,
+          definitionVersion: 'founder-funnel.v3',
+          observedAt: NOW_ISO,
+          stages: observed.stages.map(stage =>
+            stage.key === 'accounts_created'
+              ? {
+                  ...stage,
+                  onboardingSignupLinkage: {
+                    linkedAccounts: 1,
+                    accountsWithoutRecordedLink: 0,
+                  },
+                }
+              : stage
+          ),
+        },
       }
     );
     const ids = view.items.map(i => i.candidate.id);
     expect(ids).not.toContain('funnel.bottleneck');
+    expect(ids).not.toContain('funnel.evidence-gap');
     expect(ids).not.toContain('growth.below-yc-bar');
     expect(ids).toContain('shipping.zero-receipted-ships');
   });

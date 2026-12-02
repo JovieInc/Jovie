@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 import type { FounderFunnelData } from '@/lib/admin/types';
 import {
@@ -297,14 +297,24 @@ describe('deriveOpsExceptions', () => {
 });
 
 describe('rankOpsBottlenecks', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(NOW_ISO));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const funnel = (
     dropOff: number | null,
-    biggestDropOffKey: string | null = 'accounts_created'
+    biggestDropOffKey: string | null = 'profile_claimed'
   ): FounderFunnelData => ({
     timeRange: '30d',
     biggestDropOffKey,
     errors: [],
-    definitionVersion: 'founder-funnel.v2',
+    definitionVersion: 'founder-funnel.v3',
+    observedAt: NOW_ISO,
     stages: [
       {
         key: 'onboarding_chats',
@@ -320,8 +330,18 @@ describe('rankOpsBottlenecks', () => {
         key: 'accounts_created',
         label: 'Accounts created',
         description: '',
-        count: 40,
-        conversionRate: 0.4,
+        count: 1,
+        conversionRate: null,
+        dropOff: null,
+        identifiable: true,
+        drillDownHref: null,
+      },
+      {
+        key: 'profile_claimed',
+        label: 'Profile claimed',
+        description: '',
+        count: 0,
+        conversionRate: 0,
         dropOff,
         identifiable: true,
         drillDownHref: null,
@@ -356,18 +376,32 @@ describe('rankOpsBottlenecks', () => {
     ]);
   });
 
-  it('names the biggest funnel leak and how many users it loses', () => {
-    expect(rankOpsBottlenecks(healthyMetrics(), funnel(60))).toEqual([
+  it('reports a same-cohort gap without asserting that a customer was lost', () => {
+    expect(rankOpsBottlenecks(healthyMetrics(), funnel(1))).toEqual([
       {
         id: 'funnel-drop-off',
-        title: 'Funnel leaks at Accounts created',
-        detail: '60 users lost between stages',
+        title: 'Signups without a claimed profile',
+        detail: '1 account without a recorded owned claim in this cohort',
         href: null,
       },
     ]);
-    expect(rankOpsBottlenecks(healthyMetrics(), funnel(1))[0]?.detail).toBe(
-      '1 user lost between stages'
-    );
+  });
+
+  it('ignores historical unmatched aggregate loss', () => {
+    const old = funnel(1, 'accounts_created');
+    const historical = {
+      ...old,
+      definitionVersion: 'founder-funnel.v2',
+      observedAt: undefined,
+      stages: old.stages.map(stage =>
+        stage.key === 'onboarding_chats'
+          ? { ...stage, count: 3255 }
+          : stage.key === 'accounts_created'
+            ? { ...stage, dropOff: 3254 }
+            : stage
+      ),
+    };
+    expect(rankOpsBottlenecks(healthyMetrics(), historical)).toEqual([]);
   });
 
   it.each([
@@ -375,6 +409,8 @@ describe('rankOpsBottlenecks', () => {
     ['unknown drop-off', funnel(null)],
     ['no biggest stage', funnel(60, null)],
     ['unknown biggest stage', funnel(60, 'paid')],
+    ['unavailable source', { ...funnel(1), errors: ['unavailable'] }],
+    ['stale source', { ...funnel(1), observedAt: '2020-01-01T00:00:00Z' }],
   ])('ignores a funnel with %s', (_label, data) => {
     expect(rankOpsBottlenecks(healthyMetrics(), data)).toEqual([]);
   });

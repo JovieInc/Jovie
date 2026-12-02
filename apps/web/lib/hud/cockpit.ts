@@ -189,8 +189,8 @@ export function deriveOpsExceptions(
 
 /**
  * Ranked bottlenecks: the few things most constraining shipping or revenue.
- * Deterministic order — a stopped pipeline outranks a funnel leak, which
- * outranks blocked agent work. At most `OPS_BOTTLENECK_LIMIT` entries.
+ * Deterministic order — a stopped pipeline outranks a verified funnel count
+ * gap, which outranks blocked agent work. At most `OPS_BOTTLENECK_LIMIT` entries.
  */
 export function rankOpsBottlenecks(
   metrics: HudMetrics,
@@ -209,14 +209,20 @@ export function rankOpsBottlenecks(
     });
   }
 
-  const dropOffStage = funnel?.biggestDropOffKey
-    ? funnel.stages.find(stage => stage.key === funnel.biggestDropOffKey)
-    : null;
-  if (dropOffStage && (dropOffStage.dropOff ?? 0) > 0) {
+  // V2 snapshots can rank anonymous chats against unrelated signups.
+  // Show only the proven account → owned claim subset, with no churn claim.
+  const claimGap =
+    funnel?.errors.length === 0 &&
+    getSourceFreshnessState(funnel.observedAt) === 'fresh' &&
+    funnel.biggestDropOffKey === 'profile_claimed'
+      ? (funnel.stages.find(stage => stage.key === 'profile_claimed')
+          ?.dropOff ?? 0)
+      : 0;
+  if (claimGap > 0) {
     candidates.push({
       id: 'funnel-drop-off',
-      title: `Funnel leaks at ${dropOffStage.label}`,
-      detail: `${pluralize(dropOffStage.dropOff ?? 0, 'user')} lost between stages`,
+      title: 'Signups without a claimed profile',
+      detail: `${pluralize(claimGap, 'account')} without a recorded owned claim in this cohort`,
       href: null,
     });
   }
