@@ -520,6 +520,14 @@ from the measured analysis expense. Event wiring and live commissioning remain
 with JOV-8419 and the JOV-2967 acceptance chain; these fixtures prove source
 behavior only.
 
+Compilation binds the exact reviewed analysis and evidence graph into its
+authorized digest, then rereads the source before qualifying the receipt.
+Learned-method selection checks the current analysis against that binding,
+including the existing check immediately before dispatch. A changed source
+retains the incumbent or holds a pending dispatch; historical receipts remain
+unchanged. Source owners must supply authoritative current records. Durable
+correction events and consumer invalidation remain JOV-8422 commissioning work.
+
 Ship now: expose this bounded owner boundary. Re-evaluate when admitted live
 events supply route/certificate and expense receipts. Then verify those receipts
 through the existing parent commissioning chain.
