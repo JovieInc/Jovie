@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { AnimatedIconSwap } from '@/components/atoms/AnimatedIconSwap';
 import { APP_ROUTES, PUBLIC_ENTRY_HREF } from '@/constants/routes';
+import { useBreakpoint } from '@/hooks/useBreakpoint';
 import { useAuthSafe } from '@/hooks/useClerkSafe';
 import { useIsAuthenticated } from '@/hooks/useIsAuthenticated';
 import { FOCUSABLE_SELECTOR } from '@/lib/a11y/modal-focus-boundary';
@@ -146,6 +147,7 @@ export function MobileNav({
   publicCtaHref,
   publicCtaLabel,
   authenticatedUserSlot,
+  onOpenChange,
 }: {
   readonly navLinks?: readonly NavLink[];
   readonly groups?: readonly NavGroup[];
@@ -153,6 +155,7 @@ export function MobileNav({
   readonly publicCtaHref?: string;
   readonly publicCtaLabel?: string;
   readonly authenticatedUserSlot?: ReactNode;
+  readonly onOpenChange?: (isOpen: boolean) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -162,12 +165,25 @@ export function MobileNav({
   const { isSignedIn: clerkSignedIn } = useAuthSafe();
   const showAuthenticatedAction = !!(isAuthed && clerkSignedIn);
 
-  const close = useCallback(() => setIsOpen(false), []);
+  const isDesktop = useBreakpoint('lg');
+  const changeOpen = useCallback(
+    (open: boolean) => {
+      setIsOpen(open);
+      onOpenChange?.(open);
+    },
+    [onOpenChange]
+  );
+  const close = useCallback(() => changeOpen(false), [changeOpen]);
 
   // Close menu on route changes
   useEffect(() => {
     close();
   }, [pathname, close]);
+
+  // Return navigation to the desktop header when the mobile trigger hides.
+  useEffect(() => {
+    if (onOpenChange && isDesktop) close();
+  }, [close, isDesktop, onOpenChange]);
 
   // Prevent body scroll when menu is open
   useEffect(() => {
@@ -245,7 +261,7 @@ export function MobileNav({
       <PlainButton
         ref={toggleRef}
         type='button'
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => changeOpen(!isOpen)}
         className={cn(
           'relative z-[101] inline-flex items-center justify-center size-11',
           'rounded-lg border-0 bg-transparent cursor-pointer',
