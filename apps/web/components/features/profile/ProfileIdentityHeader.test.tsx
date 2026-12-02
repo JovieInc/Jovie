@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { LegacySocialLink } from '@/types/db';
@@ -61,6 +62,35 @@ describe('ProfileIdentityHeader', () => {
     expect(portrait).toHaveAttribute(
       'sizes',
       '(min-width: 1024px) 320px, 80px'
+    );
+  });
+
+  it('server-renders the priority portrait with a high-priority responsive preload', () => {
+    const html = renderToStaticMarkup(
+      <ProfileIdentityHeader
+        name='Tim White'
+        handle='tim'
+        imageUrl='https://example.com/tim.jpg'
+        profileHref='/tim'
+        listenHref='/tim/listen'
+        imagePriority
+      />
+    );
+    const document = new DOMParser().parseFromString(html, 'text/html');
+    const portrait = document.querySelector(
+      '[data-testid="profile-identity-portrait"] img'
+    );
+    const preload = document.querySelector('link[rel="preload"][as="image"]');
+
+    expect(portrait?.getAttribute('fetchpriority')).toBe('high');
+    expect(portrait?.getAttribute('loading')).not.toBe('lazy');
+    expect(preload?.getAttribute('fetchpriority')).toBe('high');
+    expect(portrait?.getAttribute('srcset')).toBeTruthy();
+    expect(preload?.getAttribute('imagesrcset')).toBe(
+      portrait?.getAttribute('srcset')
+    );
+    expect(preload?.getAttribute('imagesizes')).toBe(
+      portrait?.getAttribute('sizes')
     );
   });
 
