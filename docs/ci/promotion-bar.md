@@ -1,0 +1,9 @@
+# Draft promotion bar
+
+JOV-13053 targets at least 90% first-pass merge queue landings. On November 17–19, 132 PRs reached the queue head. 81% landed without a failed queue run and 64% landed on a single run. Use the single-run definition for the shadow comparison.
+
+Auto-Ready logs a `promotion-bar/v1` JSON receipt for eligible promotion attempts. Each receipt identifies the repository, PR, head, base, and observation time. The existing source eligibility check supplies the source checks and PR Size Guard verdict. When available, the observer records the existing hosted `preflight-remote` receipt after validating its workflow, age, and exact commit and tree. Local and Gem results are currently unavailable to this observer. The observer performs bounded reads with the existing workflow token and starts no additional CI flight.
+
+A successful source preflight does not cover the exact combined queue tree. Until queue-tree parity and a comparable, calibrated first-pass cohort are available, the receipt reports a shadow `HOLD` with an unknown estimate. The existing promotion decision stays in effect. The observer adds no check or status context.
+
+Compare shadow receipts with native queue outcomes for the same PR and source SHA after the receipt timestamp. Deduplicate repeated receipts for the same head, exclude attempts that never reach the queue from the resolved denominator, and count any repeat queue run or ejection before merge as a first-pass miss. Report the first-pass rate and shadow HOLDs that landed first-pass with their denominators. Re-evaluate at 20 observations or seven days with zero false holds and one to two independent reviews. Enforcement requires evidence that the bar reaches the 90% target, and the rollout requires automatic fallback to shadow if false positives exceed 2%. This rollout ships in shadow.

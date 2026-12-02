@@ -50,7 +50,7 @@ read_state() {  # read_state <num>
   local name="${REPO#*/}"
   [[ -n "$owner" && -n "$name" && "$owner" != "$name" ]]
   state_json="$(gh_retry api graphql \
-    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
+    -f query='query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number){isDraft headRefOid headRefName baseRefName baseRefOid body title author{__typename login} state mergeable mergeStateStatus reviewDecision labels(first:100){nodes{name}} timelineItems(last:50,itemTypes:[CONVERT_TO_DRAFT_EVENT,HEAD_REF_FORCE_PUSHED_EVENT]){nodes{__typename ... on ConvertToDraftEvent{createdAt} ... on HeadRefForcePushedEvent{createdAt}}}}}}' \
     -f owner="$owner" \
     -f name="$name" \
     -F number="$n" \
@@ -59,6 +59,7 @@ read_state() {  # read_state <num>
       head: ((.headRefOid // "") | ascii_downcase),
       branch: .headRefName,
       base: .baseRefName,
+      baseOid: (.baseRefOid // ""),
       body: (.body // ""),
       # GraphQL Bot.login omits the REST suffix; User identities stay literal.
       authorLogin: (
@@ -218,6 +219,15 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
     return 0
   fi
 
+  # Finish advisory evidence reads before the final eligibility recheck.
+  local promotion_shadow candidate_base
+  candidate_base="$(jq -r '.baseOid // ""' <<<"$before")"
+  if [[ "$DRY_RUN" != "1" ]]; then
+    promotion_shadow="$(GH_TOKEN="${PROMOTION_BAR_READ_TOKEN:-${GH_TOKEN:-}}" \
+      node "$SCRIPT_DIR/lib/promotion-bar.mjs" "$REPO" "$n" \
+      "$expected_head" "$candidate_base")" || promotion_shadow=""
+  fi
+
   if ! before_mutation="$(read_state "$n" 2>/dev/null)"; then
     echo "    ~ could not re-read live PR state before mutation; leaving PR unchanged"
     return 0
@@ -243,6 +253,12 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
 
   # Ready has no expected-head CAS. Never replay an uncertain mutation against
   # a head that may have advanced while a transport retry was sleeping.
+  if [[ -n "$promotion_shadow" && "$candidate_base" == "$(jq -r '.baseOid // ""' <<<"$before_mutation")" ]]; then
+    printf '%s\n' "$promotion_shadow"
+  else
+    echo "    !! promotion-bar/v1 observer unavailable or base moved for #$n@$live_head"
+  fi
+
   if ! gh pr ready "$n" -R "$REPO" >/dev/null 2>&1; then
     echo "    !! failed to mark #$n ready"
     upsert_status_comment "$n" "⚠️ Auto-ready green-source: undraft failed on the exact head. Auto-Enroll was not invoked. _(last attempt: $(date -u +%Y-%m-%dT%H:%M:%SZ))_"
