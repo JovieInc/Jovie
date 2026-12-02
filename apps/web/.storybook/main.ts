@@ -17,6 +17,7 @@ const FULL_CATALOG_STORIES = [
   // Local story matrices not tied to one component directory (JOV-2156).
   './stories/**/*.stories.@(js|jsx|ts|tsx|mdx)',
   '../components/**/*.stories.@(js|jsx|ts|tsx|mdx)',
+  '../app/r/*/ReleaseLandingPage{,.states}.stories.tsx',
   '../app/claim/ClaimArtistSearch.stories.tsx',
   // packages/ui atoms — highest-reuse surface; must enter Storybook
   // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).

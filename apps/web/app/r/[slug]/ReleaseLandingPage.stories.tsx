@@ -39,6 +39,7 @@ export const WEB196_RELEASE_ARGS = {
 const meta = {
   title: 'Public/Routes/ReleaseSmartLink',
   component: ReleaseLandingPage,
+  excludeStories: ['WEB196_RELEASE_ARGS'],
   decorators: [
     Story => (
       <DemoClientProviders>
