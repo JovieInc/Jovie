@@ -97,6 +97,7 @@ describe('judgeTurnOutcome: transcripts from staging, Nov 22', () => {
   it.each([
     ['createMerch', [], 'empty-outcome'],
     ['previewMerchOptions', [], 'empty-outcome'],
+    ['createMerch', undefined, 'empty-outcome'],
     ['createMerch', [{ id: 'a' }, { id: 'b' }, { id: 'c' }], 'acted'],
   ] as const)(
     'judges a capped %s result with designs %j as %s',

@@ -138,7 +138,7 @@ function hasRealOutcome(event: TurnToolEvent): boolean {
       if (output.truncated === true) {
         // Older stored summaries lack a count. Keep their existing verdict
         // until they age out of the daily transcript window.
-        const count = output.merchDesignCount;
+        const count = output.designCount;
         return count === undefined || (typeof count === 'number' && count > 0);
       }
       const designs = output.designs;

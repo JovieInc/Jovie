@@ -54,8 +54,7 @@ function pickRefetchableId(
 }
 
 export function capPersistedToolOutput(
-  output: Record<string, unknown> | undefined,
-  toolName?: string
+  output: Record<string, unknown> | undefined
 ): Record<string, unknown> | undefined {
   if (!output) {
     return output;
@@ -77,13 +76,7 @@ export function capPersistedToolOutput(
     summary,
     ...(refetchableId ? { refetchableId } : {}),
     originalBytes: measureSerializedBytes(output),
-    ...(toolName === 'createMerch' || toolName === 'previewMerchOptions'
-      ? {
-          merchDesignCount: Array.isArray(output.designs)
-            ? output.designs.length
-            : 0,
-        }
-      : {}),
+    designCount: Array.isArray(output.designs) ? output.designs.length : 0,
   };
   // A display card (summer.ops-card.v1) is what the reopened chat draws, so
   // keep it whenever it fits on its own; the rest of the output can go.

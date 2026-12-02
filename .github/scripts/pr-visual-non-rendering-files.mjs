@@ -27,6 +27,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/startup/db-host-guard.ts',
   'apps/web/lib/startup/database-isolation-proof.ts',
   'apps/web/app/api/chat/confirm-edit/route.ts',
+  // JOV-14468: compact stored tool data and judge the resulting action.
+  'apps/web/lib/chat/tool-output-cap.ts',
+  'apps/web/lib/eval/turn-outcome.ts',
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',

@@ -54,3 +54,30 @@ describe('Checkout server visual routing', () => {
     });
   });
 });
+
+it('keeps merch outcome data in functional checks and requires capture for chat presentation', () => {
+  const files = [
+    'apps/web/lib/chat/tool-output-cap.ts',
+    'apps/web/lib/eval/turn-outcome.ts',
+    'apps/web/lib/eval/turn-outcome.test.ts',
+  ];
+  expect(routeChangedFiles(files)).toMatchObject({
+    shouldReview: false,
+    reason: 'no-ui-change',
+  });
+
+  const presentation = 'apps/web/lib/chat/tool-ui-registry.ts';
+  const capture = routeChangedFiles([...files, presentation]);
+  expect(capture).toEqual(routeChangedFiles([presentation]));
+  expect(capture).toMatchObject({
+    shouldReview: true,
+    routes: ['/app/chat'],
+    missingCoverage: [
+      {
+        file: presentation,
+        reason: 'missing-state-producer',
+        requiredState: 'chat-tool-result',
+      },
+    ],
+  });
+});
