@@ -66,6 +66,7 @@ import hyperagent_repair  # noqa: E402
 import migration_renumber  # noqa: E402  (no-model fix for migration number collisions)
 import fix_red_rewrite  # noqa: E402
 import fix_red_failure_routing  # noqa: E402
+import fix_red_squash_parent  # noqa: E402
 import fix_red_classes, fix_red_screen_cert  # noqa: E402  (fingerprint + deterministic routing of fix-red failures)
 import fix_red_compose, fix_red_mixed_repairs, fix_red_size_split  # noqa: E401,E402
 import fix_red_source_edits  # noqa: E402  (merge commits install lint-staged once when the hook cannot find it)
@@ -156,7 +157,7 @@ MAX_GATE_TIMEOUTS = 3
 CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
-LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_fix_red_squash_parent.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
               "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
@@ -1506,8 +1507,7 @@ def gate_assessment(changes: list[Change], max_reviewable_lines: int = MAX_REVIE
             failures.append("code-change-without-test")
     if "pnpm-lock.yaml" in paths and not any(p.endswith("package.json") for p in paths):
         failures.append("lockfile-without-manifest")
-    reviewable = sum(c.added + c.deleted for c in changes
-                     if not GENERATED.search(c.path) and not GENERATED_SIZE.search(c.path))
+    reviewable = reviewable_lines(changes)
     if reviewable > max_reviewable_lines:
         failures.append(f"diff-too-large:{reviewable}")
     return failures, versions
@@ -1519,6 +1519,11 @@ def gate_assessment(changes: list[Change], max_reviewable_lines: int = MAX_REVIE
 # (infrastructure red or a failure main already has), 17 found the head already green. A
 # specific reason lets the budget, the backoff and the ledger treat each differently.
 from fix_red_failure_routing import classify_unpushed_repair, not_shippable_reason, sync_claim  # noqa: E402
+
+
+def reviewable_lines(changes: list[Change]) -> int:
+    return sum(change.added + change.deleted for change in changes
+               if not GENERATED.search(change.path) and not GENERATED_SIZE.search(change.path))
 
 
 def parse_numstat(text: str) -> list[Change]:
@@ -6238,7 +6243,7 @@ def review_excerpt(pr: dict, limit: int = 4000) -> str:
     return ("Reviewers requested changes:\n" + text)[:limit] if text else ""
 
 
-def render_fix_prompt(pr: dict, excerpt: str) -> str:
+def render_fix_prompt(pr: dict, excerpt: str, *, squash_parent: dict | None = None) -> str:
     review = review_excerpt(pr) if pr.get("reviewDecision") == "CHANGES_REQUESTED" \
         or "review" in pr.get("eventKinds", ()) else ""
     if review:
@@ -6246,12 +6251,12 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
     if pr.get("gateEvidence"):
         excerpt = "Lane gate (the repo's pre-push-gate) held this PR:\n" + "\n".join(pr["gateEvidence"]) + \
             ("\n\n" + excerpt if excerpt else "")
-        if any(str(line).startswith("diff-too-large") for line in pr["gateEvidence"]):
+        if not squash_parent and any(str(line).startswith("diff-too-large") for line in pr["gateEvidence"]):
             excerpt = (f"Split this PR: keep at most {MAX_REVIEWABLE_LINES} reviewable changed lines (tests "
                        "included, generated files excluded) on this branch, and move the rest to a new branch "
                        "based on this one, opened as a follow-up PR whose body says it stacks on this one. "
                        "Each part must build and pass its own tests.\n\n") + excerpt
-    if pr.get("mergeStateStatus") == "DIRTY":
+    if not squash_parent and pr.get("mergeStateStatus") == "DIRTY":
         problem = ["This PR conflicts with main. Merge origin/main into the branch and resolve every",
                    "conflict keeping both sides' intent. If both sides added a migration with the same",
                    "number, renumber yours after main's and regenerate its snapshot/journal entry.",
@@ -6274,6 +6279,8 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "Run the related checks after resolving.", ""]
     else:
         problem = []
+    if squash_parent:
+        problem += fix_red_squash_parent.prompt_lines(squash_parent)
     if "dequeued" in pr.get("eventKinds", ()):
         problem += ["The merge queue removed this PR (its merge group failed) and will not take the same",
                     "head again. Merge origin/main into the branch, run",
@@ -6521,7 +6528,7 @@ def merge_narrowed_preflight_fix(host: Host, pr: dict, route: dict, worktree: Pa
     return types.SimpleNamespace(returncode=0)
 
 
-REPAIR_AUTHORITY_FIELDS = """number title body state mergedAt headRefName headRefOid url isDraft mergeStateStatus reviewDecision updatedAt
+REPAIR_AUTHORITY_FIELDS = """number title body state mergedAt headRefName headRefOid baseRefName url isDraft mergeStateStatus reviewDecision updatedAt
 isCrossRepository isInMergeQueue labels(first:100){pageInfo{hasNextPage} nodes{name}}
 latestOpinionatedReviews(first:100,writersOnly:false){totalCount pageInfo{hasNextPage}
 nodes{id state body submittedAt updatedAt author{__typename login} commit{oid}}}
@@ -6710,6 +6717,7 @@ def reconcile_fix_target(pr: dict) -> dict | None:
             ownership = {key: normalized[key] for key in
                          ("number", "state", "headRefOid", "headRefName", "isInMergeQueue",
                           "isCrossRepository", "isDraft", "mergeStateStatus", "reviewDecision", "labels")}
+            ownership["baseRefName"] = normalized["baseRefName"]
             ownership["dependencyMetadataDigest"] = normalized["dependencyMetadataDigest"]
             ownership["reviewAuthorityDigest"] = normalized["reviewAuthorityDigest"]
             if anchor is not None and ownership != anchor:
@@ -6897,7 +6905,8 @@ def repair_target_node(pr: dict, live) -> dict | None:
                         or (kind == "CheckRun" and ("conclusion" not in check
                             or (check["conclusion"] is not None and not isinstance(check["conclusion"], str))))):
                     return None
-        fresh = {**pr, **live, "labels": labels["nodes"], "statusCheckRollup": checks}
+        fresh = {**pr, **live, "baseRefName": live.get("baseRefName"),
+                 "labels": labels["nodes"], "statusCheckRollup": checks}
         summaries, threads, digest = repair_review_authority(live)
         fresh.update(reviewSummaries=summaries, reviewThreads=threads, reviewAuthorityDigest=digest)
         fresh.pop("latestOpinionatedReviews", None)
@@ -8074,6 +8083,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         try:
             unreadable = [0]  # consecutive unavailable reads while the agent runs
             last_read = [None]  # monotonic time of the last good mid-run read
+            squash_parent = None
 
             def verify_target(target, stage, *, worktree=None):
                 if (stage == "agent-running" and last_read[0] is not None
@@ -8096,14 +8106,17 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                         raise
                     require_publishable(host, pr["headRefName"], stage)
                     return None
+                if squash_parent and (live.get("baseRefName") != "main"
+                                      or live.get("headRefName") != pr.get("headRefName")):
+                    raise RepairStopped("squash-parent-target-changed", live, stage)
                 unreadable[0] = 0
                 last_read[0] = time.monotonic()
                 require_publishable(host, live.get("headRefName") or pr["headRefName"], stage)
                 return live
             require_disk(host, "repair-checkout")
             verify_target(pr, "before-checkout")
-            sh(["git", "fetch", "-q", "origin", "main", pr["headRefName"]], cwd=host.repo, log=log)
-            verify_target(pr, "after-fetch")
+            fetched = sh(["git", "fetch", "-q", "origin", "main", pr["headRefName"]], cwd=host.repo, log=log)
+            fresh_target = verify_target(pr, "after-fetch")
             if preserved:
                 qualify_preserved_pr(host, pr, preserved)
             else:
@@ -8119,6 +8132,13 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
             def boundary(stage="repair-command", allow_local_push=False):
                 require_disk(host, stage)
                 return verify_target(pr, stage, worktree=worktree if allow_local_push else None)
+            if (not fetched.returncode and not preserved and fresh_target
+                    and fresh_target.get("headRefName") == pr["headRefName"]
+                    and (pr.get("mergeStateStatus") == "DIRTY"
+                         or any(str(line).startswith("diff-too-large:") for line in pr.get("gateEvidence", ())))):
+                squash_parent = fix_red_squash_parent.find_squash_parent(THIS, fresh_target, worktree, log)
+                if squash_parent:
+                    receipt["squashParentMerge"] = squash_parent
             resolved_name = None
             if route and route.get("designRatchet"):
                 import fix_red_design_ratchet
@@ -8149,7 +8169,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                     pr_events.ensure_red_before_green(pr, excerpt)
                 except (OSError, subprocess.SubprocessError, ValueError):
                     pass  # evidence is best effort; the repair itself must still run
-                prompt = render_fix_prompt(pr, excerpt)
+                prompt = render_fix_prompt(pr, excerpt, squash_parent=squash_parent)
                 prompt += "\n\n" + "\n".join(machine_gate(host, f"PR{pr['number']}", "", (), excerpt, name,
                                                            fp=machine_gap.check_fingerprint(pr), receipt=receipt))
                 if preserved:
