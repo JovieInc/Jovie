@@ -1111,7 +1111,11 @@ def measure(rows: list[dict], now: float, days: int = 5, cost_per_run: dict | No
     by_class = defaultdict(int)
     for row in routed:
         by_class[str(row["reasons"][0]).split(":", 1)[1].split("+")[0][:40]] += 1
-    return {"windowDays": days, "fixRedRuns": len(window), "llmRuns": len(llm), "llmRunsPerDay": round(len(llm) / days, 1),
+    diagnoses = [(row.get("queueDiagnosis") or {}).get("status") for row in window]
+    return {"queueDiagnosed": diagnoses.count("classified"),
+            "queueUndiagnosed": diagnoses.count("unavailable"),
+            "queueSharedOrInfra": diagnoses.count("shared-or-infra"),
+            "windowDays": days, "fixRedRuns": len(window), "llmRuns": len(llm), "llmRunsPerDay": round(len(llm) / days, 1),
             "routedWithoutModel": len(routed), "routedByClass": dict(by_class), "pushed": len(pushed),
             "pushRate": round(len(pushed) / len(llm), 3) if llm else None, "spendUsd": round(spend, 2),
             "usdPerPush": round(spend / len(pushed), 2) if pushed and spend else None,

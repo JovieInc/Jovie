@@ -293,7 +293,7 @@ def _json_read(read, argv):
     return value if isinstance(value, dict) else None
 
 
-def _current_queue_failure(pr, read, repository):
+def _held_queue_run(pr, read, repository):
     head, number = pr.get('headRefOid'), pr.get('number')
     if not isinstance(head, str) or not _SHA.fullmatch(head) or type(number) is not int:
         return None
@@ -322,15 +322,29 @@ def _current_queue_failure(pr, read, repository):
             or not re.fullmatch(rf'gh-readonly-queue/main/pr-{number}-[0-9a-f]{{40}}',
                                 str(run.get('head_branch') or ''))):
         return None
+    return run
+
+
+def _failed_queue_jobs(run, read, repository, *, allow_cancelled=False):
+    run_id, attempt = run['id'], run['run_attempt']
     listing = _json_read(read, ['api', f'repos/{repository}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100'])
     jobs = (listing or {}).get('jobs')
     if not isinstance(jobs, list) or listing.get('total_count') != len(jobs) or len(jobs) > 100:
         return None
+    terminal = {'success', 'skipped', 'neutral', 'failure'}
+    if allow_cancelled:
+        terminal.add('cancelled')
     if any(job.get('run_id') != run_id or job.get('status') != 'completed'
-           or job.get('conclusion') not in {'success', 'skipped', 'neutral', 'failure'} for job in jobs):
+           or job.get('conclusion') not in terminal for job in jobs):
         return None
-    failed = [job for job in jobs if job.get('conclusion') == 'failure']
-    leaves = [job for job in failed if job.get('name') not in _ROLLUPS]
+    return [job for job in jobs if job.get('conclusion') == 'failure' and job.get('name') not in _ROLLUPS]
+
+
+def _current_queue_failure(pr, read, repository):
+    run = _held_queue_run(pr, read, repository)
+    if not run:
+        return None
+    leaves = _failed_queue_jobs(run, read, repository) or []
     if len(leaves) != 1 or leaves[0].get('name') != 'ci-fast (remaining)':
         return None
     job_id = leaves[0].get('id')
@@ -339,8 +353,15 @@ def _current_queue_failure(pr, read, repository):
     response = read(['run', 'view', '--repo', repository, '--job', str(job_id), '--log-failed'])
     if response.returncode or not response.stdout or len(response.stdout) > 250_000:
         return None
-    return response.stdout, {'sourceHead': head, 'runId': run_id, 'attempt': attempt,
+    return response.stdout, {'sourceHead': pr['headRefOid'], 'runId': run['id'], 'attempt': run['run_attempt'],
                              'combinedHead': run['head_sha'], 'jobId': job_id}
+
+
+def queue_only(pr):
+    return ('dequeued' in (pr.get('eventKinds') or []) or bool(pr.get('queueFailure'))) and all(
+        str(check.get('state') if check.get('__typename') == 'StatusContext'
+            else check.get('conclusion') or '').upper() in {'SUCCESS', 'SKIPPED', 'NEUTRAL'}
+        for check in pr.get('statusCheckRollup') or [])
 
 
 def classify_repair(host, pr, read_logs, classify, read, repository):
@@ -352,11 +373,7 @@ def classify_repair(host, pr, read_logs, classify, read, repository):
         if route.get('checks') or any(str(check.get('conclusion') or '').upper() in _RED
                                      for check in pr.get('statusCheckRollup') or []):
             return route
-        if any(str(check.get('state') if check.get('__typename') == 'StatusContext'
-                   else check.get('conclusion') or '').upper() not in {'SUCCESS', 'SKIPPED', 'NEUTRAL'}
-               for check in pr.get('statusCheckRollup') or []):
-            return route
-        if not pr.get('queueFailure') and 'dequeued' not in (pr.get('eventKinds') or []):
+        if not queue_only(pr):
             return route
         evidence = _current_queue_failure(pr, read, repository)
         if evidence:

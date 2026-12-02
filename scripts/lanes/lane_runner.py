@@ -66,6 +66,7 @@ import hyperagent_repair  # noqa: E402
 import migration_renumber  # noqa: E402  (no-model fix for migration number collisions)
 import fix_red_rewrite  # noqa: E402
 import fix_red_failure_routing  # noqa: E402
+import fix_red_queue_diagnosis  # noqa: E402
 import fix_red_classes, fix_red_screen_cert  # noqa: E402  (fingerprint + deterministic routing of fix-red failures)
 import fix_red_compose, fix_red_mixed_repairs, fix_red_size_split  # noqa: E401,E402
 import fix_red_source_edits  # noqa: E402  (merge commits install lint-staged once when the hook cannot find it)
@@ -156,7 +157,7 @@ MAX_GATE_TIMEOUTS = 3
 CLAIM_TTL_S = pr_events.CLAIM_TTL_S
 HOST = socket.gethostname().split(".")[0]
 # Every file a release must pass before `current` moves to it.
-LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
+LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_fix_red_queue_diagnosis.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
               "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
@@ -6274,7 +6275,7 @@ def render_fix_prompt(pr: dict, excerpt: str) -> str:
                    "Run the related checks after resolving.", ""]
     else:
         problem = []
-    if "dequeued" in pr.get("eventKinds", ()):
+    if "dequeued" in pr.get("eventKinds", ()) and not pr.get("queueDiagnosis"):
         problem += ["The merge queue removed this PR (its merge group failed) and will not take the same",
                     "head again. Merge origin/main into the branch, run",
                     "`bash scripts/hooks/pre-push-gate.sh affected`, fix what fails, and push.", ""]
@@ -7989,6 +7990,25 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
         append_json_object(runs / "ledger.jsonl", receipt)
         return receipt
     route = route_fix_red(host, pr) if branch_held else None
+    diagnosis = None
+    if (branch_held and not (route or {}).get("checks") and not pr.get("gateEvidence")
+            and pr.get("mergeStateStatus") != "DIRTY" and pr.get("reviewDecision") != "CHANGES_REQUESTED"
+            and fix_red_failure_routing.queue_only(pr)):
+        diagnosis = fix_red_queue_diagnosis.diagnose_queue(pr, gh_call, REPO_SLUG, fix_red_classes.classify)
+        receipt["queueDiagnosis"] = {key: value for key, value in diagnosis.items() if key != "jobs"}
+        receipt["queueDiagnosis"]["checks"] = [
+            {"name": job["name"], "jobId": job["jobId"], "class": job["class"]} for job in diagnosis.get("jobs", [])
+        ]
+        if diagnosis["status"] != "classified":
+            receipt.update(verdict="skipped", reasons=[f"queue-diagnosis:{diagnosis['status']}"], endedAt=now_iso(),
+                           result={"verdict": "skipped", "commit": None, "pr": pr["number"]})
+            end_local_fix_attempt(host, pr, receipt)
+            append_json_object(runs / "ledger.jsonl", receipt)
+            return receipt
+        key = diagnosis["key"]
+        route = {"cls": "merge-group", "key": key, "action": fix_red_classes.AGENT,
+                 "signature": ", ".join(job["name"] for job in diagnosis["jobs"])[:240]}
+        pr = {**pr, "queueDiagnosis": diagnosis, "queueFailure": None}
     if route:
         receipt["failureFingerprint"] = {key: route[key] for key in ("cls", "key", "action", "signature", "evidenceOwner") if key in route}
         reason = deterministic_route_taken(host, pr, route)
@@ -8003,6 +8023,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
             return receipt
     failure = {"checks": [(check.get("name"), check.get("conclusion")) for check in pr.get("statusCheckRollup") or []],
                "merge": pr.get("mergeStateStatus"), "review": pr.get("reviewDecision")}
+    if diagnosis:
+        failure["mergeGroup"] = diagnosis["key"]
     ident = execution_attempt.identity("pr-remediation",
                                        {"repository": REPO_SLUG, "pr": pr["number"], "failure": failure},
                                        {"headSha": pr["headRefOid"]})
@@ -8142,7 +8164,7 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
             elif not empty_review.skip_model(pr, lambda: pr_events.consume(THIS, pr, ["review"])):
                 boundary("before-install")
                 install_dependencies(host, worktree, log)
-                excerpt = failure_excerpt(pr)
+                excerpt = (fix_red_queue_diagnosis.repair_excerpt(diagnosis) if diagnosis else failure_excerpt(pr))
                 if proof := receipt.get("designRatchet"):
                     excerpt += f"\n\nLive design ratchet diagnosis: {proof['status']}\n{proof.get('beforeStderr', '')}"
                 try:

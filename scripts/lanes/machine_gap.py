@@ -162,6 +162,10 @@ def check_fingerprint(pr: dict) -> str:
     queueFailure or mergeGroupLog names that workflow instead of the empty class.
     A rollup that already names a check is unchanged, so the log cannot open a second class.
     """
+    diagnosis = pr.get("queueDiagnosis") or {}
+    if (diagnosis.get("status") == "classified" and diagnosis.get("sourceHead") == pr.get("headRefOid")
+            and re.fullmatch(r"[0-9a-f]{12}", str(diagnosis.get("key") or ""))):
+        return f"fix-red-{diagnosis['key']}"
     red = {"FAILURE", "TIMED_OUT", "CANCELLED"}
     hard = {"FAILURE", "TIMED_OUT"}
     skip = {"ci summary", *(name.lower() for name in ADVISORY_CHECKS)}

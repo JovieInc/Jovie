@@ -1071,6 +1071,19 @@ def red_before_green_block(pr: dict, excerpt: str = "") -> str | None:
             f"- Failing command: `gh run watch {run_url.rsplit('/', 1)[-1]} --repo {REPO} --exit-status`",
             f"- Failing run (before fix): {run_url}", "",
             "```text", *lines, "```", "", RED_BLOCK_MARKER])
+    diagnosis = pr.get("queueDiagnosis") or {}
+    if diagnosis.get("status") == "classified" and diagnosis.get("sourceHead") == pr.get("headRefOid"):
+        from fix_red_queue_diagnosis import queue_excerpt
+
+        run_id, attempt = diagnosis["runId"], diagnosis["attempt"]
+        run_url = f"https://github.com/{REPO}/actions/runs/{run_id}/attempts/{attempt}"
+        lines = [line for line in queue_excerpt(diagnosis).splitlines()[:25]
+                 if not line.lstrip().startswith("```")]
+        return "\n".join([
+            "## Red-before-green", "",
+            f"- Failing command: `gh run watch {run_id} --repo {REPO} --exit-status`",
+            f"- Failing run (before fix): {run_url}", "",
+            "```text", *lines, "```", "", RED_BLOCK_MARKER])
     # Conflict-only proof needs observed merge failure and conflicting state, not just a label.
     observed = str(excerpt or "").splitlines()
     conflicts = [line for line in observed if re.fullmatch(r"CONFLICT \([^)]+\): .+", line)]
