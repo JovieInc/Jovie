@@ -75,6 +75,7 @@ jobs:
             .github/scripts/production-marker-state.mjs
             .github/scripts/production-controller-attempt-identity.mjs
             scripts/lib/linear-sync-on-merge.mjs
+            scripts/lib/linear-conflict-holds.mjs
             scripts/lib/github-installation-quota.mjs
             scripts/lib/github-rate-limit.mjs
             scripts/lib/validation-lifecycle.mjs
