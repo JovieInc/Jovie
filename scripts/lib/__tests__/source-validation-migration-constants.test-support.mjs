@@ -19,6 +19,8 @@ export const MQ_PARITY_TOOLS = 'Resolve MQ parity tools for older source heads';
 export const MQ_PARITY_SCOPE = 'Select MQ parity scope';
 export const TYPECHECK_TWIN = 'Run typecheck lane parity';
 export const REMAINING_TWIN = 'Run remaining lane parity';
+/** Retired Aff contracts twin; strip from origin/main baseline comparisons. */
+export const SCRIPTS_TYPECHECK_TWIN = 'Run scripts typecheck twin';
 export const TWIN_TSC_HOUR = 'Resolve parity tsc cache hour';
 export const TWIN_TSC_RESTORE =
   'Restore web tsc incremental state for typecheck parity';

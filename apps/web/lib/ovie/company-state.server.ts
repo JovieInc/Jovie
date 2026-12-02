@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { getAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import { getFounderFunnelData } from '@/lib/admin/founder-funnel';
 import { getWaitlistMetrics } from '@/lib/admin/waitlist';
+import { getBillingFunnelCounts } from '@/lib/analytics/billing-funnel.server';
 import { getSummerFunnel } from '@/lib/analytics/signup-funnel.server';
 import { createLiveFounderWorkReader } from '@/lib/ovie/mcp/founder-work';
 import { publishConfiguredShippingState } from '@/lib/ovie/shipping-state/configured.server';
@@ -138,6 +139,7 @@ export interface CompanyStateProducerDependencies {
   readonly getAcquisitionEligibility: typeof getAcquisitionEligibility;
   readonly getFounderFunnelData: typeof getFounderFunnelData;
   readonly getSummerFunnel: typeof getSummerFunnel;
+  readonly getBillingFunnelCounts: typeof getBillingFunnelCounts;
   readonly getWaitlistMetrics: typeof getWaitlistMetrics;
   readonly getLinearIssues: ReturnType<
     typeof createLiveFounderWorkReader
@@ -150,6 +152,7 @@ const defaultDependencies: CompanyStateProducerDependencies = {
   getAcquisitionEligibility,
   getFounderFunnelData,
   getSummerFunnel,
+  getBillingFunnelCounts,
   getWaitlistMetrics,
   getLinearIssues: createLiveFounderWorkReader().listLinearIssues,
   publishShippingState: publishConfiguredShippingState,
@@ -166,6 +169,7 @@ async function collectCompanyState(
     eligibility,
     signupFunnel,
     founderFunnel,
+    billingFunnel,
     waitlist,
     previous,
     shipping,
@@ -174,6 +178,7 @@ async function collectCompanyState(
     dependencies.getAcquisitionEligibility(),
     dependencies.getSummerFunnel(now),
     dependencies.getFounderFunnelData('7d'),
+    dependencies.getBillingFunnelCounts(now).catch(() => null),
     dependencies.getWaitlistMetrics(),
     readCompanyStateCache({ redis: dependencies.redis, track: false }),
     options.includeExecution
@@ -188,6 +193,7 @@ async function collectCompanyState(
       JSON.stringify({
         eligibility: eligibility.evaluatedAt,
         funnel: signupFunnel.observedAt,
+        billing: billingFunnel?.observedAt ?? null,
         execution: [shipping?.sourceRevision, linearIssues],
         waitlist,
       })
@@ -199,6 +205,7 @@ async function collectCompanyState(
     acquisitionEligibility: eligibility,
     signupFunnel,
     founderFunnel,
+    billingFunnel,
     waitlist,
     shippingProjection: shipping,
     linearIssues,

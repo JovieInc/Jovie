@@ -6,12 +6,22 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthProviderButtonSlot } from '@/features/auth/AuthProviderButtons';
+import { useCompactOnboardingAuthNavCta } from '@/features/auth/useCompactOnboardingAuthNavCta';
+import {
+  getAuthStartErrorMessage,
+  useCompactOnboardingAuthOauthCta,
+} from '@/features/auth/useCompactOnboardingAuthOauthCta';
 import { track } from '@/lib/analytics';
 import { trackFunnelStep } from '@/lib/analytics/signup-funnel-client';
 import {
   AUTH_OFFER_SHELL_CONTEXT,
   AUTH_OFFER_SHELL_EVENTS,
 } from '@/lib/auth/auth-offer-optimization';
+import {
+  getAuthShellCallbackUrl,
+  getAuthShellErrorCallbackUrl,
+  getAuthShellNewUserCallbackUrl,
+} from '@/lib/auth/auth-shell-callbacks';
 import {
   AUTH_TROUBLE_SIGNING_IN_LABEL,
   type AuthShellAccessKind,
@@ -38,14 +48,6 @@ import {
   getEnabledAuthOAuthProviders,
   type PrimaryAuthOAuthProvider,
 } from '@/lib/auth/oauth-providers';
-import {
-  DESKTOP_RETURN_PARAM,
-  sanitizeDesktopReturnRoute,
-} from '@/lib/desktop/auth-return';
-import {
-  MOBILE_RETURN_PARAM,
-  sanitizeMobileReturnRoute,
-} from '@/lib/mobile/auth-return';
 import { cn } from '@/lib/utils';
 import { logger } from '@/lib/utils/logger';
 import { preserveAuthTouchOwnership } from './constants';
@@ -61,50 +63,6 @@ const AUTH_LEGAL_FALLBACK_HREFS = {
 
 function resolveLegalHref(value: string | undefined, fallback: string) {
   return value?.trim() ? value : fallback;
-}
-
-/**
- * Better Auth callback URL — Better Auth completes OAuth at
- * `/api/auth/callback/{provider}` server-side (plan decision 8). The SSO
- * callback pages/handler/routes are deleted; the `errorCallbackURL` is
- * mode-aware so a denied-at-Google lands back on the right auth page with
- * `?error=` for the `SignInOauthErrorBanner` to classify (audit row 19).
- */
-function getCallbackUrl(mode: AuthShellMode): string {
-  return mode === 'sign-up' ? APP_ROUTES.SIGNUP : APP_ROUTES.SIGNIN;
-}
-
-function getErrorCallbackUrl(
-  mode: AuthShellMode,
-  callbackURL: string,
-  searchParams: { get(key: string): string | null }
-): string {
-  const base = getCallbackUrl(mode);
-  const errorUrl = new URL(
-    buildAuthRouteUrl(base, searchParams),
-    'https://jov.ie'
-  );
-  const desktopReturn = sanitizeDesktopReturnRoute(
-    searchParams.get(DESKTOP_RETURN_PARAM)
-  );
-  const mobileReturn = sanitizeMobileReturnRoute(
-    searchParams.get(MOBILE_RETURN_PARAM)
-  );
-  if (desktopReturn)
-    errorUrl.searchParams.set(DESKTOP_RETURN_PARAM, desktopReturn);
-  if (mobileReturn)
-    errorUrl.searchParams.set(MOBILE_RETURN_PARAM, mobileReturn);
-  const callback = new URL(callbackURL, 'https://jov.ie');
-  if (callback.pathname === '/auth/callback') {
-    const state = callback.searchParams.get('state');
-    if (state) errorUrl.searchParams.set('auth_state', state);
-  }
-  errorUrl.searchParams.set('error', 'oauth_failed');
-  return errorUrl.pathname + errorUrl.search;
-}
-
-function getNewUserCallbackUrl(): string {
-  return APP_ROUTES.START;
 }
 
 interface AuthShellProps {
@@ -244,7 +202,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     !searchParams.get('desktop_return') &&
     !searchParams.get('mobile_return') &&
     !(fallbackRedirectUrl && isCentralAuthCallbackPath(fallbackRedirectUrl))
-      ? buildAuthRouteUrl(getCallbackUrl(mode), searchParams)
+      ? buildAuthRouteUrl(getAuthShellCallbackUrl(mode), searchParams)
       : null;
   const resolvedRedirect =
     offerCallback ?? fallbackRedirectUrl ?? defaultRedirect;
@@ -298,14 +256,16 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
       persistAuthOfferFromSearchParams(searchParams);
       trackOfferAuthStarted();
       const callbackURL =
-        offerCallback ?? fallbackRedirectUrl ?? getCallbackUrl(mode);
-      const errorCallbackURL = getErrorCallbackUrl(
+        offerCallback ?? fallbackRedirectUrl ?? getAuthShellCallbackUrl(mode);
+      const errorCallbackURL = getAuthShellErrorCallbackUrl(
         mode,
         callbackURL,
         searchParams
       );
       const newUserCallbackURL =
-        offerCallback ?? fallbackRedirectUrl ?? getNewUserCallbackUrl();
+        offerCallback ??
+        fallbackRedirectUrl ??
+        getAuthShellNewUserCallbackUrl();
       const attempt = ++oauthAttemptRef.current;
 
       setPendingProvider(provider);
@@ -378,6 +338,9 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
     ]
   );
 
+  useCompactOnboardingAuthOauthCta(compact, handleProviderSelect);
+  useCompactOnboardingAuthNavCta(compact);
+
   const hasNoEnabledProviders = enabledOAuthProviders.length === 0;
 
   // If absolutely no OAuth providers are gated on, the email-code form is
@@ -397,7 +360,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         data-auth-shell-hydrated={hasHydrated ? 'true' : 'false'}
         data-auth-shell-providers='0'
         onTouchEndCapture={preserveAuthTouchOwnership}
-        className='relative min-h-72'
+        className={cn(
+          'relative min-h-72',
+          compact && 'auth-shell-compact-enter'
+        )}
       >
         <AuthOAuthStartSurface
           mode={mode}
@@ -415,6 +381,7 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           redirectUrl={resolvedRedirect}
           initialEmailAddress={props.initialValues?.emailAddress}
           onOtpStepChange={handleOtpStepChange}
+          acceptChatCta={compact}
           isPageSurface={!compact && !marketingCapture}
         />
       </div>
@@ -436,7 +403,10 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
           ? 'apps/web/components/features/auth/AuthShell.tsx'
           : undefined
       }
-      className={cn('relative', compact ? 'min-h-72' : 'min-h-96')}
+      className={cn(
+        'relative',
+        compact ? 'auth-shell-compact-enter min-h-72' : 'min-h-96'
+      )}
     >
       <GoogleOneTap
         mode={mode}
@@ -465,16 +435,11 @@ export function AuthShell(props: Readonly<AuthShellProps>) {
         redirectUrl={resolvedRedirect}
         initialEmailAddress={props.initialValues?.emailAddress}
         onOtpStepChange={handleOtpStepChange}
+        acceptChatCta={compact}
         isPageSurface={!compact && !marketingCapture}
       />
     </div>
   );
-}
-
-function getAuthStartErrorMessage(mode: AuthShellMode): string {
-  return mode === 'sign-up'
-    ? 'Could not start sign-up. Please try again.'
-    : 'Could not start sign-in. Please try again.';
 }
 
 function AuthQuietBackLink({ href, label }: Readonly<AuthShellBackLink>) {
@@ -498,20 +463,28 @@ function AuthShellIdentity({
   intent: AuthShellIntent;
   claimHandle?: string;
   back: AuthShellBackLink | null;
-  /** Full-page shells read left-aligned and tight (Linear/Frame.io benchmark). */
   align?: 'left' | 'center';
 }>) {
   return (
     <div
       data-auth-shell-identity
       className={cn(
-        'mb-6 flex flex-col',
+        // Compact/overlay left column: tighter identity so Reserve sits with
+        // the transcript (StatusShell). Page keeps roomy centered mb-6.
+        align === 'left' ? 'mb-4' : 'mb-6',
+        'flex flex-col',
         align === 'left' ? 'items-start text-left' : 'items-center text-center'
       )}
     >
       {back ? <AuthQuietBackLink href={back.href} label={back.label} /> : null}
-      {/* Pen oaz9c: the O-mark is off; the heading alone opens the column. */}
-      <h1 className='max-w-full wrap-anywhere text-balance text-xl font-semibold leading-6 tracking-tight text-primary-token'>
+      <h1
+        className={cn(
+          'max-w-full wrap-anywhere text-balance font-semibold tracking-tight text-primary-token',
+          // Compact/overlay: one type step up so Reserve owns the CTA zone
+          // over StatusShell + optional chips (hierarchy via scale, not chrome).
+          align === 'left' ? 'text-2xl leading-7' : 'text-xl leading-6'
+        )}
+      >
         {getAuthShellHeading(intent, claimHandle)}
       </h1>
     </div>
@@ -534,6 +507,7 @@ function AuthOAuthStartSurface({
   redirectUrl,
   initialEmailAddress,
   onOtpStepChange,
+  acceptChatCta = false,
   isPageSurface = false,
 }: Readonly<{
   mode: AuthShellMode;
@@ -545,28 +519,23 @@ function AuthOAuthStartSurface({
   forceHardNavigation: boolean;
   providers: readonly PrimaryAuthOAuthProvider[];
   pendingProvider: PrimaryAuthOAuthProvider | null;
-  /**
-   * False until the client hydrates React event handlers. Keeps OAuth buttons
-   * disabled on SSR/first paint so a click cannot be a silent no-op.
-   */
+  /** False until hydration — avoids silent no-op OAuth clicks. */
   interactive: boolean;
   errorMessage: string | null;
   onProviderSelect: (provider: PrimaryAuthOAuthProvider) => void;
   redirectUrl: string;
   initialEmailAddress?: string;
   onOtpStepChange?: (active: boolean) => void;
-  /**
-   * Full-page routes render one hairline-bordered focal card with tight
-   * left-aligned type. Intercepted modals and the marketing email capture
-   * keep their centered overlay presentation.
-   */
+  /** Compact onboarding: chat email CTA (ONB-74). */
+  acceptChatCta?: boolean;
   isPageSurface?: boolean;
 }>) {
   const hasProviders = providers.length > 0;
   const providersBusy = !interactive || Boolean(pendingProvider);
-  // Pen oaz9c (Route /signin, auth column): one centered 360 column on the
-  // canvas, no card, on the page and in the dialog alike.
-  const align = 'center';
+  // Page + marketing captures stay centered (Pen oaz9c). Compact onboarding
+  // Keep→auth left-aligns with StatusShell / waitlist so Reserve is one column.
+  // Overlay densify (isPageSurface) is independent of this text alignment.
+  const align = acceptChatCta ? 'left' : 'center';
 
   return (
     <div data-auth-sso-surface>
@@ -583,7 +552,10 @@ function AuthOAuthStartSurface({
         {offerSummary ? (
           <div
             data-auth-offer-summary
-            className={cn('mb-4 text-center text-secondary-token')}
+            className={cn(
+              'mb-4 text-secondary-token',
+              align === 'left' ? 'text-left' : 'text-center'
+            )}
           >
             <p>{offerSummary.title}</p>
             {offerSummary.detail ? <p>{offerSummary.detail}</p> : null}
@@ -593,7 +565,11 @@ function AuthOAuthStartSurface({
         {hasProviders ? (
           <fieldset
             data-auth-provider-slots
-            className='grid grid-cols-1 gap-1'
+            className={cn(
+              'grid grid-cols-1',
+              // Overlay: one scale step more air between 44px pills.
+              isPageSurface ? 'gap-1' : 'gap-2'
+            )}
             aria-busy={providersBusy ? 'true' : undefined}
           >
             <legend className='sr-only'>Social sign-in options</legend>
@@ -617,12 +593,16 @@ function AuthOAuthStartSurface({
             initialEmailAddress={initialEmailAddress}
             onOtpStepChange={onOtpStepChange}
             align={align}
+            acceptChatCta={acceptChatCta}
           />
         </div>
 
         <div
           data-auth-oauth-error-slot
-          className={cn('mt-3 min-h-5 text-center')}
+          className={cn(
+            'mt-3 min-h-5',
+            align === 'left' ? 'text-left' : 'text-center'
+          )}
           aria-live='polite'
         >
           {errorMessage ? (
@@ -643,7 +623,7 @@ function AuthOAuthStartSurface({
         />
       </div>
 
-      <AuthLegalText mode={mode} />
+      <AuthLegalText mode={mode} align={align} />
     </div>
   );
 }
@@ -686,30 +666,42 @@ function AuthModeSwitchLink({
     <div
       data-auth-mode-switch
       className={cn(
-        'mt-1 flex flex-col text-app text-secondary-token',
-        align === 'left' ? 'items-start text-left' : 'items-center text-center'
+        'flex flex-col text-app text-secondary-token',
+        // Compact column: more air after Send so secondary nav does not crowd
+        // the primary CTA; page stays tight under the centered stack.
+        align === 'left'
+          ? 'mt-3 items-start text-left'
+          : 'mt-1 items-center text-center'
       )}
     >
       {isSignUp ? (
         <span>
           Have an account?{' '}
           {forceHardNavigation ? (
-            <a href={oppositeModeUrl} className={className}>
+            <a
+              href={oppositeModeUrl}
+              className={className}
+              data-auth-cta='sign-in'
+            >
               Sign in
             </a>
           ) : (
-            <Link href={oppositeModeUrl} className={className}>
+            <Link
+              href={oppositeModeUrl}
+              className={className}
+              data-auth-cta='sign-in'
+            >
               Sign in
             </Link>
           )}
         </span>
       ) : null}
       {forceHardNavigation ? (
-        <a href={troubleHref} className={className}>
+        <a href={troubleHref} className={className} data-auth-cta='trouble'>
           {AUTH_TROUBLE_SIGNING_IN_LABEL}
         </a>
       ) : (
-        <Link href={troubleHref} className={className}>
+        <Link href={troubleHref} className={className} data-auth-cta='trouble'>
           {AUTH_TROUBLE_SIGNING_IN_LABEL}
         </Link>
       )}
@@ -717,7 +709,10 @@ function AuthModeSwitchLink({
   );
 }
 
-function AuthLegalText({ mode }: Readonly<{ mode: AuthShellMode }>) {
+function AuthLegalText({
+  mode,
+  align = 'center',
+}: Readonly<{ mode: AuthShellMode; align?: 'left' | 'center' }>) {
   const termsHref = resolveLegalHref(
     APP_ROUTES.LEGAL_TERMS,
     AUTH_LEGAL_FALLBACK_HREFS.terms
@@ -730,7 +725,10 @@ function AuthLegalText({ mode }: Readonly<{ mode: AuthShellMode }>) {
   return (
     <p
       data-auth-legal-copy
-      className='mx-auto mt-6 max-w-sm text-center text-2xs leading-normal text-tertiary-token'
+      className={cn(
+        'max-w-sm text-2xs leading-normal text-tertiary-token',
+        align === 'left' ? 'mt-4 mr-auto text-left' : 'mt-6 mx-auto text-center'
+      )}
     >
       <span data-auth-legal-prefix className='block'>
         By {mode === 'sign-up' ? 'signing up' : 'continuing'}, you agree to our

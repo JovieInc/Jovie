@@ -69,7 +69,17 @@ function execute(lane, fail = '', nested = false) {
     writeFileSync(contract, script);
     writeFileSync(
       join(dir, 'git'),
-      '#!/bin/sh\n[ "$1" != rev-parse ] || printf "%s" "$EXPECTED_HEAD"\n',
+      `#!/bin/sh
+[ "$1" = rev-parse ] || exit 0
+# CI-106 pin check: workflow expressions collapse to "main" in this fixture.
+if [ "$2" = HEAD ]; then
+  printf '%s' "$EXPECTED_HEAD"
+elif [ "\${2#origin/}" != "$2" ]; then
+  printf '%s' 'main'
+else
+  printf '%s' "$EXPECTED_HEAD"
+fi
+`,
       { mode: 0o755 }
     );
     for (const name of ['node', 'pnpm']) {

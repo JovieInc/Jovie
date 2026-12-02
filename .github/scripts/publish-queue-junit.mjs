@@ -23,6 +23,18 @@ const positive = n => Number.isSafeInteger(n) && n > 0;
 function fact(ok, message) {
   if (!ok) throw new Error(message);
 }
+const apiClient = fileURLToPath(
+  new URL('../../packages/api-client/cli.ts', import.meta.url)
+);
+
+/** @param {string} path */
+function readGitHub(path) {
+  return execFileSync(process.execPath, [apiClient, 'gh', '--', 'api', path], {
+    timeout: 60000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
+}
+
 export function junitFailureCount(xml) {
   fact(
     typeof xml === 'string' &&
@@ -47,11 +59,7 @@ export function junitFailureCount(xml) {
 }
 export function readQueueJUnit(
   artifact,
-  download = id =>
-    execFileSync('gh', ['api', `repos/${REPO}/actions/artifacts/${id}/zip`], {
-      timeout: 60000,
-      maxBuffer: 16 * 1024 * 1024,
-    })
+  download = id => readGitHub(`repos/${REPO}/actions/artifacts/${id}/zip`)
 ) {
   const root = mkdtempSync(join(tmpdir(), 'queue-junit-'));
   try {
@@ -188,14 +196,7 @@ export function main() {
         /^[1-9]\d*$/.test(process.env.QUEUE_JUNIT_RUN_ID ?? '')),
     'JUnit publication requires a completed CI run'
   );
-  const api = path =>
-    JSON.parse(
-      execFileSync('gh', ['api', path], {
-        encoding: 'utf8',
-        timeout: 60000,
-        maxBuffer: 16 * 1024 * 1024,
-      })
-    );
+  const api = path => JSON.parse(readGitHub(path).toString('utf8'));
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
     const runId = Number(process.env.QUEUE_JUNIT_RUN_ID);

@@ -434,3 +434,58 @@ describe('launch presentation producers', () => {
     }
   );
 });
+
+const backgroundWorkFiles = [
+  'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
+  'apps/web/app/api/dsp/catalog-scan/route.ts',
+  'apps/web/app/api/dsp/matches/[id]/confirm/route.ts',
+  'apps/web/app/api/link/[id]/route.ts',
+  'apps/web/app/api/profile/pac-event/route.ts',
+  'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
+  'apps/web/app/api/webhooks/sms/route.ts',
+  'apps/web/app/api/youtube-thumbnails/preview/route.ts',
+  'apps/web/lib/blob-inspection.ts',
+  'apps/web/lib/services/album-art/storage.ts',
+];
+
+it('server-side background work does not require visual capture', () => {
+  expect(routeChangedFiles(backgroundWorkFiles)).toEqual({
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+});
+
+it('a mixed diff still routes rendered UI and fails closed for unclassified files', () => {
+  const unknown = 'apps/web/lib/services/album-art/unknown.ts';
+  const result = routeChangedFiles([
+    ...backgroundWorkFiles,
+    'apps/web/components/features/onboarding/OnboardingChat.tsx',
+    unknown,
+  ]);
+  expect(result.shouldReview).toBe(true);
+  expect(result.routes).toEqual(['/start']);
+  expect(result.missingCoverage).toEqual([
+    { file: unknown, reason: 'unsupported-surface' },
+  ]);
+});
+
+describe('dashboard shell profile payload capture', () => {
+  it.each([
+    'DashboardShellContent.tsx',
+    'app-shell-route-context.tsx',
+    'dashboard/actions.ts',
+    'dashboard/actions/dashboard-data.ts',
+    'dashboard/dashboard-shell-data.ts',
+  ])('captures the loaded authenticated shell for %s', file => {
+    expect(routeChangedFiles([`apps/web/app/app/(shell)/${file}`])).toEqual({
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+});

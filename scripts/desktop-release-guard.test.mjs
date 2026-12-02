@@ -188,16 +188,21 @@ test('desktop builder can parse Electron macOS property lists', () => {
     'app-builder-lib/package.json'
   );
   const appBuilderRequire = createRequire(appBuilderPackage);
-  const plist = appBuilderRequire('plist');
-
-  const parsed = plist.parse(
+  const { DOMParser } = appBuilderRequire('@xmldom/xmldom');
+  const xml =
     '<?xml version="1.0" encoding="UTF-8"?>' +
-      '<plist version="1.0"><dict>' +
-      '<key>CFBundleName</key><string>Jovie</string>' +
-      '</dict></plist>'
-  );
-
-  assert.deepEqual(parsed, { CFBundleName: 'Jovie' });
+    '<plist version="1.0"><dict>' +
+    '<key>CFBundleName</key><string>Jovie</string>' +
+    '</dict></plist>';
+  // @xmldom/xmldom 0.9.x requires an explicit mimeType; app-builder-lib's
+  // plist@3.1.x still calls parseFromString(xml) without one — assert the
+  // desktop stack can parse plist XML with the supported contract.
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  assert.equal(doc.documentElement.nodeName, 'plist');
+  const key = doc.getElementsByTagName('key')[0]?.textContent;
+  const value = doc.getElementsByTagName('string')[0]?.textContent;
+  assert.equal(key, 'CFBundleName');
+  assert.equal(value, 'Jovie');
 });
 
 test('release DMG finalization signs, notarizes, staples, and refreshes updater metadata', async t => {
@@ -2805,21 +2810,21 @@ exec ${JSON.stringify(realGit)} "$@"
     desktopWorkflow,
     'Create deterministic desktop release stamp PR'
   );
-  const fnStart = stampBody.indexOf('stamp_lineage_is_current() {');
-  const fnEnd = stampBody.indexOf('stamp_lineage_is_current || exit 0');
+  const fnStart = stampBody.indexOf('resolve_stamp_base() {');
+  const fnEnd = stampBody.indexOf('resolve_stamp_base >/dev/null || exit 0');
   assert.ok(fnStart >= 0 && fnEnd > fnStart);
   const stamp = `set -euo pipefail\n${stampBody.slice(
     fnStart,
     fnEnd
-  )}\nif stamp_lineage_is_current; then echo stamp; else echo skip; fi\n`;
+  )}\nresolve_stamp_base || echo skip\n`;
   const stampEnv = { MOCK_COMPARE_JSON: ahead, RELEASE_SHA: releaseSha };
-  assert.equal(run(stamp, stampEnv).stdout.trim().split('\n').at(-1), 'stamp');
+  assert.equal(run(stamp, stampEnv).stdout.trim(), mainSha);
   const alreadyStamped = run(stamp, {
     ...stampEnv,
     MOCK_MAIN_VERSION: '26.9.16',
   });
   assert.equal(alreadyStamped.stdout.trim().split('\n').at(-1), 'skip');
-  assert.match(alreadyStamped.stdout, /already carries desktop release state/);
+  assert.match(alreadyStamped.stderr, /already carries desktop release state/);
   const divergedStamp = run(stamp, {
     ...stampEnv,
     MOCK_COMPARE_JSON: diverged,

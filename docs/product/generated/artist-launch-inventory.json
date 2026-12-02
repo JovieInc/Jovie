@@ -862,6 +862,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(marketing)/values/page.tsx",
+      "kind": "page",
+      "route": "/values",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(marketing)/voice/page.tsx",
       "kind": "page",
       "route": "/voice",
@@ -6084,48 +6092,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataCached",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataEssential",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataFresh",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardShellData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "prefetchDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/actions/link-clicks.ts",
       "kind": "action",
       "export": "getLinkClicksByPlatform",
@@ -6641,13 +6607,6 @@
       "source": "apps/web/app/app/(shell)/dashboard/releases/task-actions.ts",
       "kind": "action",
       "export": "updateReleaseTask",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/requireProfileId.ts",
-      "kind": "action",
-      "export": "requireProfileId",
       "surface": "deferred",
       "classification": "C"
     },

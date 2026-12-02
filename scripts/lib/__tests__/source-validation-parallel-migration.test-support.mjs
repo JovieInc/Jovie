@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
+import { normalizeAffTipPackSetup } from './source-validation-aff-tip-pack.test-support.mjs';
 /** @typedef {import('./source-validation-migration-constants.test-support.mjs').Workflow} Workflow */
 import {
   BRAND_STEP,
   DOCS_FIRST_STEP as DOCS_FIRST,
 } from './source-validation-anti-slop-steps.test-support.mjs';
+import {
+  consumeControlSourceDispatchPreamble,
+  normalizeControlLeanSetup,
+} from './source-validation-control-lean.test-support.mjs';
 import { normalizeCoverageMatrix } from './source-validation-coverage-migration.test-support.mjs';
 import {
   BASE_PROOF,
@@ -113,7 +118,7 @@ bash -c "$command"
 /** Normalize only the reviewed parallel topology. Unchanged objects are still
  * compared in full below, including every permission, condition and command.
  * @param {Workflow} workflow
- * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean }} [options]
+ * @param {{ requireSourcePrepartition?: boolean, requireSplitSourceLanes?: boolean, requireContractParallelism?: boolean, requireAffTipPack?: boolean }} [options]
  */
 export function normalizeParallelMigration(workflow, options = {}) {
   const result = structuredClone(workflow);
@@ -179,6 +184,7 @@ export function normalizeParallelMigration(workflow, options = {}) {
         source.steps = source.steps.filter(step => step.name !== expected.name);
       }
     }
+    normalizeControlLeanSetup(source);
     source.name = 'Source Validation';
     delete source.strategy;
     for (const [name, [partition, previous]] of partitions) {
@@ -209,6 +215,10 @@ export function normalizeParallelMigration(workflow, options = {}) {
 
   const unit = result.jobs.unit;
   if (unit.strategy?.matrix?.role === undefined) return result;
+  // CI-104: collapse Aff tip-pack / restore-first forms before Setup if rewrite.
+  normalizeAffTipPackSetup(unit, {
+    requireAffTipPack: Boolean(options.requireAffTipPack),
+  });
   assert.deepEqual(unit.strategy, {
     'fail-fast': true,
     matrix: {
@@ -257,9 +267,20 @@ export function normalizeParallelMigration(workflow, options = {}) {
   ]);
   for (const step of unit.steps) {
     if (step.name === SETUP_NODE) {
-      assert.equal(
-        step.if,
-        `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`
+      // CI-104/CI-108: tip-lean early setup collapsed by normalizeAffTipPackSetup
+      // into legacyCombined before this rewrite; accept live early/late too.
+      const earlyTipLean = `${NOT_REUSED} && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')`;
+      const earlyGuard = `${NOT_REUSED} && ${GUARD_ROLE}`;
+      const lateRemainingContracts = `${NOT_REUSED} && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+      const lateParity = `${NOT_REUSED} && ((matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+      const legacyCombined = `${NOT_REUSED} && (${GUARD_ROLE} || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))`;
+      assert.ok(
+        step.if === earlyTipLean ||
+          step.if === earlyGuard ||
+          step.if === lateRemainingContracts ||
+          step.if === lateParity ||
+          step.if === legacyCombined,
+        step.if
       );
       step.if = `${NOT_REUSED} && (${GUARD_ROLE} || steps.scope.outputs.web == 'true' || steps.scope.outputs.ui == 'true' || steps.scope.outputs.ovie == 'true' || steps.mq-parity.outputs.typecheck == 'true' || steps.mq-parity.outputs.remaining == 'true')`;
     }
@@ -424,20 +445,7 @@ function normalizeSourceCommands(run, lanes) {
     .map(line => line.trim())
     .filter(line => line && !line.startsWith('#'));
   if (lanes) {
-    const dispatch = [
-      'set -euo pipefail',
-      'test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"',
-      'git fetch --no-tags origin "${{ github.base_ref }}"',
-      'lane="${SOURCE_VALIDATION_LANE:-all}"',
-      'unset SOURCE_VALIDATION_LANE',
-      'case "$lane" in',
-      `all|${lanes.join('|')}) ;;`,
-      '*) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;',
-      'esac',
-      'selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }',
-    ];
-    assert.deepEqual(lines.splice(0, dispatch.length), dispatch);
-    const commands = dispatch.slice(1, 3);
+    const commands = consumeControlSourceDispatchPreamble(lines, lanes);
     // Workflow tooling and CLI publication live in separate unchanged steps.
     // Every other lane owns one nonempty part of the original command union.
     for (const lane of lanes.filter(

@@ -67,7 +67,11 @@ export function runInstallAndStamp(f, action, inputs, outerContext, outerEnv) {
     },
     steps: {
       'runner-prereqs': { outputs: { dependencies_warm: 'false' } },
+      'node-modules-cache-lookup': { outputs: { 'cache-hit': '' } },
       'node-modules-cache': { outputs: { 'cache-hit': '' } },
+      'node-modules-cache-class': {
+        outputs: { class: 'miss', save_eligible: 'true' },
+      },
     },
   };
   const directory = mkdtempSync(join(f.root, 'setup-step-'));

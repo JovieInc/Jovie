@@ -254,6 +254,26 @@ describe('OvieHomeCanvas Story First flat', () => {
     expect(hero).not.toHaveTextContent('Blocked task');
   });
 
+  it('annotates zero new accounts from server publicSignupClosed', async () => {
+    companyResponses['/api/admin/hud/founder-funnel?range=7d'] = {
+      stages: [{ key: 'accounts_created', count: 0, drillDownHref: null }],
+    };
+    companyResponses['/api/ovie/home/blocker'] = {
+      generatedAt: '2026-11-08T23:00:00.000Z',
+      blocker: null,
+      publicSignupClosed: true,
+    };
+    renderCanvas();
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('story-first-glance-revenue')
+      ).toHaveTextContent('$0 after exclusions');
+    });
+    expect(screen.getByTestId('story-first-glance-users')).toHaveTextContent(
+      '0 · signup closed'
+    );
+  });
+
   it('does not invent a company metric wall when sources are empty', async () => {
     companyResponses = {
       '/api/hud/metrics': { overview: { financialDataAvailable: false } },

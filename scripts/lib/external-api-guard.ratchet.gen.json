@@ -85,9 +85,6 @@
     ".github/scripts/production-continuity.mjs": {
       "provider-host": 1
     },
-    ".github/scripts/publish-queue-junit.mjs": {
-      "gh-subprocess": 2
-    },
     ".github/scripts/query-runner-heartbeat.sh": {
       "gh-shell": 1
     },

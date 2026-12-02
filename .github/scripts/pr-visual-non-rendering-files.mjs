@@ -8,6 +8,19 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
+  'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
+  'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
+  'apps/web/app/api/dsp/catalog-scan/route.ts',
+  'apps/web/app/api/dsp/matches/[id]/confirm/route.ts',
+  'apps/web/app/api/link/[id]/route.ts',
+  'apps/web/app/api/profile/pac-event/route.ts',
+  'apps/web/app/api/promo-downloads/[id]/verify-otp/route.ts',
+  'apps/web/app/api/webhooks/sms/route.ts',
+  'apps/web/app/api/youtube-thumbnails/preview/route.ts',
+  'apps/web/lib/blob-inspection.ts',
+  'apps/web/lib/services/album-art/storage.ts',
   'apps/web/app/api/agents/profiles/route.ts',
   // Authenticated runtime database attestation and startup checks return no markup.
   'apps/web/app/api/health/db/route.ts',
@@ -34,8 +47,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
   'apps/web/app/api/stripe/webhooks/route.ts',
-  // Checkout creation returns JSON; exact-origin selection validates URLs.
-  // Their route and origin suites prove behavior, with no rendered markup.
+  // Checkout creation and subscription cancellation return JSON; exact-origin
+  // selection validates URLs. Their route and origin suites prove behavior,
+  // with no rendered markup.
+  'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
   // Golden-path receipt ingest: JSON in, JSON out; the route suite proves it.
@@ -83,6 +98,16 @@ export const NON_RENDERING_FILES = new Set([
   // Post-auth navigation bookkeeping (window.location); no markup. Its
   // callers in components/features/auth/ are captured on /signin.
   'apps/web/lib/auth/same-document-redirect.ts',
+  // ONB-74/76: chat→AuthShell CTA bridge (subscribe/dispatch only). Compact
+  // AuthShell + EmailCodeAuthForm callers are captured on /signin and /start.
+  'apps/web/lib/auth/onboarding-auth-cta-bridge.ts',
+  'apps/web/lib/auth/auth-shell-callbacks.ts',
+  'apps/web/components/features/auth/useCompactOnboardingAuthNavCta.ts',
+  'apps/web/components/features/auth/useCompactOnboardingAuthOauthCta.ts',
+  // ONB-78: chat→optional Instagram/TikTok enrichment bridge + hook. No
+  // markup; PostKeepEnrichmentChips / OnboardingChat callers paint on /start.
+  'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
+  'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
   'apps/web/lib/chat/request-validation.ts',
   // Server turn execution and model constants; the assistant-bar A/B
@@ -115,7 +140,21 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/certifications/prod-golden-path-carry.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-ledger.ts',
   'apps/web/lib/ovie/certifications/prod-golden-path-projection.ts',
+  // JOV-7202: CAS producer for Summer quality scoreboard; ledger suites prove it.
+  'apps/web/lib/ovie/certifications/quality-scoreboard-producer.ts',
   'apps/web/lib/ovie/home/company-tiles.ts',
+  // Ovie Home story-first adapters and the revenue-blocker JSON route return
+  // data for OvieHomeCanvas; unit suites prove copy/joins (SSOO-61). Operator
+  // admin/hud has no deterministic capture route (unsupported-surface), so the
+  // canvas wiring that only threads server-evaluated flags stays non-rendering;
+  // StoryFirstCanvas / stories still own painted pixels.
+  'apps/web/app/api/ovie/home/blocker/route.ts',
+  'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
+  'apps/web/lib/ovie/home/blocker-work.ts',
+  'apps/web/lib/ovie/home/company-blocker.ts',
+  'apps/web/lib/ovie/home/home-constraint.ts',
+  'apps/web/lib/ovie/home/join-prod-cert.ts',
+  'apps/web/lib/ovie/home/story-first.ts',
   // Speaker choice, Eve admission, and the chat HTTP handler return events,
   // not markup. Speaker/admission suites prove the hop (JOV-14997, JOV-14998).
   'apps/web/app/api/chat/route.ts',
@@ -278,6 +317,17 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/notifications/service.ts',
   'apps/web/lib/server-analytics-allowlist.ts',
   'apps/web/lib/server-analytics.ts',
+  // Billing funnel → company-state: durable 7d counts only. No markup. The
+  // page change is a side-effect call (recordOnboardingCheckoutShown); pixels
+  // stay owned by product-screenshots/onboarding-checkout-screen-proof + the
+  // checkout Storybook surface.
+  'apps/web/app/onboarding/checkout/page.tsx',
+  'apps/web/lib/analytics/billing-funnel.server.ts',
+  'apps/web/lib/analytics/billing-funnel.ts',
+  'apps/web/lib/onboarding/upgrade-offer.ts',
+  'apps/web/lib/ovie/company-state-funnel.ts',
+  'apps/web/lib/ovie/company-state.server.ts',
+  'apps/web/lib/ovie/company-state.ts',
   // Signup keeps going when Spotify search fails (degrade, not die). The /start
   // onboarding chat has no capture route yet. engine, the skip turn and the
   // search route are server logic; widget-events and the artifact helper carry
@@ -288,6 +338,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/chat/onboarding-script/engine.ts',
   'apps/web/lib/chat/onboarding-script/spotify-skip-turn.ts',
   'apps/web/lib/chat/onboarding-script/widget-events.ts',
+  // ONB-74/76: auth-step free-text CTA parser (email / oauth / send / sign-in /
+  // trouble). No markup; OnboardingChat + AuthShell unit tests pin behaviour.
+  'apps/web/lib/chat/onboarding-script/auth-cta-intent.ts',
+  // ONB-78: auth-step Instagram/TikTok expand free-text parser. No markup;
+  // enrichment bridge + ChatProposeNextStepCard unit tests pin behaviour.
+  'apps/web/lib/chat/onboarding-script/enrichment-cta-intent.ts',
   // The Resend send call (server-only): a send budget, no markup. The transport
   // timeout and gateway wiring unit tests prove it.
   'apps/web/lib/email/gateway/resend-transport.ts',

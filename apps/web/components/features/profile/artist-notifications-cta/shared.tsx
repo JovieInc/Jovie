@@ -2,7 +2,9 @@
 
 import {
   buttonVariants,
+  HostDrawnInput,
   LoadingSkeleton,
+  PlainButton,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -28,6 +30,7 @@ import { useUpdateSubscriberNameMutation } from '@/lib/queries/useNotificationSt
 import { cn } from '@/lib/utils';
 import type { NotificationSubscriptionState } from '@/types/notifications';
 import type { SubscriptionErrorOrigin } from './useSubscriptionForm';
+import './shared.surface.css';
 
 /** Prevents synthetic font weight rendering for better typography */
 export const noFontSynthesisStyle: CSSProperties = {
@@ -47,7 +50,7 @@ export const profilePrimaryPillClassName = buttonVariants({
 
 /** Pearl-Notify hero morph-bar CTA pill — glassy dark, sits over the hero image. */
 export const profileHeroMorphPillClassName =
-  'inline-flex h-11 items-center justify-center rounded-full border border-white/14 bg-white/10 px-5 text-app font-semibold tracking-tight text-white dark:text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14),0_6px_16px_rgba(0,0,0,0.22)] backdrop-blur-xl transition-[background-color,color,opacity,box-shadow] duration-subtle ease-out hover:bg-white/14 active:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-ring-themed';
+  'subscription-hero-morph-pill inline-flex h-11 items-center justify-center rounded-full px-5 text-app font-semibold tracking-tight disabled:cursor-not-allowed disabled:opacity-50 focus-ring-themed';
 
 export const profileSecondaryPillClassName = buttonVariants({
   variant: 'secondary',
@@ -55,7 +58,7 @@ export const profileSecondaryPillClassName = buttonVariants({
 });
 
 export const profileQuietIconButtonClassName =
-  'border-transparent bg-transparent text-white/72 shadow-none hover:border-(--profile-pearl-border) hover:bg-[color:color-mix(in_srgb,var(--profile-pearl-bg)_86%,transparent)] hover:text-white focus-visible:border-(--profile-pearl-border) focus-visible:bg-[color:color-mix(in_srgb,var(--profile-pearl-bg)_90%,transparent)] focus-visible:text-white active:bg-(--profile-pearl-bg-active) active:text-white';
+  'subscription-quiet-icon border-transparent bg-transparent shadow-none hover:border-(--profile-pearl-border) hover:bg-[color:color-mix(in_srgb,var(--profile-pearl-bg)_86%,transparent)] focus-visible:border-(--profile-pearl-border) focus-visible:bg-[color:color-mix(in_srgb,var(--profile-pearl-bg)_90%,transparent)] active:bg-(--profile-pearl-bg-active)';
 
 export const subscriptionComposerSurfaceClassName =
   'rounded-full border border-(--profile-pearl-border) bg-(--profile-pearl-bg) shadow-[0_10px_22px_rgba(15,17,24,0.08)] backdrop-blur-2xl transition-[background-color,border-color,box-shadow] duration-slow ease-out dark:shadow-[0_10px_24px_rgba(0,0,0,0.18)]';
@@ -66,21 +69,21 @@ export const subscriptionComposerFocusClassName =
 /** Hero morph-bar surface — matches the glassy-dark collapsed pill so every
  * step (email/OTP/name/birthday/done) shares the exact same shell. */
 export const subscriptionHeroComposerSurfaceClassName =
-  'rounded-full border border-white/14 bg-white/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14),0_6px_16px_rgba(0,0,0,0.22)] backdrop-blur-xl transition-[background-color,border-color,box-shadow] duration-subtle ease-out';
+  'subscription-hero-composer-surface rounded-full';
 
 export const subscriptionHeroComposerFocusClassName =
-  'border-white/22 bg-white/14 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22),0_8px_22px_rgba(0,0,0,0.28)]';
+  'subscription-hero-composer-focus';
 
 export const subscriptionInputClassName =
   'h-12 w-full bg-transparent px-2 text-mid font-semibold tracking-tighter text-primary-token placeholder:text-tertiary-token placeholder:opacity-80 transition-[color,opacity] duration-slow focus-visible:outline-none focus-visible:ring-0';
 
 export const subscriptionHeroInputClassName =
-  'h-11 w-full bg-transparent px-2 text-app font-semibold tracking-tight text-white dark:text-white placeholder:text-white dark:text-white/45 focus-visible:outline-none focus-visible:ring-0';
+  'subscription-hero-input h-11 w-full bg-transparent px-2 text-app font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-0';
 
 /** Hero morph-bar circular submit button — 36×36 inverted-white to match the
  * white Play button beside the pill, while staying inside the 44px shell. */
 export const subscriptionHeroSubmitClassName =
-  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white dark:bg-surface-1 text-black dark:text-white shadow-[0_4px_12px_rgba(0,0,0,0.22)] transition-[background-color,opacity] duration-subtle hover:bg-white dark:bg-surface-1/90 active:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+  'subscription-hero-submit inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-50';
 
 export const subscriptionPrimaryActionClassName = `${profilePrimaryPillClassName} shrink-0`;
 
@@ -98,7 +101,7 @@ export const subscriptionFeedbackCopyClassName =
   'text-2xs leading-4 tracking-tight text-secondary-token/80';
 
 export const subscriptionSuccessTextClassName =
-  'text-xs leading-4 tracking-[-0.012em] text-emerald-400';
+  'text-xs leading-4 tracking-[-0.012em] text-success';
 
 export const subscriptionDesktopErrorAffordanceClassName =
   'inline-flex items-center gap-1.5 text-error';
@@ -331,13 +334,9 @@ export function SubscriptionOtpResendAction({
 
   if (canResend) {
     return (
-      <button
-        type='button'
-        className='py-2 text-2xs leading-4 text-primary-token/72 underline underline-offset-2 transition-colors hover:text-primary-token'
-        onClick={onResend}
-      >
+      <PlainButton className='subscription-otp-resend' onClick={onResend}>
         Resend code
-      </button>
+      </PlainButton>
     );
   }
 
@@ -481,7 +480,7 @@ export function SubscriptionSuccess({
       >
         <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
           <CheckCircle2
-            className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+            className='h-4 w-4 shrink-0 text-success'
             aria-hidden='true'
           />
           <span>{channelLabel}</span>
@@ -496,8 +495,7 @@ export function SubscriptionSuccess({
 
         <SubscriptionPearlComposer
           action={
-            <button
-              type='button'
+            <PlainButton
               onClick={() => {
                 handleSaveName();
               }}
@@ -506,33 +504,34 @@ export function SubscriptionSuccess({
               style={noFontSynthesisStyle}
             >
               {phase === 'saving' ? 'Saving…' : 'Save'}
-            </button>
+            </PlainButton>
           }
         >
-          <input
-            ref={inputRef}
-            type='text'
-            className={subscriptionInputClassName}
-            placeholder='First name'
-            value={nameInput}
-            onChange={event => setNameInput(event.target.value)}
-            onKeyDown={handleKeyDown}
-            disabled={phase === 'saving'}
-            maxLength={100}
-            autoComplete='given-name'
-            style={noFontSynthesisStyle}
-          />
+          <div className='subscription-name-field min-w-0 flex-1'>
+            <HostDrawnInput
+              ref={inputRef}
+              type='text'
+              aria-label='First Name'
+              placeholder='First name'
+              value={nameInput}
+              onChange={event => setNameInput(event.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={phase === 'saving'}
+              maxLength={100}
+              autoComplete='given-name'
+              style={noFontSynthesisStyle}
+            />
+          </div>
         </SubscriptionPearlComposer>
 
-        <button
-          type='button'
+        <PlainButton
           onClick={handleSkip}
           disabled={phase === 'saving'}
-          className='w-full text-center text-xs text-secondary-token/80 hover:text-secondary-token transition-colors'
+          className='subscription-name-skip'
           style={noFontSynthesisStyle}
         >
           Skip
-        </button>
+        </PlainButton>
       </div>
     );
   }
@@ -543,7 +542,7 @@ export function SubscriptionSuccess({
       <div className='space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-slower'>
         <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
           <CheckCircle2
-            className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+            className='h-4 w-4 shrink-0 text-success'
             aria-hidden='true'
           />
           <span>Thanks, {savedName}!</span>
@@ -568,7 +567,7 @@ export function SubscriptionSuccess({
     >
       <p className='flex items-center justify-center gap-1.5 text-sm text-secondary-token'>
         <CheckCircle2
-          className='h-4 w-4 shrink-0 text-green-600 dark:text-green-400'
+          className='h-4 w-4 shrink-0 text-success'
           aria-hidden='true'
         />
         <span>{channelLabel}</span>

@@ -20,6 +20,7 @@ import {
   recordProdGoldenPathRun,
   recordQualityContractObservations,
 } from '@/lib/ovie/certifications/prod-golden-path-ledger';
+import { recordGoldenPathQualityExposureIfCertified } from '@/lib/ovie/certifications/quality-scoreboard-producer';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { logger } from '@/lib/utils/logger';
 import { isCertEvidence } from '../../../../../../../scripts/lib/prod-cert-evidence.mjs';
@@ -154,18 +155,27 @@ export async function POST(request: Request): Promise<NextResponse> {
     invalidLabel: 'invalid_receipts',
     handle: async data => {
       try {
+        const backend = postgresRecordBackend();
+        const recordedAt = new Date().toISOString();
         const result = await recordProdGoldenPathRun({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
         // JOV-9625 outcome rework: fold the run's quality-contract
         // observations into the observations ledger so the six contracts'
         // observed values are populated from evidence.
         await recordQualityContractObservations({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
-        return jsonResponse({ ok: true, ...result }, 200);
+        const ledger = await readProdGoldenPathLedger(backend);
+        const qualityScoreboard =
+          await recordGoldenPathQualityExposureIfCertified({
+            backend,
+            ledger,
+            recordedAt,
+          });
+        return jsonResponse({ ok: true, ...result, qualityScoreboard }, 200);
       } catch (error) {
         if (error instanceof ProdGoldenPathPersistenceError) {
           return jsonResponse(

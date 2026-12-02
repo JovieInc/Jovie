@@ -254,11 +254,12 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'lib/onboarding/upgrade-offer.ts',
-    invocations: 1,
+    invocations: 2,
     events: [
       'onboarding_upgrade_offer_seen',
       'onboarding_upgrade_offer_accepted',
       'onboarding_upgrade_offer_dismissed',
+      'onboarding_checkout_shown',
     ],
   },
   {

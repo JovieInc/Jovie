@@ -22,6 +22,11 @@
  * closure: its recursive reads cannot be inferred from literal imports.
  * The node and vitest lists run concurrently.
  *
+ * Remasure note (JOV-16231 #27400): Aff scripts-only PRs no longer set
+ * web=true, so empty web vitest prepartition and late Playwright warm are
+ * skipped. This module stays under scripts/ so a scripts-touch remasure PR
+ * exercises that path without touching .github (which would force web=true).
+ *
  * Usage: node scripts/lib/script-contract-affected.mjs [--list] [changed paths...]
  * With no paths it reads the PR diff via ci-fast-lanes.mjs.
  */
@@ -248,9 +253,8 @@ async function main(args) {
   const base = parseSourceGuardBase(baseArgs[0]?.slice('--base='.length));
   const changed =
     paths.length > 0 ? paths : listAllChangedFiles(REPO_ROOT, base);
-  // Selection wall (ms) is for hosted remasure receipts: Aff disk-read logs
-  // must show affected vs full without relying on trusted-base archives alone
-  // (JOV-16231 fair after for #27387).
+  // Selection wall (ms) + changed count are for hosted Tim-split remasure
+  // receipts on Aff disk-read (JOV-16231 fair after #27442 admission+golden split).
   const selectStarted = performance.now();
   const selection = selectScriptContracts(changed, { derivedOnly });
   const selectMs = Math.round(performance.now() - selectStarted);
@@ -258,7 +262,7 @@ async function main(args) {
   const node = partitionSourceGuardEntries(selection.node, shard);
   const vitest = partitionSourceGuardEntries(selection.vitest, shard);
   console.log(
-    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest select=${selectMs}ms${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
+    `[script-contracts] ${full ? 'full' : 'affected'}: ${node.length} node, ${vitest.length} vitest select=${selectMs}ms changed=${changed.length}${derivedOnly ? ' (local scope; full list deferred to CI)' : ''}${shard ? ` shard=${shard.index}/${shard.count}` : ''}`
   );
   if (args.includes('--list')) {
     for (const test of [...node, ...vitest]) console.log(test);

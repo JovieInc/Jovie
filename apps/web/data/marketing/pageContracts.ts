@@ -281,6 +281,15 @@ export const MARKETING_PAGE_CONTRACTS = {
     successEvent: 'visitor continues into the product path',
     primaryCta: START_CTA,
   },
+  '(marketing)/values/page.tsx': {
+    routeGlob: '(marketing)/values/page.tsx',
+    copyScope: 'shared',
+    url: APP_ROUTES.VALUES,
+    job: 'state how Jovie makes product and marketing decisions',
+    proof: 'seven value principles with explanatory lines',
+    successEvent: 'visitor continues into About or product path',
+    primaryCta: START_CTA,
+  },
   '(marketing)/support/page.tsx': {
     routeGlob: '(marketing)/support/page.tsx',
     copyScope: 'shared',
