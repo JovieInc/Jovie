@@ -93,6 +93,7 @@ describe('checkout route survivor kills', () => {
   const loggerInfo = vi.spyOn(logger, 'info');
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 
@@ -325,7 +326,7 @@ describe('checkout route survivor kills', () => {
 
   it('buckets idempotency with Date.now() / (5 * 60 * 1000)', async () => {
     const now = 1_700_000_123_456;
-    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.setSystemTime(now);
 
     expect((await post({ priceId: 'price_123' })).status).toBe(200);
     const [call] = mockCreateCheckoutSession.mock.calls.at(-1) ?? [];
