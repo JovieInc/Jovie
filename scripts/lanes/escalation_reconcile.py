@@ -23,7 +23,9 @@ Each decision is journaled (`runs/escalation-reconcile.jsonl`) for detect/act ti
 """
 from __future__ import annotations
 
+from datetime import datetime
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -40,47 +42,42 @@ def skipped() -> set[int]:
     return {int(x) for x in os.environ.get("LANES_ESCALATION_SKIP", "").replace(" ", "").split(",") if x.isdigit()}
 
 
-def _ts(value) -> float | None:
-    from datetime import datetime
+def _timestamp(value: object) -> float | None:
     if type(value) in (int, float):
-        return float(value)
+        return value if math.isfinite(value) else None
+    if not isinstance(value, str):
+        return None
     try:
-        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
     except ValueError:
         return None
 
 
-def untouched_s(pr: dict, now: float) -> float | None:
-    """Seconds since GitHub's `updatedAt`. Journal only: labels, relay writes and bot comments bump it."""
-    at = _ts(pr.get("updatedAt"))
-    return None if at is None else now - at
+def _rows(record: dict, head: str) -> list[dict]:
+    return [row for row in record.get("escalations") or []
+            if head and isinstance(row, dict) and row.get("head") == head]
+
+
+def _pending_for_head(record: dict, head: str) -> dict | None:
+    pending = record.get("pendingEscalation")
+    if head and isinstance(pending, dict) and pending.get("head") == head:
+        return pending
+    return None
 
 
 def progress_s(pr: dict, record: dict | None, now: float) -> float | None:
-    """Seconds since the last PROGRESS on this head: the head commit, or a rung/pending escalation for it.
-
-    2026-11-19: 17 of 18 `lane-fix-escalating` PRs had `updatedAt` rewritten in one 2-minute burst
-    (~17:07Z) while their heads had not moved for 35-67h, so the `updatedAt` gate kept every one of them
-    "touched within STALE_S" and the reconcile never ran. Bot churn is not progress."""
+    """Age of the newest progress for the current head, with updatedAt as a fallback."""
     head = pr.get("headRefOid") or ""
-    stamps = []
-    commits = pr.get("commits") or []
-    if commits and isinstance(commits[-1], dict):
-        stamps.append(_ts(commits[-1].get("committedDate")))
     record = record if isinstance(record, dict) else {}
-    stamps += [_ts(row.get("at")) for row in _rows(record, head)]
-    pending = record.get("pendingEscalation")
-    if isinstance(pending, dict):
-        stamps.append(_ts(pending.get("at")))
-    stamps = [s for s in stamps if s is not None]
-    if not stamps:
-        return untouched_s(pr, now)  # no progress evidence at all: fall back, never skip silently
-    return now - max(stamps)
-
-
-def _rows(record: dict, head: str) -> list[dict]:
-    return [row for row in record.get("escalations") or []
-            if isinstance(row, dict) and row.get("head") == head]
+    head_commit = next((commit for commit in pr.get("commits") or []
+                        if head and isinstance(commit, dict) and commit.get("oid") == head), {})
+    pending = _pending_for_head(record, head) or {}
+    stamps = [_timestamp(head_commit.get("committedDate")), _timestamp(pending.get("at"))]
+    stamps.extend(_timestamp(row.get("at")) for row in _rows(record, head))
+    at = max((stamp for stamp in stamps if stamp is not None), default=None)
+    if at is None:
+        at = _timestamp(pr.get("updatedAt"))
+    return None if at is None else now - at
 
 
 def lane_can_repair(providers: dict, lane: str | None, slots=None) -> bool:
@@ -95,18 +92,18 @@ def disposition(pr: dict, record: dict | None, providers: dict, now: float, slot
     head = pr.get("headRefOid") or ""
     if record.get("escalated"):
         return "surfaced"
-    pending = record.get("pendingEscalation")
-    if isinstance(pending, dict) and pending:
-        at = pending.get("at")
+    pending = _pending_for_head(record, head)
+    if pending is not None:
+        at = _timestamp(pending.get("at"))
         if pending.get("lane") and not lane_can_repair(providers, pending["lane"], slots):
             return "stale"
-        if type(at) in (int, float) and now - at >= STALE_S:
+        if at is not None and now - at >= STALE_S:
             return "stale"
         return "live"
     rows = _rows(record, head)
     if not rows:
         return "orphan"
-    latest = max((float(row.get("at") or 0) for row in rows), default=0.0)
+    latest = max((_timestamp(row.get("at")) or 0.0 for row in rows), default=0.0)
     return "idle" if now - latest >= STALE_S else "live"
 
 
@@ -150,11 +147,12 @@ def reconcile(state: Path, prs: list[dict], providers: dict, *, update_attempts,
     for pr in sorted(prs, key=product_rank):
         number = pr.get("number")
         labels = {(l.get("name") if isinstance(l, dict) else str(l)) for l in pr.get("labels") or []}
-        idle_for = progress_s(pr, attempts.get(str(number)), now)
+        record = attempts.get(str(number))
+        idle_for = progress_s(pr, record, now)
         if number in skip or labels & HOLD_LABELS or idle_for is None or idle_for < STALE_S:
             receipt["skipped"].append(number)  # owned elsewhere, held, or progressed within STALE_S
             continue
-        kind = disposition(pr, attempts.get(str(number)), providers, now, slots)
+        kind = disposition(pr, record, providers, now, slots)
         if kind in ("live", "surfaced"):
             receipt[kind] += 1
             continue
