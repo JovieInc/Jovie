@@ -46,10 +46,12 @@ describe('MobileNav', () => {
     ).not.toHaveFocus();
   });
 
-  it('focuses the first marketing destination and identifies the current page', async () => {
+  it('reports menu changes and focuses the current marketing destination', async () => {
     const user = userEvent.setup();
+    const onOpenChange = vi.fn();
     render(
       <MobileNav
+        onOpenChange={onOpenChange}
         groups={[
           {
             id: 'customers',
@@ -62,10 +64,12 @@ describe('MobileNav', () => {
     );
     const toggle = screen.getByRole('button', { name: 'Open menu' });
     await user.click(toggle);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
     const customer = screen.getByRole('link', { name: 'Customers' });
     expect(customer).toHaveFocus();
     expect(customer).toHaveAttribute('aria-current', 'page');
     await user.keyboard('{Escape}');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(toggle).toHaveFocus();
   });
 
