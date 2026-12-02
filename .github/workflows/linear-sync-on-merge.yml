@@ -80,6 +80,7 @@ jobs:
             scripts/lib/github-rate-limit.mjs
             scripts/lib/validation-lifecycle.mjs
             scripts/lib/validation-sync.mjs
+            scripts/lib/production-build-commit.mjs
             scripts/lib/escaped-defect-closure.mjs
             scripts/lib/founder-taste-order.mjs
             scripts/lib/ci-harness.mjs
