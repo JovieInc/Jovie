@@ -13,6 +13,7 @@ const hoisted = vi.hoisted(() => ({
   captureErrorMock: vi.fn().mockResolvedValue(undefined),
   mockEnv: {
     SPOTIFY_CLIENT_ID: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4' as string | undefined,
+    SPOTIFY_CLIENT_SECRET: 'test-spotify-secret' as string | undefined,
     SPOTIFY_OAUTH_REDIRECT_URI_BASE: undefined as string | undefined,
     TRACKING_TOKEN_SECRET: 'test-oauth-state-secret' as string | undefined,
   },
@@ -35,6 +36,7 @@ const request = (query = '') =>
 beforeEach(() => {
   vi.clearAllMocks();
   hoisted.mockEnv.SPOTIFY_CLIENT_ID = 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4';
+  hoisted.mockEnv.SPOTIFY_CLIENT_SECRET = 'test-spotify-secret';
   hoisted.mockEnv.SPOTIFY_OAUTH_REDIRECT_URI_BASE = undefined;
   hoisted.mockEnv.TRACKING_TOKEN_SECRET = 'test-oauth-state-secret';
   hoisted.getCachedAuthMock.mockResolvedValue({ userId: 'db-user-1' });
@@ -52,6 +54,15 @@ describe('GET /api/connectors/spotify/authorize', () => {
 
   it('redirects with ?error=spotify_not_configured when SPOTIFY_CLIENT_ID is missing', async () => {
     hoisted.mockEnv.SPOTIFY_CLIENT_ID = undefined;
+    const { GET } = await LOAD_ROUTE();
+    const response = await GET(request());
+    expect(response.headers.get('location')).toBe(
+      `http://localhost${APP_ROUTES.SETTINGS_CONNECTORS}?error=spotify_not_configured`
+    );
+  });
+
+  it('redirects with ?error=spotify_not_configured when only SPOTIFY_CLIENT_SECRET is missing, before consent', async () => {
+    hoisted.mockEnv.SPOTIFY_CLIENT_SECRET = undefined;
     const { GET } = await LOAD_ROUTE();
     const response = await GET(request());
     expect(response.headers.get('location')).toBe(

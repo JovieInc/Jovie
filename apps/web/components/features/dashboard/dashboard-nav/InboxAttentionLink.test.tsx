@@ -34,6 +34,22 @@ describe('InboxAttentionLink', () => {
     ).toHaveTextContent('99');
   });
 
+  it('draws the pending count neutral, never as a filled accent pill', () => {
+    render(
+      <InboxAttentionLink
+        label='Home'
+        itemId='home'
+        attention='available'
+        pendingCount={3}
+      />
+    );
+    const count = screen.getByRole('status', { name: '3 pending items' });
+    expect(count).toHaveClass('bg-surface-2', 'text-secondary-token');
+    expect(count.className).not.toMatch(
+      /\bbg-accent\b|text-\(--color-bg-base\)/
+    );
+  });
+
   it('carries no app-update dot: the shell update pill announces updates', () => {
     render(<InboxAttentionLink label='Home' itemId='home' attention='empty' />);
     expect(document.querySelector('[data-inbox-runtime-update]')).toBeNull();

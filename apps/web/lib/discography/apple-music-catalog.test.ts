@@ -4,6 +4,8 @@ import {
   appleAlbumIdFromUrl,
   appleReleaseType,
   cleanAppleAlbumTitle,
+  type LibraryReleaseForCompletion,
+  selectIncompleteAppleMatches,
   selectMissingAppleAlbums,
 } from './apple-music-catalog';
 
@@ -104,5 +106,95 @@ describe('Apple album helpers', () => {
         'https://music.apple.com/us/artist/tim-white/859547284'
       )
     ).toBeNull();
+  });
+});
+
+describe('selectIncompleteAppleMatches', () => {
+  const row = (
+    id: string,
+    title: string,
+    extra: Partial<LibraryReleaseForCompletion> = {}
+  ): LibraryReleaseForCompletion => ({
+    id,
+    title,
+    upc: null,
+    appleAlbumIds: [],
+    status: 'released',
+    archived: false,
+    hasReleaseDate: false,
+    hasArtwork: false,
+    ...extra,
+  });
+
+  // Shaped after the dogfood check's finding on 2026-11-28: two dateless,
+  // artless copies of All This Noise and one of the remix EP.
+  it('picks one stub row per title to complete from Apple', () => {
+    const picks = selectIncompleteAppleMatches(
+      [
+        album('1', 'All This Noise - EP'),
+        album('9', 'All This Noise - EP'),
+        album('2', 'All This Noise (Remixed) - EP'),
+      ],
+      [
+        row('a', 'All This Noise'),
+        row('b', 'All This Noise'),
+        row('c', 'All This Noise (Remixed)'),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['1', 'a'],
+      ['2', 'c'],
+    ]);
+  });
+
+  it('leaves a title alone once any matching row is complete', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [album('1', 'All This Noise - EP')],
+        [
+          row('a', 'All This Noise'),
+          row('b', 'All This Noise', {
+            hasReleaseDate: true,
+            hasArtwork: true,
+          }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('never completes archived or draft rows the artist owns', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [album('1', 'All This Noise - EP'), album('2', 'Fall Away - Single')],
+        [
+          row('a', 'All This Noise', { archived: true }),
+          row('b', 'Fall Away', { status: 'draft' }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('prefers the row already linked to the Apple album, then UPC', () => {
+    const picks = selectIncompleteAppleMatches(
+      [album('1', 'Renamed Upstream - EP', { upc: '0859712345678' })],
+      [
+        row('t', 'Something Else'),
+        row('u', 'Different Title', { upc: '859712345678' }),
+        row('i', 'Old Name', { appleAlbumIds: ['1'] }),
+      ]
+    );
+    expect(picks.map(p => p.releaseId)).toEqual(['i']);
+  });
+
+  it('skips Various Artists compilations and albums with no match', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [
+          album('1', 'Summer Hits', { artistName: 'Various Artists' }),
+          album('2', 'Brand New - Single'),
+        ],
+        [row('a', 'Summer Hits')]
+      )
+    ).toEqual([]);
   });
 });

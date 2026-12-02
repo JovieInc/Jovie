@@ -29,6 +29,7 @@
       "module": "apps/web/lib/discography/queries.ts",
       "exports": [
         "upsertRelease",
+        "fillMissingReleaseFields",
         "upsertTrack",
         "upsertRecording",
         "upsertReleaseTrack",
