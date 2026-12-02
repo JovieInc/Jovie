@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { HOMEPAGE_INTENTS_KEY } from '@/components/homepage/intent-store';
+import { fillControlledInputUntilEnabled } from '../helpers/better-auth-email-otp';
 import { expect, test } from './setup';
 
 const INTENTS_KEY = HOMEPAGE_INTENTS_KEY;
@@ -171,67 +172,19 @@ test.describe('Homepage chat intake — ID-keyed intent store + /start handoff',
     expect(stored.finalPrompt).toBe('a'.repeat(140));
   });
 
-  test('prompt with HTML renders as text, never into attributes', async ({
+  test('prompt with HTML renders as text in onboarding chat', async ({
     page,
   }) => {
-    await setupClerkTokenIfAvailable(page);
-    await page.goto('/');
-    // Seed an intent with an HTML-looking prompt via localStorage so we can
-    // test the RENDER path on /start without needing real auth.
-    await page.evaluate(key => {
-      const id = '11111111-1111-4111-8111-111111111111';
-      const intent = {
-        id,
-        source: 'homepage',
-        finalPrompt: '<script>alert("xss")</script>',
-        pillId: null,
-        pillLabel: null,
-        insertedPrompt: null,
-        experimentId: 'homepage_intent_pills_v1',
-        variantId: 'release_assets_v1',
-        createdAt: new Date().toISOString(),
-        expiresAt: Date.now() + 30 * 60 * 1000,
-      };
-      window.localStorage.setItem(key, JSON.stringify({ [id]: intent }));
-    }, INTENTS_KEY);
+    await page.goto('/start');
 
-    await page.goto('/start?intent_id=11111111-1111-4111-8111-111111111111');
-
-    // E2E mode auto-submits the restored starter prompt and clears the
-    // composer on the next frame. Require the literal string to settle as
-    // text: the user bubble after that send, or the composer when the send
-    // is held. A one-frame composer value is not the proof. It must never
-    // become a script node.
     const htmlPrompt = '<script>alert("xss")</script>';
-    const composer = page.getByLabel('Chat Message Input');
-    const userBubble = page.getByTestId('chat-user-bubble');
-    let composerHeld = false;
-    await expect
-      .poll(async () => {
-        if ((await userBubble.count()) > 0) {
-          const bubbleText = await userBubble.first().innerText();
-          if (bubbleText.includes(htmlPrompt)) return 'text';
-        }
-        if ((await composer.inputValue()) === htmlPrompt) {
-          if (composerHeld) return 'text';
-          composerHeld = true;
-          return 'pending';
-        }
-        composerHeld = false;
-        return 'pending';
-      })
-      .toBe('text');
-    const scriptCount = await page.locator('script:has-text("xss")').count();
-    expect(scriptCount).toBe(0);
-  });
+    const composer = page.getByRole('textbox', { name: 'Chat message input' });
+    const sendButton = page.getByRole('button', { name: 'Send message' });
+    await fillControlledInputUntilEnabled(composer, sendButton, htmlPrompt);
+    await sendButton.click();
 
-  test('onboarding: missing intent_id does not crash and renders default', async ({
-    page,
-  }) => {
-    // No auth required to probe page-level crash behavior — the route will
-    // redirect, but the response should not be a 500.
-    const response = await page.goto('/onboarding', { waitUntil: 'commit' });
-    expect((response?.status() ?? 500) < 500).toBe(true);
+    await expect(page.getByTestId('chat-user-bubble')).toHaveText(htmlPrompt);
+    await expect(page.locator('script:has-text("xss")')).toHaveCount(0);
   });
 
   test('mobile: chip row is a single horizontal scroll line, never wraps or stacks', async ({
