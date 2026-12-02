@@ -135,9 +135,12 @@ function hasRealOutcome(event: TurnToolEvent): boolean {
   switch (event.toolName) {
     case 'createMerch':
     case 'previewMerchOptions': {
-      // Persisted outputs over the storage cap are summarized; only a large
-      // (rendered) result gets truncated, so truncation implies designs.
-      if (output.truncated === true) return true;
+      if (output.truncated === true) {
+        // Older stored summaries lack a count. Keep their existing verdict
+        // until they age out of the daily transcript window.
+        const count = output.merchDesignCount;
+        return count === undefined || (typeof count === 'number' && count > 0);
+      }
       const designs = output.designs;
       return Array.isArray(designs) && designs.length > 0;
     }
