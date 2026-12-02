@@ -2,6 +2,7 @@ import type { StorybookConfig } from '@storybook/nextjs-vite';
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { FULL_CATALOG_STORIES } from './story-catalog.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -11,16 +12,6 @@ const LIVE_CERT_STORIES = [
   '../../../packages/ui/atoms/button.stories.tsx',
   '../../../packages/ui/atoms/Card.stories.tsx',
   '../../../packages/ui/atoms/switch.stories.tsx',
-] as const;
-
-const FULL_CATALOG_STORIES = [
-  // Local story matrices not tied to one component directory (JOV-2156).
-  './stories/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-  '../components/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-  '../app/claim/ClaimArtistSearch.stories.tsx',
-  // packages/ui atoms — highest-reuse surface; must enter Storybook
-  // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
-  '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
 ] as const;
 
 export function storybookAddonsForEnvironment(
