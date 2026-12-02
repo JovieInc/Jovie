@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { WEB196_RELEASE_ARGS } from '@/app/r/[slug]/ReleaseLandingPage.stories';
 import { DEMO_RELEASE_VIEW_MODELS } from '@/components/features/demo/mock-release-data';
 import { INTERNAL_DJ_DEMO_PERSONA } from '@/lib/demo-personas';
-import { WEB196_RELEASE_ARGS } from './ReleaseLandingPage.stories';
 
 describe('web-196 release smart-link source contract', () => {
   it('derives the deterministic fixture from checked-in demo data', () => {
@@ -33,10 +33,7 @@ describe('web-196 release smart-link source contract', () => {
       'utf8'
     );
     const story = readFileSync(
-      resolve(
-        process.cwd(),
-        'components/organisms/ReleaseLandingPage.stories.tsx'
-      ),
+      resolve(process.cwd(), 'app/r/[slug]/ReleaseLandingPage.stories.tsx'),
       'utf8'
     );
 

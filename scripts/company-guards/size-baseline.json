@@ -156,7 +156,7 @@
   "apps/web/app/onboarding/actions/connect-spotify.ts": 657,
   "apps/web/app/onboarding/actions/index.ts": 629,
   "apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx": 559,
-  "apps/web/app/r/[slug]/ReleaseLandingPage.tsx": 573,
+  "apps/web/app/r/[slug]/ReleaseLandingPage.tsx": 549,
   "apps/web/components/features/admin/FounderReviewRegistry.tsx": 682,
   "apps/web/components/features/admin/ScreenshotGallery.tsx": 547,
   "apps/web/components/features/admin/admin-creator-profiles/AdminCreatorProfilesUnified.tsx": 591,

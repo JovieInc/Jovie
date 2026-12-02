@@ -1,0 +1,78 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReleaseLandingPage } from '@/app/r/[slug]/ReleaseLandingPage';
+import { DemoClientProviders } from '@/components/features/demo/DemoClientProviders';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { WEB196_RELEASE_ARGS } from './ReleaseLandingPage.stories';
+
+vi.mock('@/lib/tracking/json-beacon', () => ({
+  postJsonBeacon: vi.fn(),
+}));
+
+function renderPage(
+  props: Partial<ComponentProps<typeof ReleaseLandingPage>> = {}
+) {
+  return render(
+    <DemoClientProviders>
+      <ReleaseLandingPage {...WEB196_RELEASE_ARGS} {...props} />
+    </DemoClientProviders>
+  );
+}
+
+describe('ReleaseLandingPage cert floors', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('has no axe violations for default, empty, and RTL frames', async () => {
+    const { container, rerender } = renderPage();
+    await expectNoA11yViolations(container);
+
+    rerender(
+      <DemoClientProviders>
+        <ReleaseLandingPage {...WEB196_RELEASE_ARGS} providers={[]} />
+      </DemoClientProviders>
+    );
+    await screen.findByTestId('smartlink-empty-dial');
+    await expectNoA11yViolations(container);
+
+    rerender(
+      <DemoClientProviders>
+        <div dir='rtl'>
+          <ReleaseLandingPage {...WEB196_RELEASE_ARGS} />
+        </div>
+      </DemoClientProviders>
+    );
+    await expectNoA11yViolations(container);
+  });
+
+  it('opens share from the empty-dial PlainButton', async () => {
+    const user = userEvent.setup();
+    renderPage({ providers: [] });
+
+    const share = screen.getByRole('button', { name: 'Share release' });
+    expect(share).toHaveAttribute('data-slot', 'plain-button');
+    await user.click(share);
+    expect(screen.getAllByText('Share this release').length).toBeGreaterThan(0);
+  });
+
+  it('dismisses the claim banner from PlainButton', async () => {
+    const user = userEvent.setup();
+    renderPage({
+      claimBanner: {
+        profileId: 'profile-claim-1',
+        username: WEB196_RELEASE_ARGS.artist.handle ?? 'demo',
+      },
+    });
+
+    expect(screen.getByTestId('smartlink-claim-banner')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Dismiss Claim Profile Banner' })
+    );
+    expect(
+      screen.queryByTestId('smartlink-claim-banner')
+    ).not.toBeInTheDocument();
+  });
+});
