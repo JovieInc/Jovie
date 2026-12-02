@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   conflictRemediationResolved,
   doctorOwnedIssue,
@@ -130,4 +130,77 @@ describe('reconcileIssueLifecycle doctor exclusion (JOV-14764)', () => {
     expect(result.action).toBe('moved');
     expect(world.updates).toEqual(['JOV-1:Done']);
   });
+});
+
+describe('lifecycle helper load failures', () => {
+  async function withImportFailure(error, check) {
+    vi.resetModules();
+    // Reject namespace resolution with the native error shape. A throwing
+    // mock factory wraps the error and loses ERR_MODULE_NOT_FOUND's URL.
+    vi.doMock('../linear-conflict-holds.mjs', () =>
+      Object.defineProperty({}, 'then', {
+        get() {
+          throw error;
+        },
+      })
+    );
+    try {
+      await check(() => import('../linear-sync-on-merge.mjs'));
+    } finally {
+      vi.doUnmock('../linear-conflict-holds.mjs');
+      vi.resetModules();
+    }
+  }
+
+  it('keeps quota classification available but refuses every lifecycle entry before I/O when the helper is absent', async () => {
+    const error = Object.assign(new Error('missing lifecycle helper'), {
+      code: 'ERR_MODULE_NOT_FOUND',
+      url: new URL('../linear-conflict-holds.mjs', import.meta.url).href,
+    });
+    await withImportFailure(error, async load => {
+      const entry = await load();
+      const fetchImpl = vi.fn(() => {
+        throw new Error('lifecycle must refuse before reading or writing');
+      });
+      expect(entry.installationQuotaClassifierReady).toBe(true);
+      for (const mode of ['merge', 'sweep']) {
+        await expect(
+          entry.syncLinearIssueOnMerge({
+            env: {
+              LINEAR_API_KEY: 'lin_test',
+              GITHUB_TOKEN: 'gh_test',
+              GITHUB_REPOSITORY: REPO,
+              PR_NUMBER: '101',
+              PR_BODY: '<!-- linear-issue-identifier:JOV-1 -->',
+              LIFECYCLE_MODE: mode,
+            },
+            fetchImpl,
+            log: () => {},
+          })
+        ).rejects.toThrow('lifecycle writes are forbidden');
+      }
+      expect(() => entry.normalizePullRequest({ number: 101 })).toThrow(
+        'lifecycle writes are forbidden'
+      );
+      expect(() =>
+        entry.conflictRemediationResolved({ labels: [] }, { pulls: [] })
+      ).toThrow('lifecycle writes are forbidden');
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    Object.assign(new Error('missing transitive dependency'), {
+      code: 'ERR_MODULE_NOT_FOUND',
+      url: new URL('../another-helper.mjs', import.meta.url).href,
+    }),
+    new SyntaxError('invalid lifecycle helper'),
+  ])(
+    'propagates other module failures without admitting writes: %s',
+    async error => {
+      await withImportFailure(error, async load => {
+        await expect(load()).rejects.toBe(error);
+      });
+    }
+  );
 });
