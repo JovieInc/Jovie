@@ -46,9 +46,12 @@ import {
 import {
   companionChecklist,
   explainShipGate,
+  guardScanCache,
+  guardScanScript,
   lintPrBody,
   PR_BODY_SKELETON,
   parseMergeConflicts,
+  readGuardScanCache,
 } from './lib/preflight-changed.mjs';
 import {
   failureSummaryLines,
@@ -417,7 +420,8 @@ export async function privateDataCheck(cwd, env, mergeBase) {
       : path.join(homedir(), '.cache');
   const cache = path.join(cacheRoot, 'jovie-preflight');
   mkdirSync(cache, { recursive: true });
-  const file = path.join(cache, `private-data-${m[2]}.py`);
+  // Earlier keys can contain the base-fetch block instead of a scanner.
+  const file = path.join(cache, `private-data-scan-v2-${m[2]}.py`);
   if (!existsSync(file)) {
     const r = ghClient(cwd, [
       'api',
@@ -428,19 +432,28 @@ export async function privateDataCheck(cwd, env, mergeBase) {
     if (r.status !== 0)
       return { skip: 'could not fetch the pinned guard (gh)' };
     const yaml = Buffer.from(r.stdout.trim(), 'base64').toString('utf8');
-    const py = yaml.match(/python3 - <<'PY'\n([\s\S]*?)\n\s*PY\n/);
-    if (!py) return { skip: 'guard script not found in pinned workflow' };
-    const lines = py[1].split('\n');
-    const indent = lines[0].match(/^\s*/)[0].length;
+    let picked;
+    try {
+      picked = guardScanScript(yamlLoad(yaml));
+    } catch {
+      return {
+        code: 1,
+        out: 'private-data-guard: invalid pinned workflow YAML',
+        ms: 0,
+      };
+    }
+    if (picked.fail) return { code: 1, out: picked.fail, ms: 0 };
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(file, lines.map(l => l.slice(indent)).join('\n'));
+    writeFileSync(file, guardScanCache(picked.script, m[2]));
   }
+  const cached = readGuardScanCache(readFileSync(file, 'utf8'), m[2]);
+  if (cached.fail) return { code: 1, out: cached.fail, ms: 0 };
   const w = job.with ?? {};
   const head = git(cwd, ['rev-parse', 'HEAD']);
   const tmp = path.join(tmpdir(), `pdg-${process.pid}`);
   // Include uncommitted work: scan base..working tree via a temp commit-free diff
   // is not possible for the guard, so it scans committed history; commit first.
-  const run = await sh(`python3 ${JSON.stringify(file)}`, {
+  const run = await sh(`python3 '${file.replaceAll("'", "'\\''")}'`, {
     cwd,
     env: {
       ...env,

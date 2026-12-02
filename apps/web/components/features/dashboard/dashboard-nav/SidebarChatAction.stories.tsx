@@ -26,3 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Chat: Story = {};
 export const Loading: Story = { args: { pending: true } };
+
+export const HeaderOwnsHistory: Story = {
+  args: { current: true, recentChats: null },
+};

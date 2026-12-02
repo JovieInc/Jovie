@@ -7152,6 +7152,9 @@ def stamp_fleet_body(host: Host, pr: dict) -> str | None:
 
 def deterministic_route_taken(host: Host, pr: dict, route: dict | None) -> str | None:
     """Run the no-model action for a routed class once per head; the reason on success (None: use the model)."""
+    if route and route.get("designRatchet"):
+        # The ordinary early update-branch route cannot prove color identities or run preflight.
+        return None
     if reason := fix_red_classes.first_route_reason(host, pr, route, claim_route):
         return reason
     if not route or route["action"] not in {
@@ -8115,9 +8118,18 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
 
             def boundary(stage="repair-command", allow_local_push=False):
                 require_disk(host, stage)
-                verify_target(pr, stage, worktree=worktree if allow_local_push else None)
+                return verify_target(pr, stage, worktree=worktree if allow_local_push else None)
             resolved_name = None
-            if pr.get("mergeStateStatus") == "DIRTY":
+            if route and route.get("designRatchet"):
+                import fix_red_design_ratchet
+
+                def charge_design_merge():
+                    execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
+                                               {"spend": 0, "mutations": 1}, coordination=coordination,
+                                               boundary_id="repair-design-ratchet")
+                if fix_red_design_ratchet.repair(THIS, host, pr, worktree, log, receipt, boundary, charge_design_merge):
+                    resolved_name = "stale-target-design-ratchet"
+            elif pr.get("mergeStateStatus") == "DIRTY":
                 for boundary_id, resolver, resolution in conflict_resolvers():
                     execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
                                                {"spend": 0, "mutations": 1}, coordination=coordination, boundary_id=boundary_id)
@@ -8131,6 +8143,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                 boundary("before-install")
                 install_dependencies(host, worktree, log)
                 excerpt = failure_excerpt(pr)
+                if proof := receipt.get("designRatchet"):
+                    excerpt += f"\n\nLive design ratchet diagnosis: {proof['status']}\n{proof.get('beforeStderr', '')}"
                 try:
                     pr_events.ensure_red_before_green(pr, excerpt)
                 except (OSError, subprocess.SubprocessError, ValueError):

@@ -95,7 +95,7 @@ const BYPASS_ACTOR_AGGREGATE_QUERY = `query MergeQueueBypassActorAggregate($owne
 const NATIVE_MUTATION_ACTOR_QUERY =
   'query MergeQueueNativeMutationActor { viewer { login } }';
 const DEQUEUE_PULL_REQUEST_MUTATION = `mutation DequeuePullRequest($id:ID!){dequeuePullRequest(input:{id:$id}){mergeQueueEntry{id}}}`;
-const ENABLE_AUTO_MERGE_MUTATION = `mutation EnablePullRequestAutoMerge($pullRequestId:ID!,$mergeMethod:PullRequestMergeMethod!){enablePullRequestAutoMerge(input:{pullRequestId:$pullRequestId,mergeMethod:$mergeMethod}){pullRequest{id}}}`;
+const ENABLE_AUTO_MERGE_MUTATION = `mutation EnablePullRequestAutoMerge($pullRequestId:ID!,$expectedHeadOid:GitObjectID!){enablePullRequestAutoMerge(input:{pullRequestId:$pullRequestId,mergeMethod:SQUASH,expectedHeadOid:$expectedHeadOid}){pullRequest{id}}}`;
 const DISABLE_AUTO_MERGE_MUTATION = `mutation DisablePullRequestAutoMerge($pullRequestId:ID!){disablePullRequestAutoMerge(input:{pullRequestId:$pullRequestId}){pullRequest{id}}}`;
 
 function backendError(code, message, details = {}) {
@@ -1527,9 +1527,7 @@ function assertEnrollCandidate(state, expectedHeadOid) {
       `PR #${state.number} head changed from ${expectedHeadOid} to ${state.headRefOid}`
     );
   }
-  const heldLabels = state.labels.nodes
-    .map(label => label?.name)
-    .filter(name => HARD_HOLD_LABELS.has(name));
+  const heldLabels = hardHoldLabels(state);
   if (heldLabels.length > 0) {
     throw backendError(
       'held_pull_request',
@@ -1705,7 +1703,7 @@ export async function enrollPullRequest({
     await runGraphqlMutation(
       mutationRunner,
       ENABLE_AUTO_MERGE_MUTATION,
-      { pullRequestId: before.id, mergeMethod: 'SQUASH' },
+      { pullRequestId: before.id, expectedHeadOid: expectedHead },
       `enrolling PR #${parsedNumber} with ${resolvedBackend}`
     );
   } catch (error) {

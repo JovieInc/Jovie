@@ -120,8 +120,9 @@ export function assertExpectedShaHasAliasFloor({
 /**
  * Point the shared Stripe TEST webhook alias at the exact same-build Preview
  * before paid certification. Staging Controller still owns tip advancement;
- * this only rewinds the alias under the shared staging-mutation FIFO so
- * assertStripeProviderRoute can observe SHA + dpl match (JOV-9854).
+ * this rewinds the alias so assertStripeProviderRoute can observe SHA + dpl
+ * match (JOV-9854). Tip safety is the floor guard + post-alias build-info
+ * proof (not membership in SC's staging-mutation FIFO).
  *
  * @param {{
  *   expectedSha: string,

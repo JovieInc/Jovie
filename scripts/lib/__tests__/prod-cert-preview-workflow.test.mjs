@@ -21,7 +21,7 @@ const root = resolve(import.meta.dirname, '../../..');
  * }} WorkflowStep */
 /** @typedef {{
  *   env?: Record<string, string>,
- *   environment: string,
+ *   environment?: string,
  *   if: string,
  *   needs: string[],
  *   concurrency?: {
@@ -63,10 +63,13 @@ describe('independent same-build Preview certification', () => {
       'preview-certification-target',
     ]);
     expect(bind.concurrency).toEqual({
-      group: 'staging-mutation',
+      group: 'staging-alias-bind',
       queue: 'max',
       'cancel-in-progress': false,
     });
+    // Repo VERCEL_* only — do not share Preview – jovie with claim dogfood.
+    // Tip safety is floor+SHA/dpl proof, not staging-mutation FIFO with SC.
+    expect(bind.environment).toBeUndefined();
     const alias = bind.steps.find(
       step =>
         step.name === 'Alias verified same-build Preview and prove build-info'
@@ -77,6 +80,11 @@ describe('independent same-build Preview certification', () => {
     );
     expect(alias?.env.DEPLOYMENT_URL).toBe(
       '${{ needs.preview-certification-target.outputs.origin }}'
+    );
+    expect(alias?.env.VERCEL_TOKEN).toBe('${{ secrets.VERCEL_TOKEN }}');
+    expect(alias?.env.VERCEL_ORG_ID).toBe('${{ secrets.VERCEL_ORG_ID }}');
+    expect(alias?.env.VERCEL_PROJECT_ID).toBe(
+      '${{ secrets.VERCEL_PROJECT_ID }}'
     );
     expect(job.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('paid');
     expect(controls.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('controls');
