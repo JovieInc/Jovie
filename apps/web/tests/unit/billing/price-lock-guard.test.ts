@@ -9,8 +9,17 @@
 //    price through the lock or is justified here.
 // 2. Behavioral: with a $19 list and a $12 lock, every resolver that serves a
 //    person answers $12.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveCheckoutPrice } from '@/lib/billing/price-lock-checkout';
 import {
@@ -142,7 +151,7 @@ function walk(dir: string, out: string[]): string[] {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path, out);
-    else if (SOURCE.test(name) && !SKIP.test(path)) out.push(path);
+    else if (SOURCE.test(name)) out.push(path);
   }
   return out;
 }
@@ -168,15 +177,26 @@ export function countListPriceReads(source: string): number {
   return count;
 }
 
-function scan(): Record<string, number> {
+function scan(webRoot = WEB_ROOT): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const root of ROOTS) {
-    for (const file of walk(join(WEB_ROOT, root), [])) {
+    for (const file of walk(join(webRoot, root), [])) {
+      const productPath = relative(webRoot, file).split(sep).join('/');
+      if (SKIP.test(productPath)) continue;
       const n = countListPriceReads(readFileSync(file, 'utf8'));
-      if (n > 0) counts[relative(WEB_ROOT, file)] = n;
+      if (n > 0) counts[productPath] = n;
     }
   }
   return counts;
+}
+
+function findViolations(counts: Record<string, number>): string[] {
+  return Object.entries(counts)
+    .filter(([file, n]) => n > (ALLOWED[file]?.max ?? 0))
+    .map(
+      ([file, n]) =>
+        `${file}: ${n} list-price read(s) (allowed ${ALLOWED[file]?.max ?? 0}). Resolve the price for a person through resolveLockedPrice / the price lock (lib/billing/price-versions.ts), or justify an allowlist entry.`
+    );
 }
 
 describe('price lock guard: no list-price read for a person with a lock', () => {
@@ -194,15 +214,55 @@ describe('price lock guard: no list-price read for a person with a lock', () => 
     ).toBe(0);
   });
 
+  it('finds the same readers regardless of the checkout directory', () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'price-lock-guard-'));
+    const reader = 'const price = PLAN_PRICES.pro.monthly;';
+    try {
+      for (const checkout of [
+        'ordinary',
+        'hermetic-fixture',
+        'hermetic-fixtures',
+        'test',
+      ]) {
+        const webRoot = join(tempRoot, checkout, 'apps', 'web');
+        for (const root of ROOTS) {
+          mkdirSync(join(webRoot, root), { recursive: true });
+        }
+        for (const dir of ['fixtures', 'tests', '__snapshots__']) {
+          mkdirSync(join(webRoot, 'lib', dir));
+          writeFileSync(join(webRoot, 'lib', dir, 'price.ts'), reader);
+        }
+        for (const file of [
+          'price.test.ts',
+          'price.spec.ts',
+          'price.stories.tsx',
+        ]) {
+          writeFileSync(join(webRoot, 'lib', file), reader);
+        }
+        writeFileSync(join(webRoot, 'constants', 'plans.ts'), reader);
+        const counts = scan(webRoot);
+        expect(counts, checkout).toEqual({ 'constants/plans.ts': 1 });
+        expect(findViolations(counts), checkout).toEqual([]);
+
+        writeFileSync(join(webRoot, 'app', 'unsafe-reader.ts'), reader);
+        const unsafeCounts = scan(webRoot);
+        expect(unsafeCounts, checkout).toEqual({
+          'app/unsafe-reader.ts': 1,
+          'constants/plans.ts': 1,
+        });
+        expect(findViolations(unsafeCounts), checkout).toEqual([
+          expect.stringContaining(
+            'app/unsafe-reader.ts: 1 list-price read(s) (allowed 0).'
+          ),
+        ]);
+      }
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true });
+    }
+  });
+
   it('only allowlisted files read the list price, and never more than their cap', () => {
-    const counts = scan();
-    const violations = Object.entries(counts)
-      .filter(([file, n]) => n > (ALLOWED[file]?.max ?? 0))
-      .map(
-        ([file, n]) =>
-          `${file}: ${n} list-price read(s) (allowed ${ALLOWED[file]?.max ?? 0}). Resolve the price for a person through resolveLockedPrice / the price lock (lib/billing/price-versions.ts), or justify an allowlist entry.`
-      );
-    expect(violations).toEqual([]);
+    expect(findViolations(scan())).toEqual([]);
   });
 
   it('shrinks the allowlist when a reader is removed', () => {
