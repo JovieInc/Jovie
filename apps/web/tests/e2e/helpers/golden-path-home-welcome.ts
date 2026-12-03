@@ -25,25 +25,20 @@ export async function openHomeWelcome(
 }> {
   // Slow images must not hold the welcome; read it as soon as the DOM is in.
   await page.goto(APP_ROUTES.CHAT, { waitUntil: 'domcontentloaded' });
+  // The deferred chat chunk can replace even visible server-rendered markup.
+  // Wait for the real composer ref to attach before sampling the welcome.
+  const input = page
+    .locator(
+      '[data-testid="chat-composer-surface"][data-interactive-ready="true"]'
+    )
+    .getByRole('textbox', { name: 'Chat message input', exact: false })
+    .first();
+  await expect(input).toBeVisible({ timeout: 15_000 });
   const heading = page.getByTestId('chat-empty-state-greeting-text');
   await expect(heading).toBeVisible();
   if (greetsName) await expect(heading).toContainText(greetsName);
   const initialGreeting = await heading.textContent();
-  // The composer is a client-shell surface: the greeting is server-rendered,
-  // but the composer mounts on hydration, which can land after this read on a
-  // contended runner. boundingBox() does not wait, so wait for the composer
-  // itself (Golden Path run 43276711590, job 131387101056, 2026-11-12).
-  const input = page
-    .getByRole('textbox', { name: 'Chat message input', exact: false })
-    .first();
-  await expect(input).toBeVisible();
-  // The deferred chat chunk (JOV-10150) swaps the server-rendered welcome for
-  // the loading body and back while the chunk loads, and that swap can land
-  // between the visibility check and a single boundingBox() read, which does
-  // not retry: the box came back null on main pushes 3e772d62c and 875bd2e98
-  // (runs 43645152882 and 43647984362, 2026-11-14). Read the box through a
-  // retrying poll so it is captured from the mounted composer; every
-  // downstream assertion keeps its full strength.
+  // boundingBox may read between renders, so keep polling the mounted input.
   let before: BoundingBox | null = null;
   await expect
     .poll(
