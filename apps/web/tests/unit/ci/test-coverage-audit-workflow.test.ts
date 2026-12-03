@@ -63,7 +63,9 @@ describe('test coverage audit workflow', () => {
       'Restore artifact coverage baseline'
     );
 
-    expect(restoreStep).toContain('restoreCoverageBaseline()');
+    expect(restoreStep).toContain(
+      "restoreCoverageBaseline({ onMissing: 'bootstrap-expired' })"
+    );
     expect(restoreStep).toContain('GH_TOKEN: ${{ github.token }}');
     expect(
       workflow.indexOf('- name: Restore artifact coverage baseline')
