@@ -46,6 +46,7 @@ import {
   leads,
 } from '@/lib/db/schema/leads';
 import { processCampaigns } from '@/lib/email/campaigns/processor';
+import { trialReminderJob } from '@/lib/email/jobs/trial-reminder';
 import { captureError } from '@/lib/error-tracking';
 import { founderWelcomeJob } from '@/lib/founder-welcome/server';
 import {
@@ -147,6 +148,7 @@ export async function GET(request: Request) {
     }
   );
 
+  results.trialReminders = await runSubJob('trialReminders', trialReminderJob);
   // 1.5 Redis write/read canary — hourly. PING can remain green after a hard
   // command quota is exhausted, so only a real ephemeral write/read proves the
   // auth-routing store is usable. GETDEL consumes the canary and DEL provides

@@ -109,6 +109,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
   'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
+  // The worker and dispatcher queue and deliver; the template is captured separately.
+  'apps/web/lib/email/jobs/trial-reminder.ts',
+  'apps/web/lib/ingestion/processor.ts',
   'apps/web/lib/chat/request-validation.ts',
   // Server turn execution and model constants; the assistant-bar A/B
   // eval proves reply quality, a chat screenshot cannot.

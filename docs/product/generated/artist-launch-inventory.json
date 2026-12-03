@@ -422,6 +422,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/upgrade-reminders/[variant]/route.ts",
+      "kind": "handler",
+      "route": "/renders/upgrade-reminders/[variant]",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",

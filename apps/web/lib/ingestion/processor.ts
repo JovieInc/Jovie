@@ -21,6 +21,10 @@ import {
 import { musicFetchEnrichmentPayloadSchema } from '@/lib/dsp-enrichment/jobs/musicfetch-enrichment';
 import { processReleaseEnrichmentJob } from '@/lib/dsp-enrichment/jobs/release-enrichment';
 import { processSendClaimInviteJob } from '@/lib/email/jobs/send-claim-invite';
+import {
+  processTrialReminder,
+  TRIAL_REMINDER_JOB,
+} from '@/lib/email/jobs/trial-reminder';
 import { processWaitlistEmailJob } from '@/lib/waitlist/email-jobs';
 import { processWaitlistWinbackEmailJob } from '@/lib/waitlist/winback-email-job';
 import { processBeaconsJob } from './jobs/beacons';
@@ -116,6 +120,8 @@ export async function processJob(
       return processTwitterJob(job.payload);
     case 'send_claim_invite':
       return processSendClaimInviteJob(conn, job.payload);
+    case TRIAL_REMINDER_JOB:
+      return processTrialReminder(conn, job.payload);
     case 'send_waitlist_email':
       return processWaitlistEmailJob(conn, job.payload, { jobId: job.id });
     case 'send_waitlist_winback_email':

@@ -86,6 +86,7 @@ vi.mock('@/lib/proof-stats/publish.server', () => ({
 
 vi.mock('@/lib/ovie/summer-cards.server', () => ({
   applySummerCardDefaults: mockApplySummerCardDefaults,
+  getSummerCard: vi.fn(async () => null),
 }));
 
 vi.mock('@/lib/founder-welcome/server', () => ({
