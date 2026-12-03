@@ -269,3 +269,26 @@ test('a green run with missing or skipped probe execution cannot certify the tar
   assert.equal(skipped.status, 'not-done');
   assert.equal(skipped.outcome, false);
 });
+
+test('jobs from a different attempt cannot prove a pass for the reserved target', async () => {
+  const deps = world();
+  const verdict = await doneCheck(
+    { pr: 1 },
+    {
+      ...deps,
+      async gh(url) {
+        const payload = await deps.gh(url);
+        if (!url.includes('/jobs')) return payload;
+        return {
+          ...payload,
+          jobs: payload.jobs.map(job => ({
+            ...job,
+            run_attempt: RUN.run_attempt + 1,
+          })),
+        };
+      },
+    }
+  );
+  assert.equal(verdict.status, 'unknown');
+  assert.equal(verdict.outcome, false);
+});
