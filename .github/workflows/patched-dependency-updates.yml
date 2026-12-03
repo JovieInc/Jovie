@@ -1,0 +1,184 @@
+name: Patched Dependency Updates
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Jovie-Bot
+# necessary-trust-boundary: Each npm release is qualified in a clean matrix job with installer scripts disabled before the existing Jovie Bot App credential is minted. The caller supplies the upstream clock.
+# removal-trigger: Remove this workflow when the package updater can re-key pnpm patches, surface conflicts, and qualify each bump with a frozen install.
+on:
+  workflow_call:
+    secrets:
+      dependency-writer-key:
+        required: true
+    inputs:
+      dependency-writer-id:
+        type: string
+        required: true
+      verify-patches:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  discover:
+    name: Discover eligible npm releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      candidates: ${{ steps.releases.outputs.candidates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - id: releases
+        run: |
+          set -euo pipefail
+          candidates="$(node scripts/patched-dependency-update.mjs discover)"
+          echo "candidates=$candidates" >> "$GITHUB_OUTPUT"
+
+  update:
+    name: Qualify and propose ${{ matrix.release.name }}
+    needs: discover
+    if: needs.discover.outputs.candidates != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        release: ${{ fromJSON(needs.discover.outputs.candidates) }}
+    concurrency:
+      group: patched-dependency-${{ matrix.release.name }}
+      cancel-in-progress: false
+    env:
+      PACKAGE: ${{ matrix.release.name }}
+      FROM: ${{ matrix.release.from }}
+      TO: ${{ matrix.release.to }}
+      COMPATIBILITY: ${{ matrix.release.compatibility }}
+      PATCH_VERIFY_SCRIPT: ${{ inputs.verify-patches }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      # github-token-budget: 56 calls/run - up to 6 inventory pages and one exact branch check for each of eight packages
+      - name: Check for an existing update
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          prefix="automation/patched-deps/$PACKAGE/"
+          branch="${prefix}$TO"
+          # One open candidate per package. A closed candidate for this exact
+          # release records that it has already been considered.
+          inventory="$(node packages/api-client/cli.ts gh --priority repair -- pr list \
+            --repo "$GITHUB_REPOSITORY" --state open --limit 501 \
+            --json headRefName,isCrossRepository)"
+          if [[ "$(jq length <<< "$inventory")" -gt 500 ]]; then
+            echo "Open PR inventory exceeded the candidate deduplication bound." >&2
+            exit 1
+          fi
+          open="$(jq -r --arg prefix "$prefix" \
+            '.[] | select((.isCrossRepository | not) and (.headRefName | startswith($prefix))) | .headRefName' \
+            <<< "$inventory")"
+          if [[ -n "$open" ]]; then exit 0; fi
+          exact="$(node packages/api-client/cli.ts gh --priority repair -- api --method GET \
+            "repos/$GITHUB_REPOSITORY/pulls" -f state=all -f "head=$GITHUB_REPOSITORY_OWNER:$branch" --jq length)"
+          if [[ "$exact" == 0 ]]; then
+            echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.existing.outputs.branch != ''
+      - name: Reapply the patch and qualify a frozen install
+        id: qualify
+        if: steps.existing.outputs.branch != ''
+        run: |
+          date -u +%FT%TZ > "$RUNNER_TEMP/patched-dependency-start"
+          node scripts/patched-dependency-update.mjs prepare "$PACKAGE" "$FROM" "$TO"
+      - name: Generate Jovie Bot token
+        if: steps.existing.outputs.branch != ''
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          app-id: ${{ inputs.dependency-writer-id }}
+          private-key: ${{ secrets.dependency-writer-key }}
+      - name: Open one draft for the candidate
+        id: publish
+        if: steps.existing.outputs.branch != ''
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ steps.existing.outputs.branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash scripts/open-patched-dependency-pr.sh
+      - name: Record candidate outcome
+        if: always() && steps.qualify.outcome != 'skipped'
+        env:
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          node --input-type=module <<'JS'
+          import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+
+          const env = process.env;
+          const start = join(env.RUNNER_TEMP, 'patched-dependency-start');
+          if (existsSync(start)) {
+            const enteredAt = readFileSync(start, 'utf8').trim();
+            const exitedAt = new Date().toISOString();
+            const row = {
+              schema: 'jovie-stage-event/v1',
+              entityType: 'patched-dependency',
+              entityId: `${env.GITHUB_REPOSITORY}:${env.PACKAGE}@${env.TO}:${env.GITHUB_RUN_ID}:${env.GITHUB_RUN_ATTEMPT}`,
+              actor: 'patched-dependency-updates',
+              sourceReceipt: `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`,
+            };
+            const events = [
+              { ...row, stage: 'qualifying', enteredAt, exitedAt,
+                outcome: env.PUBLISH_OUTCOME === 'success' ? 'advanced' : 'failed' },
+              { ...row, stage: 'finished', enteredAt: exitedAt, exitedAt,
+                outcome: env.PUBLISH_OUTCOME === 'success' ? 'completed' : 'failed' },
+            ];
+            writeFileSync(join(env.RUNNER_TEMP, 'candidate.ndjson'), events.map(event => JSON.stringify(event)).join('\n') + '\n');
+          }
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.qualify.outcome != 'skipped'
+        with:
+          name: patched-dependency-candidate-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/candidate.ndjson
+          if-no-files-found: ignore
+          retention-days: 1
+
+  receipts:
+    name: Publish timing receipts
+    needs: [discover, update]
+    if: always() && needs.update.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: patched-dependency-candidate-*
+          path: ${{ runner.temp }}/candidates
+      - name: Collect candidate timings
+        run: |
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/candidates/*/candidate.ndjson)
+          if (( ${#files[@]} )); then
+            cat "${files[@]}" > "$RUNNER_TEMP/stage-events.ndjson"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patched-dependency-receipts
+          path: ${{ runner.temp }}/stage-events.ndjson
+          if-no-files-found: ignore
+          retention-days: 30

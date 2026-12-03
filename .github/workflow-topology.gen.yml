@@ -1073,11 +1073,12 @@ nodes:
     authoritativeFor: []
     allowedConsumers:
       - Skill evals (live)
+      - Patched Dependency Updates
     triggeringStateTransition:
       - schedule
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 6
+    jobCount: 7
   - name: Publish @jovie/cli to npm
     path: .github/workflows/npm-publish.yml
     active: true
@@ -1114,6 +1115,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:canary
     jobCount: 1
+  - name: Patched Dependency Updates
+    path: .github/workflows/patched-dependency-updates.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_call
+    terminalReceipt: job:receipts
+    jobCount: 3
   - name: Pen draft accept
     path: .github/workflows/pen-draft-accept.yml
     active: true
@@ -2107,6 +2119,9 @@ edges:
     type: workflow_run
   - from: Node Runtime Freshness
     to: Skill evals (live)
+    type: workflow_call
+  - from: Node Runtime Freshness
+    to: Patched Dependency Updates
     type: workflow_call
   - from: Publish @jovie/cli to npm
     to: CLI Chaos
