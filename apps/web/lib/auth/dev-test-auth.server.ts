@@ -1,7 +1,5 @@
 import 'server-only';
 
-export { getDevTestAuthAvailability } from '@/lib/auth/dev-test-auth-availability';
-
 import { makeSignature } from 'better-auth/crypto';
 import { eq, or } from 'drizzle-orm';
 import { cookies, headers } from 'next/headers';
@@ -20,6 +18,7 @@ import type {
 } from '@/lib/auth/dev-test-auth-types';
 import {
   isTestAuthBypassEnabled,
+  isTrustedTestBypassHostname,
   resolveTestBypassUserId,
   TEST_AUTH_BYPASS_MODE,
   TEST_MODE_COOKIE,
@@ -31,6 +30,11 @@ import { users } from '@/lib/db/schema/auth';
 import { baUsers } from '@/lib/db/schema/better-auth';
 import { discogReleases } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import {
+  DEVELOPMENT_ONLY_ERROR,
+  isExplicitDevelopmentEnvironment,
+  isLocalDevelopmentAutomationHostname,
+} from '@/lib/security/development-only';
 import {
   DEFAULT_TEST_AVATAR_URL,
   ensureBetterAuthTestUser,
@@ -153,6 +157,11 @@ const DEFAULT_ADMIN_FULL_NAME = 'Browse Admin';
 const DEFAULT_ADMIN_BIO =
   'Stable admin profile for local perf checks and admin-shell QA.';
 const DEFAULT_ADMIN_VENMO = 'browse-admin-user';
+interface DevTestAuthAvailability {
+  readonly enabled: boolean;
+  readonly trustedHost: boolean;
+  readonly reason: string | null;
+}
 interface DevTestAuthSession extends DevTestAuthActor {
   readonly dbUserId: string;
 }
@@ -192,53 +201,35 @@ function splitFullName(fullName: string) {
 function resolvePersonaSeedConfig(
   persona: DevTestAuthPersona
 ): PersonaSeedConfig {
-  if (persona === 'admin') {
-    const email = normalizeEmail(
-      process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
-    );
-    const fullName = DEFAULT_ADMIN_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email,
-      username: DEFAULT_ADMIN_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: true,
-      profilePath: `/${DEFAULT_ADMIN_USERNAME}`,
-    };
-  }
-
-  if (persona === 'creator-ready') {
-    const fullName = DEFAULT_READY_CREATOR_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email: DEFAULT_READY_CREATOR_EMAIL,
-      username: DEFAULT_READY_CREATOR_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: false,
-      profilePath: `/${DEFAULT_READY_CREATOR_USERNAME}`,
-    };
-  }
-
-  const fullName = DEFAULT_CREATOR_FULL_NAME;
+  const isAdmin = persona === 'admin';
+  const isReady = persona === 'creator-ready';
+  const email = isAdmin
+    ? normalizeEmail(
+        process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
+      )
+    : isReady
+      ? DEFAULT_READY_CREATOR_EMAIL
+      : DEFAULT_CREATOR_EMAIL;
+  const username = isAdmin
+    ? DEFAULT_ADMIN_USERNAME
+    : isReady
+      ? DEFAULT_READY_CREATOR_USERNAME
+      : DEFAULT_CREATOR_USERNAME;
+  const fullName = isAdmin
+    ? DEFAULT_ADMIN_FULL_NAME
+    : isReady
+      ? DEFAULT_READY_CREATOR_FULL_NAME
+      : DEFAULT_CREATOR_FULL_NAME;
   const { firstName, lastName } = splitFullName(fullName);
-
   return {
     persona,
-    email: DEFAULT_CREATOR_EMAIL,
-    username: DEFAULT_CREATOR_USERNAME,
+    email,
+    username,
     fullName,
     firstName,
     lastName,
-    isAdmin: false,
-    profilePath: `/${DEFAULT_CREATOR_USERNAME}`,
+    isAdmin,
+    profilePath: `/${username}`,
   };
 }
 
@@ -250,6 +241,57 @@ export function parseDevTestAuthPersona(
   }
 
   return null;
+}
+
+export function getDevTestAuthAvailability(
+  hostname: string | null
+): DevTestAuthAvailability {
+  if (!isExplicitDevelopmentEnvironment()) {
+    const loopbackAutomationEnabled =
+      isTestAuthBypassEnabled() &&
+      isLocalDevelopmentAutomationHostname(hostname) &&
+      process.env.VERCEL_ENV !== 'production' &&
+      process.env.VERCEL_ENV !== 'preview';
+
+    if (loopbackAutomationEnabled) {
+      return {
+        enabled: true,
+        trustedHost: true,
+        reason: null,
+      };
+    }
+
+    return {
+      enabled: false,
+      trustedHost: false,
+      reason: DEVELOPMENT_ONLY_ERROR,
+    };
+  }
+
+  const enabled = isTestAuthBypassEnabled();
+  const trustedHost = isTrustedTestBypassHostname(hostname);
+
+  if (!enabled) {
+    return {
+      enabled: false,
+      trustedHost,
+      reason: 'E2E_USE_TEST_AUTH_BYPASS is not enabled',
+    };
+  }
+
+  if (!trustedHost) {
+    return {
+      enabled: true,
+      trustedHost: false,
+      reason: 'Only available on loopback and private dev hosts',
+    };
+  }
+
+  return {
+    enabled: true,
+    trustedHost: true,
+    reason: null,
+  };
 }
 
 export function getSyntheticDevTestAuthActor(
