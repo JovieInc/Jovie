@@ -49,43 +49,30 @@ describe('independent same-build Preview certification', () => {
     expect(job.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
-      'bind-staging-alias-for-checkout',
+      'verify-staging-alias-for-checkout',
     ]);
     expect(controls.needs).toEqual(job.needs);
     expect(controls.if).toBe(job.if);
     expect(job.if).toContain(
-      "needs.bind-staging-alias-for-checkout.result == 'success'"
+      "needs.verify-staging-alias-for-checkout.result == 'success'"
     );
-    const bind = workflow.jobs['bind-staging-alias-for-checkout'];
-    expect(bind).toBeDefined();
-    expect(bind.needs).toEqual([
+    const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    expect(verifier.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
     ]);
-    expect(bind.concurrency).toEqual({
-      group: 'staging-alias-bind',
-      queue: 'max',
-      'cancel-in-progress': false,
+    expect(verifier.environment).toBeUndefined();
+    expect(verifier.steps.map(step => step.uses ?? step.run)).toEqual([
+      expect.stringMatching(/^actions\/checkout@/),
+      './.github/actions/prime-node-toolcache',
+      expect.stringMatching(/^actions\/setup-node@/),
+      'node scripts/lib/verify-staging-alias-for-cert.mjs',
+    ]);
+    expect(verifier.steps.at(-1)?.env).toEqual({
+      EXPECTED_COMMIT_SHA: '${{ needs.resolve-target.outputs.commit_sha }}',
+      EXPECTED_DEPLOYMENT_ID:
+        '${{ needs.preview-certification-target.outputs.deployment_id }}',
     });
-    // Repo VERCEL_* only — do not share Preview – jovie with claim dogfood.
-    // Tip safety is floor+SHA/dpl proof, not staging-mutation FIFO with SC.
-    expect(bind.environment).toBeUndefined();
-    const alias = bind.steps.find(
-      step =>
-        step.name === 'Alias verified same-build Preview and prove build-info'
-    );
-    expect(alias?.run).toContain('bind-staging-alias-for-cert.mjs');
-    expect(alias?.env.EXPECTED_DEPLOYMENT_ID).toBe(
-      '${{ needs.preview-certification-target.outputs.deployment_id }}'
-    );
-    expect(alias?.env.DEPLOYMENT_URL).toBe(
-      '${{ needs.preview-certification-target.outputs.origin }}'
-    );
-    expect(alias?.env.VERCEL_TOKEN).toBe('${{ secrets.VERCEL_TOKEN }}');
-    expect(alias?.env.VERCEL_ORG_ID).toBe('${{ secrets.VERCEL_ORG_ID }}');
-    expect(alias?.env.VERCEL_PROJECT_ID).toBe(
-      '${{ secrets.VERCEL_PROJECT_ID }}'
-    );
     expect(job.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('paid');
     expect(controls.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('controls');
     expect(controls.steps).toEqual(job.steps);

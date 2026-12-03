@@ -112,7 +112,7 @@ describe('same-build Preview harness custody', () => {
     expect(preview.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
-      'bind-staging-alias-for-checkout',
+      'verify-staging-alias-for-checkout',
     ]);
     expect(preview.environment).toBe('Preview – jovie');
     expect(preview.permissions).toEqual({ contents: 'read', actions: 'read' });
