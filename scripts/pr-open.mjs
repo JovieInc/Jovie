@@ -585,8 +585,17 @@ export async function main(
     log(`FAIL  priority: ${a.priorityError}`);
     return 2;
   }
-  const git = (args, options = {}) =>
-    execute('git', args, { cwd: a.repo, ...options });
+  const git = (args, options = {}) => {
+    const opts = { cwd: a.repo, ...options };
+    if (args[0] === 'push') {
+      const verifier = path.join(
+        import.meta.dirname,
+        'hooks/verify-git-hooks.sh'
+      );
+      return execute('bash', [verifier, '--push', ...args.slice(1)], opts);
+    }
+    return execute('git', args, opts);
+  };
   if (!['draft', 'check', 'open', 'update'].includes(a.cmd)) {
     log(
       'usage: pr-open <draft|check|open|update N> [flags] (--ready, --auto-merge arm shipping after green gates); --failing-log PATH reads Vitest red evidence'
