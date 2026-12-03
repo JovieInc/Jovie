@@ -19,8 +19,7 @@ import {
   resolveWorkersAiConfig,
 } from '../helpfulness/resolve-config';
 import {
-  WORKERS_AI_CHEAP_JUDGE,
-  WORKERS_AI_STRONG_JUDGE,
+  resolveWorkersAiJudge,
   withCheapJudgeFallback,
   workersAiChat,
 } from '../helpfulness/workers-ai';
@@ -268,16 +267,8 @@ async function main(): Promise<void> {
   const headPath = flag(argv, '--head');
   const out = flag(argv, '--out');
   const mode = (flag(argv, '--mode') ?? 'improve') as GateMode;
-  // gpt-oss (OpenAI family) judges GLM replies: cross-family, and on the relay
-  // allowlist. The strong judge (DeepSeek V4 Pro) was refused by the relay on
-  // the first run (2026-11-29, run 46229721249).
-  const judgeFlag = flag(argv, '--judge') ?? 'cheap';
-  const model =
-    judgeFlag === 'cheap'
-      ? WORKERS_AI_CHEAP_JUDGE
-      : judgeFlag === 'strong'
-        ? WORKERS_AI_STRONG_JUDGE
-        : judgeFlag;
+  // Default to an OpenAI-family judge for GLM replies.
+  const model = resolveWorkersAiJudge(flag(argv, '--judge') ?? 'cheap');
   if (!basePath || !headPath || !out)
     throw new Error('--base, --head and --out are required');
   assertNoGatewaySpend(process.env, false);

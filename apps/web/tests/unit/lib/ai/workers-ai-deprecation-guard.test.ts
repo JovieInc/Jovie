@@ -21,16 +21,10 @@ import { WORKERS_AI_MODEL_MAP } from '@/lib/ai/workers-ai';
  * the guard honest for anything resurrected from an old branch). The company
  * model-pin guard fails any other file that names a ledger id.
  *
- * Known-deprecated ids still referenced outside the guarded surfaces, with
- * open successor decisions tracked in JOV-13150 (the changelog lists NO
- * per-model successor for any retired LLM):
- * - @cf/deepseek-ai/deepseek-v4-pro-0813 — the helpfulness eval's calibrated
- *   strong judge (apps/web/tests/eval/helpfulness/workers-ai.ts); breaks at
- *   the cutoff until a successor is picked and recalibrated (no v4.1 pro
- *   exists in the catalog as of 2026-11-19).
- * - @cf/zai-org/glm-5.2 — only ever referenced in routing.json's hermes note
- *   (follow-up voided by the retirement); live Hermes is gateway-only
- *   zai/glm-5.2, a different channel.
+ * Retirement decisions (JOV-13150):
+ * - The helpfulness eval's strong alias is disabled pending a calibrated
+ *   successor. DeepSeek V4 Pro's 2026-10-28 baseline was 9.7 MAE.
+ * - Hermes stays gateway-only on zai/glm-5.2.
  * - @cf/moonshotai/kimi-k2.6 — historical fixture row only
  *   (runner.ci.test.ts gbrain metric-page test), no live usage.
  */
