@@ -8,6 +8,10 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
+  'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
   // JOV-12667: response handlers, analytics, and storage fetches emit no markup.
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',

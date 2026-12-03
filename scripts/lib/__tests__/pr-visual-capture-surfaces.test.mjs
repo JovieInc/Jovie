@@ -436,6 +436,9 @@ describe('launch presentation producers', () => {
 });
 
 const backgroundWorkFiles = [
+  'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
+  'apps/web/lib/agent-os/design-reference-corpus/intake/spend.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/approve/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/reject/route.ts',
   'apps/web/app/api/connectors/suggested-actions/[id]/revise/route.ts',
