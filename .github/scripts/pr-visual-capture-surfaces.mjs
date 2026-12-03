@@ -123,6 +123,7 @@ const ACCOUNT_CAPTURE_FILES = new Set([
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
   'apps/web/lib/queries/task-readback.ts',
