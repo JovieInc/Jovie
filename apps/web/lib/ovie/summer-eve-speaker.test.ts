@@ -110,29 +110,6 @@ describe('Ovie speaks through durable Eve Summer', () => {
     expect(replay).toContainEqual({ type: 'state', state: 'recovery' });
     expect(fetchShadow).toHaveBeenCalledTimes(2);
   });
-  it('pins continuation to the prior receipt and does not reimport history', async () => {
-    await collect({
-      ...input,
-      previousEveEventId: 'previous',
-      previousEveSessionId: 'ses_summer',
-      history: [{ role: 'user', text: 'older' }],
-    });
-    const posted = JSON.parse(
-      String(fetchShadow.mock.calls[0]?.[1]?.body)
-    ) as Record<string, unknown>;
-    expect(posted).toMatchObject({
-      previousEventId: 'previous',
-      principalHash: input.principalHash,
-      deploymentId: 'dpl_test',
-      history: [],
-    });
-    expect(posted).not.toHaveProperty('canonicalTailRecovery');
-    expect(fetchShadow.mock.calls[0]?.[1]?.headers).toBeUndefined();
-    expect(fetchShadow.mock.calls[1]?.[1]?.headers).toMatchObject({
-      'x-jovie-summer-principal-hash': input.principalHash,
-      'x-jovie-summer-deployment-id': 'dpl_test',
-    });
-  });
   it('injects cached company state without a provider read in Eve', async () => {
     const readCompanyState = vi.fn(async () => ({
       snapshot: {
@@ -279,7 +256,12 @@ describe('Ovie speaks through durable Eve Summer', () => {
         text: "Summer's daily conversation allowance is used up. It resets at 2026-09-06T00:00:00Z.",
         code: 'daily_turn_budget_exhausted',
       },
-      { type: 'error', state: 'unavailable', hop: 'summer_budget_exhausted' },
+      {
+        type: 'error',
+        state: 'unavailable',
+        hop: 'summer_budget_exhausted',
+        admissionCode: 'daily_turn_budget_exhausted',
+      },
     ]);
     expect(fetchShadow).toHaveBeenCalledOnce();
   });
@@ -332,7 +314,12 @@ describe('Ovie speaks through durable Eve Summer', () => {
         .mockReset()
         .mockResolvedValueOnce(eveResponse({ code }, { status: 410 }));
       expect(await collect()).toEqual([
-        { type: 'error', state: 'failure', hop: 'summer_admission_rejected' },
+        {
+          type: 'error',
+          state: 'failure',
+          hop: 'summer_admission_rejected',
+          admissionCode: code,
+        },
       ]);
     }
   );

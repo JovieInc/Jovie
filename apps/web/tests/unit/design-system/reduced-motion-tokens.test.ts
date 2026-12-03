@@ -14,8 +14,8 @@ import { extractRules } from '../../../lib/a11y-gates/contrast-engine';
  * source and are exempt.
  *
  * This closes the class of bug where the reduced-motion block zeroes
- * `--ds-motion-*` but a raw scale (`--duration-fast`, `--motion-reveal-*`,
- * `--clerk-motion-duration`) bypasses it: adding a NEW duration token
+ * `--ds-motion-*` but a raw scale (`--duration-fast`, `--motion-reveal-*`)
+ * bypasses it: adding a NEW duration token
  * without wiring it into the reduced-motion block fails this test.
  */
 
@@ -82,7 +82,6 @@ describe('reduced-motion zeroes ALL duration tokens', () => {
     expect(names.has('--duration-normal')).toBe(true);
     expect(names.has('--ds-motion-subtle-duration')).toBe(true);
     expect(names.has('--motion-reveal-duration')).toBe(true);
-    expect(names.has('--clerk-motion-duration')).toBe(true);
   });
 
   it('every literal duration token is zeroed under prefers-reduced-motion in its file', () => {

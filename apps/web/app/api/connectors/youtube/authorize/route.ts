@@ -19,11 +19,16 @@ const querySchema = z.object({
   returnTo: z.string().startsWith('/').default(APP_ROUTES.LIBRARY),
 });
 
-function redirectError(origin: string, error: string) {
-  return NextResponse.redirect(
-    `${origin}${APP_ROUTES.LIBRARY}?error=${error}`,
-    { status: 302 }
+// Failures return to the page that started the connect (Settings shows the
+// "did not finish" banner there); an unsafe or absent returnTo falls back to
+// Library.
+function redirectError(origin: string, returnTo: string | null, error: string) {
+  const target = new URL(
+    sanitizeRedirectUrl(returnTo) ?? APP_ROUTES.LIBRARY,
+    origin
   );
+  target.searchParams.set('error', error);
+  return NextResponse.redirect(target, { status: 302 });
 }
 
 export async function GET(request: Request) {
@@ -32,8 +37,9 @@ export async function GET(request: Request) {
     creatorProfileId: url.searchParams.get('creatorProfileId'),
     returnTo: url.searchParams.get('returnTo') ?? APP_ROUTES.LIBRARY,
   });
+  const requestedReturnTo = url.searchParams.get('returnTo');
   if (!parsed.success) {
-    return redirectError(url.origin, 'youtube_profile');
+    return redirectError(url.origin, requestedReturnTo, 'youtube_profile');
   }
 
   try {
@@ -46,11 +52,19 @@ export async function GET(request: Request) {
       parsed.data.creatorProfileId
     );
     if (!access.ok) {
-      return redirectError(url.origin, 'youtube_profile_access');
+      return redirectError(
+        url.origin,
+        requestedReturnTo,
+        'youtube_profile_access'
+      );
     }
     const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
-    if (!clientId) {
-      return redirectError(url.origin, 'youtube_not_configured');
+    if (!clientId || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
+      return redirectError(
+        url.origin,
+        requestedReturnTo,
+        'youtube_not_configured'
+      );
     }
 
     const returnTo =
@@ -76,6 +90,6 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     await captureError('YouTube OAuth authorize failed', error);
-    return redirectError(url.origin, 'youtube_oauth_start');
+    return redirectError(url.origin, requestedReturnTo, 'youtube_oauth_start');
   }
 }

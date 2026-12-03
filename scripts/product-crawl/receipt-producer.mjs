@@ -40,6 +40,8 @@ export function crawlProducerDigest(root) {
     '.github/workflows/postdeploy-probes.yml',
     'apps/web/scripts/vercel-protected-origin.cjs',
     'apps/web/scripts/vercel-surface-verifier.cjs',
+    'apps/web/scripts/vercel-public-surface-config.cjs',
+    'apps/web/lib/synthetic/crawl-content-fixture.json',
     'apps/web/scripts/lighthouse-vercel-bypass.cjs',
     'scripts/lib/postdeploy-probe-admission.mjs',
     'scripts/lib/golden-path-cert-reuse.mjs',

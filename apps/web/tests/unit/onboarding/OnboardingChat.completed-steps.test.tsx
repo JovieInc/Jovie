@@ -154,7 +154,6 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
     readonly output?: { action?: string; url?: string | null } | null;
   }) => <div data-testid='social-card'>{output?.action}</div>,
   OnboardingSpotifyArtistPickerCard: () => null,
-  useArtistSelectionMessage: () => () => 'artist selected',
 }));
 
 vi.mock('@/components/features/onboarding/OnboardingProfileRail', () => ({
@@ -196,7 +195,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     chatMocks.sendMessage.mockClear();
   });
 
-  it('collapses stale check_handle parts once the handle is confirmed', () => {
+  it('collapses stale check_handle parts once the handle is confirmed', async () => {
     chatMocks.messages = [
       {
         id: 'a1',
@@ -242,11 +241,11 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
 
     renderChat();
 
-    const handleCards = screen.getAllByTestId('handle-card');
+    const handleCards = await screen.findAllByTestId('handle-card');
     expect(handleCards).toHaveLength(1);
     expect(handleCards[0]?.textContent).toBe('handle_confirmed');
     // Social step is not complete yet — its card stays interactive.
-    expect(screen.getAllByTestId('social-card')).toHaveLength(1);
+    expect(await screen.findAllByTestId('social-card')).toHaveLength(1);
   });
 
   it('advances composer intent only after server confirmation and preserves the confirmed preview', () => {
@@ -311,7 +310,7 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
     );
   });
 
-  it('collapses stale propose_social_link parts once social is attached', () => {
+  it('collapses stale propose_social_link parts once social is attached', async () => {
     chatMocks.messages = [
       {
         id: 'a1',
@@ -362,10 +361,10 @@ describe('OnboardingChat completed guarded steps (JOV-7078)', () => {
 
     renderChat();
 
-    const socialCards = screen.getAllByTestId('social-card');
+    const socialCards = await screen.findAllByTestId('social-card');
     expect(socialCards).toHaveLength(1);
     expect(socialCards[0]?.textContent).toBe('social_attached');
-    expect(screen.getAllByTestId('handle-card')).toHaveLength(1);
+    expect(await screen.findAllByTestId('handle-card')).toHaveLength(1);
   });
 });
 

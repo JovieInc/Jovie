@@ -337,21 +337,59 @@ test('completed legacy reply survives upgrade without dispatch', async () => {
   assert.equal(calls[0].body.body, 'already generated');
 });
 
-test('rejected ack on a redelivered message is logged, not crashed', async () => {
-  const calls = [];
-  responses([{ ok: true }, { ok: true }], calls);
+test('failed acknowledgments retry on redelivery without executing the message again', async () => {
+  const incoming = message('claude:ack-crash');
+  const ackBodies = [];
+  let executions = 0;
+  globalThis.fetch = async (url, options) => {
+    if (url.endsWith('/v1/ack')) {
+      ackBodies.push(JSON.parse(options.body));
+      if (ackBodies.length <= 2) throw Error('hub unreachable');
+    } else {
+      assert.match(url, /\/v1\/send$/);
+    }
+    return { status: 200, json: async () => ({ ok: true }) };
+  };
+  const execute = async () => {
+    executions++;
+    return { code: 0, text: 'real result' };
+  };
+  const unexpectedExecution = () =>
+    assert.fail('must not execute on redelivery');
+
+  assert.equal(await worker.processMessage(incoming, execute), false);
   assert.equal(
-    await worker.processMessage(message('claude:ack-crash'), async () => ({
-      code: 0,
-      text: 'real result',
-    })),
+    await worker.processMessage(incoming, unexpectedExecution),
     true
   );
-  // Redelivery: the message is already in `done`, so the only hub call is the
-  // ack. A rejected ack must not reject processMessage (loop() fires it
-  // without await; a rejection here used to escape as an unhandled error).
-  globalThis.fetch = async () => {
-    throw Error('hub unreachable');
+  assert.equal(
+    await worker.processMessage(incoming, unexpectedExecution),
+    true
+  );
+  assert.equal(executions, 1);
+  assert.deepEqual(ackBodies, [
+    { ids: [incoming.id] },
+    { ids: [incoming.id] },
+    { ids: [incoming.id] },
+  ]);
+});
+
+test('an Aeon fleet notice cannot fall through to the read-only runtime', async () => {
+  const calls = [];
+  const task = {
+    id: 'jov-123',
+    type: 'task',
+    caps: ['code'],
+    poster: 'summer',
+    title: 'Implement feature (Aeon)',
   };
-  assert.equal(await worker.processMessage(message('claude:ack-crash')), true);
+  responses([{ ok: true, claimed: true, task }, { ok: true }], calls);
+  await worker.workTask(task, () =>
+    assert.fail('must use the local fleet route')
+  );
+  assert.deepEqual(calls[1].body, {
+    id: task.id,
+    result: 'Aeon local write executor is disabled',
+    status: 'failed',
+  });
 });

@@ -254,11 +254,12 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'lib/onboarding/upgrade-offer.ts',
-    invocations: 1,
+    invocations: 2,
     events: [
       'onboarding_upgrade_offer_seen',
       'onboarding_upgrade_offer_accepted',
       'onboarding_upgrade_offer_dismissed',
+      'onboarding_checkout_shown',
     ],
   },
   {
@@ -277,6 +278,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
       'notifications_unsubscribe_error',
       'notifications_unsubscribe_success',
     ],
+  },
+  {
+    path: 'lib/notifications/release-events.ts',
+    invocations: 1,
+    events: ['release_notifications_queued'],
   },
   {
     path: 'lib/entitlements/demand-signal.ts',

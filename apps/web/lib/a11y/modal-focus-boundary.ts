@@ -3,7 +3,7 @@
 import { type RefObject, useEffect } from 'react';
 import { restoreLeakedOverlayLocks } from '@/lib/a11y/overlay-interaction-lock';
 
-const FOCUSABLE_SELECTOR = [
+export const FOCUSABLE_SELECTOR = [
   'a[href]',
   'area[href]',
   'button:not([disabled])',

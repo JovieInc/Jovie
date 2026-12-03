@@ -99,6 +99,26 @@ describe('RowWaveform', () => {
     expect(container.querySelectorAll('span[title*="Chorus"]').length).toBe(1);
   });
 
+  it('steps cue markers by grey weight, never by hue', () => {
+    const { container } = render(
+      <RowWaveform
+        track={baseTrack}
+        currentTimeSec={0}
+        isCurrentTrack={false}
+        onSeek={() => undefined}
+      />
+    );
+    const hue =
+      /\b(?:bg|text)-(?:red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-/;
+    const markers = container.querySelectorAll('span[title] > span');
+    expect(markers.length).toBeGreaterThan(0);
+    for (const marker of markers) {
+      expect(marker.className).not.toMatch(hue);
+    }
+    const chorus = container.querySelector('span[title*="Chorus"] > span');
+    expect(chorus?.className).toContain('bg-secondary-token');
+  });
+
   it('uses unique clipPath ids across multiple instances', () => {
     const { container } = render(
       <>

@@ -201,6 +201,34 @@ describe('resolveProfileSurfaceState', () => {
     });
   });
 
+  // TRU-06 (prod audit 2026-11-28): a 2024 single carried "New Release".
+  it('labels a release "New Release" only inside the fresh-release period', () => {
+    const pillFor = (releaseDate: string) =>
+      resolveProfileSurfaceState({
+        artist,
+        socialLinks: [spotifyLink],
+        latestRelease: {
+          title: 'Never Say A Word',
+          slug: 'never-say-a-word',
+          artworkUrl: 'https://example.com/never-say-a-word.jpg',
+          releaseDate,
+          releaseType: 'single',
+        },
+        profileSettings: { showOldReleases: true },
+        tourDates: [],
+        hasPlayableDestinations: true,
+        activeSubtitle: 'Artist profile',
+        now: new Date('2026-11-28T00:00:00.000Z'),
+      }).statusPill;
+
+    expect(pillFor('2024-05-10')).toEqual({
+      kind: 'release',
+      label: 'Latest Release',
+    });
+    expect(pillFor('2026-10-29').label).toBe('New Release');
+    expect(pillFor('2026-10-28').label).toBe('Latest Release');
+  });
+
   it('falls back to alerts for sparse profiles and hides unavailable utilities', () => {
     const state = resolveProfileSurfaceState({
       artist: { ...artist, image_url: undefined, tagline: undefined },

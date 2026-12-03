@@ -160,12 +160,23 @@ describe('POST /api/onboarding/welcome-chat', () => {
     });
   });
 
-  it('reuses an existing conversation without duplicating the same initial reply', async () => {
+  it('reuses the owned Better Auth conversation without duplicating the initial reply', async () => {
+    const appUserId = 'a1234567-1234-4123-8123-a12345678901';
+    mockGetSessionContext.mockResolvedValueOnce({
+      user: { id: appUserId, clerkId: 'ba:better-auth-user' },
+      profile: { id: 'profile_123' },
+    });
     const tx = createTransaction([
       [{ id: 'conv_existing' }],
       [{ content: 'Hello again', role: 'user' }],
     ]);
-    mockWithDbSessionTx.mockImplementationOnce(async callback => callback(tx));
+    mockWithDbSessionTx.mockImplementationOnce(async (callback, options) => {
+      const sessionUserId = options?.clerkUserId ?? appUserId;
+      if (sessionUserId !== appUserId) {
+        throw new TypeError('Invalid user ID format');
+      }
+      return callback(tx, sessionUserId);
+    });
 
     const { POST } = await import('@/app/api/onboarding/welcome-chat/route');
     const response = await POST(

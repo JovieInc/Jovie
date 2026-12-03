@@ -52,7 +52,7 @@ export function TaskStatusIcon({
     case 'backlog':
       return (
         <CircleDashed
-          className={cn('h-3.5 w-3.5 text-quaternary-token', className)}
+          className={cn('h-3.5 w-3.5 text-tertiary-token', className)}
           strokeWidth={2.25}
           aria-label='Backlog'
         />
@@ -107,7 +107,7 @@ export function TaskStatusIcon({
     case 'cancelled':
       return (
         <CircleSlash
-          className={cn('h-3.5 w-3.5 text-quaternary-token/70', className)}
+          className={cn('h-3.5 w-3.5 text-tertiary-token/70', className)}
           strokeWidth={2.25}
           aria-label='Cancelled'
         />

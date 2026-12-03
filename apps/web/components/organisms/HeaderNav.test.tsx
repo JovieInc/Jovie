@@ -67,6 +67,30 @@ describe('HeaderNav states', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
+  it('exposes one marketing navigation landmark as the mobile menu opens and closes', async () => {
+    const user = userEvent.setup();
+    render(
+      <HeaderNav
+        presentation='marketing-glass'
+        marketingPathname='/pricing'
+        navLinks={[{ href: '/pricing', label: 'Pricing' }]}
+      />
+    );
+
+    expect(primaryNav()).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+
+    const menu = screen.getByRole('navigation', { name: 'Mobile Navigation' });
+    expect(screen.getAllByRole('navigation')).toEqual([menu]);
+    expect(within(menu).getByRole('link', { name: 'Pricing' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByRole('navigation')).toEqual([primaryNav()]);
+    expect(toggle).toHaveFocus();
+  });
+
   it('renders the public header with the logo, nav links and both auth actions', async () => {
     const { container } = render(
       <HeaderNav

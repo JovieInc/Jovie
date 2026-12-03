@@ -33,8 +33,16 @@ import {
   formatReleaseStampFailureDetails,
   readGitObjectContent,
 } from './desktop-release-guard.mjs';
+import {
+  deterministicReleaseStampFiles,
+  releaseStampContents,
+  releaseStampManifests,
+  releaseStampNextVersion,
+} from './lib/__tests__/fixtures/desktop-release-stamp.mjs';
 import { execFileSync, spawnSync } from './lib/child-process.mjs';
-import { discoverVersionedManifests, planStamp } from './version-stamp.mjs';
+import { readCustomerNote } from './lib/daily-changelog-publication.mjs';
+import { evaluateFleetRules } from './pr-fleet-rules.mjs';
+import { draftBody, gate } from './pr-open.mjs';
 
 const desktopRequire = createRequire(
   new URL('../apps/desktop/package.json', import.meta.url)
@@ -171,66 +179,6 @@ function desktopReleaseFixture(environment = 'production') {
   return { buffers, environment, release, releaseSha, version };
 }
 
-const releaseStampManifests = discoverVersionedManifests();
-const deterministicReleaseStampFiles = [
-  'CHANGELOG.md',
-  'VERSION',
-  'version.json',
-  ...releaseStampManifests,
-];
-const releaseStampBaseVersion = '26.8.1';
-const releaseStampNextVersion = '26.8.2';
-const releaseStampDateISO = '2026-08-31';
-
-function releaseManifest(path, version = releaseStampBaseVersion) {
-  return `${JSON.stringify(
-    {
-      name: path === 'package.json' ? 'jovie-monorepo' : path.split('/')[1],
-      version,
-      private: true,
-      scripts: { test: 'node --test' },
-    },
-    null,
-    2
-  )}\n`;
-}
-
-function releaseStampContents(headOverrides = {}) {
-  const base = {
-    'CHANGELOG.md':
-      '# Changelog\n\n## [Unreleased]\n\n### Fixed\n- Guard repair.\n\n## [26.8.1] - 2026-08-30\n',
-    VERSION: `${releaseStampBaseVersion}\n`,
-    'version.json': `${JSON.stringify(
-      { version: releaseStampBaseVersion },
-      null,
-      2
-    )}\n`,
-  };
-  for (const manifest of releaseStampManifests) {
-    base[manifest] = releaseManifest(manifest);
-  }
-
-  const head = { ...base };
-  for (const write of planStamp({
-    currentVersion: releaseStampBaseVersion,
-    nextVersion: releaseStampNextVersion,
-    manifests: releaseStampManifests.map(path => ({
-      content: base[path],
-      path,
-    })),
-    versionFile: base.VERSION,
-    changelog: base['CHANGELOG.md'],
-    dateISO: releaseStampDateISO,
-  })) {
-    head[write.path] = write.content;
-  }
-
-  return {
-    getBaseContent: path => base[path],
-    getHeadContent: path => ({ ...head, ...headOverrides })[path],
-  };
-}
-
 test('desktop builder can parse Electron macOS property lists', () => {
   const electronBuilderPackage = desktopRequire.resolve(
     'electron-builder/package.json'
@@ -240,16 +188,21 @@ test('desktop builder can parse Electron macOS property lists', () => {
     'app-builder-lib/package.json'
   );
   const appBuilderRequire = createRequire(appBuilderPackage);
-  const plist = appBuilderRequire('plist');
-
-  const parsed = plist.parse(
+  const { DOMParser } = appBuilderRequire('@xmldom/xmldom');
+  const xml =
     '<?xml version="1.0" encoding="UTF-8"?>' +
-      '<plist version="1.0"><dict>' +
-      '<key>CFBundleName</key><string>Jovie</string>' +
-      '</dict></plist>'
-  );
-
-  assert.deepEqual(parsed, { CFBundleName: 'Jovie' });
+    '<plist version="1.0"><dict>' +
+    '<key>CFBundleName</key><string>Jovie</string>' +
+    '</dict></plist>';
+  // @xmldom/xmldom 0.9.x requires an explicit mimeType; app-builder-lib's
+  // plist@3.1.x still calls parseFromString(xml) without one — assert the
+  // desktop stack can parse plist XML with the supported contract.
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  assert.equal(doc.documentElement.nodeName, 'plist');
+  const key = doc.getElementsByTagName('key')[0]?.textContent;
+  const value = doc.getElementsByTagName('string')[0]?.textContent;
+  assert.equal(key, 'CFBundleName');
+  assert.equal(value, 'Jovie');
 });
 
 test('release DMG finalization signs, notarizes, staples, and refreshes updater metadata', async t => {
@@ -908,6 +861,43 @@ test('passes explicit release deterministic fan-out with desktop package only', 
   assert.deepEqual(result.desktopFiles, ['apps/desktop/package.json']);
   assert.deepEqual(result.releaseStampMissingFiles, []);
   assert.deepEqual(result.releaseStampExtraFiles, []);
+});
+
+test('generated desktop stamp evidence passes the canonical Fleet and changelog evaluators', () => {
+  const { getBaseContent, getHeadContent } = releaseStampContents();
+  const files = deterministicReleaseStampFiles
+    .filter(path => getBaseContent(path) !== getHeadContent(path))
+    .map(filename => ({ filename, status: 'modified' }));
+
+  assert.deepEqual(
+    files.map(file => file.filename),
+    deterministicReleaseStampFiles
+  );
+  assert.ok(
+    files.some(file => file.filename === 'packages/auth-routing/package.json')
+  );
+
+  const title = `chore(release): stamp desktop ${releaseStampNextVersion}`;
+  const summary = [
+    '## Summary',
+    'Deterministic post-land desktop release stamp.',
+    `- Source generation: \`${'a'.repeat(40)}\``,
+    `- Stable version: \`${releaseStampNextVersion}\``,
+    '- The native merge queue and normal CI remain authoritative.',
+  ].join('\n');
+
+  const fleet = body => evaluateFleetRules({ pr: { body, title }, files });
+  assert.match(
+    fleet(summary).errors.join('\n'),
+    /locked-areas:.*packages\/auth-routing\/package\.json/
+  );
+  assert.equal(readCustomerNote(summary).reason, 'missing-metadata');
+
+  const body = draftBody({ title, files, summary });
+  assert.ok(body.startsWith(summary));
+  assert.deepEqual(fleet(body).errors, []);
+  assert.deepEqual(gate({ title, body, files }).errors, []);
+  assert.equal(readCustomerNote(body).reason, 'internal');
 });
 
 test('preserves git object bytes for release-stamp content validation', () => {
@@ -2277,12 +2267,17 @@ test('automatic desktop publishing stamps production-impacting source before rel
     /node scripts\/version-stamp\.mjs/,
     /node scripts\/version-check\.mjs/,
     /cursor\/stable-desktop-publish-/,
-    /gh pr create/,
+    /pnpm\/action-setup@/,
+    /node-version: '24\.22\.3'/,
+    /pnpm --dir origin-policy --silent pr:open open --repo "\$GITHUB_WORKSPACE" --base main/,
+    /--expected-head "\$stamp_head" --summary "\$summary"/,
+    /shipping_origin\.py emit-automation[^]*--head-sha "\$stamp_head"/,
   ]);
   // ci-release/legacy-merge-queue-label: the `merge-queue` label is never
   // added, interpreted, or retained — native GitHub queue state is
   // authoritative (docs/ci/CI_RELEASE_INCIDENTS.md). The stamp step must not
-  // re-add the retired label after `gh pr create`.
+  // re-add the retired label after publication.
+  assert.doesNotMatch(stamp, /gh pr create/);
   assert.doesNotMatch(stamp, /gh pr edit [^\n]*--add-label "merge-queue"/);
 });
 
@@ -2815,21 +2810,21 @@ exec ${JSON.stringify(realGit)} "$@"
     desktopWorkflow,
     'Create deterministic desktop release stamp PR'
   );
-  const fnStart = stampBody.indexOf('stamp_lineage_is_current() {');
-  const fnEnd = stampBody.indexOf('stamp_lineage_is_current || exit 0');
+  const fnStart = stampBody.indexOf('resolve_stamp_base() {');
+  const fnEnd = stampBody.indexOf('resolve_stamp_base >/dev/null || exit 0');
   assert.ok(fnStart >= 0 && fnEnd > fnStart);
   const stamp = `set -euo pipefail\n${stampBody.slice(
     fnStart,
     fnEnd
-  )}\nif stamp_lineage_is_current; then echo stamp; else echo skip; fi\n`;
+  )}\nresolve_stamp_base || echo skip\n`;
   const stampEnv = { MOCK_COMPARE_JSON: ahead, RELEASE_SHA: releaseSha };
-  assert.equal(run(stamp, stampEnv).stdout.trim().split('\n').at(-1), 'stamp');
+  assert.equal(run(stamp, stampEnv).stdout.trim(), mainSha);
   const alreadyStamped = run(stamp, {
     ...stampEnv,
     MOCK_MAIN_VERSION: '26.9.16',
   });
   assert.equal(alreadyStamped.stdout.trim().split('\n').at(-1), 'skip');
-  assert.match(alreadyStamped.stdout, /already carries desktop release state/);
+  assert.match(alreadyStamped.stderr, /already carries desktop release state/);
   const divergedStamp = run(stamp, {
     ...stampEnv,
     MOCK_COMPARE_JSON: diverged,

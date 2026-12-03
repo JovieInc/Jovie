@@ -165,26 +165,15 @@ test('audience routes are exempt and general routes are scanned', () => {
   }
 });
 
-test('the music line is permitted on `/` only (Tim, 2026-11-03)', () => {
-  // Positive: the homepage's own sections and copy may use music language.
-  const homepage = [
+test('the homepage is ICP agnostic like every general page (Tim, 2026-11-29)', () => {
+  // Tim 2026-11-29: "repeatedly i have insisted the homepage be icp
+  // agnoistic. we keep missing this." The 2026-11-03 homepage exemption is
+  // gone. No file that renders `/` may be exempt, and each one rejects a
+  // music line. Restoring an exemption here fails this test.
+  for (const file of [
     'apps/web/components/homepage/HomepageEditorial.tsx',
     'apps/web/data/homepageEditorialCopy.ts',
-  ];
-  for (const file of homepage) {
-    assert.equal(isExemptPath(file, config), true, file);
-    assert.deepEqual(
-      violationsInSource(
-        "export const line = 'Jovie helps you move your music forward.';",
-        file,
-        config
-      ).ids,
-      []
-    );
-  }
-  // Negative: every other general route and the shared marketing layers are
-  // still scanned and still reject the same line.
-  for (const file of [
+    'apps/web/data/homepageProductUi.ts',
     'apps/web/app/(home)/page.tsx',
     'apps/web/app/(marketing)/pricing/page.tsx',
     'apps/web/app/(marketing)/about/page.tsx',
@@ -202,6 +191,20 @@ test('the music line is permitted on `/` only (Tim, 2026-11-03)', () => {
       ['music'],
       file
     );
+  }
+  for (const entry of config.audienceAllowlist) {
+    assert.equal(entry.path.includes('components/homepage'), false, entry.path);
+    assert.equal(/data\/homepage/.test(entry.path), false, entry.path);
+  }
+  // The H1, its subhead and the page title carry no ICP term at all.
+  const copy = readFileSync(
+    join(REPO_ROOT, 'apps/web/data/homepageEditorialCopy.ts'),
+    'utf8'
+  );
+  for (const key of ['headline', 'subhead', 'title']) {
+    const line = copy.match(new RegExp(`\\b${key}:\\s*'([^']+)'`))?.[1];
+    assert.ok(line, key);
+    assert.deepEqual(matchTerms(line, config.terms), [], `${key}: ${line}`);
   }
 });
 

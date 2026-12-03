@@ -22,6 +22,7 @@ import {
   CRAWL_FIXTURE_RELEASE_ARTWORK_PATH,
   CRAWL_FIXTURE_TRIAL_ENDS_AT,
   type CrawlContentFixture,
+  type CrawlContentFixtureScope,
   type CrawlContentObservedState,
   type CrawlContentStep,
   crawlFixtureUserHasDownloadPlan,
@@ -157,11 +158,14 @@ export async function readCrawlContentFixtureState(
   };
 }
 
-async function writeFixture(fixture: CrawlContentFixture): Promise<void> {
+async function writeFixture(
+  fixture: CrawlContentFixture,
+  scope: CrawlContentFixtureScope
+): Promise<void> {
   const now = new Date();
 
-  // User: a trial that never lapses is what the download gate reads (see
-  // CRAWL_FIXTURE_PLAN). No Stripe customer or subscription, so nothing bills.
+  // Only the full crawl needs a trial for the download gate. The isolated
+  // staging profile/release fixture uses a free user and no commerce rows.
   const userValues = {
     clerkId: fixture.clerkId,
     email: fixture.email,
@@ -169,8 +173,9 @@ async function writeFixture(fixture: CrawlContentFixture): Promise<void> {
     userStatus: 'active' as const,
     isAdmin: false,
     isPro: false,
-    plan: CRAWL_FIXTURE_PLAN,
-    trialEndsAt: CRAWL_FIXTURE_TRIAL_ENDS_AT,
+    plan: scope === 'public-release' ? 'free' : CRAWL_FIXTURE_PLAN,
+    trialEndsAt:
+      scope === 'public-release' ? null : CRAWL_FIXTURE_TRIAL_ENDS_AT,
     stripeSubscriptionId: null,
     updatedAt: now,
   };
@@ -292,6 +297,8 @@ async function writeFixture(fixture: CrawlContentFixture): Promise<void> {
     })
     .onConflictDoNothing();
 
+  if (scope === 'public-release') return;
+
   const promoValues = {
     creatorProfileId: profileId,
     releaseId: fixture.release.id,
@@ -356,20 +363,23 @@ async function writeFixture(fixture: CrawlContentFixture): Promise<void> {
 export async function reconcileCrawlContentFixture(input: {
   readonly apply: boolean;
   readonly fixture?: CrawlContentFixture;
+  readonly scope?: CrawlContentFixtureScope;
 }): Promise<{
   readonly steps: CrawlContentStep[];
   readonly converged: boolean;
 }> {
   const fixture = input.fixture ?? CRAWL_CONTENT_FIXTURE;
+  const scope = input.scope ?? 'crawl-content';
   const before = await readCrawlContentFixtureState(fixture);
-  const steps = planCrawlContentFixture(before, fixture);
+  const steps = planCrawlContentFixture(before, fixture, scope);
   if (!input.apply) {
     return { steps, converged: steps.every(s => s.action === 'none') };
   }
-  await writeFixture(fixture);
+  await writeFixture(fixture, scope);
   const after = planCrawlContentFixture(
     await readCrawlContentFixtureState(fixture),
-    fixture
+    fixture,
+    scope
   );
   return { steps, converged: after.every(s => s.action === 'none') };
 }

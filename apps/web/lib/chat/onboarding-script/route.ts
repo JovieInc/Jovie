@@ -202,6 +202,10 @@ export async function routeOnboardingTurn(
   const { uiMessages, state, artistConfirmation } = input;
   const latest = lastOfRole(uiMessages, 'user');
   const guardedStep = resolveGuardedStep({ uiMessages, state });
+  const canSearchArtist =
+    isArtistStep(guardedStep) &&
+    (!state.profileDraft?.roles.length ||
+      state.profileDraft.activeRole === 'artist');
 
   // 1. The rail owns widget events and picker selections.
   if (artistConfirmation) {
@@ -227,7 +231,15 @@ export async function routeOnboardingTurn(
 
   // 2. Free text through the system-1 classifier.
   const text = textOf(latest);
-  const rules = classifyOnboardingText(text, guardedStep);
+  const hasArtistPicker = uiMessages.some(message =>
+    message.parts.some(
+      part =>
+        'output' in part &&
+        isRecord(part.output) &&
+        part.output.action === 'open_artist_picker'
+    )
+  );
+  const rules = classifyOnboardingText(text, guardedStep, !hasArtistPicker);
   const classification = await refineWithDecisionModel(
     rules,
     text,
@@ -236,6 +248,21 @@ export async function routeOnboardingTurn(
   );
 
   if (classification.confidence >= CONFIDENCE_THRESHOLD) {
+    if (classification.intent === 'role_answer') {
+      return {
+        kind: 'script',
+        turn: await decideFallbackTurn({
+          uiMessages,
+          state,
+          // Music advances to a blank artist field; other roles continue
+          // their existing source question without a Spotify query.
+          openPickerQuery:
+            state.profileDraft?.activeRole === 'artist' ? '' : undefined,
+        }),
+        classification,
+        guardedStep,
+      };
+    }
     if (isFaqIntent(classification.intent)) {
       const line = scriptedLine(
         faqStepId(classification.intent),
@@ -243,7 +270,7 @@ export async function routeOnboardingTurn(
       );
       // At an artist step the picker comes with the answer, so the visitor
       // can act on it. Later steps keep their widget; the answer stands alone.
-      const toolEvents = isArtistStep(guardedStep) ? [pickerEvent('')] : [];
+      const toolEvents = canSearchArtist ? [pickerEvent('')] : [];
       return {
         kind: 'script',
         turn: {
@@ -257,7 +284,7 @@ export async function routeOnboardingTurn(
       };
     }
     const openPickerQuery =
-      classification.intent === 'artist_name' && isArtistStep(guardedStep)
+      classification.intent === 'artist_name' && canSearchArtist
         ? (classification.slot ?? undefined)
         : undefined;
     return {
@@ -269,7 +296,7 @@ export async function routeOnboardingTurn(
   }
 
   // 3. Below threshold at an artist step: clarify first, LLM only on repeat.
-  if (isArtistStep(guardedStep)) {
+  if (canSearchArtist) {
     if (isClarifierText(previousAssistantText(uiMessages))) {
       return { kind: 'llm', classification, guardedStep };
     }

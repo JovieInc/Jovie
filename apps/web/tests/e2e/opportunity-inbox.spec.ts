@@ -50,11 +50,9 @@ test.describe('Opportunity Inbox', () => {
       if (
         (await emptyState.getAttribute('data-home-setup-state')) === 'complete'
       ) {
-        // JOV-12615: finished setup is a quiet chip, not an open checklist.
+        // JOV-12615: finished setup is not shown at all.
         await expect(emptyState.getByRole('progressbar')).toHaveCount(0);
-        await expect(
-          emptyState.getByRole('button', { name: 'Setup Complete' })
-        ).toBeVisible();
+        await expect(emptyState.getByText(/setup complete/i)).toHaveCount(0);
       } else {
         await expect(emptyState.getByRole('progressbar')).toBeVisible();
         const setupLink = emptyState.getByRole('link', {

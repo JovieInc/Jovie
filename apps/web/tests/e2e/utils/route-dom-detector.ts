@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
+import {
+  MARKETING_PEN_CONTRACT_IDS,
+  marketingPenSelector,
+} from '@/data/marketing/penContracts';
+import { getMarketingRecipe } from '@/data/marketing/recipes';
+import { MARKETING_ROUTE_MANIFEST } from '@/data/marketing/routeManifest';
 import { inspectBlankMedia } from './route-dom-blank-media';
 import { inspectMarketingOutcomeDom } from './route-dom-outcome-dom';
+import { inspectPaintedOrphans } from './route-dom-painted-orphans';
 
 export {
   BLANK_MEDIA_CONTENT_CELL_SHARE_MIN,
@@ -109,6 +116,20 @@ type DomRectParts = Record<
   number
 >;
 
+function getTerminalCtaVariant(routePath: string): string | undefined {
+  const route = MARKETING_ROUTE_MANIFEST.find(entry => entry.url === routePath);
+  if (!route?.recipeId) return undefined;
+
+  // The recipe's closing action is a distinct beat from the hero and proof.
+  const recipe = getMarketingRecipe(route.recipeId);
+  if (recipe.arc.at(-1)?.section !== 'cta') return undefined;
+  const binding = route.renderedSections.findLast(
+    section =>
+      section.kind === 'approved-section' && section.sectionId === 'cta'
+  );
+  return binding?.kind === 'approved-section' ? binding.variantId : undefined;
+}
+
 /**
  * Inspect the rendered browser DOM rather than source JSX. The semantic pass
  * intentionally includes CSS-hidden ordinary HTML because responsive
@@ -116,10 +137,26 @@ type DomRectParts = Record<
  */
 export async function inspectRouteDom(
   page: Page,
-  options: { readonly surface: 'marketing' | 'public-profile' }
+  options:
+    | { readonly surface: 'marketing'; readonly routePath?: string }
+    | { readonly surface: 'public-profile' }
 ): Promise<RouteDomSnapshot> {
+  const terminalCtaVariant =
+    options.surface === 'marketing'
+      ? getTerminalCtaVariant(options.routePath ?? new URL(page.url()).pathname)
+      : undefined;
+  const { shell, section } = MARKETING_PEN_CONTRACT_IDS;
+  const terminalCtaSelector = [shell.footerCta, shell.finalCta, section.cta]
+    .map(marketingPenSelector)
+    .join(',');
+  const args = {
+    surface: options.surface,
+    terminalCtaVariant,
+    terminalCtaSelector,
+  };
   const [dom, ariaSnapshot] = await Promise.all([
-    page.evaluate(({ surface }) => {
+    page.evaluate(args => {
+      const { surface, terminalCtaVariant, terminalCtaSelector } = args;
       const findings: RouteDomFinding[] = [];
       const root =
         surface === 'public-profile'
@@ -419,27 +456,40 @@ export async function inspectRouteDom(
             !element.closest('form') &&
             isSurface(element)
         );
+        const decorated = new Set(surfaces);
         const nestedPairs = new Set<Element>();
         for (const inner of surfaces) {
-          const outer = surfaces.find(
-            candidate => candidate !== inner && candidate.contains(inner)
-          );
-          if (!outer || nestedPairs.has(outer)) continue;
-          const outerRect = rectOf(outer);
           const innerRect = rectOf(inner);
-          const coverage =
-            (innerRect.width * innerRect.height) /
-            Math.max(1, outerRect.width * outerRect.height);
-          // Overflowing children (coverage > 1) are not visually nested.
-          if (coverage < 0.5 || coverage > 1.02) continue;
-          nestedPairs.add(outer);
-          findings.push({
-            kind: 'nested-decorative-surface',
-            message:
-              'A bordered or shadowed rounded surface wraps another one covering most of it.',
-            elements: [describe(outer), describe(inner)],
-            measurements: { coverage: round(coverage) },
-          });
+          for (
+            let outer = inner.parentElement;
+            outer;
+            outer = outer.parentElement
+          ) {
+            if (!decorated.has(outer) || nestedPairs.has(outer)) continue;
+            if (
+              outer === inner.parentElement &&
+              outer.matches(
+                'figure.official-iphone-frame[data-device="official-iphone"]'
+              ) &&
+              inner.matches('.official-iphone-frame__screen')
+            ) {
+              continue;
+            }
+            const outerRect = rectOf(outer);
+            const coverage =
+              (innerRect.width * innerRect.height) /
+              Math.max(1, outerRect.width * outerRect.height);
+            // Overflowing children (coverage > 1) are not visually nested.
+            if (coverage < 0.5 || coverage > 1.02) continue;
+            nestedPairs.add(outer);
+            findings.push({
+              kind: 'nested-decorative-surface',
+              message:
+                'A bordered or shadowed rounded surface wraps another one covering most of it.',
+              elements: [describe(outer), describe(inner)],
+              measurements: { coverage: round(coverage) },
+            });
+          }
         }
 
         // 2. Copy stranded between composed blocks (MKT-D06): a paragraph
@@ -466,14 +516,26 @@ export async function inspectRouteDom(
           });
         }
 
-        // 3. A section heading must not out-scale the page headline.
+        // 3. A competing section heading must not out-scale the page headline.
+        // The recipe's approved closing CTA has its own display treatment.
         const h1 = Array.from(root.querySelectorAll('h1')).find(visibleIn);
         if (h1) {
+          const closingSection = terminalCtaVariant
+            ? Array.from(root.querySelectorAll(terminalCtaSelector)).findLast(
+                section =>
+                  visibleIn(section) &&
+                  section.getAttribute('data-marketing-variant') ===
+                    terminalCtaVariant
+              )
+            : undefined;
+          const closingHeading = Array.from(
+            closingSection?.querySelectorAll('h2') ?? []
+          ).find(visibleIn);
           const h1Size = px(getComputedStyle(h1).fontSize);
           for (const heading of Array.from(root.querySelectorAll('h2, h3'))) {
             if (!visibleIn(heading)) continue;
             const size = px(getComputedStyle(heading).fontSize);
-            if (size <= h1Size + 1) continue;
+            if (heading === closingHeading || size <= h1Size + 1) continue;
             findings.push({
               kind: 'heading-hierarchy-inversion',
               message: `${heading.tagName.toLowerCase()} renders larger than the page h1.`,
@@ -665,59 +727,6 @@ export async function inspectRouteDom(
             },
           });
         }
-
-        // 7. Line-break quality (ui.md): a single word alone on the last
-        //    rendered line of a headline, lede, or CTA label is a design bug.
-        const wordLines = (element: Element): string[][] => {
-          const walker = document.createTreeWalker(
-            element,
-            NodeFilter.SHOW_TEXT
-          );
-          const words: { word: string; top: number }[] = [];
-          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            const text = node.textContent ?? '';
-            for (const match of text.matchAll(/\S+/g)) {
-              const range = document.createRange();
-              range.setStart(node, match.index ?? 0);
-              range.setEnd(node, (match.index ?? 0) + match[0].length);
-              const rect = range.getClientRects()[0];
-              if (rect && rect.width > 0) {
-                words.push({ word: match[0], top: Math.round(rect.top) });
-              }
-            }
-          }
-          const lines: string[][] = [];
-          let lineTop: number | null = null;
-          for (const { word, top } of words) {
-            if (lineTop === null || Math.abs(top - lineTop) > 4) {
-              lines.push([]);
-              lineTop = top;
-            }
-            lines[lines.length - 1]?.push(word);
-          }
-          return lines;
-        };
-        const lineBreakTargets = Array.from(
-          root.querySelectorAll(
-            'h1, h2, h3, [data-lede], section > p:first-of-type, a[href], button'
-          )
-        ).filter(
-          element =>
-            visibleIn(element) &&
-            !element.closest('nav, footer, [role="dialog"], form') &&
-            normalizedText(element.textContent).split(' ').length >= 3
-        );
-        for (const element of lineBreakTargets) {
-          const lines = wordLines(element);
-          const last = lines.at(-1);
-          if (lines.length < 2 || !last || last.length !== 1) continue;
-          findings.push({
-            kind: 'orphaned-line',
-            message: `A single word ("${last[0]}") sits alone on the last line.`,
-            elements: [describe(element)],
-            measurements: { lines: lines.length },
-          });
-        }
       }
 
       if (surface === 'public-profile') {
@@ -866,19 +875,21 @@ export async function inspectRouteDom(
         documentUrl: window.location.href,
         viewport: { width: window.innerWidth, height: window.innerHeight },
       };
-    }, options),
+    }, args),
     page.locator('body').ariaSnapshot(),
   ]);
 
-  const outcomeDom =
+  const marketingFindings =
     options.surface === 'marketing'
-      ? await inspectMarketingOutcomeDom(page)
+      ? [
+          ...(await inspectPaintedOrphans(page)),
+          ...(await inspectMarketingOutcomeDom(page)),
+          ...(await inspectBlankMedia(page)),
+        ]
       : [];
-  const blankMedia =
-    options.surface === 'marketing' ? await inspectBlankMedia(page) : [];
   return {
     ...dom,
-    findings: [...dom.findings, ...outcomeDom, ...blankMedia],
+    findings: [...dom.findings, ...marketingFindings],
     ariaSnapshot,
     inspectedAt: new Date().toISOString(),
   };

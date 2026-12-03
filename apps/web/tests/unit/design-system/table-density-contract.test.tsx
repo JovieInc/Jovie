@@ -12,15 +12,22 @@ import {
 import type { ColumnDef } from '@/lib/tanstack-table';
 
 /**
- * Table density contract (DRI-21 / taste #7).
- * Every UnifiedTable row is dense 32px — no compact/list forks.
+ * Table density contract (JOV-14412).
+ * Existing/default and operator rows stay dense 32px. The four primary people
+ * table consumers use the shared 44px list mode for loaded/loading parity.
  */
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = join(__dirname, '..', '..', '..');
 
-const RETIRED_MODE_PATTERN =
+const NON_DENSE_MODE_PATTERN =
   /rowMode=(['"])(compact|list|two-line|description|controls)\1|rowMode=\{[^}]*'(compact|list|two-line|description|controls)'[^}]*\}/g;
+const PRIMARY_PEOPLE_TABLES = [
+  'components/features/dashboard/organisms/contacts-table/ContactsTable.tsx',
+  'components/features/dashboard/organisms/contacts-table/ContactsTableSkeleton.tsx',
+  'components/features/dashboard/organisms/dashboard-audience-table/AudienceTableLoadingShell.tsx',
+  'components/features/dashboard/organisms/dashboard-audience-table/DashboardAudienceTableUnified.tsx',
+];
 
 function walk(dir: string, out: string[]) {
   for (const name of readdirSync(dir)) {
@@ -37,17 +44,17 @@ function walk(dir: string, out: string[]) {
   }
 }
 
-function retiredModeSites(): string[] {
+function nonDenseModeSites(): string[] {
   const files: string[] = [];
   walk(join(WEB_ROOT, 'app'), files);
   walk(join(WEB_ROOT, 'components'), files);
   const hits: string[] = [];
   for (const file of files) {
     const rel = relative(WEB_ROOT, file).replaceAll('\\', '/');
-    const matches = readFileSync(file, 'utf8').match(RETIRED_MODE_PATTERN);
-    if (matches) hits.push(...matches.map(() => `${rel}:${matches.join(',')}`));
+    const matches = readFileSync(file, 'utf8').match(NON_DENSE_MODE_PATTERN);
+    if (matches) hits.push(...matches.map(match => `${rel}:${match}`));
   }
-  return hits;
+  return hits.sort();
 }
 
 describe('table density contract', () => {
@@ -75,31 +82,25 @@ describe('table density contract', () => {
       10
     );
     expect(px).toBe(32);
+    expect(TABLE_CANONICAL_ROW_MODE).toBe('dense');
     expect(TABLE_ROW_MODES.dense.rowHeight).toBe(32);
-    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense']);
+    expect(TABLE_ROW_MODES.list.rowHeight).toBe(44);
+    expect(Object.keys(TABLE_ROW_MODES)).toEqual(['dense', 'compact', 'list']);
   });
 
-  it('Audience uses dense, not retired modes', () => {
-    for (const file of [
-      'DashboardAudienceTableUnified.tsx',
-      'AudienceTableLoadingShell.tsx',
-    ]) {
-      const src = readFileSync(
-        join(
-          WEB_ROOT,
-          'components/features/dashboard/organisms/dashboard-audience-table',
-          file
-        ),
-        'utf8'
-      );
-      expect(src, file).toMatch(/rowMode=['"]dense['"]/);
-      expect(src, file).not.toMatch(RETIRED_MODE_PATTERN);
+  it('Contacts and Audience loaded/loading rows explicitly use the shared 44px mode', () => {
+    for (const file of PRIMARY_PEOPLE_TABLES) {
+      const src = readFileSync(join(WEB_ROOT, file), 'utf8');
+      expect(src, file).toMatch(/rowMode=['"]list['"]/);
+      expect(src, file).not.toMatch(/rowHeight=\{\d+\}/);
     }
   });
 
-  it('adds no retired rowMode call sites', () => {
-    const sites = retiredModeSites();
-    expect(sites, sites.join('\n')).toEqual([]);
+  it('keeps every other consumer on its existing default geometry', () => {
+    const sites = nonDenseModeSites();
+    expect(sites, sites.join('\n')).toEqual(
+      PRIMARY_PEOPLE_TABLES.map(file => `${file}:rowMode='list'`).sort()
+    );
   });
 
   it('Audience has no row-number column and hides empty Alerts/Action', () => {

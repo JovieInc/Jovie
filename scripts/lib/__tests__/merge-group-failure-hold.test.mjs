@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   budgets,
   emitBudgetErrors,
@@ -52,6 +52,11 @@ import {
   supersededByLiveEntry,
   WORKFLOW_LOAD_STEP,
 } from '../../merge-group-failure-hold.mjs';
+import {
+  AHEAD_LOGS,
+  cleanupFailureHoldCli,
+  runFailureHoldCli,
+} from './fixtures/failure-hold-cli.mjs';
 
 const REPOSITORY = 'JovieInc/Jovie';
 
@@ -722,71 +727,23 @@ const failureInput = {
   statuses: [],
 };
 
-it('passes the actual failure-hold CLI receipt to enrollment without a replicated status', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'failure-hold-cli-'));
-  try {
-    const fixturePath = join(dir, 'fixture.json');
-    writeFileSync(
-      fixturePath,
-      JSON.stringify({ run, timeline, source: SOURCE })
-    );
-    writeFileSync(
-      join(dir, 'gh'),
-      `#!${process.execPath}
-const fs = require('node:fs');
-const fixture = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-const args = process.argv.slice(2);
-let result;
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query='));
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: fixture.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: fixture.source,
-        isInMergeQueue: false, mergeQueueEntry: null, autoMergeRequest: null };
-  result = { data: { repository: { pullRequest: pr } } };
-} else if (args.includes('POST')) result = {};
-else if (args[1].includes('/jobs?')) result = { jobs: [
-  { steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] }
-] };
-else if (args[1].includes('/statuses')) result = [];
-else result = fixture.run;
-process.stdout.write(JSON.stringify(result));
-`,
-      { mode: 0o755 }
-    );
-    const eventPath = join(dir, 'event.json');
-    writeFileSync(
-      eventPath,
-      JSON.stringify({
-        repository: { full_name: REPOSITORY },
-        workflow_run: { id: run.id },
-      })
-    );
-    const outputPath = join(dir, 'output');
-    const execution = spawnSync(
-      process.execPath,
-      [
-        resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-        '--event-path',
-        eventPath,
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${dir}:${process.env.PATH}`,
-          HOLD_TEST_FIXTURE: fixturePath,
-          GITHUB_OUTPUT: outputPath,
-        },
-      }
-    );
+describe.concurrent('failure-hold CLI (fake gh)', () => {
+  afterAll(() => cleanupFailureHoldCli());
+
+  const baseFixture = { run, timeline, source: SOURCE, repository: REPOSITORY };
+
+  it('passes the actual failure-hold CLI receipt to enrollment without a replicated status', async () => {
+    const execution = await runFailureHoldCli({
+      ...baseFixture,
+      mode: 'receipt',
+    });
     expect(execution.status, execution.stderr).toBe(0);
-    const receipt = JSON.parse(execution.stdout);
-    expect(receipt.statusWritten).toBe(true);
-    const output = readFileSync(outputPath, 'utf8');
-    expect(output).toBe(`failure_receipt=${JSON.stringify(receipt)}\n`);
+    expect(execution.receipt.statusWritten).toBe(true);
+    expect(execution.output).toBe(
+      `failure_receipt=${JSON.stringify(execution.receipt)}\n`
+    );
     const trusted = failureReceiptStatus(
-      output.trim().slice('failure_receipt='.length),
+      execution.output.trim().slice('failure_receipt='.length),
       {
         repository: REPOSITORY,
         prNumber: 42,
@@ -794,110 +751,32 @@ process.stdout.write(JSON.stringify(result));
       }
     );
     expect(disposition([trusted]).action).toBe('block');
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
+  });
 
-it.each([
-  ['proven', 'ahead-22328-lanes-flake.txt', false],
-  ['unproven', 'poison-22331-api-guard.txt', true],
-])(
-  'CLI attributes against a completed failed ahead run from its job logs (%s)',
-  (_label, aheadLogName, waits) => {
-    const dir = mkdtempSync(join(tmpdir(), 'failure-hold-attribution-'));
-    try {
-      const logs = resolve(import.meta.dirname, 'fixtures/ahead-attribution');
-      const fixturePath = join(dir, 'fixture.json');
-      writeFileSync(
-        fixturePath,
-        JSON.stringify({
-          run,
-          timeline,
-          source: SOURCE,
-          currentLog: join(logs, 'poison-22331-api-guard.txt'),
-          // The unproven case feeds the poison log as the ahead evidence too:
-          // its own failing commands never passed there.
-          aheadLog: join(logs, aheadLogName),
-        })
-      );
-      writeFileSync(
-        join(dir, 'gh'),
-        `#!${process.execPath}
-const fs = require('node:fs');
-const fixture = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-const args = process.argv.slice(2);
-const failed = id => [
-  { id, name: 'ci-fast (remaining)', conclusion: 'failure',
-    steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] },
-  { id: id + 1, name: 'PR Ready', conclusion: 'failure',
-    steps: [{ name: 'Evaluate combined-head checks', conclusion: 'failure' }] },
-];
-let result;
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query='));
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: fixture.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: fixture.source,
-        isInMergeQueue: false, mergeQueueEntry: null, autoMergeRequest: null };
-  result = { data: { repository: { pullRequest: pr } } };
-} else if (args.includes('POST')) result = {};
-else if (args[1].endsWith('/actions/jobs/11/logs')) { process.stdout.write(fs.readFileSync(fixture.currentLog, 'utf8')); process.exit(0); }
-else if (args[1].endsWith('/actions/jobs/21/logs')) { process.stdout.write(fs.readFileSync(fixture.aheadLog, 'utf8')); process.exit(0); }
-else if (args[1].includes('/compare/')) result = { status: 'behind' };
-else if (args[1].includes('/actions/runs?head_sha=')) result = { workflow_runs: [
-  { id: 900, workflow_id: 178737329, created_at: '2026-10-12T08:43:05Z', conclusion: 'failure' },
-] };
-else if (args[1].includes('/runs/900/jobs?')) result = { jobs: args[1].includes('page=1') ? failed(21) : [] };
-else if (args[1].includes('/jobs?')) result = { jobs: args[1].includes('page=1') ? failed(11) : [] };
-else if (args[1].includes('/statuses')) result = [];
-else result = fixture.run;
-process.stdout.write(JSON.stringify(result));
-`,
-        { mode: 0o755 }
-      );
-      const eventPath = join(dir, 'event.json');
-      writeFileSync(
-        eventPath,
-        JSON.stringify({
-          repository: { full_name: REPOSITORY },
-          workflow_run: { id: run.id },
-        })
-      );
-      const execution = spawnSync(
-        process.execPath,
-        [
-          resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-          '--event-path',
-          eventPath,
-        ],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            PATH: `${dir}:${process.env.PATH}`,
-            HOLD_TEST_FIXTURE: fixturePath,
-            GITHUB_OUTPUT: join(dir, 'output'),
-          },
-        }
-      );
+  it.each([
+    ['proven', 'ahead-22328-lanes-flake.txt', false],
+    ['unproven', 'poison-22331-api-guard.txt', true],
+  ])(
+    'CLI attributes against a completed failed ahead run from its job logs (%s)',
+    async (_label, aheadLogName, waits) => {
+      const execution = await runFailureHoldCli({
+        ...baseFixture,
+        mode: 'ahead-attribution',
+        currentLog: join(AHEAD_LOGS, 'poison-22331-api-guard.txt'),
+        // The unproven case feeds the poison log as the ahead evidence too:
+        // its own failing commands never passed there.
+        aheadLog: join(AHEAD_LOGS, aheadLogName),
+      });
       expect(execution.status, execution.stderr).toBe(0);
-      const receipt = JSON.parse(execution.stdout);
-      expect(Boolean(receipt.aheadEntryUnproven)).toBe(waits);
-      expect(receipt.statusWritten).toBe(!waits);
-      expect(receipt.aheadAttribution?.attributable).toBe(!waits);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
+      expect(Boolean(execution.receipt.aheadEntryUnproven)).toBe(waits);
+      expect(execution.receipt.statusWritten).toBe(!waits);
+      expect(execution.receipt.aheadAttribution?.attributable).toBe(!waits);
     }
-  }
-);
+  );
 
-it('CLI attributes against a successful ahead ci-fast (remaining) job even when the ahead run failed elsewhere (JOV-8760)', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'failure-hold-ahead-success-'));
-  try {
-    const logs = resolve(import.meta.dirname, 'fixtures/ahead-attribution');
+  it('CLI attributes against a successful ahead ci-fast (remaining) job even when the ahead run failed elsewhere (JOV-8760)', async () => {
     const aheadLog = readFileSync(
-      join(logs, 'ahead-22328-lanes-flake.txt'),
+      join(AHEAD_LOGS, 'ahead-22328-lanes-flake.txt'),
       'utf8'
     );
     // A ci-fast (remaining) job that SUCCEEDED has no failed structural
@@ -918,417 +797,122 @@ it('CLI attributes against a successful ahead ci-fast (remaining) job even when 
     expect(successfulAhead).not.toBe(aheadLog);
     expect(successfulAhead).not.toContain('exit 1');
     expect(successfulAhead).toContain('| 31 | 149.1s | pass |');
-    const aheadLogPath = join(dir, 'ahead-success.txt');
-    writeFileSync(aheadLogPath, successfulAhead);
-    const fixturePath = join(dir, 'fixture.json');
-    writeFileSync(
-      fixturePath,
-      JSON.stringify({
-        run,
-        timeline,
-        source: SOURCE,
-        currentLog: join(logs, 'poison-22331-api-guard.txt'),
+    const dir = mkdtempSync(join(tmpdir(), 'failure-hold-ahead-success-'));
+    try {
+      const aheadLogPath = join(dir, 'ahead-success.txt');
+      writeFileSync(aheadLogPath, successfulAhead);
+      const execution = await runFailureHoldCli({
+        ...baseFixture,
+        mode: 'ahead-success',
+        currentLog: join(AHEAD_LOGS, 'poison-22331-api-guard.txt'),
         aheadLog: aheadLogPath,
-      })
-    );
-    writeFileSync(
-      join(dir, 'gh'),
-      `#!${process.execPath}
-const fs = require('node:fs');
-const fixture = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-const args = process.argv.slice(2);
-const failed = id => [
-  { id, name: 'ci-fast (remaining)', conclusion: 'failure',
-    steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] },
-  { id: id + 1, name: 'PR Ready', conclusion: 'failure',
-    steps: [{ name: 'Evaluate combined-head checks', conclusion: 'failure' }] },
-];
-// The ahead run failed in a Unit Tests shard while its ci-fast (remaining)
-// job succeeded — the successful log is the evidence (JOV-8760).
-const aheadJobs = [
-  { id: 21, name: 'ci-fast (remaining)', conclusion: 'success' },
-  { id: 23, name: 'Unit Tests (1/4)', conclusion: 'failure' },
-  { id: 22, name: 'PR Ready', conclusion: 'failure' },
-];
-let result;
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query='));
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: fixture.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: fixture.source,
-        isInMergeQueue: false, mergeQueueEntry: null, autoMergeRequest: null };
-  result = { data: { repository: { pullRequest: pr } } };
-} else if (args.includes('POST')) result = {};
-else if (args[1].endsWith('/actions/jobs/11/logs')) { process.stdout.write(fs.readFileSync(fixture.currentLog, 'utf8')); process.exit(0); }
-else if (args[1].endsWith('/actions/jobs/21/logs')) { process.stdout.write(fs.readFileSync(fixture.aheadLog, 'utf8')); process.exit(0); }
-else if (args[1].includes('/compare/')) result = { status: 'behind' };
-else if (args[1].includes('/actions/runs?head_sha=')) result = { workflow_runs: [
-  { id: 900, workflow_id: 178737329, created_at: '2026-10-12T08:43:05Z', conclusion: 'failure' },
-] };
-else if (args[1].includes('/runs/900/jobs?')) result = { jobs: args[1].includes('page=1') ? aheadJobs : [] };
-else if (args[1].includes('/jobs?')) result = { jobs: args[1].includes('page=1') ? failed(11) : [] };
-else if (args[1].includes('/statuses')) result = [];
-else result = fixture.run;
-process.stdout.write(JSON.stringify(result));
-`,
-      { mode: 0o755 }
-    );
-    const eventPath = join(dir, 'event.json');
-    writeFileSync(
-      eventPath,
-      JSON.stringify({
-        repository: { full_name: REPOSITORY },
-        workflow_run: { id: run.id },
-      })
-    );
-    const execution = spawnSync(
-      process.execPath,
-      [
-        resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-        '--event-path',
-        eventPath,
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${dir}:${process.env.PATH}`,
-          HOLD_TEST_FIXTURE: fixturePath,
-          GITHUB_OUTPUT: join(dir, 'output'),
-        },
-      }
-    );
-    expect(execution.status, execution.stderr).toBe(0);
-    const receipt = JSON.parse(execution.stdout);
-    expect(receipt.aheadEntryUnproven).toBeFalsy();
-    expect(receipt.statusWritten).toBe(true);
-    expect(receipt.aheadAttribution).toEqual({
-      attributable: true,
-      reason: 'failing-signals-passed-on-ahead-run',
-    });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-it.each([
-  ['behind', 'in_progress', true],
-  ['diverged', 'failure', true],
-  ['behind', 'success', false],
-  ['ahead', null, false],
-])(
-  'reads the group base from main and the ahead run: %s base, %s ahead',
-  (compareStatus, aheadConclusion, waits) => {
-    const dir = mkdtempSync(join(tmpdir(), 'failure-hold-ahead-'));
-    try {
-      const fixturePath = join(dir, 'fixture.json');
-      writeFileSync(
-        fixturePath,
-        JSON.stringify({
-          run,
-          timeline,
-          source: SOURCE,
-          compareStatus,
-          aheadConclusion,
-        })
-      );
-      writeFileSync(
-        join(dir, 'gh'),
-        `#!${process.execPath}
-const fs = require('node:fs');
-const fixture = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-const args = process.argv.slice(2);
-let result;
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query='));
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: fixture.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: fixture.source,
-        isInMergeQueue: false, mergeQueueEntry: null, autoMergeRequest: null };
-  result = { data: { repository: { pullRequest: pr } } };
-} else if (args.includes('POST')) result = {};
-else if (args[1].includes('/compare/')) result = { status: fixture.compareStatus };
-else if (args[1].includes('/actions/runs?head_sha=')) result = { workflow_runs: [
-  { workflow_id: 178737329, created_at: '2026-10-12T08:43:05Z', conclusion: fixture.aheadConclusion },
-  { workflow_id: 1, created_at: '2026-10-12T08:44:05Z', conclusion: 'success' },
-] };
-else if (args[1].includes('/jobs?')) result = { jobs: [
-  { steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] }
-] };
-else if (args[1].includes('/statuses')) result = [];
-else result = fixture.run;
-process.stdout.write(JSON.stringify(result));
-`,
-        { mode: 0o755 }
-      );
-      const eventPath = join(dir, 'event.json');
-      writeFileSync(
-        eventPath,
-        JSON.stringify({
-          repository: { full_name: REPOSITORY },
-          workflow_run: { id: run.id },
-        })
-      );
-      const execution = spawnSync(
-        process.execPath,
-        [
-          resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-          '--event-path',
-          eventPath,
-        ],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            PATH: `${dir}:${process.env.PATH}`,
-            HOLD_TEST_FIXTURE: fixturePath,
-            GITHUB_OUTPUT: join(dir, 'output'),
-          },
-        }
-      );
+      });
       expect(execution.status, execution.stderr).toBe(0);
-      const receipt = JSON.parse(execution.stdout);
-      expect(Boolean(receipt.aheadEntryUnproven)).toBe(waits);
-      expect(receipt.statusWritten).toBe(!waits);
+      expect(execution.receipt.aheadEntryUnproven).toBeFalsy();
+      expect(execution.receipt.statusWritten).toBe(true);
+      expect(execution.receipt.aheadAttribution).toEqual({
+        attributable: true,
+        reason: 'failing-signals-passed-on-ahead-run',
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }
-);
+  });
 
-it.each([
-  ['annotations', 'base-branch'],
-  ['unavailable', 'base-branch'],
-  ['missing', 'base-branch'],
-  ['raw-log', 'base-branch'],
-  ['truncated-log', 'unclassified'],
-  ['empty-error-log', 'unclassified'],
-  ['mixed-annotations', 'unclassified'],
-  ['mixed-log', 'unclassified'],
-  ['informational-log', 'unclassified'],
-  ['malformed-log', 'unclassified'],
-  ['paginated-mixed', 'unclassified'],
-  ['incomplete-pages', 'unclassified'],
-])(
-  'reads complete instruction errors by check identity or job log: %s',
-  (mode, classification) => {
-    const dir = mkdtempSync(join(tmpdir(), 'failure-hold-annotations-'));
-    try {
-      const fixturePath = join(dir, 'fixture.json');
-      const callsPath = join(dir, 'calls.jsonl');
-      const eventPath = join(dir, 'event.json');
-      writeFileSync(
-        eventPath,
-        JSON.stringify({
-          repository: { full_name: REPOSITORY },
-          workflow_run: { id: run.id },
-        })
+  it.each([
+    ['behind', 'in_progress', true],
+    ['diverged', 'failure', true],
+    ['behind', 'success', false],
+    ['ahead', null, false],
+  ])(
+    'reads the group base from main and the ahead run: %s base, %s ahead',
+    async (compareStatus, aheadConclusion, waits) => {
+      const execution = await runFailureHoldCli({
+        ...baseFixture,
+        mode: 'ahead-base',
+        compareStatus,
+        aheadConclusion,
+      });
+      expect(execution.status, execution.stderr).toBe(0);
+      expect(Boolean(execution.receipt.aheadEntryUnproven)).toBe(waits);
+      expect(execution.receipt.statusWritten).toBe(!waits);
+    }
+  );
+
+  it.each([
+    ['annotations', 'base-branch'],
+    ['unavailable', 'base-branch'],
+    ['missing', 'base-branch'],
+    ['raw-log', 'base-branch'],
+    ['truncated-log', 'unclassified'],
+    ['empty-error-log', 'unclassified'],
+    ['mixed-annotations', 'unclassified'],
+    ['mixed-log', 'unclassified'],
+    ['informational-log', 'unclassified'],
+    ['malformed-log', 'unclassified'],
+    ['paginated-mixed', 'unclassified'],
+    ['incomplete-pages', 'unclassified'],
+  ])(
+    'reads complete instruction errors by check identity or job log: %s',
+    async (mode, classification) => {
+      const execution = await runFailureHoldCli({
+        ...baseFixture,
+        mode,
+        main: BASE,
+      });
+      expect(execution.status, execution.stderr).toBe(0);
+      expect(execution.receipt.classification, mode).toBe(classification);
+      const { calls } = execution;
+      expect(
+        calls.some(args => String(args[1]).includes('/check-runs/17/'))
+      ).toBe(false);
+      expect(
+        calls.some(args => String(args[1]).includes('/check-runs/29/'))
+      ).toBe(mode !== 'missing');
+      expect(calls.some(args => args[0] === 'run' && args.includes('17'))).toBe(
+        [
+          'unavailable',
+          'missing',
+          'raw-log',
+          'truncated-log',
+          'empty-error-log',
+          'mixed-log',
+          'informational-log',
+          'malformed-log',
+          'incomplete-pages',
+        ].includes(mode)
       );
-      writeFileSync(
-        join(dir, 'gh'),
-        `#!${process.execPath}
-const fs = require('node:fs');
-const f = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-const args = process.argv.slice(2);
-fs.appendFileSync(process.env.HOLD_TEST_CALLS, JSON.stringify(args) + '\\n');
-let result;
-if (args[0] === 'run') {
-  if (['annotations', 'mixed-annotations', 'paginated-mixed', 'incomplete-pages'].includes(f.mode)) process.exit(1);
-  const prefix = 'instruction-contracts\\tEvaluate repository instruction contracts\\t2026-10-03T05:00:00.000Z ';
-  const lines = f.mode === 'informational-log'
-    ? ['Observed: CLAUDE.md: 6081 bytes exceeds 6000']
-    : [f.mode === 'raw-log' ? '::error::CLAUDE.md: 6081 bytes exceeds 6000' : '##[error]CLAUDE.md: 6081 bytes exceeds 6000'];
-  if (f.mode === 'mixed-log') lines.push('::error::docs/agent-context/RESULTS.md: broken link missing.md');
-  if (f.mode === 'malformed-log') lines.push('::error file=unknown::unrecognized failure');
-  if (f.mode === 'empty-error-log') lines.push('##[error]');
-  if (f.mode !== 'truncated-log') lines.push('##[error]Process completed with exit code 1.');
-  process.stdout.write(lines.map(line => prefix + line).join('\\n'));
-  process.exit(0);
-}
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query='));
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: f.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: f.source, isInMergeQueue: false, mergeQueueEntry: null, autoMergeRequest: null };
-  result = { data: { repository: { pullRequest: pr } } };
-} else if (args.includes('POST')) result = {};
-else if (args[1].includes('/jobs?')) result = { jobs: [{
-  id: 17,
-  check_run_url: f.mode === 'missing' ? undefined : 'https://api.github.com/repos/JovieInc/Jovie/check-runs/29',
-  steps: [{ name: 'Evaluate repository instruction contracts', conclusion: 'failure' }]
-}] };
-else if (args[1].includes('/annotations')) {
-  if (!['annotations', 'mixed-annotations', 'paginated-mixed', 'incomplete-pages'].includes(f.mode) || !args[1].includes('/check-runs/29/annotations')) process.exit(1);
-  const budget = { annotation_level: 'failure', message: 'CLAUDE.md: 6081 bytes exceeds 6000' };
-  const broken = { annotation_level: 'failure', message: 'docs/agent-context/RESULTS.md: broken link missing.md' };
-  const page = new URL('https://example.test/' + args[1]).searchParams.get('page');
-  if (page === '2' && f.mode === 'incomplete-pages') process.exit(1);
-  result = f.mode === 'mixed-annotations' ? [budget, broken]
-    : ['paginated-mixed', 'incomplete-pages'].includes(f.mode)
-      ? page === '2' ? [broken] : Array(100).fill(budget)
-      : [budget, { annotation_level: 'failure', message: 'Process completed with exit code 1.' }];
-} else if (args[1].includes('/compare/')) result = { files: [{ filename: 'README.md' }] };
-else if (args[1].endsWith('/commits/main')) result = { sha: f.main };
-else if (args[1].includes('/statuses')) result = [];
-else result = f.run;
-process.stdout.write(JSON.stringify(result));
-`,
-        { mode: 0o755 }
-      );
-      {
-        writeFileSync(
-          fixturePath,
-          JSON.stringify({ run, timeline, source: SOURCE, main: BASE, mode })
-        );
-        writeFileSync(callsPath, '');
-        const execution = spawnSync(
-          process.execPath,
-          [
-            resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-            '--event-path',
-            eventPath,
-          ],
-          {
-            encoding: 'utf8',
-            env: {
-              ...process.env,
-              PATH: `${dir}:${process.env.PATH}`,
-              HOLD_TEST_FIXTURE: fixturePath,
-              HOLD_TEST_CALLS: callsPath,
-            },
-          }
-        );
-        expect(execution.status, execution.stderr).toBe(0);
-        expect(JSON.parse(execution.stdout).classification, mode).toBe(
-          classification
-        );
-        const calls = readFileSync(callsPath, 'utf8')
-          .trim()
-          .split('\n')
-          .map(line => JSON.parse(line));
+      if (['paginated-mixed', 'incomplete-pages'].includes(mode)) {
         expect(
-          calls.some(args => String(args[1]).includes('/check-runs/17/'))
-        ).toBe(false);
-        expect(
-          calls.some(args => String(args[1]).includes('/check-runs/29/'))
-        ).toBe(mode !== 'missing');
-        expect(
-          calls.some(args => args[0] === 'run' && args.includes('17'))
-        ).toBe(
-          [
-            'unavailable',
-            'missing',
-            'raw-log',
-            'truncated-log',
-            'empty-error-log',
-            'mixed-log',
-            'informational-log',
-            'malformed-log',
-            'incomplete-pages',
-          ].includes(mode)
-        );
-        if (['paginated-mixed', 'incomplete-pages'].includes(mode)) {
-          expect(
-            calls.some(args =>
-              String(args[1]).endsWith(
-                '/check-runs/29/annotations?per_page=100&page=2'
-              )
+          calls.some(args =>
+            String(args[1]).endsWith(
+              '/check-runs/29/annotations?per_page=100&page=2'
             )
-          ).toBe(true);
-        }
+          )
+        ).toBe(true);
       }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
     }
-  }
-);
+  );
 
-it('completes the hold CLI when gh denies dequeuePullRequest', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'failure-hold-deny-'));
-  try {
-    const fixturePath = join(dir, 'fixture.json');
-    writeFileSync(
-      fixturePath,
-      JSON.stringify({ run, timeline, source: SOURCE })
-    );
-    writeFileSync(
-      join(dir, 'gh'),
-      `#!${process.execPath}
-const args = process.argv.slice(2);
-const fs = require('node:fs');
-const fixture = JSON.parse(fs.readFileSync(process.env.HOLD_TEST_FIXTURE, 'utf8'));
-if (args[1] === 'graphql') {
-  const query = args.find(arg => arg.startsWith('query=')) || '';
-  if (query.includes('dequeuePullRequest')) {
-    process.stderr.write('gh: Resource not accessible by integration\\n');
-    process.exit(1);
-  }
-  if (query.includes('disablePullRequestAutoMerge')) {
-    process.stderr.write("gh: Can't disable auto-merge for this pull request.\\n");
-    process.exit(1);
-  }
-  const pr = query.includes('timelineItems')
-    ? { timelineItems: { nodes: fixture.timeline, pageInfo: { hasNextPage: false } } }
-    : { id: 'PR_42', state: 'OPEN', headRefOid: fixture.source,
-        isInMergeQueue: true, mergeQueueEntry: { id: 'MQE_42', headCommit: { oid: fixture.run.head_sha } }, autoMergeRequest: null };
-  process.stdout.write(JSON.stringify({ data: { repository: { pullRequest: pr } } }));
-} else if (args.includes('POST')) {
-  process.stdout.write('{}');
-} else if (args[1].includes('/jobs?')) {
-  process.stdout.write(JSON.stringify({ jobs: [
-    { steps: [{ name: 'Run structural ci-fast lane', conclusion: 'failure' }] }
-  ] }));
-} else if (args[1].includes('/statuses')) {
-  process.stdout.write('[]');
-} else {
-  process.stdout.write(JSON.stringify(fixture.run));
-}
-`,
-      { mode: 0o755 }
-    );
-    const eventPath = join(dir, 'event.json');
-    writeFileSync(
-      eventPath,
-      JSON.stringify({
-        repository: { full_name: REPOSITORY },
-        workflow_run: { id: run.id },
-      })
-    );
-    const outputPath = join(dir, 'output');
-    const execution = spawnSync(
-      process.execPath,
-      [
-        resolve(import.meta.dirname, '../../merge-group-failure-hold.mjs'),
-        '--event-path',
-        eventPath,
-      ],
-      {
-        encoding: 'utf8',
-        env: {
-          ...process.env,
-          PATH: `${dir}:${process.env.PATH}`,
-          HOLD_TEST_FIXTURE: fixturePath,
-          GITHUB_OUTPUT: outputPath,
-        },
-      }
-    );
+  it('completes the hold CLI when gh denies dequeuePullRequest', async () => {
+    const execution = await runFailureHoldCli({
+      ...baseFixture,
+      mode: 'deny-dequeue',
+    });
     expect(execution.status, execution.stderr).toBe(0);
     expect(execution.stderr).toContain(
       'Resource not accessible by integration'
     );
-    const receipt = JSON.parse(execution.stdout);
-    expect(receipt).toMatchObject({
+    expect(execution.receipt).toMatchObject({
       statusWritten: true,
       dequeued: false,
       dequeueOutcome: 'inaccessible',
       autoMergeDisabled: false,
     });
-    expect(readFileSync(outputPath, 'utf8')).toBe(
-      `failure_receipt=${JSON.stringify(receipt)}\n`
+    expect(execution.output).toBe(
+      `failure_receipt=${JSON.stringify(execution.receipt)}\n`
     );
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 });
 
 const status = ({

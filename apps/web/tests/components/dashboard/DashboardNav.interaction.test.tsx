@@ -172,6 +172,7 @@ describe('DashboardNav interactions', () => {
   });
 
   it('hides recent chats until history is opened', async () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     const user = userEvent.setup();
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({
@@ -207,7 +208,7 @@ describe('DashboardNav interactions', () => {
     expect(screen.queryByRole('link', { name: 'Pitch tasks' })).toBeNull();
   });
 
-  it('keeps history available on Work and updates the selected chat on route changes', async () => {
+  it('keeps history available on Work and hands it to the header on saved chat routes', async () => {
     const user = userEvent.setup();
     mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     mockUseChatConversationsQuery.mockReturnValue(
@@ -231,14 +232,12 @@ describe('DashboardNav interactions', () => {
     ).not.toHaveAttribute('aria-current');
     mockUsePathname.mockReturnValue(`${APP_ROUTES.CHAT}/thread-1`);
     await user.click(screen.getByRole('button', { name: 'Refresh route' }));
-    expect(history).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('link', { name: 'Saved chat' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
+    expect(history).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Saved chat' })).toBeNull();
   });
 
   it('keeps compact loading and empty thread states free of duplicate New Chat controls', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     mockUseChatConversationsQuery.mockReturnValue(
       conversationsResult({
         data: undefined,

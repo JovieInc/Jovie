@@ -7,6 +7,7 @@ import { useMemo } from 'react';
 import { usePreviewPanelState } from '@/app/app/(shell)/dashboard/PreviewPanelContext';
 import { useComposerFocus } from '@/components/features/chat/Composer';
 import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-button/SidebarCollapseButton';
+import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
@@ -159,20 +160,25 @@ function AuthShellInner({
 
   return (
     <RuntimeUpdateProvider>
-      <AppShellFrame
-        brandVariant={section === 'ov' ? 'ov' : 'jovie'}
-        placeholder={framePlaceholder}
-        sidebar={sidebar}
-        header={header}
-        // Ovie Home and dashboards share one flat shell canvas.
-        chatAmbientGradient={isChatRoute && section !== 'ov'}
-        main={children}
-        rightPanel={rightPanel}
-        audioPlayer={audioPlayer}
-        mobileBottomNav={mobileBottomNav}
-        contentClassName={getContentClassName(hasMobileBottomNav, isTableRoute)}
-        composerFocusActive={isComposerFocused && !isMobile}
-      />
+      <OPresenceProvider>
+        <AppShellFrame
+          brandVariant={section === 'ov' ? 'ov' : 'jovie'}
+          placeholder={framePlaceholder}
+          sidebar={sidebar}
+          header={header}
+          // Ovie Home and dashboards share one flat shell canvas.
+          chatAmbientGradient={isChatRoute && section !== 'ov'}
+          main={children}
+          rightPanel={rightPanel}
+          audioPlayer={audioPlayer}
+          mobileBottomNav={mobileBottomNav}
+          contentClassName={getContentClassName(
+            hasMobileBottomNav,
+            isTableRoute
+          )}
+          composerFocusActive={isComposerFocused && !isMobile}
+        />
+      </OPresenceProvider>
     </RuntimeUpdateProvider>
   );
 }

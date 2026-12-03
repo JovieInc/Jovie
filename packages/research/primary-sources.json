@@ -1,0 +1,19 @@
+{
+  "developers.openai.com": ["/api/docs", "/codex"],
+  "learn.chatgpt.com": ["/docs"],
+  "code.claude.com": ["/docs"],
+  "nextjs.org": ["/docs"],
+  "ai-sdk.dev": ["/docs"],
+  "vercel.com": ["/docs"],
+  "tanstack.com": ["/query", "/pacer", "/table", "/virtual"],
+  "orm.drizzle.team": ["/docs"],
+  "better-auth.com": ["/docs"],
+  "www.better-auth.com": ["/docs"],
+  "docs.stripe.com": ["/"],
+  "zod.dev": ["/"],
+  "date-fns.org": ["/docs"],
+  "lodash.com": ["/docs"],
+  "docs.github.com": ["/"],
+  "exa.ai": ["/docs"],
+  "docs.firecrawl.dev": ["/"]
+}

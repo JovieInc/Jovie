@@ -37,9 +37,6 @@ import {
   NODE_RUNTIME_CONTRACT_PATHS,
   OFFLINE_FAILURE_COVERAGE_COMMAND,
   PEN_TOKEN_PARITY_COMMAND,
-  runBiome,
-  runCopyGate,
-  runEslintServerBoundaries,
   runStructural,
   SCRIPT_CONTRACT_NODE_COMMAND,
   SCRIPT_CONTRACT_NODE_TESTS,
@@ -58,7 +55,9 @@ import {
 import { buildControlTestCommands } from '../../run-affected-tests.mjs';
 import { buildWebVitestFastArgs } from '../ci-web-vitest-fast-args.mjs';
 import { defineStorybookBrowserSelectionTests } from './ci-storybook-browser-selection.cases.mjs';
+import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 import { assertProfileClaimProof } from './profile-claim-proof.support.mjs';
+import '../workflow-contract-pack-filter.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 // JOV-6837: the structural control paths are data, one ERE alternative per line.
@@ -72,8 +71,11 @@ function structuralControlPattern() {
     .filter(line => line && !line.startsWith('#'))
     .join('|');
 }
-const WORKFLOW = readFileSync(
-  resolve(REPO_ROOT, '.github/workflows/ci.yml'),
+const WORKFLOW = readCiWorkflowShellSource(
+  resolve(REPO_ROOT, '.github/workflows/ci.yml')
+);
+const STRUCTURAL_DECISION = readFileSync(
+  resolve(REPO_ROOT, '.github/scripts/select-ci-structural-lane.sh'),
   'utf8'
 );
 const CI_FAST_SOURCE = readFileSync(
@@ -169,23 +171,30 @@ describe('ci-fast bounded parallel workflow', () => {
       const report = join(outputDir, 'files.json');
       // --filesOnly uses the real config/project selection without importing
       // or executing test bodies. One unsharded list checks the intended union.
-      const selected = spawnSync(
-        process.execPath,
-        [
-          resolve(webRoot, 'node_modules/vitest/vitest.mjs'),
-          'list',
-          ...runnerArgs,
-          '--filesOnly',
-          `--json=${report}`,
-        ],
-        {
+      // Merge-group remaining shards share the runner with many unit jobs;
+      // vitest list has timed out at 20s under that load (ETIMEDOUT on
+      // spawnSync; #27404 / JOV-6620). Budget matches the assurance spawn
+      // below and retries once on timeout only.
+      const listArgs = [
+        resolve(webRoot, 'node_modules/vitest/vitest.mjs'),
+        'list',
+        ...runnerArgs,
+        '--filesOnly',
+        `--json=${report}`,
+      ];
+      const spawnList = () =>
+        spawnSync(process.execPath, listArgs, {
           cwd: webRoot,
           encoding: 'utf8',
           env: { ...process.env, CI: 'true' },
-          timeout: 20_000,
-        }
-      );
-      expect(selected.error).toBeUndefined();
+          timeout: 60_000,
+        });
+      let selected = spawnList();
+      // Node types spawnSync error as Error; timeout uses message ETIMEDOUT.
+      if (selected.error?.message.includes('ETIMEDOUT')) {
+        selected = spawnList();
+      }
+      expect(selected.error, selected.error?.message).toBeUndefined();
       expect(selected.status, selected.stdout + selected.stderr).toBe(0);
       const files = JSON.parse(readFileSync(report, 'utf8')).map(
         entry => entry.file
@@ -202,7 +211,8 @@ describe('ci-fast bounded parallel workflow', () => {
     } finally {
       rmSync(outputDir, { recursive: true, force: true });
     }
-  });
+    // 60s list + one ETIMEDOUT retry leaves headroom for asserts under MG load.
+  }, 150_000);
 
   it('discovers assurance behavior tests and executes them once with structural coverage', async () => {
     const test = 'scripts/invariants/assurance-matrix.test.mjs';
@@ -623,11 +633,7 @@ describe('ci-fast bounded parallel workflow', () => {
       DESKTOP_RELEASE_COVERAGE_COMMAND
     );
 
-    const remaining = jobBlock(
-      'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
-    );
-    const pattern = remaining.match(
+    const pattern = STRUCTURAL_DECISION.match(
       /STRUCTURAL_DESKTOP_PATTERN='([^']+)'/
     )?.[1];
     expect(pattern).toBeTruthy();
@@ -1142,11 +1148,13 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(webParts).not.toContain('--passWithNoTests');
     expect(webParts).toContain('CERTIFICATION_KERNEL_COMMAND');
     expect(LANE_COMMANDS.structural).toContain(CERTIFICATION_KERNEL_COMMAND);
-    const remaining = jobBlock(
+    const _remaining = jobBlock(
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const pattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     expect(
       spawnSync('grep', ['-qE', pattern], {
@@ -1156,7 +1164,9 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('admits acquisition-only and shared CAS edits to measured structural tests', () => {
-    const pattern = WORKFLOW.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     for (const path of [
       'apps/web/lib/acquisition/certification-store.ts',
@@ -1324,47 +1334,58 @@ describe('ci-fast bounded parallel workflow', () => {
     }
   });
 
-  it('overlaps the three typecheck lanes, each under its own singleflight lock', () => {
-    const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
-    const binDir = join(repo, 'bin');
-    try {
-      mkdirSync(binDir);
-      // Each call waits for the others to start; a serial runner exits 9.
-      writeFileSync(
-        join(binDir, 'pnpm'),
-        `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
-      );
-      chmodSync(join(binDir, 'pnpm'), 0o755);
-      const result = spawnSync(
-        process.execPath,
-        [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
-        {
-          cwd: repo,
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            CI_FAST_LANE_GROUP: 'typecheck',
-            CI_FAST_LANES_OUT: join(repo, 'out.json'),
-            CI_FAST_ONLY_STRUCTURAL: 'false',
-            GITHUB_EVENT_NAME: 'workflow_dispatch',
-            TYPECHECK_SINGLEFLIGHT_DIR: '',
-            PATH: `${binDir}:${process.env.PATH}`,
-          },
-        }
-      );
-      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
-      const { lanes } = JSON.parse(
-        readFileSync(join(repo, 'out.json'), 'utf8')
-      );
-      expect(lanes.map(lane => [lane.id, lane.logExcerpt])).toEqual([
-        ['typecheck', 'dir='],
-        ['web-tests-typecheck', 'dir=.cache/typecheck-singleflight-tests'],
-        ['web-stories-typecheck', 'dir=.cache/typecheck-singleflight-stories'],
-      ]);
-    } finally {
-      rmSync(repo, { recursive: true, force: true });
+  it.each(['true', 'false'])(
+    'overlaps the three typecheck lanes with scoped observations (hosted=%s)',
+    githubActions => {
+      const repo = mkdtempSync(join(tmpdir(), 'ci-fast-overlap-'));
+      const binDir = join(repo, 'bin');
+      try {
+        mkdirSync(binDir);
+        // Each call waits for the others to start; a serial runner exits 9.
+        writeFileSync(
+          join(binDir, 'pnpm'),
+          `#!/bin/sh\ntouch "$0.$$"\nfor i in 1 2 3 4 5 6 7 8 9 10; do\n  [ "$(ls "${binDir}" | wc -l)" -ge 4 ] && { echo "dir=$TYPECHECK_SINGLEFLIGHT_DIR diagnostics=\${WEB_TEST_TYPECHECK_DIAGNOSTICS-unset}"; exit 0; }\n  sleep 0.5\ndone\nexit 9\n`
+        );
+        chmodSync(join(binDir, 'pnpm'), 0o755);
+        const result = spawnSync(
+          process.execPath,
+          [resolve(REPO_ROOT, 'scripts/ci-fast-lanes.mjs')],
+          {
+            cwd: repo,
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              CI_FAST_LANE_GROUP: 'typecheck',
+              CI_FAST_LANES_OUT: join(repo, 'out.json'),
+              CI_FAST_ONLY_STRUCTURAL: 'false',
+              GITHUB_EVENT_NAME: 'workflow_dispatch',
+              GITHUB_ACTIONS: githubActions,
+              WEB_TEST_TYPECHECK_DIAGNOSTICS: undefined,
+              TYPECHECK_SINGLEFLIGHT_DIR: '',
+              PATH: `${binDir}:${process.env.PATH}`,
+            },
+          }
+        );
+        expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+        const { lanes } = JSON.parse(
+          readFileSync(join(repo, 'out.json'), 'utf8')
+        );
+        expect(lanes.map(lane => [lane.id, lane.logExcerpt])).toEqual([
+          ['typecheck', 'dir= diagnostics=unset'],
+          [
+            'web-tests-typecheck',
+            `dir=.cache/typecheck-singleflight-tests diagnostics=${githubActions === 'true' ? '1' : 'unset'}`,
+          ],
+          [
+            'web-stories-typecheck',
+            'dir=.cache/typecheck-singleflight-stories diagnostics=unset',
+          ],
+        ]);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
     }
-  });
+  );
 
   it.each([
     {
@@ -1696,7 +1717,7 @@ describe('ci-fast bounded parallel workflow', () => {
     ).toHaveLength(2);
     const order = [
       'Restore web tsc incremental state',
-      'run: |\n          pnpm --filter @jovie/web run typecheck\n          pnpm --filter @jovie/web run typecheck:tests\n          pnpm --filter @jovie/web run typecheck:stories\n',
+      'run: |\n          pnpm --filter @jovie/web run typecheck\n          WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests\n          pnpm --filter @jovie/web run typecheck:stories\n',
       'uses: actions/cache/save@',
       'key: ${{ steps.web-tsbuildinfo.outputs.cache-primary-key }}',
     ].map(marker => warm.indexOf(marker));
@@ -1896,14 +1917,7 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('keeps the iOS design gate independent from Ubuntu operations', () => {
-    const remaining = jobBlock(
-      'ci-fast-remaining-shards',
-      'ci-profile-admission-browser'
-    );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
 
     expect(LANE_GROUPS.web).toContain('design-conformance');
     expect(LANE_GROUPS.remaining).toContain('design-system-source-ratchet');
@@ -2119,10 +2133,7 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
 
     for (const requiredPath of [
       'apps/web/app/.*\\.(tsx|css)$',
@@ -2156,7 +2167,9 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('selects structural CI for marketing registry-only edits and enforces per-file coverage', () => {
-    const pattern = WORKFLOW.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const pattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(pattern).toBeDefined();
     for (const path of [
       'apps/web/data/marketing/componentRegistry.ts',
@@ -2488,7 +2501,7 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(remaining).toContain("CI_FAST_SKIP_STRUCTURAL: 'true'");
     expect(remaining).toContain("CI_FAST_ONLY_STRUCTURAL: 'true'");
     expect(remaining).toContain(
-      "if: ${{ success() && steps.structural.outputs.skip != 'true' }}"
+      "if: ${{ success() && needs.ci-path-changes.outputs.skip_structural != 'true' }}"
     );
   });
 
@@ -2784,7 +2797,7 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-structural-web'
     );
     const aliases = python.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(10);
+    expect(aliases).toHaveLength(8);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_PYTEST: skip');
     expect(python).toContain('CI_FAST_STRUCTURAL_PYTEST: only');
@@ -2801,7 +2814,7 @@ describe('ci-fast bounded parallel workflow', () => {
       /^ {2}ci-fast-structural-lanes-shards:\n {4}name: ci-fast \(structural lanes shard \$\{\{ matrix.group \}\}\)$/m
     );
     const aliases = lanes.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(10);
+    expect(aliases).toHaveLength(8);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_LANES: skip');
     expect(lanes).toContain('CI_FAST_STRUCTURAL_LANES: only');
@@ -2820,7 +2833,7 @@ describe('ci-fast bounded parallel workflow', () => {
       /^ {2}ci-fast-structural-web:\n {4}name: ci-fast \(structural web\)$/m
     );
     const aliases = web.match(/(?<= \*)[\w-]+/g);
-    expect(aliases).toHaveLength(11);
+    expect(aliases).toHaveLength(10);
     for (const name of aliases) expect(remaining).toContain(`&${name}`);
     expect(remaining).toContain('CI_FAST_STRUCTURAL_WEB: skip');
     expect(web).toContain('CI_FAST_STRUCTURAL_WEB: only');
@@ -2994,13 +3007,15 @@ describe('ci-fast bounded parallel workflow', () => {
   });
 
   it('path-selects both workflow contracts and excludes unrelated tests', () => {
-    const remaining = jobBlock(
+    const _remaining = jobBlock(
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
     const controlPattern = structuralControlPattern();
     const controlPatternAdditions = [];
-    const uiPattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const uiPattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(controlPattern).toBeDefined();
     expect(uiPattern).toBeDefined();
 
@@ -3014,6 +3029,11 @@ describe('ci-fast bounded parallel workflow', () => {
     expect(
       selectsStructural.test(
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs'
+      )
+    ).toBe(true);
+    expect(
+      selectsStructural.test(
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs'
       )
     ).toBe(true);
     expect(
@@ -3163,12 +3183,11 @@ describe('ci-fast bounded parallel workflow', () => {
       'ci-fast-remaining-shards',
       'ci-profile-admission-browser'
     );
-    const structuralDecision = remaining.slice(
-      remaining.indexOf('- name: Decide structural lane'),
-      remaining.indexOf('- name: Select Storybook browser proof')
-    );
+    const structuralDecision = STRUCTURAL_DECISION;
     const controlPattern = structuralControlPattern();
-    const uiPattern = remaining.match(/STRUCTURAL_UI_PATTERN='([^']+)'/)?.[1];
+    const uiPattern = STRUCTURAL_DECISION.match(
+      /STRUCTURAL_UI_PATTERN='([^']+)'/
+    )?.[1];
     expect(controlPattern).toBeDefined();
     expect(uiPattern).toBeDefined();
     const selectsStructural = new RegExp(`${controlPattern}|${uiPattern}`);
@@ -3178,10 +3197,10 @@ describe('ci-fast bounded parallel workflow', () => {
     // only on the trusted docs-only verdict (JOV-12618), and every other
     // event runs it.
     expect(structuralDecision).toContain(
-      'github.event_name }}" == "pull_request"'
+      '${GITHUB_EVENT_NAME}" == "pull_request"'
     );
     expect(structuralDecision).toContain(
-      '"${{ github.event_name }}" == "merge_group" && "${STRUCTURAL_DOCS_ONLY:-}" == "true"'
+      '"${GITHUB_EVENT_NAME}" == "merge_group" && "${STRUCTURAL_DOCS_ONLY:-}" == "true"'
     );
     expect(structuralDecision).toContain('echo "skip=false"');
     expect(remaining).toMatch(/github\.event_name != 'merge_group'/);
@@ -3367,10 +3386,7 @@ describe('invariant-scanned PR structural selection', () => {
   it('selects structural for every invariant-scanned path on source PRs', () => {
     const addition =
       'STRUCTURAL_CONTROL_PATTERN+="|$(node scripts/invariants/scanned-paths.mjs --ere)"';
-    const decision = WORKFLOW.slice(
-      WORKFLOW.indexOf('- name: Decide structural lane'),
-      WORKFLOW.indexOf('- name: Select Storybook browser proof')
-    );
+    const decision = STRUCTURAL_DECISION;
     expect(decision).toContain(addition);
     expect(decision.indexOf(addition)).toBeGreaterThanOrEqual(0);
     expect(decision.indexOf(addition)).toBeLessThan(
@@ -3405,10 +3421,7 @@ describe('new scripts test PR structural selection', () => {
   // #18714 added an unwired scripts test; only the merge queue ran the
   // inventory guard, so the PR passed and the queue group was ejected.
   it('selects structural when a PR adds or renames a scripts test', () => {
-    const decision = WORKFLOW.slice(
-      WORKFLOW.indexOf('- name: Decide structural lane'),
-      WORKFLOW.indexOf('- name: Select Storybook browser proof')
-    );
+    const decision = STRUCTURAL_DECISION;
     const line = decision
       .split('\n')
       .find(l => l.includes('NEW_SCRIPT_TESTS=$('));
@@ -3516,164 +3529,6 @@ describe('CI diff selection on a divergent PR', () => {
   });
 });
 
-describe('CI filename argv boundary (JOV-7573)', () => {
-  // Changed filenames are attacker-adjacent input: a name like
-  // `$(touch marker).ts` must reach git/biome/eslint literally, never via
-  // /bin/sh, and must survive newline splitting (git -z) intact.
-  function makeRepo(files) {
-    const repository = mkdtempSync(join(tmpdir(), 'ci-argv-boundary-'));
-    const git = (...args) =>
-      execFileSync('git', args, {
-        maxBuffer: 256 * 1024 * 1024,
-        cwd: repository,
-        encoding: 'utf8',
-      });
-    git('init', '-b', 'main');
-    git('config', 'user.name', 'CI test');
-    git('config', 'user.email', 'ci-test@example.invalid');
-    writeFileSync(join(repository, 'base.txt'), 'base\n');
-    git('add', '.');
-    git('commit', '-m', 'base');
-    for (const name of files) {
-      mkdirSync(dirname(join(repository, name)), { recursive: true });
-      writeFileSync(join(repository, name), 'x\n');
-    }
-    git('add', '-A');
-    git('commit', '-m', 'hostile names');
-    return repository;
-  }
-
-  function stubPnpm(directory, exit = '0') {
-    const log = join(directory, 'pnpm-argv.log');
-    writeFileSync(
-      join(directory, 'pnpm'),
-      `#!/bin/sh\nprintf '%s\\n' "$@" >> "$ARGV_LOG"\nexit "$STUB_EXIT"\n`,
-      { mode: 0o755 }
-    );
-    vi.stubEnv('ARGV_LOG', log);
-    vi.stubEnv('STUB_EXIT', exit);
-    vi.stubEnv('PATH', `${directory}:${process.env.PATH}`);
-    return () =>
-      existsSync(log)
-        ? readFileSync(log, 'utf8').split('\n').filter(Boolean)
-        : [];
-  }
-
-  it('returns hostile filenames literally without shell interpretation', () => {
-    const repository = makeRepo([
-      'pwned$(touch SHOULD_NOT_EXIST_A).ts',
-      'pwned`touch SHOULD_NOT_EXIST_B`.ts',
-      'with space.ts',
-      "apost'rophe.ts",
-      'uni-é.ts',
-      'line\nbreak.ts',
-      '-leading-dash.ts',
-    ]);
-    try {
-      vi.stubEnv('GITHUB_EVENT_NAME', 'push');
-      vi.stubEnv('TURBO_SCM_BASE', '');
-      const files = changedFiles(['*.ts'], repository);
-      expect([...files].sort()).toEqual(
-        [
-          '-leading-dash.ts',
-          "apost'rophe.ts",
-          'line\nbreak.ts',
-          'pwned$(touch SHOULD_NOT_EXIST_A).ts',
-          'pwned`touch SHOULD_NOT_EXIST_B`.ts',
-          'uni-é.ts',
-          'with space.ts',
-        ].sort()
-      );
-      expect(existsSync(join(repository, 'SHOULD_NOT_EXIST_A'))).toBe(false);
-      expect(existsSync(join(repository, 'SHOULD_NOT_EXIST_B'))).toBe(false);
-    } finally {
-      vi.unstubAllEnvs();
-      rmSync(repository, { recursive: true, force: true });
-    }
-  });
-
-  it('passes hostile filenames to biome literally and propagates its exit', () => {
-    const name = 'pwned$(touch SHOULD_NOT_EXIST_BIOME).ts';
-    const repository = makeRepo([name]);
-    const bin = mkdtempSync(join(tmpdir(), 'ci-argv-bin-'));
-    const readArgs = stubPnpm(bin, '7');
-    try {
-      vi.stubEnv('GITHUB_EVENT_NAME', 'push');
-      vi.stubEnv('TURBO_SCM_BASE', '');
-      const result = runBiome(repository);
-      expect(result.code, result.output).toBe(7);
-      const args = readArgs();
-      expect(args.slice(0, 4)).toEqual([
-        'biome',
-        'ci',
-        '--reporter=github',
-        '--no-errors-on-unmatched',
-      ]);
-      expect(args).toContain(name);
-      expect(existsSync(join(repository, 'SHOULD_NOT_EXIST_BIOME'))).toBe(
-        false
-      );
-    } finally {
-      vi.unstubAllEnvs();
-      rmSync(repository, { recursive: true, force: true });
-      rmSync(bin, { recursive: true, force: true });
-    }
-  });
-
-  it('passes hostile filenames to the copy gate literally and propagates its exit', () => {
-    const name = 'apps/web/content/pwned$(touch SHOULD_NOT_EXIST_COPY).md';
-    const repository = makeRepo([name]);
-    const bin = mkdtempSync(join(tmpdir(), 'ci-argv-bin-'));
-    const readArgs = stubPnpm(bin, '7');
-    try {
-      vi.stubEnv('GITHUB_EVENT_NAME', 'push');
-      vi.stubEnv('TURBO_SCM_BASE', '');
-      vi.stubEnv('GITHUB_BASE_REF', 'main');
-      const result = runCopyGate(repository);
-      expect(result.code, result.output).toBe(7);
-      const args = readArgs();
-      expect(args.slice(0, 5)).toEqual([
-        'exec',
-        'tsx',
-        'packages/copy/cli.ts',
-        'check',
-        '--diff-base',
-      ]);
-      expect(args).toContain(name);
-      expect(existsSync(join(repository, 'SHOULD_NOT_EXIST_COPY'))).toBe(false);
-    } finally {
-      vi.unstubAllEnvs();
-      rmSync(repository, { recursive: true, force: true });
-      rmSync(bin, { recursive: true, force: true });
-    }
-  });
-
-  it('passes hostile filenames to server-boundary lint literally and propagates its exit', () => {
-    const name = 'apps/web/lib/pwned$(touch SHOULD_NOT_EXIST_LINT).ts';
-    const repository = makeRepo([name]);
-    const bin = mkdtempSync(join(tmpdir(), 'ci-argv-bin-'));
-    const readArgs = stubPnpm(bin, '7');
-    try {
-      vi.stubEnv('GITHUB_EVENT_NAME', 'push');
-      vi.stubEnv('TURBO_SCM_BASE', '');
-      const result = runEslintServerBoundaries(repository);
-      expect(result.code, result.output).toBe(7);
-      const args = readArgs();
-      expect(args.slice(0, 3)).toEqual([
-        '--filter=@jovie/web',
-        'run',
-        'lint:server-boundaries',
-      ]);
-      expect(args).toContain(name);
-      expect(existsSync(join(repository, 'SHOULD_NOT_EXIST_LINT'))).toBe(false);
-    } finally {
-      vi.unstubAllEnvs();
-      rmSync(repository, { recursive: true, force: true });
-      rmSync(bin, { recursive: true, force: true });
-    }
-  });
-});
-
 it('selects and enforces offline failure behavior coverage for module-only and test-only edits', () => {
   const pattern = structuralControlPattern();
   expect(pattern).toBeDefined();
@@ -3733,10 +3588,7 @@ it('selects hosted structural coverage for doctor census fixture-only edits', ()
 });
 
 it('reads structural control paths from data, one alternative per line (JOV-6837)', () => {
-  const decision = WORKFLOW.slice(
-    WORKFLOW.indexOf('- name: Decide structural lane'),
-    WORKFLOW.indexOf('- name: Select Storybook browser proof')
-  );
+  const decision = STRUCTURAL_DECISION;
   expect(decision).toContain(
     `STRUCTURAL_CONTROL_PATTERN="$(grep -vE '^[[:space:]]*(#|$)' .github/ci-harness/structural-control-paths.ere | paste -sd'|' -)"`
   );

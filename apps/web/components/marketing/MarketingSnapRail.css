@@ -127,8 +127,9 @@
   --color-accent-orange-subtle: rgba(255, 200, 87, 0.12);
   --color-accent-green: #39e58c;
   --color-accent-green-subtle: rgba(57, 229, 140, 0.12);
-  --color-accent-teal: #24f6d2;
-  --color-accent-teal-subtle: rgba(36, 246, 210, 0.1);
+  /* Teal is the accent pack's Mint on public pages (no off-pack hex). */
+  --color-accent-teal: var(--noir-ion-mint);
+  --color-accent-teal-subtle: var(--noir-ion-mint-soft);
   --color-accent: #11afff;
   --color-accent-hover: #3bc0ff;
   --color-accent-active: #0088ff;
@@ -147,9 +148,13 @@
   --system-b-app-shell-border: var(--color-border-default);
   --system-b-app-frame-seam: var(--color-border-subtle);
   --system-b-app-content-surface: var(--color-bg-elevated);
-  --system-b-entity-chip-release-accent: var(--color-accent);
-  --system-b-entity-chip-artist-accent: var(--color-accent-purple);
-  --system-b-entity-chip-track-accent: var(--color-accent-blue);
-  --system-b-entity-chip-event-accent: var(--color-accent-orange);
-  --system-b-entity-chip-profile-accent: var(--color-accent-purple);
+  --system-b-entity-people-accent: var(--color-accent-purple);
+  --system-b-entity-work-accent: var(--color-accent-blue);
+  --system-b-entity-events-accent: var(--color-accent-pink);
+  --system-b-entity-neutral-accent: var(--color-accent-gray);
+  --system-b-entity-chip-release-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-artist-accent: var(--system-b-entity-people-accent);
+  --system-b-entity-chip-track-accent: var(--system-b-entity-work-accent);
+  --system-b-entity-chip-event-accent: var(--system-b-entity-events-accent);
+  --system-b-entity-chip-profile-accent: var(--system-b-entity-people-accent);
 }

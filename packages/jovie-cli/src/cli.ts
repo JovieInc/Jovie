@@ -27,7 +27,10 @@ import {
   type MeshDependencies,
   runMesh,
 } from './mesh.js';
+import { applyProxyFromEnv } from './proxy-env.js';
 import { SKILL_MD } from './skill.js';
+
+export { applyProxyFromEnv };
 
 export const CLI_VERSION_FALLBACK = '0.0.0-private';
 
@@ -114,7 +117,12 @@ class UsageError extends Error {
   readonly code = 'USAGE_ERROR' as const;
 }
 
-function usage(showFleet: boolean): string {
+function usage(
+  showFleet: boolean,
+  env: NodeJS.ProcessEnv = process.env
+): string {
+  const showOperator = Boolean(env.FLEET_AUDIT_READ_TOKEN);
+  const showMesh = showFleet || Boolean(env.JOVIE_MESH_TOKEN);
   const width = 28;
   const line = (name: string, summary: string) =>
     name.length < width
@@ -131,7 +139,12 @@ function usage(showFleet: boolean): string {
       ].join(' '),
       command.summary
     );
-  const lines = COMMANDS.filter(command => !command.internal).map(row);
+  // Operator commands (fleet audit) and the agent mesh are for company agents.
+  // Artists' agents see only the public product surface unless asked.
+  const lines = COMMANDS.filter(
+    command =>
+      !command.internal && (!command.operator || showFleet || showOperator)
+  ).map(row);
   const internal = showFleet
     ? `\nInternal fleet (operators only; needs a scoped JOVIE_WORKER_TOKEN):\n${COMMANDS.filter(
         command => command.internal
@@ -151,22 +164,19 @@ ${line('mcp', 'Run as an MCP server over stdio (same tools as above)')}
 ${line('init', 'Install the Jovie skill into Claude, Codex, OpenClaw, Hermes')}
 ${line('skill', 'Print the Jovie SKILL.md')}
 ${line('help', 'Show this help')}
-${internal}
-${MESH_USAGE}
-
+${internal}${showMesh ? `\n${MESH_USAGE}\n` : ''}
 Options:
   --base-url <url>       Compatible Jovie deployment origin (default: ${DEFAULT_BASE_URL})
   --json                 Emit compact JSON; text resources use {"content":"..."}
   --full                 Fetch /llms-full.txt (only with docs llms)
-  --fleet                With --help, also list internal operator commands
+  --fleet                With --help, also list company operator and mesh commands
   --dir <path>           Skills directory for init (default: every installed agent)
   --debug                Print error details (stack and cause) to stderr
   -h, --help             Show this help
   -v, --version          Show the installed CLI version
 
 Environment:
-  FLEET_AUDIT_READ_TOKEN  Read token for jovie audit (FLEET_AUDIT_URL overrides jovie-fleet-audit worker)
-  JOVIE_TIMEOUT_MS       Request deadline in ms, retries included (default 30000)
+${showFleet || showOperator ? '  FLEET_AUDIT_READ_TOKEN  Read token for jovie audit (FLEET_AUDIT_URL overrides jovie-fleet-audit worker)\n' : ''}  JOVIE_TIMEOUT_MS       Request deadline in ms, retries included (default 30000)
 
 Examples:
   jovie creator lookup https://www.youtube.com/@creator --json
@@ -520,6 +530,7 @@ export async function runCli(
       await serveMcp((dependencies.stdin ?? process.stdin) as never, stdout, {
         version: CLI_VERSION,
         workerToken: dependencies.workerToken ?? process.env.JOVIE_WORKER_TOKEN,
+        operatorToken: process.env.FLEET_AUDIT_READ_TOKEN || undefined,
         baseUrl: normalizeBaseUrl(values.baseUrl),
         timeoutMs: dependencies.timeoutMs ?? timeoutFromEnv(),
         fetchImpl: dependencies.fetchImpl,
@@ -647,32 +658,6 @@ export function reportFatal(
   } catch {
     // Output is gone; the exit code still reports the failure.
   }
-}
-
-/**
- * Only the standalone process owns its global transport configuration. Node
- * applies NO_PROXY and keeps the configured TLS trust intact. Node 22 lacks
- * the API, so the CLI warns and connects directly instead of failing to load.
- */
-export function applyProxyFromEnv(
-  httpModule: { setGlobalProxyFromEnv?: () => void },
-  env: NodeJS.ProcessEnv,
-  stderr: CliOutput,
-  nodeVersion = process.versions.node
-): void {
-  if (httpModule.setGlobalProxyFromEnv) {
-    httpModule.setGlobalProxyFromEnv();
-    return;
-  }
-  if (
-    ['HTTPS_PROXY', 'https_proxy', 'HTTP_PROXY', 'http_proxy'].some(
-      name => env[name]
-    )
-  )
-    writeLine(
-      stderr,
-      `HTTP(S)_PROXY is set, but Node.js v${nodeVersion} cannot apply it; connecting directly. Use Node.js 24+ for proxy support.`
-    );
 }
 
 if (isEntrypoint(import.meta.url, process.argv[1])) {

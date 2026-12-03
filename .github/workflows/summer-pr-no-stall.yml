@@ -57,9 +57,8 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      # github-token-budget: 8 calls/run - one light open-PR list (two gh pages), at
-      # most six check-rollup reads for idle ready PRs, then at most five
-      # empty-head pushes via git (no extra REST)
+      # github-token-budget: 8 calls/run - shared by open-PR pages, retries,
+      # and up to six check-rollup reads. Apply uses the app token.
       - name: Inventory (report)
         id: inventory
         env:

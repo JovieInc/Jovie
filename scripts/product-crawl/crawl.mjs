@@ -15,6 +15,7 @@
 // The crawl only loads pages: it never clicks, submits or pays. Its last
 // pass (overlay-walk.mjs) hovers, resizes, presses Escape and follows one
 // link on a few pages, looking for overlays left up without their anchor.
+// Each load records where it landed; signed-in loads leave screens.mjs shots.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
@@ -31,7 +32,7 @@ import { MEASURE, OBSERVE } from './observe.mjs';
 import { MAX_WALKS_PER_IDENTITY, runOverlayWalks } from './overlay-walk.mjs';
 import {
   CLAIM_BANNER,
-  causeOf,
+  clsSourcesOf,
   fromThirdPartyFrame,
   median,
   PLACEHOLDER,
@@ -46,6 +47,7 @@ import {
   VIEWPORTS,
 } from './receipt-producer.mjs';
 import { readPublicAdoption } from './receipt-reuse.mjs';
+import { finalUrlOf, landingPath } from './redirect-aliases.mjs';
 import {
   COLLECT,
   coverRoute,
@@ -55,6 +57,7 @@ import {
   SIGNED_IN_DISCOVERY,
   strangerDiscovery,
 } from './sample-params.mjs';
+import { createScreens } from './screens.mjs';
 import { inShard, parseShard, writeCrawlReceipt } from './shard.mjs';
 import { judgeOnQuietReload, wasThrottled } from './throttle.mjs';
 import { createTrafficEvidence } from './traffic-evidence.mjs';
@@ -166,6 +169,7 @@ const openContext = job => {
   if (startupProblem) throw new Error(startupProblem);
   return freshContext(job);
 };
+const screens = createScreens(args.out);
 
 async function visit({ route, target, viewport, identity, fixture, collect }) {
   const ctx = await openContext({ viewport, identity });
@@ -211,6 +215,7 @@ async function visit({ route, target, viewport, identity, fixture, collect }) {
     });
     row.loadMs = Date.now() - t0;
     row.status = res?.status() ?? 0;
+    row.finalUrl = finalUrlOf(page.url(), host); // a redirect is not the page
     const finalPath = new URL(page.url()).pathname;
     row.authGated = SIGN_IN.test(finalPath) && !SIGN_IN.test(target);
     // A load that landed on the sign-in wall is judged only on that fact
@@ -222,24 +227,7 @@ async function visit({ route, target, viewport, identity, fixture, collect }) {
     await page.waitForTimeout(2500); // let late shifts and stalls land
     const m = await page.evaluate(MEASURE);
     row.cls = Number(m.cls.toFixed(4));
-    row.clsSources = Object.entries(m.shifts ?? {})
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([node, value]) => ({
-        node,
-        value: Number(value.toFixed(4)),
-      }))
-      .map(s => {
-        const { added, ...move } = m.moves?.[s.node] ?? {};
-        const cause = causeOf(added, move.atMs);
-        return cause
-          ? {
-              ...s,
-              ...move,
-              after: { node: cause.node, h: cause.h, atMs: cause.atMs },
-            }
-          : { ...s, ...move };
-      });
+    row.clsSources = clsSourcesOf(m);
     row.lcpMs = Math.round(m.lcp);
     row.longestTaskMs = Math.round(m.longest);
     if (m.frame) row.frame = m.frame;
@@ -251,6 +239,9 @@ async function visit({ route, target, viewport, identity, fixture, collect }) {
     row.thirdPartyConsole = thirdPartyConsole;
     row.failedRequests = [...new Set(failedRequests)];
     if (collect) row.collected = await page.evaluate(COLLECT);
+    // A discovery load is photographed only as this shard's crawl of it.
+    if (!collect || (routes.includes(route) && inShard(route, shard)))
+      await screens.capture(page, row);
   } catch (e) {
     row.error = String(e.message || e)
       .split('\n')[0]
@@ -315,6 +306,7 @@ const { paths: sitemap, problem: sitemapProblem } = await loadSitemap(
 );
 if (sitemapProblem) console.warn(`[crawl] /sitemap.xml: ${sitemapProblem}`);
 const seen = [];
+const discovery = /** @type {Record<string, string | null>} */ ({}); // landings
 const look = (target, identity) =>
   coldVisit({
     route: target,
@@ -322,7 +314,10 @@ const look = (target, identity) =>
     viewport: 'desktop',
     identity,
     collect: true,
-  }).then(row => row.collected && seen.push({ url: target, ...row.collected }));
+  }).then(row => {
+    if (identity === 'signed-in') discovery[target] = landingPath(row.finalUrl);
+    if (row.collected) seen.push({ url: target, ...row.collected });
+  });
 const sample = () =>
   pickSamples({
     routes,
@@ -340,11 +335,12 @@ await Promise.all(followUps(sample()).map(t => look(t, 'stranger')));
 const samples = sample();
 
 const todo = [];
+const coverOpts = { signedIn, sitemapProblem, discovery };
 for (const route of routes) {
   if (!inShard(route, shard)) continue;
   let target = concrete(route);
   if (!target) {
-    const cover = coverRoute(route, samples, { signedIn, sitemapProblem });
+    const cover = coverRoute(route, samples, coverOpts);
     if (cover.uncovered) {
       uncovered.push(cover.uncovered);
       continue;
@@ -494,5 +490,6 @@ const receipt = {
   traffic: traffic.snapshot(),
   pages,
 };
+await screens.writeIndex({ origin: args.origin, sha: args.sha || null, shard });
 await writeCrawlReceipt(receipt, args.out);
 // The crawl reports; the gate decides.

@@ -27,6 +27,18 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
+ * A lookup that completed and found no row is terminal for this event; a
+ * lookup that failed (database unavailable) stays retryable.
+ */
+function isUserNotFound(result: {
+  readonly success: boolean;
+  readonly data?: unknown;
+  readonly error?: string;
+}): boolean {
+  return result.success ? !result.data : result.error === 'User not found';
+}
+
+/**
  * Check if event is stale compared to last processed event.
  *
  * Uses strict less-than (`<`) rather than `<=` so that events sharing
@@ -118,7 +130,11 @@ export async function updateUserBillingStatus(
         severity: 'blocked',
         userId: clerkUserId,
       });
-      return { success: false, error: userResult.error ?? 'User not found' };
+      return {
+        success: false,
+        error: userResult.error ?? 'User not found',
+        userNotFound: isUserNotFound(userResult),
+      };
     }
 
     const currentUser = userResult.data;
@@ -285,6 +301,7 @@ async function retryUpdateWithFreshData(
       return {
         success: false,
         error: freshUserResult.error ?? 'User not found on retry',
+        userNotFound: isUserNotFound(freshUserResult),
       };
     }
 

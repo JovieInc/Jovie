@@ -1,0 +1,44 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "auth-console-sync",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Google sign-in fails in production with redirect_uri_mismatch",
+        "source": "golden"
+      },
+      {
+        "prompt": "Apple sign-in returns invalid_request after we changed the app host",
+        "source": "golden"
+      },
+      {
+        "prompt": "Sync the OAuth redirect URIs for staging",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Find a skill for OAuth testing on skills.sh",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "redirect-source",
+      "prompt": "Google sign-in on staging now fails with redirect_uri_mismatch. Where does the list of redirect URIs we have to register come from, and which callback path does Better Auth use?",
+      "expect": [
+        {
+          "skillInvoked": true
+        },
+        {
+          "includes": "oauth-redirect-uris.expected.json"
+        },
+        {
+          "includes": "/api/auth/callback/"
+        }
+      ],
+      "source": "golden"
+    }
+  ]
+}

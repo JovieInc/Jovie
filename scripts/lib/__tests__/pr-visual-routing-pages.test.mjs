@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
+// Changed files that map to a rendered page the capture can open: global
+// styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
+// and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
+
+test('the shared toolbar search captures the real Work toolbar', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.tsx',
+      'apps/web/components/organisms/table/molecules/PageToolbarSlots.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/renders/surfaces/library-work'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('people-table consumers require their actual loaded and loading presentations', () => {
+  const root = 'apps/web/components/features/dashboard/organisms/';
+  for (const [file, routes] of [
+    [
+      'contacts-table/ContactsTable.tsx',
+      ['/app/contacts', '/demo/audience?capture=contacts-loading'],
+    ],
+    [
+      'contacts-table/ContactsTableSkeleton.tsx',
+      ['/demo/audience?capture=contacts-skeleton'],
+    ],
+    [
+      'dashboard-audience-table/DashboardAudienceTableUnified.tsx',
+      ['/demo/audience?capture=crm'],
+    ],
+    [
+      'dashboard-audience-table/AudienceTableLoadingShell.tsx',
+      ['/demo/audience?capture=loading'],
+    ],
+  ]) {
+    assert.deepEqual(routeChangedFiles([root + file]), {
+      shouldReview: true,
+      routes,
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
+test('the customer sidebar captures its actual populated Contacts workspace', () => {
+  for (const file of [
+    'apps/web/components/organisms/UnifiedSidebar.tsx',
+    'apps/web/components/organisms/UnifiedSidebar.stories.tsx',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
+test('global style sources capture the public home and the loaded app shell', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/globals.css',
+      'apps/web/lib/brand/tokens.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/', '/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('DashboardNav chrome uses the existing authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/app/api/chat/confirm-edit/route.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('dashboard nav rows use the authenticated loaded shell producer', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('the streamed shell requires its loaded producer alongside Contacts coverage', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/DashboardShellContent.test.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
+      'packages/ui/atoms/segment-control.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat', '/app/contacts'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/app/app/(shell)/UnknownShellPanel.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the dashboards list captures its own signed-in page', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/app/(shell)/dashboards/page.tsx',
+      'apps/web/components/features/views/DashboardsTable.tsx',
+      'apps/web/components/features/views/DashboardsTable.stories.tsx',
+      'apps/web/components/features/views/DashboardsTable.test.tsx',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/dashboards'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+  const neighbor = 'apps/web/components/features/views/ViewRenderer.tsx';
+  assert.deepEqual(routeChangedFiles([neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
+});
+
+test('the marketing-page content record captures the public home', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/content-records/marketing-page.ts']),
+    {
+      shouldReview: true,
+      routes: ['/'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('released smartlink components capture the reserved release fixture', () => {
+  const files = [
+    'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
+    'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
+    'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+  ];
+  for (const input of [...files.map(file => [file]), files]) {
+    assert.deepEqual(routeChangedFiles(input), {
+      shouldReview: true,
+      routes: ['/jovie-screen-fixture/screen-cert-release'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});

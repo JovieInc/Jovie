@@ -108,4 +108,15 @@ describe('AppShellFrame certificate', () => {
     ).not.toHaveClass('p-(--app-shell-content-inset)');
     await expectNoA11yViolations(container);
   });
+
+  it('scopes the table pane-edge override to the route inset wrapper (JOV-12565)', () => {
+    const { container } = render(
+      <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
+    );
+    const inset = container.querySelector(
+      '[data-app-shell-content-inset="true"]'
+    );
+    expect(inset).toHaveClass('p-(--app-shell-content-inset)');
+    expect(inset?.className).toContain('routeInset');
+  });
 });

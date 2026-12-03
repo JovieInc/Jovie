@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { PAGE_TOOLBAR_ACTION_BUTTON_CLASS } from '@/components/molecules/page-toolbar-classes';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { ToolbarFilterSuggestions } from './ToolbarFilterSuggestions';
 
@@ -78,5 +79,19 @@ describe('ToolbarFilterSuggestions', () => {
     ).toBeInTheDocument();
     expect(container.querySelector('.custom')).not.toBeNull();
     await expectNoA11yViolations(container);
+  });
+
+  it('renders each suggestion on the shared 28px toolbar control face', () => {
+    render(
+      <ToolbarFilterSuggestions
+        suggestions={[
+          { id: 'draft', label: 'Status · Draft', onSelect: () => {} },
+        ]}
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Status · Draft' });
+    for (const token of PAGE_TOOLBAR_ACTION_BUTTON_CLASS.split(/\s+/)) {
+      expect(button).toHaveClass(token);
+    }
   });
 });

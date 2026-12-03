@@ -226,6 +226,7 @@ describe('StartPage', () => {
   it('lets a pending account resume without an advisory waitlist read', async () => {
     mocks.resolveUserState.mockResolvedValueOnce({
       state: 'WAITLIST_PENDING',
+      clerkUserId: 'pending-account',
       context: { email: 'pending@example.com' },
     });
     mocks.isWaitlistGateEnabled.mockClear();
@@ -235,6 +236,7 @@ describe('StartPage', () => {
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
     expect(result.props.isSignedIn).toBe(true);
+    expect(result.props.savedWaitlistRequestIdentityId).toBe('pending-account');
     expect(mocks.getWaitlistAccess).not.toHaveBeenCalled();
     expect(mocks.isWaitlistGateEnabled).not.toHaveBeenCalled();
   });

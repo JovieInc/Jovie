@@ -38,7 +38,7 @@ const CLAIM_STATE: OnboardingProfileBuilderState = {
 };
 
 describe('OnboardingStartStepRail', () => {
-  it('renders the quiet three-step rail with Claim Your Name active', async () => {
+  it('renders the quiet three-step rail with Choose Handle active', async () => {
     const { container } = render(
       <OnboardingStartStepRail state={CLAIM_STATE} />
     );
@@ -59,7 +59,12 @@ describe('OnboardingStartStepRail', () => {
       'data-status',
       'upcoming'
     );
-    expect(screen.getByText('Claim Your Name')).toBeInTheDocument();
+    expect(screen.getByText('Choose Handle')).toBeInTheDocument();
+    expect(screen.getByTestId('onboarding-start-step-claim')).toHaveAttribute(
+      'aria-current',
+      'step'
+    );
+    expect(screen.queryByText('Go Live')).toBeNull();
     await expectNoA11yViolations(container);
   });
 });

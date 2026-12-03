@@ -4,6 +4,8 @@ import {
   appleAlbumIdFromUrl,
   appleReleaseType,
   cleanAppleAlbumTitle,
+  type LibraryReleaseForCompletion,
+  selectIncompleteAppleMatches,
   selectMissingAppleAlbums,
 } from './apple-music-catalog';
 
@@ -104,5 +106,169 @@ describe('Apple album helpers', () => {
         'https://music.apple.com/us/artist/tim-white/859547284'
       )
     ).toBeNull();
+  });
+});
+
+describe('selectIncompleteAppleMatches', () => {
+  const row = (
+    id: string,
+    title: string,
+    extra: Partial<LibraryReleaseForCompletion> = {}
+  ): LibraryReleaseForCompletion => ({
+    id,
+    title,
+    upc: null,
+    appleAlbumIds: [],
+    status: 'released',
+    archived: false,
+    hasReleaseDate: false,
+    hasArtwork: false,
+    ...extra,
+  });
+
+  // Shaped after the dogfood check's finding on 2026-11-28: two dateless,
+  // artless copies of All This Noise and one of the remix EP.
+  it('picks one stub row per title to complete from Apple', () => {
+    const picks = selectIncompleteAppleMatches(
+      [
+        album('1', 'All This Noise - EP'),
+        album('9', 'All This Noise - EP'),
+        album('2', 'All This Noise (Remixed) - EP'),
+      ],
+      [
+        row('a', 'All This Noise'),
+        row('b', 'All This Noise'),
+        row('c', 'All This Noise (Remixed)'),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['1', 'a'],
+      ['2', 'c'],
+    ]);
+  });
+
+  it('leaves a title alone once any matching row is complete', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [album('1', 'All This Noise - EP')],
+        [
+          row('a', 'All This Noise'),
+          row('b', 'All This Noise', {
+            hasReleaseDate: true,
+            hasArtwork: true,
+          }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('never completes archived or draft rows the artist owns', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [album('1', 'All This Noise - EP'), album('2', 'Fall Away - Single')],
+        [
+          row('a', 'All This Noise', { archived: true }),
+          row('b', 'Fall Away', { status: 'draft' }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('prefers the row already linked to the Apple album, then UPC', () => {
+    const picks = selectIncompleteAppleMatches(
+      [album('1', 'Renamed Upstream - EP', { upc: '0859712345678' })],
+      [
+        row('t', 'Something Else'),
+        row('u', 'Different Title', { upc: '859712345678' }),
+        row('i', 'Old Name', { appleAlbumIds: ['1'] }),
+      ]
+    );
+    expect(picks.map(p => p.releaseId)).toEqual(['i']);
+  });
+
+  it('skips Various Artists compilations and albums with no match', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [
+          album('1', 'Summer Hits', { artistName: 'Various Artists' }),
+          album('2', 'Brand New - Single'),
+        ],
+        [row('a', 'Summer Hits')]
+      )
+    ).toEqual([]);
+  });
+
+  // Two same-title Seaside Heights editions (JOV-14403 follow-up): the 2019
+  // Vigel collab must not suppress the incomplete 2020 solo exact-ID row, and
+  // a lone complete collab must not absorb the solo album's IDs.
+  it('does not let a complete title sibling suppress an incomplete exact-ID edition', () => {
+    const collab2019 = album('1673971806', 'Seaside Heights - Single', {
+      artistName: 'Vigel & Tim White',
+      trackCount: 1,
+      releaseDate: '2019-03-08',
+    });
+    const solo2020 = album('1503062729', 'Seaside Heights - Single', {
+      trackCount: 1,
+      releaseDate: '2020-03-20',
+    });
+    const picks = selectIncompleteAppleMatches(
+      [collab2019, solo2020],
+      [
+        row('collab', 'Seaside Heights', {
+          appleAlbumIds: ['1673971806'],
+          hasReleaseDate: true,
+          hasArtwork: true,
+        }),
+        row('solo', 'Seaside Heights', {
+          appleAlbumIds: ['1503062729'],
+        }),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['1503062729', 'solo'],
+    ]);
+  });
+
+  it('does not attach a later edition to a lone complete title conflict', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [
+          album('1503062729', 'Seaside Heights - Single', {
+            trackCount: 1,
+            releaseDate: '2020-03-20',
+          }),
+        ],
+        [
+          row('collab', 'Seaside Heights', {
+            appleAlbumIds: ['1673971806'],
+            hasReleaseDate: true,
+            hasArtwork: true,
+          }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('still completes an exact-ID stub after an earlier title-only album for the same title', () => {
+    const picks = selectIncompleteAppleMatches(
+      [
+        album('title-only-first', 'Seaside Heights - Single', {
+          trackCount: 1,
+        }),
+        album('1503062729', 'Seaside Heights - Single', {
+          trackCount: 1,
+        }),
+      ],
+      [
+        row('stub-title', 'Seaside Heights'),
+        row('solo', 'Seaside Heights', {
+          appleAlbumIds: ['1503062729'],
+        }),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['title-only-first', 'stub-title'],
+      ['1503062729', 'solo'],
+    ]);
   });
 });

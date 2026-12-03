@@ -63,7 +63,7 @@ describe('test coverage audit workflow', () => {
       'Restore artifact coverage baseline'
     );
 
-    expect(restoreStep).toContain('restoreCoverageBaseline');
+    expect(restoreStep).toContain('restoreCoverageBaseline()');
     expect(restoreStep).toContain('GH_TOKEN: ${{ github.token }}');
     expect(
       workflow.indexOf('- name: Restore artifact coverage baseline')
@@ -113,7 +113,7 @@ describe('test coverage audit workflow', () => {
     );
     expect(workflow).toContain('actions: read');
     expect(getStepBlock(workflow, 'Restore coverage evidence')).toContain(
-      "restoreCoverageBaseline({ onQuota: 'defer' })"
+      "restoreCoverageBaseline({ onQuota: 'defer', onMissing: 'bootstrap' })"
     );
     expect(workflow.indexOf('- name: Restore coverage evidence')).toBeLessThan(
       workflow.indexOf('- name: Find and file quality gaps')

@@ -32,6 +32,7 @@ import { createLinearClient } from '../packages/api-client/linear.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
 import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
 import {
+  evaluateEntry,
   evaluateLiveness,
   isQuotaDeferredRow,
   livenessDecisions,
@@ -40,6 +41,10 @@ import {
   runStageEvents,
   validateRegistry,
 } from './lib/automation-registry.mjs';
+import {
+  observeGithubWorkflowJob,
+  observeWorkflowFailureStreak as readWorkflowFailureStreak,
+} from './lib/automation-workflow-observation.mjs';
 import {
   githubHeaders,
   githubReadFailure,
@@ -67,58 +72,18 @@ const SHA_RE = /^[0-9a-f]{40}$/;
 // Overridable per observer for tests; one literal for the external-api guard.
 const GITHUB_API = 'https://api.github.com';
 
-/**
- * Controller failure streak: healthy unless the newest `receipt.streak` (default 3) conclusive runs (success or
- * failure; skipped and cancelled runs carry no verdict) all failed. A streak reports the newest success time (or
- * epoch when none), which is always older than the entry's silence budget, so it goes silent with the run ids named.
- * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, startedAt?: string, endedAt?: string, ref?: string, outcome?: string, url?: string, streak?: ReturnType<typeof redGate.summarizeRunStreak>, detailOnStale?: boolean, quotaEvidence?: object, recoveryEvidence?: object}>}
- */
-export async function observeWorkflowFailureStreak(
-  receipt,
-  { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
-) {
-  const streak = receipt.streak ?? 3;
-  const branch = receipt.branch
-    ? `&branch=${encodeURIComponent(receipt.branch)}`
-    : '';
-  const url = `${apiUrl}/repos/${receipt.repo}/actions/workflows/${encodeURIComponent(receipt.workflow)}/runs?status=completed&per_page=50${branch}`;
-  const read = await readGithubJson(url, { fetchImpl, token, apiUrl, nowMs });
-  if (!read.ok) return githubReadFailure(read);
-  if (!Array.isArray(read.body?.workflow_runs))
-    return { ok: false, reason: 'github-runs-unreadable' };
-  const conclusive = read.body.workflow_runs
-    .filter(
-      row => row?.conclusion === 'success' || row?.conclusion === 'failure'
-    )
-    .sort((a, b) =>
-      String(b?.created_at ?? '').localeCompare(String(a?.created_at ?? ''))
-    );
-  const newest = conclusive.slice(0, streak);
-  if (
-    newest.length === streak &&
-    newest.every(row => row.conclusion === 'failure')
-  ) {
-    const lastSuccess = conclusive.find(row => row.conclusion === 'success');
-    return {
-      ok: true,
-      lastProofAt: lastSuccess?.updated_at ?? new Date(0).toISOString(),
-      detailOnStale: true,
-      reason: `${streak}-consecutive-failures[${newest.map(row => row.id).join(',')}]`,
-    };
-  }
-  return {
-    ok: true,
-    lastProofAt: new Date(nowMs).toISOString(),
-    reason: 'no-failure-streak',
-  };
+export function observeWorkflowFailureStreak(receipt, context) {
+  return readWorkflowFailureStreak(receipt, { apiUrl: GITHUB_API, ...context });
 }
 
 /** Last run of a workflow whose conclusion is one of `receipt.conclusions`.
+ * @param {Parameters<typeof evaluateEntry>[0]} [continuityEntry]
  * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, startedAt?: string, endedAt?: string, ref?: string, outcome?: string, url?: string, streak?: ReturnType<typeof redGate.summarizeRunStreak>, quotaEvidence?: object, recoveryEvidence?: object}>}
  */
 export async function observeGithubWorkflow(
   receipt,
-  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API }
+  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API },
+  continuityEntry
 ) {
   const conclusions = receipt.conclusions ?? ['success'];
   const branch = receipt.branch
@@ -126,6 +91,15 @@ export async function observeGithubWorkflow(
     : '';
   const base = `${apiUrl}/repos/${receipt.repo}/actions/workflows/${encodeURIComponent(receipt.workflow)}/runs`;
   const events = receipt.events ?? null;
+  if (receipt.job)
+    return observeGithubWorkflowJob(receipt, {
+      fetchImpl,
+      token,
+      nowMs,
+      apiUrl,
+      base,
+      branch,
+    });
   const acceptsRun = row =>
     conclusions.includes(row?.conclusion) &&
     (!events || events.includes(row?.event));
@@ -154,6 +128,41 @@ export async function observeGithubWorkflow(
       runs.push(...read.body.workflow_runs);
     }
     if (runs.some(acceptsRun)) break;
+  }
+
+  // JOV-8831: GitHub's status-filtered history can omit recent continuity
+  // runs. Before reporting silence, check one unfiltered page and enforce
+  // the receipt's branch and completion requirements locally.
+  if (
+    continuityEntry &&
+    !runs.some(
+      row =>
+        acceptsRun(row) &&
+        evaluateEntry(
+          continuityEntry,
+          { ok: true, lastProofAt: row.updated_at },
+          nowMs
+        ).status === 'fresh'
+    )
+  ) {
+    const read = await readGithubJson(`${base}?per_page=30`, {
+      fetchImpl,
+      token,
+      apiUrl,
+      nowMs,
+    });
+    if (read.ok && Array.isArray(read.body?.workflow_runs)) {
+      for (const row of read.body.workflow_runs) {
+        if (
+          row?.status === 'completed' &&
+          row.head_branch === receipt.branch &&
+          acceptsRun(row) &&
+          Number.isFinite(Date.parse(row.updated_at))
+        ) {
+          runs.push(row);
+        }
+      }
+    }
   }
   runs.sort((a, b) =>
     String(b?.updated_at ?? '').localeCompare(String(a?.updated_at ?? ''))
@@ -766,7 +775,11 @@ export async function observeGreenToEnqueue(
 export async function observeEntry(entry, context) {
   const receipt = entry.receipt ?? {};
   if (receipt.kind === 'github-workflow')
-    return observeGithubWorkflow(receipt, context);
+    return observeGithubWorkflow(
+      receipt,
+      context,
+      entry.id === 'github:jovie:production-continuity' ? entry : undefined
+    );
   if (receipt.kind === 'workflow-failure-streak')
     return observeWorkflowFailureStreak(receipt, context);
   if (receipt.kind === 'json-timestamp')
@@ -869,6 +882,7 @@ function readPrevious(path) {
 }
 
 function summary(report) {
+  const unknown = report.unmeasured.filter(row => row.status === 'unknown');
   const rows = report.results
     .map(
       row =>
@@ -882,7 +896,11 @@ function summary(report) {
     '|---|---|---|---|---|---|',
     rows,
     '',
-    `${report.unmeasured.length} live entries have no hosted-readable receipt (see registry \`gap\`).`,
+    `**Evidence gaps:** ${unknown.length} live entries are unknown (no receipt). ${report.unmeasured.length - unknown.length} entries have host-local receipts outside this hosted check.`,
+    ...unknown.map(
+      row =>
+        `- \`${row.id}\` (${row.owner}) · ${row.gap ?? 'no measurement gap recorded'}${row.purpose ? ` · ${row.purpose}` : ''}`
+    ),
     '',
   ].join('\n');
 }
@@ -954,6 +972,9 @@ export async function main({
   const quotaDeferred = report.results
     .filter(isQuotaDeferredRow)
     .map(row => row.id);
+  const unknownReceipts = report.unmeasured.filter(
+    row => row.status === 'unknown'
+  ).length;
   const full = {
     ...report,
     startedAt,
@@ -976,6 +997,11 @@ export async function main({
     appendFileSync(
       env.GITHUB_STEP_SUMMARY,
       summary(report) + redGate.redMonitorSummary(report.redMonitors)
+    );
+  if (env.GITHUB_OUTPUT)
+    appendFileSync(
+      env.GITHUB_OUTPUT,
+      `receipt_coverage_complete=${unknownReceipts === 0}\n`
     );
   process.stdout.write(redGate.redMonitorAnnotations(report.redMonitors));
 
@@ -1035,7 +1061,7 @@ export async function main({
         'not a silence verdict. The next 20-minute bucket re-reads them.\n'
     );
   process.stdout.write(
-    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row)).map(row => row.id), quotaDeferred })}\n`
+    `${JSON.stringify({ status: report.status, red: report.results.filter(row => !['fresh', 'deferred'].includes(row.status) && !isQuotaDeferredRow(row)).map(row => row.id), quotaDeferred, unknownReceipts })}\n`
   );
   return full;
 }

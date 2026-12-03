@@ -220,7 +220,7 @@ describe('helpers', () => {
       chatToolsChecked: 1,
     });
     assert.deepEqual(gapTouches(reg, ['app/actions.ts', 'other.ts']), [
-      'app/actions.ts changed, and release-create still has no outcome check (slice 2)',
+      'app/actions.ts changed, and release-create still has no outcome check (slice 2): add the check in this PR',
     ]);
   });
 });

@@ -3,12 +3,16 @@
 import dynamic from 'next/dynamic';
 import { type ComponentProps, useEffect, useState } from 'react';
 import { useOUpdates } from '@/components/organisms/o-presence/useOUpdates';
+import { UserButton } from '@/components/organisms/user-button';
 import {
   SidebarDock,
   type SidebarDockUpdateControl,
 } from '@/components/shell/SidebarDock';
 import { SidebarOPresence } from '@/components/shell/SidebarOPresence';
-import { usePublishSidebarDockStatus } from '@/components/shell/sidebar-dock-status';
+import {
+  usePublishSidebarDockStatus,
+  useSidebarDockStatus,
+} from '@/components/shell/sidebar-dock-status';
 import { APP_ROUTES } from '@/constants/routes';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import type { BrandVariant } from '@/lib/brand/tokens';
@@ -26,6 +30,7 @@ import {
   OPresenceProvider,
   useOPresence,
 } from './o-presence/OPresenceProvider';
+import { useOHandoff } from './o-presence/useOHandoff';
 import {
   selectNowPlaying,
   useTrackAudioActions,
@@ -35,6 +40,13 @@ import {
 // Desktop-only: keep the control (and the morph button it
 // pulls in) out of every browser tab's shell chunk. The dock card reserves
 // the row, so the late chunk cannot shift the footer.
+// The floating composer carries the whole chat input, so it loads on the first
+// open only. It renders nothing until then, so idle shells ship none of it.
+const OFloatingComposer = dynamic(
+  () => import('./o-presence/OFloatingComposer'),
+  { ssr: false }
+);
+
 const DesktopUpdateControl = dynamic(() =>
   import('./desktop-update/DesktopUpdateControl').then(mod => ({
     default: mod.DesktopUpdateControl,
@@ -74,6 +86,9 @@ export function SidebarDockBridge(
 function SidebarDockBridgeInner({
   userId,
   collapsed,
+  penRail = false,
+  showEditorial = true,
+  profileHref,
   fetchImpl = fetch,
   userState,
   oHref = APP_ROUTES.CHAT,
@@ -83,24 +98,40 @@ function SidebarDockBridgeInner({
   readonly userId: string;
   readonly userState?: WhatsNewUserState;
   readonly collapsed: boolean;
+  readonly penRail?: boolean;
+  readonly showEditorial?: boolean;
+  readonly profileHref?: string;
   /** Where the O leads: the main chat page of the current workspace. */
   readonly oHref?: string;
   readonly variant?: BrandVariant;
 }) {
+  useOHandoff();
   const publishStatus = usePublishSidebarDockStatus();
+  const dockStatus = useSidebarDockStatus();
+  const [dismissedReadyVersion, setDismissedReadyVersion] = useState<string>();
   const updateControl = useDesktopUpdateState();
+  const readyVersion =
+    updateControl.state.kind === 'ready'
+      ? updateControl.state.version
+      : undefined;
   const { update: oUpdate, clear: clearOUpdate } = useOUpdates();
   const updateControlKind = updateControl.state.kind;
   const dockUpdateControl: SidebarDockUpdateControl =
-    updateControlKind === 'hidden'
+    updateControlKind === 'hidden' ||
+    (readyVersion !== undefined && readyVersion === dismissedReadyVersion)
       ? { visible: false, label: null, urgent: false, node: null }
       : {
           visible: true,
           label: UPDATE_CONTROL_NOTICE[updateControlKind],
           urgent: updateControlKind === 'failed',
+          onDismiss:
+            penRail && readyVersion
+              ? () => setDismissedReadyVersion(readyVersion)
+              : undefined,
           node: (
             <DesktopUpdateControl
               state={updateControl.state}
+              editorial={penRail}
               onDownload={updateControl.download}
               onRestart={updateControl.restart}
               onRetry={updateControl.retry}
@@ -108,13 +139,25 @@ function SidebarDockBridgeInner({
           ),
         };
   const pwa = usePWAInstall();
-  const { state: oState, nowPlaying } = useOPresence();
+  const {
+    state: oState,
+    nowPlaying,
+    floating,
+    focusPageComposer,
+  } = useOPresence();
+  // Ovie's chat page can't take a sent message yet (its `?q=` start waits on
+  // an admin visual-capture producer), so in Ovie the O stays the chat link.
+  const floatingAvailable =
+    floating.available && oHref !== APP_ROUTES.ADMIN_CHAT;
+  // Mount the composer on its first open and keep it for its close animation.
+  const [composerLoaded, setComposerLoaded] = useState(false);
+  if (floating.open && !composerLoaded) setComposerLoaded(true);
   const { activeTrackId, trackTitle } = useTrackAudioSnapshot(selectNowPlaying);
-  const { toggleTrack } = useTrackAudioActions();
+  const { toggleTrack, stop } = useTrackAudioActions();
   const [release, setRelease] = useState<WhatsNewEntry | null>(null);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !showEditorial) return;
     const controller = new AbortController();
     void fetchImpl(WHATS_NEW_PATH, {
       signal: controller.signal,
@@ -127,7 +170,7 @@ function SidebarDockBridgeInner({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [userId, fetchImpl]);
+  }, [userId, fetchImpl, showEditorial]);
 
   const updating =
     updateControlKind === 'checking' || updateControlKind === 'downloading';
@@ -136,6 +179,8 @@ function SidebarDockBridgeInner({
       <SidebarDock
         userId={userId}
         collapsed={collapsed}
+        penRail={penRail}
+        enabled={showEditorial}
         updateControl={dockUpdateControl}
         release={
           release && userState && isWhatsNewActionComplete(release, userState)
@@ -157,31 +202,69 @@ function SidebarDockBridgeInner({
         }
         onStatusChange={publishStatus}
       />
-      <SidebarOPresence
-        updating={updating}
-        variant={variant}
-        href={oHref}
-        inert={oState.sidebarInert}
-        player={
-          nowPlaying
-            ? {
-                title: nowPlaying.title,
-                artist: nowPlaying.artist,
-                isPlaying: nowPlaying.isPlaying,
-                onToggle: () => {
-                  if (activeTrackId && trackTitle)
-                    void toggleTrack({
-                      id: activeTrackId,
-                      title: trackTitle,
-                    }).catch(() => {});
-                },
-                onExpand: requestFullAudioPlayer,
-              }
-            : undefined
-        }
-        update={oUpdate}
-        onUpdateDone={clearOUpdate}
-      />
+      <div className='relative'>
+        <SidebarOPresence
+          pageComposer={
+            oState.id === 'S3' ? { onFocus: focusPageComposer } : undefined
+          }
+          composer={
+            floatingAvailable
+              ? {
+                  open: floating.open,
+                  controlsId: floating.plateId,
+                  attendCount: floating.attendCount,
+                  onToggle: origin =>
+                    floating.open
+                      ? floating.close()
+                      : floating.openFrom(origin),
+                }
+              : undefined
+          }
+          updating={updating}
+          variant={variant}
+          href={oHref}
+          collapsed={collapsed}
+          account={
+            penRail
+              ? status => (
+                  <UserButton
+                    showUserInfo
+                    footerStatus={status}
+                    dockStatus={showEditorial ? dockStatus : undefined}
+                    profileHref={profileHref}
+                    settingsHref={APP_ROUTES.SETTINGS}
+                  />
+                )
+              : undefined
+          }
+          inert={oState.sidebarInert}
+          player={
+            nowPlaying
+              ? {
+                  title: nowPlaying.title,
+                  artist: nowPlaying.artist,
+                  isPlaying: nowPlaying.isPlaying,
+                  artworkUrl: nowPlaying.artworkUrl,
+                  onDismiss: stop,
+                  userStartSeq: nowPlaying.userStartSeq,
+                  onToggle: () => {
+                    if (activeTrackId && trackTitle)
+                      void toggleTrack({
+                        id: activeTrackId,
+                        title: trackTitle,
+                      }).catch(() => {});
+                  },
+                  onExpand: requestFullAudioPlayer,
+                }
+              : undefined
+          }
+          update={oUpdate}
+          onUpdateDone={clearOUpdate}
+        />
+        {composerLoaded ? (
+          <OFloatingComposer chatHref={oHref} placeholder='Ask Jovie' />
+        ) : null}
+      </div>
     </>
   );
 }

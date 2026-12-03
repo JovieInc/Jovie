@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { TrayChip } from '../hooks/useChipTray';
@@ -105,5 +106,32 @@ describe('ChipTray', () => {
       screen.getByRole('button', { name: 'Remove عمرو دياب' })
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('moves focus to the next chip after a keyboard removal', async () => {
+    const user = userEvent.setup();
+    function StatefulTray() {
+      const [items, setItems] = useState(chips);
+      return (
+        <ChipTray
+          chips={items}
+          onRemoveAt={index =>
+            setItems(current => current.filter((_, i) => i !== index))
+          }
+        />
+      );
+    }
+    render(<StatefulTray />);
+
+    screen
+      .getByRole('button', { name: 'Remove Generate album art skill' })
+      .focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Remove Midnight Drive' })
+      )
+    );
   });
 });

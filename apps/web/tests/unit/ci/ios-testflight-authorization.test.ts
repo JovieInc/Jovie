@@ -413,6 +413,15 @@ const attestedJob = (transport: string) => ({
   ],
 });
 
+function readQuotaReset(stderr: string) {
+  expect(stderr).toMatch(/resets at \d+/);
+  const epoch = /resets at (\d+)/.exec(stderr)?.[1];
+  const iso = new Date(Number(epoch) * 1000)
+    .toISOString()
+    .replace(/\.\d{3}Z$/, 'Z');
+  return { epoch, iso };
+}
+
 describe.skipIf(!gh)('iOS TestFlight release authorization (real gh)', () => {
   it('defers an installation 403 whose reset is outside the Authorize budget', async () => {
     const installation = {
@@ -425,10 +434,7 @@ describe.skipIf(!gh)('iOS TestFlight release authorization (real gh)', () => {
       { quota: installation },
       { GITHUB_STEP_SUMMARY: summary }
     );
-    const resetEpoch = /resets at (\d+)/.exec(firstRead.stderr)?.[1];
-    const resetIso = new Date(Number(resetEpoch) * 1000)
-      .toISOString()
-      .replace(/\.\d{3}Z$/, 'Z');
+    const { iso: resetIso } = readQuotaReset(firstRead.stderr);
     const sentence = `Installation quota resets at ${resetIso}. Deferring TestFlight publication of ${RELEASE} to the next reconciliation. No release was authorized.`;
     expect(firstRead.code, firstRead.stderr).toBe(0);
     expect(firstRead.outputs.authorized).toBe('false');
@@ -450,10 +456,7 @@ describe.skipIf(!gh)('iOS TestFlight release authorization (real gh)', () => {
       },
       { GITHUB_STEP_SUMMARY: summary }
     );
-    const laterEpoch = /resets at (\d+)/.exec(afterProof.stderr)?.[1];
-    const laterIso = new Date(Number(laterEpoch) * 1000)
-      .toISOString()
-      .replace(/\.\d{3}Z$/, 'Z');
+    const { iso: laterIso } = readQuotaReset(afterProof.stderr);
     const laterSentence = `Installation quota resets at ${laterIso}. Deferring TestFlight publication of ${RELEASE} to the next reconciliation. No release was authorized.`;
     expect(afterProof.code, afterProof.stderr).toBe(0);
     expect(afterProof.outputs.authorized).toBe('false');
@@ -545,9 +548,7 @@ exec "$real" "$@"
         PATH: `${dateBin}:${process.env.PATH}`,
       }
     );
-    const resetEpoch = /resets at (\d+)/.exec(result.stderr)?.[1];
-    const resetIso =
-      new Date(Number(resetEpoch) * 1000).toISOString().slice(0, 19) + 'Z';
+    const { iso: resetIso } = readQuotaReset(result.stderr);
     const sentence = `Installation quota resets at ${resetIso}. Deferring TestFlight publication of ${RELEASE} to the next reconciliation. No release was authorized.`;
     expect(result.code, result.stderr).toBe(0);
     expect(result.stderr).not.toContain('could not format the reset instant');
@@ -1078,10 +1079,9 @@ describe.skipIf(!gh)(
           env: { GITHUB_STEP_SUMMARY: summary },
         }
       );
-      const resetEpoch = /resets at (\d+)/.exec(deferred.stderr)?.[1];
-      const resetIso = new Date(Number(resetEpoch) * 1000)
-        .toISOString()
-        .replace(/\.\d{3}Z$/, 'Z');
+      const { epoch: resetEpoch, iso: resetIso } = readQuotaReset(
+        deferred.stderr
+      );
       expect(deferred.code, deferred.stderr).toBe(0);
       expect(deferred.outputs.quota_deferred).toBe('true');
       expect(deferred.outputs.quota_reset_epoch).toBe(resetEpoch);

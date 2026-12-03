@@ -3,6 +3,7 @@ import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { useState } from 'react';
 import { userEvent, within } from 'storybook/test';
+import { withNuqsTestingAdapter } from '@/.storybook/dashboard-fixtures';
 import { LibraryLoadingState } from '@/app/app/(shell)/library/LibraryLoadingState';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
@@ -158,6 +159,8 @@ const openInspector = async (canvasElement: HTMLElement) => {
 const meta = {
   title: 'Library/WorkInspector',
   component: WorkInspectorProof,
+  // Work keeps its search in ?q= through nuqs.
+  decorators: [withNuqsTestingAdapter],
   parameters: {
     layout: 'fullscreen',
     chromatic: { viewports: [390, 1440] },

@@ -13,12 +13,11 @@ import {
   DEFAULT_PROFILE_PAC_ASSIGNMENT,
   type ProfilePacAssignment,
 } from './profile-pac';
-import {
-  getProfileAlertOptInVariantValue,
-  getProfilePacAssignmentValue,
-  getSubscribeCTAVariantValue,
-  getTeleprompterShowcaseVariantValue,
-} from './statsig';
+
+// The Statsig server SDK loads a native addon when it is first imported. Only
+// the variant flags below read it, so load it when one of them is decided
+// instead of on every route that reads a boolean app flag (the app shell).
+const loadStatsig = () => import('./statsig');
 
 type FlagEntities = {
   userId: string | null;
@@ -80,7 +79,9 @@ export const SUBSCRIBE_CTA_VARIANT_FLAG = flag<
   description: 'Subscribe CTA experiment variant',
   options: ['two_step', 'inline'],
   async decide({ entities }) {
-    return getSubscribeCTAVariantValue(entities?.userId ?? null);
+    return (await loadStatsig()).getSubscribeCTAVariantValue(
+      entities?.userId ?? null
+    );
   },
 });
 
@@ -93,7 +94,9 @@ export const PROFILE_ALERT_OPTIN_VARIANT_FLAG = flag<
   description: 'Public profile alert opt-in CTA variant',
   options: ['button', 'toggle'],
   async decide({ entities }) {
-    return getProfileAlertOptInVariantValue(entities?.userId ?? null);
+    return (await loadStatsig()).getProfileAlertOptInVariantValue(
+      entities?.userId ?? null
+    );
   },
 });
 
@@ -109,7 +112,9 @@ export const PROFILE_PAC_VARIANT_SLOTS_FLAG = flag<
     'Public profile Primary Action Card variant slots: S1 copy/trigger, S2 monetization, cold-visitor tab bar, capture dismiss affordance',
   options: [{ label: 'Default', value: DEFAULT_PROFILE_PAC_ASSIGNMENT }],
   async decide({ entities }) {
-    return getProfilePacAssignmentValue(entities?.userId ?? null);
+    return (await loadStatsig()).getProfilePacAssignmentValue(
+      entities?.userId ?? null
+    );
   },
 });
 
@@ -123,7 +128,9 @@ export const TELEPROMPTER_SHOWCASE_VARIANT_FLAG = flag<
     'Teleprompter showcase interstitial A/B — direct recorder vs bento primer',
   options: ['interstitial', 'direct'],
   async decide({ entities }) {
-    return getTeleprompterShowcaseVariantValue(entities?.userId ?? null);
+    return (await loadStatsig()).getTeleprompterShowcaseVariantValue(
+      entities?.userId ?? null
+    );
   },
 });
 

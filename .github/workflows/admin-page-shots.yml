@@ -1,0 +1,74 @@
+name: Admin page shots
+
+# Manual-main, read-only screenshots of admin-only pages for founder review
+# (first use: the unpublished Daniel Kang book preview). Signs in on
+# production as the time-boxed admin readback fixture exactly as the
+# production smoke does (Doppler prd DATABASE_URL reads the canary OTP; no
+# agent ever sees a secret), opens each allowed page with navigation only,
+# and captures desktop and phone. This repository is public, so the pictures
+# never go to an Actions artifact, the step summary or the repo: they go to a
+# private Linear issue, and the publish step fails unless each uploaded
+# picture is unreadable without a Linear sign-in. The job fails loudly on a
+# 404, a redirect away, an error surface or a missing grant.
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: Admin page paths to capture, one per line (allowlisted in the spec)
+        type: string
+        default: /app/book-preview?author=Daniel%20Kang
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-page-shots
+  cancel-in-progress: false
+
+jobs:
+  shots:
+    name: Admin page shots
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+        with:
+          system_deps: 'true'
+          visual_baselines: 'false'
+          product_screenshots: 'false'
+      - name: Capture and publish privately
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          SHOT_PATHS: ${{ inputs.paths }}
+        run: |
+          set -euo pipefail
+          shots_dir="$RUNNER_TEMP/admin-page-shots-${GITHUB_RUN_ID}"
+          trap 'rm -rf "$shots_dir" apps/web/test-results apps/web/playwright-report' EXIT
+          (
+            cd apps/web
+            mkdir -p tests/.auth
+            echo '{"cookies":[],"origins":[]}' > tests/.auth/user.json
+            doppler run --project jovie-web --config prd \
+              --only-secrets=DATABASE_URL \
+              --no-fallback -- env -u DOPPLER_TOKEN -u LINEAR_API_KEY \
+                CI=true \
+                BASE_URL=https://jov.ie \
+                EXPECTED_VERCEL_ENVIRONMENT=production \
+                ADMIN_PAGE_SHOTS_OUT="$shots_dir" \
+                ADMIN_PAGE_SHOTS_PATHS="$SHOT_PATHS" \
+                  node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
+                    pnpm exec playwright test --config=playwright.admin-page-shots.config.ts
+          )
+          node scripts/admin-page-shots-publish.mjs --dir "$shots_dir" --run-id "$GITHUB_RUN_ID"
+          {
+            echo '### Admin page shots'
+            echo 'Pictures are on a private Linear issue (see the publish line in the log). None are attached to this run.'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,13 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { validateInvariantRegistry } from '../../invariants/registry.mjs';
@@ -25,61 +16,9 @@ import {
   learningReceiptMarker,
   validateLearningReceipt,
 } from '../rolling-ci-learning.mjs';
+import { createCompilationReplayFixture } from './fixtures/lesson-replay.mjs';
 
-const root = mkdtempSync(join(tmpdir(), 'jovie-lesson-replay-'));
-const git = args =>
-  execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
-const put = (path, value) => {
-  mkdirSync(join(root, path, '..'), { recursive: true });
-  writeFileSync(
-    join(root, path),
-    typeof value === 'string' ? value : JSON.stringify(value)
-  );
-};
-const invariant = {
-  id: 'JOV-INV-999',
-  title: 'fixture',
-  statement: 'fixture invariant',
-  scope: { products: ['Jovie'], surfaces: ['scripts'] },
-  authority: { owner: 'Ops', approvedBy: 'Founder' },
-  effective: { date: '2026-10-15', version: 1 },
-  precedence: 1,
-  policy: { key: 'fixture.only', value: true },
-  lifecycle: { state: 'adopted' },
-  enforcementConsumers: [{ name: 'fixture', path: 'scripts/guard.mjs' }],
-  evidence: {
-    tests: [{ name: 'valid control', path: 'scripts/guard.test.mjs' }],
-    deliberateRed: [{ name: 'deliberate red', path: 'scripts/guard.test.mjs' }],
-  },
-};
-const registry = {
-  schema: 'jovie-invariant-registry/v1',
-  invariants: [invariant],
-};
-const broken = structuredClone(registry);
-broken.invariants.push(structuredClone(invariant));
-put(
-  'canon/invariants.jsonl',
-  `${JSON.stringify({ schema: registry.schema })}\n${JSON.stringify(invariant)}\n`
-);
-put('scripts/guard.mjs', '// JOV-INV-999');
-put('scripts/guard.test.mjs', '// valid control; deliberate red');
-put('policy.json', broken);
-put('fixtures/failure.json', { type: 'historical-defect' });
-put('fixtures/control.json', registry);
-put('fixtures/sibling.json', { type: 'historical-defect' });
-put('README.md', 'prose is not executable');
-symlinkSync('/etc/passwd', join(root, 'unsafe-link'));
-git(['init', '-q']);
-git(['config', 'user.name', 'Replay fixture']);
-git(['config', 'user.email', 'replay@example.invalid']);
-git(['add', '.']);
-git(['commit', '-qm', 'fixture origin']);
-const origin = git(['rev-parse', 'HEAD']);
-put('policy.json', registry);
-git(['add', '.']);
-git(['commit', '-qm', 'fixture candidate']);
-const head = git(['rev-parse', 'HEAD']);
+const { root, put, invariant, origin, head } = createCompilationReplayFixture();
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function setup() {
@@ -305,6 +244,9 @@ describe('reviewed lesson compilation', () => {
     const f = setup();
     const result = await compileLesson(f.request, f.environment);
     expect(result.disposition).toBe('compiled');
+    const { authorization, ...compilation } = result.receipt.compilation;
+    expect(compilation.analysisDigest).toBe(compilationDigest(f.analysis));
+    expect(authorization.digest).toBe(compilationDigest(compilation));
     expect(f.executions()).toBe(3);
     expect(result.receipt.compilation.replay.results[0]).toMatchObject({
       origin: 'fail',
@@ -356,6 +298,21 @@ describe('reviewed lesson compilation', () => {
       reason: 'unsupported-or-coincidental-replay',
     });
     expect(f.executions()).toBe(1);
+  });
+
+  it('does not qualify a lesson corrected during promotion authorization', async () => {
+    const f = setup();
+    const authorize = f.environment.authorize;
+    f.environment.authorize = async subject => {
+      const authorization = await authorize(subject);
+      f.analysis.expectedSaving.amount = 0;
+      return authorization;
+    };
+    const result = await compileLesson(f.request, f.environment);
+    expect(result).toEqual({
+      disposition: 'held',
+      reason: 'reviewed-analysis-changed',
+    });
   });
 
   it('accepts an evidenced no-new-invariant outcome using the existing artifact', async () => {

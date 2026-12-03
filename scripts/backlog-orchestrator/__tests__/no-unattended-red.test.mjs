@@ -92,21 +92,16 @@ const founderInput = (extra = {}) => ({
 // biome-ignore format: compact deliberate-red coverage for the PR size guard
 describe('no unattended red loop', () => {
   it('deliberate red: every typed stall class is classified immediately', () => {
-    const expected = {
-      'size-guard': 'typed-remediation',
-      'missing-failing-checks': 'typed-remediation',
-      'stale-conflicted-head': 'typed-remediation',
-      'queue-eviction': 'typed-remediation',
-      'production-deployment-unbound': 'collect-evidence',
-      'production-controller-failed': 'typed-remediation',
-      'provider-unavailable': 'typed-remediation',
-      'missing-owner-lease': 'typed-remediation',
-      'dropped-controller-event': 'typed-remediation',
-      'draft-stack-policy': 'typed-remediation',
-      'fleet-observation-gap': 'typed-remediation',
-      'base-not-main': 'typed-remediation',
-      'not-proven': 'collect-evidence',
-    };
+    const expected = Object.fromEntries(
+      STALL_CLASSES.map(stallClass => [
+        stallClass,
+        stallClass === 'production-deployment-unbound' ||
+        stallClass === 'not-proven' ||
+        stallClass === 'model-usage-blocked'
+          ? 'collect-evidence'
+          : 'typed-remediation',
+      ])
+    );
     for (const stallClass of STALL_CLASSES) {
       const classified = classifyStall(
         signal(stallClass, {

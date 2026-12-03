@@ -1,0 +1,14 @@
+{
+  "schema": "jovie.golden-path-funnel-baseline/v1",
+  "rule": "Known gaps in docs/product/golden-path-funnel.json. An entry leaves when its marker is built (the check fails until it does). An entry can never be added: a new step or a regression must ship with its marker.",
+  "gaps": {
+    "works": ["countdown-page", "release-email"],
+    "looksGood": [
+      "checkout-session",
+      "fan-optin",
+      "countdown-page",
+      "release-email"
+    ],
+    "conversion": ["presence-build", "countdown-page", "release-email"]
+  }
+}
