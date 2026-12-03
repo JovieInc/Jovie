@@ -1,7 +1,6 @@
 import type Stripe from 'stripe';
 
 import { recordArtistOfferStage } from '@/lib/acquisition/artist-offer-funnel.server';
-import { recordTrialConversion } from '@/lib/billing/subscription-conversion.server';
 import { markClaimVerificationsPaid } from '@/lib/claim/claim-verification.server';
 import { enqueuePaidWelcomeAfterEntitlement } from '@/lib/email/paid-welcome';
 import { captureCriticalError } from '@/lib/error-tracking';
@@ -98,6 +97,9 @@ export async function recordInvoicePaymentEffects(
   }
   // A reordered invoice still identifies a verified payment. Its trial
   // timestamp is independent of the current subscription state.
+  const { recordTrialConversion } = await import(
+    '@/lib/billing/subscription-conversion.server'
+  );
   await recordTrialConversion(appUserId, invoice, stripeEventTimestamp);
 }
 

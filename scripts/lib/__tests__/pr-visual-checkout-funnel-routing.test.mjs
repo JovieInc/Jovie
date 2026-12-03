@@ -23,3 +23,32 @@ test('checkout funnel measurement modules are non-rendering', () => {
     }
   );
 });
+
+test('reverse trial analytics only classify the verified backend files', () => {
+  const backend = [
+    'apps/web/app/api/cron/daily-maintenance/route.ts',
+    'apps/web/lib/billing/subscription-conversion.server.ts',
+    'apps/web/lib/billing/trial-analytics.server.ts',
+    'apps/web/lib/stripe/webhooks/post-activation.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(backend), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const checkoutUi =
+    'apps/web/components/features/onboarding/OnboardingChat.tsx';
+  assert.deepEqual(routeChangedFiles([...backend, checkoutUi]), {
+    shouldReview: true,
+    routes: ['/start'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+
+  const unknownUi = 'apps/web/lib/billing/CheckoutPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...backend, unknownUi]).missingCoverage, [
+    { file: unknownUi, reason: 'unsupported-surface' },
+  ]);
+});
