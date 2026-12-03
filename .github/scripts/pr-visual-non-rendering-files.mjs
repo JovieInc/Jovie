@@ -43,6 +43,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/connectors/types.ts',
   // Stripe webhook and billing reconciliation server code; no UI (JOV-14727).
   'apps/web/app/api/cron/billing-reconciliation/route.ts',
+  // Daily billing receipts and payment follow-through affect the ledger.
+  'apps/web/app/api/cron/daily-maintenance/route.ts',
+  'apps/web/lib/billing/subscription-conversion.server.ts',
+  'apps/web/lib/billing/trial-analytics.server.ts',
+  'apps/web/lib/stripe/webhooks/post-activation.ts',
   'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
   'apps/web/app/api/cron/process-workflow-runs/route.ts',
   'apps/web/app/api/dashboard/first-ready/route.ts',
