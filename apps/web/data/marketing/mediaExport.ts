@@ -18,12 +18,33 @@
  */
 
 import {
+  computeReceiptDigest,
+  hasCurrentApproval,
+  type MarketingMediaExportOutputReceipt,
+  type MarketingMediaExportReceipt,
+} from './mediaExportApproval';
+import {
   formatMarketingMediaRecipesForPrompt,
   isApprovedMarketingMediaRecipeId,
   JOVIE_MARKETING_MEDIA_RECIPE_VERSION,
+  MARKETING_MEDIA_PRESENTATIONS,
   MARKETING_MEDIA_RECIPES,
   type MarketingMediaRecipeId,
+  type MarketingMediaRecipeInput,
+  resolveMarketingMediaRequest,
 } from './mediaRecipes';
+import {
+  MARKETING_MEDIA_PRESENTATION_REVISION,
+  MARKETING_MEDIA_TOKEN_REVISION,
+} from './mediaReferences';
+
+export {
+  approveMarketingMediaExportReceipt,
+  type MarketingMediaExportApprovalEvidence,
+  type MarketingMediaExportApprovalResult,
+  type MarketingMediaExportOutputReceipt,
+  type MarketingMediaExportReceipt,
+} from './mediaExportApproval';
 
 export const MARKETING_MEDIA_EXPORT_SCHEMA = 'jovie-marketing-media-export/v1';
 
@@ -102,6 +123,15 @@ export const MARKETING_MEDIA_EXPORT_FIXTURES: readonly MarketingMediaExportFixtu
       accentToken: MARKETING_MEDIA_RECIPES['dark-glass'].material.shellToken,
       componentId: 'apps/web/components/site/MarketingHeader.css',
     },
+    ...Object.entries(MARKETING_MEDIA_PRESENTATIONS).map(
+      ([recipeId, presentation]) => ({
+        id: `recipe-${recipeId}`,
+        label: recipeId,
+        recipeId: recipeId as MarketingMediaRecipeId,
+        accentToken: `--noir-ion-${presentation.accent}`,
+        componentId: 'apps/web/components/marketing/MarketingMedia.tsx',
+      })
+    ),
   ] as const;
 
 export function getMarketingMediaExportFixture(
@@ -112,6 +142,7 @@ export function getMarketingMediaExportFixture(
 
 export interface MarketingMediaExportRequest {
   readonly fixtureId: string;
+  readonly recipeInput?: MarketingMediaRecipeInput;
   readonly sourceRevision: string;
   readonly recipeId: string;
   readonly accentToken: string;
@@ -122,6 +153,7 @@ export interface MarketingMediaExportRequest {
 }
 
 export type MarketingMediaExportFindingCode =
+  | 'invalid-media-recipe-input'
   | 'unknown-fixture'
   | 'unknown-media-recipe'
   | 'fixture-recipe-mismatch'
@@ -156,6 +188,27 @@ export function validateMarketingMediaExportRequest(
   request: MarketingMediaExportRequest
 ): readonly MarketingMediaExportFinding[] {
   const findings: MarketingMediaExportFinding[] = [];
+
+  if (request.recipeInput || request.fixtureId.startsWith('recipe-')) {
+    const resolved = resolveMarketingMediaRequest(request.recipeInput);
+    if (!resolved.ok)
+      findings.push(
+        ...resolved.findings.map(item =>
+          finding('invalid-media-recipe-input', item.subject, item.message)
+        )
+      );
+    else if (
+      resolved.request.recipeId !== request.recipeId ||
+      resolved.request.source.sourceRevision !== request.sourceRevision
+    )
+      findings.push(
+        finding(
+          'invalid-media-recipe-input',
+          request.fixtureId,
+          'Export recipe and source revision must match the validated recipe input.'
+        )
+      );
+  }
 
   const fixture = getMarketingMediaExportFixture(request.fixtureId);
   if (!fixture) {
@@ -246,14 +299,15 @@ export function validateMarketingMediaExportRequest(
       )
     );
   } else if (
-    request.fallbackPolicy === 'static-only' &&
+    (request.fallbackPolicy === 'static-only' ||
+      request.recipeInput?.behavior?.motion === 'static') &&
     request.outputProfiles.includes('sequence')
   ) {
     findings.push(
       finding(
         'static-only-excludes-sequence',
         request.fixtureId,
-        'A static-only fallback policy cannot request the video sequence output.'
+        'A static recipe or static-only fallback policy cannot request the video sequence output.'
       )
     );
   }
@@ -275,6 +329,12 @@ export function computeMarketingMediaExportCacheKey(
   // field value that happens to contain the delimiter can never collide with
   // a different field split.
   return JSON.stringify([
+    request.recipeInput
+      ? resolveMarketingMediaRequest(request.recipeInput)
+      : null,
+    MARKETING_MEDIA_PRESENTATION_REVISION,
+    MARKETING_MEDIA_TOKEN_REVISION,
+    request.fallbackPolicy,
     request.fixtureId,
     request.sourceRevision,
     request.recipeId,
@@ -284,40 +344,6 @@ export function computeMarketingMediaExportCacheKey(
     request.rendererVersion,
     [...request.outputProfiles].toSorted(),
   ]);
-}
-
-export interface MarketingMediaExportOutputReceipt {
-  readonly profile: MarketingMediaExportOutputProfile;
-  readonly assetHash: string;
-  readonly width: number;
-  readonly height: number;
-  readonly format: string;
-  readonly rightsProvenance: string;
-  readonly carriedForward: boolean;
-}
-
-export interface MarketingMediaExportReceipt {
-  readonly schema: typeof MARKETING_MEDIA_EXPORT_SCHEMA;
-  readonly cacheKey: string;
-  readonly fixtureId: string;
-  readonly sourceRevision: string;
-  readonly recipeId: MarketingMediaRecipeId;
-  readonly recipeVersion: string;
-  readonly tokenPolicyVersion: string;
-  readonly rendererVersion: string;
-  readonly outputs: readonly MarketingMediaExportOutputReceipt[];
-  readonly receiptDigest: string;
-  readonly approved: boolean;
-  readonly approvalEvidenceId?: string;
-}
-
-function computeReceiptDigest(
-  outputs: readonly MarketingMediaExportOutputReceipt[]
-): string {
-  return outputs
-    .map(output => `${output.profile}:${output.assetHash}`)
-    .toSorted()
-    .join('|');
 }
 
 export type MarketingMediaExportOutputResult =
@@ -388,7 +414,7 @@ export function executeMarketingMediaExportRequest(
 
   if (
     existingReceipt &&
-    existingReceipt.approved &&
+    hasCurrentApproval(existingReceipt) &&
     existingReceipt.cacheKey === cacheKey &&
     requestedProfiles.every(profile =>
       existingReceipt.outputs.some(output => output.profile === profile)
@@ -406,7 +432,7 @@ export function executeMarketingMediaExportRequest(
   const canCarryForward =
     request.fallbackPolicy === 'retain-last-approved' &&
     existingReceipt !== undefined &&
-    existingReceipt.approved &&
+    hasCurrentApproval(existingReceipt) &&
     existingReceipt.fixtureId === request.fixtureId &&
     existingReceipt.recipeId === request.recipeId;
 
@@ -437,7 +463,7 @@ export function executeMarketingMediaExportRequest(
     }
   }
 
-  const receipt: MarketingMediaExportReceipt = {
+  const receiptContent: Omit<MarketingMediaExportReceipt, 'receiptDigest'> = {
     schema: MARKETING_MEDIA_EXPORT_SCHEMA,
     cacheKey,
     fixtureId: request.fixtureId,
@@ -447,8 +473,12 @@ export function executeMarketingMediaExportRequest(
     tokenPolicyVersion: request.tokenPolicyVersion,
     rendererVersion: request.rendererVersion,
     outputs,
-    receiptDigest: computeReceiptDigest(outputs),
     approved: false,
+  };
+
+  const receipt: MarketingMediaExportReceipt = {
+    ...receiptContent,
+    receiptDigest: computeReceiptDigest(receiptContent),
   };
 
   if (executionFindings.length === 0) {
@@ -456,63 +486,6 @@ export function executeMarketingMediaExportRequest(
   }
 
   return { status: 'partial', receipt, findings: executionFindings };
-}
-
-export interface MarketingMediaExportApprovalEvidence {
-  readonly approvedReceiptDigest: string;
-  readonly approvalEvidenceId: string;
-}
-
-export type MarketingMediaExportApprovalResult =
-  | { readonly ok: true; readonly receipt: MarketingMediaExportReceipt }
-  | {
-      readonly ok: false;
-      readonly findings: readonly MarketingMediaExportFinding[];
-    };
-
-/**
- * A successful `execute` never self-approves (JOV-6250: "a generated success
- * flag does not approve its own artifact"). Promotion is this separate step,
- * gated on the caller re-stating the exact receipt digest it reviewed — a
- * digest that no longer matches (stale or changed output) is rejected.
- */
-export function approveMarketingMediaExportReceipt(
-  receipt: MarketingMediaExportReceipt,
-  evidence: MarketingMediaExportApprovalEvidence
-): MarketingMediaExportApprovalResult {
-  if (evidence.approvedReceiptDigest !== receipt.receiptDigest) {
-    return {
-      ok: false,
-      findings: [
-        finding(
-          'stale-approval-hash',
-          receipt.fixtureId,
-          'The approval evidence digest does not match the current receipt. Re-review before approving.'
-        ),
-      ],
-    };
-  }
-  if (!evidence.approvalEvidenceId.trim()) {
-    return {
-      ok: false,
-      findings: [
-        finding(
-          'missing-approval-evidence',
-          receipt.fixtureId,
-          'Approval requires a scoped evidence id, not a bare success flag.'
-        ),
-      ],
-    };
-  }
-
-  return {
-    ok: true,
-    receipt: {
-      ...receipt,
-      approved: true,
-      approvalEvidenceId: evidence.approvalEvidenceId,
-    },
-  };
 }
 
 function formatRecipeSpecificExportConstraints(
