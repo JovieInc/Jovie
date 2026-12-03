@@ -260,6 +260,18 @@ export const SERVER_ANALYTICS_EVENTS = {
     properties: ['profileId', 'plan', 'source'],
     source: { property: 'profileId', type: 'creator_profile' },
   },
+  trial_started: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_expired: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_converted: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
   payment_succeeded: {
     category: 'billing',
     properties: ['stripeEventId', 'billingReason', 'checkoutSessionId'],
