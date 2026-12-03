@@ -173,6 +173,13 @@ jobs:
           path: auto-ready-head-prs
           key: auto-ready-head-prs-${{ github.event.workflow_run.head_sha }}
 
+      - name: Prime Node toolcache
+        uses: ./.github/actions/prime-node-toolcache
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
       - name: Undraft green-source CLEAN drafts
         id: green-source
         env:
@@ -199,15 +206,6 @@ jobs:
       # upserted to Linear (fleet, High) and the thread gets a reply naming
       # it; a filing failure is logged and the thread still resolves, and
       # without LINEAR_API_KEY the step only logs what it would file.
-      - name: Prime Node toolcache
-        if: ${{ !cancelled() && github.event_name == 'workflow_run' }}
-        uses: ./.github/actions/prime-node-toolcache
-      - name: Setup Node.js for bot thread resolution
-        if: ${{ !cancelled() && github.event_name == 'workflow_run' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v4.4.0
-        with:
-          node-version-file: .nvmrc
-
       - name: Resolve bot review threads on the green head
         if: ${{ !cancelled() && github.event_name == 'workflow_run' }}
         env:
