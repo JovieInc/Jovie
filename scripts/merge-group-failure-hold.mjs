@@ -1075,7 +1075,7 @@ export async function applyMergeGroupFailure(
     fetchTimeoutText,
   });
   const groupHeadSha = String(run.head_sha).toLowerCase();
-  const receipt = {
+  const receiptFields = {
     schema: FAILURE_HOLD_SCHEMA,
     repository,
     prNumber: front.prNumber,
@@ -1085,6 +1085,8 @@ export async function applyMergeGroupFailure(
     workflowRunAttempt: run.run_attempt,
     classification,
   };
+  /** @type {typeof receiptFields & { skipped?: boolean, superseded?: boolean, admissionRecoveryReceipt?: Omit<typeof receiptFields, 'classification'> & { completedAt: number } }} */
+  const receipt = receiptFields;
   // Quota or gateway trouble spends no source-failure retry and removes no merge
   // intent; GitHub already ejected the group and enrollment re-arms it.
   if (classification === TRANSIENT_ADMISSION_CLASS) {
@@ -1850,26 +1852,20 @@ async function main(argv) {
   );
   const serialized = JSON.stringify(result);
   // Failure holds and admission recovery have separate trusted receipts.
-  const skipped = 'skipped' in result && result.skipped;
-  const superseded = 'superseded' in result && result.superseded;
-  if (process.env.GITHUB_OUTPUT && !superseded && !skipped) {
+  if (process.env.GITHUB_OUTPUT && !result.superseded && !result.skipped) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `failure_receipt=${serialized}\n`
     );
   }
-  if (
-    process.env.GITHUB_OUTPUT &&
-    'admissionRecoveryReceipt' in result &&
-    result.admissionRecoveryReceipt
-  ) {
+  if (process.env.GITHUB_OUTPUT && result.admissionRecoveryReceipt) {
     appendFileSync(
       process.env.GITHUB_OUTPUT,
       `admission_recovery_receipt=${JSON.stringify(result.admissionRecoveryReceipt)}\n`
     );
   }
   process.stdout.write(`${serialized}\n`);
-  if (preview === 'deterministic-source' && !skipped) {
+  if (preview === 'deterministic-source' && !result.skipped) {
     const peerRecurrence = {
       schema: 'jovie-merge-group-peer-recurrence/v1',
       mode: 'shadow',
