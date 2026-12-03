@@ -235,7 +235,8 @@ ${
     const run = await runMutationHarness(
       process.execPath,
       [harness(root)],
-      options(root)
+      // Use the production grace period for the fixture's SIGTERM write.
+      { ...options(root), graceMs: 1000 }
     );
     const pids = JSON.parse(readFileSync(join(root, 'pids.json'), 'utf8'));
     expect(run.timedOut).toBe(true);
