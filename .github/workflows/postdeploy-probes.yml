@@ -846,29 +846,14 @@ jobs:
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
         run: node scripts/lib/prod-cert-preview-target.mjs
 
-  # Stripe TEST webhooks stay pinned at staging.jov.ie. Same-build paid cert
-  # browses an immutable historical Preview for the production SHA, so bind that
-  # Preview onto the alias before payment (JOV-9854). Do not retarget Stripe
-  # endpoints from Playwright; do not soften SHA/dpl equality. Next Staging
-  # Controller alias-staging advances the tip again.
-  #
-  # Locks (JOV-9854 paid-cert starve):
-  # - No `environment: Preview – jovie`. Bind only needs repo/org VERCEL_*
-  #   (same path as resolve-target). Claim dogfood holds Preview for long
-  #   Playwright runs and was starving Bind without a runner.
-  # - Concurrency is `staging-alias-bind`, not `staging-mutation`. SC keeps
-  #   staging-mutation for deploy+canary (~20–25m); canary already probes the
-  #   immutable deployment URL, not staging.jov.ie. Sharing that FIFO left
-  #   Bind pending for hours (timeout-minutes never starts). Tip safety is
-  #   the binder floor guard (#27488/#27493) plus post-alias SHA/dpl/
-  #   environment build-info proof and paid assertStripeProviderRoute.
-  bind-staging-alias-for-checkout:
-    name: Bind staging.jov.ie to same-build Checkout Preview
+  # Checkout's Stripe TEST route has a fixed staging URL. Both certification
+  # tracks require its exact Preview to already be bound by the Staging Controller.
+  verify-staging-alias-for-checkout:
+    name: Verify staging.jov.ie serves the same-build Checkout Preview
     needs: [resolve-target, preview-certification-target]
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
-    concurrency: {group: staging-alias-bind, queue: max, cancel-in-progress: false}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -877,21 +862,25 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
-      - uses: ./.github/actions/setup-node-pnpm
-      - name: Alias verified same-build Preview and prove build-info
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            scripts/lib/verify-staging-alias-for-cert.mjs
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Verify exact staging Preview build-info for Checkout
         env:
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
           EXPECTED_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
-          DEPLOYMENT_URL: ${{ needs.preview-certification-target.outputs.origin }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-        run: node scripts/lib/bind-staging-alias-for-cert.mjs
+        run: node scripts/lib/verify-staging-alias-for-cert.mjs
 
   preview-certification:
     name: Golden Path (Same-Build Isolated Preview, paid)
-    needs: [resolve-target, preview-certification-target, bind-staging-alias-for-checkout]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.bind-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     # The canonical journey has one 15-minute deadline and zero retries.
@@ -1025,8 +1014,8 @@ jobs:
 
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
-    needs: [resolve-target, preview-certification-target, bind-staging-alias-for-checkout]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.bind-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     timeout-minutes: 25

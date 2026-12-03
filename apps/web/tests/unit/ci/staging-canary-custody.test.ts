@@ -65,9 +65,9 @@ describe('staging paid canary workflow custody', () => {
     );
     expect(resolvePreview).toBeDefined();
     expect(job.needs).toContain('preview-certification-target');
-    expect(job.needs).toContain('bind-staging-alias-for-checkout');
-    const bind = workflow.jobs['bind-staging-alias-for-checkout'];
-    expect(bind?.needs).toEqual([
+    expect(job.needs).toContain('verify-staging-alias-for-checkout');
+    const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    expect(verifier?.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
     ]);
