@@ -78,10 +78,6 @@ export function sanitizeContactInput(
   const email = validateEmail(input.email ?? null);
   const phone = normalizePhone(input.phone ?? null);
 
-  if (!email && !phone) {
-    throw new TypeError('Add at least one contact channel (email or phone)');
-  }
-
   const clip = (value: string | null | undefined, max: number) => {
     if (!value) return null;
     const trimmed = value.trim();
@@ -91,6 +87,9 @@ export function sanitizeContactInput(
 
   const personName = clip(input.personName, 120);
   const companyName = clip(input.companyName, 160);
+  if (!personName && !email && !phone) {
+    throw new TypeError('Enter a name, email, or phone number');
+  }
 
   const preferredChannel = resolvePreferredChannel(
     email,

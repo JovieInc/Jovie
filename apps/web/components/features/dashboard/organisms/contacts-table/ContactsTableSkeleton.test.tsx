@@ -105,7 +105,8 @@ describe('ContactsTableSkeleton', () => {
             onUpdate={() => {}}
             onSave={async () => undefined}
             onDelete={() => {}}
-            onAddContact={() => {}}
+            profileId='profile-1'
+            onSaveDraft={vi.fn()}
           />
         </RightPanelProvider>
       </TooltipProvider>

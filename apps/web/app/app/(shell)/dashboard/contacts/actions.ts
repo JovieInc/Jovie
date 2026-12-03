@@ -105,7 +105,8 @@ function responsibilityKey(role: string, customLabel: string | null): string {
 }
 
 export async function saveContact(
-  input: DashboardContactInput
+  input: DashboardContactInput,
+  creationId?: string
 ): Promise<DashboardContact> {
   noStore();
   const { userId } = await getCachedAuth();
@@ -114,6 +115,15 @@ export async function saveContact(
   }
 
   const sanitized = sanitizeContactInput(input);
+  if (
+    creationId !== undefined &&
+    (sanitized.id ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        creationId
+      ))
+  ) {
+    throw new TypeError('Invalid contact creation ID');
+  }
   const responsibilities = sanitized.responsibilities ?? [];
   // Older clients can submit the legacy single-role shape. Only a client that
   // supplied the full assignment snapshot may retire missing assignments.
@@ -172,6 +182,25 @@ export async function saveContact(
           })
           .where(eq(creatorContactPeople.id, personId));
       } else {
+        if (creationId) {
+          // Serialize retries before checking the limit or writing assignments.
+          // The person primary key is the durable result of this operation.
+          await tx.execute(
+            drizzleSql`select pg_advisory_xact_lock(hashtextextended(${creationId.toLowerCase()}, 0))`
+          );
+          const [prior] = await getDashboardContacts(
+            tx,
+            sanitized.profileId,
+            creationId
+          );
+          if (prior?.id === creationId.toLowerCase()) {
+            return {
+              saved: prior,
+              usernameNormalized: profile.usernameNormalized,
+            };
+          }
+        }
+
         const [{ count: currentCount }] = await tx
           .select({ count: drizzleSql<number>`count(*)::int` })
           .from(creatorContactPeople)
@@ -190,6 +219,7 @@ export async function saveContact(
         const [person] = await tx
           .insert(creatorContactPeople)
           .values({
+            id: creationId,
             creatorProfileId: sanitized.profileId,
             displayName: sanitized.personName,
             companyName: sanitized.companyName,

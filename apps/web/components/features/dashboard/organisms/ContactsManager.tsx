@@ -5,6 +5,7 @@ import { useContactsManager } from '@/features/dashboard/hooks/useContactsManage
 import { ContactDeleteConfirmDialog } from '@/features/dashboard/molecules/ContactDeleteConfirmDialog';
 import { ContactsTable } from '@/features/dashboard/organisms/contacts-table';
 import type { DashboardContact } from '@/types/contacts';
+import { useSaveContactDraft } from './contacts-table/useSaveContactDraft';
 
 export interface ContactsManagerProps {
   readonly profileId: string;
@@ -29,12 +30,17 @@ export function ContactsManager({
     confirmDelete,
     cancelDelete,
     pendingDeleteContact,
-    addContact,
   } = useContactsManager({
     profileId,
     artistHandle,
     initialContacts,
   });
+
+  const saveDraft = useSaveContactDraft(
+    profileId,
+    artistHandle,
+    initialContacts
+  );
 
   return (
     <>
@@ -46,7 +52,8 @@ export function ContactsManager({
         onUpdate={updateContact}
         onSave={handleSave}
         onDelete={handleDelete}
-        onAddContact={addContact}
+        profileId={profileId}
+        onSaveDraft={saveDraft}
       />
 
       <ContactDeleteConfirmDialog

@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { type DbOrTransaction } from '@/lib/db';
 import {
   creatorContactAssignments,
@@ -10,7 +10,8 @@ import { toDashboardContacts } from './directory-records';
 
 export async function getDashboardContacts(
   tx: DbOrTransaction,
-  creatorProfileId: string
+  creatorProfileId: string,
+  personId?: string
 ): Promise<DashboardContact[]> {
   const rows = await tx
     .select({
@@ -49,7 +50,12 @@ export async function getDashboardContacts(
         creatorContactAssignments.responsibilityId
       )
     )
-    .where(eq(creatorContactPeople.creatorProfileId, creatorProfileId))
+    .where(
+      and(
+        eq(creatorContactPeople.creatorProfileId, creatorProfileId),
+        personId ? eq(creatorContactPeople.id, personId) : undefined
+      )
+    )
     .orderBy(
       asc(creatorContactAssignments.sortOrder),
       asc(creatorContactAssignments.createdAt),

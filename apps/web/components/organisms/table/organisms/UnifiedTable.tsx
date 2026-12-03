@@ -123,6 +123,8 @@ export interface UnifiedTableProps<TData extends RowData> {
   /**
    * Custom row renderer
    */
+  /** A mounted editor before the sorted and virtualized data rows. */
+  readonly leadingBody?: (columnCount: number) => React.ReactNode;
   readonly renderRow?: (row: TData, index: number) => React.ReactNode;
 
   /**
@@ -462,6 +464,7 @@ function UnifiedTableContent<TData extends RowData>({
   rowHeight,
   rowMode = TABLE_CANONICAL_ROW_MODE,
   overscan = 5,
+  leadingBody,
   renderRow,
   getRowId,
   onRowClick,
@@ -990,7 +993,7 @@ function UnifiedTableContent<TData extends RowData>({
   }
 
   // Empty state
-  if (rows.length === 0 && emptyState) {
+  if (rows.length === 0 && emptyState && !leadingBody) {
     return (
       <div
         ref={setTableContainerRef}
@@ -1046,6 +1049,7 @@ function UnifiedTableContent<TData extends RowData>({
                 columnSnap={snapColumns}
               />
             )}
+            {leadingBody?.(columnCount)}
             <GroupedTableBody
               groupedData={groupedData}
               observeGroupHeader={observeGroupHeader}
@@ -1082,6 +1086,7 @@ function UnifiedTableContent<TData extends RowData>({
               columnSnap={snapColumns}
             />
           )}
+          {leadingBody?.(columnCount)}
           <VirtualizedTableBody
             rows={rows}
             columnVisibility={resolvedColumnVisibility}

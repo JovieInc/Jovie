@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardContact } from '@/types/contacts';
 
 const {
-  addContactMock,
+  saveDraftMock,
   cancelDeleteMock,
   confirmDeleteMock,
   deleteContactMock,
@@ -12,7 +12,7 @@ const {
   updateContactMock,
   useContactsManagerMock,
 } = vi.hoisted(() => ({
-  addContactMock: vi.fn(),
+  saveDraftMock: vi.fn(),
   cancelDeleteMock: vi.fn(),
   confirmDeleteMock: vi.fn(),
   deleteContactMock: vi.fn(),
@@ -20,6 +20,13 @@ const {
   updateContactMock: vi.fn(),
   useContactsManagerMock: vi.fn(),
 }));
+
+vi.mock(
+  '@/features/dashboard/organisms/contacts-table/useSaveContactDraft',
+  () => ({
+    useSaveContactDraft: () => saveDraftMock,
+  })
+);
 
 vi.mock('@/features/dashboard/hooks/useContactsManager', () => ({
   useContactsManager: useContactsManagerMock,
@@ -31,10 +38,23 @@ vi.mock('@/features/dashboard/organisms/contacts-table', () => ({
     onUpdate: (id: string, updates: { personName: string }) => void;
     onSave: (contact: DashboardContact) => void;
     onDelete: (contact: DashboardContact) => void;
-    onAddContact: () => void;
+    profileId: string;
+    onSaveDraft: (
+      input: import('@/types/contacts').DashboardContactInput
+    ) => void;
   }) => (
     <div data-testid='contacts-table'>
-      <button type='button' onClick={() => props.onAddContact()}>
+      <button
+        type='button'
+        onClick={() =>
+          props.onSaveDraft({
+            profileId: props.profileId,
+            role: 'bookings',
+            territories: [],
+            personName: 'Avery',
+          })
+        }
+      >
         Add
       </button>
       <button
@@ -91,7 +111,7 @@ const contact: DashboardContact = {
 describe('ContactsManager', () => {
   beforeEach(() => {
     for (const mock of [
-      addContactMock,
+      saveDraftMock,
       cancelDeleteMock,
       confirmDeleteMock,
       deleteContactMock,
@@ -109,7 +129,6 @@ describe('ContactsManager', () => {
       confirmDelete: confirmDeleteMock,
       cancelDelete: cancelDeleteMock,
       pendingDeleteContact: contact,
-      addContact: addContactMock,
     });
   });
 
@@ -134,7 +153,7 @@ describe('ContactsManager', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
-    expect(addContactMock).toHaveBeenCalledTimes(1);
+    expect(saveDraftMock).toHaveBeenCalledTimes(1);
     expect(updateContactMock).toHaveBeenCalledWith('contact_1', {
       personName: 'Updated',
     });

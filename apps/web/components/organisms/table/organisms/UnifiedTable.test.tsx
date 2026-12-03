@@ -89,6 +89,37 @@ describe('UnifiedTable states', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the leading editor mounted ahead of sorted data and renders it when empty', async () => {
+    const user = userEvent.setup();
+    const renderTable = (data: CatalogRow[]) => (
+      <UnifiedTable
+        data={data}
+        columns={columns}
+        enableVirtualization={false}
+        emptyState={<span>No releases</span>}
+        leadingBody={columnCount => (
+          <tbody>
+            <tr>
+              <td colSpan={columnCount}>
+                <input aria-label='Draft title' />
+              </td>
+            </tr>
+          </tbody>
+        )}
+      />
+    );
+    const { rerender } = render(renderTable(RELEASES));
+    const editor = screen.getByRole('textbox', { name: 'Draft title' });
+    await user.type(editor, 'New release');
+    await user.click(screen.getByRole('button', { name: /title/i }));
+    expect(screen.getAllByRole('row')[1]).toContainElement(editor);
+
+    rerender(renderTable([]));
+    expect(screen.getByRole('textbox', { name: 'Draft title' })).toBe(editor);
+    expect(editor).toHaveValue('New release');
+    expect(screen.queryByText('No releases')).not.toBeInTheDocument();
+  });
+
   it.each([
     ['rows with a missing value', table(RELEASES)],
     [

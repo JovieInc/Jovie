@@ -170,7 +170,11 @@ export function DemoAudienceWorkspace({
             onUpdate={() => {}}
             onSave={async () => undefined}
             onDelete={() => {}}
+            profileId='demo-contacts'
             onAddContact={() => router.push(APP_ROUTES.CONTACTS)}
+            onSaveDraft={async () => {
+              throw new Error('The loading demo cannot save contacts');
+            }}
           />
         )}
       </DemoAuthShell>

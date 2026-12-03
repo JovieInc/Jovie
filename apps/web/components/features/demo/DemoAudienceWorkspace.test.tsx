@@ -242,6 +242,9 @@ describe('DemoAudienceWorkspace certificate', () => {
     render(<DemoAudienceWorkspace capture='contacts-loading' />);
     await user.click(screen.getByRole('button', { name: 'Add Contact' }));
     expect(h.router.push).toHaveBeenCalledWith(APP_ROUTES.CONTACTS);
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
   });
 
   it('copies and opens the source link', async () => {

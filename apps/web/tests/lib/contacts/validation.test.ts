@@ -37,17 +37,19 @@ describe('sanitizeContactInput', () => {
     expect(sanitized.preferredChannel).toBe('email');
   });
 
-  it('throws when no channels are provided', () => {
+  it('rejects whitespace identity even when company is populated', () => {
     expect(() =>
       sanitizeContactInput({
         profileId: 'profile-123',
         id: 'contact-1',
         role: 'bookings',
         territories: [],
+        personName: '  ',
+        companyName: 'Agency',
         email: null,
         phone: null,
       })
-    ).toThrowError(/Add at least one contact channel/);
+    ).toThrowError(/Enter a name, email, or phone number/);
   });
 
   it('normalizes multiple assignments while retaining territory on each assignment', () => {

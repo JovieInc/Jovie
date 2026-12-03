@@ -1,11 +1,13 @@
 import { TooltipProvider } from '@jovie/ui';
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -14,6 +16,11 @@ import {
 } from '@/contexts/RightPanelContext';
 import type { EditableContact } from '@/features/dashboard/hooks/useContactsManager';
 import { ContactsTable } from '../../../components/features/dashboard/organisms/contacts-table/ContactsTable';
+
+const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
+vi.mock('@/components/feedback', () => ({
+  toast: Object.assign(showToast, { success: vi.fn() }),
+}));
 
 const setHeaderActions = vi.fn();
 const setTableMeta = vi.fn();
@@ -66,7 +73,9 @@ vi.mock('@/components/organisms/table', async importOriginal => {
       isLoading,
       onRowClick,
       rowMode,
+      leadingBody,
     }: {
+      readonly leadingBody?: (columnCount: number) => ReactNode;
       readonly rowMode?: string;
       readonly data: EditableContact[];
       readonly isRowSelected?: (row: EditableContact, index: number) => boolean;
@@ -84,6 +93,7 @@ vi.mock('@/components/organisms/table', async importOriginal => {
           data-row-mode={rowMode}
           data-testid='contacts-unified-table'
         >
+          {leadingBody && <table>{leadingBody(6)}</table>}
           {data[0] ? (
             <button type='button' onClick={() => onRowClick?.(data[0])}>
               Select first contact
@@ -160,7 +170,8 @@ describe('ContactsTable', () => {
       onUpdate: () => undefined,
       onSave: async () => undefined,
       onDelete: () => undefined,
-      onAddContact: () => undefined,
+      profileId: 'profile-1',
+      onSaveDraft: vi.fn(),
     });
 
     await waitFor(() => {
@@ -216,7 +227,8 @@ describe('ContactsTable', () => {
       onUpdate: () => undefined,
       onSave: async () => undefined,
       onDelete: () => undefined,
-      onAddContact: () => undefined,
+      profileId: 'profile-1',
+      onSaveDraft: vi.fn(),
     });
 
     expect(screen.getByTestId('contacts-table')).toBeInTheDocument();
@@ -240,42 +252,168 @@ describe('ContactsTable', () => {
     );
   });
 
-  it('keeps the same Add Contact action in the toolbar and empty state', () => {
-    const onAddContact = vi.fn();
-
+  function renderDraftTable(onSaveDraft = vi.fn()) {
     renderContactsTable({
       contacts: [],
       artistName: 'Tim White',
-      onUpdate: () => undefined,
-      onSave: async () => undefined,
-      onDelete: () => undefined,
-      onAddContact,
+      onUpdate: vi.fn(),
+      onSave: vi.fn(),
+      onDelete: vi.fn(),
+      profileId: crypto.randomUUID(),
+      onSaveDraft,
     });
+    return {
+      add: screen.getByRole('button', { name: 'Add Contact' }),
+      onSaveDraft,
+    };
+  }
+
+  it('focuses one inline Name field and discards empty or cleared drafts without saving', async () => {
+    const user = userEvent.setup();
+    const { add, onSaveDraft } = renderDraftTable();
 
     expect(
       screen.getByRole('heading', { name: 'No Contacts Yet' })
     ).toBeVisible();
+    await user.click(add);
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    expect(name).toHaveFocus();
     expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
       '0 contacts'
     );
-    expect(
-      screen.getByText('Add bookings, management, and press contacts.')
-    ).toBeVisible();
-    const emptyState = screen
-      .getByRole('heading', { name: 'No Contacts Yet' })
-      .closest('output');
-    expect(emptyState).not.toBeNull();
-    if (!emptyState) throw new TypeError('Expected canonical empty state');
-    expect(emptyState.className).toContain('min-h-full');
-    expect(emptyState.parentElement?.className).toContain('flex');
-    expect(emptyState.querySelector('svg')).not.toBeNull();
-    const addContactActions = screen.getAllByRole('button', {
-      name: 'Add Contact',
-    });
-    expect(addContactActions).toHaveLength(2);
-    fireEvent.click(addContactActions[1]!);
 
-    expect(setHeaderActions).not.toHaveBeenCalled();
-    expect(onAddContact).toHaveBeenCalledTimes(1);
+    await user.type(name, '  ');
+    await user.click(add);
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name);
+    expect(name).toHaveFocus();
+    await user.click(screen.getByTestId('contacts-toolbar-count'));
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
+
+    await user.click(add);
+    const nextName = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(nextName, 'Avery');
+    await user.clear(nextName);
+    await user.click(screen.getByTestId('contacts-toolbar-count'));
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
+    expect(onSaveDraft).not.toHaveBeenCalled();
+  });
+
+  it('keeps focus transitions and composition inside the draft and restores all input on Undo', async () => {
+    const user = userEvent.setup();
+    const { add, onSaveDraft } = renderDraftTable();
+    await user.click(add);
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(name, '李');
+    await user.tab();
+    expect(screen.getByRole('textbox', { name: 'Company' })).toHaveFocus();
+    await user.tab();
+    const email = screen.getByRole('textbox', { name: 'Email' });
+    await user.type(email, 'partial');
+    fireEvent.keyDown(email, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(email, { key: 'Escape', isComposing: true });
+    fireEvent.blur(email, { relatedTarget: null });
+    expect(onSaveDraft).not.toHaveBeenCalled();
+    expect(email).toHaveValue('partial');
+
+    await user.keyboard('{Escape}');
+    expect(add).toHaveFocus();
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
+    const options = showToast.mock.lastCall?.[1];
+    await act(() =>
+      options.action.onClick({
+        currentTarget: document.createElement('button'),
+      })
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('李');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveValue(
+      'partial'
+    );
+  });
+
+  it('retains incomplete input on exit and saves email-only input through the same commit path', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn().mockResolvedValue(contacts[0]);
+    const { add } = renderDraftTable(save);
+    await user.click(add);
+    const company = screen.getByRole('textbox', { name: 'Company' });
+    await user.type(company, 'North Star');
+    await user.click(screen.getByTestId('contacts-toolbar-count'));
+    expect(
+      screen.getByText('Enter a name, email, or phone number')
+    ).toBeVisible();
+    expect(company).toHaveValue('North Star');
+    expect(save).not.toHaveBeenCalled();
+
+    const email = screen.getByRole('textbox', { name: 'Email' });
+    await user.type(email, 'not-an-email');
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('Please enter a valid email')).toBeVisible();
+    expect(save).not.toHaveBeenCalled();
+    await user.clear(email);
+    await user.type(email, 'avery@example.com');
+    await user.keyboard('{Enter}');
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        personName: null,
+        email: 'avery@example.com',
+        companyName: 'North Star',
+      }),
+      expect.any(String)
+    );
+  });
+
+  it('serializes Enter and row exit, retries with the same key, and retains later edits', async () => {
+    const user = userEvent.setup();
+    let reject: (error: Error) => void = () => undefined;
+    let resolve: (contact: EditableContact) => void = () => undefined;
+    const save = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, fail) => {
+            reject = fail;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(done => {
+            resolve = done;
+          })
+      )
+      .mockResolvedValue(contacts[0]);
+    const { add } = renderDraftTable(save);
+    await user.click(add);
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(name, 'Avery{Enter}{Enter}');
+    await user.keyboard('{Escape}');
+    expect(name).toBeVisible();
+    await user.click(screen.getByTestId('contacts-toolbar-count'));
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(() => reject(new Error('offline')));
+    expect(name).toHaveValue('Avery');
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+    await user.type(name, ' Agent');
+    await act(() => resolve(contacts[0]!));
+    expect(name).toHaveValue('Avery Agent');
+    expect(screen.getByText('New edits are unsaved.')).toBeVisible();
+    await user.keyboard('{Enter}');
+    expect(save.mock.calls[2]).toEqual([
+      expect.objectContaining({
+        id: contacts[0]?.id,
+        personName: 'Avery Agent',
+      }),
+    ]);
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
   });
 });

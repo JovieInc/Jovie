@@ -19,11 +19,18 @@ import { AudienceWorkspaceSwitch } from '@/features/dashboard/molecules/Audience
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import { SIDEBAR_WIDTH, TABLE_MIN_WIDTHS } from '@/lib/constants/layout';
 import { cn } from '@/lib/utils';
-import type { ContactRole } from '@/types/contacts';
+import type { DashboardContact, DashboardContactInput } from '@/types/contacts';
 import { ContactDetailSidebar } from './ContactDetailSidebar';
+import { ContactDraftRow } from './ContactDraftRow';
 import { createContactColumns } from './columns';
 import { buildContactActions } from './contact-actions';
 import { CONTACTS_SKELETON_COLUMN_CONFIG } from './skeleton-config';
+import { useContactDraft } from './useContactDraft';
+
+type SaveDraft = (
+  input: DashboardContactInput,
+  creationId?: string
+) => Promise<DashboardContact>;
 
 interface ContactsTableProps {
   readonly contacts: EditableContact[];
@@ -32,7 +39,9 @@ interface ContactsTableProps {
   readonly onUpdate: (id: string, updates: Partial<EditableContact>) => void;
   readonly onSave: (contact: EditableContact) => Promise<string | undefined>;
   readonly onDelete: (contact: EditableContact) => void;
-  readonly onAddContact: (role?: ContactRole) => void;
+  readonly profileId: string;
+  readonly onSaveDraft: SaveDraft;
+  readonly onAddContact?: () => void;
 }
 
 export const ContactsTable = memo(function ContactsTable({
@@ -42,6 +51,8 @@ export const ContactsTable = memo(function ContactsTable({
   onUpdate,
   onSave,
   onDelete,
+  profileId,
+  onSaveDraft,
   onAddContact,
 }: ContactsTableProps) {
   const [selectedContactId, setSelectedContactId] = useState<string | null>(
@@ -54,13 +65,31 @@ export const ContactsTable = memo(function ContactsTable({
     [contacts, selectedContactId]
   );
 
-  // Auto-select newly added contacts using the isNew flag
-  useEffect(() => {
-    const newContact = contacts.find(c => c.isNew);
-    if (newContact) {
-      setSelectedContactId(newContact.id);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const focusName = useCallback(() => {
+    nameInput.current?.focus({ preventScroll: true });
+    nameInput.current?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'nearest',
+    });
+  }, []);
+  const focusAdd = useCallback(() => addButton.current?.focus(), []);
+  const { draft, start, update, cancel, commit } = useContactDraft(
+    profileId,
+    contacts.length,
+    onSaveDraft,
+    setSelectedContactId,
+    focusAdd
+  );
+
+  function handleAddContact() {
+    if (draft && nameInput.current) {
+      focusName();
+    } else {
+      start();
     }
-  }, [contacts]);
+  }
 
   const isSidebarOpen = Boolean(selectedContact);
 
@@ -177,7 +206,7 @@ export const ContactsTable = memo(function ContactsTable({
     [selectedContactId, contacts]
   );
 
-  const isEmpty = !isLoading && contacts.length === 0;
+  const isEmpty = !isLoading && contacts.length === 0 && !draft;
 
   return (
     <div className='flex h-full min-h-0 flex-row' data-testid='contacts-table'>
@@ -223,7 +252,13 @@ export const ContactsTable = memo(function ContactsTable({
                   tooltipLabel='Details'
                 />
               ) : null}
-              <Button type='button' size='sm' onClick={() => onAddContact()}>
+              <Button
+                ref={addButton}
+                type='button'
+                size='sm'
+                disabled={isLoading && !onAddContact}
+                onClick={onAddContact ?? handleAddContact}
+              >
                 <Plus className='h-3.5 w-3.5' aria-hidden='true' />
                 Add Contact
               </Button>
@@ -239,15 +274,26 @@ export const ContactsTable = memo(function ContactsTable({
               description='Add bookings, management, and press contacts.'
               presentation='workspace'
               className='min-h-full'
-              actionSlot={
-                <Button type='button' size='sm' onClick={() => onAddContact()}>
-                  <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-                  Add Contact
-                </Button>
-              }
             />
           ) : (
             <UnifiedTable
+              leadingBody={
+                draft
+                  ? columnCount => (
+                      <ContactDraftRow
+                        key={draft.key}
+                        columnCount={columnCount}
+                        draft={draft}
+                        addButton={addButton}
+                        nameInput={nameInput}
+                        focusName={focusName}
+                        onUpdate={update}
+                        onCancel={() => cancel(focusName)}
+                        onCommit={commit}
+                      />
+                    )
+                  : undefined
+              }
               data={contacts}
               columns={columns}
               isLoading={isLoading}

@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import type { DashboardContact } from '@/types/contacts';
+import type { DashboardContact, DashboardContactInput } from '@/types/contacts';
 import { ContactsManager } from './ContactsManager';
 
 const manager = vi.hoisted(() => ({
-  addContact: vi.fn(),
+  saveDraft: vi.fn(),
   cancelDelete: vi.fn(),
   confirmDelete: vi.fn(),
   handleDelete: vi.fn(),
@@ -15,6 +15,13 @@ const manager = vi.hoisted(() => ({
   contacts: [] as DashboardContact[],
   pendingDeleteContact: null as DashboardContact | null,
 }));
+
+vi.mock(
+  '@/features/dashboard/organisms/contacts-table/useSaveContactDraft',
+  () => ({
+    useSaveContactDraft: () => manager.saveDraft,
+  })
+);
 
 vi.mock('@/features/dashboard/hooks/useContactsManager', () => ({
   useContactsManager: () => manager,
@@ -29,13 +36,24 @@ vi.mock('@/components/features/dashboard/NavigationDestinationReady', () => ({
 vi.mock('@/features/dashboard/organisms/contacts-table', () => ({
   ContactsTable: (props: {
     isLoading: boolean;
-    onAddContact: () => void;
+    profileId: string;
+    onSaveDraft: (input: DashboardContactInput) => void;
     onDelete: (contact: DashboardContact) => void;
     contacts: DashboardContact[];
   }) => (
     <section aria-label='Contacts' aria-busy={props.isLoading}>
-      <button type='button' onClick={() => props.onAddContact()}>
-        Add Contact
+      <button
+        type='button'
+        onClick={() =>
+          props.onSaveDraft({
+            profileId: props.profileId,
+            role: 'bookings',
+            territories: [],
+            personName: 'Avery',
+          })
+        }
+      >
+        Save draft
       </button>
       <button type='button' onClick={() => props.onDelete(props.contacts[0])}>
         Remove Contact
@@ -94,15 +112,15 @@ beforeEach(() => {
 });
 
 describe('ContactsManager', () => {
-  it('adds a contact and stays axe-clean once ready', async () => {
+  it('wires draft saving and stays axe-clean once ready', async () => {
     const user = userEvent.setup();
     const { container } = renderManager();
     expect(screen.getByTestId('nav-ready')).toHaveAttribute(
       'data-ready',
       'true'
     );
-    await user.click(screen.getByRole('button', { name: 'Add Contact' }));
-    expect(manager.addContact).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(manager.saveDraft).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });
 

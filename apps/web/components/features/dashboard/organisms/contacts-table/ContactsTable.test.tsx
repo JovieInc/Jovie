@@ -73,7 +73,8 @@ function renderTable(
     onUpdate: vi.fn(),
     onSave: vi.fn(async (contact: EditableContact) => contact.id),
     onDelete: vi.fn(),
-    onAddContact: vi.fn(),
+    profileId: crypto.randomUUID(),
+    onSaveDraft: vi.fn().mockResolvedValue(kelly),
   };
   const view = render(
     <TooltipProvider>
@@ -124,27 +125,31 @@ describe('ContactsTable certificate', () => {
     );
   });
 
-  it('adds a contact from the empty state', async () => {
+  it('opens one accessible draft row from the empty state', async () => {
     const user = userEvent.setup();
-    const { container, onAddContact } = renderTable([]);
+    const { container, onSaveDraft } = renderTable([]);
 
     expect(screen.getByText('No Contacts Yet')).toBeInTheDocument();
     await expectNoA11yViolations(container);
-    const [toolbarAdd, emptyAdd] = screen.getAllByRole('button', {
-      name: 'Add Contact',
-    });
-    await user.click(emptyAdd);
-    await user.click(toolbarAdd);
-    expect(onAddContact).toHaveBeenCalledTimes(2);
+    await user.click(screen.getByRole('button', { name: 'Add Contact' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+    expect(onSaveDraft).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
   });
 
-  it('auto-selects a new contact and announces loading', async () => {
+  it('announces loading and selects a successfully saved contact', async () => {
+    const user = userEvent.setup();
     const loading = renderTable([], { isLoading: true });
     expect(screen.getByText('Loading contacts')).toHaveClass('sr-only');
     await expectNoA11yViolations(loading.container);
     loading.unmount();
 
-    renderTable([{ ...kelly, id: 'temp-1', isNew: true }]);
+    renderTable([kelly]);
+    await user.click(screen.getByRole('button', { name: 'Add Contact' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Name' }),
+      'Kelly{Enter}'
+    );
     expect(
       await screen.findByTestId('contact-detail-sidebar')
     ).toHaveTextContent('Kelly Strickland');

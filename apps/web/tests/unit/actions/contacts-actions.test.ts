@@ -198,6 +198,7 @@ function transactionForCreate(count = 0) {
       };
     }),
     insert,
+    execute: vi.fn().mockResolvedValue(undefined),
     update: vi.fn().mockReturnValue({
       set: vi
         .fn()
@@ -267,6 +268,54 @@ describe('contacts actions', () => {
     expect(mocked.updateTag).toHaveBeenCalledWith('contacts:user-1:profile-1');
     expect(mocked.revalidateTag).not.toHaveBeenCalled();
     expect(mocked.invalidateProfileCache).toHaveBeenCalledWith('artist');
+  });
+
+  it('rejects empty creates before opening a transaction', async () => {
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+    await expect(
+      saveContact(validInput({ personName: '  ', email: null, phone: null }))
+    ).rejects.toThrow('Enter a name, email, or phone number');
+    expect(mocked.withDbSessionTx).not.toHaveBeenCalled();
+  });
+
+  it('accepts a single-word international name without a contact channel', async () => {
+    transactionForCreate();
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+    await expect(
+      saveContact(validInput({ personName: '李', email: null, phone: null }))
+    ).resolves.toEqual(savedContact);
+  });
+
+  it('replays an owned creation operation before checking the contact limit', async () => {
+    const tx = transactionForCreate(1);
+    const id = 'ce1e2319-3085-4edd-9607-3293b0d86487';
+    const saved = { ...savedContact, id };
+    mocked.getEntitlements.mockResolvedValue({ contactsLimit: 1 });
+    mocked.getDashboardContacts.mockResolvedValue([saved]);
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+
+    await expect(saveContact(validInput(), id)).resolves.toEqual(saved);
+
+    expect(tx.execute).toHaveBeenCalledTimes(1);
+    expect(tx.insert).not.toHaveBeenCalled();
+  });
+
+  it('updates an existing contact with a cleared name without deleting it', async () => {
+    const tx = transactionForCreate();
+    const { saveContact } = await import(
+      '@/app/(shell)/dashboard/contacts/actions'
+    );
+    await expect(
+      saveContact(validInput({ id: savedContact.id, personName: '' }))
+    ).resolves.toEqual(savedContact);
+    expect(tx.update).toHaveBeenCalled();
+    expect(tx.delete).not.toHaveBeenCalled();
   });
 
   it('enforces the person limit before any directory write', async () => {

@@ -25,7 +25,8 @@ const meta: Meta<typeof ContactsTable> = {
     onUpdate: fn(),
     onSave: fn(async () => undefined),
     onDelete: fn(),
-    onAddContact: fn(),
+    profileId: 'storybook-contacts',
+    onSaveDraft: fn(),
   },
   parameters: { layout: 'fullscreen' },
 };
