@@ -59,7 +59,10 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
+      # Include optional local Storybook addons in dependency discovery.
       - name: Run Knip
+        env:
+          JOVIE_STORYBOOK_MCP: '1'
         run: pnpm knip
 
   # ==========================================================================
