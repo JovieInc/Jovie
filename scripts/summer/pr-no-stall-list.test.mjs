@@ -10,8 +10,12 @@ const GREEN_ROLLUP = [
 ];
 
 describe('open PR listing (JOV-13876)', () => {
-  /** Fake gh: 130 open PRs; records every call. */
-  function fakeGh(calls, onPage = () => null, count = 130) {
+  /**
+   * Fake gh: 130 open PRs by default, recording every call.
+   * @param {string[][]} calls
+   * @param {(page: { totalCount: number, nodes: { labels: { pageInfo: { hasNextPage: boolean } } }[], pageInfo: { hasNextPage: boolean, endCursor: string } }, start: number) => { status: number, stdout?: string, stderr?: string } | null} [onPage]
+   */
+  function fakeGh(calls, onPage, count = 130) {
     const prs = Array.from({ length: count }, (_, i) => ({
       number: i + 1,
       isDraft: i % 2 === 1,
@@ -38,7 +42,7 @@ describe('open PR listing (JOV-13876)', () => {
           nodes: prs.slice(start, end),
           pageInfo: { hasNextPage: end < prs.length, endCursor: String(end) },
         };
-        const override = onPage(page, start);
+        const override = onPage?.(page, start);
         if (override) return override;
         return {
           status: 0,
