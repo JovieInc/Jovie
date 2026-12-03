@@ -14,7 +14,11 @@
 
 import { spawnSync } from 'node:child_process';
 
-import { listOpenPrs, runGhJsonWithRetry } from './pr-no-stall-list.mjs';
+import {
+  IncompleteOpenPrInventoryError,
+  readOpenPrInventory,
+  reportIncompleteOpenPrInventory,
+} from './pr-no-stall-list.mjs';
 
 export const SCHEMA = 'jovie-summer-pr-no-stall/v1';
 export const DEFAULT_IDLE_HOURS = 6;
@@ -338,15 +342,6 @@ export function parseArgs(args) {
  */
 
 /**
- * @param {string[]} args
- * @param {RunSync} [run]
- * @param {(ms: number) => void} [sleep]
- */
-function ghJson(args, run = spawnSync, sleep) {
-  return runGhJsonWithRetry(args, { run, sleep });
-}
-
-/**
  * @param {RunSync} run
  * @param {string[]} gitArgs
  */
@@ -407,18 +402,31 @@ export function main(argv = process.argv.slice(2), deps = {}) {
   }
   let rollupErrors = 0;
   let rollupSkipped = 0;
+  let pagesRead = 0;
+  let githubReads = 0;
   const listPrs =
     deps.listPrs ??
     (() => {
-      const listed = listOpenPrs(args => ghJson(args, deps.run, deps.sleep), {
+      const listed = readOpenPrInventory(deps.run ?? spawnSync, {
         idleHours: args.idleHours,
         nowMs: deps.nowMs,
+        sleep: deps.sleep,
       });
-      rollupErrors = listed.rollupErrors;
-      rollupSkipped = listed.rollupSkipped;
+      ({ pagesRead, rollupErrors, rollupSkipped, githubReads } = listed);
       return listed.prs;
     });
-  const inventory = inventoryOpenPrs(listPrs(), {
+  let prs;
+  try {
+    prs = listPrs();
+  } catch (error) {
+    if (!(error instanceof IncompleteOpenPrInventoryError)) throw error;
+    return reportIncompleteOpenPrInventory(error, {
+      json: args.json,
+      schema: SCHEMA,
+      nowMs: deps.nowMs,
+    });
+  }
+  const inventory = inventoryOpenPrs(prs, {
     nowMs: deps.nowMs,
     idleHours: args.idleHours,
   });
@@ -443,7 +451,13 @@ export function main(argv = process.argv.slice(2), deps = {}) {
     }
   }
 
-  const report = { ...inventory, rollupErrors, rollupSkipped, applied };
+  const report = {
+    ...inventory,
+    inventory: { status: 'complete', pagesRead, githubReads },
+    rollupErrors,
+    rollupSkipped,
+    applied,
+  };
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
