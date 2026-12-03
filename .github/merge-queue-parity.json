@@ -45,6 +45,13 @@
   },
   "exemptions": [
     {
+      "job": "ci.yml#ci-desktop-bundle",
+      "kind": "combined-head",
+      "reason": "Measures the synthetic combined desktop bundle against the exact queue base. Source Validation has neither the combined artifact nor the merge_group base SHA.",
+      "createdOn": "2026-12-03",
+      "expiresOn": "2027-03-03"
+    },
+    {
       "job": "ci.yml#ci-merge-group-workspace",
       "kind": "combined-head",
       "reason": "Installs the dependency workspace of the synthetic combined head; on a PR the head is the PR itself, so there is nothing separate to build.",

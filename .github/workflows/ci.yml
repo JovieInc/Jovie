@@ -486,6 +486,7 @@ jobs:
       # These lanes still run on push to main and on workflow_dispatch.
       run_ios: ${{ github.event_name == 'merge_group' && 'false' || steps.detect.outputs.run_ios || 'false' }}
       run_macos: ${{ github.event_name == 'merge_group' && 'false' || steps.detect.outputs.run_macos || 'false' }}
+      run_desktop_bundle: ${{ steps.desktop-bundle.outputs.selected }}
       # 'false' only when the Mac lane is selected solely by node-only inputs
       # (MAC_NODE_ONLY_RULES): the lane then runs on ubuntu. Absent from an older
       # trusted classifier, so it defaults to the macOS lane.
@@ -592,6 +593,22 @@ jobs:
           EVENT_PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           EVENT_PUSH_BEFORE_SHA: ${{ github.event.before }}
         run: bash .github/scripts/detect-ci-path-changes.sh
+
+      - name: Select desktop gzip ratchet
+        id: desktop-bundle
+        if: ${{ github.event_name == 'merge_group' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          changed_paths="$RUNNER_TEMP/product-lane-classification/changed-paths.txt"
+          test -f "$changed_paths"
+          selected=false
+          if grep -E '^(apps/desktop/|([.]github/workflows/ci[.]yml|scripts/lib/shrink-only-baseline[.]mjs|pnpm-lock[.]yaml|[.]nvmrc|[.]node-version)$)' "$changed_paths" > /dev/null; then
+            selected=true
+          else
+            test "$?" -eq 1
+          fi
+          echo "selected=$selected" >> "$GITHUB_OUTPUT"
 
       - name: Decide structural lane
         id: structural
@@ -3904,6 +3921,41 @@ jobs:
           pnpm --filter @jovie/audio-contracts test
           pnpm --filter @jovie/release-channel-contracts test
 
+  ci-desktop-bundle:
+    name: Desktop Bundle Gzip
+    needs: [ci-path-changes, ci-merge-group-admission, ci-merge-group-workspace]
+    if: >-
+      github.event_name == 'merge_group' &&
+      needs.ci-path-changes.outputs.run_desktop_bundle == 'true' &&
+      needs.ci-merge-group-admission.outputs.admitted == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact combined head with base history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.merge_group.head_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Bind the trusted baseline
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.merge_group.head_sha }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git cat-file -e "${BASE_SHA}:apps/desktop/scripts/bundle-size.json"
+      - uses: ./.github/actions/setup-node-pnpm
+        with:
+          reuse_merge_group_workspace: 'true'
+      - name: Enforce desktop gzip baselines
+        env:
+          DESKTOP_BUNDLE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: pnpm --filter @jovie/desktop run test:bundle-size
+
   ci-product-lane-receipt:
     name: Product Lane Receipt
     # Wave 1 (CI-36): Storybook stays off this receipt wait/aggregate so MG
@@ -3911,7 +3963,7 @@ jobs:
     # conclusion → main-queue-provenance → Main Release Ready fallback
     # (ci-storybook-surfaces must not use continue-on-error).
     needs:
-      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-cross-product-integration]
+      [ci-path-changes, ci-merge-group-admission, ci-risk-classifier, ci-fast, ci-blog-content, ci-unit-tests, ci-build-layout, ci-build-ovie, ci-typecheck-ovie, ci-ios, ci-macos, ci-desktop-bundle, ci-cross-product-integration]
     if: >-
       always() &&
       needs.ci-path-changes.result == 'success' &&
@@ -3951,6 +4003,19 @@ jobs:
           RISK_BLOCKS: ${{ needs.ci-risk-classifier.outputs.blocks_unattended_auto_merge }}
           RISK_RULES: ${{ needs.ci-risk-classifier.outputs.matched_rule_ids }}
         run: exec bash -e "$GITHUB_WORKSPACE/.github/scripts/ci/join-product-lane-results.sh"
+      - name: Require desktop gzip evidence when selected
+        if: ${{ github.event_name == 'merge_group' }}
+        shell: bash
+        env:
+          SELECTED: ${{ needs.ci-path-changes.outputs.run_desktop_bundle }}
+          RESULT: ${{ needs.ci-desktop-bundle.result }}
+        run: |
+          set -euo pipefail
+          echo "Desktop Bundle Gzip (selected: $SELECTED): $RESULT" >> "$GITHUB_STEP_SUMMARY"
+          case "$SELECTED:$RESULT" in
+            true:success|false:skipped) ;;
+            *) echo "::error::Desktop gzip evidence mismatch ($SELECTED:$RESULT)."; exit 1 ;;
+          esac
       - name: Preserve final product-lane receipt
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -8085,6 +8150,7 @@ jobs:
         ci-storybook-surfaces,
         ci-ios,
         ci-macos,
+        ci-desktop-bundle,
         ci-cross-product-integration,
         ci-product-lane-receipt,
         ci-promptfoo-evals,
@@ -8146,6 +8212,13 @@ jobs:
           RUN_CROSS_PRODUCT="${{ needs.ci-path-changes.outputs.run_cross_product }}"
           RUN_PROMPTFOO="${{ needs.ci-path-changes.outputs.run_promptfoo_evals }}"
           RUN_GOLDEN_EVAL="${{ needs.ci-path-changes.outputs.run_golden_eval_set }}"
+
+          # Queue-proven releases inherit the ratchet via PR Ready and the
+          # sealed queue proof. Main fallback retains the desktop suite in Mac CI.
+          if [ "${{ needs.ci-desktop-bundle.result }}" != "skipped" ]; then
+            echo "::error::Desktop Bundle Gzip must only run on a merge group."
+            exit 1
+          fi
 
           if [ "$QUEUE_PROVEN" = "true" ]; then
             # A queue-proven main SHA must not duplicate web unit/build/fallback

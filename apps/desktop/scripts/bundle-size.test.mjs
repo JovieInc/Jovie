@@ -15,7 +15,11 @@ test('compiled main and bundled preload stay within measured gzip baselines', as
     await readFile(new URL('./bundle-size.json', import.meta.url), 'utf8')
   );
   const measured = await measureBundles();
-  const base = readBaseBaseline();
+  const exactBase = process.env.DESKTOP_BUNDLE_BASE_SHA;
+  if (exactBase !== undefined) assert.match(exactBase, /^[0-9a-f]{40}$/);
+  const base = readBaseBaseline(exactBase);
+  if (exactBase !== undefined)
+    assert.ok(base, 'Merge-group base must contain the desktop gzip baseline');
   if (base === null)
     assert.deepEqual(
       baseline,
@@ -87,10 +91,22 @@ test('trusted baseline lookup from desktop cwd preserves shrink-only enforcement
       '-m',
       'measured baseline'
     );
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const queueBase = git('rev-parse', 'HEAD').toString().trim();
     const raised = { ...baseline, 'main.js': 201 };
     await writeFile(file, JSON.stringify(raised));
-    const trusted = readBaseBaseline('main', cwd);
+    git('add', '.');
+    git(
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'user.email=fixture@example.invalid',
+      'commit',
+      '-qm',
+      'raise baseline'
+    );
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    assert.deepEqual(readBaseBaseline('main', cwd), raised);
+    const trusted = readBaseBaseline(queueBase, cwd);
     assert.deepEqual(trusted, baseline);
     assert.throws(() => assertSizes(raised, raised, trusted), /only shrink/);
     assert.throws(() => readBaseBaseline('missing', cwd));

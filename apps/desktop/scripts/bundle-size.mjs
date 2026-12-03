@@ -109,7 +109,10 @@ export function readBaseBaseline(
   cwd = desktopRoot
 ) {
   const branch = base.trim() || 'main';
-  const ref = branch.startsWith('origin/') ? branch : `origin/${branch}`;
+  const ref =
+    /^[0-9a-f]{40}$/.test(branch) || branch.startsWith('origin/')
+      ? branch
+      : `origin/${branch}`;
   // Distinguish the initial introduction from an unreadable base/ref.
   const entries = execFileSync(
     'git',
