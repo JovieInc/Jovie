@@ -19,49 +19,129 @@ name: Next Build Cache Warm
 # Every other main push exits after a lookup-only probe of the exact primary
 # key. A new warmer never cancels one that is mid-build; it replaces a pending
 # one.
+# Manual benchmark: one standard/candidate web pair, at most five minutes each,
+# against the dispatch's exact main SHA and one explicit immutable cache key.
+# CI_BUILD_BENCHMARK_RUNNER stays unset until a GitHub-hosted Linux X64 label
+# and the capped trial spend are approved. It must match the dispatch input.
+# Benchmark runs never save caches, run Ovie, or change normal warmer routing.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      benchmark:
+        description: 'Run one read-only matched web build pair instead of warming caches'
+        type: boolean
+        default: false
+      benchmark_runner:
+        description: 'Approved hosted Linux X64 label; must match CI_BUILD_BENCHMARK_RUNNER'
+        type: string
+        default: ''
+      compiler_cache_key:
+        description: 'Exact existing main Linux-next-build-web-v1 key for this dependency hash'
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: next-build-cache-warm-${{ github.ref }}
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.benchmark && format('next-build-cache-benchmark-{0}', github.ref) || format('next-build-cache-warm-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
   warm:
-    name: Warm Next build cache
+    name: ${{ matrix.mode == 'warm' && 'Warm Next build cache' || format('Benchmark Next build ({0})', matrix.mode) }}
     if: >-
       github.repository == 'JovieInc/Jovie' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ${{ matrix.mode == 'candidate' && inputs.benchmark_runner != '' && inputs.benchmark_runner == vars.CI_BUILD_BENCHMARK_RUNNER && vars.CI_BUILD_BENCHMARK_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: ${{ matrix.mode == 'warm' && 30 || 5 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        mode: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.benchmark && '["standard","candidate"]' || '["warm"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Validate matched benchmark inputs
+        if: matrix.mode != 'warm'
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          BENCHMARK_MODE: ${{ matrix.mode }}
+          BENCHMARK_RUNNER: ${{ inputs.benchmark_runner }}
+          APPROVED_RUNNER: ${{ vars.CI_BUILD_BENCHMARK_RUNNER }}
+          BENCHMARK_CACHE_KEY: ${{ inputs.compiler_cache_key }}
+          BENCHMARK_CACHE_PREFIX: Linux-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$BENCHMARK_RUNNER" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$ &&
+             "$BENCHMARK_RUNNER" == "$APPROVED_RUNNER" &&
+             "$BENCHMARK_RUNNER" != ubuntu-latest &&
+             "$BENCHMARK_RUNNER" != ubuntu-24.04 &&
+             "$BENCHMARK_RUNNER" != self-hosted ]] || fail 'A distinct approved benchmark runner is required.'
+          [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux && "$RUNNER_ARCH" == X64 ]] || fail 'Benchmark requires GitHub-hosted Linux X64.'
+          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ && -n "${EXPECTED_HEAD//0/}" &&
+             "$(git rev-parse HEAD)" == "$EXPECTED_HEAD" ]] || fail 'Benchmark checkout must equal the dispatch main SHA.'
+          [[ "$BENCHMARK_CACHE_PREFIX" =~ ^Linux-next-build-web-v1-[0-9a-f]{64}-$ &&
+             "$BENCHMARK_CACHE_KEY" == "$BENCHMARK_CACHE_PREFIX"* &&
+             "${BENCHMARK_CACHE_KEY#"$BENCHMARK_CACHE_PREFIX"}" =~ ^[0-9]{10}$ ]] || fail 'Provide the exact compiler cache key for this dependency hash.'
+          printf 'Benchmark leg=%s head=%s cache=%s runner=%s\n' "$BENCHMARK_MODE" "$EXPECTED_HEAD" "$BENCHMARK_CACHE_KEY" "$RUNNER_NAME"
+          printf 'Logical CPUs: %s\n' "$(getconf _NPROCESSORS_ONLN)"
+          awk '/^MemTotal:/ { print "Memory: " $2 " KiB" }' /proc/meminfo
+          for limit in /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max; do
+            if [[ -r "$limit" ]]; then printf '%s: ' "$limit"; cat "$limit"; fi
+          done
       # Same hour and key scheme as ci.yml's "Restore Next build cache
       # (read-only)" step. The hour is resolved once so lookup and save can
       # never straddle an hour boundary with different keys.
       - name: Resolve Next build cache hour
         id: next-build-cache-hour
+        if: matrix.mode == 'warm'
         run: echo "hour=$(date -u +%Y%m%d%H)" >> "$GITHUB_OUTPUT"
       - name: Look up this hour's Next build cache
         id: next-build-cache-lookup
+        if: matrix.mode == 'warm'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache/turbopack
           key: ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-${{ steps.next-build-cache-hour.outputs.hour }}
           lookup-only: true
       - name: Report existing Next build cache
-        if: ${{ steps.next-build-cache-lookup.outputs.cache-hit == 'true' }}
+        if: ${{ matrix.mode == 'warm' && steps.next-build-cache-lookup.outputs.cache-hit == 'true' }}
         run: echo "::notice::Next build cache for this hour already exists; nothing to warm."
       - uses: ./.github/actions/setup-node-pnpm
-        if: ${{ steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.mode != 'warm' || steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
+        with:
+          package_cache_read_only: ${{ matrix.mode != 'warm' }}
+      # Match the source build's order: frozen install, compiler restore, LFS,
+      # build. A cold or different dependency-cache hit is not a matched warm
+      # comparison; retain the installed-tree key and image from the job logs.
+      - name: Restore matched benchmark compiler cache
+        id: benchmark-cache
+        if: matrix.mode != 'warm'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/web/.next/cache/turbopack
+          key: ${{ inputs.compiler_cache_key }}
+          fail-on-cache-miss: true
+      - name: Require exact benchmark compiler cache
+        if: matrix.mode != 'warm'
+        env:
+          CACHE_HIT: ${{ steps.benchmark-cache.outputs.cache-hit }}
+          MATCHED_CACHE_KEY: ${{ steps.benchmark-cache.outputs.cache-matched-key }}
+          BENCHMARK_CACHE_KEY: ${{ inputs.compiler_cache_key }}
+        run: |
+          if [[ "$CACHE_HIT" != true || "$MATCHED_CACHE_KEY" != "$BENCHMARK_CACHE_KEY" ]]; then
+            echo '::error::Both benchmark legs must restore the exact requested compiler cache.'
+            exit 1
+          fi
       # Always compile cold. Restoring an older entry (the previous day's, or
       # one built against a different pnpm-lock/package.json/next.config hash)
       # makes Turbopack append to it: on 2026-09-26 a cold build left 2.37 GB,
@@ -74,8 +154,16 @@ jobs:
       # compiler state matches what Build + Layout restores. No remote Turbo
       # credentials: a remote hit would replay outputs without compiling and
       # leave the Turbopack cache empty.
+      # The product screenshot catalog is in Git LFS; sync-standalone-assets
+      # refuses to copy its pointers into the standalone public/ tree.
+      - name: Pull product screenshots (Git LFS)
+        if: ${{ matrix.mode != 'warm' || steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: ${{ matrix.mode == 'warm' && 'true' || 'restore' }}
       - name: Build web for cache
-        if: ${{ steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
+        if: ${{ matrix.mode == 'warm' && steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
         run: pnpm turbo build --filter=@jovie/web
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:3230
@@ -86,9 +174,35 @@ jobs:
           NEXT_IGNORE_ESLINT: '1'
           NEXT_IGNORE_TYPECHECK: '1'
           NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+      - name: Build matched main head
+        if: matrix.mode != 'warm'
+        run: pnpm turbo build --filter=@jovie/web
+        env:
+          TURBO_ENGINE_READ_ONLY: '1'
+          TURBO_CACHE: local:r
+          NEXT_PUBLIC_APP_URL: http://localhost:3230
+          NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3230
+          NEXT_PUBLIC_AUTH_MOCK: '1'
+          NEXT_PUBLIC_AUTH_PROXY_DISABLED: '1'
+          NEXT_PUBLIC_E2E_MODE: '1'
+          NEXT_IGNORE_ESLINT: '1'
+          NEXT_IGNORE_TYPECHECK: '1'
+          NEXT_PRIVATE_SKIP_SIZE_CHECK: 'true'
+      - name: Enforce authed route initial JS budgets
+        if: matrix.mode != 'warm'
+        run: node apps/web/scripts/route-js-budget.mjs --next-dir apps/web/.next
+      - name: Enforce route render modes and HTML weight
+        if: matrix.mode != 'warm'
+        run: node apps/web/scripts/route-render-modes.mjs --next-dir apps/web/.next
+      - name: Certify marketing SEO against prerendered HTML
+        if: matrix.mode != 'warm'
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          BENCHMARK_MODE: ${{ matrix.mode }}
+        run: pnpm --filter @jovie/web seo:certify --sha "$EXPECTED_HEAD" --run-ref "benchmark-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$BENCHMARK_MODE"
       - name: Measure Next build cache (trusted main only)
         id: next-build-cache-size
-        if: ${{ success() && steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
+        if: ${{ success() && matrix.mode == 'warm' && steps.next-build-cache-lookup.outputs.cache-hit != 'true' }}
         env:
           NEXT_BUILD_CACHE_MAX_BYTES: '3221225472'
         run: |
@@ -112,7 +226,7 @@ jobs:
           fi
           echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
       - name: Save Next build cache (trusted main only)
-        if: ${{ success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}
+        if: ${{ success() && matrix.mode == 'warm' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && steps.next-build-cache-size.outputs.eligible == 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/web/.next/cache/turbopack
@@ -123,7 +237,8 @@ jobs:
     if: >-
       github.repository == 'JovieInc/Jovie' &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      !(github.event_name == 'workflow_dispatch' && inputs.benchmark)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

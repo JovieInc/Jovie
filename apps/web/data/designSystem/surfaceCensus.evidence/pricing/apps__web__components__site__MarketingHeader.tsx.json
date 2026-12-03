@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingHeader.tsx",
-  "sha256": "c0f0ef14bb9a221d66cd8e1939856fd509203e10b94ff2cb2192743ae60d5465",
-  "at": "2026-11-25T06:06:52.954Z",
-  "ref": "JOV-13068 signed-out Chromium marketing-header-interaction.spec.ts, header and full pricing footer at 1440 and 390"
+  "sha256": "ba7789ebeabaa246cdbc66181a1265c1f09bb9d728af999d7e05ba99a8c20c35",
+  "at": "2026-12-01T06:02:57.380Z",
+  "ref": "Marketing chrome: 28px homepage mark CSS, hide Jovie wordmark when header data-scrolled, hero claim/CTA rounded-full; verified via homepage-chrome-delta unit tests + ValuesPageContent test."
 }

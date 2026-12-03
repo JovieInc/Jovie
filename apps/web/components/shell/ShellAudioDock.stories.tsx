@@ -133,7 +133,7 @@ function DockScene({
           <div className='border-subtle border-b px-4 py-2 text-xs text-tertiary-token'>
             Header
           </div>
-          <div className='flex-1 p-4 text-xs text-quaternary-token'>
+          <div className='flex-1 p-4 text-xs text-tertiary-token'>
             Main content — nothing here shifts horizontally or reflows when the
             dock opens; only the panel&rsquo;s height animates.
           </div>

@@ -79,12 +79,7 @@ export function CommonDropdown(props: CommonDropdownProps) {
     children,
   } = props;
   const deepMenu = menuSubmenuDepth(items) > MENU_MAX_SUBMENU_DEPTH;
-  const menuItems = React.useMemo(
-    () => (deepMenu ? flattenMenuItems(items) : items),
-    [deepMenu, items]
-  );
-  const searchable =
-    requestedSearchable || deepMenu || menuNeedsSearch(menuItems);
+  const searchable = requestedSearchable || deepMenu || menuNeedsSearch(items);
 
   const isCompact = size === 'compact';
   const itemBase = isCompact ? MENU_ITEM_COMPACT : MENU_ITEM_BASE;
@@ -101,6 +96,12 @@ export function CommonDropdown(props: CommonDropdownProps) {
   const rootSearchInputRef = React.useRef<HTMLInputElement>(null);
   const didMountRef = React.useRef(false);
 
+  // Explicitly searchable menus keep their hierarchy while browsing.
+  const flatten = deepMenu && (!requestedSearchable || !!searchQuery.trim());
+  const menuItems = React.useMemo(
+    () => (flatten ? flattenMenuItems(items) : items),
+    [flatten, items]
+  );
   const filteredItems = React.useMemo(
     () => filterItems(menuItems, searchQuery, searchMode, filterItem),
     [filterItem, menuItems, searchMode, searchQuery]

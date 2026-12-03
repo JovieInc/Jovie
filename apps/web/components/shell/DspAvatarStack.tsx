@@ -243,7 +243,7 @@ export function DspAvatarStack({
                   key={dsp.id}
                   className={cn(
                     'relative grid h-5 w-5 shrink-0 place-items-center rounded-full',
-                    'bg-surface-2 text-quaternary-token',
+                    'bg-surface-2 text-tertiary-token',
                     'ring-2 ring-(--system-b-bg-page)',
                     'transition-colors duration-subtle ease-subtle',
                     // Brand text color on hover applies only to SVG icon avatars —
@@ -381,7 +381,7 @@ export function DspAvatarStack({
         onPointerLeave={handlePointerLeave}
       >
         <div className='flex h-7 items-center justify-between border-b border-(--system-b-app-shell-border) px-2.5'>
-          <span className='text-3xs font-semibold text-quaternary-token'>
+          <span className='text-3xs font-semibold text-tertiary-token'>
             Distribution
           </span>
           <span className='text-3xs tabular-nums text-tertiary-token'>
@@ -430,7 +430,7 @@ export function DspAvatarStack({
                     STATUS_DOT[dsp.status]
                   )}
                 />
-                <span className='text-3xs text-quaternary-token'>
+                <span className='text-3xs text-tertiary-token'>
                   {STATUS_LABEL[dsp.status]}
                 </span>
               </span>

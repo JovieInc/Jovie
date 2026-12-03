@@ -24,6 +24,10 @@ import {
 } from './merge-budget.mjs';
 import renderPrompt from './prompt.cjs';
 import { checkRuleScopes, collectRuleScopes } from './rule-scopes.mjs';
+import {
+  assertSourceInstructionWorkflow,
+  SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS,
+} from './source-workflow.test-support.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const cases = JSON.parse(
@@ -339,26 +343,16 @@ test('pull request source validation runs the same instruction-contract scripts'
     resolve(root, '.github/workflows/source-validation.yml'),
     'utf8'
   );
-  assert.match(workflow, /^  pull_request:/m);
-  const job = workflow.slice(
-    workflow.indexOf('  deterministic:'),
-    workflow.indexOf('\n  security:')
-  );
-  const start = job.indexOf(
-    '      - name: Evaluate repository instruction contracts'
-  );
-  assert.ok(start > 0);
-  const step = job.slice(start, job.indexOf('\n      - name:', start + 1));
-  assert.match(step, /test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_HEAD"/);
-  assert.match(
-    step,
-    /node --run agent-context:check\n\s+node --run agent-context:test/
-  );
-  assert.ok(!step.includes('continue-on-error'));
-  assert.ok(!step.includes('if:'));
-  assert.ok(!step.includes('sparse-checkout'));
-  assert.ok(!step.includes('pnpm install'));
-  assert.ok(!step.includes('git diff --quiet'));
+  assertSourceInstructionWorkflow(workflow);
+  for (const [name, mutate] of SOURCE_INSTRUCTION_WORKFLOW_MUTATIONS) {
+    const changed = mutate(workflow);
+    assert.notEqual(changed, workflow, `${name} must alter the fixture`);
+    assert.throws(
+      () => assertSourceInstructionWorkflow(changed),
+      undefined,
+      name
+    );
+  }
 });
 
 test('relocated registry rule keeps authoritative status and before/after audit gates', () => {

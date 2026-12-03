@@ -175,8 +175,8 @@ function HomePageShell({ children }: { readonly children: React.ReactNode }) {
 }
 
 /**
- * The homepage leads with "Jovie helps you move your music forward." (Tim,
- * 2026-11-03, `/` only) and tells one editorial story: the profile at
+ * The homepage leads with "Control how the world sees you." (Tim, 2026-11-29;
+ * ICP agnostic like every general page) and tells one editorial story: the profile at
  * jov.ie/you, the releases workspace, then the claim close. Signup is open
  * (Tim, 2026-11-12: "Switch it"), so the hero, header and close all enter
  * `/start` with the shared claim-profile intent; only the

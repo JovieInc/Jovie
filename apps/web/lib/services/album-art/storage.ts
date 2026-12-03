@@ -111,7 +111,10 @@ export async function fetchAlbumArtManifest(params: {
         })
       ).blobs[0]?.url ?? fallbackBlobUrl(pathname))
     : fallbackBlobUrl(pathname);
-  const response = await fetch(url, { cache: 'no-store' });
+  const response = await fetch(url, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+  });
   if (!response.ok) {
     throw new Error('Generated artwork manifest not found');
   }
@@ -132,7 +135,10 @@ export function findManifestCandidate(
 export async function fetchCandidateBuffer(
   candidate: AlbumArtCandidate
 ): Promise<Buffer> {
-  const response = await fetch(candidate.fullResUrl, { cache: 'no-store' });
+  const response = await fetch(candidate.fullResUrl, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+  });
   if (!response.ok) {
     throw new Error('Generated artwork image not found');
   }

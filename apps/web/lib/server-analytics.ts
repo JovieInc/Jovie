@@ -212,6 +212,11 @@ export const SERVER_ANALYTICS_EVENTS = {
   notifications_unsubscribe_attempt: notificationEvent,
   notifications_unsubscribe_error: notificationEvent,
   notifications_unsubscribe_success: notificationEvent,
+  release_notifications_queued: {
+    category: 'notification',
+    properties: ['profileId', 'releaseId', 'queued'],
+    source: { property: 'releaseId', type: 'release' },
+  },
   entitlement_denial: {
     category: 'entitlement',
     properties: ['gate', 'source', 'toolName', 'code', 'planRequired'],
@@ -244,6 +249,16 @@ export const SERVER_ANALYTICS_EVENTS = {
   checkout_initiated: {
     category: 'funnel',
     properties: ['checkoutSessionId', 'plan', 'source'],
+  },
+  /**
+   * Onboarding checkout surface rendered (JOV company-state billing funnel).
+   * Durable twin of the client `onboarding_checkout_shown` gtag event so Home
+   * can count checkout views without depending on client transport.
+   */
+  onboarding_checkout_shown: {
+    category: 'billing',
+    properties: ['profileId', 'plan', 'source'],
+    source: { property: 'profileId', type: 'creator_profile' },
   },
   payment_succeeded: {
     category: 'billing',

@@ -46,6 +46,17 @@ describe('JovieCardLanding', () => {
         section.getAttribute('data-marketing-section')
       )
     ).toEqual(['hero', 'how-it-works', 'feature-grid', 'faq', 'cta']);
+    // Every boxed section sits on the one shared marketing column.
+    for (const id of ['how-it-works', 'feature-grid', 'cta']) {
+      const section = container.querySelector(
+        `[data-marketing-section='${id}']`
+      );
+      const box = section?.matches('.public-container')
+        ? section
+        : section?.querySelector('.public-container');
+      expect(box, id).not.toBeNull();
+      expect(box?.className, id).not.toMatch(/max-w-public-content|\bpx-/);
+    }
     expect(container.querySelector('.marketing-kicker')).toBeNull();
     expect(screen.queryByText('Your name')).not.toBeInTheDocument();
   });

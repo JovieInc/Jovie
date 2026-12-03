@@ -160,13 +160,17 @@ describe('OnboardingSessionBoundary states', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('keeps a visitor without an account to Try Again only', async () => {
+  it('offers anonymous visitors retry and sign-in without a logout action', async () => {
     mocks.auth.isSignedIn = false;
     mocks.auth.userId = null;
     mocks.fetch.mockResolvedValue(new Response(null, { status: 503 }));
     const { container } = renderBoundary();
     await screen.findByRole('alert');
     expect(screen.getByRole('button', { name: 'Try Again' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute(
+      'href',
+      '/signin'
+    );
     expect(screen.queryByRole('button', { name: 'Log Out' })).toBeNull();
     await expectNoA11yViolations(container);
   });

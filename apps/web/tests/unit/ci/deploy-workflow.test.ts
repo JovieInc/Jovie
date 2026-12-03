@@ -12,6 +12,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as parseYaml, dump as stringifyYaml } from 'js-yaml';
 import { afterAll, describe, expect, it } from 'vitest';
+import { readCiWorkflowShellSource } from '../../../../../scripts/lib/__tests__/ci-workflow-shell-source.mjs';
 import { storyEvidenceEligibility } from '../../../../../scripts/lib/component-render-inputs.mjs';
 import {
   cronGapMinutes,
@@ -67,6 +68,11 @@ function assertAuthorizedCheckouts(workflow: string) {
 const testDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDir, '..', '..', '..', '..', '..');
 const workflowPath = resolve(repoRoot, '.github/workflows/ci.yml');
+// JOV-16161: the Golden Path lane runs in its own workflow beside main CI.
+const goldenPathSource = readFileSync(
+  resolve(repoRoot, '.github/workflows/golden-path.yml'),
+  'utf8'
+);
 const productionControllerWorkflowPath = resolve(
   repoRoot,
   '.github/workflows/production-controller.yml'
@@ -157,9 +163,14 @@ function getSentryStatsRequests(action: string): string[] {
   );
 }
 
+const PATH_CHANGES_SCRIPT = readFileSync(
+  resolve(repoRoot, '.github/scripts/detect-ci-path-changes.sh'),
+  'utf8'
+);
+
 describe('source PR path-output reachability contract', () => {
   it('runs fast required gates for workflow-only changes without source unit or build work', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const pathJob = getJobBlock(workflow, 'ci-path-changes');
     const provenance = getJobBlock(workflow, 'main-queue-provenance');
     const provenanceHeader = provenance.slice(
@@ -175,10 +186,7 @@ describe('source PR path-output reachability contract', () => {
       provenance,
       'Resolve exact queue provenance once'
     );
-    const detectStep = getStepBlock(
-      pathJob,
-      'Detect path changes for all job types'
-    );
+    const detectStep = PATH_CHANGES_SCRIPT;
     const ciFast = getJobBlock(workflow, 'ci-fast');
     const migrationGuard = getJobBlock(workflow, 'drizzle-migration-guard');
     const prReady = getJobBlock(workflow, 'ci-pr-ready');
@@ -244,7 +252,7 @@ describe('source PR path-output reachability contract', () => {
 
     expect(pathJob).not.toContain('skip: ${{');
     expect(detectStep).not.toContain('echo "skip=');
-    expect(workflow).not.toContain('needs.ci-path-changes.outputs.skip');
+    expect(workflow).not.toMatch(/needs\.ci-path-changes\.outputs\.skip\b/);
 
     // Workflows, canonical changelog content, and compiled playbook sources
     // cannot take the docs-only exit. ci-fast additionally keys only
@@ -301,7 +309,6 @@ describe('source PR path-output reachability contract', () => {
       'ci-a11y',
       'ci-a11y-authed',
       'ci-e2e-smoke',
-      'ci-golden-path',
       'ci-admin-smoke',
       'ci-e2e-migrate',
       'ci-e2e-tests',
@@ -317,7 +324,7 @@ describe('source PR path-output reachability contract', () => {
 
 describe('CI Neon connection artifact contract', () => {
   it('binds every producer and consumer to the current run attempt', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const artifactLines = workflow
       .split('\n')
       .filter(line => line.includes('name: neon-db-connection-'));
@@ -343,12 +350,9 @@ describe('CI Neon connection artifact contract', () => {
 
 describe('CI test-performance path gate', () => {
   it('routes exact performance inputs to a hosted manual lane', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const pathJob = getJobBlock(workflow, 'ci-path-changes');
-    const detectStep = getStepBlock(
-      pathJob,
-      'Detect path changes for all job types'
-    );
+    const detectStep = PATH_CHANGES_SCRIPT;
     const performanceJob = getJobBlock(workflow, 'ci-test-performance');
 
     expect(pathJob).toContain(
@@ -383,10 +387,10 @@ describe('CI test-performance path gate', () => {
 
     expect(detectStep).not.toContain('DEEP_CI_LABEL');
     const generalTestElse = detectStep.match(
-      /TEST_PATTERN=[\s\S]*?else\n\s+RUN_TEST=false([\s\S]*?)\n\s+fi/
+      /^TEST_PATTERN=[\s\S]*?^else\n\s+RUN_TEST=false([\s\S]*?)^fi$/m
     )?.[1];
     expect(generalTestElse).not.toContain('run_test_performance');
-    const forkGuard = getStepRunScript(detectStep).match(
+    const forkGuard = detectStep.match(
       /^if \[\[ "\$IS_FORK" == "true" \]\]; then[\s\S]*?^fi$/m
     )?.[0];
     expect(forkGuard, 'fork path override').toBeDefined();
@@ -425,12 +429,9 @@ describe('CI test-performance path gate', () => {
 
 describe('CI Storybook accessibility path gate', () => {
   it('classifies relevant paths; the main-push visual-a11y lane owns execution', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const pathJob = getJobBlock(workflow, 'ci-path-changes');
-    const detectStep = getStepBlock(
-      pathJob,
-      'Detect path changes for all job types'
-    );
+    const detectStep = PATH_CHANGES_SCRIPT;
 
     expect(pathJob).toContain(
       "run_storybook_a11y: ${{ steps.detect.outputs.run_storybook_a11y || 'false' }}"
@@ -553,7 +554,7 @@ function stagingReceiptRobotsPolicyValid(robotsBody: string): boolean {
 
 describe('deploy workflow Vercel env resolution', () => {
   it('gives every main SHA CI evidence and a production-controller opportunity', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const controller = readFileSync(productionControllerWorkflowPath, 'utf8');
     // Every main push runs CI (no path filter) and every completed main
     // Staging Controller run reaches the production controller.
@@ -574,7 +575,7 @@ describe('deploy workflow Vercel env resolution', () => {
   });
 
   it('keeps the dependency-free risk classifier off dependency caches', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const classifierJob = getJobBlock(workflow, 'ci-risk-classifier');
 
     expect(classifierJob).toContain('timeout-minutes: 3');
@@ -600,7 +601,7 @@ describe('deploy workflow Vercel env resolution', () => {
   });
 
   it('routes the direct-main fallback build and layout to one hosted workspace', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const buildJob = getJobBlock(workflow, 'ci-build-layout');
 
     expect(buildJob).toContain("github.ref == 'refs/heads/main'");
@@ -915,7 +916,7 @@ describe('deploy workflow Vercel env resolution', () => {
   });
 
   it('cross-proves one-shot CI evidence under one dedicated FIFO production lease', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const controller = readFileSync(productionControllerWorkflowPath, 'utf8');
     const controllerHeader = controller.slice(0, controller.indexOf('\njobs:'));
     const provenanceJob = getJobBlock(workflow, 'main-queue-provenance');
@@ -1026,7 +1027,7 @@ describe('deploy workflow Vercel env resolution', () => {
   });
 
   it('skips catalog mutation only for the manual PR preview build', () => {
-    const previewWorkflow = readFileSync(workflowPath, 'utf8');
+    const previewWorkflow = readCiWorkflowShellSource(workflowPath);
     const productionWorkflow = readFileSync(
       productionReleaseWorkflowPath,
       'utf8'
@@ -1051,7 +1052,7 @@ describe('deploy workflow Vercel env resolution', () => {
   });
 
   it('keeps Vercel secrets and runtime values out of every preview and production process argument', () => {
-    const previewWorkflow = readFileSync(workflowPath, 'utf8');
+    const previewWorkflow = readCiWorkflowShellSource(workflowPath);
     const productionWorkflow = readFileSync(
       productionReleaseWorkflowPath,
       'utf8'
@@ -1167,7 +1168,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
       productionReleaseWorkflowPath,
       canaryWorkflowPath,
     ]) {
-      const workflow = readFileSync(workflowPath, 'utf8');
+      const workflow = readCiWorkflowShellSource(workflowPath);
       const runBlocks = getShellRunBlocks(workflow);
       expect(runBlocks.length).toBeGreaterThan(0);
       for (const runBlock of runBlocks) {
@@ -1193,7 +1194,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
   });
 
   it('pins Vercel pull and build commands to the configured project', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const productionWorkflow = readFileSync(
       productionReleaseWorkflowPath,
       'utf8'
@@ -1884,7 +1885,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
     const reusable = readFileSync(productionReleaseWorkflowPath, 'utf8');
     const canary = readFileSync(canaryWorkflowPath, 'utf8');
     const health = readFileSync(productionControllerHealthPath, 'utf8');
-    const ci = readFileSync(workflowPath, 'utf8');
+    const ci = readCiWorkflowShellSource(workflowPath);
     const controllerDefaults = controller.slice(
       0,
       controller.indexOf('\njobs:')
@@ -1972,7 +1973,7 @@ printf 'https://jovie-argv-contract-jovie.vercel.app\\n'
 
 describe('unit-test runner capacity', () => {
   it('uses five-way hosted capacity while fixed runners are quarantined', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const routeJob = getJobBlock(workflow, 'ci-unit-runner-route');
     const unitJob = getJobBlock(workflow, 'ci-unit-tests');
 
@@ -2042,7 +2043,7 @@ describe('unit-test runner capacity', () => {
 
 describe('iOS stage contract', () => {
   it('keeps portable checks on source and Xcode on combined/fallback heads', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const iosWorkflow = readFileSync(iosWorkflowPath, 'utf8');
     const fastLanes = readFileSync(ciFastLanesPath, 'utf8');
     const pathChanges = getJobBlock(workflow, 'ci-path-changes');
@@ -2072,11 +2073,13 @@ describe('iOS stage contract', () => {
     expect(pathChanges).toContain(
       "event_name == 'merge_group' && 'false' || steps.detect.outputs.run_ios"
     );
-    expect(pathChanges).toContain(
+    expect(PATH_CHANGES_SCRIPT).toContain(
       'git show "${CLASSIFICATION_POLICY_REF}:scripts/lib/product-lane-classifier.mjs"'
     );
-    expect(pathChanges).toContain('node "$TRUSTED_PRODUCT_LANE_CLASSIFIER"');
-    expect(pathChanges).not.toContain(
+    expect(PATH_CHANGES_SCRIPT).toContain(
+      'node "$TRUSTED_PRODUCT_LANE_CLASSIFIER"'
+    );
+    expect(PATH_CHANGES_SCRIPT).not.toContain(
       'node scripts/lib/product-lane-classifier.mjs'
     );
     expect(ios).toContain("needs.ci-path-changes.outputs.run_ios == 'true'");
@@ -2099,7 +2102,7 @@ describe('iOS stage contract', () => {
 
 describe('informational CI tail capacity', () => {
   it('keeps the manual evidence summary off the ephemeral unit-test pool', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const summaryJob = getJobBlock(workflow, 'ci-summary');
 
     expect(summaryJob).toContain('name: Manual Evidence Summary');
@@ -3142,13 +3145,13 @@ exit 23
 
 describe('CI E2E smoke workflow', () => {
   it('keeps the real-auth golden path inert in the bypass smoke lane', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const smokeStep = getStepBlock(
       getJobBlock(workflow, 'ci-e2e-smoke'),
       'Run E2E Smoke (Chromium)'
     );
     const goldenPathStep = getStepBlock(
-      getJobBlock(workflow, 'ci-golden-path'),
+      getJobBlock(goldenPathSource, 'ci-golden-path'),
       'Run Golden Path (Chromium, Better Auth)'
     );
     const goldenPathSpec = readFileSync(
@@ -3160,7 +3163,7 @@ describe('CI E2E smoke workflow', () => {
       'utf8'
     );
     const authHelper = readFileSync(
-      resolve(repoRoot, 'apps/web/tests/helpers/auth.ts'),
+      resolve(repoRoot, 'apps/web/tests/helpers/better-auth-email-otp.ts'),
       'utf8'
     );
     const packageJson = JSON.parse(
@@ -3198,7 +3201,7 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathStep).toContain(
       'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}'
     );
-    expect(getJobBlock(workflow, 'ci-golden-path')).toContain(
+    expect(getJobBlock(goldenPathSource, 'ci-golden-path')).toContain(
       "FEATURE_STRIPE_TEST_PRICE_CONFIGURED: 'true'"
     );
     expect(goldenPathStep).toContain(
@@ -3228,7 +3231,7 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'Golden path requires the dedicated real-auth lane'
     );
-    expect(goldenPathSpec).toContain('prepareBetterAuthEmailOtp(page, {');
+    expect(goldenPathSpec).toContain('prepareGoldenPathEmailOtp(page, {');
     // Keep → auth (JOV-14011): approve the app user and record operator
     // proof before the claim response so the mount claim can publish.
     expect(goldenPathSpec).toContain(
@@ -3241,7 +3244,9 @@ describe('CI E2E smoke workflow', () => {
     expect(authHelper).toContain(
       "const signInRoute = '**/api/auth/sign-in/email-otp'"
     );
-    expect(authHelper).toContain("readonly entryPath: '/signup' | '/signin'");
+    expect(authHelper).toMatch(
+      /readonly entryPath:\s*\| '\/signup'\s*\| '\/signin'/u
+    );
     expect(authHelper).toContain("page.getByLabel('Email')");
     expect(authHelper).toContain("'Send sign-in code'");
     expect(authHelper).toContain("name: 'Change email'");
@@ -3293,7 +3298,10 @@ describe('CI E2E smoke workflow', () => {
     expect(goldenPathSpec).toContain(
       'resetAuthStatePreservingOnboardingSession(page.context())'
     );
-    expect(goldenPathSpec).toContain('completeGoldenPathBillingJourney({');
+    expect(goldenPathSpec).toMatch(
+      /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
+    );
+    expect(goldenPathSpec).toContain('await completeBilling({');
     expect(goldenPathSpec).toContain('accounts.google.com');
     expect(billingHelper).toContain('getRequiredStripeTestContext()');
     expect(billingHelper).toContain('materializeTestCheckoutCompletion(');
@@ -3386,7 +3394,7 @@ describe('CI E2E smoke workflow', () => {
   });
 
   it('seeds public QA fixtures on ephemeral Neon before PR smoke runs', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const smokeJob = getJobBlock(workflow, 'ci-e2e-smoke');
     const migrateStep = getStepBlock(
       smokeJob,
@@ -3411,7 +3419,7 @@ describe('CI E2E smoke workflow', () => {
   });
 
   it('builds the golden-path challenge fixture with a public test key and real auth', () => {
-    const workflow = parseYaml(readFileSync(workflowPath, 'utf8')) as {
+    const workflow = parseYaml(goldenPathSource) as {
       jobs: Record<
         string,
         {
@@ -3437,7 +3445,7 @@ describe('CI E2E smoke workflow', () => {
   });
 
   it('pins Better Auth to the local standalone origin for smoke and golden-path jobs', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     // Shared build artifact feeds multiple lanes on one self-hosted machine, so
     // each lane serves on its own loopback port; the baked-in public build URL
     // stays on the legacy default and is overridden by lane runtime exports.
@@ -3449,7 +3457,7 @@ describe('CI E2E smoke workflow', () => {
       getJobBlock(workflow, 'ci-build-public'),
       'Build app (public routes only — no secrets needed)'
     );
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
     const extendedSmokeJob = getJobBlock(workflow, 'ci-smoke-required');
 
     expect(sharedBuild).toContain(
@@ -3519,23 +3527,21 @@ describe('CI E2E smoke workflow', () => {
 
 describe('CI Golden Path Neon workflow', () => {
   it('prefers pooled endpoints and verifies connectivity before migrations', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
-    const sharedResolver = getStepBlock(
-      goldenPathJob,
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
+    // Its own ephemeral branch on every run: no shared neon-db artifact, so
+    // the lane needs nothing from main CI (JOV-16161).
+    expect(goldenPathJob).not.toContain(
       'Resolve DATABASE_URL from Neon artifact'
     );
-    const fallbackResolver = getStepBlock(
+    const ephemeralResolver = getStepBlock(
       goldenPathJob,
-      'Resolve DATABASE_URL (fallback Neon ephemeral)'
+      'Resolve DATABASE_URL (Neon ephemeral)'
     );
 
-    expect(sharedResolver).toContain('candidate_json_key: db_url_pooled');
-    expect(sharedResolver).toContain('fallback_json_key: db_url');
-    expect(fallbackResolver).toContain(
+    expect(ephemeralResolver).toContain(
       'candidate_url: ${{ steps.neon-branch.outputs.db_url_pooled }}'
     );
-    expect(fallbackResolver).toContain(
+    expect(ephemeralResolver).toContain(
       'fallback_candidate_url: ${{ steps.neon-branch.outputs.db_url }}'
     );
 
@@ -3571,7 +3577,7 @@ describe('CI Golden Path Neon workflow', () => {
 
 describe('CI public lighthouse workflow', () => {
   it('pins the standalone server and browser to one loopback origin', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const lighthouseJob = getJobBlock(workflow, 'ci-lighthouse-pr');
     const runStep = getStepBlock(
       lighthouseJob,
@@ -3590,7 +3596,7 @@ describe('CI public lighthouse workflow', () => {
   });
 
   it('pins CHROME_PATH to the baked Playwright Chromium before running lhci', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const lighthouseJob = getJobBlock(workflow, 'ci-lighthouse-pr');
     const pinStep = getStepBlock(lighthouseJob, 'Pin Chrome for Lighthouse CI');
 
@@ -3619,7 +3625,7 @@ describe('CI public lighthouse workflow', () => {
   });
 
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const lighthouseJob = getJobBlock(workflow, 'ci-lighthouse-pr');
     const downloadArtifactStep = getStepBlock(
       lighthouseJob,
@@ -3722,7 +3728,7 @@ describe('CI public lighthouse workflow', () => {
 
 describe('CI mobile overflow workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const mobileOverflowJob = getJobBlock(workflow, 'ci-mobile-overflow');
     const downloadArtifactStep = getStepBlock(
       mobileOverflowJob,
@@ -3785,7 +3791,7 @@ describe('CI mobile overflow workflow', () => {
 
 describe('CI required smoke materialization', () => {
   it('requires the shared manual Neon producer without a racing fallback', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const smokeJob = getJobBlock(workflow, 'ci-e2e-smoke');
 
     expect(smokeJob).toContain("github.event_name == 'workflow_dispatch'");
@@ -3804,7 +3810,7 @@ describe('CI required smoke materialization', () => {
 
 describe('CI bounded evidence parallelism', () => {
   it('isolates public Lighthouse below the observed server exhaustion horizon', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const lighthouse = getJobBlock(workflow, 'ci-lighthouse-pr');
 
     expect(lighthouse).toContain('max-parallel: 4');
@@ -3813,7 +3819,7 @@ describe('CI bounded evidence parallelism', () => {
   });
 
   it('runs all three mobile widths in parallel under expanded job headroom', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const mobile = getJobBlock(workflow, 'ci-mobile-overflow');
 
     expect(mobile).toContain('max-parallel: 3');
@@ -3840,7 +3846,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   ] as const;
 
   it('caps cross-PR Neon branch creation with a four-slot queue', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
 
     for (const [jobKey, expectedGroupPrefix] of Object.entries(
       neonBranchCreateJobs
@@ -3866,8 +3872,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('scopes golden-path pending replacement to one PR', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
-    const goldenPathJob = getJobBlock(workflow, 'ci-golden-path');
+    const goldenPathJob = getJobBlock(goldenPathSource, 'ci-golden-path');
 
     expect(goldenPathJob).toContain(
       'group: neon-endpoint-pool-ci-golden-path-${{ github.event.pull_request.number || github.run_id }}'
@@ -3879,7 +3884,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('uses literal job prefixes because github.job is unavailable before a runner starts', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const poolGroups =
       workflow.match(/group: neon-endpoint-pool-[^\n]+/g) ?? [];
 
@@ -3891,7 +3896,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('keeps artifact consumers out of the branch-creation pool', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
 
     for (const jobKey of neonArtifactConsumerJobs) {
       const job = getJobBlock(workflow, jobKey);
@@ -3900,7 +3905,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('shortens shared neon-db branch TTL to release endpoint slots faster', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const neonDbJob = getJobBlock(workflow, 'neon-db');
     const createBranchStep = getStepBlock(
       neonDbJob,
@@ -3911,7 +3916,7 @@ describe('CI Neon endpoint pool concurrency (JOV-2497)', () => {
   });
 
   it('admits the shared Neon endpoint before publishing its connection artifact', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const neonDbJob = getJobBlock(workflow, 'neon-db');
     const prepareIndex = neonDbJob.indexOf(
       '- name: Prepare shared Neon admission probe'
@@ -3992,7 +3997,7 @@ describe('ci-fast critical deploy contract', () => {
 
 describe('CI public a11y workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const a11yJob = getJobBlock(workflow, 'ci-a11y');
     const downloadArtifactStep = getStepBlock(
       a11yJob,
@@ -4053,7 +4058,7 @@ describe('CI public a11y workflow', () => {
 
 describe('CI PR neon migrate workflow', () => {
   it('uses seeded isolated Neon fixtures instead of the stable main DB', () => {
-    const workflow = readFileSync(workflowPath, 'utf8');
+    const workflow = readCiWorkflowShellSource(workflowPath);
     const migrateJob = getJobBlock(workflow, 'ci-pr-neon-migrate');
     const downloadArtifactStep = getStepBlock(
       migrateJob,
@@ -4477,6 +4482,54 @@ describe('production promotion exact-artifact contract', () => {
     expect(upload).toContain('production-generation-verified-{0}');
     expect(notify).toContain("steps.current.outputs.is_current == 'true'");
   });
+
+  it.each([
+    ['ahead', 0, 0],
+    ['diverged', 1, 1],
+    ['behind', 1, 1],
+    ['ahead', null, 1],
+  ])(
+    'requires forward evidence at the production marker write boundary (%s, %s)',
+    (status, behindBy, exitCode) => {
+      const workflow = readFileSync(productionControllerWorkflowPath, 'utf8');
+      const verified = getJobBlock(workflow, 'production-verified');
+      const finalize = getStepRunScript(
+        getStepBlock(verified, 'Finalize exact current release generation')
+      );
+      const start = finalize.indexOf(
+        'if [ "$boundary_sha" != "$EXPECTED_SHA" ]; then'
+      );
+      const end = finalize.indexOf(
+        'if [ "$RELEASE_LANE" = not_applicable ]; then',
+        start
+      );
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(end).toBeGreaterThan(start);
+      const gate = finalize
+        .slice(start, end)
+        .replaceAll('${{ github.repository }}', 'JovieInc/Jovie');
+      const result = spawnSync(
+        'bash',
+        [
+          '-euo',
+          'pipefail',
+          '-c',
+          `bash() { printf '%s\n' "$COMPARE"; }\n${gate}\n:\nfi`,
+        ],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: repoRoot,
+            EXPECTED_SHA: 'a'.repeat(40),
+            boundary_sha: 'b'.repeat(40),
+            COMPARE: JSON.stringify({ status, behind_by: behindBy }),
+          },
+        }
+      );
+      expect(result.status, result.stderr).toBe(exitCode);
+    }
+  );
 
   it('keeps superseded marker preservation red without exact deployment and public bind proof', () => {
     const workflow = readFileSync(productionControllerWorkflowPath, 'utf8');

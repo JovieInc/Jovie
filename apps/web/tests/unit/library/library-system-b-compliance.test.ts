@@ -93,7 +93,7 @@ describe('library right-rail System B structural compliance', () => {
     );
     const typeCell = columns.slice(
       columns.indexOf("id: 'type'"),
-      columns.indexOf("id: 'bpm'")
+      columns.indexOf("id: 'length'")
     );
     expect(typeCell).toContain('formatLibraryItemType');
     expect(typeCell).toContain('whitespace-nowrap');

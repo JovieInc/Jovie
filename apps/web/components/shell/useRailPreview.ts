@@ -41,6 +41,27 @@ function ownedRailOverlays(selector: string): Element[] {
   return Array.from(owned);
 }
 
+/** True while a menu, popover or dialog (a phone drawer is a dialog) would
+ * take Escape. Read in window capture, before any layer closes itself:
+ * dismissable layers need not call preventDefault, and the rail's own
+ * Escape must never close a second surface in the same keystroke. */
+function hasOpenEscapeLayer(selector: string) {
+  if (ownedRailOverlays(selector).length > 0) return true;
+  if (
+    document.querySelector(
+      '[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded="true"]'
+    )
+  )
+    return true;
+  const layers = document.querySelectorAll(
+    '[role="menu"], [role="dialog"], [role="alertdialog"]'
+  );
+  return Array.from(layers).some(
+    layer =>
+      !layer.closest('[hidden], [aria-hidden="true"], [data-state="closed"]')
+  );
+}
+
 /** Transient access belongs to the rail owner, never its persisted pin bit.
  * Delegated events cover browser and native-titlebar affordances equally. */
 export function useRailPreview({
@@ -63,6 +84,9 @@ export function useRailPreview({
     'preview' | 'pinned'
   >('pinned');
   const blocked = useRef(false);
+  // Set when an Escape closed another layer over an open preview: the
+  // preview stays until the next deliberate input, not the next mutation.
+  const heldByEscape = useRef(false);
   const pointerInside = useRef(false);
   const pointerTarget = useRef<EventTarget | null>(null);
   const pointerPoint = useRef<{ x: number; y: number } | null>(null);
@@ -81,6 +105,7 @@ export function useRailPreview({
   const dismissPreview = useCallback(() => {
     cancel();
     cancelIntent();
+    heldByEscape.current = false;
     blocked.current = true;
     focusedRightPeek.current = null;
     setIsPreview(false);
@@ -93,6 +118,7 @@ export function useRailPreview({
     setPresentationMode('pinned');
     focusedRightPeek.current = null;
     blocked.current = false;
+    heldByEscape.current = false;
   }, [cancel, cancelIntent, resetKey, enabled]);
 
   const previousPinned = useRef(pinned);
@@ -132,6 +158,7 @@ export function useRailPreview({
       (Boolean(target.closest(selector)) ||
         ownedRailOverlays(selector).some(overlay => overlay.contains(target)));
     const retain = () =>
+      heldByEscape.current ||
       pointerInside.current ||
       inside(document.activeElement) ||
       ownedRailOverlays(selector).length > 0;
@@ -146,6 +173,11 @@ export function useRailPreview({
         timer.current = null;
         if (!retain()) setIsPreview(false);
       }, SHELL_RAIL_PREVIEW_GRACE_MS);
+    };
+    const releaseHeldEscape = () => {
+      if (!heldByEscape.current) return;
+      heldByEscape.current = false;
+      scheduleLeave();
     };
     const enter = (event: Event) => {
       const target = event.target;
@@ -176,8 +208,10 @@ export function useRailPreview({
           event.target instanceof HTMLElement &&
           event.target !== document.body &&
           event.target !== document.documentElement
-        )
+        ) {
           blocked.current = false;
+          releaseHeldEscape();
+        }
         return;
       }
       if (pointer) {
@@ -238,6 +272,11 @@ export function useRailPreview({
       pointerPoint.current = { x: event.clientX, y: event.clientY };
       pointerTarget.current = event.target;
       pointerInside.current = inside(event.target);
+      const travelled =
+        !previous ||
+        previous.x !== event.clientX ||
+        previous.y !== event.clientY;
+      if (travelled && !pointerInside.current) releaseHeldEscape();
       // Layout-generated pointerover after a close is not new intent. Only
       // real pointer travel out of the old region unlocks hover again.
       if (
@@ -270,22 +309,30 @@ export function useRailPreview({
     const release = () => {
       pressedToggle.current = null;
     };
+    // Window capture runs before every document listener, so this sees the
+    // layers as they were when the key went down.
+    let layerOwnsEscape = false;
+    const claimEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape')
+        layerOwnsEscape = hasOpenEscapeLayer(selector);
+    };
     const escape = (event: KeyboardEvent) => {
-      // A dialog/menu that consumed Escape in capture owns this dismissal.
-      if (event.key === 'Escape' && !event.defaultPrevented && isPreview) {
-        event.preventDefault();
-        const focused = document.activeElement;
-        dismissPreview();
-        // Collapsing can hide the focused rail item; hand focus to the toggle
-        // so keyboard users never land on <body>.
-        if (
-          inside(focused) &&
-          !focused?.matches(`[data-rail-toggle="${side}"]`)
-        )
-          document
-            .querySelector<HTMLElement>(`[data-rail-toggle="${side}"]`)
-            ?.focus();
+      if (event.key !== 'Escape' || !isPreview) return;
+      // A dialog, menu or drawer that was open owns this dismissal.
+      if (layerOwnsEscape || event.defaultPrevented) {
+        layerOwnsEscape = false;
+        if (!pinned) heldByEscape.current = true;
+        return;
       }
+      event.preventDefault();
+      const focused = document.activeElement;
+      dismissPreview();
+      // Collapsing can hide the focused rail item; hand focus to the toggle
+      // so keyboard users never land on <body>.
+      if (inside(focused) && !focused?.matches(`[data-rail-toggle="${side}"]`))
+        document
+          .querySelector<HTMLElement>(`[data-rail-toggle="${side}"]`)
+          ?.focus();
     };
     const yieldToContext = () => {
       if (
@@ -343,6 +390,7 @@ export function useRailPreview({
     document.addEventListener('pointerdown', outside);
     document.addEventListener('pointerup', release);
     document.addEventListener('pointercancel', release);
+    globalThis.addEventListener('keydown', claimEscape, { capture: true });
     document.addEventListener('keydown', escape);
     return () => {
       observer.disconnect();
@@ -356,6 +404,9 @@ export function useRailPreview({
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('pointerup', release);
       document.removeEventListener('pointercancel', release);
+      globalThis.removeEventListener('keydown', claimEscape, {
+        capture: true,
+      });
       document.removeEventListener('keydown', escape);
     };
   }, [

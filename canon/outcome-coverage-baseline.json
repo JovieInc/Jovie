@@ -31,6 +31,7 @@
     "nightly-testing-agent.yml",
     "ovie-summer-canary.yml",
     "quality-gap-finder.yml",
+    "rendered-ui-comment.yml",
     "runner-health-monitor.yml",
     "runner-heartbeat.yml",
     "security.yml",

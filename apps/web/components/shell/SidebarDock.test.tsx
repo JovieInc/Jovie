@@ -49,8 +49,8 @@ const control = (
 const update = control();
 const install = { onInstall: vi.fn(), onDismiss: vi.fn() };
 const cards = (container: HTMLElement) =>
-  [...container.querySelectorAll('[data-dock-card]')].map(card =>
-    card.getAttribute('data-dock-card')
+  [...container.querySelectorAll('[data-dock-slot]')].map(card =>
+    card.getAttribute('data-dock-slot')
   );
 
 beforeEach(() => {
@@ -103,7 +103,7 @@ describe('SidebarDock', () => {
     expect(cards(container)).toEqual(['whats-new']);
     fireEvent.click(screen.getByRole('button', { name: "Dismiss what's new" }));
     expect(cards(container)).toEqual(['install']);
-    fireEvent.click(screen.getByRole('button', { name: 'Install' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Install' }));
     expect(install.onInstall).toHaveBeenCalledOnce();
     await expectNoA11yViolations(container);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss Prompt' }));
@@ -424,4 +424,29 @@ describe('SidebarDock', () => {
       expect.objectContaining({ label: 'Update available' })
     );
   });
+});
+
+it('uses one editorial slot as updater eligibility changes', async () => {
+  const { container, rerender } = render(
+    <SidebarDock
+      userId='one'
+      penRail
+      release={release}
+      updateControl={update}
+    />
+  );
+  const slot = container.querySelector('[data-sidebar-dock]');
+  expect(cards(container)).toEqual(['update']);
+  rerender(<SidebarDock userId='one' penRail release={release} />);
+  await screen.findByRole('link', { name: /Read update/ });
+  expect(cards(container)).toEqual(['whats-new']);
+  expect(container.querySelector('[data-sidebar-dock]')).toBe(slot);
+});
+
+it('suppresses the editorial notice and card together when a route disables the slot', () => {
+  const { container } = render(
+    <SidebarDock userId='one' penRail enabled={false} updateControl={update} />
+  );
+  expect(container.querySelector('[data-sidebar-dock]')).toBeNull();
+  expect(banner.getActiveBanner()).toBeNull();
 });

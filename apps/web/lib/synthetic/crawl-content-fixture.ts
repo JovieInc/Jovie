@@ -199,6 +199,8 @@ export interface CrawlContentObservedState {
   readonly assetShareVisibility: 'public' | 'private' | null;
 }
 
+export type CrawlContentFixtureScope = 'crawl-content' | 'public-release';
+
 export type CrawlContentStepName =
   | 'user'
   | 'profile'
@@ -287,7 +289,8 @@ export function crawlFixtureUserHasDownloadPlan(
 
 export function planCrawlContentFixture(
   state: CrawlContentObservedState,
-  fixture: CrawlContentFixture = CRAWL_CONTENT_FIXTURE
+  fixture: CrawlContentFixture = CRAWL_CONTENT_FIXTURE,
+  scope: CrawlContentFixtureScope = 'crawl-content'
 ): CrawlContentStep[] {
   assertCrawlContentOwnership(state, fixture);
   const step = (
@@ -300,8 +303,12 @@ export function planCrawlContentFixture(
   });
   // Every existing row is re-asserted on apply (content columns are fixed),
   // so "none" only means the row already carries the fields the page needs.
-  return [
-    step('user', state.user !== null, state.user?.hasDownloadPlan === true),
+  const publicReleaseSteps = [
+    step(
+      'user',
+      state.user !== null,
+      scope === 'public-release' || state.user?.hasDownloadPlan === true
+    ),
     step(
       'profile',
       state.profile !== null,
@@ -311,6 +318,10 @@ export function planCrawlContentFixture(
     step('release', state.release !== null, true),
     step('release-approval', state.releaseApproved, true),
     step('release-provider-link', state.releaseProviderLink, true),
+  ];
+  if (scope === 'public-release') return publicReleaseSteps;
+  return [
+    ...publicReleaseSteps,
     step(
       'promo-download',
       state.promoDownload !== null,

@@ -15,11 +15,11 @@ import {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
 } from '../../ci-fast-lanes.mjs';
+import { readCiWorkflowShellSource } from './ci-workflow-shell-source.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
-const WORKFLOW = readFileSync(
-  resolve(REPO_ROOT, '.github/workflows/ci.yml'),
-  'utf8'
+const WORKFLOW = readCiWorkflowShellSource(
+  resolve(REPO_ROOT, '.github/workflows/ci.yml')
 );
 
 // Frozen post-shard schema (JOV-13072). Do not compare against live
@@ -119,11 +119,25 @@ describe('ci-fast shard fan-in contracts', () => {
     }
     expect(jobs['ci-path-changes'].name).toBe('Path Changes');
     expect(jobs['ci-path-changes']['runs-on']).toBe('ubuntu-24.04');
-    const decision = job =>
-      job.steps.find(step => step.id === 'structural').run;
-    const shared = decision(jobs[STRUCTURAL_DECISION_JOBS[0]]);
-    for (const id of STRUCTURAL_DECISION_JOBS)
-      expect(decision(jobs[id]), id).toBe(shared);
+    const path = jobs['ci-path-changes'];
+    expect(path.steps.find(step => step.id === 'structural').run).toBe(
+      'bash .github/scripts/select-ci-structural-lane.sh'
+    );
+    expect(path.outputs.skip_structural).toBe(
+      "${{ steps.structural.outputs.skip || 'false' }}"
+    );
+    for (const id of STRUCTURAL_DECISION_JOBS) {
+      expect(
+        jobs[id].steps.some(step => step.id === 'structural'),
+        id
+      ).toBe(false);
+      expect(
+        jobs[id].steps.some(step =>
+          step.if?.includes('outputs.skip_structural')
+        ),
+        id
+      ).toBe(true);
+    }
   });
 
   it.each(PAIRS)(

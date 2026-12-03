@@ -9,12 +9,12 @@ export function markdownSummary(report) {
   const lines = [
     '## Shipping SLO — rolling 7d',
     '',
-    '| Metric | p50 | p95 |',
-    '| --- | --- | --- |',
+    '| Metric | p50 | p95 | Samples |',
+    '| --- | --- | --- | --- |',
   ];
   const rows = [
-    ['CI wall time (pull_request)', report.metrics.ci?.pull_request],
-    ['CI wall time (merge_group)', report.metrics.ci?.merge_group],
+    ['Source PR Ready (bounded sample)', report.metrics.ci?.pull_request],
+    ['Combined-tree PR Ready (bounded sample)', report.metrics.ci?.merge_group],
     ['Merge-queue wait', report.metrics.mergeQueue?.wait],
     ['Lead time · devin', report.metrics.leadTime?.devin],
     ['Lead time · codex', report.metrics.leadTime?.codex],
@@ -31,6 +31,15 @@ export function markdownSummary(report) {
     lines.push(
       `| ${label} | ${fmtSeconds(stat?.p50)} | ${fmtSeconds(stat?.p95)} | (n=${stat?.n ?? 0}) |`
     );
+  if (Object.keys(report.metrics.ci ?? {}).length) lines.push('');
+  for (const cohort of Object.values(report.metrics.ci ?? {})) {
+    const outcomes = Object.entries(cohort.outcomes ?? {})
+      .map(([outcome, count]) => `${outcome}: ${count}`)
+      .join(', ');
+    lines.push(
+      `- **${cohort.label} evidence:** ${cohort.coverage} · sampled ${cohort.sampled}/${cohort.availableRuns} recent listed runs · ${outcomes || 'no observations'}`
+    );
+  }
   const t = report.metrics.throughput ?? {};
   lines.push(
     '',
@@ -39,6 +48,10 @@ export function markdownSummary(report) {
       `WoW growth ${t.wowGrowth === null ? 'n/a' : `${(t.wowGrowth * 100).toFixed(1)}%`} ` +
       `(target +8%) · trend ${t.growthTrend ?? 'unknown'}`,
     `**Queue ejection rate:** ${report.metrics.mergeQueue?.ejectionRate === null || report.metrics.mergeQueue?.ejectionRate === undefined ? 'n/a' : (report.metrics.mergeQueue.ejectionRate * 100).toFixed(1) + '%'}`
+  );
+  const jumps = report.gistSlo?.manualQueueJumps;
+  lines.push(
+    `**Observed manual queue jumps:** ${jumps?.manual_queue_jumps_per_hour ?? 'n/a'} in the last hour · ${jumps?.peakHourlyCount24h ?? 'n/a'} peak hourly count in the last 24h (target 0)`
   );
   const cr = report.metrics.ciRounds;
   if (cr?.prs)
@@ -62,7 +75,7 @@ export function markdownSummary(report) {
   );
   const regs = report.evaluation?.regressions ?? [];
   if (regs.length) {
-    lines.push('', '### Regressions (>20%)');
+    lines.push('', '### Regressions');
     for (const r of regs)
       lines.push(
         `- \`${r.key}\`: baseline ${r.baseline} → observed ${r.observed} (${r.changeFraction === null ? 'n/a' : `${(r.changeFraction * 100).toFixed(0)}%`})`

@@ -69,7 +69,7 @@ describe('visual capture gate', () => {
     expect(findErrorCopy('Sign in to Jovie')).toBeNull();
     // The sign-in modal's live regions; the first proof refresh refused them.
     expect(findErrorCopy('Jovie')).toBeNull();
-    expect(findErrorCopy('Move your music forward.')).toBeNull();
+    expect(findErrorCopy('Control how the world sees you.')).toBeNull();
   });
 
   it('lets a surface allow one help sentence and still flags the rest', () => {

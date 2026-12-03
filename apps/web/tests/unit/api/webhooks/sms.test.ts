@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const mockCaptureCriticalError = vi.hoisted(() => vi.fn());
 const mockLogger = vi.hoisted(() => ({
@@ -19,6 +20,10 @@ const mockEnv = vi.hoisted(() => ({
   TWILIO_AUTH_TOKEN: 'test_primary_token',
   TWILIO_AUTH_TOKEN_SECONDARY: '',
   TWILIO_AUTH_TOKEN_SECONDARY_EXPIRES_AT: '',
+}));
+
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn<(task: () => unknown) => boolean>(),
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -289,6 +294,10 @@ describe('POST /api/webhooks/sms', () => {
 
     expect(res.status).toBe(200);
     expect(mockMarkWebhookEventProcessed).toHaveBeenCalledWith('evt_stop');
+    expect(mockSendOutboundSmsBestEffort).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(mockSendOutboundSmsBestEffort).toHaveBeenCalledWith({
       to: '+15551234567',
       body: 'Jovie: you are unsubscribed.',

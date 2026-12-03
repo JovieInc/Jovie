@@ -28,11 +28,11 @@ describe('TokenizedText', () => {
     expect(chip).toHaveTextContent('Unavailable reference');
     expect(screen.queryByText('Take Me Over')).toBeNull();
     expect(chip).toHaveAttribute('data-entity-kind', 'release');
-    expect(chip).toHaveAttribute('data-entity-tone', 'onDark');
+    expect(chip).toHaveAttribute('data-entity-group', 'work');
     expect(screen.queryByText('@release:rel_1[Take Me Over]')).toBeNull();
   });
 
-  it('uses light-surface chip tone inside user bubbles', () => {
+  it('inherits ink from user bubbles instead of a tone', () => {
     fastRender(
       <TokenizedText
         content='Use @artist:artist_1[Tim White] for this update'
@@ -42,7 +42,8 @@ describe('TokenizedText', () => {
 
     const chip = screen.getByTestId('entity-chip');
     expect(chip).toHaveAttribute('data-entity-kind', 'artist');
-    expect(chip).toHaveAttribute('data-entity-tone', 'onLight');
+    expect(chip).toHaveAttribute('data-entity-group', 'people');
+    expect(chip).not.toHaveAttribute('data-entity-tone');
     expect(chip).toHaveClass('system-b-entity-chip');
   });
 });

@@ -110,6 +110,31 @@ describe('sweep keys and harness arguments', () => {
     expect(issue.description).not.toContain('apps/web/packages');
   });
 
+  it('keeps UI const-only data out of the scoring batch but reselects it when logic is added', () => {
+    const paths = [
+      'packages/ui/brand/geometry.gen.ts',
+      'packages/ui/theme/tokens.ts',
+    ];
+    const selectUi = () =>
+      selectHighRiskSources(
+        paths,
+        path => readFileSync(resolve(REPO_ROOT, 'packages/ui', path), 'utf8'),
+        { root: 'packages/ui', prefixes: null }
+      );
+
+    expect(selectUi()).toEqual([]);
+    expect(
+      selectHighRiskSources(
+        paths,
+        path =>
+          path === 'theme/tokens.ts'
+            ? 'export const tokens = { base: "red" } as const; export const enabled = () => true;'
+            : 'export const geometry = { viewBox: [0, 0, 24, 24] } as const;',
+        { root: 'packages/ui', prefixes: null }
+      )
+    ).toEqual(['theme/tokens.ts']);
+  });
+
   it('selects sources under any root, apps/web staying the default', () => {
     const paths = [
       'packages/ui/atoms/badge.tsx',
@@ -130,18 +155,19 @@ describe('sweep keys and harness arguments', () => {
 });
 
 describe('mutation-sweep CLI on packages/ui', () => {
-  it('lists packages/ui modules under their repo-path keys', () => {
+  it('lists scorable packages/ui modules under their repo-path keys', () => {
     const r = spawnSync(
       process.execPath,
       [
         'scripts/mutation-sweep.mjs',
         '--list-only',
         '--files',
-        'packages/ui/atoms/kbd.tsx',
+        'packages/ui/atoms/kbd.tsx packages/ui/brand/geometry.gen.ts packages/ui/theme/tokens.ts',
       ],
       { cwd: REPO_ROOT, encoding: 'utf8' }
     );
     expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain('1 candidate modules; 0 scored; batch=1');
     expect(r.stdout).toContain('next: packages/ui/atoms/kbd.tsx');
   });
 });

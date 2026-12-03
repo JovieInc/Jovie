@@ -2503,7 +2503,7 @@ def reconcile_plan(prs: list[dict], attempts: dict, disabled: set[str], max_atte
     explicit duplicate authority; age, provider state and retry exhaustion never grant it
     here. Parked work past PARKED_S is requeued, never closed (`requeue_parked`, JOV-7708)."""
     plan = {"label": [], "unlabel": [], "reset": [], "stale": [], "close": [], "orphans": [],
-            "depHolds": [], "dispositions": [], "counts": {}}
+            "depHolds": [], "dispositions": [], "counts": {}, "redHeld": []}
     lane_groups: dict[str, list[dict]] = {}
     for pr in prs:
         found = LANE_BRANCH.match(pr.get("headRefName") or "")
@@ -2526,8 +2526,18 @@ def reconcile_plan(prs: list[dict], attempts: dict, disabled: set[str], max_atte
             and not pr.get("isDraft")
         counts["exhausted"] += PREFIX + EXHAUSTED in labels
         counts.setdefault("staleAgentDrafts", 0)
-        if preservation_reason(pr, attempts.get(str(number), {}), max_attempts,
-                               held=(held or {}).get(str(number)), now=now):
+        if reason := preservation_reason(pr, attempts.get(str(number), {}), max_attempts,
+                                         held=(held or {}).get(str(number)), now=now):
+            # Exhaustion bounds repair attempts, not the release of a hold whose cause is
+            # gone (2026-11-29: #27179 sat CLEAN and green for hours under a stale
+            # lane-fix-red; its fix attempts on a head with nothing red spent the budget,
+            # and this guard then skipped the only path that lifts the hold). The apply
+            # step still refuses breaker-held, eject-held and human-applied episodes.
+            if (reason == "fix-exhausted" and PREFIX + EXHAUSTED not in labels
+                    and "red" in stale_fix_labels(pr, labels)):
+                plan["unlabel"].append((number, "red"))
+            elif "red" in stale_fix_labels(pr, labels):
+                plan["redHeld"].append({"pr": number, "why": reason})
             continue
         stale_labels = stale_fix_labels(pr, labels)
         plan["unlabel"].extend((number, kind) for kind in stale_labels)
@@ -2648,14 +2658,17 @@ def reconcile(host, lane, linear_factory, now: float, force: bool = False) -> di
         if kind == "red":
             head_oid = (by_number.get(number) or {}).get("headRefOid")
             if (breaker_held.get(str(number)) or {}).get("head") == head_oid:
+                plan["redHeld"].append({"pr": number, "why": "breaker-held"})
                 continue
             # Check eject receipt before applier identity: App-quota failover can
             # apply lane-fix-red as github-actions[bot] (RELAY_RED_LABELLER).
-            if eject_held(head_oid, lane.sh) is not False:
+            if (held_by_eject := eject_held(head_oid, lane.sh)) is not False:
+                plan["redHeld"].append({"pr": number, "why": "eject-held" if held_by_eject else "unreadable"})
                 continue  # eject hold or unreadable statuses: keep
             applier = label_episode_applier(number, LANE_FIX_RED, lane.sh)
             if applier != RELAY_RED_LABELLER:
                 if applier is None or applier not in FAILURE_HOLD_WRITERS:
+                    plan["redHeld"].append({"pr": number, "why": f"applied-by:{applier or 'unreadable'}"})
                     continue  # human / unreadable: fail closed
                 # jovie-bot gap-fill with no merge-group evidence: clear
         consume(lane, {"number": number}, [kind])
@@ -2741,7 +2754,7 @@ def reconcile(host, lane, linear_factory, now: float, force: bool = False) -> di
     record = {"at": lane.now_iso(), "atEpoch": now, "counts": plan["counts"], "labeled": labeled,
               "closed": closed, "parkedRequeued": parked, "orphans": plan["orphans"],
               "depHolds": plan["depHolds"], "dispositions": plan["dispositions"], "staleHolds": stale,
-              "holdNags": next_nags}
+              "holdNags": next_nags, "redHeld": plan["redHeld"]}
     lane.update_json(host.state / "reconcile.json", lambda data: (data.clear(), data.update(record)))
     return record
 

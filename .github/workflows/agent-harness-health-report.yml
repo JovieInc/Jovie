@@ -85,8 +85,13 @@ jobs:
             echo "## Summary"
             echo
             echo "- Open agent PRs: $(echo "$AGENT_PRS" | jq 'length')"
-            echo "- Summer no-stall actionable: $(echo "$NO_STALL" | jq '.actionable|length // 0')"
-            echo "- Admission deadlocks: $(echo "$NO_STALL" | jq '[.actionable[]? | select(.class=="admission-deadlock")] | length')"
+            if jq -e '.inventory.status == "complete"' <<< "$NO_STALL" >/dev/null 2>&1; then
+              echo "- Summer no-stall actionable: $(jq '.actionable | length' <<< "$NO_STALL")"
+              echo "- Admission deadlocks: $(jq '[.actionable[] | select(.class=="admission-deadlock")] | length' <<< "$NO_STALL")"
+            else
+              NO_STALL_REASON=$(jq -r '.inventory.reason // empty' <<< "$NO_STALL" 2>/dev/null || true)
+              echo "- Summer no-stall inventory unknown (${NO_STALL_REASON:-missing-receipt})"
+            fi
             echo "- Systemic blocker PRs: $(echo "$SYSTEMIC_PRS" | jq 'length')"
             echo "- Retired hold-label violations: $(echo "$RETIRED_HOLD_PRS" | jq 'length')"
             echo "- Recent failed CI runs: $(echo "$CI_RUNS" | jq '[.[] | select(.conclusion != "success")] | length')"

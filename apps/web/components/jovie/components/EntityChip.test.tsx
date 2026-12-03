@@ -123,29 +123,23 @@ describe('EntityChip', () => {
     expect(chip.querySelector('button')).toBeNull();
   });
 
-  it('applies onLight tone classes on light surfaces', () => {
+  it.each([
+    ['release', 'work'],
+    ['track', 'work'],
+    ['artist', 'people'],
+    ['profile', 'people'],
+    ['event', 'events'],
+  ] as const)('maps %s chips to the %s accent group', (kind, group) => {
     fastRender(
       <EntityChip
-        data={{ kind: 'release', id: 'rel_1', label: 'Sober' }}
+        data={{ kind, id: 'id_1', label: 'Name' }}
         variant='transcript'
-        tone='onLight'
       />
     );
     const chip = screen.getByTestId('entity-chip');
-    expect(chip.getAttribute('data-entity-tone')).toBe('onLight');
+    expect(chip).toHaveAttribute('data-entity-group', group);
     expect(chip).toHaveClass('system-b-entity-chip');
-  });
-
-  it('applies onDark tone classes by default', () => {
-    fastRender(
-      <EntityChip
-        data={{ kind: 'release', id: 'rel_1', label: 'Sober' }}
-        variant='transcript'
-      />
-    );
-    expect(
-      screen.getByTestId('entity-chip').getAttribute('data-entity-tone')
-    ).toBe('onDark');
+    expect(chip).not.toHaveAttribute('data-entity-tone');
   });
 
   it('renders a remove button only when onRemove is supplied', () => {

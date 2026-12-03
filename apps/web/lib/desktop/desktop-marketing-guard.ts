@@ -51,6 +51,7 @@ export const DESKTOP_MARKETING_ROUTE_SEGMENTS = [
   'renders',
   'smart-links',
   'solutions',
+  'values',
   'voice',
   'youtube-thumbnails',
 ] as const;

@@ -39,6 +39,32 @@ import {
   reconcileValidation,
 } from './validation-sync.mjs';
 
+// In-flight merge workflows can still have the old sparse checkout. Allow the
+// quota classifier to load, but a missing lifecycle helper forbids every write.
+const conflictHelpers = await import('./linear-conflict-holds.mjs').catch(
+  error => {
+    if (
+      error?.code !== 'ERR_MODULE_NOT_FOUND' ||
+      error?.url !==
+        new URL('./linear-conflict-holds.mjs', import.meta.url).href
+    )
+      throw error;
+    return null;
+  }
+);
+function missingConflictHelpers() {
+  throw new Error(
+    'Linear Sync: linear-conflict-holds.mjs is absent from this sparse checkout; lifecycle writes are forbidden.'
+  );
+}
+export const { conflictRemediationResolved, normalizePullRequest } =
+  conflictHelpers ?? {
+    conflictRemediationResolved: missingConflictHelpers,
+    normalizePullRequest: missingConflictHelpers,
+  };
+const doctorOwnedIssue =
+  conflictHelpers?.doctorOwnedIssue ?? missingConflictHelpers;
+
 /**
  * The three classifiers merge-mode needs from github-installation-quota.mjs.
  * The full module also owns Scorecard waits; this writer only classifies.
@@ -283,51 +309,6 @@ export function extractMergeIssueRef(input = {}) {
   const issueId =
     idMarker && !IDENTIFIER_RE.test(idMarker) ? idMarker : identifier;
   return { identifier, issueId };
-}
-
-/**
- * @param {unknown} pull
- * @returns {{
- *   number: number,
- *   title: string,
- *   body: string,
- *   state: string,
- *   draft: boolean,
- *   headRef: string,
- *   url: string,
- * }}
- */
-export function normalizePullRequest(pull) {
-  const record =
-    pull && typeof pull === 'object'
-      ? /** @type {Record<string, unknown>} */ (pull)
-      : {};
-  const head =
-    record.head && typeof record.head === 'object'
-      ? /** @type {{ ref?: unknown }} */ (record.head)
-      : {};
-  const number = Number(record.number);
-  return {
-    number: Number.isInteger(number) ? number : 0,
-    title: typeof record.title === 'string' ? record.title : '',
-    body: typeof record.body === 'string' ? record.body : '',
-    state: String(record.state ?? '').toLowerCase(),
-    draft: record.draft === true || record.isDraft === true,
-    headRef:
-      typeof head.ref === 'string'
-        ? head.ref
-        : typeof record.headRef === 'string'
-          ? record.headRef
-          : typeof record.headRefName === 'string'
-            ? record.headRefName
-            : '',
-    url:
-      typeof record.html_url === 'string'
-        ? record.html_url
-        : typeof record.url === 'string'
-          ? record.url
-          : '',
-  };
 }
 
 /**
@@ -1223,30 +1204,6 @@ function lifecyclePreimage(issue) {
  *   readonly log: (message: string) => void,
  * }} ctx
  */
-/**
- * `remediation:pr-<n>-conflict` issues track one pull request that carried a
- * lane-fix hold for over a day. Nothing posts their green marker, so they
- * held Validating forever after the pull request closed or merged (11 of 12
- * on 2026-10-21). The check is resolved when a complete open-PR scan no
- * longer lists that pull request; an incomplete scan proves nothing (null).
- *
- * @param {{ labels?: readonly string[] }} issue
- * @param {{ pulls: readonly object[], complete?: boolean }} openPulls
- * @returns {boolean | null}
- */
-export function conflictRemediationResolved(issue, openPulls) {
-  const numbers = (issue.labels ?? [])
-    .map(label => /^remediation:pr-(\d+)-conflict$/.exec(String(label))?.[1])
-    .filter(Boolean)
-    .map(Number);
-  if (numbers.length === 0) return null;
-  if (openPulls?.complete !== true) return null;
-  const open = new Set(
-    openPulls.pulls.map(pull => normalizePullRequest(pull).number)
-  );
-  return numbers.every(number => !open.has(number));
-}
-
 export async function reconcileIssueLifecycle(ctx) {
   const issue =
     ctx.issue !== undefined
@@ -1257,6 +1214,17 @@ export async function reconcileIssueLifecycle(ctx) {
       `Could not resolve Linear issue for lookup '${ctx.lookupId}'; skipping`
     );
     return { action: 'skip', identifier: '', target: null, comment: '' };
+  }
+  if (doctorOwnedIssue(issue)) {
+    ctx.log(
+      `Issue ${issue.identifier} is doctor-owned (install-gated, JOV-14764); the lanes doctor alone moves it`
+    );
+    return {
+      action: 'skip',
+      identifier: issue.identifier,
+      target: null,
+      comment: '',
+    };
   }
   const checkGreen =
     deprecationCheckGreen(issue) ??
@@ -1415,6 +1383,7 @@ export async function syncLinearIssueOnMerge(options = {}) {
  * @returns {Promise<{ action: string, comment: string, identifier: string, results: any[], deferred?: number, deferralKind?: string }>}
  */
 async function runSync(options) {
+  if (!conflictHelpers) missingConflictHelpers();
   /** @type {HttpFetch} */
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const env = options.env ?? process.env;

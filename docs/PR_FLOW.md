@@ -110,6 +110,7 @@ in the merge queue, while network/deploy/exhaustive depth runs later.
 | **Deep / nightly** | CodeQL, Trivy, full-history secret scans, Scorecard, SonarCloud, full E2E matrix, exhaustive suites | schedule, event, or explicit manual dispatch |
 
 Rules:
+- On an explicit structural skip from Path Changes, Python and coverage shards publish receipts without preparing workspaces.
 - **Heavy scans never gate a source PR or a merge-queue batch.** Running CodeQL
   ×5 + the full security suite per-PR saturated the runner pool and made the
   native queue retry-storm itself into a 6-hour stall. CodeQL / Trivy / Scorecard scan the
@@ -512,37 +513,73 @@ remote gate. The husky pre-commit hook runs `warden --staged` on the staged diff
 through `scripts/hooks/warden-local-review.sh` (advisory rung
 `warden-local-review` in the gate ladder). The pre-push branch review is off by
 default, because every commit was already reviewed; `WARDEN_PUSH_REVIEW=on`
-turns it on. A missing key or CLI only warns: commits and pushes proceed, and
+turns it on. A missing credential or CLI only warns: commits and pushes proceed, and
 Warden must never be wired as a status check, branch-protection rule, or merge
-gate (no `.github/workflows/warden.yml` in this repo). `WARDEN_LOCAL_REVIEW`
+gate (no `.github/workflows/warden.yml` in this repo).
+
+**Cloud agents.** Cloud agent containers have no Vercel sign-in, so the commit
+hook can't reach Token Pass there. Their pushes (`claude/`, `codex/`, `cursor/`
+and the other agent branch prefixes) get the same review from
+`.github/workflows/agent-commit-review.yml` instead. It pulls a Vercel OIDC token
+with the existing `VERCEL_TOKEN` secret, reviews only the commits the push added
+with `scripts/hooks/warden-ci-review.mjs`, and posts findings as a job summary
+and inline annotations on the diff. The job always ends green and is on no
+required or counted check list, so it never holds a PR back.
+
+To stay inside the $150 monthly Token Pass credit (a review costs roughly
+$0.05 to $0.40), the runner skips diffs the free triage calls low risk, diffs
+over 300 changed lines (generated files and lockfiles not counted), and every
+push after the day's first 25 runs, and says so in the summary. The review
+code and `warden.toml` are taken from main, so a pushed branch can't change
+what reviews it. `WARDEN_LOCAL_REVIEW`
 switches behavior: `off` skips, `warn` (default) reports findings and proceeds,
 `strict` fails the hook on a non-zero Warden exit.
 
-**Model and cost.** Every Warden call (agent and auxiliary) uses Claude Haiku
-5.5, pinned in `warden.toml` and paid by the Anthropic API credits that come
-with the Claude plan. Haiku 5.5 is newer than Warden's built-in model catalog,
-so the hook gives Warden's pi runtime `scripts/hooks/warden-pi-models.json`
-through an isolated `PI_CODING_AGENT_DIR` (your own `~/.pi/agent` is untouched).
-The plan credits expire each cycle; when they run out, requests stop and the
-hook says so, and nothing is charged unless the linked Console org also holds
-paid credits (then set a spend limit on the Warden workspace).
+**Model and cost.** Every Warden call (agent and auxiliary) uses GLM 5.3 Flash
+through Vercel AI Gateway, pinned in `warden.toml` as
+`vercel-ai-gateway/zai/glm-5.3-flash` and paid from the team's prepaid Token
+Pass credit. It was picked in a Nov 2026 bench against Kimi K3.1 Pro and GLM
+5.3 on recent Jovie commits with seeded bugs: it caught every seeded bug,
+raised no false alarms on clean diffs, and costs about a tenth of Kimi per
+review. The hook authenticates with a Vercel OIDC token and never logs it.
+When the Token Pass credit runs out, the gateway refuses requests and the hook
+says so; nothing blocks a commit.
+
+**Fallback.** With no Token Pass credential but a `WARDEN_ANTHROPIC_API_KEY`,
+the hook runs the same review on Claude Haiku 5.5 instead, by passing Warden a
+derived copy of `warden.toml` with the Haiku pin. Haiku 5.5 is newer than
+Warden's built-in model catalog, so the hook gives Warden's pi runtime
+`scripts/hooks/warden-pi-models.json` through an isolated
+`PI_CODING_AGENT_DIR` (your own `~/.pi/agent` is untouched). Fallback results
+are never reused for a later Token Pass run.
 
 **Free first pass.** Before any model call, `scripts/hooks/warden-triage.mjs`
-skips diffs that are only docs, lockfiles, assets, snapshots or tests, and
-diffs under 3 changed lines. Risky paths (auth, billing, migrations, SQL,
-workflows, secrets, env files, middleware/proxy, API routes, webhooks) are
-always reviewed. `WARDEN_TRIAGE=off` reviews everything.
-`WARDEN_TIMEOUT_SECONDS` (default 180, `0` disables) caps one review.
+skips ordinary docs, lockfiles and assets before checking credentials.
+Executable, instruction, configuration and test changes are selected regardless
+of size; rename sources are checked as well as destinations.
+`WARDEN_TRIAGE=off` reviews everything. `WARDEN_TIMEOUT_SECONDS` (default 180,
+`0` disables) uses a portable Node deadline with process cleanup.
 
-One-time local setup (not committed):
+The hook records truthful local observations and n/p50/p95/missingness through
+the [canonical stage-event consumer](metrics/STAGE_EVENTS.md#local-advisory-review-local-review).
+Only complete supported Warden JSONL results qualify for exact-input reuse;
+replay preserves findings and the original strict-mode exit. A process exit
+alone never proves a clean result, findings count, provider model identity or
+billing cost. Requested selectors with observed usage and validated runtime
+accounting estimates are labeled separately; local skill overrides or external
+service memory disable reuse. PATH Warden installations also disable reuse
+because launcher bytes do not bind their imported package and bundled policy.
 
-1. Link a Console org to the Claude plan's API credits (claude.ai Settings >
-   Billing > API credits).
-2. In that org, create a key (ideally in a `Warden` workspace with a spend
-   limit).
-3. Put it in your environment, or the cloud environment's variables, as
-   `WARDEN_ANTHROPIC_API_KEY`. Never name it `ANTHROPIC_API_KEY`: Claude Code
-   would pick that up and bill its own work to the key.
+Setup: none beyond a signed-in Vercel CLI (`vercel login`, which most machines
+here already have). When no live token is found, the hook asks the CLI for a
+fresh development OIDC token for the `jovie` project, keeps only that token in
+a private cache file until it expires (about 12 hours), and refreshes it on the
+next commit. No `vercel link` or `vercel env pull` is needed, and nothing is
+written to `.env.local` in `apps/web`. Optional overrides:
+`WARDEN_AI_GATEWAY_API_KEY` replaces the OIDC token, `WARDEN_VERCEL_REFRESH=off`
+stops the automatic fetch, and `WARDEN_ANTHROPIC_API_KEY` (never
+`ANTHROPIC_API_KEY`, which Claude Code would pick up) enables the Haiku
+fallback.
 
 The hook runs Warden `0.54.0` through `npm exec` (downloaded once, then cached)
 unless a `warden` is already on `PATH`. To review the whole branch by hand:

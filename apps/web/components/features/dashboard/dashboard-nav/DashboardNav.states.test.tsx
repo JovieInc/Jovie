@@ -47,7 +47,7 @@ function nav() {
 describe('DashboardNav states', () => {
   beforeEach(() => {
     resetDashboardNavTestMocks();
-    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
   });
 
   afterEach(() => {
@@ -137,5 +137,52 @@ describe('DashboardNav states', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat History' }));
     expect(within(nav()).getAllByText(title).length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('Chat is the sole history surface on chat routes', () => {
+  afterEach(() => {
+    resetDashboardNavTestMocks();
+  });
+
+  it.each([APP_ROUTES.CHAT, `${APP_ROUTES.CHAT}/existing-thread`])(
+    'leaves the sidebar Chat link as navigation rather than a second chooser at %s',
+    async path => {
+      mockUsePathname.mockReturnValue(path);
+      renderDashboardNav({
+        renderFn: render,
+        headerOwnsInbox: true,
+        penRail: true,
+      });
+      const chat = await screen.findByRole('link', { name: 'Chat' });
+      expect(chat).toHaveAttribute('href', APP_ROUTES.CHAT);
+      expect(chat).not.toHaveAttribute('aria-expanded');
+      expect(chat).not.toHaveAccessibleDescription();
+      fireEvent.pointerOver(chat, { pointerType: 'mouse' });
+      fireEvent.keyDown(chat, { key: 'ArrowRight' });
+      expect(screen.queryByRole('dialog', { name: 'Recent Chats' })).toBeNull();
+    }
+  );
+
+  it('omits the alternate rail history on Chat', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    renderDashboardNav({ renderFn: render });
+    expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
+  });
+
+  it('keeps the Pen rail history reachable off Chat and restores focus', async () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
+    renderDashboardNav({
+      renderFn: render,
+      headerOwnsInbox: true,
+      penRail: true,
+    });
+    const chat = await screen.findByRole('link', { name: 'Chat' });
+    chat.focus();
+    fireEvent.keyDown(chat, { key: 'ArrowRight' });
+    const history = await screen.findByRole('dialog', { name: 'Recent Chats' });
+    expect(chat).toHaveAttribute('aria-controls', history.id);
+    fireEvent.keyDown(history, { key: 'Escape' });
+    expect(chat).toHaveFocus();
   });
 });

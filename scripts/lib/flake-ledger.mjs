@@ -31,7 +31,8 @@ export const BULK_MIN_RUNS = 5;
 const SHA = /^[a-f0-9]{40}$/;
 const CONCLUSIONS = new Set(['success', 'failure', 'timed_out', 'cancelled']);
 const FLIPPABLE = new Set(['failure', 'timed_out']);
-const SUBJECT = /^[\w ./()@][\w ./()@:-]{0,198}$/;
+const SUBJECT =
+  /^[^\s\p{Cc}`$<>;\\|](?:[^\p{Cc}`$<>;\\|]{0,198}[^\s\p{Cc}`$<>;\\|])?$/u;
 const EVIDENCE_GATE = /PR Ready|fleet-rule evidence|Fleet Rules Evidence/i;
 
 function fact(ok, message) {

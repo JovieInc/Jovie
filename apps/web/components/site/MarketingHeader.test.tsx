@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,6 +46,27 @@ describe('MarketingHeader states', () => {
       ).toHaveAttribute('href', HOME_MARKETING_HEADER_CTA.href);
     }
   );
+
+  it('renders the homepage brand lockup on every canonical marketing page', () => {
+    const lockupFor = (path: string) => {
+      pathname.mockReturnValue(path);
+      const { unmount } = render(<MarketingHeader canonicalMarketing />);
+      const logo = screen.getByTestId('site-logo-link');
+      expect(
+        within(logo).getByTestId('logo-reveal-wordmark')
+      ).toHaveTextContent('Jovie');
+      const markup = logo.outerHTML;
+      unmount();
+      return markup;
+    };
+
+    const homepage = lockupFor('/');
+    // Customers, a lockup page, and an icon-only-config page all render the
+    // exact homepage mark + wordmark; MarketingChrome.css shows the wordmark.
+    for (const path of ['/solutions/artists', '/pricing', APP_ROUTES.AI]) {
+      expect(lockupFor(path), path).toBe(homepage);
+    }
+  });
 
   it('opens the mobile menu from the landing header by pointer and keyboard', async () => {
     const user = userEvent.setup();
@@ -182,5 +205,15 @@ describe('MarketingHeader states', () => {
     );
     expect(screen.getByRole('link', { name: 'اطلب دعوة' })).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('documents scrolled wordmark suppression in MarketingChrome.css', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'components/site/MarketingChrome.css'),
+      'utf8'
+    );
+    expect(css).toMatch(
+      /header-nav\[data-scrolled="true"\][\s\S]*logo-reveal__wordmark/
+    );
   });
 });

@@ -38,8 +38,9 @@ export function SupportChannels() {
   }, []);
 
   return (
-    <MarketingContainer width='prose' className='pb-16'>
+    <MarketingContainer width='page' className='pb-16'>
       <section
+        className='max-w-prose-canonical'
         data-testid='marketing-section-content-prose'
         data-marketing-variant='article-body'
         data-marketing-owner='apps/web/app/(marketing)/support/SupportContent.tsx'
@@ -88,8 +89,9 @@ export function SupportChannels() {
 /** Direct email fallback: a distinct path, not a repeat of the contact form. */
 export function SupportCta() {
   return (
-    <MarketingContainer width='prose' className='pb-24'>
+    <MarketingContainer width='page' className='pb-24'>
       <section
+        className='max-w-prose-canonical'
         data-testid='marketing-section-cta'
         data-marketing-variant='final-single-claim'
         data-marketing-owner='apps/web/app/(marketing)/support/SupportContent.tsx'

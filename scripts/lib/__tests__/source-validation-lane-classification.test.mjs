@@ -102,14 +102,121 @@ function runStep(prPaths, { patchClassifier = false } = {}) {
   }
 }
 
-test('source PR Ready runs the trusted classifier on every PR', () => {
-  assert.ok(step, 'classification step missing from Source Validation');
-  assert.equal(step.if, undefined);
+/** @param {any} source */
+function assertRequiredClassifier(source) {
+  const job = source.jobs.deterministic;
+  assert.equal(job.if, undefined);
+  assert.equal(job['continue-on-error'], undefined);
+  assert.deepEqual(Object.keys(job.strategy.matrix), ['lane']);
+  assert.equal(
+    job.strategy.matrix.lane.filter(
+      (/** @type {string} */ lane) => lane === 'types'
+    ).length,
+    1
+  );
+  const classifiers = job.steps.filter(
+    (/** @type {any} */ candidate) =>
+      candidate.name ===
+      'Classify product lanes with the trusted base classifier'
+  );
+  assert.equal(classifiers.length, 1);
+  const classifier = classifiers[0];
+  assert.equal(classifier.if, "matrix.lane == 'types'");
+  assert.equal(classifier['continue-on-error'], undefined);
   assert.match(
-    step.run,
+    classifier.run,
     /git show "\$trusted_ref:scripts\/lib\/product-lane-classifier\.mjs"/
   );
+
+  const ready = source.jobs.ready;
+  assert.equal(ready.if, '${{ always() }}');
+  assert.ok(ready.needs.includes('deterministic'));
+  const proof = ready.steps.find(
+    (/** @type {any} */ candidate) =>
+      candidate.name === 'Require every source proof'
+  );
+  assert.ok(proof, 'PR Ready must require every source proof');
+  assert.equal(proof.if, undefined);
+  assert.equal(proof['continue-on-error'], undefined);
+  assert.equal(proof.env.RESULTS, "${{ join(needs.*.result, ',') }}");
+  assert.ok(
+    proof.run.includes(
+      `test "$RESULTS" = '${ready.needs.map(() => 'success').join(',')}'`
+    )
+  );
+}
+
+test('source PR Ready requires the trusted classifier on the types lane for every PR', () => {
+  assertRequiredClassifier(workflow);
 });
+
+/** @type {Array<[string, (source: any) => void]>} */
+const optionalClassifierMutations = [
+  [
+    'missing types lane',
+    source => {
+      source.jobs.deterministic.strategy.matrix.lane = ['control'];
+    },
+  ],
+  [
+    'excluded types lane',
+    source => {
+      source.jobs.deterministic.strategy.matrix.exclude = [{ lane: 'types' }];
+    },
+  ],
+  [
+    'conditional job',
+    source => {
+      source.jobs.deterministic.if = 'false';
+    },
+  ],
+  [
+    'allowed job failure',
+    source => {
+      source.jobs.deterministic['continue-on-error'] = true;
+    },
+  ],
+  [
+    'metadata reuse skips classification',
+    source => {
+      source.jobs.deterministic.steps.find(
+        (/** @type {any} */ candidate) => candidate.name === step.name
+      ).if += " && steps.reuse.outputs.reuse != 'true'";
+    },
+  ],
+  [
+    'allowed classifier failure',
+    source => {
+      source.jobs.deterministic.steps.find(
+        (/** @type {any} */ candidate) => candidate.name === step.name
+      )['continue-on-error'] = true;
+    },
+  ],
+  [
+    'missing aggregate dependency',
+    source => {
+      source.jobs.ready.needs = source.jobs.ready.needs.filter(
+        (/** @type {string} */ id) => id !== 'deterministic'
+      );
+    },
+  ],
+  [
+    'incomplete aggregate',
+    source => {
+      source.jobs.ready.steps.find(
+        (/** @type {any} */ candidate) =>
+          candidate.name === 'Require every source proof'
+      ).run = 'test "$RESULTS" = \'success\'';
+    },
+  ],
+];
+for (const [name, mutate] of optionalClassifierMutations) {
+  test(`classifier contract rejects ${name}`, () => {
+    const changed = structuredClone(workflow);
+    mutate(changed);
+    assert.throws(() => assertRequiredClassifier(changed));
+  });
+}
 
 test('an unclassified path fails at PR time with the merge-group message', () => {
   const { status, output } = runStep(['skills/foo/SKILL.md']);

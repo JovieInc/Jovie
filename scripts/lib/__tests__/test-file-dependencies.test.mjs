@@ -109,10 +109,16 @@ test('one selection parses shared cyclic imports once and preserves grouped inpu
     'docs/guide.md': '# guide',
   });
   let sharedReads = 0;
+  let sharedVisits = 0;
   const read = fs.readFileSync;
+  const exists = fs.existsSync;
   t.mock.method(fs, 'readFileSync', (file, options) => {
     if (String(file) === join(root, 'scripts/shared.mjs')) sharedReads++;
     return read(file, options);
+  });
+  t.mock.method(fs, 'existsSync', file => {
+    if (String(file) === join(root, 'scripts/shared.mjs')) sharedVisits++;
+    return exists(file);
   });
   syncBuiltinESMExports();
   try {
@@ -123,9 +129,49 @@ test('one selection parses shared cyclic imports once and preserves grouped inpu
     ];
     assert.deepEqual(testsAffectedBy(tests, ['docs/guide.md'], root), tests);
     assert.equal(sharedReads, 1);
+    assert.equal(sharedVisits, 1);
   } finally {
     t.mock.restoreAll();
     syncBuiltinESMExports();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('reverse reachability preserves cycles, terminal reads, missing tests and grouped order', () => {
+  const root = fixture({
+    'scripts/a.test.mjs': "import './cycle-a.mjs';",
+    'scripts/b.test.mjs': "import './cycle-b.mjs';",
+    'scripts/cycle-a.mjs': "import './cycle-b.mjs'; import './branch.mjs';",
+    'scripts/cycle-b.mjs': "import './cycle-a.mjs';",
+    'scripts/branch.mjs':
+      "readFileSync('docs/shared.md'); import './node_modules/vendor.mjs';",
+    'scripts/node_modules/vendor.mjs': "readFileSync('docs/ignored.md');",
+    'scripts/terminal.test.mjs': "readFileSync('./terminal.json');",
+    'scripts/terminal.json': '{"path":"docs/ignored.md"}',
+    'docs/shared.md': '# shared',
+    'docs/ignored.md': '# not followed',
+  });
+  const grouped = 'scripts/b.test.mjs scripts/missing.test.mjs';
+  const tests = [
+    grouped,
+    'scripts/a.test.mjs',
+    'scripts/terminal.test.mjs',
+    grouped,
+  ];
+  try {
+    for (const [changed, expected] of [
+      [['docs/shared.md'], [grouped, 'scripts/a.test.mjs', grouped]],
+      [['scripts/cycle-b.mjs'], [grouped, 'scripts/a.test.mjs', grouped]],
+      [['scripts/a.test.mjs'], ['scripts/a.test.mjs']],
+      [['scripts/terminal.json'], ['scripts/terminal.test.mjs']],
+      [['scripts/missing.test.mjs'], [grouped, grouped]],
+      [['docs/ignored.md'], []],
+      [['scripts/node_modules/vendor.mjs'], []],
+      [['docs/shared.md', 'scripts/terminal.json'], tests],
+    ]) {
+      assert.deepEqual(testsAffectedBy(tests, changed, root), expected);
+    }
+  } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });

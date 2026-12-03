@@ -1,0 +1,27 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "youtube-thumbnail-growth",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Make three thumbnail challengers for this YouTube video",
+        "source": "golden"
+      },
+      {
+        "prompt": "Review this thumbnail for mobile legibility and clicks",
+        "source": "golden"
+      },
+      {
+        "prompt": "Set up a controlled thumbnail experiment for the new video",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Search Reddit and HN for complaints about competitors",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

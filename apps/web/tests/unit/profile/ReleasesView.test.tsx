@@ -17,20 +17,25 @@ vi.mock('@/components/atoms/ImageWithFallback', () => ({
     src,
     className,
     priority,
+    preload,
     loading,
+    fetchPriority,
   }: {
     readonly alt: string;
     readonly src?: string | null;
     readonly className?: string;
     readonly priority?: boolean;
+    readonly preload?: boolean;
     readonly loading?: 'eager' | 'lazy';
+    readonly fetchPriority?: 'high' | 'low' | 'auto';
   }) => (
     <img
       alt={alt}
       src={src ?? undefined}
       className={className}
-      data-priority={priority ? 'true' : 'false'}
-      data-loading={loading}
+      data-preloaded={priority || preload ? 'true' : 'false'}
+      loading={loading}
+      fetchPriority={fetchPriority}
     />
   ),
 }));
@@ -79,9 +84,12 @@ describe('ReleasesView', () => {
     expect(newestArtwork).toHaveAttribute('alt', '');
     expect(newestArtwork).toHaveClass('object-contain');
     expect(newestArtwork).not.toHaveClass('object-cover');
-    expect(newestArtwork).toHaveAttribute('data-priority', 'true');
     expect(within(links[0]!).queryByRole('button')).not.toBeInTheDocument();
-    expect(olderArtwork).toHaveAttribute('data-priority', 'false');
+    for (const artwork of [newestArtwork, olderArtwork]) {
+      expect(artwork).toHaveAttribute('data-preloaded', 'false');
+      expect(artwork).toHaveAttribute('loading', 'lazy');
+      expect(artwork).toHaveAttribute('fetchpriority', 'low');
+    }
     // Cover thumbs stay in the list for releaseCover ViewTransition (JOV-14244).
     expect(newestArtwork).toBeVisible();
     expect(olderArtwork).toBeVisible();

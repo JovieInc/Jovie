@@ -18,6 +18,53 @@ import {
 describe('source guard pool', () => {
   afterEach(() => vi.unstubAllEnvs());
 
+  it('keeps every ordinary guard required exactly once across hosted shards', async () => {
+    const guards = Array.from({ length: 19 }, (_, index) => ({
+      id: `guard-${index}`,
+      command: `command-${index}`,
+    }));
+    const executions = [];
+    const codes = [];
+    for (let index = 1; index <= 8; index += 1) {
+      const result = await runSourceGuards(guards, {
+        shard: `${index}/8`,
+        execute: async command => {
+          executions.push(command);
+          return { code: command === 'command-13' ? 13 : 0, output: command };
+        },
+      });
+      codes.push(result.code);
+    }
+    expect(executions.sort()).toEqual(
+      guards.map(guard => guard.command).sort()
+    );
+    expect(codes.filter(code => code !== 0)).toEqual([13]);
+  });
+
+  it('rejects invalid shards before running any guard', async () => {
+    const execute = vi.fn();
+    await expect(
+      runSourceGuards([{ id: 'a', command: 'a' }], {
+        shard: '9/8',
+        execute,
+      })
+    ).rejects.toThrow('Invalid source guard shard');
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('does not implicitly shard nested test fixtures from the worker environment', async () => {
+    vi.stubEnv('SOURCE_GUARD_SHARD', '1/8');
+    const execute = vi.fn(async command => ({ code: 0, output: command }));
+    await runSourceGuards(
+      [
+        { id: 'a', command: 'a' },
+        { id: 'b', command: 'b' },
+      ],
+      { execute }
+    );
+    expect(execute.mock.calls.map(([command]) => command)).toEqual(['a', 'b']);
+  });
+
   it('runs every guard even after one fails (run-all)', async () => {
     const guards = [
       { id: 'a', command: 'pass-a' },
@@ -244,6 +291,34 @@ describe('source guard pool', () => {
 
 describe('merged-with-base-invariants pool', () => {
   afterEach(() => vi.unstubAllEnvs());
+
+  it('partitions merged command groups without splitting coverage thresholds or hiding failures', async () => {
+    const spec = {
+      commands: [
+        { id: 'scan-a', command: 'scan-a' },
+        {
+          id: 'coverage',
+          command: 'node --test --test-coverage-lines=95 a.test.mjs b.test.mjs',
+        },
+        { id: 'scan-b', command: 'scan-b' },
+      ],
+    };
+    const executions = [];
+    const codes = [];
+    for (let index = 1; index <= 8; index += 1) {
+      const result = await runSourceGuardPool(spec, {
+        shard: `${index}/8`,
+        changedFileList: null,
+        execute: async command => {
+          executions.push(command);
+          return { code: command === 'scan-b' ? 9 : 0, output: '' };
+        },
+      });
+      codes.push(result.code);
+    }
+    expect(executions).toEqual(spec.commands.map(entry => entry.command));
+    expect(codes.filter(code => code !== 0)).toEqual([9]);
+  });
 
   it('still contains every PR_CHEAP_SCAN_COMMANDS entry plus the design scans', () => {
     const commands = MERGED_WITH_BASE_POOL_SPEC.commands.map(

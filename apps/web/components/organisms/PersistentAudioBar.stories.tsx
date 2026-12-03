@@ -2,7 +2,6 @@ import { Button } from '@jovie/ui';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { PersistentAudioBar } from './PersistentAudioBar';
 import { useTrackAudioPlayer } from './release-sidebar/useTrackAudioPlayer';
-import { SidebarBottomNowPlayingBridge } from './SidebarBottomNowPlayingBridge';
 
 const meta = {
   title: 'Organisms/PersistentAudioBar',
@@ -43,9 +42,6 @@ function ContinuityScene() {
   };
   return (
     <div className='flex min-h-screen bg-base text-primary-token'>
-      <aside className='hidden w-56 shrink-0 flex-col justify-end lg:flex'>
-        <SidebarBottomNowPlayingBridge />
-      </aside>
       <div className='flex min-w-0 flex-1 flex-col'>
         <main className='flex-1 p-4'>
           <div className='flex flex-wrap gap-2'>

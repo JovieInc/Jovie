@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "about": "Third-party skill packs Jovie vendors, each pinned to the upstream commit our copy was cut from. scripts/skill-packs/freshness.mjs three-way merges upstream's newest default-branch commit onto our copy (keeping Jovie's own edits), scans the upstream diff for risky additions, and opens one bot PR that lands only through the normal required checks. A pack it cannot move cleanly turns the run red, which opens a repair issue.",
+  "packs": [
+    {
+      "name": "gstack",
+      "source": "garrytan/gstack",
+      "upstreamPath": "",
+      "localPaths": [".agents/skills/gstack"],
+      "track": {
+        "tags": "^v\\d+(\\.\\d+){3}$"
+      },
+      "scope": {
+        "include": [
+          "review/checklist.md",
+          "review/TODOS-format.md",
+          "review/specialists/*.md"
+        ],
+        "exclude": [
+          "review/specialists/state-machines.md",
+          "review/specialists/targeted.md"
+        ]
+      },
+      "ref": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
+      "upstreamVersion": "1.104.2.0",
+      "versionFile": "VERSION",
+      "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Only the scope is tracked: the review checklist and specialists, as prose. Everything else upstream is machinery Jovie does not run (browse daemon, telemetry, setup, gstack-* bins), generated from our own templates, or both. Left out on purpose: state-machines.md and targeted.md drive gstack bins we do not ship, and upstream's design-checklist.md and greptile-triage.md now come from its design catalog and review-bot bins. Tracks release tags, not HEAD.",
+      "previousRef": "7ea6ead9fa88ba439002a6dc1d7409649b45e9f5",
+      "resolvedAt": "2026-11-29"
+    },
+    {
+      "name": "ai-sdk",
+      "source": "vercel-labs/ai",
+      "upstreamPath": "skills/ai-sdk",
+      "localPaths": [".claude/skills/ai-sdk", ".agents/skills/ai-sdk"],
+      "ref": "3435be9d27ae7f7f48b896151d0cf9a7f9e53b55",
+      "lockName": "ai-sdk",
+      "note": "Upstream renamed skills/use-ai-sdk to skills/ai-sdk (vercel-labs/ai #25224); hand-merged onto the new path 2026-11-29, keeping the Jovie Repository Override.",
+      "previousRef": "baee8388b935746407dd7091b2403b66c979a6d7",
+      "resolvedAt": "2026-11-29"
+    },
+    {
+      "name": "vercel-composition-patterns",
+      "source": "vercel-labs/agent-skills",
+      "upstreamPath": "skills/composition-patterns",
+      "localPaths": [
+        ".claude/skills/vercel-composition-patterns",
+        ".agents/skills/vercel-composition-patterns"
+      ],
+      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
+      "lockName": "vercel-composition-patterns"
+    },
+    {
+      "name": "vercel-react-best-practices",
+      "source": "vercel-labs/agent-skills",
+      "upstreamPath": "skills/react-best-practices",
+      "localPaths": [
+        ".claude/skills/vercel-react-best-practices",
+        ".agents/skills/vercel-react-best-practices"
+      ],
+      "ref": "f8a72b9603728bb92a217a879b7e62e43ad76c81",
+      "lockName": "vercel-react-best-practices"
+    },
+    {
+      "name": "eve",
+      "source": "vercel/eve",
+      "upstreamPath": "skills/eve",
+      "localPaths": [".claude/skills/eve"],
+      "ref": "e07d99030136003f2cf3d6daa3f86ae8db5a60dd",
+      "lockName": "eve",
+      "note": "Hand-merged 2026-11-29: took upstream ctx.memo rule and Install heading, kept the Jovie version-scope overlay, dropped a hard-coded release number that had gone stale.",
+      "previousRef": "5cefca61b0dd969cd1988f902006d585ed28d448",
+      "resolvedAt": "2026-11-29"
+    },
+    {
+      "name": "lavish",
+      "source": "kunchenguid/lavish-axi",
+      "upstreamPath": "skills/lavish",
+      "localPaths": [".claude/skills/lavish"],
+      "ref": "8ca248bc4334316460566fccdd1ef33353b74626",
+      "lockName": "lavish",
+      "note": "Base found 2026-11-29: the upstream commit whose SKILL.md matches our copy byte for byte.",
+      "hold": {
+        "head": "0159b443b7f999ac09f0aa2605e3a1d9ced81e6e",
+        "reason": "Reviewed 2026-11-29: this upstream SKILL.md drops its own workflow and tells agents to take instructions from the live, unpinned lavish-axi CLI instead, which moves guidance outside our pin and review. Re-check when upstream moves or by the review date.",
+        "reviewBy": "2026-12-13"
+      }
+    }
+  ],
+  "references": [
+    {
+      "name": "last30days",
+      "source": "mvanhorn/last30days-skill",
+      "localPath": ".claude/skills/last30days",
+      "note": "Jovie-owned pointer to a global install outside the repo. Reported, never bumped."
+    }
+  ]
+}

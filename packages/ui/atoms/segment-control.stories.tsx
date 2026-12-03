@@ -70,6 +70,41 @@ export const Default: Story = {
   ),
 };
 
+function WorkspaceViewsDemo() {
+  const [value, setValue] = useState<'contacts' | 'audience' | 'insights'>(
+    'contacts'
+  );
+  return (
+    <SegmentControl
+      value={value}
+      onValueChange={setValue}
+      aria-label='Audience Workspace'
+      size='sm'
+      options={[
+        { value: 'contacts', label: 'Contacts' },
+        { value: 'audience', label: 'Audience' },
+        { value: 'insights', label: 'Insights' },
+      ]}
+    />
+  );
+}
+
+export const WorkspaceViews: Story = {
+  render: () => (
+    <div className='w-72'>
+      <WorkspaceViewsDemo />
+    </div>
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Only the selected view has a filled pill. Hovering another view brightens its label without suggesting a second selection; keyboard focus keeps its visible ring.',
+      },
+    },
+  },
+};
+
 export const WithDisabled: Story = {
   render: () => (
     <div className='w-80'>

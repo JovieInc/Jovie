@@ -1,4 +1,4 @@
-import { defineDynamic, defineTool } from 'eve/tools';
+import { type DynamicContext, defineDynamic, defineTool } from 'eve/tools';
 import { z } from 'zod';
 
 const requestedCapabilitySchema = z.enum([
@@ -64,15 +64,10 @@ export const manifestTool = defineTool({
 
 // Conversation turns have no callable tools. Keep the commercial metadata tool
 // available through Eve's supported session/turn capability resolver.
-export default defineDynamic({
-  events: {
-    'session.started': (_event, ctx) =>
-      ctx.session.auth.current?.attributes.summerConversation === 'true'
-        ? null
-        : manifestTool,
-    'turn.started': (_event, ctx) =>
-      ctx.session.auth.current?.attributes.summerConversation === 'true'
-        ? null
-        : manifestTool,
-  },
-});
+export function manifestToolForSession(ctx: Pick<DynamicContext, 'session'>) {
+  return ctx.session.auth.current?.attributes.summerConversation === 'true'
+    ? null
+    : manifestTool;
+}
+
+export default defineDynamic(manifestToolForSession);

@@ -245,7 +245,7 @@ describe('route hero audit', () => {
         "/smart-links": "ok: f-layout-desktop-screenshot",
         "/solutions/*": "ok: split-link-claim",
         "/support": "ok: left-content",
-        "/voice": "ok: f-layout-desktop-screenshot",
+        "/values": "ok: left-content",
         "/youtube-thumbnails": "ok: left-content",
       }
     `);

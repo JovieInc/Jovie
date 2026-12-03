@@ -17,6 +17,7 @@ import {
   VIDEO_PROVIDER_KEYS,
 } from '@/lib/discography/video-providers';
 import { getPublicProfileRobots } from '@/lib/profile/public-profile-indexing-policy';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import {
   getContentBySlug,
   getCreatorByUsername,
@@ -121,18 +122,18 @@ export async function generateMetadata({
   const { username, slug } = await params;
 
   if (!username || !slug) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const normalizedUsername = username.toLowerCase();
   const creator = await getCreatorByUsername(normalizedUsername);
   if (!creator) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const content = await getContentBySlug(creator.id, slug);
   if (!content) {
-    return { title: 'Not Found' };
+    return NOT_FOUND_METADATA;
   }
 
   const artistName = creator.displayName ?? creator.username;

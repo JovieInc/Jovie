@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
@@ -56,4 +56,11 @@ export const Loading: Story = {
       <ContactsTable {...args} />
     </div>
   ),
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows).toHaveLength(20);
+    for (const row of rows) {
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+    }
+  },
 };

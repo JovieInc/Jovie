@@ -6,6 +6,7 @@ import { BASE_URL } from '@/constants/app';
 import { db } from '@/lib/db';
 import { joviePlaylists, joviePlaylistTracks } from '@/lib/db/schema/playlists';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
 
 export const dynamicParams = false;
@@ -75,7 +76,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const playlist = await getPlaylist(slug);
-  if (!playlist) return { title: 'Playlist Not Found' };
+  if (!playlist) return NOT_FOUND_METADATA;
 
   const url = `${BASE_URL}/playlists/${slug}`;
 

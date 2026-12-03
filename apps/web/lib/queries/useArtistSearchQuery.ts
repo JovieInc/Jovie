@@ -50,6 +50,11 @@ export interface UseArtistSearchQueryReturn {
 
 const DEFAULT_MIN_QUERY_LENGTH = 1;
 
+// Stable identity keeps callers' search effects from re-arming the debounce
+// on every render while a request is pending.
+const shouldBypassDebounce = (query: string) =>
+  query.length === 1 && /^[a-zA-Z]$/.test(query);
+
 async function fetchArtistSearch(
   query: string,
   limit: number,
@@ -89,7 +94,6 @@ export function useArtistSearchQuery(
     minQueryLength,
     queryKey: queryKeys.spotify.artistSearch,
     searchFn: fetchArtistSearch,
-    shouldBypassDebounce: query =>
-      query.length === 1 && /^[a-zA-Z]$/.test(query),
+    shouldBypassDebounce,
   });
 }

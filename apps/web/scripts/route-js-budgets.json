@@ -116,7 +116,8 @@
     "/app/tipping": 726,
     "/app/tracks": 726,
     "/app/money": 547,
-    "/app/admin/room": 688
+    "/app/admin/room": 688,
+    "/app/book-preview": 535
   },
   "raises": {
     "routes./app/admin/room": {
@@ -174,6 +175,7 @@
       "/exp/page-builder": 833,
       "/demo": 807,
       "/start": 804,
+      "/renders/onboarding/[surface]": 791,
       "/[username]/[slug]": 756,
       "/renders/profile-admission": 753,
       "/[username]/[...slug]": 751,
@@ -312,7 +314,9 @@
       "/investor-portal/respond": 479,
       "/unavailable": 479,
       "/v/[token]": 487,
+      "/values": 449,
       "/[username]/tip/thank-you": 481,
+      "/demo/book-landing": 472,
       "/[username]/profile-miss": 461
     }
   },

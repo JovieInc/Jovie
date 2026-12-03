@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { eq } from 'drizzle-orm';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { replaySessionRead } from '@/lib/auth/session-read-replay';
 import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
@@ -289,7 +290,7 @@ export async function getDbUser(
           id: users.id,
           clerkId: users.clerkId,
           email: users.email,
-          isAdmin: users.isAdmin,
+          isAdmin: effectiveIsAdmin,
           isPro: users.isPro,
           userStatus: users.userStatus,
         })
@@ -372,7 +373,7 @@ export async function getSessionContext(options?: {
           userId: users.id,
           userClerkId: users.clerkId,
           userEmail: users.email,
-          userIsAdmin: users.isAdmin,
+          userIsAdmin: effectiveIsAdmin,
           userIsPro: users.isPro,
           userStatus: users.userStatus,
           // Profile fields (nullable from LEFT JOIN)

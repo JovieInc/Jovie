@@ -226,6 +226,12 @@ export const HistoryUnavailable: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Try Again' })
     ).toBeVisible();
+    await expect(
+      canvas.getByRole('link', { name: 'Open Jovie' })
+    ).toHaveAttribute('href', '/app');
+    await expect(
+      canvas.getByText(/Retrying will not reset your conversation/)
+    ).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Log Out' })).toBeVisible();
   },
 };
@@ -309,4 +315,10 @@ export const RtlResumed: Story = {
       )
     ).toBeVisible();
   },
+};
+
+/** Restored answers are present, but identity and handle are still unfinished. */
+export const PartialSavedConversation: Story = {
+  ...Resumed,
+  name: 'Saved conversation / unfinished profile',
 };

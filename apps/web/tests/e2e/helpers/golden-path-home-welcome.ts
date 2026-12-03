@@ -1,5 +1,9 @@
-import { type BoundingBox, expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
+
+export type BoundingBox = NonNullable<
+  Awaited<ReturnType<Locator['boundingBox']>>
+>;
 
 /**
  * Open Home and capture the greeting and composer box once both have mounted.
@@ -12,7 +16,13 @@ import { APP_ROUTES } from '@/constants/routes';
  * Path run 45436250396: "Good afternoon, UNMARKED." vs the captured stand-in).
  * The no-move assertions downstream keep their full strength from that point.
  */
-export async function openHomeWelcome(page: Page, greetsName?: string) {
+export async function openHomeWelcome(
+  page: Page,
+  greetsName?: string
+): Promise<{
+  initialGreeting: string | null;
+  before: BoundingBox | null;
+}> {
   // Slow images must not hold the welcome; read it as soon as the DOM is in.
   await page.goto(APP_ROUTES.CHAT, { waitUntil: 'domcontentloaded' });
   const heading = page.getByTestId('chat-empty-state-greeting-text');

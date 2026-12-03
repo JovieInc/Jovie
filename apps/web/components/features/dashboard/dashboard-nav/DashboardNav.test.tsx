@@ -5,8 +5,10 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSidebar } from '@/components/shell/SidebarContext';
 import { APP_ROUTES } from '@/constants/routes';
+import { NEW_CHAT_REQUESTED_EVENT } from '@/lib/chat/new-chat-intent';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
+  mockUseChatConversationsQuery,
   mockUsePathname,
   renderDashboardNav,
   resetDashboardNavTestMocks,
@@ -58,6 +60,38 @@ describe('DashboardNav route warming', () => {
     vi.useRealTimers();
     runtimeUpdateState.available = false;
     resetDashboardNavTestMocks();
+  });
+
+  it.each([false, true])(
+    'starts a fresh chat only for same-tab activation (header owns inbox: %s)',
+    headerOwnsInbox => {
+      const requested = vi.fn();
+      globalThis.addEventListener(NEW_CHAT_REQUESTED_EVENT, requested);
+      try {
+        renderDashboardNav({ renderFn: render, headerOwnsInbox });
+        const newChat = screen.getByRole('link', { name: 'New Chat' });
+        fireEvent.click(newChat, { metaKey: true });
+        fireEvent.click(newChat, { ctrlKey: true });
+        fireEvent.click(newChat, { shiftKey: true });
+        expect(requested).not.toHaveBeenCalled();
+
+        fireEvent.click(newChat, { detail: 0 });
+        expect(requested).toHaveBeenCalledTimes(1);
+        fireEvent.click(newChat, { detail: 1 });
+        expect(requested).toHaveBeenCalledTimes(2);
+      } finally {
+        globalThis.removeEventListener(NEW_CHAT_REQUESTED_EVENT, requested);
+      }
+    }
+  );
+
+  it('does not fetch sidebar history when the Chat header owns history', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    renderDashboardNav({ renderFn: render });
+    expect(mockUseChatConversationsQuery).toHaveBeenCalledWith({
+      limit: 10,
+      enabled: false,
+    });
   });
 
   it('keeps history out of Settings while preserving New Chat on Work', () => {
@@ -283,11 +317,10 @@ describe('DashboardNav route warming', () => {
     expect(
       pending.getByRole('status', { name: '3 pending items' })
     ).toHaveTextContent('3');
-    // text-background emits no CSS (no --color-background token); the badge
-    // count must use the base-color token on its accent fill.
+    // A count is not a status: neutral surface and text, never an accent fill.
     expect(
       pending.getByRole('status', { name: '3 pending items' })
-    ).toHaveClass('bg-accent', 'text-(--color-bg-base)');
+    ).toHaveClass('bg-surface-2', 'text-secondary-token');
     pending.unmount();
 
     const updateOnly = renderDashboardNav({
@@ -419,4 +452,21 @@ describe('DashboardNav route warming', () => {
     expect(source).toContain("@/components/organisms/sidebar'");
     expect(source).not.toContain(`@/components/organisms/${'Sidebar'}'`);
   });
+});
+
+it('keeps Home alongside the three workspace destinations on the Pen rail', async () => {
+  renderDashboardNav({
+    renderFn: render,
+    headerOwnsInbox: true,
+    penRail: true,
+  });
+  // The Chat row loads with the Pen rail, not with the shared shell.
+  await screen.findByRole('link', { name: 'Chat' });
+  expect(
+    screen
+      .getAllByRole('link')
+      .map(link => link.getAttribute('data-navigation-item-id'))
+  ).toEqual(['chat', 'home', 'presence', 'library', 'audience']);
+  expect(screen.getByRole('button', { name: 'Search Jovie' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });

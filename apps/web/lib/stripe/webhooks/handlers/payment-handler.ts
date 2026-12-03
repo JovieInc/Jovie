@@ -25,6 +25,8 @@ import {
 } from '../post-activation';
 import {
   isStripeReconciliationRequiredError,
+  isStripeResourceMissing,
+  ownerNotFoundError,
   StripeReconciliationRequiredError,
 } from '../reconciliation';
 import type {
@@ -175,7 +177,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     try {
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const subscription = await this.retrieveSubscription(
+        subscriptionId,
+        invoice
+      );
       const userId = await this.extractUserId(
         subscription,
         'invoice.payment_succeeded'
@@ -315,7 +320,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     // Retrieve full subscription from Stripe API
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const subscription = await this.retrieveSubscription(
+      subscriptionId,
+      invoice
+    );
     const userId = await this.extractUserId(
       subscription,
       'invoice.payment_failed'
@@ -361,6 +369,15 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        invoiceId: invoice.id ?? null,
+        subscriptionId: subscription.id,
+        customerId: customerId ?? null,
+        userId,
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade user after payment failure',
@@ -403,6 +420,32 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       skipped: result.skipped,
       reason: result.reason,
     };
+  }
+
+  /**
+   * Retrieve the invoice's subscription. A subscription Stripe no longer has
+   * (for example a deleted test customer's) can never be applied, so it
+   * becomes a reconciliation error instead of a retry-forever failure.
+   * @private
+   */
+  private async retrieveSubscription(
+    subscriptionId: string,
+    invoice: Stripe.Invoice
+  ): Promise<Stripe.Subscription> {
+    try {
+      return await stripe.subscriptions.retrieve(subscriptionId);
+    } catch (error) {
+      if (!isStripeResourceMissing(error)) throw error;
+      throw new StripeReconciliationRequiredError(
+        'subscription_not_found',
+        `No such subscription for invoice ${invoice.id ?? 'unknown'}`,
+        {
+          invoiceId: invoice.id ?? null,
+          subscriptionId,
+          livemode: invoice.livemode ?? null,
+        }
+      );
+    }
   }
 
   /**
