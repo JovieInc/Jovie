@@ -4,7 +4,7 @@
  * baseline'): deterministic encoding of design/code review findings.
  *
  * Input (apps/web/review-findings/findings.jsonl): the append-only ledger,
- * one JSON object per line. A finding encoded at the `lint` layer carries
+ * one JSON object per line. A finding encoded at the `token` or `lint` layer carries
  * its own deterministic rule (`rule_pattern` + optional `rule_status` /
  * `rule_title` / `rule_source`) — the finding IS the rule.
  *
@@ -66,6 +66,12 @@ export function parseLedger(text, error = console.error) {
         ).code,
       };
     }
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      return integrity(
+        'findings.jsonl line ' + (index + 1) + ': expected an object',
+        error
+      );
+    }
     const missing = ['date', 'finding_class', 'layer_encoded', 'notes'].filter(
       field => typeof entry[field] !== 'string' || !entry[field]
     );
@@ -104,14 +110,30 @@ export function parseLedger(text, error = console.error) {
         ).code,
       };
     }
+    if (
+      !/^RF-\d{4,}$/.test(entry.id) ||
+      Number(entry.id.slice(3)) <= Number(entries.at(-1)?.id.slice(3) ?? 0)
+    ) {
+      return integrity(
+        'findings.jsonl line ' +
+          (index + 1) +
+          ': expected an increasing RF-NNNN id',
+        error
+      );
+    }
+    if (entry.encoded !== undefined && typeof entry.encoded !== 'boolean') {
+      return integrity(
+        'findings.jsonl ' + entry.id + ': encoded must be boolean',
+        error
+      );
+    }
     entries.push(entry);
   }
   return { entries };
 }
 
 /**
- * Derive lint rules from ledger entries. A finding encoded at the `lint`
- * layer carries `rule_pattern` (regex source), optional `rule_status`
+ * Derive static rules from token and lint findings. An encoded finding carries `rule_pattern` (regex source), optional `rule_status`
  * (shadow | enforced | planned, default shadow) and `rule_source` (the
  * canonical id it implements, e.g. an ASR id). The finding IS the rule —
  * no second rules file to drift.
@@ -125,6 +147,18 @@ export function rulesFromLedger(ledger, options = {}) {
   const rules = [];
   for (const entry of ledger.entries) {
     if (entry.rule_pattern === undefined) continue;
+    if (
+      typeof entry.rule_pattern !== 'string' ||
+      !entry.rule_pattern.trim() ||
+      entry.encoded === false
+    ) {
+      return integrity(
+        'findings.jsonl ' +
+          entry.id +
+          ': expected a non-empty pattern on an encoded finding',
+        error
+      );
+    }
     const status = entry.rule_status ?? 'shadow';
     if (!RULE_STATUSES.includes(status)) {
       return {
@@ -183,6 +217,33 @@ export function collectSources(dir, acc = []) {
 }
 
 /**
+ * Count dated recurrences from the earliest encoded occurrence of each class.
+ * Ledger order breaks ties between findings recorded on the same date.
+ */
+function repeatRates(entries) {
+  const classes = Map.groupBy(entries, entry => entry.finding_class);
+  return Object.fromEntries(
+    [...classes].map(([findingClass, findings]) => {
+      const ordered = [...findings].sort((a, b) =>
+        a.date.localeCompare(b.date)
+      );
+      const encoding = ordered.findIndex(entry => entry.encoded !== false);
+      const total = ordered.length;
+      const repeats = encoding < 0 ? 0 : total - encoding - 1;
+      return [
+        findingClass,
+        {
+          total,
+          repeats,
+          encodedOn: ordered[encoding]?.date ?? null,
+          rate: encoding < 0 ? null : repeats / total,
+        },
+      ];
+    })
+  );
+}
+
+/**
  * Run the lint. Returns { code } — 0 informational-clean, 1 --strict with
  * enforced-rule hits, 2 integrity failure.
  *
@@ -206,27 +267,28 @@ export function lintReviewFindings(options = {}) {
     error = (...a) => console.error(...a),
   } = options;
 
-  const ledger = ledgerText
-    ? parseLedger(ledgerText, error)
-    : parseLedger(
-        readFileSync(join(webRoot, 'review-findings/findings.jsonl'), 'utf8'),
-        error
-      );
+  const ledger =
+    ledgerText !== undefined
+      ? parseLedger(ledgerText, error)
+      : parseLedger(
+          readFileSync(join(webRoot, 'review-findings/findings.jsonl'), 'utf8'),
+          error
+        );
   if ('code' in ledger) return ledger;
 
   const rules = rulesFromLedger(ledger, { error });
   if ('code' in rules) return rules;
 
   const sources = scanRoots.flatMap(dir => collectSources(dir));
+  const repeatFindingRates = repeatRates(ledger.entries);
 
   /** @type {Record<string, { file: string, line: number }[]>} */
   const hits = {};
+  const tokenBypass = {};
   for (const file of sources) {
     const source = readFileSync(file, 'utf8');
     const lines = source.split('\n');
     for (const rule of rules.rules) {
-      rule.regex.lastIndex = 0;
-      if (!rule.regex.test(source)) continue;
       for (const [index, line] of lines.entries()) {
         rule.regex.lastIndex = 0;
         if (rule.regex.test(line)) {
@@ -238,12 +300,6 @@ export function lintReviewFindings(options = {}) {
         }
       }
     }
-  }
-
-  /** @type {Record<string, number>} */
-  const tokenBypass = {};
-  for (const file of sources) {
-    const source = readFileSync(file, 'utf8');
     for (const [name, pattern] of TOKEN_BYPASS_PATTERNS) {
       tokenBypass[name] =
         (tokenBypass[name] ?? 0) + (source.match(pattern)?.length ?? 0);
@@ -257,7 +313,12 @@ export function lintReviewFindings(options = {}) {
   if (args.includes('--json')) {
     log(
       JSON.stringify(
-        { ledgerEntries: ledger.entries.length, hits, tokenBypass },
+        {
+          ledgerEntries: ledger.entries.length,
+          hits,
+          tokenBypass,
+          repeatFindingRates,
+        },
         null,
         2
       )
@@ -277,6 +338,14 @@ export function lintReviewFindings(options = {}) {
       if (ruleHits.length > 20) {
         log(`    ... and ${ruleHits.length - 20} more`);
       }
+    }
+    log('  repeat-finding rate by class:');
+    for (const [findingClass, { repeats, total, rate }] of Object.entries(
+      repeatFindingRates
+    )) {
+      const summary =
+        rate === null ? 'encoding pending' : repeats + '/' + total;
+      log('    ' + findingClass + ': ' + summary);
     }
     log('  token-bypass signals (informational):');
     for (const [name, count] of Object.entries(tokenBypass)) {

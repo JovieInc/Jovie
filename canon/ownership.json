@@ -128,6 +128,7 @@
     {"id": "workflow:remediation-sweep", "kind": "workflow", "owner": "summer", "status": "active", "ref": ".github/workflows/remediation-sweep.yml"},
     {"id": "workflow:preflight-remote", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/preflight-remote.yml", "note": "Third pre-push gate backend (hosted runners); evidence artifact bound to sha and tree."},
     {"id": "workflow:repository-docs-shadow", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/repository-docs-shadow.yml"},
+    {"id": "workflow:review-findings-lint", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/review-findings-lint.yml"},
     {"id": "workflow:rolling-ci-dispatch", "kind": "workflow", "owner": "gem-lanes", "status": "active", "ref": ".github/workflows/rolling-ci-dispatch.yml"},
     {"id": "workflow:runner-autoscaler-canary", "kind": "workflow", "owner": "gem-hostops", "status": "active", "ref": ".github/workflows/runner-autoscaler-canary.yml"},
     {"id": "workflow:runner-health-monitor", "kind": "workflow", "owner": "gem-hostops", "status": "active", "ref": ".github/workflows/runner-health-monitor.yml"},

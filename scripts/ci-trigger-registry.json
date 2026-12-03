@@ -127,6 +127,7 @@
     "remediation-sweep.yml": {"runsPerMergedPr":0,"triggers":["schedule","workflow_dispatch"]},
     "rendered-ui-comment.yml": {"runsPerMergedPr":3.7,"triggers":["pull_request:closed","workflow_run:Source Validation"]},
     "repository-docs-shadow.yml": {"runsPerMergedPr":4.4,"triggers":["pull_request","push","workflow_dispatch"]},
+    "review-findings-lint.yml": {"runsPerMergedPr":1,"triggers":["pull_request","push"]},
     "rolling-ci-dispatch.yml": {"runsPerMergedPr":0,"triggers":["workflow_run:CI"]},
     "runner-autoscaler-canary.yml": {"runsPerMergedPr":0,"triggers":["workflow_dispatch"]},
     "runner-health-monitor.yml": {"runsPerMergedPr":1.2,"triggers":["repository_dispatch:clock_runner_health_monitor","schedule","workflow_dispatch"]},

@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// @vitest-environment node
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -208,6 +215,88 @@ describe('review-findings lint', () => {
     expect(files).toContain('Sample.stories.tsx');
     expect(files).not.toContain('Sample.test.tsx');
     expect(files).not.toContain('Deep.ts');
+  });
+
+  it('reports recurrences after encoding and keeps pending classes separate', () => {
+    const entries = [
+      {
+        ...LEDGER_ENTRY,
+        id: 'RF-0001',
+        layer_encoded: 'doc',
+        rule_pattern: undefined,
+        encoded: false,
+      },
+      { ...LEDGER_ENTRY, id: 'RF-0002' },
+      {
+        ...LEDGER_ENTRY,
+        id: 'RF-0003',
+        layer_encoded: 'doc',
+        rule_pattern: undefined,
+        encoded: false,
+      },
+      {
+        ...LEDGER_ENTRY,
+        id: 'RF-0004',
+        layer_encoded: 'doc',
+        rule_pattern: undefined,
+        encoded: false,
+        finding_class: 'design/pending',
+      },
+    ];
+    const output = [];
+    const result = lintReviewFindings({
+      args: ['--json'],
+      ledgerText: entries.map(entry => JSON.stringify(entry)).join('\n'),
+      scanRoots: [],
+      log: line => output.push(line),
+    });
+    expect(result.code).toBe(0);
+    expect(JSON.parse(output.join('')).repeatFindingRates).toEqual({
+      'design/all-caps-wide-tracking': {
+        total: 3,
+        repeats: 1,
+        encodedOn: '2026-11-19',
+        rate: 1 / 3,
+      },
+      'design/pending': { total: 1, repeats: 0, encodedOn: null, rate: null },
+    });
+  });
+
+  it('reports raw color, type, and spacing in shadow mode and accepts token utilities', () => {
+    const { root } = makeFixture({
+      source: [
+        "<p className='dark:bg-[#1234] text-[12.5px] md:-mt-[3px]'>Raw</p>",
+        "<p className='bg-surface text-[length:var(--text-label)] mt-2 text-[color:var(--text-primary)]'>Tokens</p>",
+      ].join('\n'),
+    });
+    fixtureRoot = root;
+    const output = [];
+    const result = lintReviewFindings({
+      args: ['--json', '--strict'],
+      ledgerText: readFileSync(
+        new URL('../review-findings/findings.jsonl', import.meta.url),
+        'utf8'
+      ),
+      webRoot: root,
+      scanRoots: [join(root, 'components')],
+      log: line => output.push(line),
+    });
+    expect(result.code).toBe(0);
+    const { hits } = JSON.parse(output.join(''));
+    for (const id of ['RF-0008', 'RF-0009', 'RF-0010']) {
+      expect(hits[id]).toEqual([{ file: 'components/Sample.tsx', line: 1 }]);
+    }
+  });
+
+  it('rejects null ledger rows and duplicate IDs with a diagnostic', () => {
+    const errors = [];
+    const error = message => errors.push(message);
+    expect(parseLedger('null', error)).toEqual({ code: 2 });
+    expect(parseLedger(VALID_LEDGER + VALID_LEDGER, error)).toEqual({
+      code: 2,
+    });
+    expect(errors[0]).toContain('expected an object');
+    expect(errors[1]).toContain('expected an increasing RF-NNNN id');
   });
 
   it('tolerates missing scan directories', () => {

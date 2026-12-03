@@ -10,8 +10,8 @@ Every review finding is classified, in priority order, and encoded in the
 **same or a linked auto-merging PR**. No one-off overrides.
 
 1. **token** — a banned raw value (color, spacing, type) that bypasses
-   tokens → a rule in `apps/web/review-findings/banned-values.json` (cited
-   to its ASR id when one exists).
+   tokens → a `token` finding carrying its rule in
+   `apps/web/review-findings/findings.jsonl` (cite its ASR id when one exists).
 2. **component/variant** — a component-contract violation → colocated test,
    Storybook state, or registry entry on the owning component.
 3. **deterministic lint** — anything expressible as a static pattern → the
