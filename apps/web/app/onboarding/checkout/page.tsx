@@ -27,6 +27,7 @@ import { resolveOnboardingCheckoutCatalog } from '@/lib/onboarding/catalog-previ
 import { normalizeOnboardingReturnTo } from '@/lib/onboarding/return-to';
 import {
   hasOnboardingUpgradeOfferState,
+  recordOnboardingCheckoutShown,
   recordOnboardingUpgradeOfferEvent,
 } from '@/lib/onboarding/upgrade-offer';
 import { loadClaimTimeProof } from '@/lib/proof/claim-time-proof.server';
@@ -276,6 +277,15 @@ export default async function OnboardingCheckoutPage({
   // will actually render, so the once-per-artist gate above is reliable.
   if (isDefaultUpsell && profileData.id) {
     await recordOnboardingUpgradeOfferEvent(profileData.id, 'seen', planIntent);
+  }
+
+  // Durable checkout_shown for company-state; sink failure never blocks checkout.
+  if (profileData.id) {
+    await recordOnboardingCheckoutShown({
+      profileId: profileData.id,
+      plan: planIntent,
+      source: isDefaultUpsell ? 'upsell_intercept' : 'paid_intent',
+    }).catch(() => undefined);
   }
 
   // JOV-7794: the paywall carries the visitor's own computed proof.

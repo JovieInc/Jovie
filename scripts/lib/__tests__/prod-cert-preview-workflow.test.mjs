@@ -9,6 +9,7 @@ const root = resolve(import.meta.dirname, '../../..');
 
 /** @typedef {{
  *   id?: string,
+ *   name?: string,
  *   uses?: string,
  *   if?: string,
  *   with?: {
@@ -19,10 +20,16 @@ const root = resolve(import.meta.dirname, '../../..');
  *   env?: Record<string, string>,
  * }} WorkflowStep */
 /** @typedef {{
- *   env: Record<string, string>,
- *   environment: string,
+ *   env?: Record<string, string>,
+ *   environment?: string,
  *   if: string,
  *   needs: string[],
+ *   concurrency?: {
+ *     group?: string,
+ *     queue?: string,
+ *     'cancel-in-progress'?: boolean,
+ *   },
+ *   outputs?: Record<string, string>,
  *   steps: WorkflowStep[],
  * }} WorkflowJob */
 const workflow = /** @type {{ jobs: Record<string, WorkflowJob> }} */ (
@@ -38,7 +45,50 @@ describe('independent same-build Preview certification', () => {
   it('collects the real journey even if production authentication fails', () => {
     const job = workflow.jobs['preview-certification'];
     expect(job).toBeDefined();
-    expect(job.needs).toEqual(['resolve-target']);
+    const controls = workflow.jobs['preview-certification-controls'];
+    expect(job.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+      'bind-staging-alias-for-checkout',
+    ]);
+    expect(controls.needs).toEqual(job.needs);
+    expect(controls.if).toBe(job.if);
+    expect(job.if).toContain(
+      "needs.bind-staging-alias-for-checkout.result == 'success'"
+    );
+    const bind = workflow.jobs['bind-staging-alias-for-checkout'];
+    expect(bind).toBeDefined();
+    expect(bind.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+    ]);
+    expect(bind.concurrency).toEqual({
+      group: 'staging-alias-bind',
+      queue: 'max',
+      'cancel-in-progress': false,
+    });
+    // Repo VERCEL_* only — do not share Preview – jovie with claim dogfood.
+    // Tip safety is floor+SHA/dpl proof, not staging-mutation FIFO with SC.
+    expect(bind.environment).toBeUndefined();
+    const alias = bind.steps.find(
+      step =>
+        step.name === 'Alias verified same-build Preview and prove build-info'
+    );
+    expect(alias?.run).toContain('bind-staging-alias-for-cert.mjs');
+    expect(alias?.env.EXPECTED_DEPLOYMENT_ID).toBe(
+      '${{ needs.preview-certification-target.outputs.deployment_id }}'
+    );
+    expect(alias?.env.DEPLOYMENT_URL).toBe(
+      '${{ needs.preview-certification-target.outputs.origin }}'
+    );
+    expect(alias?.env.VERCEL_TOKEN).toBe('${{ secrets.VERCEL_TOKEN }}');
+    expect(alias?.env.VERCEL_ORG_ID).toBe('${{ secrets.VERCEL_ORG_ID }}');
+    expect(alias?.env.VERCEL_PROJECT_ID).toBe(
+      '${{ secrets.VERCEL_PROJECT_ID }}'
+    );
+    expect(job.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('paid');
+    expect(controls.env.GOLDEN_PATH_CHECKOUT_TRACK).toBe('controls');
+    expect(controls.steps).toEqual(job.steps);
     expect(job.if).not.toContain('auth-smoke');
     expect(job.steps[0].with.ref).toBe('${{ github.sha }}');
     const walk = job.steps.find(step => step.id === 'preview-journey');
@@ -49,7 +99,7 @@ describe('independent same-build Preview certification', () => {
       '${{ needs.resolve-target.outputs.commit_sha }}'
     );
     expect(walk.env.PROD_CERT_DEPLOYMENT_ID).toBe(
-      '${{ steps.preview-target.outputs.deployment_id }}'
+      '${{ needs.preview-certification-target.outputs.deployment_id }}'
     );
     expect(job.environment).toBe('Preview – jovie');
     expect(walk.env.EXPECTED_VERCEL_ENVIRONMENT).toBe('preview');
@@ -62,7 +112,11 @@ describe('independent same-build Preview certification', () => {
   });
 
   it('records actual harness identity independently of the release app SHA', () => {
-    for (const name of ['auth-smoke', 'preview-certification']) {
+    for (const name of [
+      'auth-smoke',
+      'preview-certification',
+      'preview-certification-controls',
+    ]) {
       const identity = workflow.jobs[name]?.steps.find(
         step => step.id === 'harness-identity'
       );
@@ -82,6 +136,13 @@ describe('independent same-build Preview certification', () => {
       resolve(root, 'apps/web/tests/e2e/helpers/golden-path-paid-checkout.ts'),
       'utf8'
     );
+    const checkout = readFileSync(
+      resolve(
+        root,
+        'apps/web/tests/e2e/helpers/golden-path-checkout-fixture.ts'
+      ),
+      'utf8'
+    );
     const routeCheck = readFileSync(
       resolve(root, 'apps/web/tests/e2e/helpers/stripe-provider-route.ts'),
       'utf8'
@@ -99,7 +160,8 @@ describe('independent same-build Preview certification', () => {
     );
     expect(walk.env.STRIPE_SECRET_KEY).toBe('${{ secrets.STRIPE_SECRET_KEY }}');
     expect(walk.env.EXPECTED_VERCEL_ENVIRONMENT).toBe('preview');
-    const testContext = paid.indexOf('await getRequiredStripeTestContext()');
+    expect(checkout).toContain('await getRequiredStripeTestContext()');
+    const testContext = paid.indexOf('await prepareCertifiedCheckout(context)');
     const preflight = paid.indexOf('await assertStripeProviderRoute({');
     const payment = paid.indexOf(
       'await completeCardPayment(page, TEST_CARD_SUCCESS)'
@@ -118,6 +180,9 @@ describe('independent same-build Preview certification', () => {
     );
     expect(paid.slice(preflight, payment)).toContain(
       'deploymentId: process.env.PROD_CERT_DEPLOYMENT_ID'
+    );
+    expect(paid).not.toMatch(
+      /TEST_CARD_DECLINE|expectFreeTasksGate|cone-checkout-cancel-truthful/
     );
     expect(routeCheck).toContain("const WEBHOOK_PATH = '/api/stripe/webhooks'");
     expect(webhook).toContain('export async function POST(');
@@ -167,12 +232,15 @@ describe('independent same-build Preview certification', () => {
           )
       )
       .map(producer => producer.checkId);
-    const producers = ['golden-path-cone', 'golden-path-paid-checkout'].map(
-      name =>
-        readFileSync(
-          resolve(root, `apps/web/tests/e2e/helpers/${name}.ts`),
-          'utf8'
-        )
+    const producers = [
+      'golden-path-cone',
+      'golden-path-paid-checkout',
+      'golden-path-checkout-controls',
+    ].map(name =>
+      readFileSync(
+        resolve(root, `apps/web/tests/e2e/helpers/${name}.ts`),
+        'utf8'
+      )
     );
     const declared = producers.map(
       source =>
@@ -202,30 +270,60 @@ describe('independent same-build Preview certification', () => {
     }
   });
 
-  it('merges partial artifacts and qualifies Preview proof using the terminal job result', () => {
+  it('merges partial artifacts and qualifies Preview proof using producer integrity', () => {
     const cert = workflow.jobs['golden-path-cert'];
     expect(cert.needs).toContain('preview-certification');
+    expect(cert.needs).toContain('preview-certification-controls');
+    expect(cert.needs).toContain('preview-certification-target');
     expect(cert.if).not.toContain(
       "needs.preview-certification.result == 'success'"
     );
     expect(workflow.jobs['golden-path-served'].needs).toContain(
       'preview-certification'
     );
+    expect(workflow.jobs['golden-path-served'].needs).toContain(
+      'preview-certification-controls'
+    );
     const downloads = cert.steps.filter(step =>
       step.uses?.startsWith('actions/download-artifact@')
     );
-    expect(downloads.map(step => step.with.name)).toContain(
-      'prod-cert-preview-steps-${{ github.run_id }}'
+    expect(downloads.map(step => step.with.name)).toEqual(
+      expect.arrayContaining([
+        'prod-cert-preview-steps-${{ github.run_id }}-paid',
+        'prod-cert-preview-steps-${{ github.run_id }}-controls',
+      ])
     );
     const collect = cert.steps.find(step => step.id === 'certify');
     expect(collect.run).toContain('prod-cert-preview-steps.jsonl');
+    // Integrity (recorded steps after a completed journey) qualifies observed
+    // passes; the GitHub job result still fails on product/provider errors.
     expect(collect.env.PROD_CERT_PREVIEW_JOB_STATUS).toBe(
-      '${{ needs.preview-certification.result }}'
+      '${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}'
     );
+    expect(collect.env.PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS).toBe(
+      '${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}'
+    );
+    for (const name of [
+      'preview-certification',
+      'preview-certification-controls',
+    ]) {
+      const job = workflow.jobs[name];
+      expect(job.outputs.producer_integrity).toBe(
+        '${{ steps.producer-integrity.outputs.status }}'
+      );
+      const integrity = job.steps.find(
+        step => step.id === 'producer-integrity'
+      );
+      expect(integrity.if).toBe('${{ always() }}');
+      expect(integrity.env.JOURNEY_OUTCOME).toBe(
+        '${{ steps.preview-journey.outcome }}'
+      );
+      expect(integrity.run).toContain('status=success');
+      expect(integrity.run).toContain('PROD_CERT_STEPS_FILE');
+    }
     const runner = readFileSync(resolve(root, 'scripts/prod-cert.mjs'), 'utf8');
-    expect(runner).toContain(
-      "previewJobStatus: process.env.PROD_CERT_PREVIEW_JOB_STATUS || 'unknown'"
-    );
+    expect(runner).toContain('collectCertificationSteps(');
+    expect(runner).toContain("loadCertSteps(values['preview-controls-steps'])");
   });
 
   it('retains guarded original-payment evidence after both success and failure', () => {

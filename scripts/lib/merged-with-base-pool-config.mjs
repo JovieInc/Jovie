@@ -58,10 +58,10 @@ export const SCREEN_CERTIFICATION_TEST_MARKER =
  *
  * Excludes scripts/lib/child-process.mjs even though the *test* imports it:
  * screen-certification.mjs (production cert) uses node:child_process only, so
- * a wrapper-only PR cannot change cert behavior. Wrapper edits force a full
- * script-contract run (forcesScriptContractFullRun) including
- * child-process.test.mjs; merge-group structural still runs full
- * `pnpm invariants:check`. Listing the shared harness would erase the gate.
+ * a wrapper-only PR cannot change cert behavior. Aff selects
+ * child-process.test.mjs via dependency selection when the wrapper changes
+ * (JOV-16231); merge-group structural still runs full `pnpm invariants:check`.
+ * Listing the shared harness here would erase the path gate.
  *
  * Latency-sensitive stays a separate always-on segment after the package.json
  * split.

@@ -368,6 +368,9 @@ export function stepChecks(
       endedAt: step.endedAt,
       summary: step.summary ?? '',
       evidence: step.evidence ?? null,
+      ...(step.previewProducerStatus
+        ? { previewProducerStatus: step.previewProducerStatus }
+        : {}),
       ...(step.failureClass ? { failureClass: step.failureClass } : {}),
     };
     const prior = checks.findIndex(c => c.id === step.id);
@@ -447,8 +450,14 @@ export async function runProductionCertification({
             qualifyCheck({ ...check, evidence: probeEvidence }, surface, target)
           )
         );
-      const present = (stepState.bySurface[surface] ?? []).map(check =>
-        qualifyCollectedCheck(check, surface, target, previewJobStatus)
+      const present = (stepState.bySurface[surface] ?? []).map(
+        ({ previewProducerStatus, ...check }) =>
+          qualifyCollectedCheck(
+            check,
+            surface,
+            target,
+            previewProducerStatus ?? previewJobStatus
+          )
       );
       checks.push(
         ...present,

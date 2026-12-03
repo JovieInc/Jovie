@@ -32,6 +32,7 @@ import { createLinearClient } from '../packages/api-client/linear.ts';
 import { hashCredential } from '../packages/api-client/store.ts';
 import { ADMISSION_BLOCKING_LABELS } from './lib/admission-hold-labels.mjs';
 import {
+  evaluateEntry,
   evaluateLiveness,
   isQuotaDeferredRow,
   livenessDecisions,
@@ -76,11 +77,13 @@ export function observeWorkflowFailureStreak(receipt, context) {
 }
 
 /** Last run of a workflow whose conclusion is one of `receipt.conclusions`.
+ * @param {Parameters<typeof evaluateEntry>[0]} [continuityEntry]
  * @returns {Promise<{ok: boolean, reason?: string, deferred?: boolean, lastProofAt?: string, startedAt?: string, endedAt?: string, ref?: string, outcome?: string, url?: string, streak?: ReturnType<typeof redGate.summarizeRunStreak>, quotaEvidence?: object, recoveryEvidence?: object}>}
  */
 export async function observeGithubWorkflow(
   receipt,
-  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API }
+  { fetchImpl, token, nowMs = Date.now(), apiUrl = GITHUB_API },
+  continuityEntry
 ) {
   const conclusions = receipt.conclusions ?? ['success'];
   const branch = receipt.branch
@@ -125,6 +128,41 @@ export async function observeGithubWorkflow(
       runs.push(...read.body.workflow_runs);
     }
     if (runs.some(acceptsRun)) break;
+  }
+
+  // JOV-8831: GitHub's status-filtered history can omit recent continuity
+  // runs. Before reporting silence, check one unfiltered page and enforce
+  // the receipt's branch and completion requirements locally.
+  if (
+    continuityEntry &&
+    !runs.some(
+      row =>
+        acceptsRun(row) &&
+        evaluateEntry(
+          continuityEntry,
+          { ok: true, lastProofAt: row.updated_at },
+          nowMs
+        ).status === 'fresh'
+    )
+  ) {
+    const read = await readGithubJson(`${base}?per_page=30`, {
+      fetchImpl,
+      token,
+      apiUrl,
+      nowMs,
+    });
+    if (read.ok && Array.isArray(read.body?.workflow_runs)) {
+      for (const row of read.body.workflow_runs) {
+        if (
+          row?.status === 'completed' &&
+          row.head_branch === receipt.branch &&
+          acceptsRun(row) &&
+          Number.isFinite(Date.parse(row.updated_at))
+        ) {
+          runs.push(row);
+        }
+      }
+    }
   }
   runs.sort((a, b) =>
     String(b?.updated_at ?? '').localeCompare(String(a?.updated_at ?? ''))
@@ -737,7 +775,11 @@ export async function observeGreenToEnqueue(
 export async function observeEntry(entry, context) {
   const receipt = entry.receipt ?? {};
   if (receipt.kind === 'github-workflow')
-    return observeGithubWorkflow(receipt, context);
+    return observeGithubWorkflow(
+      receipt,
+      context,
+      entry.id === 'github:jovie:production-continuity' ? entry : undefined
+    );
   if (receipt.kind === 'workflow-failure-streak')
     return observeWorkflowFailureStreak(receipt, context);
   if (receipt.kind === 'json-timestamp')

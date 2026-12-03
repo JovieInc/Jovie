@@ -6,7 +6,7 @@
 // file so the baselined sibling suites stay inside their size-500 budgets.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
   classifyGreenSourceDraft,
   GREEN_SOURCE_HOLD_LABELS,
@@ -139,13 +139,14 @@ describe('structured body marker vs prose (#26042)', () => {
   });
 });
 
-describe('undraft shell controller hold enforcement', () => {
+describe.concurrent('undraft shell controller hold enforcement', () => {
   const runController = createGreenSourceController({
     repoRoot,
     head,
     writerBody,
     checks: greenChecks(),
   });
+  afterAll(() => runController.cleanup());
   const ready = {
     TARGET_PR: '26042',
     TARGET_HEAD: head,
@@ -157,14 +158,14 @@ describe('undraft shell controller hold enforcement', () => {
       call => call.startsWith('pr ready') && !call.includes('--undo')
     ).length;
 
-  it('a green trusted-writer draft still flips (control)', () => {
-    const result = runController([listed()], ready);
+  it('a green trusted-writer draft still flips (control)', async () => {
+    const result = await runController([listed()], ready);
     expect(result.status).toBe(0);
     expect(flipCalls(result)).toBe(1);
   });
 
-  it('a needs-outside-review label keeps the draft', () => {
-    const result = runController(
+  it('a needs-outside-review label keeps the draft', async () => {
+    const result = await runController(
       [listed({ labels: [{ name: 'needs-outside-review' }] })],
       ready
     );
@@ -173,8 +174,8 @@ describe('undraft shell controller hold enforcement', () => {
     expect(flipCalls(result)).toBe(0);
   });
 
-  it('a do-not-ready label keeps the draft', () => {
-    const result = runController(
+  it('a do-not-ready label keeps the draft', async () => {
+    const result = await runController(
       [listed({ labels: [{ name: 'do-not-ready' }] })],
       ready
     );
@@ -183,8 +184,8 @@ describe('undraft shell controller hold enforcement', () => {
     expect(flipCalls(result)).toBe(0);
   });
 
-  it('a CHANGES_REQUESTED review keeps the draft', () => {
-    const result = runController(
+  it('a CHANGES_REQUESTED review keeps the draft', async () => {
+    const result = await runController(
       [listed({ reviewDecision: 'CHANGES_REQUESTED' })],
       ready
     );
@@ -193,8 +194,8 @@ describe('undraft shell controller hold enforcement', () => {
     expect(flipCalls(result)).toBe(0);
   });
 
-  it('a review turning must-fix between screen and mutation aborts the flip', () => {
-    const result = runController([listed()], {
+  it('a review turning must-fix between screen and mutation aborts the flip', async () => {
+    const result = await runController([listed()], {
       ...ready,
       STATE_AFTER_FIRST_READ: JSON.stringify({
         reviewDecision: 'CHANGES_REQUESTED',
@@ -205,8 +206,8 @@ describe('undraft shell controller hold enforcement', () => {
     expect(flipCalls(result)).toBe(0);
   });
 
-  it('a park marker keeps the draft despite successful checks', () => {
-    const result = runController(
+  it('a park marker keeps the draft despite successful checks', async () => {
+    const result = await runController(
       [listed({ body: 'Still working.\n<!-- jovie-auto-ready: park -->' })],
       ready
     );

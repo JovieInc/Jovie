@@ -8,6 +8,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { NEW_CHAT_REQUESTED_EVENT } from '@/lib/chat/new-chat-intent';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
+  mockUseChatConversationsQuery,
   mockUsePathname,
   renderDashboardNav,
   resetDashboardNavTestMocks,
@@ -83,6 +84,15 @@ describe('DashboardNav route warming', () => {
       }
     }
   );
+
+  it('does not fetch sidebar history when the Chat header owns history', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    renderDashboardNav({ renderFn: render });
+    expect(mockUseChatConversationsQuery).toHaveBeenCalledWith({
+      limit: 10,
+      enabled: false,
+    });
+  });
 
   it('keeps history out of Settings while preserving New Chat on Work', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.SETTINGS);

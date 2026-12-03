@@ -14,6 +14,7 @@ import {
   qualifyCheck,
   qualifyCollectedCheck,
 } from '../prod-cert-evidence.mjs';
+import { collectPreviewTrack } from '../prod-cert-preview-tracks.mjs';
 import {
   caseChecks,
   check,
@@ -205,11 +206,50 @@ describe('terminal Preview producer qualification', () => {
     }
   );
 
-  it('qualifies all 31 cases only after the entire Preview job succeeds', async () => {
+  it('qualifies all 31 cases only after Preview producer integrity succeeds', async () => {
     const { receipts } = await collect('success');
     expect(certificationVerdict(receipts, { servedSha: SHA })).toMatchObject({
       certified: true,
       scoreboard: { counts: { total: 31, passed: 31 } },
+    });
+  });
+
+  it('keeps observed claim passes when integrity is success even if checkout failed in-process', async () => {
+    const claimPass = {
+      surface: 'claim',
+      ...caseChecks('claim').find(
+        row => row.id === 'cone-claim-intent-survives-auth'
+      ),
+    };
+    const checkoutFail = {
+      surface: 'checkout',
+      ...caseChecks('checkout').find(
+        row => row.id === 'cone-checkout-payment-is-authority'
+      ),
+      status: 'failed',
+      failureClass: 'provider',
+      summary: 'Stripe TEST provider route blocked: alias-build-mismatch',
+    };
+    const { receipts } = await runProductionCertification({
+      fetchImpl: fakeFetch(),
+      now: () => T,
+      producerSourceSha: HARNESS_SHA,
+      authStatus: 'passed',
+      // Workflow maps producer_integrity=success when steps were recorded.
+      previewJobStatus: 'success',
+      steps: [claimPass, checkoutFail],
+      surfaces: ['claim', 'checkout'],
+    });
+    const checks = new Map(
+      receipts.flatMap(receipt => receipt.checks).map(row => [row.id, row])
+    );
+    expect(checks.get('cone-claim-intent-survives-auth')).toMatchObject({
+      status: 'passed',
+      evidence: evidence(SHA, 'preview'),
+    });
+    expect(checks.get('cone-checkout-payment-is-authority')).toMatchObject({
+      status: 'failed',
+      failureClass: 'provider',
     });
   });
 
@@ -363,5 +403,95 @@ describe('terminal Preview producer qualification', () => {
       certified: true,
       scoreboard: { counts: { total: 31, passed: 31 } },
     });
+  });
+});
+
+describe('independent hosted Checkout producer results', () => {
+  const preview = evidence(SHA, 'preview');
+  const target = {
+    deploymentId: preview.deploymentId,
+    origin: preview.origin,
+    harnessSha: preview.harnessSha,
+  };
+  const paid = 'cone-checkout-payment-is-authority';
+  const controls = 'cone-checkout-failure-truthful';
+  const row = (id, status = 'passed') => ({
+    ...check(status, id),
+    surface: 'checkout',
+    evidence: preview,
+  });
+
+  it.each(['controls', 'paid'])(
+    'keeps its sibling running when %s fails',
+    async failedTrack => {
+      const tracks = [
+        ['paid', paid, 'paid-journey-reset-readback'],
+        ['controls', controls, 'checkout-controls-reset-readback'],
+      ];
+      const artifacts = new Map();
+      const results = await Promise.allSettled(
+        tracks.map(async ([track, id, cleanup]) => {
+          try {
+            artifacts.set(track, [
+              row(id, track === failedTrack ? 'failed' : 'passed'),
+            ]);
+            if (track === failedTrack)
+              throw new Error(`Deliberate ${track} failure`);
+          } finally {
+            artifacts.get(track).push(row(cleanup));
+          }
+        })
+      );
+      expect(artifacts.size).toBe(2);
+      const steps = tracks.flatMap(([track], i) =>
+        collectPreviewTrack(
+          artifacts.get(track),
+          track,
+          results[i].status === 'fulfilled' ? 'success' : 'failure',
+          target
+        )
+      );
+      const { receipts } = await runProductionCertification({
+        fetchImpl: fakeFetch(),
+        now: () => T,
+        producerSourceSha: HARNESS_SHA,
+        authStatus: 'passed',
+        previewJobStatus: 'failure',
+        steps,
+        surfaces: ['checkout'],
+      });
+      const checks = new Map(receipts[0].checks.map(item => [item.id, item]));
+      for (const [track, id, cleanup] of tracks) {
+        expect(checks.get(id)?.status).toBe(
+          track === failedTrack ? 'failed' : 'passed'
+        );
+        expect(checks.get(cleanup)?.status).toBe(
+          track === failedTrack ? 'blocked' : 'passed'
+        );
+        expect(checks.get(id)).not.toHaveProperty('previewProducerStatus');
+      }
+      expect(receipts[0].status).toBe('failed');
+    }
+  );
+
+  it('rejects another track’s checks and a different Preview deployment', () => {
+    expect(
+      collectPreviewTrack([row(controls)], 'paid', 'success', target)
+    ).toEqual([]);
+    expect(
+      collectPreviewTrack([row(paid)], 'controls', 'success', target)
+    ).toEqual([]);
+    expect(
+      collectPreviewTrack([row(paid)], 'paid', 'success', {
+        ...target,
+        deploymentId: 'dpl_other',
+      })
+    ).toEqual([
+      expect.objectContaining({
+        id: paid,
+        status: 'blocked',
+        failureClass: 'evidence',
+      }),
+    ]);
   });
 });

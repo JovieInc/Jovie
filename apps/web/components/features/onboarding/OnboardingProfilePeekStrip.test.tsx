@@ -35,7 +35,7 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows draft identity above the keyboard without Manage chrome', async () => {
+  it('shows draft identity and quiet not-published caption without Manage chrome', async () => {
     const { container } = render(
       <OnboardingProfilePeekStrip state={PREVIEW_STATE} />
     );
@@ -43,8 +43,16 @@ describe('OnboardingProfilePeekStrip', () => {
     expect(screen.getByTestId('onboarding-profile-peek-strip')).toBeVisible();
     expect(screen.getByText('Test Artist')).toBeInTheDocument();
     expect(screen.getByText('@testartist')).toBeInTheDocument();
-    expect(screen.getByText('Preview')).toBeInTheDocument();
+    expect(screen.getByText('Not published')).toBeInTheDocument();
+    expect(screen.queryByText('Preview')).not.toBeInTheDocument();
     expect(screen.queryByText('Manage')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('.system-b-onboarding-profile-peek-badge')
+    ).toBeNull();
+    expect(screen.getByTestId('onboarding-profile-peek-strip')).toHaveAttribute(
+      'aria-label',
+      'Profile Preview. Draft Preview. Not Published.'
+    );
     await expectNoA11yViolations(container);
   });
 });

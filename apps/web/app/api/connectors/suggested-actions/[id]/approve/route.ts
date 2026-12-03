@@ -38,6 +38,7 @@ import { db } from '@/lib/db';
 import { isInvalidUuidInput } from '@/lib/db/invalid-uuid-input';
 import { suggestedActions } from '@/lib/db/schema/connectors';
 import { captureError } from '@/lib/error-tracking';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { logger } from '@/lib/utils/logger';
 import {
   reconcileThumbnailCandidateDecision,
@@ -265,16 +266,18 @@ export async function POST(request: Request, { params }: RouteParams) {
         userId,
         family: dispatch.family,
       });
-      void recordInboxDecision({
-        suggestedActionId: id,
-        userId,
-        verdict: 'approved',
-        cardKind: approvedKind,
-        ...(approvedKind === SOCIAL_REPLY_DRAFT_KIND
-          ? { cardPayload: updated[0].payload }
-          : {}),
-        surface: 'opportunity-inbox',
-      });
+      scheduleAfter(() =>
+        recordInboxDecision({
+          suggestedActionId: id,
+          userId,
+          verdict: 'approved',
+          cardKind: approvedKind,
+          ...(approvedKind === SOCIAL_REPLY_DRAFT_KIND
+            ? { cardPayload: updated[0].payload }
+            : {}),
+          surface: 'opportunity-inbox',
+        })
+      );
       revalidateTag(CACHE_TAGS.DASHBOARD_DATA, 'max');
 
       return NextResponse.json(
@@ -307,13 +310,15 @@ export async function POST(request: Request, { params }: RouteParams) {
     });
 
     // Taste writeback (JOV-3934) — non-blocking. userId is already users.id.
-    void recordInboxDecision({
-      suggestedActionId: id,
-      userId,
-      verdict: 'approved',
-      cardKind: updated[0]?.kind ?? null,
-      surface: 'opportunity-inbox',
-    });
+    scheduleAfter(() =>
+      recordInboxDecision({
+        suggestedActionId: id,
+        userId,
+        verdict: 'approved',
+        cardKind: updated[0]?.kind ?? null,
+        surface: 'opportunity-inbox',
+      })
+    );
     revalidateTag(CACHE_TAGS.DASHBOARD_DATA, 'max');
 
     return NextResponse.json(

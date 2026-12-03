@@ -41,7 +41,10 @@ export function storybookAddonsForEnvironment(
     // two axe runs cannot race.
     ...(hasManualAxeSuite ? [] : ['@storybook/addon-a11y']),
     '@storybook/addon-vitest',
-    '@storybook/addon-mcp',
+    // MCP pins a separate install graph — enable only for local agent tooling.
+    ...(process.env.JOVIE_STORYBOOK_MCP === '1'
+      ? ['@storybook/addon-mcp']
+      : []),
   ];
 }
 

@@ -41,6 +41,7 @@ import {
   MAX_PLAYWRIGHT_PNG_WIDTH,
   validPlaywrightPng,
 } from '../../../../../scripts/lib/playwright-png.mjs';
+import { chromiumInstalled } from '../helpers/chromium-installed';
 import { allowanceEnabled } from './artifact-allowance';
 import productionSmokeProducers from './fixtures/production-smoke-producers.json';
 
@@ -127,6 +128,7 @@ const producerStageRequired = [
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'production-release.yml:alias-staging',
   'production-release.yml:production-oauth-gate',
@@ -169,6 +171,7 @@ const markdownAllowedJobs = new Set([
   'nightly-testing-agent.yml:report',
   'postdeploy-probes.yml:auth-smoke',
   'postdeploy-probes.yml:preview-certification',
+  'postdeploy-probes.yml:preview-certification-controls',
   'production-controller.yml:ci-post-deploy-auth-smoke',
   'visual-regression.yml:visual-regression',
   // Failure-only claim dogfood evidence includes Playwright error-context.md.
@@ -872,79 +875,83 @@ describe('Playwright artifact secret boundary', () => {
     }
   });
 
-  it('inherits child env without JSON disclosure and rejects a real credential trace', async () => {
-    const directory = fixture('.artifact-json-', webRoot);
-    const serverPort = await port();
-    const report = join(directory, 'report.json');
-    const outputDir = join(directory, 'test-results');
-    write(
-      join(directory, 'server.mjs'),
-      `import http from'node:http';http.createServer((q,r)=>{const p=new URL(q.url,'http://local').pathname;if(p==='/env')return r.end(process.env.ARTIFACT_PASSWORD_SENTINEL);if(p==='/submit')return r.end('ok');r.setHeader('set-cookie','session='+process.env.TRACE_COOKIE_SENTINEL);r.end('ok')}).listen(${serverPort},'127.0.0.1')`
-    );
-    write(
-      join(directory, 'sentinel.spec.ts'),
-      `import{expect,test}from'@playwright/test';test('env',async({page,request})=>{expect(await(await request.get('http://127.0.0.1:${serverPort}/env')).text()).toBe('never-report-me');await page.goto('http://127.0.0.1:${serverPort}');await page.setContent('<input><button>go</button><script>document.querySelector("button").onclick=()=>fetch("/submit",{method:"POST"})</script>');await page.locator('input').fill(process.env.TRACE_PASSWORD_SENTINEL);const done=page.waitForResponse('**/submit');await page.locator('button').click();expect((await done).ok()).toBe(true)})`
-    );
-    write(
-      join(directory, 'playwright.config.ts'),
-      `import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:${JSON.stringify(outputDir)},reporter:[['json',{outputFile:${JSON.stringify(report)}}]],use:{trace:'on',extraHTTPHeaders:{'x-secret':process.env.TRACE_HEADER_SENTINEL}},webServer:{command:${JSON.stringify(`${process.execPath} server.mjs`)},cwd:${JSON.stringify(directory)},env:{SAFE:'1'},url:'http://127.0.0.1:${serverPort}'}})`
-    );
-    const result = spawnSync(
-      'pnpm',
-      [
-        'exec',
-        'playwright',
-        'test',
-        '--config',
+  it.skipIf(!chromiumInstalled())(
+    'inherits child env without JSON disclosure and rejects a real credential trace',
+    async () => {
+      const directory = fixture('.artifact-json-', webRoot);
+      const serverPort = await port();
+      const report = join(directory, 'report.json');
+      const outputDir = join(directory, 'test-results');
+      write(
+        join(directory, 'server.mjs'),
+        `import http from'node:http';http.createServer((q,r)=>{const p=new URL(q.url,'http://local').pathname;if(p==='/env')return r.end(process.env.ARTIFACT_PASSWORD_SENTINEL);if(p==='/submit')return r.end('ok');r.setHeader('set-cookie','session='+process.env.TRACE_COOKIE_SENTINEL);r.end('ok')}).listen(${serverPort},'127.0.0.1')`
+      );
+      write(
+        join(directory, 'sentinel.spec.ts'),
+        `import{expect,test}from'@playwright/test';test('env',async({page,request})=>{expect(await(await request.get('http://127.0.0.1:${serverPort}/env')).text()).toBe('never-report-me');await page.goto('http://127.0.0.1:${serverPort}');await page.setContent('<input><button>go</button><script>document.querySelector("button").onclick=()=>fetch("/submit",{method:"POST"})</script>');await page.locator('input').fill(process.env.TRACE_PASSWORD_SENTINEL);const done=page.waitForResponse('**/submit');await page.locator('button').click();expect((await done).ok()).toBe(true)})`
+      );
+      write(
         join(directory, 'playwright.config.ts'),
-      ],
-      {
-        cwd: webRoot,
+        `import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:${JSON.stringify(outputDir)},reporter:[['json',{outputFile:${JSON.stringify(report)}}]],use:{trace:'on',extraHTTPHeaders:{'x-secret':process.env.TRACE_HEADER_SENTINEL}},webServer:{command:${JSON.stringify(`${process.execPath} server.mjs`)},cwd:${JSON.stringify(directory)},env:{SAFE:'1'},url:'http://127.0.0.1:${serverPort}'}})`
+      );
+      const result = spawnSync(
+        'pnpm',
+        [
+          'exec',
+          'playwright',
+          'test',
+          '--config',
+          join(directory, 'playwright.config.ts'),
+        ],
+        {
+          cwd: webRoot,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            ARTIFACT_PASSWORD_SENTINEL: 'never-report-me',
+            TRACE_PASSWORD_SENTINEL: 'trace-password',
+            TRACE_HEADER_SENTINEL: 'trace-header',
+            TRACE_COOKIE_SENTINEL: 'trace-cookie',
+          },
+          timeout: 90_000,
+        }
+      );
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+      expect(readFileSync(report, 'utf8')).not.toMatch(
+        /ARTIFACT_PASSWORD_SENTINEL|never-report-me/
+      );
+      const trace = resolveArtifactFiles([outputDir], directory).find(path =>
+        path.endsWith('.zip')
+      ) as string;
+      const unpacked = spawnSync('unzip', ['-p', trace], {
         encoding: 'utf8',
-        env: {
-          ...process.env,
-          ARTIFACT_PASSWORD_SENTINEL: 'never-report-me',
+        maxBuffer: 20 * 1024 * 1024,
+      });
+      expect(unpacked.status, unpacked.stderr).toBe(0);
+      for (const value of ['trace-password', 'trace-header', 'trace-cookie'])
+        expect(unpacked.stdout).toContain(value);
+      expect(
+        guardPlaywrightArtifacts([outputDir], {}, { workspace: directory })
+      ).toContain(trace);
+      const guarded = spawnSync(process.execPath, [guardScript, outputDir], {
+        cwd: directory,
+        encoding: 'utf8',
+        env: baseEnv(directory, fixture(), {
           TRACE_PASSWORD_SENTINEL: 'trace-password',
           TRACE_HEADER_SENTINEL: 'trace-header',
           TRACE_COOKIE_SENTINEL: 'trace-cookie',
-        },
-        timeout: 90_000,
-      }
-    );
-    expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
-    expect(readFileSync(report, 'utf8')).not.toMatch(
-      /ARTIFACT_PASSWORD_SENTINEL|never-report-me/
-    );
-    const trace = resolveArtifactFiles([outputDir], directory).find(path =>
-      path.endsWith('.zip')
-    ) as string;
-    const unpacked = spawnSync('unzip', ['-p', trace], {
-      encoding: 'utf8',
-      maxBuffer: 20 * 1024 * 1024,
-    });
-    expect(unpacked.status, unpacked.stderr).toBe(0);
-    for (const value of ['trace-password', 'trace-header', 'trace-cookie'])
-      expect(unpacked.stdout).toContain(value);
-    expect(
-      guardPlaywrightArtifacts([outputDir], {}, { workspace: directory })
-    ).toContain(trace);
-    const guarded = spawnSync(process.execPath, [guardScript, outputDir], {
-      cwd: directory,
-      encoding: 'utf8',
-      env: baseEnv(directory, fixture(), {
-        TRACE_PASSWORD_SENTINEL: 'trace-password',
-        TRACE_HEADER_SENTINEL: 'trace-header',
-        TRACE_COOKIE_SENTINEL: 'trace-cookie',
-      }),
-    });
-    expect(guarded.status).toBe(1);
-    expect(`${guarded.stdout}\n${guarded.stderr}`).toContain(
-      'PLAYWRIGHT_ARTIFACT_SECRET_EXPOSURE'
-    );
-    expect(`${guarded.stdout}\n${guarded.stderr}`).not.toMatch(
-      /TRACE_|trace-password|trace-header|trace-cookie/
-    );
-  }, 120_000);
+        }),
+      });
+      expect(guarded.status).toBe(1);
+      expect(`${guarded.stdout}\n${guarded.stderr}`).toContain(
+        'PLAYWRIGHT_ARTIFACT_SECRET_EXPOSURE'
+      );
+      expect(`${guarded.stdout}\n${guarded.stderr}`).not.toMatch(
+        /TRACE_|trace-password|trace-header|trace-cookie/
+      );
+    },
+    120_000
+  );
 
   it.each([0, 37])(
     'keeps structural base-fetch auth scoped and propagates exit %i',
@@ -2119,272 +2126,281 @@ ${fixtureCheckout}
     expect(`${leak.stdout}\n${leak.stderr}`).toContain('credential-text:1');
   });
 
-  it('accepts only decoded metadata-free Playwright PNG bytes', () => {
-    const valid = png();
-    expect(validPlaywrightPng(valid)).toBe(true);
-    expect(validPlaywrightPng(png([], undefined, 6))).toBe(true);
-    // Marketing-route 2x desktop full-page (2880×14000) must pass pixel budget.
-    const marketingRouteDesktop = png([], undefined, 2, 2880, 14_000);
-    expect((1 + 2880 * 3) * 14_000).toBeGreaterThan(100_000_000);
-    expect((1 + 2880 * 3) * 14_000).toBeLessThan(
-      MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
-    );
-    expect(validPlaywrightPng(marketingRouteDesktop)).toBe(true);
-    // /changelog desktop capture must stay under the prior 400MB ceiling.
-    expect((1 + 2880 * 4) * 58_814).toBe(677_596_094);
-    expect((1 + 2880 * 4) * 58_814).toBeLessThan(
-      MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
-    );
-    const marketingWorkspace = fixture();
-    write(
-      join(marketingWorkspace, 'marketing-route.png'),
-      marketingRouteDesktop
-    );
-    write(join(marketingWorkspace, 'receipt.json'), '{"ok":true}\n');
-    expect(
-      guardPlaywrightArtifacts(
-        ['marketing-route.png', 'receipt.json'],
-        {},
-        { workspace: marketingWorkspace, allowImages: true }
-      )
-    ).toEqual([]);
-    const marketingUpload = spawnSync(
-      process.execPath,
-      [guardScript, 'marketing-route.png', 'receipt.json'],
-      {
-        cwd: marketingWorkspace,
-        encoding: 'utf8',
-        env: baseEnv(marketingWorkspace, fixture(), {
-          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
-        }),
-      }
-    );
-    expect(
-      marketingUpload.status,
-      `${marketingUpload.stdout}\n${marketingUpload.stderr}`
-    ).toBe(0);
-    expect(`${marketingUpload.stdout}\n${marketingUpload.stderr}`).toContain(
-      'secret guard passed'
-    );
-    const overCap = png([], deflateSync(pngRows), 2, 20_000, 20_000);
-    expect((1 + 20_000 * 3) * 20_000).toBeGreaterThan(
-      MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
-    );
-    expect(validPlaywrightPng(overCap)).toBe(false);
-    expect(
-      validPlaywrightPng(
-        png([], deflateSync(pngRows), 2, MAX_PLAYWRIGHT_PNG_WIDTH + 1, 1)
-      )
-    ).toBe(false);
-    expect(
-      validPlaywrightPng(
-        png([], deflateSync(pngRows), 2, 1, MAX_PLAYWRIGHT_PNG_HEIGHT + 1)
-      )
-    ).toBe(false);
-    const overPixelWidth = MAX_PLAYWRIGHT_PNG_WIDTH;
-    const overPixelHeight =
-      Math.floor(MAX_PLAYWRIGHT_PNG_PIXELS / overPixelWidth) + 1;
-    expect(
-      validPlaywrightPng(
-        png([], deflateSync(pngRows), 2, overPixelWidth, overPixelHeight)
-      )
-    ).toBe(false);
+  it.skipIf(!chromiumInstalled())(
+    'accepts only decoded metadata-free Playwright PNG bytes',
+    () => {
+      const valid = png();
+      expect(validPlaywrightPng(valid)).toBe(true);
+      expect(validPlaywrightPng(png([], undefined, 6))).toBe(true);
+      // Marketing-route 2x desktop full-page (2880×14000) must pass pixel budget.
+      const marketingRouteDesktop = png([], undefined, 2, 2880, 14_000);
+      expect((1 + 2880 * 3) * 14_000).toBeGreaterThan(100_000_000);
+      expect((1 + 2880 * 3) * 14_000).toBeLessThan(
+        MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
+      );
+      expect(validPlaywrightPng(marketingRouteDesktop)).toBe(true);
+      // /changelog desktop capture must stay under the prior 400MB ceiling.
+      expect((1 + 2880 * 4) * 58_814).toBe(677_596_094);
+      expect((1 + 2880 * 4) * 58_814).toBeLessThan(
+        MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
+      );
+      const marketingWorkspace = fixture();
+      write(
+        join(marketingWorkspace, 'marketing-route.png'),
+        marketingRouteDesktop
+      );
+      write(join(marketingWorkspace, 'receipt.json'), '{"ok":true}\n');
+      expect(
+        guardPlaywrightArtifacts(
+          ['marketing-route.png', 'receipt.json'],
+          {},
+          { workspace: marketingWorkspace, allowImages: true }
+        )
+      ).toEqual([]);
+      const marketingUpload = spawnSync(
+        process.execPath,
+        [guardScript, 'marketing-route.png', 'receipt.json'],
+        {
+          cwd: marketingWorkspace,
+          encoding: 'utf8',
+          env: baseEnv(marketingWorkspace, fixture(), {
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
+          }),
+        }
+      );
+      expect(
+        marketingUpload.status,
+        `${marketingUpload.stdout}\n${marketingUpload.stderr}`
+      ).toBe(0);
+      expect(`${marketingUpload.stdout}\n${marketingUpload.stderr}`).toContain(
+        'secret guard passed'
+      );
+      const overCap = png([], deflateSync(pngRows), 2, 20_000, 20_000);
+      expect((1 + 20_000 * 3) * 20_000).toBeGreaterThan(
+        MAX_PLAYWRIGHT_PNG_PIXEL_BYTES
+      );
+      expect(validPlaywrightPng(overCap)).toBe(false);
+      expect(
+        validPlaywrightPng(
+          png([], deflateSync(pngRows), 2, MAX_PLAYWRIGHT_PNG_WIDTH + 1, 1)
+        )
+      ).toBe(false);
+      expect(
+        validPlaywrightPng(
+          png([], deflateSync(pngRows), 2, 1, MAX_PLAYWRIGHT_PNG_HEIGHT + 1)
+        )
+      ).toBe(false);
+      const overPixelWidth = MAX_PLAYWRIGHT_PNG_WIDTH;
+      const overPixelHeight =
+        Math.floor(MAX_PLAYWRIGHT_PNG_PIXELS / overPixelWidth) + 1;
+      expect(
+        validPlaywrightPng(
+          png([], deflateSync(pngRows), 2, overPixelWidth, overPixelHeight)
+        )
+      ).toBe(false);
 
-    const boundedWorkspace = fixture();
-    const oversized = join(boundedWorkspace, 'oversized.json');
-    write(oversized, '');
-    truncateSync(oversized, MAX_ARTIFACT_FILE_BYTES + 1);
-    expect(() =>
-      guardPlaywrightArtifacts(
-        ['oversized.json'],
-        {},
-        { workspace: boundedWorkspace }
-      )
-    ).toThrow(/file exceeds inspection byte limit/);
-    const aggregatePaths = Array.from({ length: 9 }, (_, index) => {
-      const path = join(boundedWorkspace, `aggregate-${index}.json`);
-      write(path, '');
-      truncateSync(path, Math.floor(MAX_ARTIFACT_AGGREGATE_BYTES / 8));
-      return path;
-    });
-    expect(() =>
-      guardPlaywrightArtifacts(
-        aggregatePaths,
-        {},
-        { workspace: boundedWorkspace }
-      )
-    ).toThrow(/selection exceeds inspection byte limit/);
-    const badCrc = Buffer.from(valid);
-    badCrc[badCrc.length - 1] ^= 1;
-    const invalid = [
-      Buffer.from('renamed plaintext'),
-      ...['tEXt', 'zTXt', 'iTXt', 'eXIf', 'vpAg', 'ABCD'].map(type =>
-        png([chunk(type, Buffer.from('metadata'))])
-      ),
-      Buffer.concat([valid, Buffer.from('trailing')]),
-      badCrc,
-      Buffer.concat([
-        pngSignature,
-        chunk('IDAT', deflateSync(pngRows)),
-        chunk('IEND'),
-      ]),
-      png([], Buffer.from('not-zlib')),
-      png([], Buffer.concat([deflateSync(pngRows), Buffer.from('hidden')])),
-      png([], deflateSync(Buffer.from([5, 0, 0, 0]))),
-      png([], deflateSync(Buffer.from([0, 0]))),
-      png([], undefined, 3),
-    ];
-    for (const value of invalid) expect(validPlaywrightPng(value)).toBe(false);
-    const workspace = fixture();
-    write(join(workspace, 'valid.png'), valid);
-    write(join(workspace, 'fake.png'), invalid[0]);
-    expect(
-      guardPlaywrightArtifacts(
-        ['valid.png'],
-        {},
-        { workspace, allowImages: true }
-      )
-    ).toEqual([]);
-    expect(
-      guardPlaywrightArtifacts(['valid.png'], {}, { workspace })
-    ).toHaveLength(1);
-    expect(
-      guardPlaywrightArtifacts(
-        ['fake.png'],
-        {},
-        { workspace, allowImages: true }
-      )
-    ).toHaveLength(1);
-    const diagnostic = spawnSync(process.execPath, [guardScript, 'fake.png'], {
-      cwd: workspace,
-      encoding: 'utf8',
-      env: baseEnv(workspace, fixture(), {
-        PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
-        PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
-      }),
-    });
-    expect(diagnostic.status).toBe(1);
-    expect(`${diagnostic.stdout}\n${diagnostic.stderr}`).toContain(
-      'file-classes=image:1'
-    );
-    const sensitiveFile = join(workspace, 'person@example.com.png');
-    write(sensitiveFile, invalid[0]);
-    const sensitiveDiagnostic = spawnSync(
-      process.execPath,
-      [guardScript, sensitiveFile],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        env: baseEnv(workspace, fixture(), {
-          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
-          PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
-        }),
-      }
-    );
-    expect(sensitiveDiagnostic.status).toBe(1);
-    expect(
-      `${sensitiveDiagnostic.stdout}\n${sensitiveDiagnostic.stderr}`
-    ).not.toContain('person@example.com');
-    expect(
-      `${sensitiveDiagnostic.stdout}\n${sensitiveDiagnostic.stderr}`
-    ).toContain('file-classes=image:1');
-    const outsideWorkspace = fixture();
-    const outsideFile = join(outsideWorkspace, 'outside.png');
-    write(outsideFile, invalid[0]);
-    const outsideDiagnostic = spawnSync(
-      process.execPath,
-      [guardScript, outsideFile],
-      {
-        cwd: workspace,
-        encoding: 'utf8',
-        env: baseEnv(workspace, fixture(), {
-          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
-          PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
-        }),
-      }
-    );
-    expect(outsideDiagnostic.status).toBe(1);
-    expect(
-      `${outsideDiagnostic.stdout}\n${outsideDiagnostic.stderr}`
-    ).not.toContain(outsideFile);
-    const comparison = fixture('.artifact-comparison-', webRoot);
-    const comparisonConfig = join(comparison, 'playwright.config.ts');
-    const comparisonSpec = join(comparison, 'comparison.spec.ts');
-    write(
-      comparisonConfig,
-      "import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:'test-results',snapshotPathTemplate:'snapshots/{arg}{ext}',reporter:'line',use:{trace:'off',video:'off',screenshot:'off',viewport:{width:16,height:16}}})"
-    );
-    const comparisonSource = (color: string) =>
-      `import{expect,test}from'@playwright/test';test('comparison',async({page})=>{await page.setContent('<style>html,body{margin:0;width:16px;height:16px;background:${color}}</style>');await expect(page).toHaveScreenshot('comparison.png',{animations:'disabled'})})`;
-    write(comparisonSpec, comparisonSource('#000'));
-    const runComparison = (update = false) =>
-      spawnSync(
+      const boundedWorkspace = fixture();
+      const oversized = join(boundedWorkspace, 'oversized.json');
+      write(oversized, '');
+      truncateSync(oversized, MAX_ARTIFACT_FILE_BYTES + 1);
+      expect(() =>
+        guardPlaywrightArtifacts(
+          ['oversized.json'],
+          {},
+          { workspace: boundedWorkspace }
+        )
+      ).toThrow(/file exceeds inspection byte limit/);
+      const aggregatePaths = Array.from({ length: 9 }, (_, index) => {
+        const path = join(boundedWorkspace, `aggregate-${index}.json`);
+        write(path, '');
+        truncateSync(path, Math.floor(MAX_ARTIFACT_AGGREGATE_BYTES / 8));
+        return path;
+      });
+      expect(() =>
+        guardPlaywrightArtifacts(
+          aggregatePaths,
+          {},
+          { workspace: boundedWorkspace }
+        )
+      ).toThrow(/selection exceeds inspection byte limit/);
+      const badCrc = Buffer.from(valid);
+      badCrc[badCrc.length - 1] ^= 1;
+      const invalid = [
+        Buffer.from('renamed plaintext'),
+        ...['tEXt', 'zTXt', 'iTXt', 'eXIf', 'vpAg', 'ABCD'].map(type =>
+          png([chunk(type, Buffer.from('metadata'))])
+        ),
+        Buffer.concat([valid, Buffer.from('trailing')]),
+        badCrc,
+        Buffer.concat([
+          pngSignature,
+          chunk('IDAT', deflateSync(pngRows)),
+          chunk('IEND'),
+        ]),
+        png([], Buffer.from('not-zlib')),
+        png([], Buffer.concat([deflateSync(pngRows), Buffer.from('hidden')])),
+        png([], deflateSync(Buffer.from([5, 0, 0, 0]))),
+        png([], deflateSync(Buffer.from([0, 0]))),
+        png([], undefined, 3),
+      ];
+      for (const value of invalid)
+        expect(validPlaywrightPng(value)).toBe(false);
+      const workspace = fixture();
+      write(join(workspace, 'valid.png'), valid);
+      write(join(workspace, 'fake.png'), invalid[0]);
+      expect(
+        guardPlaywrightArtifacts(
+          ['valid.png'],
+          {},
+          { workspace, allowImages: true }
+        )
+      ).toEqual([]);
+      expect(
+        guardPlaywrightArtifacts(['valid.png'], {}, { workspace })
+      ).toHaveLength(1);
+      expect(
+        guardPlaywrightArtifacts(
+          ['fake.png'],
+          {},
+          { workspace, allowImages: true }
+        )
+      ).toHaveLength(1);
+      const diagnostic = spawnSync(
+        process.execPath,
+        [guardScript, 'fake.png'],
+        {
+          cwd: workspace,
+          encoding: 'utf8',
+          env: baseEnv(workspace, fixture(), {
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
+            PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
+          }),
+        }
+      );
+      expect(diagnostic.status).toBe(1);
+      expect(`${diagnostic.stdout}\n${diagnostic.stderr}`).toContain(
+        'file-classes=image:1'
+      );
+      const sensitiveFile = join(workspace, 'person@example.com.png');
+      write(sensitiveFile, invalid[0]);
+      const sensitiveDiagnostic = spawnSync(
+        process.execPath,
+        [guardScript, sensitiveFile],
+        {
+          cwd: workspace,
+          encoding: 'utf8',
+          env: baseEnv(workspace, fixture(), {
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
+            PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
+          }),
+        }
+      );
+      expect(sensitiveDiagnostic.status).toBe(1);
+      expect(
+        `${sensitiveDiagnostic.stdout}\n${sensitiveDiagnostic.stderr}`
+      ).not.toContain('person@example.com');
+      expect(
+        `${sensitiveDiagnostic.stdout}\n${sensitiveDiagnostic.stderr}`
+      ).toContain('file-classes=image:1');
+      const outsideWorkspace = fixture();
+      const outsideFile = join(outsideWorkspace, 'outside.png');
+      write(outsideFile, invalid[0]);
+      const outsideDiagnostic = spawnSync(
+        process.execPath,
+        [guardScript, outsideFile],
+        {
+          cwd: workspace,
+          encoding: 'utf8',
+          env: baseEnv(workspace, fixture(), {
+            PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true',
+            PLAYWRIGHT_ARTIFACT_REPORT_PATHS: 'true',
+          }),
+        }
+      );
+      expect(outsideDiagnostic.status).toBe(1);
+      expect(
+        `${outsideDiagnostic.stdout}\n${outsideDiagnostic.stderr}`
+      ).not.toContain(outsideFile);
+      const comparison = fixture('.artifact-comparison-', webRoot);
+      const comparisonConfig = join(comparison, 'playwright.config.ts');
+      const comparisonSpec = join(comparison, 'comparison.spec.ts');
+      write(
+        comparisonConfig,
+        "import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:'test-results',snapshotPathTemplate:'snapshots/{arg}{ext}',reporter:'line',use:{trace:'off',video:'off',screenshot:'off',viewport:{width:16,height:16}}})"
+      );
+      const comparisonSource = (color: string) =>
+        `import{expect,test}from'@playwright/test';test('comparison',async({page})=>{await page.setContent('<style>html,body{margin:0;width:16px;height:16px;background:${color}}</style>');await expect(page).toHaveScreenshot('comparison.png',{animations:'disabled'})})`;
+      write(comparisonSpec, comparisonSource('#000'));
+      const runComparison = (update = false) =>
+        spawnSync(
+          'pnpm',
+          [
+            'exec',
+            'playwright',
+            'test',
+            '--config',
+            comparisonConfig,
+            ...(update ? ['--update-snapshots'] : []),
+          ],
+          { cwd: webRoot, encoding: 'utf8', timeout: 90_000 }
+        );
+      const baseline = runComparison(true);
+      expect(baseline.status, `${baseline.stdout}\n${baseline.stderr}`).toBe(0);
+      write(comparisonSpec, comparisonSource('#fff'));
+      const mismatch = runComparison();
+      expect(mismatch.status, `${mismatch.stdout}\n${mismatch.stderr}`).toBe(1);
+      const differences = globSync('test-results/**/*-diff.png', {
+        cwd: comparison,
+      });
+      expect(differences).toHaveLength(1);
+      const difference = readFileSync(join(comparison, differences[0]));
+      expect(difference[25]).toBe(6);
+      expect(validPlaywrightPng(difference)).toBe(true);
+      expect(
+        guardPlaywrightArtifacts(
+          [differences[0]],
+          {},
+          { workspace: comparison, allowImages: true }
+        )
+      ).toEqual([]);
+      const chromiumDir = fixture('.artifact-chromium-route-', webRoot);
+      const chromiumConfig = join(chromiumDir, 'playwright.config.ts');
+      write(
+        chromiumConfig,
+        "import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:'test-results',reporter:'line',use:{trace:'off',video:'off',screenshot:'off',viewport:{width:1440,height:900},deviceScaleFactor:2}})"
+      );
+      // Retry captureScreenshot CPU-contention failures ≤2× (MQ structural-web).
+      write(
+        join(chromiumDir, 'route.spec.ts'),
+        "import{test}from'@playwright/test';test('route',async({page},info)=>{await page.setContent('<style>html,body{margin:0}</style><div style=\"height:7000px;background:#111\"></div>');for(let attempt=1;;attempt++){try{await page.screenshot({animations:'disabled',fullPage:true,path:info.outputPath('marketing-route.png'),type:'png'});break}catch(error){if(attempt>=3||!String(error).includes('Unable to capture screenshot'))throw error}}})"
+      );
+      const chromiumRun = spawnSync(
         'pnpm',
-        [
-          'exec',
-          'playwright',
-          'test',
-          '--config',
-          comparisonConfig,
-          ...(update ? ['--update-snapshots'] : []),
-        ],
+        ['exec', 'playwright', 'test', '--config', chromiumConfig],
         { cwd: webRoot, encoding: 'utf8', timeout: 90_000 }
       );
-    const baseline = runComparison(true);
-    expect(baseline.status, `${baseline.stdout}\n${baseline.stderr}`).toBe(0);
-    write(comparisonSpec, comparisonSource('#fff'));
-    const mismatch = runComparison();
-    expect(mismatch.status, `${mismatch.stdout}\n${mismatch.stderr}`).toBe(1);
-    const differences = globSync('test-results/**/*-diff.png', {
-      cwd: comparison,
-    });
-    expect(differences).toHaveLength(1);
-    const difference = readFileSync(join(comparison, differences[0]));
-    expect(difference[25]).toBe(6);
-    expect(validPlaywrightPng(difference)).toBe(true);
-    expect(
-      guardPlaywrightArtifacts(
-        [differences[0]],
-        {},
-        { workspace: comparison, allowImages: true }
-      )
-    ).toEqual([]);
-    const chromiumDir = fixture('.artifact-chromium-route-', webRoot);
-    const chromiumConfig = join(chromiumDir, 'playwright.config.ts');
-    write(
-      chromiumConfig,
-      "import{defineConfig}from'@playwright/test';export default defineConfig({captureGitInfo:{commit:false,diff:false},testDir:'.',outputDir:'test-results',reporter:'line',use:{trace:'off',video:'off',screenshot:'off',viewport:{width:1440,height:900},deviceScaleFactor:2}})"
-    );
-    // Retry captureScreenshot CPU-contention failures ≤2× (MQ structural-web).
-    write(
-      join(chromiumDir, 'route.spec.ts'),
-      "import{test}from'@playwright/test';test('route',async({page},info)=>{await page.setContent('<style>html,body{margin:0}</style><div style=\"height:7000px;background:#111\"></div>');for(let attempt=1;;attempt++){try{await page.screenshot({animations:'disabled',fullPage:true,path:info.outputPath('marketing-route.png'),type:'png'});break}catch(error){if(attempt>=3||!String(error).includes('Unable to capture screenshot'))throw error}}})"
-    );
-    const chromiumRun = spawnSync(
-      'pnpm',
-      ['exec', 'playwright', 'test', '--config', chromiumConfig],
-      { cwd: webRoot, encoding: 'utf8', timeout: 90_000 }
-    );
-    expect(
-      chromiumRun.status,
-      `${chromiumRun.stdout}\n${chromiumRun.stderr}`
-    ).toBe(0);
-    const captured = globSync('test-results/**/marketing-route.png', {
-      cwd: chromiumDir,
-    });
-    expect(captured).toHaveLength(1);
-    const capturedBytes = readFileSync(join(chromiumDir, captured[0]));
-    expect(capturedBytes.readUInt32BE(16)).toBe(2880);
-    expect(capturedBytes.readUInt32BE(20)).toBe(14_000);
-    expect(validPlaywrightPng(capturedBytes)).toBe(true);
-    expect(
-      guardPlaywrightArtifacts(
-        [captured[0]],
-        {},
-        { workspace: chromiumDir, allowImages: true }
-      )
-    ).toEqual([]);
-  }, 120_000);
+      expect(
+        chromiumRun.status,
+        `${chromiumRun.stdout}\n${chromiumRun.stderr}`
+      ).toBe(0);
+      const captured = globSync('test-results/**/marketing-route.png', {
+        cwd: chromiumDir,
+      });
+      expect(captured).toHaveLength(1);
+      const capturedBytes = readFileSync(join(chromiumDir, captured[0]));
+      expect(capturedBytes.readUInt32BE(16)).toBe(2880);
+      expect(capturedBytes.readUInt32BE(20)).toBe(14_000);
+      expect(validPlaywrightPng(capturedBytes)).toBe(true);
+      expect(
+        guardPlaywrightArtifacts(
+          [captured[0]],
+          {},
+          { workspace: chromiumDir, allowImages: true }
+        )
+      ).toEqual([]);
+    },
+    120_000
+  );
 
   it('retains filtered profile diagnostics and only explicitly public profile images', () => {
     const workflow = readFileSync(

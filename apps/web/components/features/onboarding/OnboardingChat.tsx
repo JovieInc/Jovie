@@ -39,6 +39,12 @@ import {
   getPreferredErrorMessage,
 } from '@/components/jovie/utils';
 import { track } from '@/lib/analytics';
+import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
+import {
+  isOnboardingAuthStepVisible,
+  parseAuthStepCtaIntent,
+} from '@/lib/chat/onboarding-script/auth-cta-intent';
+import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
   WIDGET_COMPLETION_ACTIONS,
@@ -46,6 +52,7 @@ import {
 } from '@/lib/chat/onboarding-script/widget-events';
 import { useAppFlag } from '@/lib/flags/client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { dispatchOnboardingEnrichmentCta } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import type { StartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import {
@@ -986,6 +993,31 @@ export function OnboardingChat({
         hasAutoSubmittedStarterPromptRef.current = true;
         return;
       }
+      // ONB-74/76: when Reserve/Claim AuthShell is visible, free-text that
+      // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
+      // (and honest save-spot) drives those CTAs instead of the LLM refuse /
+      // dishonest waitlist path. Unrelated chat still sends.
+      // ONB-78/80: Instagram / TikTok / Share Audience Size free-text opens
+      // optional chips instead of inventing Attach Account or follower Q&A.
+      if (!metadata) {
+        const authVisible = isOnboardingAuthStepVisible();
+        const authCta = parseAuthStepCtaIntent(text);
+        if (authCta && authVisible && dispatchOnboardingAuthCta(authCta)) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
+        const enrichmentCta = parseEnrichmentStepCtaIntent(text);
+        if (
+          enrichmentCta &&
+          authVisible &&
+          dispatchOnboardingEnrichmentCta(enrichmentCta)
+        ) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
+      }
       // JOV-12023: the starter auto-send has no gesture, so submit warms too.
       preloadOnboardingConversationChunks();
       lastAttemptedMessageRef.current = text;
@@ -1021,6 +1053,12 @@ export function OnboardingChat({
     },
     [submitText]
   );
+
+  const handleSuggestionSelect = (prompt: string) => {
+    // Verification resumes the send from the editable composer draft.
+    setComposerInput(prompt);
+    handleSubmit();
+  };
 
   const handleInputChange = useCallback(
     (nextInput: string) => {
@@ -1429,7 +1467,7 @@ export function OnboardingChat({
             selectedArtistId={profileBuilderState.artist?.id ?? null}
             shouldDockComposer={shouldDockComposer}
             pinThreadToTop={hasInitialStarterPrompt}
-            onSuggestionSelect={submitText}
+            onSuggestionSelect={handleSuggestionSelect}
           />
         </div>
       </section>

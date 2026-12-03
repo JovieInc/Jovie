@@ -40,7 +40,117 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     vi.resetModules();
   });
 
-  it('schedules cancellation at period end and returns the cancel-on date (JOV-2180)', async () => {
+  it('exports nodejs runtime and rejects GET with 405 no-store', async () => {
+    const { GET, runtime } = await import('@/app/api/stripe/cancel/route');
+
+    expect(runtime).toBe('nodejs');
+
+    const response = GET();
+    const data = await response.json();
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'Method not allowed' });
+  });
+
+  it('returns 401 when unauthenticated using a fresh session check', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: null });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    expect(mockAuth).toHaveBeenCalledWith({ session: 'fresh' });
+    expect(mockGetUserBillingInfo).not.toHaveBeenCalled();
+    expect(response.status).toBe(401);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'Unauthorized' });
+  });
+
+  it('returns 500 when billing lookup reports success=false even with data present', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: false,
+      data: { stripeSubscriptionId: 'sub_123', isPro: true },
+      error: 'db_unavailable',
+    });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    expect(mockCancelSubscription).not.toHaveBeenCalled();
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      'Failed to get user billing info for cancellation:',
+      'db_unavailable'
+    );
+    expect(response.status).toBe(500);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'Failed to retrieve billing information' });
+  });
+
+  it('returns 500 when billing lookup succeeds with null data', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: true,
+      data: null,
+      error: 'missing_billing_row',
+    });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    expect(mockCancelSubscription).not.toHaveBeenCalled();
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      'Failed to get user billing info for cancellation:',
+      'missing_billing_row'
+    );
+    expect(response.status).toBe(500);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'Failed to retrieve billing information' });
+  });
+
+  it('returns 400 when user is not Pro even if stripeSubscriptionId exists', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: true,
+      data: { stripeSubscriptionId: 'sub_123', isPro: false },
+    });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    expect(mockCancelSubscription).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'No active subscription to cancel' });
+  });
+
+  it('returns 400 when user is Pro but stripeSubscriptionId is missing', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: true,
+      data: { stripeSubscriptionId: null, isPro: true },
+    });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    expect(mockCancelSubscription).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(data).toEqual({ error: 'No active subscription to cancel' });
+  });
+
+  it('schedules cancellation at period end and prefers cancel_at over period end fields (JOV-2180)', async () => {
     mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
     mockGetUserBillingInfo.mockResolvedValueOnce({
       success: true,
@@ -50,13 +160,69 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
       },
     });
     // 2026-06-15T00:00:00Z in seconds
-    const periodEndSeconds = 1781481600;
+    const cancelAtSeconds = 1781481600;
+    const otherPeriodEndSeconds = 1789999999;
     mockCancelSubscription.mockResolvedValue({
       id: 'sub_123',
       status: 'active',
       cancel_at_period_end: true,
-      cancel_at: periodEndSeconds,
+      cancel_at: cancelAtSeconds,
+      current_period_end: otherPeriodEndSeconds,
+      items: {
+        data: [{ id: 'si_123', current_period_end: otherPeriodEndSeconds + 1 }],
+      },
+    });
+
+    const { POST } = await import('@/app/api/stripe/cancel/route');
+
+    const response = await POST();
+    const data = await response.json();
+
+    const expectedIso = new Date(cancelAtSeconds * 1000).toISOString();
+    expect(mockAuth).toHaveBeenCalledWith({ session: 'fresh' });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(mockCancelSubscription).toHaveBeenCalledWith('sub_123');
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      'Subscription scheduled to cancel at period end',
+      {
+        userId: 'user_123',
+        subscriptionId: 'sub_123',
+        status: 'active',
+        cancelAtPeriodEnd: true,
+        cancelAt: expectedIso,
+      }
+    );
+    expect(data).toEqual({
+      success: true,
+      status: 'active',
+      cancelAtPeriodEnd: true,
+      cancelAt: expectedIso,
+    });
+  });
+
+  it('falls back to top-level current_period_end when cancel_at is missing', async () => {
+    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+    mockGetUserBillingInfo.mockResolvedValueOnce({
+      success: true,
+      data: {
+        stripeSubscriptionId: 'sub_123',
+        isPro: true,
+      },
+    });
+    const periodEndSeconds = 1781481600;
+    const itemPeriodEndSeconds = 1789999999;
+    mockCancelSubscription.mockResolvedValue({
+      id: 'sub_123',
+      status: 'active',
+      cancel_at_period_end: false,
+      // cancel_at intentionally null — Stripe sometimes omits it on the
+      // initial update; current_period_end is the source of truth.
+      cancel_at: null,
       current_period_end: periodEndSeconds,
+      items: {
+        data: [{ id: 'si_123', current_period_end: itemPeriodEndSeconds }],
+      },
     });
 
     const { POST } = await import('@/app/api/stripe/cancel/route');
@@ -65,16 +231,11 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
-    expect(mockCancelSubscription).toHaveBeenCalledWith('sub_123');
-    expect(data).toEqual({
-      success: true,
-      status: 'active',
-      cancelAtPeriodEnd: true,
-      cancelAt: new Date(periodEndSeconds * 1000).toISOString(),
-    });
+    expect(data.cancelAtPeriodEnd).toBe(false);
+    expect(data.cancelAt).toBe(new Date(periodEndSeconds * 1000).toISOString());
   });
 
-  it('falls back to current_period_end when cancel_at is missing', async () => {
+  it('falls back to items.data[0].current_period_end under Stripe dahlia when cancel_at and top-level current_period_end are absent', async () => {
     mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
     mockGetUserBillingInfo.mockResolvedValueOnce({
       success: true,
@@ -88,10 +249,10 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
       id: 'sub_123',
       status: 'active',
       cancel_at_period_end: true,
-      // cancel_at intentionally null — Stripe sometimes omits it on the
-      // initial update; current_period_end is the source of truth.
       cancel_at: null,
-      current_period_end: periodEndSeconds,
+      items: {
+        data: [{ id: 'si_123', current_period_end: periodEndSeconds }],
+      },
     });
 
     const { POST } = await import('@/app/api/stripe/cancel/route');
@@ -103,31 +264,45 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     expect(data.cancelAt).toBe(new Date(periodEndSeconds * 1000).toISOString());
   });
 
-  it('returns null cancelAt when neither cancel_at nor current_period_end is set', async () => {
-    mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
-    mockGetUserBillingInfo.mockResolvedValueOnce({
-      success: true,
-      data: {
-        stripeSubscriptionId: 'sub_123',
-        isPro: true,
+  it.each([
+    ['items is undefined', { cancel_at: null }],
+    ['items.data is undefined', { cancel_at: null, items: {} }],
+    ['items.data is empty', { cancel_at: null, items: { data: [] } }],
+    [
+      'item current_period_end is not a number',
+      {
+        cancel_at: null,
+        items: { data: [{ id: 'si_123', current_period_end: 'invalid' }] },
       },
-    });
-    mockCancelSubscription.mockResolvedValue({
-      id: 'sub_123',
-      status: 'active',
-      cancel_at_period_end: true,
-      cancel_at: null,
-    });
+    ],
+  ])(
+    'returns null cancelAt when %s and no top-level period end is set',
+    async (_label, subscriptionOverrides) => {
+      mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
+      mockGetUserBillingInfo.mockResolvedValueOnce({
+        success: true,
+        data: {
+          stripeSubscriptionId: 'sub_123',
+          isPro: true,
+        },
+      });
+      mockCancelSubscription.mockResolvedValue({
+        id: 'sub_123',
+        status: 'active',
+        cancel_at_period_end: true,
+        ...subscriptionOverrides,
+      });
 
-    const { POST } = await import('@/app/api/stripe/cancel/route');
+      const { POST } = await import('@/app/api/stripe/cancel/route');
 
-    const response = await POST();
-    const data = await response.json();
+      const response = await POST();
+      const data = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(data.cancelAt).toBeNull();
-    expect(data.cancelAtPeriodEnd).toBe(true);
-  });
+      expect(response.status).toBe(200);
+      expect(data.cancelAt).toBeNull();
+      expect(data.cancelAtPeriodEnd).toBe(true);
+    }
+  );
 
   it('captures critical error with user and subscription context when cancellation fails', async () => {
     mockAuth.mockResolvedValueOnce({ userId: 'user_123' });
@@ -147,7 +322,12 @@ describe('POST /api/stripe/cancel', { timeout: 15000 }, () => {
     const data = await response.json();
 
     expect(response.status).toBe(500);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(data).toEqual({ error: 'Failed to cancel subscription' });
+    expect(mockLoggerError).toHaveBeenCalledWith(
+      'Error cancelling subscription:',
+      cancellationError
+    );
     expect(mockCaptureCriticalError).toHaveBeenCalledWith(
       'Stripe subscription cancellation failed',
       cancellationError,

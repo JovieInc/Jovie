@@ -1,6 +1,6 @@
 {
   "name": "@jovie/web",
-  "version": "26.11.5",
+  "version": "26.12.0",
   "private": true,
   "sideEffects": false,
   "engines": {
@@ -387,6 +387,7 @@
     "@shadcn/lint": "0.2.5",
     "@storybook/addon-a11y": "10.6.7",
     "@storybook/addon-docs": "10.6.7",
+    "@storybook/addon-mcp": "10.6.7",
     "@storybook/addon-vitest": "10.6.7",
     "@storybook/nextjs-vite": "10.6.2",
     "@stryker-mutator/core": "10.1.1",

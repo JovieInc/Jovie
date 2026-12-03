@@ -21,6 +21,7 @@ describe('release email server files', () => {
 });
 
 const serverFiles = [
+  'apps/web/app/api/stripe/cancel/route.ts',
   'apps/web/app/api/stripe/checkout/route.ts',
   'apps/web/lib/stripe/checkout-return-origin.ts',
 ];

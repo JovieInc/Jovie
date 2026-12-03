@@ -26,12 +26,13 @@ import {
 import type { AppShellMode } from '@/types/app-shell';
 import { DashboardLoadTracker } from './DashboardLoadTracker';
 import { DashboardShellPrivacyBoundary } from './DashboardShellPrivacyBoundary';
+import { setSidebarCollapsed } from './dashboard/actions';
 import {
-  type DashboardData,
   getDashboardData,
   getDashboardShellData,
-  setSidebarCollapsed,
-} from './dashboard/actions';
+  type ServerDashboardData,
+} from './dashboard/actions/dashboard-data';
+import { projectDashboardShellData } from './dashboard/dashboard-shell-data';
 import { ProfileCompletionRedirect } from './ProfileCompletionRedirect';
 import {
   shouldDefaultOpenShellPreview,
@@ -41,14 +42,14 @@ import {
 
 type AppFlagsSnapshot = Awaited<ReturnType<typeof getAppFlagsSnapshot>>;
 type CookieStore = Awaited<ReturnType<typeof cookies>>;
-type WorkspacePayload = readonly [DashboardData, AppFlagsSnapshot];
+type WorkspacePayload = readonly [ServerDashboardData, AppFlagsSnapshot];
 
 /**
  * Placeholder shell data so essential routes can paint the route main (e.g.
  * chat composer) before workspace DAL finishes. needsOnboarding stays false so
  * we do not bounce to /start while the real read is in flight (JOV-14776).
  */
-function essentialShellPlaceholder(userId: string): DashboardData {
+function essentialShellPlaceholder(userId: string): ServerDashboardData {
   return {
     user: { id: userId },
     creatorProfiles: [],
@@ -93,7 +94,7 @@ function renderShellFrame({
   readonly userId: string;
   readonly pathname: string | null;
   readonly mode: AppShellMode;
-  readonly dashboardData: DashboardData | null;
+  readonly dashboardData: ServerDashboardData | null;
   readonly initialFlags: AppFlagsSnapshot;
   readonly cookieStore: CookieStore;
   readonly initiallyLocked: boolean;
@@ -134,7 +135,9 @@ function renderShellFrame({
         key={privacyBoundaryKey}
         mode={mode}
         userId={userId}
-        dashboardData={dashboardData}
+        dashboardData={
+          dashboardData ? projectDashboardShellData(dashboardData) : null
+        }
         initiallyLocked={initiallyLocked}
         privacyEnabled={privacyEnabled}
         lockedUntil={lockedUntil}
@@ -209,7 +212,7 @@ export async function EssentialShellReady({
   readonly lockedUntil: string | null;
   readonly children: React.ReactNode;
 }) {
-  let dashboardData: DashboardData;
+  let dashboardData: ServerDashboardData;
   let initialFlags: AppFlagsSnapshot;
   try {
     [dashboardData, initialFlags] = await workspacePromise;
@@ -380,7 +383,7 @@ export async function DashboardShellContent({
     );
   }
 
-  let dashboardData: DashboardData | null = null;
+  let dashboardData: ServerDashboardData | null = null;
   let initialFlags: AppFlagsSnapshot = {};
   if (workspacePromise) {
     try {

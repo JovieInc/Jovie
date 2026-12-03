@@ -49,17 +49,26 @@ describe('pnpm tool cache wiring', () => {
     ).toBe(true);
   });
 
-  it('keeps one installed-tree restore and save with the v4 fallback', () => {
-    for (const action of ['restore', 'save']) {
-      expect(
-        actionSteps.filter(step =>
-          step.uses?.endsWith(`/vendor/actions-cache/${action}`)
-        )
-      ).toHaveLength(1);
-    }
+  it('keeps lookup+restore and one save with the v4 fallback', () => {
+    // Lookup-only then download restore (CI-96 miss-vs-interrupt classify).
+    expect(
+      actionSteps.filter(step =>
+        step.uses?.endsWith('/vendor/actions-cache/restore')
+      )
+    ).toHaveLength(2);
+    expect(
+      actionSteps.filter(step =>
+        step.uses?.endsWith('/vendor/actions-cache/save')
+      )
+    ).toHaveLength(1);
+    const lookup = actionStep(
+      'Lookup installed node_modules key (GitHub-hosted)'
+    );
     const restore = actionStep(
       'Restore installed node_modules (GitHub-hosted)'
     );
+    expect(lookup.with?.['lookup-only']).toBe(true);
+    expect(restore.with?.['lookup-only']).toBeUndefined();
     expect(restore.with?.key).toMatch(/^pnpm-node-modules-v5-/);
     expect(String(restore.with?.['restore-keys']).trim().split('\n')).toEqual([
       "pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-",

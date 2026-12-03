@@ -183,7 +183,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:synthetic-canary-catchup
-    jobCount: 5
+    jobCount: 6
   - name: Buyer Eval Gate
     path: .github/workflows/buyer-eval-gate.yml
     active: true
@@ -1200,7 +1200,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 12
+    jobCount: 15
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false

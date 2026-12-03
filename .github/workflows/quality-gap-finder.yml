@@ -27,6 +27,7 @@ on:
       - '.github/ci-harness/ci-release-incidents.json'
       - 'scripts/ci-fast-lanes.mjs'
       - 'scripts/quality-gap-finder.mjs'
+      - 'scripts/lib/quality-gap-files.mjs'
       - 'apps/web/app/**'
       - 'apps/web/components/**'
       - 'apps/web/data/detection-coverage-registry.json'

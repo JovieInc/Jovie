@@ -277,14 +277,6 @@ export function useSettingsProfile({
     },
   });
 
-  // Derive the visible saving bit from the hook. A stale ack skips the
-  // success path and must not leave the indicator stuck on.
-  useEffect(() => {
-    setProfileSaveStatus(prev =>
-      prev.saving === isSaving ? prev : { ...prev, saving: isSaving }
-    );
-  }, [isSaving]);
-
   // Handle save errors from hook
   useEffect(() => {
     if (saveError) {
@@ -407,7 +399,9 @@ export function useSettingsProfile({
   return {
     formData,
     setFormData,
-    profileSaveStatus,
+    // A failed attempt can still be retrying. The save lane owns whether a
+    // write is active, so status and retry controls must follow that lane.
+    profileSaveStatus: { ...profileSaveStatus, saving: isSaving },
     setProfileSaveStatus,
     handleAvatarUpload,
     handleAvatarUpdate,

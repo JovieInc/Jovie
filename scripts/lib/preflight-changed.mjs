@@ -112,6 +112,75 @@ export function lintPrBody({
   return { errors, warnings, template };
 }
 
+/**
+ * Select the actual scanner from the parsed pinned workflow (JOV-12869).
+ * @param {unknown} workflow
+ */
+export function guardScanScript(workflow) {
+  const fail = reason => ({
+    fail: `private-data-guard: ${reason}`,
+    script: '',
+  });
+  /** @param {unknown} value */
+  const record = value =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : null;
+  const jobs = record(record(workflow)?.jobs);
+  if (!jobs) return fail('pinned workflow has no jobs');
+  const scans = Object.values(jobs).flatMap(job => {
+    const steps = record(job)?.steps;
+    return Array.isArray(steps)
+      ? steps.filter(step => record(step)?.name === 'Scan for private data')
+      : [];
+  });
+  if (scans.length !== 1)
+    return fail(
+      'pinned workflow must have exactly one Scan for private data step'
+    );
+  const run = record(scans[0])?.run;
+  if (typeof run !== 'string') return fail('scan step has no run block');
+  const lines = run.replace(/\r\n/g, '\n').split('\n');
+  while (lines.at(-1) === '') lines.pop();
+  if (lines[0] !== "python3 - <<'PY'")
+    return fail('scan step has no supported Python heredoc');
+  const close = lines.indexOf('PY', 1);
+  if (close !== lines.length - 1)
+    return fail('scan step must contain exactly one complete Python heredoc');
+  const script = lines.slice(1, close).join('\n');
+  if (!script.trim()) return fail('scan step Python body is empty');
+  return { fail: '', script };
+}
+
+const scanDigest = script => createHash('sha256').update(script).digest('hex');
+
+/** Bind cached Python to its source pin and complete body, including whitespace. */
+export function guardScanCache(script, pin) {
+  if (!/^[0-9a-f]{40}$/.test(pin) || !script.trim())
+    throw new Error('private-data-guard: invalid scan cache input');
+  return `# jovie.private-data-scan/v2 ${pin} ${scanDigest(script)}\n${script}`;
+}
+
+/** Old fetch-only, empty, truncated or differently pinned caches are not scans. */
+export function readGuardScanCache(contents, pin) {
+  const split = contents.indexOf('\n');
+  const header = contents
+    .slice(0, split)
+    .match(/^# jovie\.private-data-scan\/v2 ([0-9a-f]{40}) ([0-9a-f]{64})$/);
+  const script = contents.slice(split + 1);
+  if (
+    !header ||
+    header[1] !== pin ||
+    !script.trim() ||
+    header[2] !== scanDigest(script)
+  )
+    return {
+      fail: 'private-data-guard: invalid or stale scan cache; remove it and re-fetch the pinned workflow',
+      script: '',
+    };
+  return { fail: '', script };
+}
+
 const added = (files, re) =>
   files.filter(f => f.status === 'added' && re.test(f.filename));
 

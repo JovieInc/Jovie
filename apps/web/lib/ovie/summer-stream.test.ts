@@ -146,6 +146,39 @@ describe('Summer UI message stream', () => {
     });
   });
 
+  it('persists Summer admission.code on UI failure metadata', async () => {
+    const store = new MemoryOperatingStore();
+    const events: SummerTurnEvent[] = [];
+    for await (const event of runOvieSummerTurn({
+      store,
+      receipts: [],
+      userText: 'Take exactly one issue',
+      clientTurnId: 'admission-code-turn',
+      speaker: {
+        id: 'summer',
+        runtime: 'eve',
+        async *speak() {
+          yield {
+            type: 'error',
+            state: 'unavailable',
+            hop: 'summer_admission_rejected',
+            admissionCode: 'continuation_history_required',
+          };
+        },
+      },
+    })) {
+      events.push(event);
+    }
+    const { message } = await readTurn(events);
+    expect(message.metadata).toMatchObject({
+      summerFailure: {
+        hop: 'summer_admission_rejected',
+        retry: 'same-turn',
+        admissionCode: 'continuation_history_required',
+      },
+    });
+  });
+
   it('names a pending result hop and keeps Retry on the same unrecorded turn', async () => {
     const store = new MemoryOperatingStore();
     const events: SummerTurnEvent[] = [];

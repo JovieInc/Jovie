@@ -4,12 +4,17 @@ import {
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
   REFERRAL_LINK_CAPTURE_FILES,
+  SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
+import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
 import {
   PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
+  presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
 import {
@@ -24,13 +29,26 @@ export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
+export const VALUES_CAPTURE_ROUTE = '/values';
+const VALUES_CAPTURE_FILES = new Set([
+  'apps/web/app/(marketing)/values/page.tsx',
+  'apps/web/components/organisms/ValuesPageContent.tsx',
+  'apps/web/data/valuesCopy.ts',
+  'apps/web/lib/desktop/desktop-marketing-guard.ts',
+  'apps/web/lib/routing/static-top-level-route-segments.ts',
+  'apps/web/lib/seo/sitemap-publication.ts',
+  'apps/web/lib/seo/geo-certification.ts',
+  'apps/web/lib/theme/route-policy.ts',
+  'apps/web/lib/validation/username-core.ts',
+]);
 const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
 const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
-export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
+export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
 export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
@@ -46,6 +64,8 @@ export const LIBRARY_CATALOG_CAPTURE_ROUTE =
   '/renders/surfaces/library-catalog';
 export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
 export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
+export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
+  '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
 // The public sign-in page renders every apps/web/components/features/auth/
@@ -108,6 +128,20 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/task-readback.ts',
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
+]);
+// JOV-16085: signed-in Links workspace — Capture changed UI must route these
+// to /app/links instead of unsupported-surface.
+const LINKS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
+  'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
+  'apps/web/app/app/(shell)/links/LinksRouteSkeleton.tsx',
+  'apps/web/app/app/(shell)/links/links-columns.tsx',
+  'apps/web/app/app/(shell)/links/links-data.ts',
+  'apps/web/app/app/(shell)/links/links-model.ts',
+  'apps/web/app/app/(shell)/links/links-stewardship-actions.ts',
+  'apps/web/app/app/(shell)/links/links-tracked.ts',
+  'apps/web/app/app/(shell)/links/page.tsx',
+  'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
@@ -181,12 +215,21 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
-    new Set(['apps/web/app/app/(shell)/DashboardShellContent.tsx']),
+    // These modules build and project the profile payload used by the loaded shell.
+    new Set([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/actions.ts',
+      'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
+      'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
+    ]),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
-  // Contacts renders both Audience's root selection and its segmented views.
+  // Contacts renders the shared sidebar, Audience root, and segmented views.
   [
     new Set([
+      'apps/web/components/organisms/UnifiedSidebar.tsx',
+      'apps/web/components/organisms/UnifiedSidebar.stories.tsx',
       'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
       'packages/ui/atoms/segment-control.tsx',
       'packages/ui/atoms/segment-control.stories.tsx',
@@ -199,6 +242,10 @@ const EXACT_CAPTURE_ROUTES = [
   [
     new Set([
       'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
+      'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
@@ -216,6 +263,7 @@ const EXACT_CAPTURE_ROUTES = [
   [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
+  [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 
@@ -225,6 +273,7 @@ export function routeChangedFiles(files) {
       !UNIT_TEST_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
+        EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
@@ -243,6 +292,16 @@ export function routeChangedFiles(files) {
     const onboarding = onboardingCaptureRoutes(file);
     if (onboarding) {
       for (const route of onboarding) routes.add(route);
+      continue;
+    }
+    const presence = presenceCaptureRoutes(file);
+    if (presence) {
+      for (const route of presence) routes.add(route);
+      continue;
+    }
+    const people = peopleCaptureRoutes(file);
+    if (people) {
+      for (const route of people) routes.add(route);
       continue;
     }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
@@ -280,6 +339,14 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
+    if (LINKS_CAPTURE_FILES.has(file)) {
+      routes.add(LINKS_CAPTURE_ROUTE);
+      continue;
+    }
+    if (VALUES_CAPTURE_FILES.has(file)) {
+      routes.add(VALUES_CAPTURE_ROUTE);
+      continue;
+    }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
@@ -287,6 +354,7 @@ export function routeChangedFiles(files) {
       routes.add(METADATA_AGENT_CAPTURE_ROUTE);
       routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
       routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
+      routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
     // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
@@ -344,3 +412,4 @@ export function routeChangedFiles(files) {
 }
 
 export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
+export { prepareLinksCapture } from './pr-visual-links-capture.mjs';

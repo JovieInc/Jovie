@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { env } from '@/lib/env-server';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { NO_STORE_HEADERS } from '@/lib/http/headers';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { sendOutboundSmsBestEffort } from '@/lib/notifications/providers/sms/outbound-sms';
 import {
   claimWebhookEventForProcessing,
@@ -153,14 +154,17 @@ export async function POST(request: NextRequest) {
 
   // Outbound auto-replies (STOP ack, HELP, code-not-found) are best-effort
   // and post-commit so the inbound webhook acks before Twilio POST latency.
-  if (result.outboundReply) {
-    void sendOutboundSmsBestEffort({
-      to: result.outboundReply.to,
-      body: result.outboundReply.body,
-      source: `sms_webhook_${result.kind}`,
-      providerEventId,
-      metadata: { kind: result.kind },
-    });
+  const { outboundReply } = result;
+  if (outboundReply) {
+    scheduleAfter(() =>
+      sendOutboundSmsBestEffort({
+        to: outboundReply.to,
+        body: outboundReply.body,
+        source: `sms_webhook_${result.kind}`,
+        providerEventId,
+        metadata: { kind: result.kind },
+      })
+    );
   }
 
   return NextResponse.json(

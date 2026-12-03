@@ -59,6 +59,7 @@ web.root-not-found|web|root-not-found|apps/web/app/not-found.tsx|desktop,mobile
 web.public-profile-not-found|web|public-profile-not-found|apps/web/app/[username]/not-found.tsx|desktop,mobile
 web.marketing-shell|web|marketing-shell|apps/web/app/(marketing)/layout.tsx|desktop,mobile
 web.marketing-about|web|marketing-about|apps/web/app/(marketing)/about/page.tsx|desktop,mobile
+web.marketing-values|web|marketing-values|apps/web/app/(marketing)/values/page.tsx|desktop,mobile
 web.marketing-solutions|web|marketing-solutions|apps/web/app/(marketing)/solutions/|desktop,mobile
 web.marketing-support|web|marketing-support|apps/web/app/(marketing)/support/page.tsx,apps/web/app/(marketing)/support/loading.tsx|desktop,mobile
 web.marketing-integrations|web|marketing-integrations|apps/web/app/(marketing)/integrations/page.tsx|desktop,mobile
@@ -114,7 +115,7 @@ web.tasks|web|tasks|apps/web/app/app/(shell)/tasks/page.tsx,apps/web/app/app/(sh
 web.presence|web|presence|apps/web/app/app/(shell)/presence/page.tsx|desktop,mobile
 web.profiles|web|profiles|apps/web/app/app/(shell)/profiles/page.tsx|desktop,mobile
 web.library|web|library|apps/web/app/app/(shell)/library/page.tsx|desktop,mobile
-web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx|desktop,mobile
+web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx,apps/web/app/app/(shell)/links/links-data.ts,apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts|desktop,mobile
 web.tour-dates|web|tour-dates|apps/web/app/app/(shell)/tour-dates/page.tsx|desktop,mobile
 web.chats|web|chats|apps/web/app/app/(shell)/chats/page.tsx|desktop,mobile
 web.insights|web|insights|apps/web/app/app/(shell)/insights/page.tsx,apps/web/app/app/(shell)/insights/loading.tsx|desktop,mobile
