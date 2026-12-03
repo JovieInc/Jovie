@@ -80,7 +80,12 @@ export function resetFunnelClockForTests(): void {
 export function trackFunnelStep<F extends SignupFunnelId>(
   input: SignupFunnelStepInput<F>
 ): void {
-  if (globalThis.window === undefined) return;
+  if (
+    globalThis.window === undefined ||
+    input.step === 'first_value' ||
+    input.step === 'first_action_ready'
+  )
+    return;
   try {
     const timing = advanceFunnelClock();
     postJsonBeacon(SIGNUP_FUNNEL_BEACON_ENDPOINT, {
@@ -100,8 +105,8 @@ const PENDING_FIRST_VALUE_KEY = 'jovie:signup-funnel:pending-first-value';
 
 /**
  * Mark this browser as having just claimed a profile, so the next dashboard
- * load counts as the artist funnel's `first_value`. Returning artists never
- * carry the marker, so their dashboard loads are not counted.
+ * load can be sampled for readiness. The legacy storage key and writer name
+ * remain compatible with claim clients; arriving in the shell is not value.
  */
 export function markSignupFirstValuePending(): void {
   try {
@@ -111,7 +116,7 @@ export function markSignupFirstValuePending(): void {
   }
 }
 
-/** True while a claim in this browser is still waiting for `first_value`. */
+/** True while a claim in this browser is waiting for its first shell arrival. */
 export function peekSignupFirstValuePending(): boolean {
   try {
     return globalThis.localStorage?.getItem(PENDING_FIRST_VALUE_KEY) === '1';
@@ -120,8 +125,8 @@ export function peekSignupFirstValuePending(): boolean {
   }
 }
 
-/** Fire `first_value` once if a claim in this browser is pending it. */
-export function consumeSignupFirstValue(): void {
+/** Clear the legacy arrival marker without recording product activation. */
+export function consumeSignupDashboardArrival(): void {
   try {
     if (globalThis.localStorage?.getItem(PENDING_FIRST_VALUE_KEY) !== '1') {
       return;
@@ -130,11 +135,6 @@ export function consumeSignupFirstValue(): void {
   } catch {
     return;
   }
-  trackFunnelStep({
-    funnel: 'artist_signup',
-    step: 'first_value',
-    surface: 'dashboard',
-  });
 }
 
 /**

@@ -78,6 +78,19 @@ describe('POST /api/journey/step', () => {
     expect(hoisted.record).not.toHaveBeenCalled();
   });
 
+  it.each(['first_value', 'first_action_ready'])(
+    'drops browser assertions of %s, including old shell clients',
+    async step => {
+      const response = await post({
+        funnel: 'artist_signup',
+        step,
+        surface: 'dashboard',
+      });
+      expect(response.status).toBe(204);
+      expect(hoisted.record).not.toHaveBeenCalled();
+    }
+  );
+
   it('acknowledges and drops bot traffic', async () => {
     hoisted.detectBot.mockReturnValue({ isBot: true });
     const response = await post({ funnel: 'fan_subscribe', step: 'cta_click' });

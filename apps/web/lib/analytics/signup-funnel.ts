@@ -1,20 +1,23 @@
 /**
- * Signup funnel contract (signup-funnel/v2).
+ * Signup funnel contract (signup-funnel/v3).
  *
  * One stable id per funnel and one ordered step list per funnel, shared by the
  * client beacon, the server recorder, and the Summer aggregate. Steps follow
  * the real product order: the artist path is chat-first, so auth happens after
  * qualification, not before onboarding.
  *
- * Events carry no identifiers at all: no user id, profile id, handle, email,
+ * Event properties carry no identifiers: no user id, profile id, handle, email,
  * or URL. A server-derived reporting cohort is allowed so customer-only
  * metrics can exclude synthetic principals without persisting identity.
- * Counts are event counts, not unique visitors.
+ * Counts are event counts, not unique visitors. First value is a server-proven
+ * source-backed private draft accepted within seven days of original
+ * onboarding completion, deduplicated per owner/profile within that cohort; its opaque event identity carries no raw actor identifiers.
+ * Historical shell-arrival first_value events are excluded from v3 reports.
  */
 
 import type { AccountMetricCohort } from '@/lib/utils/email';
 
-export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v2';
+export const SIGNUP_FUNNEL_CONTRACT_VERSION = 'signup-funnel/v3';
 
 export const SIGNUP_FUNNEL_STEPS = {
   /** Fan lands on a public profile and asks for updates from the artist. */
@@ -37,6 +40,8 @@ export const SIGNUP_FUNNEL_STEPS = {
     'auth_start',
     'auth_success',
     'claim_complete',
+    // Server offered a private source action; this is not a rendered exposure.
+    'first_action_ready',
     'first_value',
   ],
 } as const;

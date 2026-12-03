@@ -5,6 +5,7 @@ const meta = {
   title: 'App/Library/Private promotion',
   component: PrivatePromotionForm,
   args: {
+    userId: 'example-actor',
     profileId: 'example-owner',
     releaseId: 'example-release',
     title: 'Window seat',

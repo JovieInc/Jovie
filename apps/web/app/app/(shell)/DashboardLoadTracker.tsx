@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { track } from '@/lib/analytics';
 import {
-  consumeSignupFirstValue,
+  consumeSignupDashboardArrival,
   peekSignupFirstValuePending,
 } from '@/lib/analytics/signup-funnel-client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
@@ -39,9 +39,9 @@ export function DashboardLoadTracker({
 
   useEffect(() => {
     // Read before consume: a pending claim marks a brand-new account's first
-    // dashboard.
+    // dashboard readiness sample. This is not first value.
     const newAccount = peekSignupFirstValuePending();
-    consumeSignupFirstValue();
+    consumeSignupDashboardArrival();
 
     const firstMountInDocument = !firstDashboardProbeStarted;
     firstDashboardProbeStarted = true;

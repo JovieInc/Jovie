@@ -4,14 +4,14 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const mocks = vi.hoisted(() => ({
   track: vi.fn(),
-  consumeSignupFirstValue: vi.fn(),
+  consumeSignupDashboardArrival: vi.fn(),
   peekSignupFirstValuePending: vi.fn(() => false),
   watchFirstDashboardReady: vi.fn(() => () => {}),
 }));
 
 vi.mock('@/lib/analytics', () => ({ track: mocks.track }));
 vi.mock('@/lib/analytics/signup-funnel-client', () => ({
-  consumeSignupFirstValue: mocks.consumeSignupFirstValue,
+  consumeSignupDashboardArrival: mocks.consumeSignupDashboardArrival,
   peekSignupFirstValuePending: mocks.peekSignupFirstValuePending,
 }));
 vi.mock('@/lib/monitoring/first-dashboard-ready', async importOriginal => ({
@@ -32,7 +32,7 @@ describe('DashboardLoadTracker', () => {
   beforeEach(() => {
     sessionStorage.clear();
     mocks.track.mockClear();
-    mocks.consumeSignupFirstValue.mockClear();
+    mocks.consumeSignupDashboardArrival.mockClear();
     mocks.peekSignupFirstValuePending.mockReset().mockReturnValue(false);
     mocks.watchFirstDashboardReady.mockClear();
     resetFirstDashboardProbeForTests();
@@ -48,7 +48,7 @@ describe('DashboardLoadTracker', () => {
     );
 
     expect(container).toBeEmptyDOMElement();
-    expect(mocks.consumeSignupFirstValue).toHaveBeenCalledTimes(1);
+    expect(mocks.consumeSignupDashboardArrival).toHaveBeenCalledTimes(1);
     expect(mocks.track).toHaveBeenCalledTimes(1);
     expect(mocks.track).toHaveBeenCalledWith('dashboard_loaded', {
       pathname: '/app/chat',
@@ -59,7 +59,7 @@ describe('DashboardLoadTracker', () => {
     // A client navigation inside the shell re-renders with a new pathname.
     rerender(<DashboardLoadTracker pathname='/app/library' userId='user-1' />);
     expect(mocks.track).toHaveBeenCalledTimes(1);
-    expect(mocks.consumeSignupFirstValue).toHaveBeenCalledTimes(1);
+    expect(mocks.consumeSignupDashboardArrival).toHaveBeenCalledTimes(1);
 
     await expectNoA11yViolations(container);
   });
@@ -70,7 +70,7 @@ describe('DashboardLoadTracker', () => {
       <DashboardLoadTracker pathname='/app' userId='user-1' />
     );
     expect(mocks.track).not.toHaveBeenCalled();
-    expect(mocks.consumeSignupFirstValue).toHaveBeenCalledTimes(1);
+    expect(mocks.consumeSignupDashboardArrival).toHaveBeenCalledTimes(1);
     await expectNoA11yViolations(container);
   });
 
@@ -114,7 +114,9 @@ describe('DashboardLoadTracker', () => {
     // The flag is read before the first-value marker is consumed.
     expect(
       mocks.peekSignupFirstValuePending.mock.invocationCallOrder[0]
-    ).toBeLessThan(mocks.consumeSignupFirstValue.mock.invocationCallOrder[0]);
+    ).toBeLessThan(
+      mocks.consumeSignupDashboardArrival.mock.invocationCallOrder[0]
+    );
 
     rerender(<DashboardLoadTracker pathname='/app/chat' userId='user-1' />);
     unmount();

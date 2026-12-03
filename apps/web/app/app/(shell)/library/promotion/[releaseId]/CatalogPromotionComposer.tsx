@@ -27,6 +27,7 @@ export async function CatalogPromotionComposer({
   const links = await selectedReleaseDestinations(release.id);
   return (
     <PrivatePromotionForm
+      userId={user.id}
       profileId={profile.id}
       releaseId={release.id}
       title={release.title}

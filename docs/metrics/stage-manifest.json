@@ -12,6 +12,37 @@
     "minAbsoluteSeconds": 60
   },
   "entities": {
+    "onboarding-first-value": {
+      "entityId": "versioned sha256 of owner user id and creator profile id; no raw ids in funnel properties",
+      "description": "Source-backed private draft candidate. Readiness is a durable server offer of a usable source action, not browser-rendered exposure. Readiness and qualifying preview acceptance into an owned nonempty current private revision must occur within seven days of the original durable onboarding completion; receipt replay does not reset that window. Measurement fails closed when configured analytics retention is shorter than seven days. Canonical account class, email and effective admin policy exclude internal actors from customer aggregates. No live outcome or mature-cohort conversion is certified yet.",
+      "endToEnd": [["onboarding-completed", "private-draft-accepted"]],
+      "stages": [
+        {
+          "id": "onboarding-completed",
+          "meaning": "original durable onboardingCompletedAt; canonical claim retries preserve it and readiness never resets it",
+          "producer": "apps/web/lib/onboarding/claim-profile.ts",
+          "status": "spec",
+          "source": "creator-profiles",
+          "owner": "JOV-16242"
+        },
+        {
+          "id": "source-action-ready",
+          "meaning": "owned usable source action and idempotent first_action_ready event commit together; fallback and shell loads do not qualify",
+          "producer": "apps/web/lib/db/onboarding-first-action-ready.ts",
+          "status": "spec",
+          "source": "server-analytics-events",
+          "owner": "JOV-16242"
+        },
+        {
+          "id": "private-draft-accepted",
+          "meaning": "server-verifiable owned source relationship, active initial revision and intentional save within seven days of original onboarding completion; event deduped per owner/profile; no publication, retention or marketing outcome implied",
+          "producer": "apps/web/lib/db/creator-documents/onboarding-first-value.ts",
+          "status": "spec",
+          "source": "server-analytics-events",
+          "owner": "JOV-16242"
+        }
+      ]
+    },
     "local-review": {
       "entityId": "local review invocation UUID; exact input digest is recorded on its observation",
       "description": "Local advisory routing and Warden process timings; reviewCompleted requires complete structured proof. Process exit alone never proves a clean review. Skips/reuses/unavailable are not completed model reviews. Local snapshot uses the canonical aggregator.",
@@ -926,6 +957,16 @@
     }
   },
   "sources": {
+    "creator-profiles": {
+      "kind": "derived",
+      "description": "Private creator_profiles.onboarding_completed_at is the original onboarding clock. No stage timing feed is wired yet.",
+      "owner": "JOV-16242"
+    },
+    "server-analytics-events": {
+      "kind": "events",
+      "url": null,
+      "owner": "JOV-16242; private retained server_analytics_events funnel receipts; stage timing aggregation remains unverified"
+    },
     "local-review-events": {
       "kind": "events",
       "url": null,
