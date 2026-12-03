@@ -6,8 +6,8 @@
 # Output: writes generated reports to the existing Actions artifact store and uploads
 # unit coverage to Codecov. Report data never opens a PR.
 # Includes apps/web/reports/test-coverage-snapshot.json (machine-readable
-# baseline). The audit restores the latest successful main-run artifact baseline before drift checks;
-# the committed snapshot remains the bootstrap/local baseline.
+# baseline). The audit restores the latest successful main-run artifact before
+# drift checks and uses the committed baseline if the artifact aged out.
 # Failures notify Slack. GitHub Issues are not a backlog destination.
 #
 # Strategy spec: docs/TEST_RISK_REGISTER.md
@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node --input-type=module -e "import { restoreCoverageBaseline } from './scripts/lib/publish-coverage-report.mjs'; console.log(restoreCoverageBaseline());"
+          node --input-type=module -e "import { restoreCoverageBaseline } from './scripts/lib/publish-coverage-report.mjs'; console.log(restoreCoverageBaseline({ onMissing: 'bootstrap-expired' }));"
 
       - name: Run coverage
         run: pnpm --filter @jovie/web test:coverage
