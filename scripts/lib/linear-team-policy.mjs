@@ -20,7 +20,23 @@ export const LINEAR_TEAM_POLICY_SCHEMA = 'jovie-linear-team-policy/v1';
  * Engineering teams whose Linear workflow agents are allowed to write.
  * Enrollment is a PR decision on this list, never a Linear setting change.
  */
-export const ENROLLED_TEAM_KEYS = Object.freeze(['JOV', 'LYB', 'SYM']);
+const ENROLLED_TEAMS = Object.freeze({
+  JOV: 'bdc09edc-f91c-4a06-b308-74b4fcf093f8',
+  LYB: '119e4dea-db83-4718-885a-70869d74445e',
+  SYM: '2a26c86d-fa4f-4541-9732-0284ca31fbcd',
+});
+
+export const ENROLLED_TEAM_KEYS = Object.freeze(Object.keys(ENROLLED_TEAMS));
+
+/** @param {string} teamKeyOrId */
+export function assertEnrolledLinearTeam(teamKeyOrId) {
+  if (
+    !Object.hasOwn(ENROLLED_TEAMS, teamKeyOrId) &&
+    !Object.values(ENROLLED_TEAMS).some(id => id === teamKeyOrId)
+  ) {
+    throw new Error('Linear agent writes blocked for an unenrolled team');
+  }
+}
 
 /**
  * Shared workflow statuses, name -> Linear state type. Verified against the
