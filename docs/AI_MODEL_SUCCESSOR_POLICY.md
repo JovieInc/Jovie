@@ -2,9 +2,11 @@
 
 [JOV-13153](https://linear.app/jovie/issue/JOV-13153) defines the policy for GLM
 5.3 Flash and DeepSeek V4.1 Flash in
-[`apps/web/lib/ai/successor-policy.ts`](../apps/web/lib/ai/successor-policy.ts).
+[`ops/models/successor-policy.ts`](../ops/models/successor-policy.ts).
 The automatic switch rule and its inclusive +5% ceiling are **PENDING TIM
-CONFIRMATION**. The draft policy evaluates proposals without changing live routes.
+CONFIRMATION**. The draft policy evaluates proposals without changing live routes. It resolves
+covered provider IDs from the family and release entries in the
+[capacity registry](../ops/registry/capacity.json).
 
 Compare the current and successor models using the same measured input and
 output token counts for the affected workload. Multiply each price in USD per

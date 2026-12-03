@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateSuccessor } from './successor-policy';
+import { evaluateSuccessor } from '../../../../ops/models/successor-policy';
 
 const currentPricing = { inputUsdPerMillion: 1, outputUsdPerMillion: 2 };
 const successor = { modelId: 'provider/replacement', pricing: currentPricing };
@@ -25,6 +25,7 @@ describe('successor spend guard', () => {
 
   it.each([
     { ...proposal, currentModelId: 'provider/uncovered' },
+    { ...proposal, currentModelId: 'deepseek/deepseek-v4-flash' },
     { ...proposal, successor: undefined },
     { ...proposal, successor: { ...successor, modelId: '' } },
     {

@@ -1,14 +1,30 @@
+import capacity from '../registry/capacity.json' with { type: 'json' };
+
 /** JOV-13153. The routing rule and threshold are PENDING TIM CONFIRMATION. */
 export const SUCCESSOR_POLICY = {
-  status: 'pending-tim-confirmation',
-  coveredModels: [
-    'zai/glm-5.3-flash',
-    'deepseek/deepseek-v4.1-flash',
-    '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
+  coveredReleases: [
+    { family: 'zai:glm-flash', release: '5.3' },
+    { family: 'deepseek:flash', release: '4.1' },
   ],
+  status: 'pending-tim-confirmation',
   maxIncreasePercent: 5,
   flagTo: 'Tim',
 } as const;
+
+const coveredModels = new Set(
+  SUCCESSOR_POLICY.coveredReleases.flatMap(({ family, release }) => {
+    const { gatewayPrefix, idPattern, members } =
+      capacity.modelFamilies.families[family];
+    const version = new RegExp(idPattern, 'u');
+    return members
+      .filter(member => version.exec(member.id)?.[1] === release)
+      .flatMap(member =>
+        'workersAi' in member && typeof member.workersAi === 'string'
+          ? [gatewayPrefix + member.id, member.workersAi]
+          : [gatewayPrefix + member.id]
+      );
+  })
+);
 
 interface ModelPricing {
   inputUsdPerMillion: number;
@@ -77,11 +93,8 @@ function refuse(
 /** Evaluate a catalog proposal. The result conveys eligibility to the event consumer. */
 export function evaluateSuccessor(proposal: SuccessorProposal) {
   const { currentModelId, currentPricing, successor, usage } = proposal;
-  const covered = SUCCESSOR_POLICY.coveredModels.some(
-    modelId => modelId === currentModelId
-  );
   if (
-    !covered ||
+    !coveredModels.has(currentModelId) ||
     !successor?.modelId.trim() ||
     successor.modelId === currentModelId
   ) {
