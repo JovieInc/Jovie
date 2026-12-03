@@ -215,7 +215,7 @@ jobs:
       - name: Pull env (staging preview)
         # Always pull project metadata/env; the deploy CLI reads
         # .vercel/project.json even for prebuilt deploys.
-        timeout-minutes: 10
+        timeout-minutes: 3
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -377,7 +377,7 @@ jobs:
         run: node .github/scripts/vercel-on-demand-ledger.mjs
 
       - name: Deploy (staging preview, prebuilt)
-        timeout-minutes: 10
+        timeout-minutes: 8
         id: deploy
         run: |
           staging_deploy() {
@@ -428,8 +428,9 @@ jobs:
             if [ -n "${PROD_DATABASE_HOST:-}" ]; then set -- "$@" --env PROD_DATABASE_HOST; fi
             if [ -n "${PROD_DATABASE_HOSTS:-}" ]; then set -- "$@" --env PROD_DATABASE_HOSTS; fi
 
-            for i in {1..3}; do
-              if bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url "$@" \
+            for i in 1 2; do
+              local deploy_status=0
+              bash .github/scripts/vercel-prebuilt-deploy.sh deploy_url "$@" \
                 --env VERCEL_AUTOMATION_BYPASS_SECRET \
                 --env NEXT_PUBLIC_APP_URL \
                 --env NEXT_PUBLIC_PROFILE_URL \
@@ -449,12 +450,12 @@ jobs:
                 --env AI_GATEWAY_API_KEY \
                 --env NEXT_PUBLIC_TURNSTILE_SITE_KEY \
                 --env TURNSTILE_SECRET_KEY \
-                --meta "githubCommitSha=${VERCEL_GIT_COMMIT_SHA}"; then
-                break
+                --meta "githubCommitSha=${VERCEL_GIT_COMMIT_SHA}" || deploy_status=$?
+              if [ "$deploy_status" -eq 0 ] || [ "$deploy_status" -eq 75 ] || [ "$i" -eq 2 ]; then
+                return "$deploy_status"
               fi
-              echo "Vercel deploy attempt $i failed, retrying in 10s..."
+              echo "Vercel deploy attempt $i failed (exit $deploy_status), retrying in 10s..."
               sleep 10
-              if [ "$i" -eq 3 ]; then exit 1; fi
             done
           }
           export -f staging_deploy
@@ -467,11 +468,10 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_GIT_COMMIT_SHA: ${{ inputs.expected_sha }}
-          # The closed staging artifact contains more than Vercel's 15k plain
-          # upload limit. Give the archive path the full prebuilt budget.
+          # Leave time for two archive attempts, inspect, and retry delay.
+          VERCEL_DEPLOY_ARCHIVE_TIMEOUT_SECONDS: '180'
           VERCEL_ENABLE_PLAIN_PREBUILT_FALLBACK: 'false'
-          # The in-job prebuilt artifact is the thing canary verifies. A source
-          # fallback would silently discard it and repeat the slow server build.
+          # Canary verifies this prebuilt artifact. A source build would replace it.
           VERCEL_ENABLE_SOURCE_FALLBACK: 'false'
           # Inspect once for an immediate BLOCKED response. The next step
           # owns the readiness wait and its separate time budget.
