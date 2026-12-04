@@ -1827,7 +1827,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Test Flakiness Report
     path: .github/workflows/test-flakiness-report.yml
     active: true

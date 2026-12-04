@@ -1,4 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +34,38 @@ function getStepBlock(workflow: string, stepName: string): string {
   return block.join('\n');
 }
 
+function runCoverageMerge(blobs: Record<string, string>) {
+  const tmp = mkdtempSync(resolve(tmpdir(), 'jovie-coverage-merge-'));
+  try {
+    const blobDirectory = resolve(tmp, 'nightly-coverage');
+    const binDirectory = resolve(tmp, 'bin');
+    mkdirSync(blobDirectory);
+    mkdirSync(binDirectory);
+    for (const [name, content] of Object.entries(blobs)) {
+      writeFileSync(resolve(blobDirectory, name), content);
+    }
+    writeFileSync(
+      resolve(binDirectory, 'pnpm'),
+      '#!/bin/sh\nprintf "%s\\n" "$@"\n',
+      { mode: 0o755 }
+    );
+    const step = getStepBlock(
+      readFileSync(workflowPath, 'utf8'),
+      'Run coverage'
+    );
+    return spawnSync(
+      '/bin/bash',
+      ['-e', '-c', step.split('        run: |\n')[1]!],
+      {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: binDirectory, RUNNER_TEMP: tmp },
+      }
+    );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 describe('test coverage audit workflow', () => {
   it('runs daily and manually without publishing report PRs', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
@@ -39,13 +79,13 @@ describe('test coverage audit workflow', () => {
     expect(workflow).not.toContain('Open coverage report PR');
   });
 
-  it('leaves measured time for full coverage plus baseline publication', () => {
+  it('preserves the coverage budget across parallel collection and publication', () => {
     const workflow = readFileSync(workflowPath, 'utf8');
-    const timeout = Number(
-      workflow.match(/^\s+timeout-minutes:\s+(\d+)$/m)?.[1]
-    );
-
-    expect(timeout).toBeGreaterThanOrEqual(90);
+    const [shard, audit] = [
+      ...workflow.matchAll(/^\s+timeout-minutes:\s+(\d+)$/gm),
+    ].map(match => Number(match[1]));
+    expect(shard! + audit!).toBe(90);
+    expect(workflow).toContain('shard: [1, 2, 3, 4]');
   });
 
   it('preserves the single non-cancelling coverage producer', () => {
@@ -77,11 +117,57 @@ describe('test coverage audit workflow', () => {
     expect(workflow).not.toContain('git push');
     expect(workflow).not.toContain('permission-pull-requests: write');
     const artifacts = getStepBlock(workflow, 'Upload artifacts');
-    expect(artifacts).toContain('if: always()');
+    expect(artifacts).not.toContain('if: always()');
+    expect(artifacts).toContain('if-no-files-found: error');
     expect(artifacts).toContain('name: coverage-audit-${{ github.run_id }}');
     expect(artifacts).toContain('retention-days: 14');
     expect(artifacts).toContain('apps/web/reports/test-coverage-snapshot.json');
     expect(artifacts).toContain('docs/TEST_COVERAGE_HEATMAP.md');
+  });
+
+  it('collects the same coverage selector and binds blobs to the same head and attempt', () => {
+    const workflow = readFileSync(workflowPath, 'utf8');
+    const collect = getStepBlock(workflow, 'Collect shard coverage');
+    const download = getStepBlock(workflow, 'Download exact coverage blobs');
+
+    expect(collect).toContain('pnpm --filter @jovie/web test:coverage');
+    expect(collect).toContain('--shard="$SHARD/4" --reporter=blob');
+    expect(getStepBlock(workflow, 'Upload coverage blob')).toContain(
+      'coverage-audit-blob-${{ github.sha }}-a${{ github.run_attempt }}-${{ matrix.shard }}'
+    );
+    expect(download).toContain(
+      'coverage-audit-blob-${{ github.sha }}-a${{ github.run_attempt }}-*'
+    );
+    expect(workflow.match(/ref: \$\{\{ github.sha \}\}/g)).toHaveLength(2);
+    expect(
+      getStepBlock(workflow, 'Require successful coverage shards')
+    ).toContain('SHARD_RESULT: ${{ needs.coverage-shards.result }}');
+    expect(workflow).toContain('needs: [coverage-shards, audit]');
+  });
+
+  it('merges only the complete exact set of nonempty shard blobs', () => {
+    const complete = Object.fromEntries(
+      [1, 2, 3, 4].map(shard => [`shard-${shard}.json`, '{}'])
+    );
+    const merged = runCoverageMerge(complete);
+    expect(merged.status).toBe(0);
+    expect(merged.stdout).toMatch(/--merge-reports=.*\/nightly-coverage/);
+
+    const { 'shard-4.json': fourth, ...missing } = complete;
+    const partialSets = [
+      missing,
+      { ...missing, 'unexpected.json': fourth! },
+      {
+        ...complete,
+        'shard-4.json': '',
+      },
+    ];
+    for (const partial of partialSets) {
+      const rejected = runCoverageMerge(partial);
+      expect(rejected.status).toBe(1);
+      expect(rejected.stdout).toContain('::error::');
+      expect(rejected.stdout).not.toContain('--merge-reports=');
+    }
   });
 
   it('gates RED-surface decay against the restored artifact snapshot before rewriting it', () => {
@@ -98,6 +184,12 @@ describe('test coverage audit workflow', () => {
     expect(checkStep).toContain('pnpm run test:coverage:diff');
     expect(checkIndex).toBeGreaterThan(-1);
     expect(generateIndex).toBeGreaterThan(checkIndex);
+    expect(
+      workflow.indexOf('- name: Verify complete audit reports')
+    ).toBeGreaterThan(generateIndex);
+    expect(workflow.indexOf('- name: Upload artifacts')).toBeGreaterThan(
+      workflow.indexOf('- name: Verify complete audit reports')
+    );
   });
 
   it('refreshes quality-gap evidence when a successful main audit finishes', () => {
