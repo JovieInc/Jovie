@@ -25,6 +25,7 @@ describe('app render fixture routing', () => {
       'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
       'apps/web/components/features/admin/hud/OvieInbox.tsx',
       'apps/web/lib/ovie/discuss-decision.ts',
+      'apps/web/lib/screen-cert/LazyOvieDiscussionRenderFixture.tsx',
       'apps/web/lib/screen-cert/OvieDiscussionRenderFixture.tsx',
     ]);
     expect(routing).toMatchObject({

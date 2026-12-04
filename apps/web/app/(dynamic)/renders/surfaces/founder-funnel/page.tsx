@@ -6,6 +6,7 @@ import {
   RENDER_FIXTURE_METADATA,
 } from '@/lib/render-fixture-policy';
 import { FounderFunnelRenderFixture } from '@/lib/screen-cert/FounderFunnelRenderFixture';
+import { LazyOvieDiscussionRenderFixture } from '@/lib/screen-cert/LazyOvieDiscussionRenderFixture';
 
 export const metadata = RENDER_FIXTURE_METADATA;
 
@@ -20,8 +21,7 @@ export default async function FounderFunnelRenderPage({
   const { capture } = await searchParams;
   const Fixture =
     capture === 'ovie-discussion'
-      ? (await import('@/lib/screen-cert/OvieDiscussionRenderFixture'))
-          .OvieDiscussionRenderFixture
+      ? LazyOvieDiscussionRenderFixture
       : FounderFunnelRenderFixture;
 
   return (
