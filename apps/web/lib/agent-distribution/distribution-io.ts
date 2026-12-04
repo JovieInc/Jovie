@@ -1,6 +1,12 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
-import { AGENT_DRAFT_TOOLS } from '@/lib/agent-acquisition/api';
+import { listCapabilities } from '@/data/product-truth/registry';
+import { AGENT_DRAFT_TOOLS } from '@/lib/agent-acquisition/draft-tool-descriptors';
+import {
+  type CapabilityChannelProfile,
+  compileCapabilityChannels,
+} from './capability-compatibility';
+import { resolveCapabilityContract } from './capability-contract';
 import {
   buildDistribution,
   type DistributionOutput,
@@ -9,6 +15,7 @@ import {
 } from './generate';
 import { loadIconSource } from './icons';
 import { LISTING } from './listing';
+import { PLATFORMS } from './readiness';
 import { readReadinessInputs } from './readiness-io';
 
 const ASSET_NAMES = ['icon.svg', 'icon-dark.svg', 'logo.svg', 'logo-dark.svg'];
@@ -25,23 +32,84 @@ async function walk(dir: string): Promise<string[]> {
   return out;
 }
 
+type ChannelProfileRead = {
+  readonly snapshots: readonly CapabilityChannelProfile[];
+  readonly evaluatedAt: Date;
+};
+
+function renderCapabilityReview(
+  profiles: ChannelProfileRead | undefined
+): string {
+  const capabilities = [...listCapabilities()]
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .flatMap(capability => {
+      const contract = resolveCapabilityContract(capability.id);
+      if (!contract) return [];
+      const compiled = profiles
+        ? compileCapabilityChannels(
+            contract,
+            profiles.snapshots,
+            profiles.evaluatedAt
+          )
+        : [];
+      const channelIds = new Set([
+        ...PLATFORMS,
+        ...compiled.map(result => result.channelId),
+      ]);
+      return [
+        {
+          capabilityId: contract.capabilityId,
+          capabilityRevisionDigest: contract.capabilityRevisionDigest,
+          executionContractDigest: contract.executionContractDigest,
+          channels: [...channelIds].sort().map(channelId => {
+            const assessment = compiled.find(
+              result => result.channelId === channelId
+            );
+            return assessment
+              ? {
+                  channelId,
+                  profileRevisionDigest: assessment.profileRevisionDigest,
+                  status: assessment.status,
+                  reasons: assessment.reasons,
+                }
+              : {
+                  channelId,
+                  profileRevisionDigest: null,
+                  status: 'blocked',
+                  reasons: ['verified_channel_profile_missing'],
+                };
+          }),
+        },
+      ];
+    });
+  return `${JSON.stringify({ schema: 'jovie.capability-compatibility/v1', capabilities }, null, 2)}\n`;
+}
+
 export async function renderDistribution(
   assetDir: string,
   tools: readonly DistributionTool[] = AGENT_DRAFT_TOOLS as unknown as readonly DistributionTool[],
-  repoRoot: string = resolve(assetDir, '../../../../..')
+  repoRoot: string = resolve(assetDir, '../../../../..'),
+  profiles?: ChannelProfileRead
 ): Promise<DistributionOutput> {
   const webDir = resolve(assetDir, '../../..');
   const assets: Record<string, string> = {};
   for (const name of ASSET_NAMES)
     assets[name] = await readFile(join(assetDir, name), 'utf8');
   const iconSource = await loadIconSource(repoRoot);
-  return buildDistribution(
+  const output = buildDistribution(
     tools,
     LISTING,
     assets,
     await readReadinessInputs(webDir),
     iconSource?.info ?? null
   );
+  return {
+    ...output,
+    files: {
+      ...output.files,
+      'capability-compatibility.json': renderCapabilityReview(profiles),
+    },
+  };
 }
 
 /** Paths whose committed content differs from `files`, plus committed files the generator no longer emits. */
