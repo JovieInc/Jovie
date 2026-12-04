@@ -1,11 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import {
+  REQUIRED_CAPTURE_VIEWPORTS,
+  validateCaptureManifest,
+} from '../../../.github/scripts/pr-visual-review.mjs';
+
+const FOUNDER_FUNNEL_ROUTE = '/renders/surfaces/founder-funnel';
+const FOUNDER_FUNNEL_FILES = [
+  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
+  'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
+  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
+];
 
 // JOV-5459: the signed-in audit fixes (DE-01, DE-04) change app components the
 // secretless capture cannot reach on their real routes. Each must route to a
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    for (const file of FOUNDER_FUNNEL_FILES) {
+      expect(routeChangedFiles([file])).toMatchObject({
+        routes: [FOUNDER_FUNNEL_ROUTE],
+        review_status: 'advisory',
+      });
+    }
+    expect(routeChangedFiles([otherOperatorFile])).toMatchObject({
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [
+        { file: otherOperatorFile, reason: 'unsupported-surface' },
+      ],
+    });
+  });
+
+  it('fits the Founder Funnel and release presentation diff in six captures', () => {
+    const routing = routeChangedFiles([
+      ...FOUNDER_FUNNEL_FILES,
+      'apps/web/components/atoms/FooterLink.tsx',
+      'apps/web/components/molecules/WrappedSocialLink.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+    ]);
+    expect(routing.routes).toEqual([
+      '/',
+      '/jovie-screen-fixture/screen-cert-release',
+      FOUNDER_FUNNEL_ROUTE,
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+    const captures = routing.routes.flatMap(route =>
+      REQUIRED_CAPTURE_VIEWPORTS.map(viewport => ({
+        route,
+        viewport,
+        status: 'captured',
+        path: `${route.replaceAll('/', '-')}-${viewport}.png`,
+        observed:
+          route === FOUNDER_FUNNEL_ROUTE
+            ? {
+                state: 'founder-funnel-loaded',
+                description:
+                  'Accounts created during the fixture window. Inspect underlying entities.',
+                presentationOnly: true,
+              }
+            : undefined,
+      }))
+    );
+    expect(captures).toHaveLength(6);
+    expect(
+      validateCaptureManifest({ routes: routing.routes, captures })
+    ).toEqual({ ok: true, failures: [] });
+  });
+
   it('renders Home when only its browser capture producer changes', () => {
     expect(
       routeChangedFiles(['.github/scripts/pr-visual-capture-home-survey.mjs'])

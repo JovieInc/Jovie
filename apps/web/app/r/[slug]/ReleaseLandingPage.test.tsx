@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,6 +46,21 @@ describe('ReleaseLandingPage cert floors', () => {
       </DemoClientProviders>
     );
     await expectNoA11yViolations(container);
+  });
+
+  it('uses the byline contrast token for featured credit separators', () => {
+    renderPage({
+      featuredArtists: [
+        { name: 'Guest Vocalist', handle: null },
+        { name: 'Guest Producer', handle: null },
+      ],
+    });
+
+    for (const byline of screen.getAllByTestId('smart-link-artist-byline')) {
+      const credit = within(byline);
+      expect(credit.getByText('feat.')).toHaveClass('text-on-media/70');
+      expect(credit.getByText('and')).toHaveClass('text-on-media/70');
+    }
   });
 
   it('opens share from the empty-dial PlainButton', async () => {
