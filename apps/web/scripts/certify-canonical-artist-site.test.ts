@@ -15,6 +15,39 @@ import {
 afterEach(cleanupFixtures);
 
 describe('canonical artist-site certification CLI adapter', () => {
+  it.each(['probe output', 'referenced report'])(
+    'keeps navigation unresolved when the profile %s is unavailable',
+    missing => {
+      const options = fixture();
+      const profileResult = JSON.parse(
+        readFileSync(options.profileResultPath, 'utf8')
+      ) as { reportPath: string };
+      writeFileSync(
+        missing === 'probe output'
+          ? options.profileResultPath
+          : profileResult.reportPath,
+        ''
+      );
+      const certificate = certifyCanonicalArtistSite({
+        ...options,
+        profileStatus: missing === 'probe output' ? 'failure' : 'success',
+        navigationStatus: missing === 'probe output' ? 'skipped' : 'success',
+      });
+
+      expect(certificate.status).toBe('RED');
+      expect(certificate.safeToSend).toBe(false);
+      for (const id of ['profile_modes', 'refresh_back_retry']) {
+        expect(certificate.failingChecks).toContainEqual(
+          expect.objectContaining({
+            id,
+            defectRef: 'canonical-artist-site-evidence-integrity',
+            detail: expect.stringContaining('profile evidence was unavailable'),
+          })
+        );
+      }
+    }
+  );
+
   it.each(['failure', 'skipped', undefined])(
     'blocks send readiness when live profile navigation is %s despite a green claim journey',
     navigationStatus => {

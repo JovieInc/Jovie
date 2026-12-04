@@ -423,7 +423,7 @@ jobs:
 
       - name: Verify live canonical profile navigation
         id: canonical_navigation
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}
         env:
           BASE_URL: https://jov.ie
           CANONICAL_CANDIDATE_ID: acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}
