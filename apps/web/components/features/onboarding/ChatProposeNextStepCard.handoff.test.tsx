@@ -54,6 +54,20 @@ describe('ChatProposeNextStepCard claim handoff (ONB-36/38/40/44/46)', () => {
     await expectNoA11yViolations(container);
   });
 
+  it('opens the existing waitlist receipt from a saved draft', async () => {
+    const { container } = render(
+      <OnboardingClaimHandoffProvider status='waitlist-saved'>
+        <ChatProposeNextStepCard payload={payload('waitlist')} />
+      </OnboardingClaimHandoffProvider>
+    );
+
+    expect(screen.getByText(/your profile is saved as a draft/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'View Waitlist Receipt' })
+    ).toHaveAttribute('href', '/waitlist');
+    await expectNoA11yViolations(container);
+  });
+
   it.each([
     ['idle' as ClaimStatus, /preparing to save your request/i, false],
     ['pending' as ClaimStatus, /saving your request/i, false],

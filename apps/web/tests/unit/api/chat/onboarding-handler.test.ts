@@ -52,7 +52,7 @@ vi.mock('@/lib/waitlist/golden-path-admission.server', () => ({
 vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/profile/spotify-profile-identity', () => ({
-  hasSpotifyProfileIdentityConflict: hoisted.identityConflictMock,
+  getSpotifyProfileIdentityConflict: hoisted.identityConflictMock,
 }));
 vi.mock('@/lib/spotify', () => ({
   getSpotifyArtist: hoisted.getSpotifyArtistMock,
@@ -233,7 +233,7 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     vi.resetModules();
     vi.resetAllMocks();
     stubRuntimeEnv();
-    hoisted.identityConflictMock.mockResolvedValue(false);
+    hoisted.identityConflictMock.mockResolvedValue(null);
     hoisted.getSpotifyArtistMock.mockResolvedValue(null);
     hoisted.checkGateForUserMock.mockResolvedValue(true);
     hoisted.checkAnonymousChatRateLimitMock.mockResolvedValue({
@@ -1639,7 +1639,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
       'blocks a pasted conflicting artist before model/fallback (kill switch=%s)',
       async killSwitch => {
         hoisted.checkGateForUserMock.mockResolvedValue(killSwitch);
-        hoisted.identityConflictMock.mockResolvedValue(true);
+        hoisted.identityConflictMock.mockResolvedValue(
+          'artist_already_has_profile'
+        );
         const { tryHandleAnonymousOnboardingChat } = await import(
           '@/app/api/chat/onboarding-handler'
         );
@@ -1689,7 +1691,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
     );
 
     it('rechecks persisted identity on retries and later messages without re-enrichment or blocked actions', async () => {
-      hoisted.identityConflictMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
       const message = userMessage('Claim this handle now');
       const { tryHandleAnonymousOnboardingChat } = await import(
         '@/app/api/chat/onboarding-handler'
@@ -1719,6 +1723,46 @@ describe('tryHandleAnonymousOnboardingChat', () => {
         expect.objectContaining({
           set: expect.objectContaining({ toolCalls: undefined }),
         })
+      );
+    });
+
+    it('tells a signed-in creator how to recover when their account has a different artist', async () => {
+      hoisted.getBetterAuthSessionMock.mockResolvedValue({
+        user: { id: 'auth-owner' },
+      });
+      hoisted.appUserMock.mockResolvedValue({
+        id: 'app-owner',
+        userStatus: 'active',
+        deletedAt: null,
+      });
+      hoisted.identityConflictMock.mockResolvedValue(
+        'account_has_different_artist'
+      );
+      restoreArtist();
+      const { tryHandleAnonymousOnboardingChat } = await import(
+        '@/app/api/chat/onboarding-handler'
+      );
+
+      const response = await tryHandleAnonymousOnboardingChat(
+        makeRequest({
+          mode: 'onboarding',
+          messages: [userMessage('continue')],
+        }),
+        'different-account-artist'
+      );
+
+      expect(response?.headers.get('x-onboarding-error-code')).toBe(
+        'SPOTIFY_IDENTITY_CONFLICT'
+      );
+      const stream = await response!.text();
+      expect(stream).toContain('already linked to a different Spotify artist');
+      expect(stream).not.toMatch(
+        /verified profile claim flow|checkHandle|proposeCheckout|proposeNextStep/
+      );
+      expect(hoisted.identityConflictMock).toHaveBeenCalledWith(
+        expect.anything(),
+        artistId,
+        'app-owner'
       );
     });
 
@@ -1787,7 +1831,9 @@ describe('tryHandleAnonymousOnboardingChat', () => {
 
     it('does not escape conflict recovery when its persistence fails', async () => {
       restoreArtist();
-      hoisted.identityConflictMock.mockResolvedValue(true);
+      hoisted.identityConflictMock.mockResolvedValue(
+        'artist_already_has_profile'
+      );
       hoisted.dbOnConflictDoUpdateMock.mockRejectedValueOnce(
         new Error('recovery write failed')
       );

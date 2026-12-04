@@ -11,13 +11,15 @@ import type { ClaimStatus } from '@/components/features/onboarding/useOnboarding
  * Lives under hooks/ (not components/) so story/cert gates do not treat it
  * as a new UI surface — it only publishes a status string.
  */
-const OnboardingClaimHandoffContext = createContext<ClaimStatus>('idle');
+export type ClaimHandoffStatus = ClaimStatus | 'waitlist-saved';
+
+const OnboardingClaimHandoffContext = createContext<ClaimHandoffStatus>('idle');
 
 export function OnboardingClaimHandoffProvider({
   status,
   children,
 }: {
-  readonly status: ClaimStatus;
+  readonly status: ClaimHandoffStatus;
   readonly children: React.ReactNode;
 }) {
   return (
@@ -27,6 +29,6 @@ export function OnboardingClaimHandoffProvider({
   );
 }
 
-export function useOnboardingClaimHandoffStatus(): ClaimStatus {
+export function useOnboardingClaimHandoffStatus(): ClaimHandoffStatus {
   return use(OnboardingClaimHandoffContext);
 }
