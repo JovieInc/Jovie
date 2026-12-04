@@ -10,8 +10,16 @@ const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
 const CONNECTORS = '/renders/surfaces/settings-connectors';
 const WORK = '/renders/surfaces/library-work';
+const FOUNDER = '/renders/surfaces/founder-funnel';
+const FOUNDER_DESCRIPTION =
+  'Accounts created during the fixture window. Inspect underlying entities.';
 
-function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
+function pageFixture({
+  missing = '',
+  present = [],
+  clicks = [],
+  description = FOUNDER_DESCRIPTION,
+} = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
@@ -19,6 +27,9 @@ function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
     getByText: text => locator(`${path}/${String(text)}`),
+    and: () => locator(path),
+    evaluate: async () => description,
+    scrollIntoViewIfNeeded: async () => {},
     waitFor: async () => {
       if (missing && path.includes(missing))
         throw new Error(`Missing ${missing}`);
@@ -33,6 +44,25 @@ function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
 }
 
 describe('app render fixture producers', () => {
+  it('requires the Founder Funnel drill-down and its measured description', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), FOUNDER);
+    expect(observed).toEqual({
+      state: 'founder-funnel-loaded',
+      description: FOUNDER_DESCRIPTION,
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(FOUNDER, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(FOUNDER, { ...observed, description: null })
+    ).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ missing: '42' }), FOUNDER)
+    ).rejects.toThrow('Missing 42');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ description: null }), FOUNDER)
+    ).rejects.toThrow('Founder Funnel drill-down has no fixture description');
+  });
+
   it('requires every library fixture row and no dataless column', async () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), LIBRARY);
     expect(observed).toEqual({

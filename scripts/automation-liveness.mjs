@@ -49,7 +49,6 @@ import {
   githubHeaders,
   githubReadFailure,
   landedOnMainAt,
-  readGithubGraphqlResponse,
   readGithubJson,
   readJson,
 } from './lib/github-json-read.mjs';
@@ -60,6 +59,7 @@ import {
 import {
   DEFECT_HOLD_CLASSES,
   queueRemovalHold,
+  readGreenEnqueueCandidates,
   requiredGreenAt,
 } from './lib/green-enqueue-admission.mjs';
 import { projectJsonHeartbeat } from './lib/json-heartbeat-receipt.mjs';
@@ -640,7 +640,6 @@ export async function observeLinearTriageDwell(receipt, { linear, nowMs }) {
   };
 }
 
-const MERGEABLE_GREEN = new Set(['CLEAN', 'UNSTABLE', 'HAS_HOOKS']);
 const ADMISSION_BLOCKING = new Set(ADMISSION_BLOCKING_LABELS);
 const GREEN_TIMING_MAX_PRS = 10;
 
@@ -665,52 +664,17 @@ export async function observeGreenToEnqueue(
   { fetchImpl, token, nowMs, apiUrl = GITHUB_API }
 ) {
   if (!token) return { ok: false, reason: 'green-enqueue-token-missing' };
-  const [owner, name] = String(receipt.repo).split('/');
   const checks = receipt.requiredChecks ?? [];
   if (!checks.length) return { ok: false, reason: 'required-checks-missing' };
-  const query = `query($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:40,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{number isDraft isInMergeQueue mergeStateStatus baseRefName headRefOid labels(first:100){nodes{name} pageInfo{hasNextPage}} commits(last:1){nodes{commit{committedDate}}} timelineItems(last:100,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{... on RemovedFromMergeQueueEvent{createdAt actor{__typename login}}}}}}}}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  let body;
-  try {
-    const response = await fetchImpl(`${apiUrl}/graphql`, {
-      method: 'POST',
-      headers: {
-        ...githubHeaders(token),
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ query, variables: { owner, name } }),
-      signal: controller.signal,
-    });
-    const read = await readGithubGraphqlResponse(response, nowMs);
-    if (!read.ok)
-      return read.reason === 'quota-deferred'
-        ? githubReadFailure(read)
-        : { ok: false, reason: `green-enqueue-${read.reason}` };
-    body = read.body;
-  } catch (error) {
-    return {
-      ok: false,
-      reason:
-        error?.name === 'AbortError'
-          ? 'green-enqueue-timeout'
-          : 'green-enqueue-transport',
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-  const prs = body?.data?.repository?.pullRequests?.nodes;
-  if (body?.errors?.length || !Array.isArray(prs))
-    return { ok: false, reason: 'green-enqueue-unreadable' };
-  const base = receipt.branch ?? 'main';
-  const green = prs.filter(
-    pr =>
-      pr &&
-      !pr.isInMergeQueue &&
-      pr.baseRefName === base &&
-      MERGEABLE_GREEN.has(pr.mergeStateStatus)
-  );
+  const scan = await readGreenEnqueueCandidates(receipt, {
+    fetchImpl,
+    token,
+    nowMs,
+    apiUrl,
+    timeoutMs: TIMEOUT_MS,
+  });
+  if (!scan.ok) return scan;
+  const green = scan.prs;
   const drafts = green.filter(pr => pr.isDraft).map(pr => pr.number);
   const waiting = [];
   const held = [];
@@ -718,12 +682,6 @@ export async function observeGreenToEnqueue(
   const removalHeld = [];
   const ready = [];
   for (const pr of green.filter(row => !row.isDraft)) {
-    if (
-      !Array.isArray(pr.labels?.nodes) ||
-      pr.labels?.pageInfo?.hasNextPage !== false ||
-      pr.labels.nodes.some(label => typeof label?.name !== 'string')
-    )
-      return { ok: false, reason: 'green-enqueue-labels-unreadable' };
     if (
       pr.labels.nodes.some(label =>
         ADMISSION_BLOCKING.has(label.name.toLowerCase())

@@ -25,6 +25,7 @@ import {
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
+export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
 export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
@@ -123,6 +124,7 @@ const ACCOUNT_CAPTURE_FILES = new Set([
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
   'apps/web/lib/queries/task-readback.ts',
@@ -155,6 +157,11 @@ const RECORDING_HOST_CAPTURE_FILES = new Set([
   'apps/web/lib/tasks/recording-contract.ts',
   'apps/web/lib/teleprompter/takes/contract.ts',
   'apps/web/lib/teleprompter/types.ts',
+]);
+const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
+  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
+  'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
+  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
 ]);
 const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
@@ -251,6 +258,7 @@ const EXACT_CAPTURE_ROUTES = [
     ]),
     CONTACTS_CAPTURE_ROUTE,
   ],
+  [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],

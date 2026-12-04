@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { promisify } from 'node:util';
 
 import {
   AGENT_BRANCH_RE,
@@ -11,6 +18,113 @@ import {
   requiredChecksSettledGreen,
   SCHEMA,
 } from './pr-no-stall.mjs';
+
+it('authenticates a reclaim push with the App credential after checkout', async t => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/summer-pr-no-stall.yml', import.meta.url),
+    'utf8'
+  );
+  const checkout = workflow.match(
+    /^      - name: Checkout\n(?<step>(?:^        [^\n]*\n|\n)+)/m
+  )?.groups?.step;
+  assert.ok(checkout, 'the managed checkout step must exist');
+  const persistsCheckoutCredential = !/^ {10}persist-credentials: false$/m.test(
+    checkout
+  );
+
+  const temp = mkdtempSync(join(tmpdir(), 'no-stall-reclaim-test-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const cwd = join(temp, 'source');
+  const bare = join(temp, 'remote.git');
+  execFileSync('git', ['init', '-q', cwd]);
+  execFileSync('git', ['init', '-q', '--bare', bare]);
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Summer test',
+      '-c',
+      'user.email=test@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-qm',
+      'fixture branch',
+      '--allow-empty',
+    ],
+    { cwd }
+  );
+
+  const fixtureAppCredential = 'reclaim-app-fixture';
+  const appAuthorization = `Basic ${Buffer.from(
+    `x-access-token:${fixtureAppCredential}`
+  ).toString('base64')}`;
+  const received = [];
+  const advertisement = execFileSync('git', [
+    'receive-pack',
+    '--stateless-rpc',
+    '--advertise-refs',
+    bare,
+  ]);
+  const server = createServer((request, response) => {
+    received.push(request.headers.authorization);
+    if (request.headers.authorization !== appAuthorization) {
+      response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="fixture"' });
+      response.end();
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': 'application/x-git-receive-pack-advertisement',
+    });
+    response.end(
+      Buffer.concat([
+        Buffer.from('001f# service=git-receive-pack\n0000'),
+        advertisement,
+      ])
+    );
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const endpoint = `http://127.0.0.1:${address.port}`;
+  if (persistsCheckoutCredential) {
+    execFileSync(
+      'git',
+      [
+        'config',
+        '--local',
+        `http.${endpoint}/.extraheader`,
+        'Authorization: Basic checkout-workflow-fixture',
+      ],
+      { cwd }
+    );
+  }
+  const remoteUrl = new URL('/remote.git', endpoint);
+  remoteUrl.username = 'x-access-token';
+  remoteUrl.password = fixtureAppCredential;
+
+  await assert.doesNotReject(
+    promisify(execFile)(
+      'git',
+      [
+        '-c',
+        'credential.helper=',
+        'push',
+        '--dry-run',
+        remoteUrl.href,
+        'HEAD:refs/heads/codex/fixture',
+      ],
+      { cwd, timeout: 5000 }
+    ),
+    'a reclaim push must authenticate with the App URL'
+  );
+  assert.equal(received.at(-1), appAuthorization);
+});
 
 const NOW = Date.parse('2026-11-20T20:00:00Z');
 
