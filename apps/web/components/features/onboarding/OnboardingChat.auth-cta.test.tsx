@@ -74,6 +74,31 @@ describe('OnboardingChat auth CTA (ONB-74/76)', () => {
     resetOnboardingEnrichmentCtaListenersForTests();
   });
 
+  it('sends the first message with the challenge unavailable in scripted mode', async () => {
+    const user = userEvent.setup();
+    const onTurnstileRequired = vi.fn();
+    render(
+      <OnboardingChat
+        requiresTurnstile={false}
+        turnstileToken={null}
+        turnstileStatus='loading'
+        onTurnstileRequired={onTurnstileRequired}
+      />
+    );
+
+    const composer = await screen.findByRole('textbox');
+    await user.type(composer, 'hello{Enter}');
+
+    expect(chat.sendMessage).toHaveBeenCalledOnce();
+    expect(chat.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'hello' })
+    );
+    expect(onTurnstileRequired).not.toHaveBeenCalled();
+    expect(
+      screen.queryByText('One quick check before we send')
+    ).not.toBeInTheDocument();
+  });
+
   it('routes auth-step CTA free-text to the AuthShell bridge instead of chat', async () => {
     const handled = vi.fn(() => true);
     const unsubscribe = subscribeOnboardingAuthCta(handled);

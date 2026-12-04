@@ -387,13 +387,11 @@ describe('OnboardingShell status', () => {
     expect(chatProps.current?.turnstileToken).toBe('jv-unverified:error');
   });
 
-  it('keeps anonymous chat below the in-flow header without a clipping overlay', () => {
-    render(<OnboardingShell sessionLabel='pending' />);
-
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-header-overlay',
-      'false'
-    );
+  it('keeps scripted chat below the in-flow header without a challenge', () => {
+    render(<OnboardingShell sessionLabel='new' requiresTurnstile={false} />);
+    expect(turnstileProps.current).toBeNull();
+    const chat = screen.getByTestId('onboarding-chat');
+    expect(chat).toHaveAttribute('data-header-overlay', 'false');
   });
 
   it('shows the side profile preview for a non-artist with a public profile (JOV-3379)', async () => {

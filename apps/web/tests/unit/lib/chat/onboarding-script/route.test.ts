@@ -102,7 +102,7 @@ describe('routeOnboardingTurn', () => {
     expect(routed.turn.line.stepId).toBe('clarify');
   });
 
-  it('reaches the LLM only after a second unclear message', async () => {
+  it('keeps the picker actionable after repeated unclear messages', async () => {
     const unclear =
       'I have been making music for a long time and need help sorting out where everything should live';
     const first = await route([user(unclear)]);
@@ -114,7 +114,8 @@ describe('routeOnboardingTurn', () => {
         'no really, it is complicated and I cannot explain it in a few words here'
       ),
     ]);
-    expect(routed.kind).toBe('llm');
+    expect(routed.turn.line.stepId).toBe('clarify');
+    expect(routed.turn.toolEvents[0]?.output.action).toBe('open_artist_picker');
   });
 
   it('routes widget events through the rail without classifying', async () => {

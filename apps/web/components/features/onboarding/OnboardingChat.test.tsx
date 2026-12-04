@@ -122,8 +122,10 @@ describe('OnboardingChat states', () => {
     chat.onError = undefined;
   });
 
-  it('opens on the blank entry with the composer ready', async () => {
-    const { container } = render(<OnboardingChat {...verified} />);
+  it('opens the scripted entry with the composer ready before any challenge', async () => {
+    const { container } = render(
+      <OnboardingChat requiresTurnstile={false} turnstileToken={null} />
+    );
 
     expect(
       await screen.findByRole('heading', { name: ONBOARDING_ENTRY_TITLE })

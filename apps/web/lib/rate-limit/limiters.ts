@@ -635,16 +635,9 @@ async function checkRateLimit(
  * IP and session caps always apply; ASN cap only applies when an ASN was
  * resolvable from the request (Vercel/Cloudflare both provide this header).
  *
- * A first touch (no valid session cookie) draws on the dedicated first-touch
- * pool instead of the shared IP/ASN pools (JOV-6114), but STILL charges the
- * session-lifetime bucket for the freshly minted session id. Without that,
- * discarding the cookie would route every request back through the
- * first-touch path and escape the IP, ASN, and session limits entirely
- * (cookie-reset bypass, PR #18095 review). The session bucket is fresh on a
- * first touch, so a denial there can only mean a failed backend; that case
- * degrades to the first-touch decision (JOV-6579) so a limiter outage never
- * hard-fails message #1. Established sessions keep failing closed with 503
- * RATE_LIMIT_UNAVAILABLE rather than a fake 429.
+ * A first touch draws on the dedicated first-touch pool and the new session's
+ * lifetime bucket. Both checks require durable storage and return
+ * RATE_LIMIT_UNAVAILABLE when that storage is unavailable.
  */
 export async function checkAnonymousChatRateLimit(
   input: AnonymousChatLimitInput
@@ -659,20 +652,11 @@ export async function checkAnonymousChatRateLimit(
 
     // Charge the brand-new session's lifetime bucket so cookie rotation
     // cannot reset the conversation counter.
-    const sessionResult = await checkRateLimit(
+    return checkRateLimit(
       anonymousOnboardingChatSessionLimiter,
       `session:${input.sessionId}`,
       'You have hit the conversation limit for this session. Sign up to keep going.'
     );
-    // JOV-6579: a fresh session bucket cannot be exhausted, so `unavailable`
-    // here means the limiter backend is down, not that the visitor is over a
-    // limit. Message #1 already cleared Turnstile and the first-touch pool,
-    // so a limiter-infra outage degrades to that decision instead of
-    // hard-failing the golden path. Real exhaustion stays denied.
-    if (!sessionResult.success && sessionResult.unavailable === true) {
-      return { ...firstTouchResult, degraded: true };
-    }
-    return sessionResult;
   }
 
   const ipResult = await checkRateLimit(
