@@ -1587,13 +1587,16 @@ def sensitive_review(host: Host, pr: dict, worktree: Path, log, pass_fds=()) -> 
 
 # ---------------------------------------------------------------- plumbing
 
-def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=()):
+def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
     """Run and record. `stream=True` writes output to the log as it happens, so a timeout
     shows where the command was, instead of losing everything it printed."""
     # Git 2.55 detaches `maintenance run --auto` after ordinary commands. Lane git
     # must not leave that writer holding `.git/objects` for the next status or delete.
     if args and Path(args[0]).name == "git":
         env = git_housekeeping.apply_housekeeping_env(os.environ if env is None else env)
+        if verify_push_hooks and args[:2] == ["git", "push"]:
+            verifier = Path(__file__).resolve().parents[1] / "hooks" / "verify-git-hooks.sh"
+            args = ["bash", str(verifier), "--push", *args[2:]]
     if pass_fds:
         # The helper owns the locks across worker death and reuses run_agent's tracked
         # descendant cleanup. Command wrappers may close inherited file descriptors.
@@ -3742,7 +3745,8 @@ def verify_and_land(host: Host, issue: Issue, branch: str, worktree: Path, log, 
             return {"verdict": "no-change", "reasons": ["no-pr-and-no-commits"]}
         require_publishable(host, branch, "before-push")
         try:
-            pushed = sh(["git", "push", "-q", "-u", "origin", branch], cwd=worktree, log=log)
+            pushed = sh(["git", "push", "-q", "-u", "origin", branch],
+                        cwd=worktree, log=log, verify_push_hooks=True)
         except (subprocess.TimeoutExpired, OSError):
             return pending("pr-publication-unconfirmed")
         if pushed.returncode:
