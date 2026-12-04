@@ -12,6 +12,8 @@ export async function loadReleaseEntity() {
 export const loadReleaseMatrixForProfile = loadReleaseMatrix;
 export const loadArchivedReleaseMatrixForProfile = loadReleaseMatrix;
 export const loadUpcomingTourDates = loadTourDates;
+export const loadTourDatesForActiveProfile = loadTourDates;
+export const loadReleaseEntityForProfile = loadReleaseEntity;
 export async function checkBandsintownConnection() {
   return { connected: false };
 }

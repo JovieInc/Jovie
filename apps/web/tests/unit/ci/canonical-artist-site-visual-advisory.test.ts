@@ -43,6 +43,7 @@ describe('golden-path visual review advisory job gating (JOV-6920)', () => {
           success: () => !state.jobFailed && !state.isCancelled,
           steps: {
             canonical_journey: { outcome: 'success' },
+            canonical_profile: { outcome: 'success' },
             'neon-branch': { outputs: { branch_id: '' } },
             ui_diff: { outputs: { no_ui_diff: 'false' } },
           },
@@ -88,6 +89,7 @@ describe('golden-path visual review advisory job gating (JOV-6920)', () => {
       expect.arrayContaining([
         'canonical_journey',
         'visual_review',
+        'canonical_navigation',
         'canonical_certification',
       ])
     );

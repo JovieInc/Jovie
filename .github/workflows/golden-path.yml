@@ -50,6 +50,7 @@ jobs:
     outputs:
       journey_outcome: ${{ steps.canonical_journey.outcome }}
       certification_outcome: ${{ steps.canonical_certification.outcome }}
+      home_route_proven: ${{ steps.home_route_proof.outputs.proven }}
       visual_review_mode: ${{ steps.visual_review.outputs.mode }}
       visual_review_confirmed: ${{ steps.visual_review.outputs.confirmed_count }}
     env:
@@ -268,6 +269,28 @@ jobs:
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: ${{ secrets.STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY }}
           STRIPE_TEST_ACCOUNT_ID: acct_1T1DV0ASl9B9udHv
 
+      # The signed-in journey records page.url() after checking the Home
+      # composer at each viewport. This only qualifies tracker recovery.
+      - name: Verify canonical Home route evidence
+        id: home_route_proof
+        if: ${{ !cancelled() && steps.canonical_journey.outcome == 'success' }}
+        env:
+          HOME_MANIFEST: ${{ github.workspace }}/apps/web/test-results/golden-path-keyframes/first/manifest.jsonl
+        run: |
+          if jq -es '
+            ["home-welcome-1440", "home-welcome-390", "home-welcome-615", "home-welcome-768"] as $ids
+            | [.[] | .id as $id | select($ids | index($id))] as $frames
+            | ([$frames[].id] | unique) == $ids
+              and all($frames[];
+                .schema == "jovie.golden-path-keyframe/v1"
+                and (.url | test("^http://localhost:3250/app/chat([?#].*)?$")))
+          ' "$HOME_MANIFEST" > /dev/null 2>&1; then
+            echo "proven=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Golden Path did not prove the canonical Home route at every viewport."
+            echo "proven=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Skip paid review only when a complete push file list proves there is
       # no UI change (JOV-5489). Missing file lists, empty lists, large pushes
       # and dispatches still get reviewed.
@@ -400,7 +423,7 @@ jobs:
 
       - name: Verify live canonical profile navigation
         id: canonical_navigation
-        if: ${{ always() && !cancelled() }}
+        if: ${{ always() && !cancelled() && steps.canonical_profile.outcome == 'success' }}
         env:
           BASE_URL: https://jov.ie
           CANONICAL_CANDIDATE_ID: acquisition:premade-artist-profile:tim-white:${{ github.run_id }}-${{ github.run_attempt }}
@@ -519,7 +542,8 @@ jobs:
     # JOV-6920 revenue gate: every main run, pushed or dispatched, reports its
     # own Golden Path result, so golden-path-nightly.yml dispatches and exits
     # instead of holding a runner for the whole lane (JOV-INV-042). A red run
-    # files or updates the fingerprinted Linear issue; the next green resolves it.
+    # files or updates the fingerprinted Linear issue. A green run with exact
+    # Home route evidence resolves it.
     needs: [ci-golden-path]
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
@@ -563,6 +587,7 @@ jobs:
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
           # A certification failure is a failure; never remap it to success.
           GOLDEN_PATH_RESULT: ${{ needs.ci-golden-path.result }}
+          GOLDEN_PATH_HOME_ROUTE_PROVEN: ${{ needs.ci-golden-path.outputs.home_route_proven }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MAIN_SHA: ${{ github.sha }}
         run: node scripts/golden-path-nightly-intake.mjs

@@ -18,6 +18,8 @@ and this project uses [Calendar Versioning](https://calver.org/) (`YY.M.PATCH`).
 
 ## [Unreleased]
 
+## [26.12.1] - 2026-12-04
+
 ## [26.12.0] - 2026-12-02
 
 ## [26.11.6] - 2026-11-24

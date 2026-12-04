@@ -6,6 +6,22 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('release state banners capture the signed-in releases page', () => {
+  const banner =
+    'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
+  const expected = {
+    shouldReview: true,
+    routes: ['/app/dashboard/releases'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  };
+  assert.deepEqual(
+    routeChangedFiles([`${banner}.tsx`, `${banner}.test.tsx`]),
+    expected
+  );
+  assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
+});
+
 test('the shared toolbar search captures the real Work toolbar', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -178,5 +194,29 @@ test('released smartlink components capture the reserved release fixture', () =>
       reason: 'ui-change',
       review_status: 'advisory',
     });
+  }
+});
+
+test('background catalog reads require the loaded authenticated chat capture', () => {
+  for (const file of [
+    'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+    'apps/web/lib/queries/prefetch-dashboard.ts',
+    'apps/web/lib/queries/useEventsQuery.ts',
+    'apps/web/lib/queries/useReleaseEntityQuery.ts',
+    'apps/web/lib/queries/useReleasesQuery.ts',
+    'apps/web/lib/releases/release-matrix-loader.ts',
+    'apps/web/lib/tour-dates/active-profile.ts',
+    'apps/web/lib/tour-dates/queries.ts',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes: ['/app/chat'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
   }
 });

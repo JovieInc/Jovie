@@ -59,6 +59,7 @@ export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
 export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
+export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
 export const LIBRARY_CATALOG_CAPTURE_ROUTE =
@@ -232,6 +233,21 @@ const EXACT_CAPTURE_ROUTES = [
     ]),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
+  [
+    // Chat starts these catalog reads on mount. Capture the loaded shell so a
+    // background response that changes the route cannot certify another page.
+    new Set([
+      'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+      'apps/web/lib/queries/prefetch-dashboard.ts',
+      'apps/web/lib/queries/useEventsQuery.ts',
+      'apps/web/lib/queries/useReleaseEntityQuery.ts',
+      'apps/web/lib/queries/useReleasesQuery.ts',
+      'apps/web/lib/releases/release-matrix-loader.ts',
+      'apps/web/lib/tour-dates/active-profile.ts',
+      'apps/web/lib/tour-dates/queries.ts',
+    ]),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
   // Contacts renders the shared sidebar, Audience root, and segmented views.
   [
     new Set([
@@ -272,6 +288,13 @@ const EXACT_CAPTURE_ROUTES = [
   [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
   [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
   [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
+    ]),
+    RELEASES_CAPTURE_ROUTE,
+  ],
   [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
 ];
 
