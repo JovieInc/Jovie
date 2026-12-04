@@ -113,12 +113,19 @@ describe('OvieComposerDock', () => {
     );
   });
 
-  it('advances to the next ask immediately after a decision', async () => {
-    mount([makeCase('one'), makeCase('two')], () => json({ ok: true }));
+  it('advances the ask and its discussion link immediately after a decision', async () => {
+    mount([makeCase('one'), makeCase('release:two')], () => json({ ok: true }));
+    expect(
+      await screen.findByTestId('ovie-composer-dock-discuss')
+    ).toHaveAttribute('href', '/app/ov/chat?discuss=summer%3Aone');
     await userEvent.click(
       await screen.findByTestId('ovie-composer-dock-approve')
     );
-    expect(await screen.findByText('Decision two')).toBeInTheDocument();
+    expect(await screen.findByText('Decision release:two')).toBeInTheDocument();
+    expect(screen.getByTestId('ovie-composer-dock-discuss')).toHaveAttribute(
+      'href',
+      '/app/ov/chat?discuss=summer%3Arelease%3Atwo'
+    );
     expect(screen.queryByText('Decision one')).toBeNull();
     expect(screen.getByTestId('ovie-composer-dock-count')).toHaveTextContent(
       '1 of 1'
