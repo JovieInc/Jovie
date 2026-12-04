@@ -25,7 +25,11 @@ import {
   type HomeGeometryStage,
   waitForStableGeometry,
 } from './helpers/golden-path-geometry';
-import { openHomeWelcome } from './helpers/golden-path-home-welcome';
+import { observeHomeNavigation } from './helpers/golden-path-home-navigation';
+import {
+  measureHomeGreetingCenter,
+  openHomeWelcome,
+} from './helpers/golden-path-home-welcome';
 import {
   captureKeyframe,
   inspectEssentialViewport,
@@ -132,25 +136,6 @@ async function verifyHomeWelcome(page: Page) {
     name: 'Chat message input',
     exact: false,
   });
-  const measureCenter = () =>
-    page.evaluate(() => {
-      const group = document.querySelector(
-        '[data-testid="chat-empty-state-greeting-region"]'
-      );
-      const usable = document.querySelector(
-        '[data-testid="chat-empty-state-above-scroll"]'
-      );
-      if (!group || !usable) return null;
-      const box = group.getBoundingClientRect(),
-        region = usable.getBoundingClientRect();
-      const style = getComputedStyle(usable);
-      const top = region.top + parseFloat(style.paddingTop),
-        bottom = region.bottom - parseFloat(style.paddingBottom);
-      return {
-        delta: Math.abs((box.top + box.bottom) / 2 - (top + bottom) / 2),
-        tolerance: Math.max(4, (bottom - top) * 0.02),
-      };
-    });
   const assertNoChore = async () => {
     await expect(page.getByTestId('chat-empty-state-result')).toHaveCount(0);
     await expect(page.getByText(insight.title, { exact: true })).toHaveCount(0);
@@ -198,7 +183,7 @@ async function verifyHomeWelcome(page: Page) {
         '[aria-label="Chat message input" i]',
       ])
     ).toEqual({ supported: true, findings: [] });
-    const centering = await measureCenter();
+    const centering = await measureHomeGreetingCenter(page);
     expect(centering).not.toBeNull();
     if (centering)
       expect(centering.delta).toBeLessThanOrEqual(centering.tolerance);
@@ -207,6 +192,7 @@ async function verifyHomeWelcome(page: Page) {
     await expect(page.getByTestId('chat-empty-state-sample')).toHaveCount(0);
     await assertNoChore();
   };
+  const navigation = observeHomeNavigation(page);
   try {
     for (const viewport of [
       { width: 1440, height: 900 },
@@ -214,6 +200,7 @@ async function verifyHomeWelcome(page: Page) {
       { width: 768, height: 1024 },
       { width: 615, height: 407 },
     ]) {
+      navigation.beginViewport();
       await page.setViewportSize(viewport);
       previousGeometry = undefined;
       await page.emulateMedia({
@@ -252,7 +239,7 @@ async function verifyHomeWelcome(page: Page) {
           (el as HTMLElement).style.marginTop = 'auto';
           (el as HTMLElement).style.marginBottom = '0';
         });
-        const misplaced = await measureCenter();
+        const misplaced = await measureHomeGreetingCenter(page);
         expect(misplaced).not.toBeNull();
         if (misplaced)
           expect(misplaced.delta).toBeGreaterThan(misplaced.tolerance);
@@ -272,7 +259,11 @@ async function verifyHomeWelcome(page: Page) {
         await assertGeometry('after-keyframe');
       }
     }
+  } catch (error) {
+    await navigation.attachFailure(test.info()).catch(() => undefined);
+    throw error;
   } finally {
+    navigation.dispose();
     page.off('request', watchPosts);
     await page.unroute('**/api/insights/summary');
     await page.setViewportSize({ width: 1280, height: 720 });

@@ -51,3 +51,24 @@ export async function openHomeWelcome(
     .not.toBeNull();
   return { initialGreeting, before };
 }
+
+export function measureHomeGreetingCenter(page: Page) {
+  return page.evaluate(() => {
+    const group = document.querySelector(
+      '[data-testid="chat-empty-state-greeting-region"]'
+    );
+    const usable = document.querySelector(
+      '[data-testid="chat-empty-state-above-scroll"]'
+    );
+    if (!group || !usable) return null;
+    const box = group.getBoundingClientRect(),
+      region = usable.getBoundingClientRect();
+    const style = getComputedStyle(usable);
+    const top = region.top + parseFloat(style.paddingTop),
+      bottom = region.bottom - parseFloat(style.paddingBottom);
+    return {
+      delta: Math.abs((box.top + box.bottom) / 2 - (top + bottom) / 2),
+      tolerance: Math.max(4, (bottom - top) * 0.02),
+    };
+  });
+}
