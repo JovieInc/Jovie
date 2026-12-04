@@ -2118,9 +2118,11 @@ describe('native enrollment', () => {
         '-f',
         `pullRequestId=${PR_ID}`,
         '-f',
-        'mergeMethod=SQUASH',
+        `expectedHeadOid=${HEAD}`,
       ])
     );
+    expect(queryText(mutationCall)).toContain('mergeMethod:SQUASH');
+    expect(queryText(mutationCall)).toContain('expectedHeadOid:$expectedHeadOid');
   });
 
   it('polls through stale reads until the exact-head enrollment is authoritative', async () => {

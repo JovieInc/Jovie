@@ -15,6 +15,7 @@ import {
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { logStatsigEvent } from '@/lib/flags/statsig';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { getClientIP, publicProfilePacEventLimiter } from '@/lib/rate-limit';
 import { pacEventBeaconSchema } from '@/lib/tracking/pac-events-contract';
 import { PAC_IDENTITY_BLOCKED_CONSENTS } from '@/lib/tracking/pac-events-shared';
@@ -166,13 +167,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     };
 
     // Both are fail-safe and must never block the beacon response.
-    void logStatsigEvent(
-      statsigUserId,
-      event.event,
-      event.variant_id,
-      statsigMetadata
+    scheduleAfter(() =>
+      logStatsigEvent(
+        statsigUserId,
+        event.event,
+        event.variant_id,
+        statsigMetadata
+      )
     );
-    void trackEvent(event.event, record);
+    scheduleAfter(() => trackEvent(event.event, record));
 
     logger.info('[pac-event] accepted', record);
 

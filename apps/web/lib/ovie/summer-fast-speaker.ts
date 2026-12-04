@@ -13,8 +13,13 @@ import type {
  * the durable Eve conversation (measured p50 37 s / p95 123 s per turn).
  *
  * Routing:
- * - Turns that ask Summer to DO durable work (change, create, approve, spend,
- *   deploy...) stay on the Eve speaker; the fast path is read-only.
+ * - An authorized founder's request to do durable work (take, finish, ship,
+ *   change, create, approve, spend, deploy, and the existing verbs) stays on
+ *   the Eve speaker, including a polite prefix, a later clause, a follow-up,
+ *   or a replay of that request. The fast path is read-only.
+ * - Informational questions, instructions that appear only inside quotes, and
+ *   unauthorized actors stay on the fast speaker. This does not grant a tool,
+ *   a permission, or a second dispatcher.
  * - If the fast endpoint is unreachable or not deployed (any non-2xx before the
  *   first delta) the turn falls back to Eve. Both are Summer; there is never a
  *   fallback to the artist agent.
@@ -30,11 +35,71 @@ export type FastChatFetch = (
   signal?: AbortSignal
 ) => Promise<Response>;
 
-const DURABLE_WORK =
-  /^\s*(?:(?:please|pls)\s+)?(?:(?:can|could|would)\s+you\s+)?(?:go\s+)?(?:create|file|open|close|transition|move|assign|approve|reject|merge|deploy|revert|rollback|retry|rerun|re-run|pause|resume|enable|disable|set|change|update|delete|remove|cancel|send|post|dispatch|spend|pay|buy|release)\b(?!\s+(?:me|us)\b)/i;
+const DURABLE_VERB =
+  'create|file|open|close|transition|move|assign|approve|reject|merge|deploy|revert|rollback|retry|rerun|re-run|pause|resume|enable|disable|set|change|update|delete|remove|cancel|send|post|dispatch|spend|pay|buy|release|take|finish|ship';
+
+const POLITE = 'please|pls|now|next|ok|okay|so|just|also';
+
+/**
+ * Address, then politeness, then "could you", then politeness again.
+ * "Could you please ship" and "please, take" both leave the verb at the start.
+ */
+const CLAUSE_LEAD = new RegExp(
+  `^(?:(?:summer|@summer)\\b(?:\\s*[,:])?\\s+)?(?:(?:${POLITE})\\s*,?\\s+)*(?:(?:can|could|would)\\s+you\\s+)?(?:(?:${POLITE})\\s*,?\\s+)*(?:go\\s+)?`,
+  'i'
+);
+
+const VERB_AT_START = new RegExp(
+  `^(?:${DURABLE_VERB})\\b(?!\\s+(?:me|us)\\b)(?!\\s+a\\s+look\\b)(?!\\s+stock\\b)(?!\\s+the\\s+thought\\b)`,
+  'i'
+);
+
+/** Quoted instructions are evidence in the sentence, not the founder's ask. */
+const QUOTED_INSTRUCTION =
+  /`[^`]*`|"[^"]*"|“[^”]*”|(?:^|[\s([{])'[^'\n]*'(?=[\s)\].,!?]|$)/g;
+
+const FOLLOW_UP_LEAD =
+  /^(?:yes|yeah|yep|ok|okay|do that|do it|go ahead|same again|replay(?: that)?|again|repeat that|same one)\b[\s,.]*/i;
+
+/** A confirmation tail. Anything else after the lead is a new utterance. */
+const FOLLOW_UP_TAIL =
+  /^(?:do that|do it|go ahead|same again|replay(?: that)?|again|repeat that|same one|please)\b[.!]?$/i;
+
+function withoutQuotedInstructions(text: string): string {
+  return text.replace(QUOTED_INSTRUCTION, ' ');
+}
+
+function clauseRequestsWork(clause: string): boolean {
+  return VERB_AT_START.test(clause.trim().replace(CLAUSE_LEAD, ''));
+}
 
 export function needsDurableWork(text: string): boolean {
-  return DURABLE_WORK.test(text);
+  const visible = withoutQuotedInstructions(text);
+  for (const sentence of visible.split(/[\n.!?]+/)) {
+    for (const clause of sentence.split(/\s*(?:[,;]|\b(?:and|then)\b)\s+/i)) {
+      if (clauseRequestsWork(clause)) return true;
+    }
+  }
+  return false;
+}
+
+function confirmsPriorDurableWork(turn: SummerSpeakInput): boolean {
+  const lead = FOLLOW_UP_LEAD.exec(turn.userText.trim());
+  if (!lead) return false;
+  const rest = turn.userText.trim().slice(lead[0].length).trim();
+  if (rest !== '' && !FOLLOW_UP_TAIL.test(rest)) return false;
+  return turn.history.some(
+    item => item.role === 'user' && needsDurableWork(item.text)
+  );
+}
+
+/** Eve only for an authorized actor whose own words ask for durable work. */
+export function selectsDurableSpeaker(
+  turn: SummerSpeakInput,
+  actorAuthorized: boolean
+): boolean {
+  if (!actorAuthorized) return false;
+  return needsDurableWork(turn.userText) || confirmsPriorDurableWork(turn);
 }
 
 export function fastChatEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -172,13 +237,16 @@ export function createFallbackSummerSpeaker(input: {
   readonly eve: SummerSpeaker;
   readonly fetchChat: FastChatFetch;
   readonly enabled?: () => boolean;
+  /** Omitted is not authorization. Only an explicit true may leave the fast path. */
+  readonly actorAuthorized?: boolean;
 }): SummerSpeaker {
   const enabled = input.enabled ?? fastChatEnabled;
+  const actorAuthorized = input.actorAuthorized === true;
   return {
     id: 'summer',
     runtime: input.eve.runtime,
     async *speak(turn: SummerSpeakInput): AsyncGenerator<SummerSpeakEvent> {
-      if (!enabled() || needsDurableWork(turn.userText)) {
+      if (!enabled() || selectsDurableSpeaker(turn, actorAuthorized)) {
         yield* input.eve.speak(turn);
         return;
       }

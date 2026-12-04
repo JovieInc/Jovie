@@ -6,11 +6,25 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
+  assertCaptureResponse,
+  assertNotFoundSurface,
+  isExpectedNotFoundConsoleError,
+  isNotFoundCaptureRoute,
+} from './pr-visual-capture-not-found.mjs';
+import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
+import {
+  assertAuthenticatedShell,
+  waitForAuthenticatedShell,
+} from './pr-visual-capture-shell.mjs';
+import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
+import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
+  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -46,74 +60,12 @@ const viewports = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
 };
-const AUTHENTICATED_SHELL_WAIT_MS = 30_000;
-const NEW_CHAT_EMPTY_WAIT_MS = 15_000;
 const CAPTURE_TIMEOUT_MS = 45_000;
 const CIRCUIT_BREAKER_FAILURES = 2;
 if (!Array.isArray(routes) || routes.length === 0)
   throw new Error('No routes supplied');
 if (!exactHead)
   throw new Error('Critical-journey capture requires an exact source SHA');
-
-/**
- * Next production streaming can paint the app-shell Suspense fallback
- * (unlabeled skeleton + aria-hidden greeting region) before
- * DashboardShellContent resolves. Capture must wait for the live
- * authenticated chrome, not the first HTML chunk. JOV-5387 New Chat evidence
- * also requires the loaded empty-state greeting, which is not aria-hidden.
- */
-async function waitForAuthenticatedShell(page, route) {
-  if (!route.startsWith('/app/')) return;
-
-  // A second dashboard-header can stay hidden in the DOM; wait until any
-  // match is visible so Playwright strict mode cannot fail closed.
-  const visibleShellChrome = page
-    .locator(
-      '[data-testid="dashboard-header"], [data-testid="dashboard-error"]'
-    )
-    .filter({ visible: true });
-  await visibleShellChrome.first().waitFor({
-    state: 'visible',
-    timeout: AUTHENTICATED_SHELL_WAIT_MS,
-  });
-  if (
-    (await page
-      .getByTestId('dashboard-error')
-      .filter({ visible: true })
-      .count()) > 0
-  ) {
-    throw new Error(
-      'Captured app route rendered dashboard error UI instead of authenticated shell'
-    );
-  }
-
-  const shellMarker = page
-    .getByRole('heading', { name: 'New Chat', level: 1 })
-    .or(page.getByRole('link', { name: 'New Chat' }))
-    .or(page.getByRole('link', { name: 'Inbox' }))
-    .or(page.getByRole('link', { name: 'Library' }));
-
-  await shellMarker.filter({ visible: true }).first().waitFor({
-    state: 'visible',
-    timeout: AUTHENTICATED_SHELL_WAIT_MS,
-  });
-
-  if (route === '/app/chat' || route.startsWith('/app/chat/')) {
-    // JOV-7150: the loaded empty state is one greeting sentence rendered as
-    // chat-empty-state-greeting-text. The loading still-frame only renders an
-    // aria-hidden skeleton inside chat-empty-state-greeting-region, so the
-    // -text testid is unique to the loaded state.
-    await page
-      .getByRole('heading', { level: 2 })
-      .and(page.getByTestId('chat-empty-state-greeting-text'))
-      .filter({ visible: true })
-      .first()
-      .waitFor({
-        state: 'visible',
-        timeout: NEW_CHAT_EMPTY_WAIT_MS,
-      });
-  }
-}
 
 function sanitizeRuntimeFailures(failures) {
   return failures.map(failure => ({
@@ -213,8 +165,17 @@ try {
       });
       tracingStarted = true;
       page = await context.newPage();
+      await installOnboardingCapture(page, route);
       page.on('console', message => {
-        if (message.type() === 'error')
+        if (
+          message.type() === 'error' &&
+          !isExpectedNotFoundConsoleError(
+            route,
+            message.text(),
+            message.location()?.url,
+            baseUrl
+          )
+        )
           runtimeFailures.push({
             type: 'console-error',
             message: message.text(),
@@ -266,8 +227,7 @@ try {
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
-      if (!response || !response.ok())
-        throw new Error(`HTTP ${response?.status() ?? 'unknown'}`);
+      assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
       if (route.startsWith('/app/')) {
@@ -281,6 +241,26 @@ try {
             `Test-auth handoff ended at ${observed.finalUrl}, expected ${expected.toString()}.`
           );
       }
+      if (route === ONBOARDING_ENTRY_CAPTURE_ROUTE) {
+        actions.push('assert-onboarding-entry-and-composer');
+        if (observed.finalUrl !== url)
+          throw new Error(
+            `Onboarding entry redirected to ${observed.finalUrl}.`
+          );
+        const chat = page.getByTestId('onboarding-chat');
+        await chat.getByTestId('onboarding-empty-intro').waitFor({
+          state: 'visible',
+          timeout: CAPTURE_TIMEOUT_MS,
+        });
+        await chat
+          .getByRole('textbox', { name: 'Chat Message Input' })
+          .waitFor({
+            state: 'visible',
+            timeout: CAPTURE_TIMEOUT_MS,
+          });
+        result.assertion.expectedOutcome =
+          'The signup chat intro and composer render on /start.';
+      }
       await waitForAuthenticatedShell(page, route);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
@@ -288,6 +268,13 @@ try {
         Object.assign(observed, await prepareContactsCapture(page));
         result.assertion.expectedOutcome =
           'Populated Contacts table and selected contact detail rail render together.';
+      }
+      if (route === '/app/links') {
+        observed.requiredState = 'links-inspector-tabs';
+        actions.push('await-populated-links-and-open-inspector');
+        Object.assign(observed, await prepareLinksCapture(page));
+        result.assertion.expectedOutcome =
+          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
       }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
@@ -297,15 +284,28 @@ try {
         });
         result.assertion.expectedOutcome = `Actual source presentation: ${launchState.state}. No mutation or runtime execution is certified.`;
       }
+      const peopleState = await preparePeopleCapture(page, route, {
+        viewport: viewportName,
+        timeout: CAPTURE_TIMEOUT_MS,
+      });
+      if (peopleState) {
+        actions.push('assert-primary-people-presentation');
+        Object.assign(observed, peopleState, {
+          requiredState: peopleState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
+      }
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      if (!pageText || /\b404\b|content not found/i.test(pageText))
+      if (isNotFoundCaptureRoute(route)) {
+        await assertNotFoundSurface(page);
+        result.assertion.expectedOutcome =
+          'An unknown path renders the not-found page with HTTP 404.';
+      } else if (!pageText || /\b404\b|content not found/i.test(pageText))
         throw new Error('Captured route did not render a meaningful surface');
-      if (route.startsWith('/app/') && !/Inbox|Library|New Chat/.test(pageText))
-        throw new Error(
-          'Captured app route did not render authenticated shell'
-        );
+      await assertAuthenticatedShell(page, route);
       if (
         route.startsWith('/app/') &&
         /Welcome back|Continue with Google/.test(pageText)

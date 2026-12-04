@@ -146,6 +146,20 @@ classify_live() {  # classify_live <num> <json> <checks-json> [expected-head]
     }' | node "$CLASSIFY_LIB" classify
 }
 
+# GitHub computes mergeability lazily: the first read after a push or base
+# merge often says UNKNOWN, and the last green wake may be the only wake a
+# head gets. Re-read until it settles (#27149 stayed draft, 2026-11-29).
+read_settled_state() {  # read_settled_state <num>
+  local n="$1" state_json delay
+  state_json="$(read_state "$n")" || return 1
+  for delay in ${MERGEABLE_SETTLE_DELAYS:-3 6 12 20}; do
+    jq -e '.mergeable != "UNKNOWN" and .mergeStateStatus != "UNKNOWN"' <<<"$state_json" >/dev/null && break
+    sleep "$delay"
+    state_json="$(read_state "$n")" || return 1
+  done
+  printf '%s\n' "$state_json"
+}
+
 undo_ready() {  # undo_ready <num> <expected-head>
   local n="$1" expected_head="$2" current
   current="$(read_state "$n" 2>/dev/null)" || return 1
@@ -181,7 +195,7 @@ undraft_if_eligible() {  # undraft_if_eligible <num> [expected-head]
   fi
 
   local before checks verdict
-  if ! before="$(read_state "$n" 2>/dev/null)"; then
+  if ! before="$(read_settled_state "$n" 2>/dev/null)"; then
     echo "    ~ could not read live PR state for #$n; leaving PR unchanged"
     return 0
   fi
@@ -289,7 +303,7 @@ read_missed_snapshot() {
   for ((batch=0; batch<10; batch++)); do
     local cursor_args=()
     [[ -n "$cursor" ]] && cursor_args=(-f endCursor="$cursor")
-    page="$(gh_retry api graphql \
+    page="$(GH_RETRY_NON_JSON_READ=1 gh_retry api graphql \
       -f query='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){pullRequests(first:20,after:$endCursor,states:OPEN,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number isDraft title headRefName baseRefName mergeable mergeStateStatus labels(first:100){nodes{name}}} pageInfo{hasNextPage endCursor}}}}' \
       -f owner="$owner" -f name="$name" ${cursor_args[@]+"${cursor_args[@]}"} \
       --jq '.data.repository.pullRequests')" || return 1

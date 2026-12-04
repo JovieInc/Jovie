@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton, Input, PlainButton } from '@jovie/ui';
+import { IconButton, Input, PlainButton, Textarea } from '@jovie/ui';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import type { ReactNode } from 'react';
 import React, {
@@ -30,6 +30,9 @@ export interface DrawerEditableTextFieldProps {
   readonly placeholder?: string;
   readonly emptyLabel?: string;
   readonly inputType?: string;
+  /** Preserves line breaks; Cmd/Ctrl+Enter or blur commits the draft. */
+  readonly multiline?: boolean;
+  readonly maxLength?: number;
   readonly monospace?: boolean;
   readonly normalizeValue?: (value: string) => string | null;
   readonly onSave?: (value: string | null) => Promise<void> | void;
@@ -58,8 +61,9 @@ export interface DrawerEditableTextFieldProps {
  * DrawerEditableTextField — primary reusable edit affordance for entity
  * drawer metadata/property grids (title, ISRC, UPC, external URLs, etc).
  *
- * Supports display / edit mode with blur/Enter commit + Escape cancel,
- * optional copy + custom actions, density variants for subtraction inside
+ * Supports display / edit mode with blur/Enter commit + Escape cancel.
+ * Multiline fields keep Enter for newlines and commit with Cmd/Ctrl+Enter.
+ * Includes optional copy + custom actions, density variants for subtraction inside
  * parent drawer chrome, and built-in no-layout-shift placeholders for
  * action slots during edit.
  *
@@ -82,6 +86,8 @@ export const DrawerEditableTextField = React.memo(
     placeholder,
     emptyLabel = '—',
     inputType = 'text',
+    multiline = false,
+    maxLength,
     monospace = false,
     normalizeValue,
     onSave,
@@ -97,6 +103,10 @@ export const DrawerEditableTextField = React.memo(
     const [isEditing, setIsEditing] = useState(false);
     const [draft, setDraft] = useState(value ?? '');
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const editingRef = useRef(false);
+    const restoreFocusRef = useRef(false);
     const { copy, isSuccess } = useClipboard();
 
     const normalize = useMemo(
@@ -110,20 +120,31 @@ export const DrawerEditableTextField = React.memo(
     );
 
     useEffect(() => {
+      editingRef.current = false;
       setIsEditing(false);
       setDraft(value ?? '');
     }, [value]);
 
     useEffect(() => {
-      if (!isEditing || !inputRef.current) {
-        return;
+      if (isEditing) {
+        const field = multiline ? textareaRef.current : inputRef.current;
+        field?.focus();
+        field?.select();
+      } else if (restoreFocusRef.current) {
+        restoreFocusRef.current = false;
+        triggerRef.current?.focus();
       }
+    }, [isEditing, multiline]);
 
-      inputRef.current.focus();
-      inputRef.current.select();
-    }, [isEditing]);
+    const startEditing = useCallback(() => {
+      editingRef.current = true;
+      setIsEditing(true);
+    }, []);
 
     const commit = useCallback(async () => {
+      // A keyboard commit or cancellation can also cause blur. Persist once.
+      if (!editingRef.current) return;
+      editingRef.current = false;
       if (!editable || !onSave) {
         setIsEditing(false);
         return;
@@ -147,6 +168,7 @@ export const DrawerEditableTextField = React.memo(
     }, [draft, editable, label, normalize, onSave, value]);
 
     const cancel = useCallback(() => {
+      editingRef.current = false;
       setDraft(value ?? '');
       setIsEditing(false);
     }, [value]);
@@ -164,6 +186,27 @@ export const DrawerEditableTextField = React.memo(
         // commit() already reports save failures through toast.
       });
     }, [commit]);
+
+    const handleFieldKeyDown = useCallback(
+      (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          restoreFocusRef.current = true;
+          cancel();
+        } else if (
+          event.key === 'Enter' &&
+          (!multiline || event.metaKey || event.ctrlKey)
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          restoreFocusRef.current = true;
+          handleCommit();
+        }
+      },
+      [cancel, handleCommit, multiline]
+    );
 
     const handleCopyClick = useCallback(() => {
       handleCopy().catch(() => {
@@ -184,22 +227,31 @@ export const DrawerEditableTextField = React.memo(
     return (
       <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
         <div className='min-w-0 flex-1'>
-          {isEditing && editable ? (
+          {isEditing && editable && multiline ? (
+            <Textarea
+              ref={textareaRef}
+              value={draft}
+              rows={3}
+              maxLength={maxLength}
+              onChange={event => setDraft(event.target.value)}
+              onBlur={handleCommit}
+              onKeyDown={handleFieldKeyDown}
+              placeholder={placeholder ?? emptyLabel}
+              aria-label={`Edit ${label}`}
+              aria-keyshortcuts='Control+Enter Meta+Enter'
+              textareaSize='sm'
+              className={inputClassName}
+            />
+          ) : null}
+          {isEditing && editable && !multiline ? (
             <Input
               ref={inputRef}
               type={inputType}
               value={draft}
+              maxLength={maxLength}
               onChange={event => setDraft(event.target.value)}
               onBlur={handleCommit}
-              onKeyDown={event => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  handleCommit();
-                } else if (event.key === 'Escape') {
-                  event.preventDefault();
-                  cancel();
-                }
-              }}
+              onKeyDown={handleFieldKeyDown}
               placeholder={placeholder ?? emptyLabel}
               aria-label={`Edit ${label}`}
               className={cn(
@@ -211,9 +263,10 @@ export const DrawerEditableTextField = React.memo(
           ) : null}
           {editable && !isEditing ? (
             <PlainButton
+              ref={triggerRef}
               type='button'
-              onClick={() => setIsEditing(true)}
-              onDoubleClick={() => setIsEditing(true)}
+              onClick={startEditing}
+              onDoubleClick={startEditing}
               className={cn(
                 'flex w-full min-w-0 cursor-text items-center text-left transition-colors duration-subtle ease-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 focus-visible:ring-offset-2 focus-visible:ring-offset-(--linear-bg-page)',
                 density === 'inline'
@@ -222,7 +275,9 @@ export const DrawerEditableTextField = React.memo(
                     // text area so editable and static rows share the same
                     // visual grid.
                     'h-auto px-0 py-0 rounded-md hover:bg-surface-0'
-                  : 'h-7 rounded-lg px-2.5 hover:bg-surface-0',
+                  : multiline
+                    ? 'min-h-7 rounded-lg px-2.5 py-1 hover:bg-surface-0'
+                    : 'h-7 rounded-lg px-2.5 hover:bg-surface-0',
                 density === 'inline' ? undefined : inputClassName,
                 'border border-transparent bg-transparent shadow-none',
                 !hasValue && 'text-tertiary-token'
@@ -235,7 +290,8 @@ export const DrawerEditableTextField = React.memo(
               <span className='sr-only'>{`Edit ${label}:`}</span>
               <span
                 className={cn(
-                  'block truncate text-app text-primary-token',
+                  'block min-w-0 text-app text-primary-token',
+                  multiline ? 'whitespace-pre-wrap break-words' : 'truncate',
                   monospace && 'font-mono tracking-wider',
                   !hasValue && 'italic text-tertiary-token',
                   displayClassName,
@@ -250,7 +306,8 @@ export const DrawerEditableTextField = React.memo(
           {editable ? null : (
             <span
               className={cn(
-                'block min-w-0 w-full truncate text-app text-primary-token',
+                'block min-w-0 w-full text-app text-primary-token',
+                multiline ? 'whitespace-pre-wrap break-words' : 'truncate',
                 monospace && 'font-mono tracking-wider',
                 !hasValue && 'italic text-tertiary-token',
                 displayClassName,

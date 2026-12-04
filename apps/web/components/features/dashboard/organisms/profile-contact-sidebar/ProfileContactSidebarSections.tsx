@@ -12,12 +12,22 @@ import {
 import { DrawerHeaderActions } from '@/components/molecules/drawer-header/DrawerHeaderActions';
 import { useProfileHeaderParts } from '@/components/organisms/profile-sidebar/ProfileSidebarHeader';
 import { PRODUCT_ONTOLOGY } from '@/data/productOntology';
-import { ProfileSmartLinkAnalytics } from './ProfileSmartLinkAnalytics';
+import { ProfileRailActivity } from './ProfileRailActivity';
+import { ProfileRailDetails } from './ProfileRailDetails';
+import {
+  ProfileSmartLinkAnalytics,
+  ProfileSmartLinkControl,
+} from './ProfileSmartLinkAnalytics';
+
+/** One inset for every block of the summary, shared with its skeleton. */
+export const PROFILE_SUMMARY_CLASSNAME =
+  'flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 pb-4 pt-4';
 
 /**
  * Read-only profile summary for the explicitly opened chat rail. Profile
  * editing and public-profile monitoring live in the Identity workspace; chat
- * only needs a compact identity, share link, and a single clear hand-off.
+ * gets a calm, Linear-style inspector: identity, share link and hand-off on
+ * one inset, then stats and property sections from data the rail already has.
  */
 export function ProfileBentoView({
   previewData,
@@ -38,50 +48,68 @@ export function ProfileBentoView({
 
   return (
     <div
-      className='flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 pb-3 pt-2 lg:px-0 lg:pb-0'
+      className={PROFILE_SUMMARY_CLASSNAME}
       data-testid='profile-preview-summary'
     >
-      <EntityHeader
-        thumbnail={
-          <EntityHeaderThumbnail
-            variant='person'
-            src={previewData.avatarUrl}
-            name={title}
-            size={40}
-            verified={previewData.isVerified}
-          />
-        }
-        title={title}
-        subtitle={`@${previewData.username}`}
-        meta={
-          previewData.bio ? (
-            <span className='line-clamp-2 text-2xs leading-4 text-secondary-token'>
-              {previewData.bio}
-            </span>
-          ) : undefined
-        }
-        stableLayout
-        titleLineClamp={1}
-        subtitleLineClamp={1}
-        metaOverflow='wrap'
-        data-testid='profile-preview-entity-header'
-      />
-      <ProfileSmartLinkAnalytics profileUrl={profileUrl} variant='flat' />
-      {onManageConnections ? (
-        <Button
-          type='button'
-          variant='secondary'
-          size='sm'
-          className='w-full'
-          onClick={() => onManageConnections(destination)}
+      <div className='space-y-3'>
+        <EntityHeader
+          thumbnail={
+            <EntityHeaderThumbnail
+              variant='person'
+              src={previewData.avatarUrl}
+              name={title}
+              size={40}
+              verified={previewData.isVerified}
+            />
+          }
+          title={title}
+          subtitle={
+            previewData.displayName ? `@${previewData.username}` : undefined
+          }
+          meta={
+            previewData.bio ? (
+              <span className='line-clamp-2 text-2xs leading-4 text-secondary-token'>
+                {previewData.bio}
+              </span>
+            ) : undefined
+          }
+          titleLineClamp={1}
+          subtitleLineClamp={1}
+          metaOverflow='wrap'
+          data-testid='profile-preview-entity-header'
+        />
+        <div
+          className='flex items-center gap-2'
+          data-testid='profile-preview-share-row'
         >
-          {actionLabel}
-        </Button>
-      ) : (
-        <Button asChild variant='secondary' size='sm' className='w-full'>
-          <Link href={destination}>{actionLabel}</Link>
-        </Button>
-      )}
+          <ProfileSmartLinkControl
+            profileUrl={profileUrl}
+            className='min-w-0 flex-1'
+          />
+          {onManageConnections ? (
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              className='shrink-0 self-stretch'
+              onClick={() => onManageConnections(destination)}
+            >
+              {actionLabel}
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant='secondary'
+              size='sm'
+              className='shrink-0 self-stretch'
+            >
+              <Link href={destination}>{actionLabel}</Link>
+            </Button>
+          )}
+        </div>
+      </div>
+      <ProfileRailActivity />
+      <ProfileRailDetails previewData={previewData} />
     </div>
   );
 }

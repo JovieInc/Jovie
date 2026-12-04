@@ -41,15 +41,19 @@ test('controllers route canonical staging reads through the bounded reader', () 
     staging,
     /sparse-checkout: \|[\s\S]*?^ {12}\.github\/scripts\/staging-identity-read\.sh$/m
   );
-  for (const [workflow, reads] of [
-    [staging, 1],
-    [production, 3],
+  assert.match(
+    production,
+    /ref: \$\{\{ github\.sha \}\}\n          path: \.rate-limit-hold\n          sparse-checkout: \|\n            \.github\/scripts\/gh-api-hold\.sh\n            \.github\/scripts\/staging-identity-read\.sh/
+  );
+  for (const [workflow, command, reads] of [
+    [staging, 'bash .github/scripts/staging-identity-read.sh', 1],
+    [
+      production,
+      'bash "$GITHUB_WORKSPACE/.rate-limit-hold/.github/scripts/staging-identity-read.sh"',
+      3,
+    ],
   ]) {
-    assert.equal(
-      workflow.split('$(bash .github/scripts/staging-identity-read.sh)')
-        .length - 1,
-      reads
-    );
+    assert.equal(workflow.split(`$(${command})`).length - 1, reads);
     assert.doesNotMatch(
       workflow,
       /\$\(curl[^\n]*https:\/\/staging\.jov\.ie\/api\/health\/build-info/

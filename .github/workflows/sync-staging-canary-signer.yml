@@ -1,0 +1,96 @@
+name: Sync staging canary webhook signer
+
+# JOV-16080: the post-deploy checkout canary signs its own test-mode Stripe
+# webhook with the Preview – jovie environment secret STRIPE_WEBHOOK_SECRET
+# and posts it to staging. Staging verifies real Stripe deliveries with the
+# Vercel Preview STRIPE_WEBHOOK_SECRET, a Sensitive value nobody can read back,
+# so the two drifted apart and the canary's signature was rejected.
+#
+# This one-shot job copies the canary's signer into the Vercel Preview
+# variable STRIPE_CANARY_WEBHOOK_SECRET, which the webhook route accepts only
+# off production, only with a test-mode Stripe key and only for livemode=false
+# events. Real Stripe deliveries and their secret are untouched. The value
+# moves runner to Vercel directly: it is never printed, logged or stored here.
+# Staging picks the variable up on its next deploy.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-staging-canary-signer
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Copy canary signer to Vercel Preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Same custody as the canary walk in postdeploy-probes.yml.
+    environment: Preview – jovie
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout toolcache action
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+          sparse-checkout-cone-mode: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Upsert STRIPE_CANARY_WEBHOOK_SECRET (Preview, Sensitive)
+        env:
+          CANARY_SIGNER: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          for name in CANARY_SIGNER VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::${name} is not available to this job"
+              exit 1
+            fi
+          done
+          case "$CANARY_SIGNER" in
+            whsec_*) ;;
+            *) echo "::error::canary signer is not a Stripe webhook signing secret"; exit 1 ;;
+          esac
+          # Test mode only: refuse to run next to a live Stripe key.
+          case "${STRIPE_SECRET_KEY:-}" in
+            sk_test_*|rk_test_*) ;;
+            *) echo "::error::Preview – jovie Stripe key is not test mode; refusing"; exit 1 ;;
+          esac
+
+          # Vercel CLI, pinned to the repo's version (package.json), reads the
+          # value from stdin so it never appears in argv, and VERCEL_TOKEN from
+          # the environment. Its stdout is discarded; on failure the tail of its
+          # stderr (which never carries the stdin value) explains why.
+          if ! printf '%s' "$CANARY_SIGNER" | npx --yes vercel@56.3.2 env add \
+              STRIPE_CANARY_WEBHOOK_SECRET preview \
+              --sensitive --force --yes --non-interactive \
+              --project "$VERCEL_PROJECT_ID" --scope "$VERCEL_ORG_ID" \
+              > /dev/null 2> "$RUNNER_TEMP/vercel-env.err"; then
+            tail -n 5 "$RUNNER_TEMP/vercel-env.err" || true
+            echo "::error::Vercel env add failed for STRIPE_CANARY_WEBHOOK_SECRET (preview)"
+            exit 1
+          fi
+          fingerprint="$(printf '%s' "$CANARY_SIGNER" | sha256sum | cut -c1-12)"
+          {
+            echo "### Staging canary signer synced"
+            echo "- Vercel Preview STRIPE_CANARY_WEBHOOK_SECRET set (Sensitive)"
+            echo "- Signer fingerprint (sha256, first 12): \`${fingerprint}\`"
+            echo "- Takes effect on the next staging deploy"
+          } >> "$GITHUB_STEP_SUMMARY"

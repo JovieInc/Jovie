@@ -11,7 +11,7 @@ const { mockLoadReleaseEntity } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/releases/release-matrix-loader', () => ({
-  loadReleaseEntity: mockLoadReleaseEntity,
+  loadReleaseEntityForProfile: mockLoadReleaseEntity,
 }));
 
 let queryClient: QueryClient;

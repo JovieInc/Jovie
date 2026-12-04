@@ -60,7 +60,7 @@ describe('OnboardingProfileRail', () => {
     expect(
       screen.getByTestId('onboarding-profile-preview-badge')
     ).toHaveTextContent('Preview');
-    expect(screen.getByText('Preview · not claimed yet')).toBeDefined();
+    expect(screen.getByText('Draft preview. Not published.')).toBeDefined();
     expect(screen.queryByText('Manage')).toBeNull();
     expect(screen.queryByText('Live')).toBeNull();
     expect(screen.queryByTestId('onboarding-rail-progress')).toBeNull();
@@ -171,7 +171,7 @@ describe('OnboardingProfileRail', () => {
 
     const rail = screen.getByTestId('onboarding-profile-rail');
     expect(
-      within(rail).getByRole('heading', { name: 'Your Draft Profile' })
+      within(rail).getByRole('heading', { name: 'Your Profile' })
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('onboarding-phone-preview')).getByTestId(
@@ -247,7 +247,7 @@ describe('OnboardingProfileRail', () => {
     ).toHaveLength(0);
   });
 
-  it('renders nothing before a handle or profile is known', () => {
+  it('keeps a quiet desktop preview placeholder before a handle or profile is known', () => {
     fastRender(
       <OnboardingProfileRail
         state={{
@@ -260,6 +260,10 @@ describe('OnboardingProfileRail', () => {
       />
     );
 
-    expect(screen.queryByTestId('onboarding-profile-rail')).toBeNull();
+    expect(screen.getByTestId('onboarding-profile-rail')).toHaveAttribute(
+      'data-preview-state',
+      'empty'
+    );
+    expect(screen.queryByTestId('onboarding-phone-preview')).toBeNull();
   });
 });

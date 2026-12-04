@@ -84,19 +84,8 @@
 
 .homepage-hero-light__grid {
   inset: 0;
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklab, var(--hero-light-ion) 42%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--hero-light-ion) 26%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: var(--space-16, 4rem) var(--space-16, 4rem);
-  opacity: 0.5;
+  /* No grid lines (Tim, 2026-11-29: "no grid lines ever"): the layer
+     keeps its mask and carries no pattern. */
   -webkit-mask-image: radial-gradient(
     ellipse 50% 42% at var(--hero-light-focal-x) var(--hero-light-focal-y),
     #000 0%,

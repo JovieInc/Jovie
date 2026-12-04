@@ -83,7 +83,7 @@ describe('UnifiedSidebar header', () => {
       'utf8'
     );
 
-    expect(source).toContain("'h-(--app-shell-header-height) py-0.5'");
+    expect(source).toContain("'h-(--app-shell-header-height) shrink-0 py-0.5'");
     expect(source).not.toContain(
       "'h-(--app-shell-header-height-compact) py-0.5'"
     );
@@ -98,10 +98,9 @@ describe('UnifiedSidebar header', () => {
     expect(
       screen.queryByRole('button', { name: 'Ask Jovie' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Chat' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.CHAT
-    );
+    expect(
+      screen.getByRole('button', { name: 'Tim White account' })
+    ).toBeEnabled();
     expect(
       screen.queryByRole('link', { name: 'New Chat' })
     ).not.toBeInTheDocument();
@@ -123,6 +122,48 @@ describe('UnifiedSidebar header', () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: 'New Chat' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps admin setup and primary navigation together outside the footer on Work', () => {
+    electronRuntimeMock.isElectronRuntime = false;
+    const { container } = renderUnifiedSidebar({
+      pathname: APP_ROUTES.LIBRARY,
+      section: 'library',
+      isAdmin: true,
+      data: {
+        profileCompletion: {
+          percentage: 75,
+          completedCount: 3,
+          totalCount: 4,
+          profileIsLive: false,
+          steps: [
+            {
+              id: 'music-links',
+              label: 'Add Your Music Platforms',
+              description:
+                'Help listeners stream your music on major platforms',
+              href: APP_ROUTES.CHAT_PROFILE_PANEL,
+            },
+          ],
+        },
+      },
+    });
+
+    const setup = screen.getByRole('link', {
+      name: /Add Your Music Platforms/,
+    });
+    const content = container.querySelector('[data-sidebar="content"]');
+    expect(content).toContainElement(screen.getByTestId('dashboard-nav'));
+    expect(content).toContainElement(setup);
+    expect(setup).toHaveAttribute('href', APP_ROUTES.CHAT_PROFILE_PANEL);
+    expect(
+      container.querySelector('[data-sidebar="footer"]')
+    ).not.toContainElement(setup);
+    expect(
+      screen.queryByRole('button', {
+        name: 'Dismiss Profile Completion Card',
+      })
     ).not.toBeInTheDocument();
   });
 
@@ -241,10 +282,9 @@ describe('UnifiedSidebar header', () => {
     expect(
       screen.queryByRole('button', { name: 'Ask Jovie' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Chat' })).toHaveAttribute(
-      'href',
-      APP_ROUTES.CHAT
-    );
+    expect(
+      screen.getByRole('button', { name: 'Tim White account' })
+    ).toBeEnabled();
   });
 
   it('shows OV as the active admin workspace without changing header height', () => {
@@ -323,4 +363,23 @@ describe('UnifiedSidebar header', () => {
       container.querySelector('[data-sidebar-brand-row] [data-brand-variant]')
     ).toBeNull();
   });
+});
+
+it('opts customer App into the Pen editorial dock and keeps the operator dock', () => {
+  const { container, unmount } = renderUnifiedSidebar({
+    pathname: APP_ROUTES.DASHBOARD,
+    section: 'dashboard',
+  });
+  expect(container.querySelector('[data-sidebar="footer"]')).toContainElement(
+    screen.getByTestId('sidebar-whats-new')
+  );
+  unmount();
+  const operator = renderUnifiedSidebar({
+    pathname: APP_ROUTES.OV,
+    section: 'ov',
+    variant: 'ov',
+  });
+  expect(
+    operator.container.querySelector('[data-sidebar="footer"]')
+  ).toContainElement(screen.getByTestId('sidebar-whats-new'));
 });

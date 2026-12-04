@@ -154,4 +154,12 @@ describe('AppShellSkeleton', () => {
     expect(table).not.toBeNull();
     expectFlatState(table as Element);
   });
+
+  it('carries one delayed loader O in the header skeleton, and none in the sidebar', () => {
+    const { container } = render(<AppShellSkeleton />);
+    const marks = container.querySelectorAll('[data-skeleton-o]');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.closest('header')).not.toBeNull();
+    expect(container.querySelector('.bg-sidebar [data-skeleton-o]')).toBeNull();
+  });
 });

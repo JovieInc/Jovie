@@ -25,6 +25,33 @@ interface PresenceIdentityPhotoProps {
   readonly className?: string;
 }
 
+/**
+ * A platform's brand glyph, or its initial when no official glyph exists
+ * (Gaana, JOOX, FLO, Yandex Music, Audius, Qobuz…). Never SocialIcon's
+ * generic link fallback, which reads as "unknown site" (JOV-7140).
+ */
+export function PresencePlatformGlyph({
+  platform,
+  label,
+  className,
+}: Readonly<{ platform: string; label: string; className?: string }>) {
+  if (getPlatformIconMetadata(platform)) {
+    return <SocialIcon platform={platform} className={className} aria-hidden />;
+  }
+  return (
+    <span
+      aria-hidden
+      data-testid='presence-platform-monogram'
+      className={cn(
+        'inline-flex items-center justify-center rounded-sm border border-current text-3xs font-semibold leading-none',
+        className
+      )}
+    >
+      {label.trim().charAt(0).toUpperCase() || '?'}
+    </span>
+  );
+}
+
 function ProviderBadge({
   platform,
   label,
@@ -39,7 +66,11 @@ function ProviderBadge({
         className='inline-flex'
         style={metadata ? { color: `#${metadata.hex}` } : undefined}
       >
-        <SocialIcon platform={platform} className='h-2.5 w-2.5' aria-hidden />
+        <PresencePlatformGlyph
+          platform={platform}
+          label={label}
+          className='h-2.5 w-2.5'
+        />
       </span>
       <span className='sr-only'>{`${label} provider`}</span>
     </span>
@@ -64,12 +95,19 @@ function CompactPlatformGlyph({
         className='h-3 w-3 [&_svg]:h-full [&_svg]:w-full'
       />
     );
-  if (subject.kind === 'authority')
+  if (
+    subject.kind === 'authority' &&
+    !getPlatformIconMetadata(subject.platform)
+  )
     return <BookOpen className='h-3 w-3' aria-hidden />;
   if (subject.kind === 'website')
     return <Globe2 className='h-3 w-3' aria-hidden />;
   return (
-    <SocialIcon platform={subject.platform} className='h-3 w-3' aria-hidden />
+    <PresencePlatformGlyph
+      platform={subject.platform}
+      label={getPresencePlatformLabel(subject)}
+      className='h-3 w-3'
+    />
   );
 }
 

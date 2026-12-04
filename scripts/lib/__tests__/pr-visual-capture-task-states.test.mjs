@@ -139,6 +139,13 @@ test('cache changes use the populated task producer without recording UI', () =>
   }
 });
 
+test('tasks workspace mount gate routes to /app/tasks capture', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/entitlements/tasks-gate.ts']).routes,
+    [TASKS_CAPTURE_ROUTE]
+  );
+});
+
 test('recording server Host and hook inputs do not require later take or task fixtures', () => {
   for (const file of [
     'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',
@@ -339,4 +346,18 @@ test('combined recording and Agent UI stays within the existing twelve-capture l
     result.failures.some(item => item.startsWith('too many')),
     false
   );
+});
+
+test('book smart link files capture the demo book page', () => {
+  const routed = routeChangedFiles([
+    'apps/web/components/features/book/BookLandingPage.tsx',
+    'apps/web/components/features/book/book-store-config.ts',
+    'apps/web/lib/book-discovery/landing.ts',
+    'apps/web/app/demo/book-landing/page.tsx',
+    'apps/web/app/app/book-preview/page.tsx',
+  ]);
+  assert.deepEqual(routed.routes, ['/demo/book-landing']);
+  assert.equal(routed.review_status, 'advisory');
+  const discover = 'apps/web/lib/book-discovery/discover.ts';
+  assert.equal(routeChangedFiles([discover]).shouldReview, false);
 });

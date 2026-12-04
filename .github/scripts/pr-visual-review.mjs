@@ -9,9 +9,11 @@ import {
   PUBLIC_PROFILE_CAPTURE_ROUTE,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
+import { hasPeopleCaptureState } from './pr-visual-people-capture.mjs';
 
 export {
   prepareContactsCapture,
+  prepareLinksCapture,
   routeChangedFiles,
 } from './pr-visual-capture-surfaces.mjs';
 
@@ -166,7 +168,9 @@ export function validateCaptureManifest(manifest, expected = {}) {
     failures.push('no required routes');
   if (!Array.isArray(viewportNames) || viewportNames.length === 0)
     failures.push('no required viewports');
-  if (captures.length > 12)
+  // Seven app render fixtures × desktop+mobile = 14 when shared registry files
+  // change (settings-connectors joined the set under JOV-7363).
+  if (captures.length > 14)
     failures.push(`too many captures: ${captures.length}`);
 
   const byTarget = new Map();
@@ -195,6 +199,8 @@ export function validateCaptureManifest(manifest, expected = {}) {
         failures.push(`missing selected Contacts detail ${key}`);
       if (!hasLaunchCaptureState(route, capture.observed))
         failures.push(`missing populated launch presentation ${key}`);
+      if (!hasPeopleCaptureState(route, capture.observed, viewport))
+        failures.push(`missing primary people-table presentation ${key}`);
       if (typeof capture.path !== 'string' || capture.path.length === 0)
         failures.push(`missing artifact path ${key}`);
     }

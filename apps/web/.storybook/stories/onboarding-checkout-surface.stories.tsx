@@ -7,6 +7,9 @@ import type { OnboardingCatalogPreview } from '@/lib/onboarding/catalog-preview'
  * /onboarding/checkout across live-profile upsells and proofPending (<50k
  * unproven Spotify claim) catalog previews, verifying that "live" copy is
  * suppressed while stored catalog releases remain visible.
+ *
+ * Server page also records durable onboarding_checkout_shown for company-state;
+ * this client surface is the rendered checkout proof for that route.
  */
 const catalogFixture: OnboardingCatalogPreview = {
   total: 2,

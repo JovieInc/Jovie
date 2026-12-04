@@ -1,7 +1,6 @@
 import { and, desc, eq, or } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-
 import { getCachedAuth } from '@/lib/auth/cached';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
@@ -9,6 +8,7 @@ import { dspCatalogScans } from '@/lib/db/schema/dsp-catalog-scan';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import { getBoundSpotifyArtistId } from '@/lib/dsp-enrichment/catalog-scan-target';
 import { processCatalogScanStandalone } from '@/lib/dsp-enrichment/jobs/catalog-scan';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const triggerScanSchema = z.object({
   profileId: z.string().uuid(),
@@ -129,13 +129,15 @@ export async function POST(request: Request) {
     .returning({ id: dspCatalogScans.id });
 
   // Process scan in background (fire and forget)
-  void processCatalogScanStandalone({
-    creatorProfileId: profileId,
-    spotifyArtistId,
-    scanId: scan.id,
-  }).catch(error => {
-    console.error('[catalog-scan] Background scan failed:', error);
-  });
+  scheduleAfter(() =>
+    processCatalogScanStandalone({
+      creatorProfileId: profileId,
+      spotifyArtistId,
+      scanId: scan.id,
+    }).catch(error => {
+      console.error('[catalog-scan] Background scan failed:', error);
+    })
+  );
 
   return NextResponse.json({
     success: true,

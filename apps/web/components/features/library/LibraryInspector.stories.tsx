@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { withNuqsTestingAdapter } from '@/.storybook/dashboard-fixtures';
 import { LibrarySurface } from '@/app/app/(shell)/library/LibrarySurface';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
@@ -63,6 +64,8 @@ function LibraryInspectorFixture() {
 const meta = {
   title: 'Features/Library/LibraryInspector',
   component: LibraryInspectorFixture,
+  // Work keeps its search in ?q= through nuqs.
+  decorators: [withNuqsTestingAdapter],
   parameters: { nextjs: { appDirectory: true } },
 } satisfies Meta<typeof LibraryInspectorFixture>;
 

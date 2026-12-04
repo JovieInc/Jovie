@@ -60,6 +60,7 @@ export const GOLDEN_PATH_LOCK_SELF_TEST_FILES = Object.freeze([
   'lib/__tests__/golden-path-lock.test.mjs',
   'lib/__tests__/golden-path-prod-autofix-workflow-contract.test.mjs',
   'lib/__tests__/golden-path-source-scope.test.mjs',
+  'lib/__tests__/golden-path-source-scope-edges.test.mjs',
 ]);
 
 /** @returns {{ mode: 'onboarding', messages: { id: string, role: 'user', parts: { type: 'text', text: string }[] }[] }} */

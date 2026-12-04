@@ -149,4 +149,75 @@ describe('resolveCheckoutPrice', () => {
       })
     ).toEqual({ kind: 'list', priceId: 'price_19' });
   });
+
+  it('owns the yearly lock id itself and charges the year interval', () => {
+    const yearlyLock: PriceLockSnapshot = {
+      ...LOCK_12,
+      monthlyAmountCents: null,
+      stripePriceIdMonthly: null,
+      yearlyAmountCents: 19000,
+      stripePriceIdYearly: 'price_190y',
+    };
+    expect(
+      resolveCheckoutPrice({
+        requestedPriceId: 'price_190y',
+        requestedMapping: null,
+        lock: yearlyLock,
+      })
+    ).toMatchObject({
+      kind: 'locked',
+      priceId: 'price_190y',
+      substituted: false,
+      expectation: { amountCents: 19000, currency: 'usd', interval: 'year' },
+    });
+  });
+
+  it('plan mismatch stays list even when the lock covers yearly (null interval must not fall through)', () => {
+    const dualLock: PriceLockSnapshot = {
+      ...LOCK_12,
+      yearlyAmountCents: 19000,
+      stripePriceIdYearly: 'price_190y',
+    };
+    expect(
+      resolveCheckoutPrice({
+        requestedPriceId: 'price_max',
+        requestedMapping: { plan: 'max', interval: 'month' },
+        lock: dualLock,
+      })
+    ).toEqual({ kind: 'list', priceId: 'price_max' });
+  });
+
+  it('owning the locked price skips the exceed-offer gate even when the mapping amount is lower', () => {
+    const lock = {
+      ...LOCK_12,
+      monthlyAmountCents: 19900,
+      stripePriceIdMonthly: 'price_199',
+    };
+    expect(
+      resolveCheckoutPrice({
+        requestedPriceId: 'price_199',
+        requestedMapping: { plan: 'pro', interval: 'month', amount: 1200 },
+        lock,
+      })
+    ).toMatchObject({
+      kind: 'locked',
+      priceId: 'price_199',
+      expectation: { amountCents: 19900 },
+    });
+  });
+
+  it('equal locked and requested amounts are allowed (strict greater-than only)', () => {
+    expect(
+      resolveCheckoutPrice({
+        requestedPriceId: 'price_19',
+        requestedMapping: { plan: 'pro', interval: 'month', amount: 1200 },
+        lock: LOCK_12,
+      })
+    ).toMatchObject({
+      kind: 'locked',
+      priceId: 'price_12',
+      substituted: true,
+      expectation: { amountCents: 1200 },
+    });
+  });
 });

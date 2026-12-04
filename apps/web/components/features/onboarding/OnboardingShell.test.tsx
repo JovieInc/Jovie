@@ -387,13 +387,11 @@ describe('OnboardingShell status', () => {
     expect(chatProps.current?.turnstileToken).toBe('jv-unverified:error');
   });
 
-  it('passes headerOverlay to the chat while the visitor is anonymous (JOV-7192)', () => {
-    render(<OnboardingShell sessionLabel='pending' />);
-
-    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
-      'data-header-overlay',
-      'true'
-    );
+  it('keeps scripted chat below the in-flow header without a challenge', () => {
+    render(<OnboardingShell sessionLabel='new' requiresTurnstile={false} />);
+    expect(turnstileProps.current).toBeNull();
+    const chat = screen.getByTestId('onboarding-chat');
+    expect(chat).toHaveAttribute('data-header-overlay', 'false');
   });
 
   it('shows the side profile preview for a non-artist with a public profile (JOV-3379)', async () => {
@@ -426,7 +424,7 @@ describe('OnboardingShell status', () => {
 
     const rail = await screen.findByTestId(RAIL_TEST_ID);
     expect(
-      within(rail).getByRole('heading', { name: 'Your Draft Profile' })
+      within(rail).getByRole('heading', { name: 'Your Profile' })
     ).toBeInTheDocument();
     expect(within(rail).getByText('jov.ie/newartist')).toBeInTheDocument();
   });

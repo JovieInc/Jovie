@@ -1,148 +1,117 @@
+import {
+  APP_FIXTURE_SHARED_FILES,
+  HOME_SURVEY_CAPTURE_FILES,
+  LIBRARY_CATALOG_CAPTURE_FILES,
+  METADATA_AGENT_CAPTURE_FILES,
+  REFERRAL_LINK_CAPTURE_FILES,
+  SETTINGS_CONNECTORS_CAPTURE_FILES,
+} from './pr-visual-app-fixture-files.mjs';
+import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
+import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
+import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
+import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
+import { peopleCaptureRoutes } from './pr-visual-people-capture.mjs';
+import {
+  PRESENCE_CONNECTIONS_CAPTURE_ROUTE,
+  presenceCaptureRoutes,
+  profileCaptureRoute,
+} from './pr-visual-presence-route.mjs';
+import {
+  LIBRARY_WORK_CAPTURE_ROUTE,
+  workCaptureRouting,
+} from './pr-visual-work-capture.mjs';
+
 const UI_FILE =
-  /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\//;
+  /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
+export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
+export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
   /^(?:apps\/web\/app\/\(marketing\)\/card\/|apps\/web\/data\/jovieCardCopy\.ts$)/;
+export const VALUES_CAPTURE_ROUTE = '/values';
+const VALUES_CAPTURE_FILES = new Set([
+  'apps/web/app/(marketing)/values/page.tsx',
+  'apps/web/components/organisms/ValuesPageContent.tsx',
+  'apps/web/data/valuesCopy.ts',
+  'apps/web/lib/desktop/desktop-marketing-guard.ts',
+  'apps/web/lib/routing/static-top-level-route-segments.ts',
+  'apps/web/lib/seo/sitemap-publication.ts',
+  'apps/web/lib/seo/geo-certification.ts',
+  'apps/web/lib/theme/route-policy.ts',
+  'apps/web/lib/validation/username-core.ts',
+]);
+const PUBLIC_BRAND_CAPTURE_ROUTE = '/brand';
+const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
+const BOOK_FILE =
+  /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
-export const CONTACTS_CAPTURE_ROUTE = '/app/contacts';
+export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
+export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 export const ACCOUNT_CAPTURE_ROUTE = '/app/settings/account';
 export const TASKS_CAPTURE_ROUTE = '/app/tasks';
+export const DASHBOARDS_CAPTURE_ROUTE = '/app/dashboards';
 export const RECORDING_TASK_CAPTURE_ROUTE =
   '/app/tasks?capture=recording-prepared';
 export const RECORDING_HOST_CAPTURE_ROUTE = '/app/tasks?capture=recording-host';
 export const EXTERNAL_TASK_CAPTURE_ROUTE = '/app/tasks?capture=external-agent';
 export const RELEASE_ASSIGNEE_CAPTURE_ROUTE =
   '/renders/surfaces/external-task-assignee';
+export const RELEASES_CAPTURE_ROUTE = '/app/dashboard/releases';
 export const RECORDING_TAKES_CAPTURE_ROUTE =
   '/renders/surfaces/task-recording-takes';
+export const LIBRARY_CATALOG_CAPTURE_ROUTE =
+  '/renders/surfaces/library-catalog';
+export const METADATA_AGENT_CAPTURE_ROUTE = '/renders/surfaces/metadata-agent';
+export const REFERRAL_LINK_CAPTURE_ROUTE = '/renders/surfaces/referral-link';
+export const SETTINGS_CONNECTORS_CAPTURE_ROUTE =
+  '/renders/surfaces/settings-connectors';
 const CONTACTS_CAPTURE_FILE =
   /^(?:apps\/web\/app\/app\/\(shell\)\/(?:contacts\/|dashboard\/contacts\/)|apps\/web\/components\/features\/dashboard\/(?:organisms\/(?:contacts-table\/|ContactsManager\.)|hooks\/useContactsManager\.|molecules\/Contact(?:ListRow|DeleteConfirmDialog)\.))/;
+// The public sign-in page renders every apps/web/components/features/auth/
+// component a signed-out visitor sees (form, guard, branding). Capturing it
+// signed out proves the form still renders after an auth-flow change.
+export const SIGNIN_CAPTURE_ROUTE = '/signin';
+export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
+const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
+  'apps/web/components/features/onboarding/OnboardingChat.tsx',
+  'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
+  'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+  'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
+  'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
+  'apps/web/lib/onboarding/tool-artifact-format.ts',
+]);
+const SIGNIN_CAPTURE_FILE =
+  /^apps\/web\/components\/features\/auth\/[^/]+\.[cm]?[jt]sx?$/;
 const NATIVE_UI_FILE =
   /^apps\/(?:ios|mac|macos)\/.*\.(?:swift|xib|storyboard)$/;
+// Operator surfaces (admin, console, ops) have no deterministic capture. Match
+// the word as a path segment, a file-name part ("admin-panel.tsx") or a
+// CamelCase word ("AdminTable.tsx", "DevConsole.tsx"), never as letters inside
+// another word: "ProfileDesktopSurface.tsx" contains "ops" and is not one.
+const OPERATOR_SURFACE_FILE =
+  /(?:^|[/._-])(?:admin|console|ops)(?=$|[/._-])|(?:^|[/._-])(?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])|[a-z0-9](?:Admin|Console|Ops)(?=[A-Z]|$|[/._-])/;
 // Changes to the session boundary can leave a public route perfectly healthy
 // while making every authenticated surface unusable. Keep this deliberately
 // narrow: these are the files that establish the app-shell session and route
-// guard, not every page under the auth route group.
+// guard, including raw profile readiness, not every page under the auth group.
 const AUTHENTICATED_SHELL_CAPTURE_FILE =
-  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
+  /^(?:apps\/web\/(?:proxy|middleware)\.[cm]?[jt]s|apps\/web\/lib\/auth\/(?:gate|session|auth-session-cookies)\.[cm]?[jt]sx?|apps\/web\/lib\/db\/server\.ts|apps\/web\/app\/app(?:\/\(shell\))?\/layout\.[cm]?[jt]sx?)$/i;
 
 // Ordinary colocated tests are not a rendered surface. Stories and visual-QA
 // specs remain candidates; this does not remove their actual component source.
 const UNIT_TEST_FILE =
   /^(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?$/;
 
-// Reviewed non-rendering paths from the exact JOV-15384/JOV-8731 failures.
-// Keep this explicit: a library neighbor can contain presentation logic.
-// These HTTP/SQL/tool operations still require their functional source checks;
-// a homepage or an empty chat screenshot cannot certify their behavior.
-const NON_RENDERING_FILES = new Set([
-  'apps/web/app/api/agents/profiles/route.ts',
-  'apps/web/app/api/chat/confirm-edit/route.ts',
-  'apps/web/app/api/cron/cleanup-idempotency-keys/route.ts',
-  'apps/web/app/api/cron/process-workflow-runs/route.ts',
-  'apps/web/app/api/teleprompter/takes/[takeId]/route.ts',
-  'apps/web/app/api/v1/actions/[actionId]/invoke/route.ts',
-  'apps/web/app/api/v1/actions/route.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/catalog-task-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/releases/task-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/recording-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/saved-release-plan-actions.ts',
-  'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
-  'apps/web/lib/actions/execution-ledger.server.ts',
-  'apps/web/lib/actions/fleet/dispatcher.ts',
-  'apps/web/lib/actions/fleet/worker-identity.ts',
-  'apps/web/lib/actions/owner/dispatcher.ts',
-  'apps/web/lib/actions/owner/http.ts',
-  'apps/web/lib/actions/owner/model.ts',
-  'apps/web/lib/actions/owner/retention.ts',
-  'apps/web/lib/actions/owner/tasks.ts',
-  'apps/web/lib/actions/task-agents/authority.server.ts',
-  'apps/web/lib/actions/task-agents/discovery.ts',
-  'apps/web/lib/actions/task-agents/http.ts',
-  'apps/web/lib/actions/task-agents/operations.server.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
-  'apps/web/lib/api/public-agent-openapi.ts',
-  'apps/web/lib/api/v1/openapi-types.ts',
-  'apps/web/lib/api/v1/openapi.ts',
-  'apps/web/lib/auth/agent-api-key.ts',
-  'apps/web/lib/auth/api-key-plugin.ts',
-  'apps/web/lib/auth/better-auth.ts',
-  'apps/web/lib/auth/profile-access.ts',
-  'apps/web/lib/auth/rate-limit-rules.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-schemas.ts',
-  'apps/web/lib/chat/tools/tasks.ts',
-  'apps/web/lib/chat/types.ts',
-  'apps/web/lib/db/client/connection.ts',
-  'apps/web/lib/db/client/schema-db.ts',
-  'apps/web/lib/db/client/types.ts',
-  'apps/web/lib/db/creator-documents/task-recording.ts',
-  'apps/web/lib/db/fleet-task-scope.ts',
-  'apps/web/lib/db/schema/action-executions.ts',
-  'apps/web/lib/db/schema/api-keys.ts',
-  'apps/web/lib/db/schema/enums.ts',
-  'apps/web/lib/db/schema/index.ts',
-  'apps/web/lib/db/schema/profile-creation-attributions.ts',
-  'apps/web/lib/db/schema/tasks.ts',
-  'apps/web/lib/entitlements/server.ts',
-  'apps/web/lib/ingestion/flows/profile-creation.ts',
-  'apps/web/lib/ingestion/flows/social-platform-flow.ts',
-  'apps/web/lib/ingestion/flows/social-platform-ingest.ts',
-  // Repository guidance; no rendered route or application import consumes it.
-  'apps/web/lib/queries/README.md',
-  'apps/web/lib/rate-limit/agent-profile-config.ts',
-  'apps/web/lib/rate-limit/agent-profile-limiters.ts',
-  'apps/web/lib/rate-limit/config.ts',
-  'apps/web/lib/rate-limit/index.ts',
-  'apps/web/lib/rate-limit/limiters.ts',
-  'apps/web/lib/rate-limit/outage-policy.ts',
-  'apps/web/lib/stripe/customer-sync.ts',
-  'apps/web/lib/stripe/customer-sync/billing-info.ts',
-  'apps/web/lib/stripe/customer-sync/index.ts',
-  'apps/web/lib/tasks/agent-assignment-contract.ts',
-  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
-  'apps/web/lib/tasks/agent-assignment.server.ts',
-  'apps/web/lib/tasks/agent-connection-state.server.ts',
-  'apps/web/lib/tasks/agent-connections.server.ts',
-  'apps/web/lib/tasks/agent-execution-state.server.ts',
-  'apps/web/lib/tasks/agent-execution.server.ts',
-  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
-  'apps/web/lib/tasks/agent-results.server.ts',
-  'apps/web/lib/tasks/agent-retirement.server.ts',
-  'apps/web/lib/tasks/dedupe-release-tasks.ts',
-  'apps/web/lib/tasks/errors.ts',
-  'apps/web/lib/tasks/mutation-validation.server.ts',
-  'apps/web/lib/tasks/mutations.server.ts',
-  'apps/web/lib/tasks/playbooks/instantiate.ts',
-  'apps/web/lib/tasks/playbooks/materialize-release-plan.server.ts',
-  'apps/web/lib/tasks/playbooks/saved-release-plan.server.ts',
-  'apps/web/lib/tasks/playbooks/saved-release-plan.ts',
-  'apps/web/lib/tasks/playbooks/types.ts',
-  'apps/web/lib/tasks/readers.server.ts',
-  'apps/web/lib/tasks/recording-attention-contract.ts',
-  'apps/web/lib/tasks/recording-attention-queue.ts',
-  'apps/web/lib/tasks/recording-attention-recipient.server.ts',
-  'apps/web/lib/tasks/recording-attention.server.ts',
-  'apps/web/lib/tasks/recording-intent.server.ts',
-  'apps/web/lib/tasks/recording-lease.ts',
-  'apps/web/lib/tasks/recording-state.server.ts',
-  'apps/web/lib/tasks/recording-takes.server.ts',
-  'apps/web/lib/tasks/recording-workflow.server.ts',
-  'apps/web/lib/tasks/task-move-helpers.server.ts',
-  'apps/web/lib/tasks/task-update.ts',
-  'apps/web/lib/tasks/task-view.ts',
-  'apps/web/lib/tasks/types.ts',
-  'apps/web/lib/teleprompter/takes/route-error.ts',
-  'apps/web/lib/teleprompter/takes/server.ts',
-]);
-
 // Exact shipped components and their state dependencies; unknown neighbors
 // remain unsupported. These producers certify presentation, not execution.
+const DASHBOARDS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/dashboards/page.tsx',
+  'apps/web/components/features/views/DashboardsTable.stories.tsx',
+  'apps/web/components/features/views/DashboardsTable.tsx',
+]);
 const ACCOUNT_CAPTURE_FILES = new Set([
   'apps/web/app/api/auth/[...all]/route.ts',
   'apps/web/app/app/(shell)/settings/account/page.tsx',
@@ -156,11 +125,26 @@ const ACCOUNT_CAPTURE_FILES = new Set([
 const TASKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboard/tasks/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/tasks/TasksRoute.tsx',
+  'apps/web/lib/entitlements/tasks-gate.ts',
   'apps/web/lib/queries/keys.ts',
   'apps/web/lib/queries/task-mutation-cache.ts',
   'apps/web/lib/queries/task-readback.ts',
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
+]);
+// JOV-16085: signed-in Links workspace — Capture changed UI must route these
+// to /app/links instead of unsupported-surface.
+const LINKS_CAPTURE_FILES = new Set([
+  'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
+  'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
+  'apps/web/app/app/(shell)/links/LinksRouteSkeleton.tsx',
+  'apps/web/app/app/(shell)/links/links-columns.tsx',
+  'apps/web/app/app/(shell)/links/links-data.ts',
+  'apps/web/app/app/(shell)/links/links-model.ts',
+  'apps/web/app/app/(shell)/links/links-stewardship-actions.ts',
+  'apps/web/app/app/(shell)/links/links-tracked.ts',
+  'apps/web/app/app/(shell)/links/page.tsx',
+  'apps/web/app/app/(shell)/dashboard/links/page.tsx',
 ]);
 const RECORDING_TASK_CAPTURE_FILES = new Set([
   'apps/web/components/features/dashboard/tasks/TaskRecordingAction.stories.tsx',
@@ -174,6 +158,11 @@ const RECORDING_HOST_CAPTURE_FILES = new Set([
   'apps/web/lib/tasks/recording-contract.ts',
   'apps/web/lib/teleprompter/takes/contract.ts',
   'apps/web/lib/teleprompter/types.ts',
+]);
+const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
+  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
+  'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
+  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
 ]);
 const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
@@ -194,6 +183,13 @@ const RELEASE_ASSIGNEE_CAPTURE_FILES = new Set([
 // DashboardNav chrome is visible in the existing loaded /app/chat shell.
 const DASHBOARD_NAV_FILE =
   'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx';
+// The props type that switches its chrome shows in the same shell.
+const DASHBOARD_NAV_FILES = new Set([
+  DASHBOARD_NAV_FILE,
+  'apps/web/components/features/dashboard/dashboard-nav/types.ts',
+]);
+const DASHBOARD_NAV_ROW_FILE =
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -218,12 +214,97 @@ function isAuthenticatedChatUiChange(file) {
   return true;
 }
 
+const GLOBAL_STYLE_SOURCE_FILES = new Set([
+  'apps/web/app/globals.css',
+  'apps/web/lib/brand/tokens.ts',
+]);
+
+// Exact shipped files, each certified on the one signed-in page it renders.
+/** @type {Array<[Set<string>, string]>} */
+const EXACT_CAPTURE_ROUTES = [
+  [
+    // These modules build and project the profile payload used by the loaded shell.
+    new Set([
+      'apps/web/app/app/(shell)/DashboardShellContent.tsx',
+      'apps/web/app/app/(shell)/app-shell-route-context.tsx',
+      'apps/web/app/app/(shell)/dashboard/actions.ts',
+      'apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts',
+      'apps/web/app/app/(shell)/dashboard/dashboard-shell-data.ts',
+    ]),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
+  [
+    // Chat starts these catalog reads on mount. Capture the loaded shell so a
+    // background response that changes the route cannot certify another page.
+    new Set([
+      'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+      'apps/web/lib/queries/prefetch-dashboard.ts',
+      'apps/web/lib/queries/useEventsQuery.ts',
+      'apps/web/lib/queries/useReleaseEntityQuery.ts',
+      'apps/web/lib/queries/useReleasesQuery.ts',
+      'apps/web/lib/releases/release-matrix-loader.ts',
+      'apps/web/lib/tour-dates/active-profile.ts',
+      'apps/web/lib/tour-dates/queries.ts',
+    ]),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
+  // Contacts renders the shared sidebar, Audience root, and segmented views.
+  [
+    new Set([
+      'apps/web/components/organisms/UnifiedSidebar.tsx',
+      'apps/web/components/organisms/UnifiedSidebar.stories.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/navigation-state.ts',
+      'packages/ui/atoms/segment-control.tsx',
+      'packages/ui/atoms/segment-control.stories.tsx',
+    ]),
+    CONTACTS_CAPTURE_ROUTE,
+  ],
+  [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
+  [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
+  [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
+  [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
+      'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
+      'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
+      'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
+    ]),
+    '/jovie-screen-fixture/screen-cert-release',
+  ],
+  [ACCOUNT_CAPTURE_FILES, ACCOUNT_CAPTURE_ROUTE],
+  [RECORDING_TASK_CAPTURE_FILES, RECORDING_TASK_CAPTURE_ROUTE],
+  [RECORDING_HOST_CAPTURE_FILES, RECORDING_HOST_CAPTURE_ROUTE],
+  [RECORDING_TAKES_CAPTURE_FILES, RECORDING_TAKES_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/tasks/task-presentation.ts',
+    ]),
+    EXTERNAL_TASK_CAPTURE_ROUTE,
+  ],
+  [LIBRARY_CATALOG_CAPTURE_FILES, LIBRARY_CATALOG_CAPTURE_ROUTE],
+  [METADATA_AGENT_CAPTURE_FILES, METADATA_AGENT_CAPTURE_ROUTE],
+  [REFERRAL_LINK_CAPTURE_FILES, REFERRAL_LINK_CAPTURE_ROUTE],
+  [SETTINGS_CONNECTORS_CAPTURE_FILES, SETTINGS_CONNECTORS_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.tsx',
+      'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners.stories.tsx',
+    ]),
+    RELEASES_CAPTURE_ROUTE,
+  ],
+  [RELEASE_ASSIGNEE_CAPTURE_FILES, RELEASE_ASSIGNEE_CAPTURE_ROUTE],
+];
+
 export function routeChangedFiles(files) {
   const changed = files.filter(
     file =>
       !UNIT_TEST_FILE.test(file) &&
       !NON_RENDERING_FILES.has(file) &&
       (UI_FILE.test(file) ||
+        EXACT_CAPTURE_ROUTES.some(([captureFiles]) => captureFiles.has(file)) ||
         NATIVE_UI_FILE.test(file) ||
         PUBLIC_CARD_CAPTURE_FILE.test(file) ||
         AUTHENTICATED_SHELL_CAPTURE_FILE.test(file) ||
@@ -239,8 +320,42 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    if (ACCOUNT_CAPTURE_FILES.has(file)) {
-      routes.add(ACCOUNT_CAPTURE_ROUTE);
+    const onboarding = onboardingCaptureRoutes(file);
+    if (onboarding) {
+      for (const route of onboarding) routes.add(route);
+      continue;
+    }
+    const presence = presenceCaptureRoutes(file);
+    if (presence) {
+      for (const route of presence) routes.add(route);
+      continue;
+    }
+    const people = peopleCaptureRoutes(file);
+    if (people) {
+      for (const route of people) routes.add(route);
+      continue;
+    }
+    const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
+    if (exact) {
+      routes.add(exact[1]);
+      continue;
+    }
+    const work = workCaptureRouting(file);
+    if (work) {
+      routes.add(work.route);
+      if (work.requiredState)
+        missingCoverage.push({
+          file,
+          reason: 'missing-state-producer',
+          requiredState: work.requiredState,
+        });
+      continue;
+    }
+    // Global style sources paint every surface: the public home and the
+    // loaded app shell cover both themes' marketing and product chrome.
+    if (GLOBAL_STYLE_SOURCE_FILES.has(file)) {
+      routes.add(PUBLIC_HOME_CAPTURE_ROUTE);
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
     if (TASKS_CAPTURE_FILES.has(file)) {
@@ -255,29 +370,30 @@ export function routeChangedFiles(files) {
       }
       continue;
     }
-    if (RECORDING_TASK_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TASK_CAPTURE_ROUTE);
+    if (LINKS_CAPTURE_FILES.has(file)) {
+      routes.add(LINKS_CAPTURE_ROUTE);
       continue;
     }
-    if (RECORDING_HOST_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_HOST_CAPTURE_ROUTE);
+    if (VALUES_CAPTURE_FILES.has(file)) {
+      routes.add(VALUES_CAPTURE_ROUTE);
       continue;
     }
-    if (RECORDING_TAKES_CAPTURE_FILES.has(file)) {
-      routes.add(RECORDING_TAKES_CAPTURE_ROUTE);
+    if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(HOME_SURVEY_CAPTURE_ROUTE);
+      routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
+      routes.add(LIBRARY_WORK_CAPTURE_ROUTE);
+      routes.add(METADATA_AGENT_CAPTURE_ROUTE);
+      routes.add(REFERRAL_LINK_CAPTURE_ROUTE);
+      routes.add(PRESENCE_CONNECTIONS_CAPTURE_ROUTE);
+      routes.add(SETTINGS_CONNECTORS_CAPTURE_ROUTE);
       continue;
     }
-    if (
-      file ===
-      'apps/web/components/features/dashboard/tasks/task-presentation.ts'
-    ) {
-      routes.add(EXTERNAL_TASK_CAPTURE_ROUTE);
+    // The dashboard nav's rows render inside the same loaded /app/chat sidebar.
+    if (DASHBOARD_NAV_ROW_FILE.test(file)) {
+      routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
       continue;
     }
-    if (RELEASE_ASSIGNEE_CAPTURE_FILES.has(file)) {
-      routes.add(RELEASE_ASSIGNEE_CAPTURE_ROUTE);
-      continue;
-    }
+    if (routeNotFoundSurface(file, routes)) continue;
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
     if (requiredState) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
@@ -286,22 +402,31 @@ export function routeChangedFiles(files) {
         reason: 'missing-state-producer',
         requiredState,
       });
-    } else if (file === DASHBOARD_NAV_FILE)
+    } else if (SIGNIN_CAPTURE_FILE.test(file)) routes.add(SIGNIN_CAPTURE_ROUTE);
+    else if (DASHBOARD_NAV_FILES.has(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
+    else if (BOOK_FILE.test(file)) routes.add('/demo/book-landing');
     else if (PUBLIC_CARD_CAPTURE_FILE.test(file))
       routes.add(PUBLIC_CARD_CAPTURE_ROUTE);
+    else if (PUBLIC_BRAND_CAPTURE_FILE.test(file))
+      routes.add(PUBLIC_BRAND_CAPTURE_ROUTE);
     else if (CONTACTS_CAPTURE_FILE.test(file))
       routes.add(CONTACTS_CAPTURE_ROUTE);
     else if (AUTHENTICATED_SHELL_CAPTURE_FILE.test(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
-    else if (NATIVE_UI_FILE.test(file) || /admin|console|ops/i.test(file))
+    else if (NATIVE_UI_FILE.test(file) || OPERATOR_SURFACE_FILE.test(file))
       missingCoverage.push({ file, reason: 'unsupported-surface' });
-    else if (/dynamic|profile|username|artist/i.test(file))
-      routes.add(PUBLIC_PROFILE_CAPTURE_ROUTE);
+    // DSP image routing decides how profile art is sized and served.
+    else if (
+      /dynamic|profile|username|artist|lib\/social-icons\/|lib\/utils\/dsp-images\.ts$/i.test(
+        file
+      )
+    )
+      routes.add(profileCaptureRoute(file, PUBLIC_PROFILE_CAPTURE_ROUTE));
     else if (isAuthenticatedChatUiChange(file))
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
     else if (
-      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/|components\/features\/)/.test(
+      /^apps\/web\/(?:app\/(?!\((?:marketing|home)\)\/)|lib\/(?!content-records\/marketing-page\.ts$)|components\/features\/)/.test(
         file
       )
     )
@@ -317,42 +442,5 @@ export function routeChangedFiles(files) {
   };
 }
 
-/** Prove the actual populated Contacts table and selected detail rail.
- * Uses the existing reserved screen-cert fixture served by the real app API;
- * this never intercepts a response or edits/saves a contact.
- */
-export async function prepareContactsCapture(page, { timeout = 30_000 } = {}) {
-  const visible = locator => locator.filter({ visible: true }).first();
-  await visible(page.getByTestId('contacts-workspace')).waitFor({
-    state: 'visible',
-    timeout,
-  });
-  const table = visible(page.getByTestId('contacts-table'));
-  await table.waitFor({ state: 'visible', timeout });
-  await visible(
-    table
-      .getByTestId('contacts-toolbar-count')
-      .filter({ hasText: /^[1-9]\d* contacts?$/ })
-  ).waitFor({ state: 'visible', timeout });
-  const row = table
-    .getByRole('row')
-    .filter({ has: page.getByRole('cell') })
-    .first();
-  const identity = row
-    .locator('[data-table-person-cell] .system-b-table-primary-text')
-    .first();
-  await identity.waitFor({ state: 'visible', timeout });
-  const selectedContact = (await identity.innerText()).trim();
-  if (!selectedContact)
-    throw new Error(
-      'Contacts coverage unavailable: populated contact identity missing'
-    );
-  await row.click({ timeout });
-  const header = visible(page.getByTestId('contact-detail-entity-header'));
-  await header.waitFor({ state: 'visible', timeout });
-  await header
-    .getByText(selectedContact, { exact: true })
-    .first()
-    .waitFor({ state: 'visible', timeout });
-  return { state: 'contacts-selected-detail', selectedContact };
-}
+export { prepareContactsCapture } from './pr-visual-contacts-capture.mjs';
+export { prepareLinksCapture } from './pr-visual-links-capture.mjs';

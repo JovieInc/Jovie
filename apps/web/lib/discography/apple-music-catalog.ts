@@ -108,3 +108,80 @@ export function appleArtworkUrl(
   if (!artwork?.url) return null;
   return artwork.url.replace('{w}', String(size)).replace('{h}', String(size));
 }
+
+export interface LibraryReleaseForCompletion extends ExistingLibraryRelease {
+  id: string;
+  status: string;
+  archived: boolean;
+  hasReleaseDate: boolean;
+  hasArtwork: boolean;
+}
+
+function isCompleteLibraryRelease(row: LibraryReleaseForCompletion): boolean {
+  return !row.archived && row.hasReleaseDate && row.hasArtwork;
+}
+
+function isCompletableStub(
+  row: LibraryReleaseForCompletion,
+  claimed: ReadonlySet<string>
+): boolean {
+  return (
+    !row.archived &&
+    row.status !== 'draft' &&
+    !claimed.has(row.id) &&
+    (!row.hasReleaseDate || !row.hasArtwork)
+  );
+}
+
+/**
+ * Library rows that match an Apple album but cannot go public because they
+ * lack the date or artwork the public profile requires. A stub row like this
+ * (added by hand or from a partial source) counts as "present", so the import
+ * never adds the album and the release stays hidden for good.
+ *
+ * Exact Apple ID / UPC matches complete their own row even when a same-title
+ * sibling is already complete. Title-only matching still picks at most one
+ * stub per title and never attaches a later edition onto a complete
+ * title conflict. Archived and draft rows stay artist-owned.
+ */
+export function selectIncompleteAppleMatches(
+  albums: readonly AppleCatalogAlbum[],
+  library: readonly LibraryReleaseForCompletion[]
+): { album: AppleCatalogAlbum; releaseId: string }[] {
+  const out: { album: AppleCatalogAlbum; releaseId: string }[] = [];
+  const titleOnlyDone = new Set<string>();
+  const claimed = new Set<string>();
+  for (const album of albums) {
+    const { name, artistName, upc } = album.attributes;
+    if (/^various artists$/i.test(artistName.trim())) continue;
+    const key = titleKey(name);
+    if (!key) continue;
+    const albumUpc = upcKey(upc);
+    const byId = library.filter(r => r.appleAlbumIds.includes(album.id));
+    const byUpc = albumUpc
+      ? library.filter(r => upcKey(r.upc) === albumUpc)
+      : [];
+    const exact = [...new Set([...byId, ...byUpc])];
+
+    if (exact.length > 0) {
+      if (exact.some(isCompleteLibraryRelease)) continue;
+      const target = exact.find(r => isCompletableStub(r, claimed));
+      if (!target) continue;
+      claimed.add(target.id);
+      out.push({ album, releaseId: target.id });
+      continue;
+    }
+
+    if (titleOnlyDone.has(key)) continue;
+    titleOnlyDone.add(key);
+
+    const byTitle = library.filter(r => titleKey(r.title) === key);
+    if (byTitle.length === 0) continue;
+    if (byTitle.some(isCompleteLibraryRelease)) continue;
+    const target = byTitle.find(r => isCompletableStub(r, claimed));
+    if (!target) continue;
+    claimed.add(target.id);
+    out.push({ album, releaseId: target.id });
+  }
+  return out;
+}

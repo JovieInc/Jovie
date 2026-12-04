@@ -1797,6 +1797,7 @@ export async function POST(req: Request) {
       ? createFallbackSummerSpeaker({
           eve: eveSpeaker,
           fetchChat: createFounderFastChatFetch(userId, timing),
+          actorAuthorized: authorizeFounderSummerUser(userId) === 'authorized',
         })
       : null;
     const summerSession = generation.session;

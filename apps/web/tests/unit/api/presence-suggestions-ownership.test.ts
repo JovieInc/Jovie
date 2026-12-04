@@ -3,6 +3,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '@/app/api/suggestions/route';
 import { dspArtistMatches } from '@/lib/db/schema/dsp-enrichment';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const mocks = vi.hoisted(() => ({
   invalidateSocialLinksCache: vi.fn(),
@@ -14,7 +15,12 @@ const mocks = vi.hoisted(() => ({
   rows: [] as unknown[][],
   rankDspRows: false,
   dspOrdering: [] as SQL[],
+  processCatalogScan: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn<(task: () => unknown) => boolean>(),
+}));
+
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/cache', () => ({
   invalidateSocialLinksCache: mocks.invalidateSocialLinksCache,
@@ -30,7 +36,7 @@ vi.mock('@/lib/error-tracking', () => ({
   captureWarning: vi.fn(),
 }));
 vi.mock('@/lib/dsp-enrichment/jobs/catalog-scan', () => ({
-  processCatalogScanStandalone: vi.fn(),
+  processCatalogScanStandalone: mocks.processCatalogScan,
 }));
 vi.mock('@/lib/ingestion/jobs', () => ({
   enqueueDspTrackEnrichmentJob: vi.fn(),
@@ -271,6 +277,38 @@ describe('Presence suggestions owner authorization', () => {
     ).toBe(401);
     expect(mocks.select).not.toHaveBeenCalled();
   });
+  it('confirms a Spotify match before starting its first catalog scan', async () => {
+    mocks.rows = [
+      [owner],
+      [
+        {
+          id: 'candidate-1',
+          creatorProfileId: profileId,
+          status: 'suggested',
+          providerId: 'spotify',
+          externalArtistId: 'spotify-artist',
+        },
+      ],
+      [],
+    ];
+    mocks.insert.mockReturnValueOnce({
+      values: () => ({
+        returning: vi.fn().mockResolvedValue([{ id: 'scan-1' }]),
+      }),
+    });
+    const { POST } = await import('@/app/api/dsp/matches/[id]/confirm/route');
+    expect((await POST(request(), params)).status).toBe(200);
+    expect(mocks.processCatalogScan).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
+    expect(mocks.processCatalogScan).toHaveBeenCalledWith({
+      creatorProfileId: profileId,
+      spotifyArtistId: 'spotify-artist',
+      scanId: 'scan-1',
+    });
+  });
+
   for (const route of routes) {
     it(`${route.name} accepts the app owner`, async () => {
       mocks.rows = [

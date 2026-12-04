@@ -86,10 +86,10 @@ jobs:
           M2_CANARY_RECEIPT_PATH: ${{ runner.temp }}/m2-revenue-path-receipt.json
           PROFILE_CERT_DIR: ${{ runner.temp }}/canonical-profile-certificate
         run: |
-          set -uo pipefail
+          set -euo pipefail
           result="$PROFILE_CERT_DIR.json"
-          pnpm --filter=@jovie/web exec tsx scripts/certify-artist-profile.ts --output "$PROFILE_CERT_DIR" > "$result"
-          status=$?
+          status=0
+          pnpm --filter=@jovie/web exec tsx scripts/certify-artist-profile.ts --output "$PROFILE_CERT_DIR" > "$result" || status=$?
           cat "$result"
           if [ "$status" -ne 0 ]; then
             node -e '
@@ -104,6 +104,7 @@ jobs:
               ];
               let receipt = { steps: [] };
               try { receipt = JSON.parse(fs.readFileSync(receiptPath, "utf8")); } catch {}
+              receipt.pass = false;
               receipt.steps = [...(receipt.steps ?? []), {
                 name: "canonical-profile-certificate",
                 ok: false,
@@ -111,7 +112,7 @@ jobs:
               }];
               fs.writeFileSync(receiptPath, JSON.stringify(receipt));
             ' "$M2_CANARY_RECEIPT_PATH" "$result"
-            exit 1
+            exit "$status"
           fi
 
       - name: Upload receipt

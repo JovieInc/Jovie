@@ -13,6 +13,7 @@ import {
 } from '@/components/shell/rail-motion';
 import type { BrandVariant } from '@/lib/brand/tokens';
 import { cn } from '@/lib/utils';
+import styles from './AppShellFrame.module.css';
 
 export interface AppShellFrameProps {
   readonly brandVariant?: BrandVariant;
@@ -191,7 +192,9 @@ export const AppShellFrame = memo(function AppShellFrame({
                     data-app-shell-content-inset='true'
                     className={cn(
                       'flex min-h-0 min-w-0 flex-1 overflow-clip',
-                      flushContent ? null : 'p-(--app-shell-content-inset)'
+                      flushContent
+                        ? null
+                        : cn('p-(--app-shell-content-inset)', styles.routeInset)
                     )}
                   >
                     <div

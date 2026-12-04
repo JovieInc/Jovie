@@ -63,6 +63,7 @@ export const SAFE_TOKEN_PROPERTY_NAMES = new Set([
   'source',
   'stripeEventId',
   'template_version',
+  'trial_id',
   'toolName',
   'ua_class',
   'variant_id',
@@ -254,11 +255,12 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
   },
   {
     path: 'lib/onboarding/upgrade-offer.ts',
-    invocations: 1,
+    invocations: 2,
     events: [
       'onboarding_upgrade_offer_seen',
       'onboarding_upgrade_offer_accepted',
       'onboarding_upgrade_offer_dismissed',
+      'onboarding_checkout_shown',
     ],
   },
   {
@@ -279,6 +281,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     ],
   },
   {
+    path: 'lib/notifications/release-events.ts',
+    invocations: 1,
+    events: ['release_notifications_queued'],
+  },
+  {
     path: 'lib/entitlements/demand-signal.ts',
     invocations: 1,
     events: ['entitlement_denial'],
@@ -287,6 +294,11 @@ export const SERVER_ANALYTICS_CALLSITE_INVENTORY = [
     path: 'app/api/stripe/checkout/route.ts',
     invocations: 1,
     events: ['checkout_initiated'],
+  },
+  {
+    path: 'lib/billing/trial-analytics.server.ts',
+    invocations: 1,
+    events: ['trial_started', 'trial_expired', 'trial_converted'],
   },
   {
     path: 'lib/stripe/webhooks/handlers/payment-handler.ts',

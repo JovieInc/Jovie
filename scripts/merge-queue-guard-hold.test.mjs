@@ -85,6 +85,7 @@ function repository({
   failEvidence = false,
   failComment = false,
   failStatus = false,
+  gatewayFailures = 0,
 } = {}) {
   const state = {
     head: HEAD,
@@ -94,6 +95,7 @@ function repository({
     enqueues: [],
     statusWrites: [],
     runReads: [],
+    prReads: 0,
     failComment,
     failStatus,
   };
@@ -114,6 +116,7 @@ function repository({
             labels: [],
           },
         }),
+        list: Symbol('pulls.list'),
         listFiles: Symbol('pulls.listFiles'),
       },
       git: {
@@ -160,6 +163,10 @@ function repository({
       },
     },
     paginate: async (endpoint, params) => {
+      if (endpoint === github.rest.pulls.list) {
+        const { data } = await github.rest.pulls.get({ pull_number: 7 });
+        return [data];
+      }
       if (endpoint === github.rest.repos.listCommitStatusesForRef)
         return [...(state.statuses.get(params.ref) ?? [])];
       if (endpoint === github.rest.issues.listComments)
@@ -175,6 +182,10 @@ function repository({
       }
       if (query.includes('mergeQueue(branch')) {
         return { repository: { mergeQueue: { entries: { nodes: [] } } } };
+      }
+      state.prReads += 1;
+      if (state.prReads <= gatewayFailures) {
+        throw Object.assign(new Error('<!DOCTYPE html>'), { status: 504 });
       }
       const removal = {
         createdAt: ago(10),
@@ -208,13 +219,13 @@ function repository({
       };
     },
   };
-  const sweep = async () => {
+  const sweep = async (eventName = 'workflow_dispatch') => {
     const notices = [];
     await enroll(
       github,
       {
         repo: { owner: 'JovieInc', repo: 'Jovie' },
-        eventName: 'workflow_dispatch',
+        eventName,
         payload: {},
       },
       {
@@ -236,6 +247,20 @@ function repository({
   };
   return { state, sweep };
 }
+
+it('a GitHub GraphQL gateway timeout retries the PR read and completes the sweep', async () => {
+  const repo = repository({ runs: [], gatewayFailures: 1 });
+  await repo.sweep('push');
+  assert.equal(repo.state.prReads, 2);
+  assert.deepEqual(repo.state.enqueues, [HEAD]);
+});
+
+it('a persistent GraphQL gateway timeout stops after one retry without enqueueing', async () => {
+  const repo = repository({ runs: [], gatewayFailures: 2 });
+  await assert.rejects(repo.sweep('push'), { status: 504 });
+  assert.equal(repo.state.prReads, 2);
+  assert.deepEqual(repo.state.enqueues, []);
+});
 
 describe('merge-queue enrollment hold after a deterministic guard ejection', () => {
   beforeEach(() => mock.timers.enable({ apis: ['Date'], now: NOW }));

@@ -71,6 +71,7 @@ export const ABOUT_COPY = {
     label: 'Related',
     links: [
       { label: 'Product', href: APP_ROUTES.PRODUCT },
+      { label: 'Values', href: APP_ROUTES.VALUES },
       { label: 'Pricing', href: APP_ROUTES.PRICING },
       { label: 'Changelog', href: APP_ROUTES.CHANGELOG },
     ],

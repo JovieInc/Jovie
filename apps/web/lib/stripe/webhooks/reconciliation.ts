@@ -4,6 +4,7 @@ import { and, sql as drizzleSql, eq, isNull } from 'drizzle-orm';
 import { stripeWebhookEvents } from '@/lib/db/schema/billing';
 import { captureCriticalError } from '@/lib/error-tracking';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { logger } from '@/lib/utils/logger';
 
 export const NEEDS_RECONCILIATION = 'needs_reconciliation' as const;
 export const RECONCILED = 'reconciled' as const;
@@ -12,7 +13,9 @@ export type StripeReconciliationReason =
   | 'unknown_price_id'
   | 'merch_order_not_found'
   | 'tip_unattributed'
-  | 'invoice_unattributed';
+  | 'invoice_unattributed'
+  | 'owner_not_found'
+  | 'subscription_not_found';
 
 export type StripeReconciliationContext = Readonly<
   Record<string, string | number | boolean | null | readonly string[]>
@@ -213,4 +216,118 @@ export async function captureStripeEventForReconciliation(
       captured.id
     )
   );
+}
+
+/**
+ * Reasons meaning the event names a user or Stripe object this deployment
+ * cannot resolve. Retrying never changes that, so a pending row would be
+ * stuck forever (JOV-14727).
+ */
+const UNRESOLVABLE_OWNER_REASONS: ReadonlySet<StripeReconciliationReason> =
+  new Set([
+    'owner_not_found',
+    'invoice_unattributed',
+    'subscription_not_found',
+  ]);
+
+export const TEST_MODE_ORPHAN = 'test_mode_orphan' as const;
+
+/**
+ * True for a TEST-mode event whose owner cannot be resolved here, such as a
+ * canary, CI or staging checkout from the shared Stripe test account. It
+ * holds no money, so it is closed as processed with an explicit reason. A
+ * livemode event with the same cause stays needs_reconciliation instead.
+ */
+export function isTestModeOrphanEvent(
+  event: { readonly livemode?: unknown },
+  error: StripeReconciliationRequiredError
+): boolean {
+  return (
+    event.livemode === false && UNRESOLVABLE_OWNER_REASONS.has(error.reason)
+  );
+}
+
+/** Owner lookup came back empty: flag the event rather than retry forever. */
+export function ownerNotFoundError(
+  message: string,
+  context: StripeReconciliationContext
+): StripeReconciliationRequiredError {
+  return new StripeReconciliationRequiredError(
+    'owner_not_found',
+    message,
+    context
+  );
+}
+
+/** Stripe answered resource_missing: the object is gone, so retry cannot help. */
+export function isStripeResourceMissing(error: unknown): boolean {
+  return (
+    error !== null &&
+    typeof error === 'object' &&
+    (error as { code?: unknown }).code === 'resource_missing'
+  );
+}
+
+export interface MarkTestModeOrphanInput {
+  readonly webhookRecordId: string;
+  readonly stripeEventId: string;
+  readonly eventType: string;
+  readonly route: string;
+  readonly error: StripeReconciliationRequiredError;
+  readonly leaseStartedAt: Date;
+  readonly now?: Date;
+}
+
+/**
+ * Close a test-mode orphan as processed under the caller's lease. Billing
+ * state is untouched; the reason and context record why. A row flagged
+ * earlier is closed as reconciled. A failed write throws so the caller
+ * keeps the row retryable.
+ */
+export async function markStripeEventTestModeOrphan(
+  input: MarkTestModeOrphanInput
+): Promise<void> {
+  const now = input.now ?? new Date();
+  const [marked] = await withSystemIngestionSession(tx =>
+    tx
+      .update(stripeWebhookEvents)
+      .set({
+        processedAt: now,
+        processingStartedAt: null,
+        reconciliationStatus: reconciledStatusOnSuccess,
+        reconciledAt: reconciledAtOnSuccess(now),
+        reconciliationReason: TEST_MODE_ORPHAN,
+        reconciliationContext: {
+          ...input.error.context,
+          disposition: TEST_MODE_ORPHAN,
+          cause: input.error.reason,
+          livemode: false,
+          stripeEventId: input.stripeEventId,
+          eventType: input.eventType,
+          route: input.route,
+        },
+        reconciliationFlaggedAt: now,
+      })
+      .where(
+        and(
+          eq(stripeWebhookEvents.id, input.webhookRecordId),
+          isNull(stripeWebhookEvents.processedAt),
+          eq(stripeWebhookEvents.processingStartedAt, input.leaseStartedAt)
+        )
+      )
+      .returning({ id: stripeWebhookEvents.id })
+  );
+
+  if (!marked) {
+    throw new Error(
+      `Stripe event ${input.stripeEventId} could not be closed as a test-mode orphan`
+    );
+  }
+
+  logger.warn('[stripe-webhook] Closed test-mode event with no owner here', {
+    stripeEventId: input.stripeEventId,
+    eventType: input.eventType,
+    cause: input.error.reason,
+    route: input.route,
+  });
 }

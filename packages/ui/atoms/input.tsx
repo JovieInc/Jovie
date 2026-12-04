@@ -226,6 +226,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       errorId,
     });
 
+    // A hidden field carries form data, not UI: no wrapper box, so it never
+    // takes a share of a flex row it sits in (homepage claim bar, 2026-11-29).
+    if (type === 'hidden') {
+      return <input ref={ref} type='hidden' {...props} />;
+    }
+
     const inputElement = (
       <div className='relative w-full'>
         <input

@@ -1080,7 +1080,8 @@
       "jovie-agent-release.yml": "agent package release; gap tracked in the stage gap audit",
       "ios-testflight.yml": "Jovie iOS TestFlight; gap tracked in the stage gap audit",
       "ios-app-store-graphics.yml": "store asset generation, not a delivery stage",
-      "shipping-origin.yml": "origin receipt writer consumed by shipping attribution"
+      "shipping-origin.yml": "origin receipt writer consumed by shipping attribution",
+      "sync-staging-canary-signer.yml": "manual one-shot that copies the checkout canary signer into Vercel Preview, not a delivery stage"
     }
   }
 }

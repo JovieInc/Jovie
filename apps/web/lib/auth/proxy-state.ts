@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { invalidateAdminCache } from '@/lib/admin/roles';
+import { invalidateAdminCache } from '@/lib/admin/role-cache';
 import { invalidateBanStatusCache } from '@/lib/auth/ban-check';
 
 export async function invalidateProxyUserStateCache(

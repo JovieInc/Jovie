@@ -33,6 +33,7 @@ This repo vendors a Jovie-customized fork of [gstack](https://github.com/garryta
 | Lavish | `/lavish` | Turn agent responses into rich HTML artifacts the user can annotate and send targeted feedback on (design comps, reports, dashboards, review surfaces) |
 | Upgrade | `/gstack-upgrade` | Upgrade gstack to latest version |
 | Last 30 Days | `/last30days` | Multi-source signal search (Reddit/HN/X/YouTube/TikTok/Polymarket/GitHub) scored by real engagement; synthesized to one brief. Use for idea discovery and market research. (mvanhorn) |
+| Product Design Loop | `/product-design-loop` | Turn inputs into a reviewed, benchmarked spec with an architecture review before build; gates on `pnpm spec:check`; scores its own predictions. |
 | Idea Radar | `/idea-radar` | Event-driven external opportunity-signal producer — normalizes observations into JOV-5916 and routes bounded benchmark work to JOV-2966. |
 
 ## Setup
@@ -60,6 +61,7 @@ When a skill is explicitly requested, load its entry point. Otherwise select a s
 Key routing rules:
 
 - Product ideas, "is this worth building", brainstorming → invoke `office-hours`
+- Feature or epic needs a spec, turning feedback/telemetry/competitor input into what to build → invoke `product-design-loop`
 - Bugs, errors, "why is this broken", 500 errors → invoke `investigate`
 - Ship, deploy, push, create PR → invoke `ship`
 - QA, test the site, find bugs → invoke `qa` (Playwright, not `/browse`)

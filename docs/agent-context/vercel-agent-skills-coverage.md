@@ -17,7 +17,7 @@ gbrain-unavailable at review time; owners below are from repo evidence
 |---|---|---|
 | `react-best-practices` | KEEP reference | `vercel-react-best-practices` + Jovie overlays |
 | `composition-patterns` | KEEP reference | `vercel-composition-patterns` + Jovie overlays |
-| `use-ai-sdk` (`vercel-labs/ai`) | KEEP | `ai-sdk` + `apps/web/lib/ai/sdk.ts` |
+| `ai-sdk` (`vercel-labs/ai`, formerly `use-ai-sdk`) | KEEP | `ai-sdk` + `apps/web/lib/ai/sdk.ts` |
 | `vercel-optimize` | FOLD scanner-only specialization | `jovie-performance-hardening` / `/perf-loop` |
 | `web-design-guidelines` | FOLD uncovered checks | `/design-canonical` then `/design-review` |
 | `writing-guidelines` | EXCLUDE product skill | pinned handbook only; `canon/VOICE.md` |

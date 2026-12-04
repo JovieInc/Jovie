@@ -1,6 +1,12 @@
 import type { Metadata } from 'next';
 import { DashboardsTable } from '@/components/features/views/DashboardsTable';
+import {
+  PAGE_TOOLBAR_META_TEXT_CLASS,
+  PageToolbar,
+} from '@/components/organisms/table';
+import { WorkspacePage } from '@/components/organisms/WorkspacePage';
 import { APP_ROUTES } from '@/constants/routes';
+import { captureError } from '@/lib/error-tracking';
 import { listDashboardsForOwner } from '@/lib/views/service.server';
 import { loadAppShellRouteContext } from '../app-shell-route-context';
 
@@ -21,7 +27,16 @@ export default async function DashboardsPage() {
     return routeContext.error;
   }
 
-  const dashboards = await listDashboardsForOwner(routeContext.userId);
+  let dashboards: Awaited<ReturnType<typeof listDashboardsForOwner>> = [];
+  let loadFailed = false;
+  try {
+    dashboards = await listDashboardsForOwner(routeContext.userId);
+  } catch (error) {
+    loadFailed = true;
+    void captureError('Dashboards list load failed', error, {
+      route: APP_ROUTES.DASHBOARDS,
+    });
+  }
   const rows = dashboards.map(view => ({
     id: view.id,
     title: view.title,
@@ -31,11 +46,24 @@ export default async function DashboardsPage() {
   }));
 
   return (
-    <div className='mx-auto w-full max-w-5xl space-y-4 px-4 py-6'>
-      <h1 className='truncate text-lg font-medium text-primary-token'>
-        Dashboards
-      </h1>
+    <WorkspacePage
+      frame='none'
+      contentPadding='none'
+      surfaceMode='table'
+      data-testid='dashboards-page'
+      toolbar={
+        <PageToolbar
+          className='border-b border-subtle'
+          start={
+            <span className={PAGE_TOOLBAR_META_TEXT_CLASS}>
+              {rows.length} {rows.length === 1 ? 'dashboard' : 'dashboards'}
+              {loadFailed ? ' · could not load your dashboards' : ''}
+            </span>
+          }
+        />
+      }
+    >
       <DashboardsTable rows={rows} />
-    </div>
+    </WorkspacePage>
   );
 }

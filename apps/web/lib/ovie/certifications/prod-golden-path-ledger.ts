@@ -9,6 +9,11 @@ import {
   type CertificationRecordBackend,
   mutateCertificationRecord,
 } from '@/lib/agent-os/certification-cas';
+import {
+  type CertEvidence,
+  isCertEvidence,
+  surfaceEvidenceProblem,
+} from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 import type { CertificationPacketFile } from './packet-files.server';
 import {
   isFutureDated,
@@ -20,7 +25,10 @@ import {
   type ProdGoldenPathLastPassed,
   type ProdGoldenPathPassRef,
 } from './prod-golden-path-carry';
+import { runtimeState, summarize } from './prod-golden-path-projection';
 import type { OvieCertificationDomainId } from './types';
+
+export type { ProdGoldenPathRuntimeState } from './prod-golden-path-projection';
 
 /**
  * Production golden-path certification ledger (JOV-9625): stores the latest
@@ -70,6 +78,14 @@ export interface ProdGoldenPathCheck {
   readonly startedAt: string;
   readonly endedAt: string;
   readonly summary: string;
+  readonly evidence?: CertEvidence | null;
+  readonly failureClass?:
+    | 'product'
+    | 'environment'
+    | 'provider'
+    | 'harness'
+    | 'evidence'
+    | 'unknown';
 }
 
 export interface ProdGoldenPathObservation {
@@ -78,6 +94,7 @@ export interface ProdGoldenPathObservation {
   readonly value: number;
   readonly unit: string;
   readonly sampleSize: number;
+  readonly evidence?: CertEvidence | null;
 }
 
 /**
@@ -115,6 +132,11 @@ export interface ProdGoldenPathReceipt {
   readonly screenIds: readonly string[];
   readonly identity: 'anonymous' | 'creator-ready' | 'new-user';
   readonly checks: readonly ProdGoldenPathCheck[];
+  /** Advisory visual review, separate from functional certification. */
+  readonly looks?: {
+    readonly status: ProdGoldenPathStatus;
+    readonly checks: readonly ProdGoldenPathCheck[];
+  } | null;
   /** Why the surface could not be exercised. Required when blocked. */
   readonly blocker: string | null;
   readonly issueUrl: string | null;
@@ -174,7 +196,8 @@ function isCheck(value: unknown): value is ProdGoldenPathCheck {
       )) &&
     isIso(value.startedAt) &&
     isIso(value.endedAt) &&
-    typeof value.summary === 'string'
+    typeof value.summary === 'string' &&
+    (value.evidence == null || isCertEvidence(value.evidence))
   );
 }
 
@@ -204,7 +227,7 @@ export function isProdGoldenPathReceipt(
   // A passed surface cannot hide a failed or blocked check.
   if (
     value.status === 'passed' &&
-    value.checks.some(c => c.status === 'failed' || c.status === 'blocked')
+    value.checks.some(c => c.status !== 'passed')
   ) {
     return false;
   }
@@ -321,7 +344,13 @@ export async function recordProdGoldenPathRun(input: {
   for (const receipt of input.receipts) {
     if (
       !isProdGoldenPathReceipt(receipt) ||
-      isFutureDated(receipt.endedAt, recordedAt)
+      isFutureDated(receipt.endedAt, recordedAt) ||
+      (receipt.status === 'passed' &&
+        surfaceEvidenceProblem(receipt.checks, receipt.surface, {
+          appSha: receipt.sha,
+          deploymentId: receipt.deploymentId,
+          carriedFrom: receipt.carriedFrom?.sha,
+        }))
     ) {
       throw new ProdGoldenPathPersistenceError(
         `Golden-path receipt for ${String((receipt as { surface?: unknown })?.surface)} is invalid.`
@@ -397,58 +426,6 @@ const EVIDENCE_STATUS = {
 >;
 
 /**
- * Per-surface runtime lifecycle state of the golden-path projection
- * (JOV-9625; JOV-14402 made it release-bound). `certified` = the surface's
- * pass belongs to the release the ledger speaks for; `expired` = its last
- * pass is for an older release, superseded with no receipt for this one;
- * `missing` = no receipt ever recorded; a failed/blocked receipt keeps its
- * own status and carries no lifecycle state. Nothing ages out with time.
- */
-export type ProdGoldenPathRuntimeState = 'certified' | 'expired' | 'missing';
-
-function runtimeState(
-  record: ProdGoldenPathSurfaceRecord | undefined,
-  servedSha: string | null
-): ProdGoldenPathRuntimeState | undefined {
-  if (!record) return 'missing';
-  // Failed/blocked receipts keep their own status and carry no lifecycle state.
-  if (record.latest.status !== 'passed') return undefined;
-  return isSurfaceCertifiedOn(record, servedSha) ? 'certified' : 'expired';
-}
-
-function summarize(
-  receipt: ProdGoldenPathReceipt | undefined,
-  state: ProdGoldenPathRuntimeState | undefined,
-  servedSha: string | null
-): string {
-  if (!receipt) {
-    return 'state=missing; No production receipt recorded for this surface.';
-  }
-  const evidenceCounts =
-    typeof receipt.consoleErrorCount === 'number' ||
-    typeof receipt.networkErrorCount === 'number'
-      ? `; consoleErrors=${receipt.consoleErrorCount ?? 'n/a'}; networkErrors=${receipt.networkErrorCount ?? 'n/a'}`
-      : '';
-  if (receipt.status === 'blocked') {
-    return `Not exercised on production: ${receipt.blocker}${evidenceCounts}`;
-  }
-  const failed = receipt.checks.filter(c => c.status === 'failed');
-  if (failed.length > 0) {
-    return `Failed on production: ${failed.map(c => `${c.id} (${c.summary})`).join('; ')}${evidenceCounts}`.slice(
-      0,
-      1_900
-    );
-  }
-  if (state === 'expired') {
-    return `state=expired; Last production pass on ${receipt.sha.slice(0, 8)} is for an older release than ${servedSha?.slice(0, 8) ?? 'the served build'}${evidenceCounts}`;
-  }
-  if (receipt.carriedFrom) {
-    return `state=certified; carried forward from ${receipt.carriedFrom.sha.slice(0, 8)}: this release touches none of the step's files, routes or deps${evidenceCounts}`;
-  }
-  return `state=certified; ${receipt.checks.length} production checks passed as ${receipt.identity}${evidenceCounts}`;
-}
-
-/**
  * Project each surface into Ovie inventory `runtime_dogfood` packets bound to
  * the deployed SHA (`certified` / `expired` / `missing` + browser telemetry).
  */
@@ -510,7 +487,7 @@ export function prodGoldenPathPacketFiles(
                 // A pass for an older release is pending recertification,
                 // not a pass for the served one.
                 status:
-                  state === 'expired'
+                  state === 'expired' || state === 'unverified'
                     ? 'pending'
                     : EVIDENCE_STATUS[receipt.status],
                 sourceSha: receipt.sha,

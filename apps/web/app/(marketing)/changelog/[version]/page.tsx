@@ -31,6 +31,7 @@ import {
 import { applyCustomerChangelogEditorialToRelease } from '@/lib/customer-changelog';
 import { documentTitle } from '@/lib/seo/document-title';
 import '../changelog-editorial.css';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 
 export const revalidate = false;
 
@@ -60,7 +61,7 @@ export async function generateMetadata({
   const { version } = await params;
   const releases = await getChangelogReleases();
   const source = releases.find(candidate => candidate.version === version);
-  if (!source) return {};
+  if (!source) return NOT_FOUND_METADATA;
   const release = applyCustomerChangelogEditorialToRelease(source);
 
   const canonical = `${BASE_URL}/changelog/${encodeURIComponent(version)}`;

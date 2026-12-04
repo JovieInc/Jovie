@@ -3,14 +3,15 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import {
   censusFailureReceipt,
   discoverCensusWithRetry,
 } from './backlog-census-retry.mjs';
 import { fetchBacklogSweepCandidates } from './backlog-current-linear.mjs';
-import { admitBacklogEvent } from './backlog-event-admission.mjs';
 import { worldObservationSummary } from './backlog-observation-summary.mjs';
+import { cappedBacklogAdmission as admitBacklogEvent } from './backlog-sub-lane-cap.mjs';
 import { classifyDeterministic } from './classifier.mjs';
 import { classifyIntakeReadiness } from './intake-readiness.mjs';
 import * as linear from './linear-client.mjs';
@@ -20,7 +21,10 @@ import {
   requestSummerAssessment,
   validJevTriageAssessment,
 } from './summer-triage-assessment-client.mjs';
+import { parseTriageEvent } from './triage-event-delivery.mjs';
 import { routeTriageIssue, triageOwnershipDecision } from './triage-router.mjs';
+
+export { parseTriageEvent };
 
 function triageSnapshot(issue) {
   return JSON.stringify([
@@ -218,10 +222,6 @@ async function applyJevAssessment(issue, assessment, client) {
 const TRIAGE_STATE_ID = '9844cfe6-6cf4-4347-842c-893a68f349b8';
 const TODO_STATE_ID = 'c6c00506-dc9f-4910-8ff7-3874dd77174c';
 const BACKLOG_STATE_ID = '1551ed21-7743-4573-82d8-8949410d3b8d';
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const LINEAR_UPDATED_AT =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 const BACKLOG_READ_OPTIONS = Object.freeze({
   timeoutMs: 4_000,
   maxAttempts: 1,
@@ -234,12 +234,18 @@ function validLinearPriority(priority) {
 }
 
 /** One transient 5xx retry; never escalate to a different provider or writer. */
-async function requestBoundedAssessment(delivery, summer) {
+async function requestBoundedAssessment(
+  delivery,
+  summer,
+  waitForUnavailableRetry = undefined
+) {
   try {
     return await summer(delivery);
   } catch (error) {
     if (!/^summer-triage-assessment-http-5\d\d$/.test(String(error?.message)))
       throw error;
+    if (error.message === 'summer-triage-assessment-http-503')
+      await waitForUnavailableRetry?.();
     return summer(delivery);
   }
 }
@@ -597,11 +603,20 @@ export function triageSweepThrottle({ lastOkAt, nowMs }) {
   return { skip: false, reason: 'interval-elapsed' };
 }
 
+// An immediate retry during a Summer availability gap typically hits the
+// same outage. Give the service time to recover without adding requests.
+const SUMMER_UNAVAILABLE_RETRY_DELAY_MS = 5_000;
+
 /** Recover missed/ambiguous webhook deliveries through the same exact-issue writer. */
 export async function assessTriageSweep(
   client = linear,
   summer = requestSummerAssessment,
-  { maxIssues = 25, timeBudgetMs = 60_000, now = Date.now } = {}
+  {
+    maxIssues = 25,
+    timeBudgetMs = 60_000,
+    now = Date.now,
+    waitForRetry = delay,
+  } = {}
 ) {
   const started = now();
   const issues = await client.fetchTeamTriageIssues(
@@ -629,7 +644,11 @@ export async function assessTriageSweep(
             },
           },
           client,
-          summer
+          summer,
+          {
+            waitForUnavailableRetry: () =>
+              waitForRetry(SUMMER_UNAVAILABLE_RETRY_DELAY_MS),
+          }
         )
       );
     } catch (error) {
@@ -692,49 +711,11 @@ export function triageSweepReceiptForError(error) {
   };
 }
 
-export function parseTriageEvent(event) {
-  const payload = event?.client_payload;
-  if (
-    event?.action !== 'linear_triage_assess' ||
-    payload?.team_key !== 'JOV' ||
-    !['Triage', 'Backlog'].includes(payload?.state_name) ||
-    !['create', 'update'].includes(payload?.action) ||
-    !UUID.test(payload?.issue_id ?? '') ||
-    !/^JOV-\d+$/.test(payload?.issue_identifier ?? '') ||
-    (payload?.state_name === 'Backlog' &&
-      (typeof payload.issue_updated_at !== 'string' ||
-        !LINEAR_UPDATED_AT.test(payload.issue_updated_at) ||
-        !Number.isFinite(Date.parse(payload.issue_updated_at))))
-  ) {
-    throw new Error('invalid-linear-triage-event');
-  }
-  return {
-    issueId: payload.issue_id,
-    identifier: payload.issue_identifier,
-    deliveryId: createHash('sha256')
-      .update(
-        String(
-          payload.delivery_id ||
-            `${payload.issue_id}:${payload.issue_updated_at || ''}`
-        )
-      )
-      .digest('hex'),
-    ...(payload.state_name === 'Backlog'
-      ? {
-          expectedState: 'Backlog',
-          expectedLinearUpdatedAt: payload.issue_updated_at,
-          fenceLegacyGovernor: true,
-          observeLegacyWorkflowDrain: true,
-        }
-      : {}),
-  };
-}
-
 export async function assessTriageEvent(
   event,
   client = linear,
   summer = requestSummerAssessment,
-  { admit = admitBacklogEvent } = {}
+  { admit = admitBacklogEvent, waitForUnavailableRetry = undefined } = {}
 ) {
   const delivery = parseTriageEvent(event);
   const base = {
@@ -773,7 +754,11 @@ export async function assessTriageEvent(
   // One bounded retry on a transient Summer 5xx: a 503 between attempts
   // must not fail a row the next call answers. Only 5xx responses retry
   // (once); 4xx, timeouts, and network errors fail the row immediately.
-  const summerReceipt = await requestBoundedAssessment(delivery, summer);
+  const summerReceipt = await requestBoundedAssessment(
+    delivery,
+    summer,
+    waitForUnavailableRetry
+  );
   // A provider-blocked escalation is exempt from the sweep's exit no matter
   // which Summer decision branch carries it (urgent-investigation-required
   // without an assessment, or existing-intake-reconcile with an ambiguous

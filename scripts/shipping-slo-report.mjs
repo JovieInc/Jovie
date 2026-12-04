@@ -46,6 +46,8 @@ import {
 } from './lib/ci-gate-timing.mjs';
 import { ciRoundsMetrics, flattenCiRounds } from './lib/ci-rounds.mjs';
 import { formatBiomeJson } from './lib/format-biome-json.mjs';
+import { collectManualJumpReceipts } from './lib/manual-queue-jump-receipts.mjs';
+import { summarizeManualQueueJumps } from './lib/manual-queue-jumps.mjs';
 import { digestBlock } from './lib/merge-queue-speed.mjs';
 import {
   appendDailyHistory,
@@ -455,9 +457,8 @@ export function buildReport(
   const prRuns = [...(raw.runs?.pull_request ?? [])];
   const ci = summarizeCiGateEvidence(raw.ciGateEvidence, nowMs);
   const merged = raw.mergedPrs ?? [];
-  // Unified "production verified" event stream: GitHub Deployments (when a
-  // provider emits them), Production Controller `Production Verified` job
-  // completions, and per-PR check-run evidence collected on merge commits.
+  // Production verification evidence comes from GitHub Deployments, the
+  // Production Verified job, and check runs on merge commits.
   const verifiedEvents = [
     ...(raw.deployments ?? []),
     ...(raw.productionVerifications ?? []).map(v => ({
@@ -599,10 +600,23 @@ export function buildReport(
     previousCiGateTiming,
     nowMs
   );
+  const manualJumps = summarizeManualQueueJumps(raw.manualJumpReceipts, nowMs);
+  flat.manual_queue_jumps_per_hour =
+    manualJumps?.manual_queue_jumps_per_hour ?? null;
   const evaluation = evaluateShippingSlo(flat, baseline, {
     ciGateHistory: gateTiming.daily.slice(0, -1),
   });
+  if (manualJumps?.peakHourlyCount24h > 0) {
+    evaluation.regressions.push({
+      key: 'manual_queue_jumps_per_hour',
+      kind: 'manual_queue_jumps',
+      baseline: 0,
+      observed: manualJumps.peakHourlyCount24h,
+      changeFraction: null,
+    });
+  }
   const gistSlo = buildGistSloBlock(flat, evaluation, { now: nowMs });
+  gistSlo.manualQueueJumps = manualJumps;
   gistSlo.ciGateTiming = gateTiming;
   gistSlo.leadTimeByProvider = metrics.leadTimeByProvider;
   if (stageTimings) gistSlo.stages = buildStageSummary(stageTimings);
@@ -701,7 +715,11 @@ async function collectCurrentRaw(options) {
   const raw = collectRaw(options);
   const token = process.env.STAGE_GH_TOKEN || process.env.GH_TOKEN;
   const ciGateEvidence = await readCiGateEvidence(raw.runs, repo(), token);
-  return { ...raw, ciGateEvidence };
+  return {
+    ...raw,
+    ciGateEvidence,
+    manualJumpReceipts: await collectManualJumpReceipts(repo()),
+  };
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -815,28 +833,17 @@ export async function main(args = process.argv.slice(2)) {
       days: Number(argValue(args, '--stage-days', '29')),
     });
 
-  let ciCapacity = null;
-  try {
-    ciCapacity = JSON.parse(
-      readFileSync(
-        resolve(REPO_ROOT, 'docs/metrics/ci-capacity-latest.json'),
-        'utf8'
-      )
-    );
-  } catch {
-    // No capacity sample this run; the SLO report is unaffected.
-  }
-  let mergeQueueSpeed = null;
-  try {
-    mergeQueueSpeed = JSON.parse(
-      readFileSync(
-        resolve(REPO_ROOT, 'docs/metrics/merge-queue-speed-latest.json'),
-        'utf8'
-      )
-    );
-  } catch {
-    // No merge-queue speed sample this run; the SLO report is unaffected.
-  }
+  const readOptionalSnapshot = file => {
+    try {
+      return JSON.parse(
+        readFileSync(resolve(REPO_ROOT, 'docs/metrics', file), 'utf8')
+      );
+    } catch {
+      return null;
+    }
+  };
+  const ciCapacity = readOptionalSnapshot('ci-capacity-latest.json');
+  const mergeQueueSpeed = readOptionalSnapshot('merge-queue-speed-latest.json');
   // Lanes doctor view ({team: {at, lanes}}), written where the doctor runs.
   let lanesView = null;
   const lanesPath = argValue(args, '--lanes', null);
@@ -848,16 +855,9 @@ export async function main(args = process.argv.slice(2)) {
         `[shipping-slo] warn: lanes view unreadable: ${error.message}`
       );
     }
-  let previousCiGateTiming = null;
-  if (!inputPath && existsSync(LATEST_PATH)) {
-    try {
-      previousCiGateTiming = JSON.parse(
-        readFileSync(LATEST_PATH, 'utf8')
-      ).ciGateTiming;
-    } catch {
-      // A missing or unreadable previous snapshot cannot establish a streak.
-    }
-  }
+  const previousCiGateTiming = inputPath
+    ? null
+    : (readOptionalSnapshot('shipping-slo-latest.json')?.ciGateTiming ?? null);
   const report = buildReport(raw, baseline, {
     stageManifest,
     ciCapacity,

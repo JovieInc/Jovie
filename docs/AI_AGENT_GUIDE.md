@@ -222,6 +222,7 @@ no literal `fetch` call for their paths.
 | `/api/library/documents/[id]/claims` | POST | Better Auth | Add evidence to the exact current revision |
 | `/api/library/documents/[id]/review` | POST | Better Auth | Complete factual evidence review for a script |
 | `/api/library/documents/[id]/approve` | POST | Owner | Approve and hand off the exact revision for capture |
+| `/api/library/versions` | GET/POST | Better Auth | List a work's versions or append an immutable version from a verified blob |
 
 ### Images
 

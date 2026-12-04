@@ -226,6 +226,7 @@ describe('DashboardNav', () => {
   });
 
   it('keeps the approved flat navigation when multiple profiles exist', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     const selectedProfile = {
       id: 'profile_123',
       displayName: 'Tim White',
@@ -355,6 +356,7 @@ describe('DashboardNav', () => {
   });
 
   it('maps real conversation metadata into unread and running thread rows', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.LIBRARY);
     localStorage.setItem(
       'jovie:sidebar-thread-read-at',
       JSON.stringify({

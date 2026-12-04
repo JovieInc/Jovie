@@ -1373,7 +1373,7 @@ class FakeShell:
                  failing=()):
         self.prs, self.numstat, self.ahead, self.failing, self.calls = prs, numstat, ahead, failing, []
 
-    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=()):
+    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
         self.calls.append(args)
         out, code = publication_response(args), 0
         if any(token in args for token in getattr(self, "hanging", ())):
@@ -5392,6 +5392,9 @@ class DispatchTest(unittest.TestCase):
         # lane.subprocess.Popen does not isolate Gem's ancillary refresh path.
         corpus = patch.object(lane.yc_corpus, "tick", return_value={"status": "current"})
         self.corpus_tick = corpus.start()
+        canon = patch.object(lane.canon_corpus, "tick", return_value={"status": "current"})
+        canon.start()
+        self.addCleanup(canon.stop)
         # The macOS pool sampler reads GitHub through the client layer; dispatch tests count every gh call.
         pool = patch.object(lane.macos_pool, "sample", return_value={})
         pool.start()
@@ -5570,17 +5573,18 @@ class DispatchTest(unittest.TestCase):
                 self.assertFalse(tick["disk"]["admitted"])
 
     def test_disk_denial_is_backpressure_not_a_tick_error(self):
-        # JOV-8024: a denied tick is deliberate backpressure the disk-critical/disk-low
-        # alert already names; recording it as a tick error opens a duplicate,
-        # unactionable doctor issue.
+        # JOV-8024: a denied tick is backpressure the disk alert already names, not a tick error
+        # (a duplicate doctor issue). JOV-14457: the YC refresh writes no worktree, so it still runs.
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(lane.disk_guard, "free_pct", return_value=4.0), \
-                patch.object(lane.doctor, "run"):
+                patch.object(lane.doctor, "run"), patch.object(lane, "HOST", "gem"), \
+                patch.object(lane.yc_corpus, "tick", return_value={"status": "scheduled"}), \
+                patch.object(lane.canon_corpus, "tick", return_value={"status": "scheduled"}):
             host = lane.Host(state=Path(tmp), repo=Path(tmp))
             self.assertEqual(lane.dispatch(host), 1)
             tick = json.loads((host.state / "tick.json").read_text())
             self.assertIsNone(tick["error"])
-            self.assertEqual(tick["admissionDenied"], "disk-critical")
+            self.assertEqual((tick["admissionDenied"], tick["ycCorpus"]), ("disk-critical", {"status": "scheduled"}))
             self.assertNotIn("tick-error", lane.doctor.judge({"tick": tick, "now": 0.0}))
 
     def test_disk_denied_tick_still_drains_the_linear_outbox(self):
@@ -11782,6 +11786,7 @@ class LifecycleOwnershipTest(unittest.TestCase):
                 patch.object(lane.pr_events, "tick"), \
                 patch.object(lane.reason_lane, "tick"), \
                 patch.object(lane.yc_corpus, "tick"), \
+                patch.object(lane.canon_corpus, "tick"), \
                 patch.object(lane, "finish_dispatch", return_value=0), \
                 patch.object(lane.subprocess, "Popen") as spawn:
             self.assertEqual(lane.dispatch(self.host), 0)
@@ -12418,7 +12423,7 @@ class UpdaterSelfHealTest(unittest.TestCase):
         host = lane.Host(state=Path("/nonexistent-state"), repo=Path("/nonexistent-repo"))
         with patch.object(lane.worktree_pool, "enabled", return_value=True), \
              patch.object(lane.worktree_pool, "pool_dir", return_value=Path("/p")), \
-             patch.object(lane.worktree_pool, "ready_slots", return_value=[]), \
+             patch.object(lane.worktree_pool, "ready_slots", side_effect=[[], [Path("/p/slot-a")]]), \
              patch.object(lane.worktree_pool, "fill", return_value=["built slot-a"]) as fill:
             self.assertTrue(lane.ensure_dependency_pool(host))
             fill.assert_called_once()

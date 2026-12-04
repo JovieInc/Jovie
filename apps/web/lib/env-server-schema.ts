@@ -198,6 +198,8 @@ export const ServerEnvSchema = z.object({
   FLEET_AUDIT_READ_TOKEN: z.string().optional(),
   FLEET_AUDIT_URL: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Staging-only canary signer (JOV-16080); ignored on production.
+  STRIPE_CANARY_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_CONNECT_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_WEBHOOK_SECRET_TIPS: z.string().optional(),
   STRIPE_WEBHOOK_SECRET_MERCH: z.string().optional(),
@@ -293,8 +295,8 @@ export const ServerEnvSchema = z.object({
    */
   E2E_REQUIRE_TURNSTILE_GATE: z.string().optional(),
   /**
-   * JOV-9627 kill switch: 'off' sends every onboarding chat turn back through
-   * the LLM. Unset (the default) leaves the system-1 reply engine on.
+   * Onboarding rollback switch: 'off' restores the legacy Turnstile and model
+   * flow. Unset (the default) uses the deterministic guided flow.
    */
   ONBOARDING_SYSTEM1_ENGINE: z.string().optional(),
 
@@ -595,6 +597,7 @@ export const ENV_KEYS = [
   'REVENUECAT_LYB_SECRET_API_KEY',
   'FLEET_AUDIT_READ_TOKEN',
   'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_CANARY_WEBHOOK_SECRET',
   'STRIPE_CONNECT_WEBHOOK_SECRET',
   'STRIPE_WEBHOOK_SECRET_TIPS',
   'STRIPE_WEBHOOK_SECRET_MERCH',

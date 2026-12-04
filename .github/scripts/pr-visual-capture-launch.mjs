@@ -1,7 +1,15 @@
 import {
+  hasAppFixtureCaptureState,
+  prepareAppFixtureCapture,
+} from './pr-visual-capture-app-fixtures.mjs';
+import {
   hasExternalCaptureState,
   prepareExternalCapture,
 } from './pr-visual-capture-external.mjs';
+import {
+  hasOnboardingCaptureState,
+  prepareOnboardingCapture,
+} from './pr-visual-capture-onboarding.mjs';
 import {
   ACCOUNT_CAPTURE_ROUTE,
   RECORDING_HOST_CAPTURE_ROUTE,
@@ -116,7 +124,11 @@ export async function prepareLaunchCapture(
     return prepareRecordingTask(page, timeout);
   if (route === RECORDING_TAKES_CAPTURE_ROUTE)
     return prepareTakes(page, timeout);
-  return prepareExternalCapture(page, route, timeout);
+  return (
+    (await prepareOnboardingCapture(page, route, timeout)) ??
+    (await prepareAppFixtureCapture(page, route, timeout)) ??
+    prepareExternalCapture(page, route, timeout)
+  );
 }
 
 export function hasLaunchCaptureState(route, observed) {
@@ -143,7 +155,9 @@ export function hasLaunchCaptureState(route, observed) {
       observed.presentationOnly === true
     );
   return (
+    hasOnboardingCaptureState(route, observed) &&
     hasTaskStateCapture(route, observed) &&
-    hasExternalCaptureState(route, observed)
+    hasExternalCaptureState(route, observed) &&
+    hasAppFixtureCaptureState(route, observed)
   );
 }

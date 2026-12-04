@@ -7,29 +7,65 @@ import { prepareExternalCapture } from '../../../.github/scripts/pr-visual-captu
 import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evidence-gate.mjs';
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
+import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-// Exact failed inputs from PR26970, run45953109499 (JOV-15384).
-const CHAT_REGRESSION = [
-  'apps/web/app/api/chat/confirm-edit/route.ts',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.test.tsx',
-  'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
-  'apps/web/lib/ai/tools/bio-text.test.ts',
-  'apps/web/lib/ai/tools/bio-text.ts',
-  'apps/web/lib/ai/tools/extract-bio-candidate.ts',
-  'apps/web/lib/ai/tools/import-bio-from-url.ts',
-  'apps/web/lib/chat/message-text.test.ts',
-  'apps/web/lib/chat/message-text.ts',
-  'apps/web/lib/chat/new-chat-intent.ts',
-  'apps/web/lib/chat/request-validation.ts',
-  'apps/web/lib/chat/system-prompt.ts',
-  'apps/web/lib/chat/tool-ui-registry.test.ts',
-  'apps/web/lib/chat/tool-ui-registry.ts',
-  'apps/web/lib/chat/types.ts',
-];
+test('raw profile readiness requires the authenticated shell capture', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/db/server.ts',
+      'apps/web/lib/db/server.test.ts',
+    ]),
+    {
+      shouldReview: true,
+      routes: ['/app/chat'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    }
+  );
+});
+
+test('profile readiness mapping leaves unknown siblings and TSX unsupported', () => {
+  for (const file of [
+    'apps/web/lib/db/server.tsx',
+    'apps/web/lib/db/other-server.ts',
+  ]) {
+    const result = routeChangedFiles(['apps/web/lib/db/server.ts', file]);
+    assert.equal(result.review_status, 'unavailable');
+    assert.deepEqual(result.routes, ['/app/chat']);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
+test('signup entry changes require the actual /start surface', () => {
+  const files = [
+    'apps/web/components/features/onboarding/OnboardingChat.tsx',
+    'apps/web/components/features/onboarding/OnboardingChatEmptyIntro.tsx',
+    'apps/web/components/features/onboarding/OnboardingToolArtifacts.tsx',
+    'apps/web/components/features/onboarding/onboardingConversationChunks.ts',
+    'apps/web/components/features/onboarding/onboardingConversationWarm.ts',
+    'apps/web/lib/onboarding/tool-artifact-format.ts',
+  ];
+  for (const file of files) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes: ['/start'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
+  }
+});
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
-const TASK_SERVER_REGRESSION = [
+const SERVER_ONLY_REGRESSION = [
+  'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
   'apps/web/lib/chat/tool-schemas.ts',
@@ -44,13 +80,33 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
-  assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
+test('server-only changes do not request unrelated or nonexistent screenshots', () => {
+  assert.deepEqual(routeChangedFiles(SERVER_ONLY_REGRESSION), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
     review_status: 'skipped',
   });
+});
+
+test('lead qualification is non-rendering and neighboring UI still fails closed', () => {
+  const files = [
+    'apps/web/lib/leads/buyer-signals.ts',
+    'apps/web/lib/leads/public-link-observation.test.ts',
+    'apps/web/lib/leads/public-link-observation.ts',
+    'apps/web/lib/leads/public-link-page-parsers.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const neighbor = 'apps/web/lib/leads/LeadPreview.tsx';
+  assert.deepEqual(routeChangedFiles([...files, neighbor]).missingCoverage, [
+    { file: neighbor, reason: 'unsupported-surface' },
+  ]);
 });
 
 test('query README is repository guidance without exempting neighboring UI', () => {
@@ -125,6 +181,7 @@ test('DashboardNav chrome uses the existing authenticated loaded shell producer'
   assert.deepEqual(
     routeChangedFiles([
       'apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx',
+      'apps/web/components/features/dashboard/dashboard-nav/types.ts',
       'apps/web/app/api/chat/confirm-edit/route.ts',
     ]),
     {
@@ -142,9 +199,76 @@ test('known data modules do not create a blanket library or neighboring-file exe
     'apps/web/lib/tasks/types.tsx',
     'apps/web/lib/chat/system-prompt.tsx',
     'apps/web/lib/db/client/connection-widget.tsx',
+    'apps/web/lib/youtube-library/VideoPreview.tsx',
     'apps/web/app/api/unmapped/route.ts',
   ]) {
     assert.deepEqual(routeChangedFiles([file]).missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
+});
+
+// Exact unsupported input from PR27012 (JOV-14411): a JSON beacon handler that
+// stores a sample and returns 204. It renders nothing a screenshot can prove.
+// Exact unsupported input from the JOV-14411 Statsig lazy-load: server-side flag
+// decisions that return values and render nothing a screenshot can prove.
+test('server-side flag decision modules are not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/lib/flags/registry.ts',
+      'apps/web/lib/flags/server.ts',
+      'apps/web/tests/unit/lib/flags-statsig-lazy.test.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('the first-dashboard beacon handler is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/dashboard/first-ready/route.test.ts',
+      'apps/web/app/api/dashboard/first-ready/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('the golden-path evidence ingest route is not a rendered surface', () => {
+  assert.deepEqual(
+    routeChangedFiles([
+      'apps/web/app/api/internal/ovie/golden-path-evidence/route.ts',
+    ]).reason,
+    'no-ui-change'
+  );
+});
+
+test('certificate data modules do not exempt Ovie UI or unknown neighbors', () => {
+  const files = [
+    'golden-path-funnel',
+    'golden-path-status',
+    'prod-golden-path-ledger',
+    'prod-golden-path-projection',
+    'prod-golden-path-carry',
+    'quality-scoreboard-producer',
+  ].map(name => `apps/web/lib/ovie/certifications/${name}.ts`);
+  files.push('apps/web/lib/ovie/home/company-tiles.ts');
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+  for (const file of [
+    'apps/web/lib/ovie/company-history/shipping-chart.tsx',
+    'apps/web/lib/ovie/certifications/golden-path-status.tsx',
+    'apps/web/lib/ovie/certifications/unknown-presentation.ts',
+    'apps/web/lib/ovie/home/company-tiles.tsx',
+    'apps/web/lib/ovie/home/unknown-presentation.ts',
+  ]) {
+    const routed = routeChangedFiles([...files, file]);
+    assert.equal(routed.shouldReview, true, file);
+    assert.equal(routed.review_status, 'unavailable', file);
+    assert.deepEqual(routed.missingCoverage, [
       { file, reason: 'unsupported-surface' },
     ]);
   }
@@ -157,7 +281,7 @@ test('non-rendering inputs cannot hide unsupported admin or native surfaces', ()
     'apps/macos/Jovie/ContactsView.swift',
   ];
   const actual = routeChangedFiles([
-    ...TASK_SERVER_REGRESSION,
+    ...SERVER_ONLY_REGRESSION,
     ...unsupported,
     'apps/web/app/(home)/page.tsx',
   ]);
@@ -333,61 +457,41 @@ test('external captures cannot be certified by empty-shell PNGs or a wrong assig
   }
 });
 
-// Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
-const NATIVE_TASK_BACKEND_FILES = [
-  'apps/web/lib/actions/fleet/dispatcher.ts',
-  'apps/web/lib/actions/fleet/worker-identity.ts',
-  'apps/web/lib/actions/task-agents/authority.server.ts',
-  'apps/web/lib/actions/task-agents/discovery.ts',
-  'apps/web/lib/actions/task-agents/http.ts',
-  'apps/web/lib/actions/task-agents/operations.server.ts',
-  'apps/web/lib/db/fleet-task-scope.ts',
-  'apps/web/lib/db/schema/enums.ts',
-  'apps/web/lib/db/schema/tasks.ts',
-  'apps/web/lib/tasks/agent-assignment-contract.ts',
-  'apps/web/lib/tasks/agent-assignment-workflow.server.ts',
-  'apps/web/lib/tasks/agent-assignment.server.ts',
-  'apps/web/lib/tasks/agent-connection-state.server.ts',
-  'apps/web/lib/tasks/agent-connections.server.ts',
-  'apps/web/lib/tasks/agent-execution-state.server.ts',
-  'apps/web/lib/tasks/agent-execution.server.ts',
-  'apps/web/lib/tasks/agent-mutation-guard.server.ts',
-  'apps/web/lib/tasks/agent-results.server.ts',
-  'apps/web/lib/tasks/agent-retirement.server.ts',
-  'apps/web/lib/tasks/task-move-helpers.server.ts',
-  'apps/web/lib/tasks/task-update.ts',
-];
-
-test('native authority and task execution modules have no standalone rendered surface', () => {
-  assert.deepEqual(routeChangedFiles(NATIVE_TASK_BACKEND_FILES), {
-    shouldReview: false,
-    routes: [],
-    reason: 'no-ui-change',
-    review_status: 'skipped',
-  });
+test('the dialog focus trap hook is behavior, not paint', () => {
+  assert.equal(
+    routeChangedFiles(['apps/web/lib/a11y/modal-focus-boundary.ts'])
+      .shouldReview,
+    false
+  );
 });
 
-test('reviewed native backend paths do not exempt neighboring presentation', () => {
-  for (const file of [
-    'apps/web/lib/tasks/agent-execution-presentation.ts',
-    'apps/web/lib/actions/task-agents/status-chip.tsx',
-    'apps/web/lib/db/fleet-task-widget.tsx',
-  ]) {
-    assert.deepEqual(
-      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).missingCoverage,
-      [{ file, reason: 'unsupported-surface' }]
-    );
-  }
+test('other content-record files stay unsupported surfaces', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/content-records/kind.ts']).missingCoverage,
+    [
+      {
+        file: 'apps/web/lib/content-records/kind.ts',
+        reason: 'unsupported-surface',
+      },
+    ]
+  );
 });
 
-test('native backend entries cannot suppress actual external-assignee renderers', () => {
+test('runtime database proof modules do not exempt nearby presentation', () => {
+  const files = [
+    'apps/web/app/api/health/db/route.ts',
+    'apps/web/lib/startup/db-host-guard.ts',
+    'apps/web/lib/startup/database-isolation-proof.ts',
+  ];
+  assert.equal(routeChangedFiles(files).reason, 'no-ui-change');
   for (const file of [
-    'apps/web/components/features/dashboard/tasks/task-presentation.ts',
-    'apps/web/components/features/dashboard/release-tasks/ReleaseTaskAssigneeBadge.tsx',
+    'apps/web/lib/startup/database-status.tsx',
+    'apps/web/lib/startup/unknown-presentation.ts',
   ]) {
-    assert.equal(
-      routeChangedFiles([...NATIVE_TASK_BACKEND_FILES, file]).shouldReview,
-      true
-    );
+    const result = routeChangedFiles([...files, file]);
+    assert.equal(result.shouldReview, true);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
   }
 });

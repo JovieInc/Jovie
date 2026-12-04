@@ -7,6 +7,10 @@ import type { AvatarSize } from '@/lib/utils/avatar-sizes';
 import { getHeaderSocialLinks } from '@/lib/utils/context-aware-links';
 import { isDefaultAvatarUrl } from '@/lib/utils/dsp-images';
 import type { Artist, LegacySocialLink } from '@/types/db';
+import {
+  type ProfileStatusPill,
+  resolveStatusPill,
+} from './profile-status-pill';
 
 export type ProfileSurfaceLatestRelease = {
   readonly title: string;
@@ -43,14 +47,7 @@ export interface ProfileSurfaceState {
   readonly heroImageUrl: string | null;
   readonly heroSubtitle: string;
   readonly heroRoleLabel: string | null;
-  readonly statusPill: {
-    readonly kind: 'tour' | 'release' | 'alerts';
-    readonly label:
-      | 'Upcoming Events'
-      | 'New Release'
-      | 'Alerts On'
-      | 'Alerts Ready';
-  };
+  readonly statusPill: ProfileStatusPill;
   readonly primaryAction: ProfileSurfacePrimaryAction;
   readonly latestVisibleRelease: ProfileSurfaceLatestRelease | null;
   readonly visibleReleases: readonly PublicRelease[];
@@ -255,33 +252,6 @@ function resolvePrimaryAction(params: {
   };
 }
 
-function resolveStatusPill(params: {
-  readonly nextShow: TourDateViewModel | null;
-  readonly latestVisibleRelease: ProfileSurfaceLatestRelease | null;
-  readonly isSubscribed: boolean;
-}): ProfileSurfaceState['statusPill'] {
-  const { nextShow, latestVisibleRelease, isSubscribed } = params;
-
-  if (nextShow) {
-    return {
-      kind: 'tour',
-      label: 'Upcoming Events',
-    };
-  }
-
-  if (latestVisibleRelease) {
-    return {
-      kind: 'release',
-      label: 'New Release',
-    };
-  }
-
-  return {
-    kind: 'alerts',
-    label: isSubscribed ? 'Alerts On' : 'Alerts Ready',
-  };
-}
-
 function resolveEmptyState(params: {
   readonly isSubscribed: boolean;
   readonly featuredPlaylistFallback?: ConfirmedFeaturedPlaylistFallback | null;
@@ -376,6 +346,7 @@ export function resolveProfileSurfaceState(params: {
     nextShow,
     latestVisibleRelease,
     isSubscribed,
+    now: now ?? new Date(),
   });
 
   return {

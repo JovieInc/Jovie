@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createIssue } from './backlog-orchestrator/linear-client.mjs';
 import {
   ENROLLED_TEAM_KEYS,
   evaluateTeamDrift,
@@ -400,4 +401,16 @@ test('report-only: the check performs no Linear mutation', () => {
   ]) {
     assert.equal(scriptSources.includes(mutation), false, mutation);
   }
+});
+
+test('blocks issue creation for an unenrolled team before calling Linear', async () => {
+  await assert.rejects(
+    createIssue({
+      teamId: '00000000-0000-4000-8000-000000000000',
+      stateId: 'todo',
+      title: 'Unenrolled intake',
+      description: '',
+    }),
+    /Linear agent writes blocked for an unenrolled team/
+  );
 });

@@ -4,7 +4,6 @@ import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
   Popover,
   PopoverContent,
@@ -36,13 +35,13 @@ import {
   Music2,
   Pause,
   PlayCircle,
-  Plus,
   RefreshCw,
   Table2,
   Video,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { parseAsString, useQueryState } from 'nuqs';
 import {
   createContext,
   type MouseEvent,
@@ -110,7 +109,6 @@ import {
 } from '@/components/molecules/menus/ToolbarMenuPrimitives';
 import { useTrackAudioPlayer } from '@/components/organisms/release-sidebar/useTrackAudioPlayer';
 import {
-  PAGE_TOOLBAR_ACTION_BUTTON_CLASS,
   PAGE_TOOLBAR_END_GROUP_CLASS,
   PAGE_TOOLBAR_ICON_CLASS,
   PAGE_TOOLBAR_META_TEXT_CLASS,
@@ -125,6 +123,12 @@ import {
   type ViewModeSliderOption,
 } from '@/components/organisms/table';
 import { TableDependencyGuide } from '@/components/organisms/table/atoms/TableDependencyGuide';
+import {
+  PageToolbarAddMenu,
+  type PageToolbarAppliedFilter,
+  PageToolbarFilterChips,
+  PageToolbarSearch,
+} from '@/components/organisms/table/molecules/PageToolbarSlots';
 import {
   type ContextMenuItemType,
   convertContextMenuItems,
@@ -185,6 +189,7 @@ import {
 } from '@/lib/tanstack-table';
 import { cn } from '@/lib/utils';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
+import { buildLibraryAddOptions, YouTubeLedgerLink } from './LibraryImportMenu';
 import {
   LIBRARY_CATALOG_ROW_MODE,
   LIBRARY_CATALOG_SKELETON_CONFIG,
@@ -193,7 +198,12 @@ import {
   LIBRARY_TABLE_SKELETON_CONFIG,
 } from './LibraryLoadingState';
 import { LibraryMediaThumbnail } from './LibraryMediaThumbnail';
+import * as MediaViewer from './LibraryMediaViewer';
 import { LibraryTakeActions, libraryWorkView } from './LibraryTakeActions';
+import {
+  libraryProviderLabels,
+  useLibraryAppliedFilters,
+} from './library-applied-filters';
 import {
   attachLibraryProductGraph,
   formatLibraryDuration,
@@ -240,6 +250,11 @@ import {
   type LibrarySortKey,
   uniqueSorted,
 } from './library-sort-helpers';
+import {
+  createLibrarySearchPredicate,
+  LIBRARY_SEARCH_PARAM,
+  normalizeLibrarySearchQuery,
+} from './library-text-search';
 import { PostReleasePanel, RightsholdersList } from './PostReleasePanel';
 import {
   YouTubeMerchRelationshipEditor,
@@ -860,11 +875,7 @@ function LibraryFilterPanel({
   const providerKeys = uniqueSorted(
     assets.flatMap(asset => asset.providers.map(provider => provider.key))
   );
-  const providerLabels = new Map(
-    assets.flatMap(asset =>
-      asset.providers.map(provider => [provider.key, provider.label] as const)
-    )
-  );
+  const providerLabels = libraryProviderLabels(assets);
   const assetKinds = (
     uniqueSorted(
       assets.flatMap(asset => asset.assetKinds)
@@ -1352,64 +1363,6 @@ function GridDensityToggle({
   );
 }
 
-function LibraryImportMenu({
-  canSyncSpotify,
-  isSyncingSpotify,
-  onSyncSpotify,
-  youtubeConnected,
-  isImportingYouTube,
-  youtubeImportDisabled = false,
-  onImportYouTube,
-}: {
-  readonly canSyncSpotify: boolean;
-  readonly isSyncingSpotify: boolean;
-  readonly onSyncSpotify: () => void;
-  readonly youtubeConnected: boolean;
-  readonly isImportingYouTube: boolean;
-  readonly youtubeImportDisabled?: boolean;
-  readonly onImportYouTube?: () => void;
-}) {
-  if (!onImportYouTube && !canSyncSpotify) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type='button'
-          size='sm'
-          disabled={isImportingYouTube || isSyncingSpotify}
-        >
-          <Plus className={PAGE_TOOLBAR_ICON_CLASS} aria-hidden='true' />
-          {isImportingYouTube ? 'Importing…' : 'Add'}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='end'
-        side='bottom'
-        sideOffset={6}
-        aria-label='Add Or Import'
-        className={TOOLBAR_MENU_CONTENT_CLASS}
-      >
-        {onImportYouTube ? (
-          <DropdownMenuItem
-            disabled={youtubeImportDisabled}
-            onSelect={() => onImportYouTube()}
-          >
-            {youtubeConnected ? 'Import YouTube' : 'Connect YouTube'}
-          </DropdownMenuItem>
-        ) : null}
-        {canSyncSpotify ? (
-          <DropdownMenuItem
-            onSelect={() => onSyncSpotify()}
-            disabled={isSyncingSpotify}
-          >
-            {isSyncingSpotify ? 'Syncing…' : 'Sync from Spotify'}
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 function LibraryToolbar({
   stage,
   onStage,
@@ -1436,6 +1389,10 @@ function LibraryToolbar({
   isImportingYouTube = false,
   youtubeImportDisabled = false,
   onImportYouTube,
+  onOpenLedger,
+  appliedFilters,
+  onRemoveFilter,
+  onClearFilters,
 }: {
   readonly stage: (typeof STAGE_TABS)[number];
   readonly onStage: (stage: (typeof STAGE_TABS)[number]) => void;
@@ -1462,6 +1419,10 @@ function LibraryToolbar({
   readonly isImportingYouTube?: boolean;
   readonly youtubeImportDisabled?: boolean;
   readonly onImportYouTube?: () => void;
+  readonly onOpenLedger: () => void;
+  readonly appliedFilters: readonly PageToolbarAppliedFilter[];
+  readonly onRemoveFilter: (id: string) => void;
+  readonly onClearFilters: () => void;
 }) {
   return (
     <PageToolbar
@@ -1469,48 +1430,43 @@ function LibraryToolbar({
       // it, so tabs scroll instead of clipping beside the action group.
       className='flex-wrap sm:flex-nowrap'
       startClassName='basis-full sm:basis-auto'
-      start={
-        <div className='flex min-w-0 items-center gap-2'>
-          <LibraryStageTabs stage={stage} onStage={onStage} />
-          <div className='group/toolbar-filters flex min-w-0 shrink-0 items-center gap-1'>
-            <LibraryFiltersControl
-              activeFilterCount={activeFilterCount}
-              filterPanel={filterPanel}
-              isDesktop={isDesktop}
-              open={filtersOpen}
-              onOpenChange={onFiltersOpenChange}
-            />
-            <ToolbarFilterSuggestions
-              data-testid='library-filter-suggestions'
-              suggestions={suggestedFilters}
-              hidden={filtersOpen}
-            />
-          </div>
-          {/* One count per breakpoint: the status bar owns it from sm up. */}
-          <span
-            className={cn(
-              PAGE_TOOLBAR_META_TEXT_CLASS,
-              'whitespace-nowrap sm:hidden'
-            )}
-            data-testid='library-toolbar-count'
-          >
-            {visibleCount}
-            {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
-          </span>
+      tabs={<LibraryStageTabs stage={stage} onStage={onStage} />}
+      filters={
+        <div className='group/toolbar-filters flex min-w-0 flex-wrap items-center gap-1'>
+          <LibraryFiltersControl
+            activeFilterCount={activeFilterCount}
+            filterPanel={filterPanel}
+            isDesktop={isDesktop}
+            open={filtersOpen}
+            onOpenChange={onFiltersOpenChange}
+          />
+          <PageToolbarFilterChips
+            filters={appliedFilters}
+            onRemove={onRemoveFilter}
+            onClearAll={onClearFilters}
+          />
+          <ToolbarFilterSuggestions
+            data-testid='library-filter-suggestions'
+            suggestions={suggestedFilters}
+            hidden={filtersOpen}
+          />
         </div>
       }
-      end={
+      meta={
+        // One count per breakpoint: the status bar owns it from sm up.
+        <span
+          className={cn(
+            PAGE_TOOLBAR_META_TEXT_CLASS,
+            'whitespace-nowrap sm:hidden'
+          )}
+          data-testid='library-toolbar-count'
+        >
+          {visibleCount}
+          {visibleCount === totalCount ? '' : ` of ${totalCount}`} visible
+        </span>
+      }
+      view={
         <>
-          <YouTubeLedgerLink />
-          <LibraryImportMenu
-            canSyncSpotify={canSyncSpotify}
-            isSyncingSpotify={isSyncingSpotify}
-            onSyncSpotify={onSyncSpotify}
-            youtubeConnected={youtubeConnected}
-            isImportingYouTube={isImportingYouTube}
-            youtubeImportDisabled={youtubeImportDisabled}
-            onImportYouTube={onImportYouTube}
-          />
           <SortDropdown sort={sort} onSort={onSort} />
           {view === 'grid' ? (
             <GridDensityToggle
@@ -1531,6 +1487,24 @@ function LibraryToolbar({
           ) : null}
           <ViewToggle view={view} onView={onView} />
         </>
+      }
+      actions={
+        <PageToolbarSearch label='Search Work' param={LIBRARY_SEARCH_PARAM} />
+      }
+      primaryAction={
+        <PageToolbarAddMenu
+          label={isImportingYouTube ? 'Importing…' : 'Add'}
+          options={buildLibraryAddOptions({
+            canSyncSpotify,
+            isSyncingSpotify,
+            onSyncSpotify,
+            youtubeConnected,
+            isImportingYouTube,
+            youtubeImportDisabled,
+            onImportYouTube,
+            onOpenLedger,
+          })}
+        />
       }
     />
   );
@@ -1967,23 +1941,6 @@ function LibraryFirstAction({
   );
 }
 
-function YouTubeLedgerLink() {
-  return (
-    <Button
-      asChild
-      variant='ghost'
-      size='sm'
-      className={PAGE_TOOLBAR_ACTION_BUTTON_CLASS}
-    >
-      {/* Viewport prefetch of this dynamic route is two RSC requests on every
-          Work visit and pushes the shell persistence budget over its cap. */}
-      <Link href={APP_ROUTES.YOUTUBE_REVIVAL} prefetch={false}>
-        YouTube Ledger
-      </Link>
-    </Button>
-  );
-}
-
 function EmptyCatalog({
   canSyncSpotify,
   isSyncing,
@@ -2028,11 +1985,22 @@ function EmptyCatalog({
   );
 }
 
-function NoResults({ onReset }: { readonly onReset: () => void }) {
+function NoResults({
+  onReset,
+  query,
+}: {
+  readonly onReset: () => void;
+  readonly query: string;
+}) {
+  const trimmed = query.trim();
   return (
     <TableEmptyState
       heading='No Work Matches'
-      description='Nothing in this view matches the selected filters.'
+      description={
+        trimmed
+          ? `Nothing in this view matches "${trimmed}".`
+          : 'Nothing in this view matches the selected filters.'
+      }
       className='min-h-75'
       action={{
         label: 'Reset View',
@@ -2439,9 +2407,13 @@ function AssetDrawer({
               layout='grid'
               className='px-3 pt-3'
               thumbnail={
-                <div className='size-14 shrink-0 overflow-hidden'>
+                <MediaViewer.LibraryMediaOpenButton
+                  asset={current}
+                  tabIndex={closedTabIndex}
+                  className='size-14 shrink-0 overflow-hidden'
+                >
                   <LibraryMediaThumbnail asset={current} size='drawer' />
-                </div>
+                </MediaViewer.LibraryMediaOpenButton>
               }
               title={current.title}
               subtitle={current.artist}
@@ -2940,6 +2912,14 @@ export function LibrarySurface({
   const inspectorOpenerRef = useRef<HTMLElement | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pills, setPills] = useState<FilterPill[]>([]);
+  // The toolbar search writes ?q= in place (no navigation); Work reads it here.
+  const [rawSearchQuery, setSearchParam] = useQueryState(
+    LIBRARY_SEARCH_PARAM,
+    parseAsString
+      .withDefault('')
+      .withOptions({ history: 'replace', shallow: true, clearOnDefault: true })
+  );
+  const searchQuery = normalizeLibrarySearchQuery(rawSearchQuery);
   const { density: gridDensity, setDensity: setGridDensity } =
     useLibraryGridDensity();
   const isDesktopLayout = useBreakpoint('lg');
@@ -2949,6 +2929,7 @@ export function LibrarySurface({
   const deferredSavedView = useDeferredValue(savedView);
   const deferredPills = useDeferredValue(pills);
   const deferredSort = useDeferredValue(sort);
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   useEffect(() => {
     setPreset(
@@ -3043,9 +3024,11 @@ export function LibrarySurface({
       PRESETS.find(item => item.id === deferredPreset)?.predicate ??
       (() => true);
     const savedViewPredicate = getLibrarySavedViewPredicate(deferredSavedView);
+    const searchPredicate = createLibrarySearchPredicate(deferredSearchQuery);
 
     return groupLibraryDependencies(
       effectiveAssets
+        .filter(searchPredicate)
         .filter(presetPredicate)
         .filter(savedViewPredicate)
         .filter(asset => libraryAssetMatchesStage(asset, deferredStage))
@@ -3058,6 +3041,7 @@ export function LibrarySurface({
     deferredPills,
     deferredPreset,
     deferredSavedView,
+    deferredSearchQuery,
     deferredSort,
     deferredStage,
     effectiveAssets,
@@ -3065,6 +3049,7 @@ export function LibrarySurface({
 
   const selectedAsset =
     visibleAssets.find(asset => asset.id === selectedId) ?? null;
+  const mediaViewer = MediaViewer.useLibraryMediaViewer(visibleAssets);
   const activePreviewAsset =
     effectiveAssets.find(asset => asset.id === playbackState.activeTrackId) ??
     null;
@@ -3174,6 +3159,7 @@ export function LibrarySurface({
   }, []);
 
   function resetView() {
+    void setSearchParam(null);
     handlePresetChange('all');
     handleStageChange('all');
     handleSavedViewChange('all');
@@ -3524,13 +3510,23 @@ export function LibrarySurface({
     []
   );
 
-  const activeFilterCount =
-    filters.statuses.size +
-    filters.approvalStatuses.size +
-    filters.releaseTypes.size +
-    filters.assetKinds.size +
-    filters.providers.size +
-    (preset === 'all' ? 0 : 1);
+  const {
+    appliedFilters,
+    removeFilter: handleRemoveFilter,
+    clearFilters: handleClearFilters,
+  } = useLibraryAppliedFilters({
+    preset,
+    filters,
+    pills,
+    assets: effectiveAssets,
+    presetLabel: id => PRESETS.find(item => item.id === id)?.label ?? id,
+    assetKindLabel: kind => ASSET_KIND_LABELS[kind as LibraryAssetKind],
+    onPreset: id => handlePresetChange(id as LibraryPresetId),
+    onFilters: setFilters,
+    onPills: setPills,
+    emptyFilters,
+  });
+  const activeFilterCount = appliedFilters.length;
 
   const statusHiddenNote = useMemo(
     () => computeLibraryStatusHiddenNote(preset, effectiveAssets),
@@ -3547,16 +3543,14 @@ export function LibrarySurface({
         onSavedView={handleSavedViewChange}
         filters={filters}
         onFilters={setFilters}
-        onClearFilters={() => {
-          handlePresetChange('all');
-          setFilters(emptyFilters());
-        }}
+        onClearFilters={handleClearFilters}
         className='max-h-full flex-1'
       />
     ),
     [
       effectiveAssets,
       filters,
+      handleClearFilters,
       handlePresetChange,
       handleSavedViewChange,
       preset,
@@ -3565,10 +3559,9 @@ export function LibrarySurface({
   );
 
   // Quick-apply suggestions surfaced next to the filter button (hover/focus
-  // revealed). Each suggestion reuses a real, live filtering mechanism —
-  // the "Type" suggestion switches the view preset, "Status"/"Approval"
-  // add a FilterPill to the same pill-search state the header's Search
-  // Library input writes to — so a click is never a decorative no-op.
+  // revealed). Each suggestion reuses a real, live filtering mechanism: the
+  // "Type" suggestion switches the view preset, and "Status"/"Approval" add a
+  // FilterPill that shows as a removable chip. A click is never a no-op.
   const suggestedFilters = useMemo<ToolbarFilterSuggestion[]>(() => {
     const suggestions: ToolbarFilterSuggestion[] = [];
 
@@ -3677,34 +3670,36 @@ export function LibrarySurface({
 
   const assetDrawerPanel = useMemo(
     () => (
-      <AssetDrawer
-        asset={selectedAsset}
-        open={drawerOpen}
-        onClose={closeAssetDrawer}
-        activePreviewId={activePreviewId}
-        playingPreviewId={playingPreviewId}
-        onTogglePreview={handleTogglePreview}
-        onAudioUploaded={handleAudioUploaded}
-        onArtworkUploaded={handleArtworkUploaded}
-        getContextMenuItems={getContextMenuItems}
-        profileId={profileId}
-        approvalSavingIds={approvalSavingIds}
-        artistHandle={artistHandle}
-        shareCandidates={effectiveAssets.filter(
-          item => getLibraryItemKind(item) === 'release'
-        )}
-        workLaunches={workLaunches}
-        merchProducts={effectiveAssets.flatMap(asset =>
-          getLibraryItemKind(asset) === 'merch' &&
-          asset.source?.provider === 'merch'
-            ? [{ id: asset.source.canonicalId, title: asset.title }]
-            : []
-        )}
-        relationships={relationships}
-        postReleaseBundle={postReleaseBundle}
-        onApprovalStatusChange={handleApprovalStatusChange}
-        onShareChange={handleShareChange}
-      />
+      <MediaViewer.LibraryMediaViewerScope value={mediaViewer.open}>
+        <AssetDrawer
+          asset={selectedAsset}
+          open={drawerOpen}
+          onClose={closeAssetDrawer}
+          activePreviewId={activePreviewId}
+          playingPreviewId={playingPreviewId}
+          onTogglePreview={handleTogglePreview}
+          onAudioUploaded={handleAudioUploaded}
+          onArtworkUploaded={handleArtworkUploaded}
+          getContextMenuItems={getContextMenuItems}
+          profileId={profileId}
+          approvalSavingIds={approvalSavingIds}
+          artistHandle={artistHandle}
+          shareCandidates={effectiveAssets.filter(
+            item => getLibraryItemKind(item) === 'release'
+          )}
+          workLaunches={workLaunches}
+          merchProducts={effectiveAssets.flatMap(asset =>
+            getLibraryItemKind(asset) === 'merch' &&
+            asset.source?.provider === 'merch'
+              ? [{ id: asset.source.canonicalId, title: asset.title }]
+              : []
+          )}
+          relationships={relationships}
+          postReleaseBundle={postReleaseBundle}
+          onApprovalStatusChange={handleApprovalStatusChange}
+          onShareChange={handleShareChange}
+        />
+      </MediaViewer.LibraryMediaViewerScope>
     ),
     [
       activePreviewId,
@@ -3719,6 +3714,7 @@ export function LibrarySurface({
       handleAudioUploaded,
       handleShareChange,
       handleTogglePreview,
+      mediaViewer.open,
       playingPreviewId,
       postReleaseBundle,
       profileId,
@@ -3774,10 +3770,15 @@ export function LibrarySurface({
           isImportingYouTube={isImportingYouTube}
           youtubeImportDisabled={youtubeImportDisabled}
           onImportYouTube={onImportYouTube}
+          onOpenLedger={() => router.push(APP_ROUTES.YOUTUBE_REVIVAL)}
+          appliedFilters={appliedFilters}
+          onRemoveFilter={handleRemoveFilter}
+          onClearFilters={handleClearFilters}
         />
       }
     >
       <NavigationDestinationReady destination='library' />
+      {mediaViewer.dialog}
       <div
         id='library-catalog-panel'
         role='tabpanel'
@@ -3791,7 +3792,7 @@ export function LibrarySurface({
             className='min-h-0 flex-1 overflow-y-auto pb-20 lg:pb-0'
           >
             {visibleAssets.length === 0 ? (
-              <NoResults onReset={resetView} />
+              <NoResults onReset={resetView} query={deferredSearchQuery} />
             ) : view === 'grid' ? (
               <AssetGrid
                 assets={visibleAssets}

@@ -7,8 +7,8 @@ const designSystemPath =
   'components/marketing/artist-profile/ArtistProfileLandingPage.css';
 const launchVisibleSourcePaths = [
   pageSourcePath,
-  'components/features/home/ProfileMockup.tsx',
-  'components/features/home/AiDemo.tsx',
+  'components/marketing/MarketingPhoneImage.tsx',
+  'components/marketing/MarketingScreenshot.tsx',
 ] as const;
 
 const forbiddenRouteVisualPatterns = [
@@ -113,34 +113,35 @@ describe('launch page System B source contract', () => {
     }
   });
 
-  it('makes the mobile audience overflow region keyboard focusable', () => {
+  it('shows the product through catalog captures, not hand-built app UI', () => {
     const source = readFileSync(resolve(process.cwd(), pageSourcePath), 'utf8');
 
-    expect(source).toContain(
-      "<section\n                    className='system-b-launch-audience-main'"
-    );
-    expect(source).toContain('tabIndex={0}');
-  });
-
-  it('shows one catalog everywhere: no invented release titles or fixed old dates', () => {
-    for (const path of [
-      pageSourcePath,
-      'components/features/home/ProfileMockup.tsx',
+    for (const invented of [
+      'ProfileMockup',
+      'AiDemo',
+      'MockBar',
+      'system-b-launch-browser-frame',
+      'system-b-launch-table',
+      // Release titles and dates the hand-built tables used to invent.
+      'Signals',
+      'The Sound',
+      'Fading Light',
+      'Where It Goes',
+      '2018',
+      '2019',
+      '2020',
+      '2022',
     ]) {
-      const source = readFileSync(resolve(process.cwd(), path), 'utf8');
-      for (const stale of [
-        'Signals',
-        'The Sound',
-        'Fading Light',
-        'Where It Goes',
-        '2018',
-        '2019',
-        '2020',
-        '2022',
-      ]) {
-        expect(source, `${path} still names ${stale}`).not.toContain(stale);
-      }
-      expect(source).toContain('HOMEPAGE_PROFILE_PREVIEW_CATALOG');
+      expect(source, `${pageSourcePath} still names ${invented}`).not.toContain(
+        invented
+      );
+    }
+    for (const scenarioId of [
+      'template-profile-live-mobile',
+      'dashboard-release-sidebar-platforms-desktop',
+      'dashboard-audience-desktop',
+    ]) {
+      expect(source).toContain(`'${scenarioId}'`);
     }
   });
 });
