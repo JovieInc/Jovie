@@ -4,11 +4,6 @@ import dynamic from 'next/dynamic';
 import type { AppRenderSurfaceId } from './app-render-surfaces';
 
 // Loaded on demand so the marketing render surfaces keep their route budget.
-const FounderFunnelRenderFixture = dynamic(() =>
-  import('./FounderFunnelRenderFixture').then(
-    mod => mod.FounderFunnelRenderFixture
-  )
-);
 const HomeSurveyRenderFixture = dynamic(() =>
   import('./HomeSurveyRenderFixture').then(mod => mod.HomeSurveyRenderFixture)
 );
@@ -45,7 +40,6 @@ const SettingsConnectorsRenderFixture = dynamic(() =>
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
-  if (surfaceId === 'founder-funnel') return <FounderFunnelRenderFixture />;
   if (surfaceId === 'home-survey') return <HomeSurveyRenderFixture />;
   if (surfaceId === 'presence-connections')
     return <PresenceProfilesRenderFixture />;

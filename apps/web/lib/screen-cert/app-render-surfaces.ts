@@ -5,7 +5,6 @@
  * the actual source component with presentation-only inputs.
  */
 export const APP_RENDER_SURFACE_IDS = [
-  'founder-funnel',
   'home-survey',
   'library-catalog',
   'library-work',

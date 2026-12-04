@@ -1,6 +1,5 @@
 import {
   APP_FIXTURE_SHARED_FILES,
-  FOUNDER_FUNNEL_CAPTURE_FILES,
   HOME_SURVEY_CAPTURE_FILES,
   LIBRARY_CATALOG_CAPTURE_FILES,
   METADATA_AGENT_CAPTURE_FILES,
@@ -157,6 +156,11 @@ const RECORDING_HOST_CAPTURE_FILES = new Set([
   'apps/web/lib/tasks/recording-contract.ts',
   'apps/web/lib/teleprompter/takes/contract.ts',
   'apps/web/lib/teleprompter/types.ts',
+]);
+const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
+  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
+  'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
+  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
 ]);
 const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',
@@ -351,7 +355,6 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
-      routes.add(FOUNDER_FUNNEL_CAPTURE_ROUTE);
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);

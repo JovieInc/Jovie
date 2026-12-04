@@ -2,10 +2,6 @@
 // explicit fixture state through /renders/surfaces/[surface]
 // (lib/screen-cert/app-render-surfaces.ts). Each set routes to its surface;
 // a change to the shared registry routes to every surface.
-export const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
-  'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
-  'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
-]);
 export const HOME_SURVEY_CAPTURE_FILES = new Set([
   '.github/scripts/pr-visual-capture-home-survey.mjs',
   'apps/web/app/app/(shell)/OpportunityInboxRoute.tsx',
