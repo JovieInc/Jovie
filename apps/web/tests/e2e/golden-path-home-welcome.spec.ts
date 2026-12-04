@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForStableGeometry } from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
 
 // Navigation/fixture timing only; real Home/auth coverage stays in golden-path.
@@ -42,4 +43,73 @@ test('reads the interactive composer while an image is still loading', async ({
   } finally {
     releaseImage();
   }
+});
+
+test('reports only safe structural state when Home loses the mounted composer', async ({
+  page,
+}) => {
+  const composer = '[data-testid="chat-composer-surface"]';
+  await page.route('**/app/chat', route =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<main data-testid="app-shell-scroll">
+        <div data-testid="chat-workspace">
+          <div data-testid="chat-composer-surface" data-interactive-ready="true">
+            <textarea>private-composer-text</textarea>
+          </div>
+        </div>
+      </main>`,
+    })
+  );
+  await page.goto('/app/chat');
+  const previous = await waitForStableGeometry(page, composer, {
+    stage: 'initial',
+  });
+
+  await page.evaluate(() => {
+    globalThis.history.replaceState(
+      null,
+      '',
+      '/app/chat/private-thread-id?auth=private-query#private-fragment'
+    );
+    const workspace = document.querySelector('[data-testid="chat-workspace"]');
+    workspace?.replaceChildren();
+    const loading = document.createElement('div');
+    loading.setAttribute('data-testid', 'chat-loading-conversation-skeleton');
+    loading.textContent = 'private-fallback-text';
+    workspace?.append(loading);
+  });
+
+  const error = await waitForStableGeometry(page, composer, {
+    stage: 'after-idle',
+    previous,
+    timeout: 300,
+  }).then(
+    () => '',
+    failure => String(failure)
+  );
+  expect(error).toContain('0/12 consecutive stable frames');
+  expect(error).not.toMatch(
+    /private-(?:composer|thread|query|fragment|fallback)/
+  );
+  const boundary = '\nHome geometry context: ';
+  expect(error).toContain(boundary);
+  const [details] = error
+    .slice(error.lastIndexOf(boundary) + boundary.length)
+    .split('\n');
+  const context = JSON.parse(details);
+  expect(context).toMatchObject({
+    stage: 'after-idle',
+    previous: {
+      stage: 'initial',
+      state: { route: 'chat', interactiveComposer: true },
+    },
+    firstSample: { route: 'chat-thread', composer: false },
+    firstMissing: {
+      route: 'chat-thread',
+      composer: false,
+      conversationLoading: true,
+    },
+    final: { shell: true, workspace: true, conversationLoading: true },
+  });
 });

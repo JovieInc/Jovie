@@ -20,7 +20,11 @@ import {
   proveClaimReset,
   visitGoldenPathDashboard,
 } from './helpers/golden-path-cone';
-import { waitForStableGeometry } from './helpers/golden-path-geometry';
+import {
+  type HomeGeometryCheckpoint,
+  type HomeGeometryStage,
+  waitForStableGeometry,
+} from './helpers/golden-path-geometry';
 import { openHomeWelcome } from './helpers/golden-path-home-welcome';
 import {
   captureKeyframe,
@@ -159,8 +163,13 @@ async function verifyHomeWelcome(page: Page) {
       page.getByRole('link', { name: 'Review Your Profile' })
     ).toHaveCount(0);
   };
-  const assertGeometry = async () => {
-    await waitForStableGeometry(page, '[data-testid="chat-composer-surface"]');
+  let previousGeometry: HomeGeometryCheckpoint | undefined;
+  const assertGeometry = async (stage: HomeGeometryStage) => {
+    previousGeometry = await waitForStableGeometry(
+      page,
+      '[data-testid="chat-composer-surface"]',
+      { stage, previous: previousGeometry }
+    );
     const selectors: string[] = [];
     for (const button of await page
       .getByTestId('chat-composer-surface')
@@ -205,6 +214,7 @@ async function verifyHomeWelcome(page: Page) {
       { width: 615, height: 407 },
     ]) {
       await page.setViewportSize(viewport);
+      previousGeometry = undefined;
       await page.emulateMedia({
         reducedMotion: viewport.width === 615 ? 'reduce' : 'no-preference',
       });
@@ -232,7 +242,7 @@ async function verifyHomeWelcome(page: Page) {
       if (before && sample.after) {
         expect(Math.abs(before.y - sample.after.y)).toBeLessThanOrEqual(1);
       }
-      await assertGeometry();
+      await assertGeometry('initial');
       if (viewport.width === 1440) {
         // Independent deliberate red: truthful content, wrong bottom placement.
         const group = page.locator('[data-empty-chat-suggestions]');
@@ -249,10 +259,10 @@ async function verifyHomeWelcome(page: Page) {
           if (style === null) el.removeAttribute('style');
           else el.setAttribute('style', style);
         }, previousStyle);
-        await assertGeometry();
+        await assertGeometry('after-style-restore');
       }
       await page.waitForTimeout(1000); // Idle effects are part of the contract.
-      await assertGeometry();
+      await assertGeometry('after-idle');
       expect(chatPosts).toBe(0);
       if (process.env.GOLDEN_PATH_KEYFRAME_DIR)
         await captureKeyframe(page, `home-welcome-${viewport.width}`, {
