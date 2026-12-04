@@ -12,7 +12,12 @@
  * PR as automation silence and filed a false P0. Such a head is held for its
  * owner, like a defect hold or a label hold, not waiting on the automation.
  */
-import { githubReadFailure, readGithubJson } from './github-json-read.mjs';
+import {
+  githubHeaders,
+  githubReadFailure,
+  readGithubGraphqlResponse,
+  readGithubJson,
+} from './github-json-read.mjs';
 
 /** Merge-queue failure-hold status context on a head (ci-plan). */
 export const FAILURE_HOLD_CONTEXT = 'jovie-queue-failure-hold/v1';
@@ -31,6 +36,138 @@ export const DEFECT_HOLD_CLASSES = new Set([
  * constants equal so they cannot drift silently.
  */
 export const QUEUE_REMOVAL_REENROLL_MAX = 3;
+
+const MERGEABLE_GREEN = new Set(['CLEAN', 'UNSTABLE', 'HAS_HOOKS']);
+const ROSTER_FIELDS =
+  'id number state isDraft isInMergeQueue mergeStateStatus baseRefName headRefOid updatedAt';
+const LABEL_PREVIEW = 8;
+const LABEL_LIMIT = 100;
+const UNREADABLE_LABELS = {
+  ok: false,
+  reason: 'green-enqueue-labels-unreadable',
+};
+
+const labelsQuery = limit =>
+  `labels(first:${limit}){nodes{name} pageInfo{hasNextPage}}`;
+// GitHub returns the last timeline items in timeline order. The newest
+// removal determines the actor hold and three after the head exhaust the budget.
+const ROSTER_QUERY = `query GreenEnqueueRoster($owner:String!,$name:String!){repository(owner:$owner,name:$name){pullRequests(states:OPEN,first:40,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{${ROSTER_FIELDS} ${labelsQuery(LABEL_PREVIEW)} commits(last:1){nodes{commit{committedDate}}} timelineItems(last:${QUEUE_REMOVAL_REENROLL_MAX},itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{... on RemovedFromMergeQueueEvent{createdAt actor{__typename login}}}}}}}}`;
+const LABEL_QUERY = `query GreenEnqueueLabels($ids:[ID!]!){nodes(ids:$ids){... on PullRequest{${ROSTER_FIELDS} ${labelsQuery(LABEL_LIMIT)}}}}`;
+
+function readableLabels(labels) {
+  return (
+    typeof labels?.pageInfo?.hasNextPage === 'boolean' &&
+    Array.isArray(labels.nodes) &&
+    labels.nodes.every(label => typeof label?.name === 'string')
+  );
+}
+
+function sameCandidate(initial, fresh) {
+  return (
+    fresh?.id === initial.id &&
+    fresh.number === initial.number &&
+    fresh.headRefOid === initial.headRefOid &&
+    fresh.updatedAt === initial.updatedAt &&
+    fresh.state === initial.state &&
+    fresh.isDraft === initial.isDraft &&
+    fresh.isInMergeQueue === initial.isInMergeQueue &&
+    fresh.baseRefName === initial.baseRefName &&
+    fresh.mergeStateStatus === initial.mergeStateStatus
+  );
+}
+
+/**
+ * Read cheap roster metadata first, then hydrate complete labels only on ready
+ * candidates with a truncated label page. Both reads share the original deadline.
+ */
+export async function readGreenEnqueueCandidates(
+  receipt,
+  { fetchImpl, token, apiUrl, nowMs, timeoutMs }
+) {
+  const [owner, name] = String(receipt.repo).split('/');
+  const base = receipt.branch ?? 'main';
+  const signal = AbortSignal.timeout(timeoutMs);
+  const post = async (query, variables) => {
+    const response = await fetchImpl(`${apiUrl}/graphql`, {
+      method: 'POST',
+      headers: {
+        ...githubHeaders(token),
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ query, variables }),
+      signal,
+    });
+    const read = await readGithubGraphqlResponse(response, nowMs);
+    if (!read.ok)
+      return read.reason === 'quota-deferred'
+        ? githubReadFailure(read)
+        : { ok: false, reason: `green-enqueue-${read.reason}` };
+    if (read.body?.errors?.length)
+      return { ok: false, reason: 'green-enqueue-unreadable' };
+    return read;
+  };
+
+  try {
+    const roster = await post(ROSTER_QUERY, { owner, name });
+    if (!roster.ok) return roster;
+    const prs = roster.body?.data?.repository?.pullRequests?.nodes;
+    if (!Array.isArray(prs))
+      return { ok: false, reason: 'green-enqueue-unreadable' };
+    const green = prs.filter(
+      pr =>
+        pr &&
+        !pr.isInMergeQueue &&
+        pr.baseRefName === base &&
+        MERGEABLE_GREEN.has(pr.mergeStateStatus)
+    );
+    const ready = green.filter(pr => !pr.isDraft);
+    if (ready.some(pr => !readableLabels(pr.labels))) return UNREADABLE_LABELS;
+    const truncated = ready.filter(pr => pr.labels.pageInfo.hasNextPage);
+    if (!truncated.length) return { ok: true, prs: green };
+    if (
+      truncated.some(
+        pr =>
+          typeof pr.id !== 'string' ||
+          !pr.id ||
+          !/^[0-9a-f]{40}$/.test(pr.headRefOid) ||
+          !Number.isFinite(Date.parse(pr.updatedAt))
+      )
+    )
+      return UNREADABLE_LABELS;
+
+    const labels = await post(LABEL_QUERY, { ids: truncated.map(pr => pr.id) });
+    if (!labels.ok) return labels;
+    const nodes = labels.body?.data?.nodes;
+    if (!Array.isArray(nodes) || nodes.length !== truncated.length)
+      return UNREADABLE_LABELS;
+    const expanded = new Map(nodes.map(pr => [pr?.id, pr]));
+    for (const pr of truncated) {
+      const fresh = expanded.get(pr.id);
+      if (
+        !sameCandidate(pr, fresh) ||
+        !readableLabels(fresh.labels) ||
+        fresh.labels.pageInfo.hasNextPage
+      )
+        return UNREADABLE_LABELS;
+    }
+    return {
+      ok: true,
+      prs: green.map(pr =>
+        expanded.has(pr.id) ? { ...pr, labels: expanded.get(pr.id).labels } : pr
+      ),
+    };
+  } catch (error) {
+    const timedOut =
+      signal.aborted ||
+      error?.name === 'TimeoutError' ||
+      error?.name === 'AbortError';
+    return {
+      ok: false,
+      reason: timedOut ? 'green-enqueue-timeout' : 'green-enqueue-transport',
+    };
+  }
+}
 
 /**
  * When the exact head turned required-green: the latest success among each
