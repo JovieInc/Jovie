@@ -45,7 +45,9 @@ describe('Founder Funnel render fixture route', () => {
     );
     vi.stubGlobal('fetch', fetch);
 
-    render(await FounderFunnelRenderPage());
+    render(
+      await FounderFunnelRenderPage({ searchParams: Promise.resolve({}) })
+    );
     expect(connection).toHaveBeenCalledOnce();
 
     const funnel = await screen.findByTestId('founder-funnel-render-fixture');
@@ -70,14 +72,52 @@ describe('Founder Funnel render fixture route', () => {
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
   });
 
+  it('renders both real Ovie discussion links over seeded data in the requested state', async () => {
+    const fetch = vi.fn(
+      async (_input: RequestInfo | URL) => new Response('{}')
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    render(
+      await FounderFunnelRenderPage({
+        searchParams: Promise.resolve({ capture: 'ovie-discussion' }),
+      })
+    );
+    const fixture = await screen.findByTestId('ovie-discussion-render-fixture');
+    for (const surface of ['ovie-composer-dock', 'ovie-inbox']) {
+      const parent = within(fixture).getByTestId(surface);
+      expect(
+        within(parent).getByRole('link', { name: 'Discuss' })
+      ).toHaveAttribute(
+        'href',
+        '/app/ov/chat?discuss=summer%3Acapture-decision'
+      );
+    }
+    expect(
+      fetch.mock.calls.some(([input]) =>
+        String(input).includes('/api/ovie/inbox')
+      )
+    ).toBe(false);
+  });
+
   it('rejects production even when the managed fixture mode is set', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    await expect(FounderFunnelRenderPage()).rejects.toThrow('NEXT_NOT_FOUND');
+    for (const capture of [undefined, 'ovie-discussion']) {
+      await expect(
+        FounderFunnelRenderPage({
+          searchParams: Promise.resolve({ capture }),
+        })
+      ).rejects.toThrow('NEXT_NOT_FOUND');
+    }
   });
 
   it('rejects requests without either fixture flag', async () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', undefined);
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', undefined);
-    await expect(FounderFunnelRenderPage()).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(
+      FounderFunnelRenderPage({
+        searchParams: Promise.resolve({ capture: 'ovie-discussion' }),
+      })
+    ).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });

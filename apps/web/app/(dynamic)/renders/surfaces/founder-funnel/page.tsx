@@ -9,13 +9,24 @@ import { FounderFunnelRenderFixture } from '@/lib/screen-cert/FounderFunnelRende
 
 export const metadata = RENDER_FIXTURE_METADATA;
 
-export default async function FounderFunnelRenderPage() {
+export default async function FounderFunnelRenderPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ capture?: string | string[] }>;
+}) {
   await connection();
   if (!isRenderFixtureEnabled()) notFound();
 
+  const { capture } = await searchParams;
+  const Fixture =
+    capture === 'ovie-discussion'
+      ? (await import('@/lib/screen-cert/OvieDiscussionRenderFixture'))
+          .OvieDiscussionRenderFixture
+      : FounderFunnelRenderFixture;
+
   return (
     <ClientProviders forceSignedOutDefaults>
-      <FounderFunnelRenderFixture />
+      <Fixture />
     </ClientProviders>
   );
 }

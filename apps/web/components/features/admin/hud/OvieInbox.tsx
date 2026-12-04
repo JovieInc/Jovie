@@ -6,8 +6,8 @@ import { FounderReviewRecorder } from '@/components/features/opportunity-inbox/F
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { DrawerButton } from '@/components/molecules/drawer';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { APP_ROUTES } from '@/constants/routes';
 import { decisionCardView } from '@/lib/ovie/decision-card-view';
+import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import {
   redactFilesystemPaths,
   summarizeSourceIssues,
@@ -31,11 +31,6 @@ const FOUNDER_NOTE_TARGET = {
   sourceKind: 'founder.brain_dump',
   category: 'note',
 } as const;
-
-/** Opens Ovie chat with a Summer conversation about one inbox decision. */
-export function discussDecisionHref(caseId: string): string {
-  return `${APP_ROUTES.ADMIN_CHAT}?discuss=${encodeURIComponent(caseId)}`;
-}
 
 /** Minute-resolution clock for deadline countdowns. */
 function useNowMinute(): number {

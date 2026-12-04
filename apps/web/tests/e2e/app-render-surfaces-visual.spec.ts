@@ -65,6 +65,35 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]) {
+  test(`Ovie discussion shows the Dock and Inbox at ${viewport.width}px`, async ({
+    page,
+  }, testInfo) => {
+    const inboxRequests: string[] = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/ovie/inbox')
+        inboxRequests.push(request.method());
+    });
+    await page.setViewportSize(viewport);
+    const response = await page.goto(
+      '/renders/surfaces/founder-funnel?capture=ovie-discussion',
+      { waitUntil: 'domcontentloaded', timeout: 120_000 }
+    );
+    expect(response?.status()).toBe(200);
+    const fixture = page.getByTestId('ovie-discussion-render-fixture');
+    await expect(fixture).toBeVisible({ timeout: 30_000 });
+    for (const surface of ['ovie-composer-dock', 'ovie-inbox']) {
+      const link = fixture
+        .getByTestId(surface)
+        .getByRole('link', { name: 'Discuss', exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute(
+        'href',
+        '/app/ov/chat?discuss=summer%3Acapture-decision'
+      );
+    }
+    await expectNoDocumentOverflow(page, testInfo, 'Ovie discussion');
+    expect(inboxRequests).toEqual([]);
+  });
   for (const [surface, expected] of Object.entries(SURFACES)) {
     test(`${surface} paints its fixture state at ${viewport.width}px`, async ({
       page,

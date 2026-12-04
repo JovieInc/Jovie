@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { discussDecisionPrompt } from './discuss-decision';
+import { discussDecisionHref, discussDecisionPrompt } from './discuss-decision';
+
+it('opens the existing Ovie chat route with an encoded decision ID', () => {
+  expect(discussDecisionHref('summer:case&id=1')).toBe(
+    '/app/ov/chat?discuss=summer%3Acase%26id%3D1'
+  );
+});
 
 describe('discussDecisionPrompt', () => {
   it('says what Approve does and gives the silent deadline in Pacific time', () => {
