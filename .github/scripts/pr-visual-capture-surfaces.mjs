@@ -74,6 +74,7 @@ const CONTACTS_CAPTURE_FILE =
 // component a signed-out visitor sees (form, guard, branding). Capturing it
 // signed out proves the form still renders after an auth-flow change.
 export const SIGNIN_CAPTURE_ROUTE = '/signin';
+export const NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE = '/auth/native-complete';
 export const ONBOARDING_ENTRY_CAPTURE_ROUTE = '/start';
 const ONBOARDING_ENTRY_CAPTURE_FILES = new Set([
   'apps/web/components/features/onboarding/OnboardingChat.tsx',
@@ -222,6 +223,10 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  [
+    new Set(['apps/web/app/(auth)/auth/native-complete/page.tsx']),
+    NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
+  ],
   [
     // These modules build and project the profile payload used by the loaded shell.
     new Set([

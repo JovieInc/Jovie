@@ -3,6 +3,25 @@ import { expect, test } from '@playwright/test';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 for (const width of [390, 1200]) {
+  test(`Mac sign-in fallback fits the screen at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/auth/native-complete', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(
+      page.getByRole('heading', { name: 'Sign-in did not complete' })
+    ).toBeInViewport();
+    await expect(
+      page.getByText(/close this window and start sign-in/i)
+    ).toBeInViewport();
+    await testInfo.attach('native-sign-in-fallback', {
+      body: await page.screenshot({ animations: 'disabled' }),
+      contentType: 'image/png',
+    });
+  });
+
   test(`Mac sign-in opens a new onboarding document at ${width}px`, async ({
     page,
   }, testInfo) => {

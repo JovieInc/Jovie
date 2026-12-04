@@ -24,6 +24,7 @@ const COMPONENTS = new Set([
   'OnboardingToolStatusCards',
   // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
   'ChatProposeNextStepCard',
+  'chatProposeNextStepCardModel',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
@@ -37,9 +38,14 @@ const DEPENDENCIES = new Set([
   'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
   'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
   'apps/web/lib/render-fixture-policy.ts',
-  ...['artist-search-turn', 'classifier', 'engine', 'respond', 'route'].map(
-    name => `apps/web/lib/chat/onboarding-script/${name}.ts`
-  ),
+  ...[
+    'artist-search-turn',
+    'classifier',
+    'engine',
+    'respond',
+    'route',
+    'script',
+  ].map(name => `apps/web/lib/chat/onboarding-script/${name}.ts`),
 ]);
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
