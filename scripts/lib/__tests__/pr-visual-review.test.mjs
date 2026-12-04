@@ -68,7 +68,7 @@ describe('bounded PR visual review contract', () => {
     ).toEqual(['/app/chat']);
   });
 
-  it('does not send API, server, or onboarding chat files to /app/chat', () => {
+  it('captures the onboarding handler without sending server chat files to /app/chat', () => {
     expect(
       routeChangedFiles([
         'apps/web/app/api/chat/route.ts',
@@ -81,7 +81,12 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: ['/'],
+      routes: [
+        '/',
+        '/renders/onboarding/picker',
+        '/renders/onboarding/recovery',
+        '/renders/onboarding/waitlist-reserved',
+      ],
       reason: 'ui-change',
       review_status: 'unavailable',
     });
