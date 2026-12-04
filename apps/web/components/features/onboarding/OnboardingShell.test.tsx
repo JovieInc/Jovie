@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useOnboardingClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
 import { OnboardingShell, OnboardingShellStatus } from './OnboardingShell';
 
 vi.mock('@/components/organisms/AppShellFrame', () => ({
@@ -53,6 +54,7 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
       readonly turnstilePanel: ReactNode;
     } & NonNullable<typeof chatProps.current>
   ) => {
+    const handoffStatus = useOnboardingClaimHandoffStatus();
     chatProps.current = props;
     const { headerOverlay, onProfileBuilderChange, turnstilePanel } = props;
     useEffect(() => {
@@ -64,6 +66,7 @@ vi.mock('@/components/features/onboarding/OnboardingChat', () => ({
       <>
         <div
           data-testid='onboarding-chat'
+          data-handoff-status={handoffStatus}
           data-header-overlay={headerOverlay ? 'true' : 'false'}
         />
         {turnstilePanel}
@@ -489,6 +492,32 @@ describe('OnboardingShell status', () => {
       expect(claimState.enabled).toBe(true);
     }
   );
+
+  it('shows the saved waitlist state without replaying the claim', () => {
+    claimState.value = 'idle';
+    render(
+      <OnboardingShell
+        sessionLabel='saved'
+        isSignedIn
+        resumeOwnedConversation
+        hasSavedWaitlistRequest
+        initialMessages={nextStepTranscript('waitlist')}
+      />
+    );
+    expect(claimState.enabled).toBe(false);
+    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
+      'data-handoff-status',
+      'waitlist-saved'
+    );
+
+    claimState.value = 'pending';
+    act(() => chatProps.current?.onConversationActivity());
+    expect(claimState.enabled).toBe(true);
+    expect(screen.getByTestId('onboarding-chat')).toHaveAttribute(
+      'data-handoff-status',
+      'pending'
+    );
+  });
 
   it('keeps claim disabled while signed out even after conversation activity', () => {
     render(<OnboardingShell sessionLabel='anonymous' />);
