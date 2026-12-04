@@ -243,7 +243,7 @@ function SmartLinkArtistLine({
       />
       {hasFeatured ? (
         <>
-          <span className='text-on-media/40'> feat. </span>
+          <span className='text-on-media/70'> feat. </span>
           <CreditList
             names={featuredArtists.map(entry => entry.name)}
             renderName={name => (
@@ -254,7 +254,7 @@ function SmartLinkArtistLine({
                 ownerName={artist.name}
               />
             )}
-            literalClassName='text-on-media/40'
+            literalClassName='text-on-media/70'
           />
         </>
       ) : null}

@@ -6,6 +6,26 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
+    const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
+        'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/founder-funnel'],
+      review_status: 'advisory',
+    });
+    expect(routeChangedFiles([otherOperatorFile])).toMatchObject({
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [
+        { file: otherOperatorFile, reason: 'unsupported-surface' },
+      ],
+    });
+  });
+
   it('renders Home when only its browser capture producer changes', () => {
     expect(
       routeChangedFiles(['.github/scripts/pr-visual-capture-home-survey.mjs'])
@@ -90,6 +110,7 @@ describe('app render fixture routing', () => {
     'captures every fixture when the shared route or registry changes: %s',
     file => {
       expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/founder-funnel',
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
         '/renders/surfaces/library-work',

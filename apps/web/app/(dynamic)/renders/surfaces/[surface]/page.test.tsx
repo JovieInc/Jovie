@@ -113,6 +113,31 @@ describe('render surface shell composition', () => {
     expect(document.querySelector('[data-public-page-shell]')).toBeNull();
   });
 
+  it('renders the live Founder Funnel component with synthetic data and no admin request', async () => {
+    const fetch = vi.fn(
+      async (_input: RequestInfo | URL) => new Response('{}')
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    await renderSurface('founder-funnel');
+
+    const funnel = await screen.findByTestId('founder-funnel-render-fixture');
+    const view = within(funnel);
+    expect(
+      view.getByRole('heading', { name: 'Customer Funnel' })
+    ).toBeVisible();
+    const accounts = view.getByRole('link', { name: /^Accounts created\b/ });
+    expect(within(accounts).getByText('42', { exact: true })).toBeVisible();
+    expect(accounts).toHaveAccessibleDescription(
+      'Accounts created during the fixture window. Inspect underlying entities.'
+    );
+    expect(
+      fetch.mock.calls.some(([input]) =>
+        String(input).includes('/api/admin/hud/founder-funnel')
+      )
+    ).toBe(false);
+  });
+
   it('preserves the actual public header and footer for a marketing surface', async () => {
     await renderSurface('notification');
     expect(screen.getByTestId('marketing-surface-render')).toBeInTheDocument();
@@ -137,7 +162,7 @@ describe('render surface shell composition', () => {
     }
   );
 
-  it.each(['library-work', 'notification'])(
+  it.each(['library-work', 'notification', 'founder-funnel'])(
     'keeps the existing fixture admission guard for %s',
     async surface => {
       guard.enabled = false;
