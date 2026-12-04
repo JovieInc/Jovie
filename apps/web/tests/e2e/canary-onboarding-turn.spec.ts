@@ -20,7 +20,7 @@ const TURN_RESOLVE_TIMEOUT = 45_000;
 test.describe('Anonymous onboarding full turn', () => {
   test('a fresh visitor can send and use the artist picker without a challenge', async ({
     page,
-  }) => {
+  }, testInfo) => {
     test.setTimeout(120_000);
 
     const response = await smokeNavigate(
@@ -62,6 +62,18 @@ test.describe('Anonymous onboarding full turn', () => {
     await expect(page.getByText('One quick check before we send')).toHaveCount(
       0
     );
+
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+    const capture = testInfo.outputPath('onboarding-artist-picker.png');
+    await page.screenshot({ path: capture, animations: 'disabled' });
+    await testInfo.attach('onboarding-artist-picker', {
+      path: capture,
+      contentType: 'image/png',
+    });
 
     // Composer recovers so the visitor can continue the interview.
     await expect(
