@@ -232,6 +232,21 @@ const EXACT_CAPTURE_ROUTES = [
     ]),
     AUTHENTICATED_CHAT_CAPTURE_ROUTE,
   ],
+  [
+    // Chat starts these catalog reads on mount. Capture the loaded shell so a
+    // background response that changes the route cannot certify another page.
+    new Set([
+      'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+      'apps/web/lib/queries/prefetch-dashboard.ts',
+      'apps/web/lib/queries/useEventsQuery.ts',
+      'apps/web/lib/queries/useReleaseEntityQuery.ts',
+      'apps/web/lib/queries/useReleasesQuery.ts',
+      'apps/web/lib/releases/release-matrix-loader.ts',
+      'apps/web/lib/tour-dates/active-profile.ts',
+      'apps/web/lib/tour-dates/queries.ts',
+    ]),
+    AUTHENTICATED_CHAT_CAPTURE_ROUTE,
+  ],
   // Contacts renders the shared sidebar, Audience root, and segmented views.
   [
     new Set([

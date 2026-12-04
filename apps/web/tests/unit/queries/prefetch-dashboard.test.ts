@@ -10,17 +10,17 @@ const mocks = vi.hoisted(() => ({
   ),
   getTasks: vi.fn(async () => ({ nextCursor: null, tasks: [] })),
   loadTourDates: vi.fn(async () => []),
-  loadReleaseMatrix: vi.fn(async (profileId: string) => [
+  loadReleaseMatrix: vi.fn(async ({ profileId }: { profileId: string }) => [
     { id: `release-${profileId}` },
   ]),
 }));
 
 vi.mock('@/lib/releases/release-matrix-loader', () => ({
-  loadReleaseMatrix: mocks.loadReleaseMatrix,
+  loadReleaseMatrixForProfile: mocks.loadReleaseMatrix,
 }));
 
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
-  loadTourDates: mocks.loadTourDates,
+  loadTourDatesForActiveProfile: mocks.loadTourDates,
 }));
 
 vi.mock('@/lib/queries/fetch', async () => {
@@ -62,7 +62,9 @@ describe('prefetchForRoute', () => {
 
     await vi.waitFor(() => {
       expect(mocks.loadTourDates).toHaveBeenCalledWith('profile-123');
-      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith('profile-123');
+      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith({
+        profileId: 'profile-123',
+      });
     });
   });
 
@@ -72,7 +74,9 @@ describe('prefetchForRoute', () => {
     prefetchForRoute('library', queryClient, 'profile-123');
 
     await vi.waitFor(() => {
-      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith('profile-123');
+      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith({
+        profileId: 'profile-123',
+      });
     });
 
     await vi.waitFor(() => {

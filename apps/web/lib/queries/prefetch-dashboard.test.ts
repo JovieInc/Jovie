@@ -1,11 +1,21 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
+const loaders = vi.hoisted(() => ({
+  legacy: vi.fn(async () => {
+    throw new Error('NEXT_REDIRECT:/start');
+  }),
+  releases: vi.fn().mockResolvedValue([{ id: 'rel-1' }]),
+  events: vi.fn().mockResolvedValue([{ id: 'event-1' }]),
+}));
+
 vi.mock('@/lib/releases/release-matrix-loader', () => ({
-  loadReleaseMatrix: vi.fn().mockResolvedValue([{ id: 'rel-1' }]),
+  loadReleaseMatrix: loaders.legacy,
+  loadReleaseMatrixForProfile: loaders.releases,
 }));
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
-  loadTourDates: vi.fn().mockResolvedValue([]),
+  loadTourDates: loaders.legacy,
+  loadTourDatesForActiveProfile: loaders.events,
 }));
 vi.mock('@/app/app/(shell)/dashboard/tasks/task-actions', () => ({
   getTasks: vi.fn(),
@@ -42,7 +52,33 @@ describe('prefetchChatEntityPanelData', () => {
       ).toEqual([{ id: 'contact-1' }]);
       expect(
         queryClient.getQueryData(queryKeys.events.list('profile-1'))
-      ).toEqual([]);
+      ).toEqual([{ id: 'event-1' }]);
     });
+    expect(loaders.releases).toHaveBeenCalledWith({ profileId: 'profile-1' });
+    expect(loaders.events).toHaveBeenCalledWith('profile-1');
+    expect(loaders.legacy).not.toHaveBeenCalled();
+    queryClient.clear();
+  });
+
+  it('keeps authorization failures out of the hydrated cache without navigating', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    loaders.releases.mockRejectedValueOnce(new Error('Unauthorized'));
+    loaders.events.mockRejectedValueOnce(new Error('Unauthorized'));
+
+    prefetchChatEntityPanelData(queryClient, 'unavailable-profile');
+    const keys = [
+      queryKeys.releases.matrix('unavailable-profile'),
+      queryKeys.events.list('unavailable-profile'),
+    ];
+    await vi.waitFor(() => {
+      for (const key of keys) {
+        expect(queryClient.getQueryState(key)?.status).toBe('error');
+        expect(queryClient.getQueryData(key)).toBeUndefined();
+      }
+    });
+    expect(loaders.legacy).not.toHaveBeenCalled();
+    queryClient.clear();
   });
 });
