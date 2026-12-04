@@ -6,6 +6,22 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('release state banners capture the signed-in releases page', () => {
+  const banner =
+    'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
+  const expected = {
+    shouldReview: true,
+    routes: ['/app/dashboard/releases'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  };
+  assert.deepEqual(
+    routeChangedFiles([`${banner}.tsx`, `${banner}.test.tsx`]),
+    expected
+  );
+  assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
+});
+
 test('the shared toolbar search captures the real Work toolbar', () => {
   assert.deepEqual(
     routeChangedFiles([

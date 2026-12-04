@@ -9,22 +9,6 @@ import { evaluateVisualEvidence } from '../../../.github/scripts/pr-visual-evide
 import { validateCaptureManifest } from '../../../.github/scripts/pr-visual-review.mjs';
 import { CHAT_REGRESSION } from './pr-visual-routing-boundaries.fixtures.mjs';
 
-test('release state banners capture the signed-in releases page', () => {
-  const banner =
-    'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
-  const expected = {
-    shouldReview: true,
-    routes: ['/app/dashboard/releases'],
-    reason: 'ui-change',
-    review_status: 'advisory',
-  };
-  assert.deepEqual(
-    routeChangedFiles([`${banner}.tsx`, `${banner}.test.tsx`]),
-    expected
-  );
-  assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
-});
-
 test('raw profile readiness requires the authenticated shell capture', () => {
   assert.deepEqual(
     routeChangedFiles([
