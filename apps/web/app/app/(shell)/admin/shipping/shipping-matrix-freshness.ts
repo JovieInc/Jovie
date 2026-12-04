@@ -1,7 +1,52 @@
+'use client';
+
+import { useCallback, useSyncExternalStore } from 'react';
 import type { ShippingCockpitProjection } from '@/lib/ovie/shipping-state/client';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
 
 type TaskFeed = ShippingCockpitProjection['operationalTasks'];
+
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+
+export function useCurrentTaskFeed(
+  cachedFeed: TaskFeed | undefined
+): TaskFeed | undefined {
+  const deadlineMs =
+    cachedFeed?.syncState === 'fresh'
+      ? Date.parse(cachedFeed.freshnessDeadline ?? '')
+      : Number.NaN;
+  const getSnapshot = useCallback(
+    () => Number.isFinite(deadlineMs) && Date.now() <= deadlineMs,
+    [deadlineMs]
+  );
+  const subscribe = useCallback(
+    (onExpire: () => void) => {
+      if (!getSnapshot()) return () => {};
+
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const scheduleExpiry = () => {
+        const remainingMs = deadlineMs - Date.now() + 1;
+        if (remainingMs <= 0) {
+          onExpire();
+          return;
+        }
+        timer = setTimeout(
+          scheduleExpiry,
+          Math.min(remainingMs, MAX_TIMER_DELAY_MS)
+        );
+      };
+      scheduleExpiry();
+
+      return () => clearTimeout(timer);
+    },
+    [deadlineMs, getSnapshot]
+  );
+
+  const isCurrent = useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return cachedFeed?.syncState === 'fresh' && !isCurrent
+    ? { ...cachedFeed, syncState: 'stale' }
+    : cachedFeed;
+}
 
 /**
  * One freshness decision for the header and empty table (JOV-8961).
