@@ -17,7 +17,6 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/events-actions', () => ({
   confirmEvent: vi.fn(),
   confirmEvents: vi.fn(),
-  loadTourDates: mocks.loadTourDates,
   rejectEvent: vi.fn(),
   rejectEvents: vi.fn(),
   undoRejectEvent: vi.fn(),
@@ -28,25 +27,12 @@ vi.mock('@/components/features/dashboard/NavigationDestinationReady', () => ({
 }));
 
 vi.mock('@/lib/releases/release-matrix-loader', () => ({
-  loadReleaseMatrix: mocks.loadReleaseMatrix,
+  loadReleaseMatrixForProfile: mocks.loadReleaseMatrix,
 }));
 
-vi.mock('@/lib/queries/useEventsQuery', async () => {
-  const { useQuery } = await import('@tanstack/react-query');
-  const { queryKeys, STANDARD_NO_REMOUNT_CACHE } = await import(
-    '@/lib/queries'
-  );
-
-  return {
-    useEventsQuery: (profileId: string) =>
-      useQuery({
-        queryKey: queryKeys.events.list(profileId),
-        queryFn: ({ signal: _signal }) => mocks.loadTourDates(profileId),
-        ...STANDARD_NO_REMOUNT_CACHE,
-        enabled: Boolean(profileId),
-      }),
-  };
-});
+vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
+  loadTourDatesForActiveProfile: mocks.loadTourDates,
+}));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -84,7 +70,9 @@ describe('CalendarPageClient query loading', () => {
     expect(screen.getByText('Loading calendar…')).not.toHaveClass('invisible');
 
     await waitFor(() => {
-      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith('profile-1');
+      expect(mocks.loadReleaseMatrix).toHaveBeenCalledWith({
+        profileId: 'profile-1',
+      });
       expect(mocks.loadTourDates).toHaveBeenCalledWith('profile-1');
     });
 
