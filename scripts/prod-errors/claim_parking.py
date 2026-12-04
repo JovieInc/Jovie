@@ -32,16 +32,13 @@ def _already_notified(linear, ident: str | None, needle: str, ledger_flag) -> bo
     return any(needle in (b or "") for b in bodies)
 
 
-def escalate_or_park(sid: str, e: dict, linear, at: float, state, pe=None) -> int:
+def escalate_or_park(sid: str, e: dict, linear, at: float, state, *, pe) -> int:
     """Handle one claim expiry in place. Returns 1 when a stale Linear link was refiled.
 
     `pe` must be the live prod_errors module (pass sys.modules[__name__] from advance).
     A bare `import prod_errors` here would load a second module object when the script
     runs as __main__ (Gem run.sh), so LinearIssueMissing catches and CLAIM_S/MAX would
     disagree with the caller (JOV-14113 / Seer 20813183)."""
-    if pe is None:
-        import prod_errors as pe  # import-path / unittest callers only
-
     try:
         linked_state = linear.state_type(e["linear"]) or ""
     except pe.LinearIssueMissing:
