@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { load as parseYaml } from 'js-yaml';
 
 // Measured 2026-10-25 over 85 PR heads from the last 3h: Source Validation was
 // the last of {Source Validation, Fork PR Gate, PR Size Guard} to complete on
@@ -22,6 +23,26 @@ test('Auto-Ready Agent Drafts wakes only on Source Validation completions', () =
   assert.deepEqual(subscribed(read('auto-ready-agent-drafts.yml')), [
     'Source Validation',
   ]);
+});
+
+test('Auto-Ready sets up pinned Node before undrafting on every trigger', () => {
+  /** @typedef {{ id?: string, uses?: string, if?: string, with?: Record<string, string> }} WorkflowStep */
+  const workflow =
+    /** @type {{ jobs: Record<string, { steps: WorkflowStep[] }> }} */ (
+      parseYaml(read('auto-ready-agent-drafts.yml'))
+    );
+  const { steps } = workflow.jobs['green-source'];
+  const setupIndex = steps.findIndex(step =>
+    step.uses?.startsWith('actions/setup-node@')
+  );
+  const undraftIndex = steps.findIndex(step => step.id === 'green-source');
+
+  assert.ok(
+    setupIndex >= 0 && setupIndex < undraftIndex,
+    'Node setup must precede the green-source undraft step'
+  );
+  assert.equal(steps[setupIndex].with?.['node-version-file'], '.nvmrc');
+  assert.equal(steps[setupIndex].if, undefined);
 });
 
 test('Merge Queue Green Enroll does not wake on Fork PR Gate completions', () => {
