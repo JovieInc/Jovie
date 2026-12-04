@@ -33,8 +33,10 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/components/features/onboarding/OnboardingToolStatusCards.tsx',
     'apps/web/components/features/onboarding/ChatProposeNextStepCard.tsx',
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
+    'apps/web/app/api/chat/onboarding-handler.ts',
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
+    'apps/web/lib/chat/onboarding-script/respond.ts',
     'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
     const result = routeChangedFiles([file]);

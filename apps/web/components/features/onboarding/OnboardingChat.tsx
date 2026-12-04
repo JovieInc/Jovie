@@ -123,7 +123,9 @@ interface OnboardingChatProps {
   readonly onBusyChange?: (busy: boolean) => void;
   /** ID for a homepage-captured starter prompt stored in localStorage. */
   readonly intentId?: string;
-  /** Turnstile token from the widget. Required on first message. */
+  /** Server-selected legacy challenge mode. */
+  readonly requiresTurnstile?: boolean;
+  /** Turnstile token from the legacy widget. */
   readonly turnstileToken: string | null;
   /** Current Turnstile widget state for first-message gating. */
   readonly turnstileStatus?: OnboardingTurnstileStatus;
@@ -800,6 +802,7 @@ export function OnboardingChat({
   onTurnstileRequired,
   starterHandoff,
   entryProfile = null,
+  requiresTurnstile: enableTurnstile = true,
   turnstilePanel,
   turnstilePanelVisible = false,
   turnstileHasSiteKey = false,
@@ -918,7 +921,7 @@ export function OnboardingChat({
           ...rollbackFailedUserTurn(current, failedMessage),
         ]);
       }
-      if (metadata.errorCode === 'TURNSTILE_REQUIRED') {
+      if (enableTurnstile && metadata.errorCode === 'TURNSTILE_REQUIRED') {
         setHasSentFirst(false);
         setVerificationRequested(true);
         onTurnstileRejected?.();
@@ -954,7 +957,9 @@ export function OnboardingChat({
   }, [chatError]);
 
   const requiresTurnstile =
-    process.env.NODE_ENV !== 'development' && localAutomationBypass !== true;
+    enableTurnstile &&
+    process.env.NODE_ENV !== 'development' &&
+    localAutomationBypass !== true;
   const isAwaitingFirstToken =
     localAutomationBypass !== null &&
     requiresTurnstile &&
@@ -1261,6 +1266,7 @@ export function OnboardingChat({
   }, [messages, onConversationActivity, status]);
 
   const shouldReserveStarterVerification =
+    enableTurnstile &&
     hasInitialStarterPrompt &&
     messages.length === 0 &&
     !hasSentFirst &&

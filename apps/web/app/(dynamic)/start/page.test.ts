@@ -94,6 +94,7 @@ describe('StartPage', () => {
     expect(result).toMatchObject({
       props: {
         sessionLabel: 'pending',
+        requiresTurnstile: false,
       },
     });
   });
@@ -258,6 +259,8 @@ describe('StartPage', () => {
   });
 
   describe('synthetic principal test sitekey (JOV-7697)', () => {
+    beforeEach(() => vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', 'off'));
+
     it('keeps anonymous visitors on the production widget without a session read', async () => {
       mocks.getSession.mockClear();
       const result = await StartPage({ searchParams: Promise.resolve({}) });
