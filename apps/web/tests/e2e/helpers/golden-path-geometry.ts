@@ -4,10 +4,25 @@ import { APP_ROUTES } from '@/constants/routes';
 export type HomeGeometryStage =
   | 'initial'
   | 'after-style-restore'
-  | 'after-idle';
+  | 'after-idle'
+  | 'after-keyframe';
+
+type HomeRoute =
+  | 'chat'
+  | 'chat-thread'
+  | 'dashboard'
+  | 'library'
+  | 'releases'
+  | 'tasks'
+  | 'onboarding'
+  | 'sign-in'
+  | 'app'
+  | 'other';
 
 interface HomeGeometryState {
-  route: 'chat' | 'chat-thread' | 'onboarding' | 'sign-in' | 'app' | 'other';
+  route: HomeRoute;
+  documentRoute: HomeRoute | null;
+  documentNavigation: NavigationTimingType | null;
   shell: boolean;
   workspace: boolean;
   welcome: boolean;
@@ -65,20 +80,32 @@ export async function waitForStableGeometry(
   return page.evaluate(
     ({ selector, stage, previous, frames, timeout, routes }) =>
       new Promise<HomeGeometryCheckpoint | void>((resolve, reject) => {
+        const routeFor = (path: string): HomeRoute => {
+          if (path === routes.chat) return 'chat';
+          if (path.startsWith(`${routes.chat}/`)) return 'chat-thread';
+          if (path === routes.app) return 'dashboard';
+          if (path === routes.library) return 'library';
+          if (path === routes.releases) return 'releases';
+          if (path === routes.tasks) return 'tasks';
+          if (path === routes.start) return 'onboarding';
+          if (path === routes.signIn) return 'sign-in';
+          if (path.startsWith(`${routes.app}/`)) return 'app';
+          return 'other';
+        };
         const readState = (current: Element | null): HomeGeometryState => {
-          // Keep failure evidence to route categories and known fixture markers.
-          const path = location.pathname;
-          let route: HomeGeometryState['route'] = 'other';
-          if (path === routes.chat) route = 'chat';
-          else if (path.startsWith(`${routes.chat}/`)) route = 'chat-thread';
-          else if (path === routes.start) route = 'onboarding';
-          else if (path === routes.signIn) route = 'sign-in';
-          else if (path === routes.app || path.startsWith(`${routes.app}/`))
-            route = 'app';
+          // Navigation timing keeps the document's initial URL across history changes.
+          const navigation = performance.getEntriesByType('navigation')[0] as
+            | PerformanceNavigationTiming
+            | undefined;
           const present = (testId: string) =>
             document.querySelector(`[data-testid="${testId}"]`) !== null;
           return {
-            route,
+            route: routeFor(location.pathname),
+            documentRoute:
+              navigation && URL.canParse(navigation.name)
+                ? routeFor(new URL(navigation.name).pathname)
+                : null,
+            documentNavigation: navigation?.type ?? null,
             shell: present('app-shell-scroll'),
             workspace: present('chat-workspace'),
             welcome: present('chat-empty-state-greeting-text'),
@@ -188,6 +215,9 @@ export async function waitForStableGeometry(
         start: APP_ROUTES.START,
         signIn: APP_ROUTES.SIGNIN,
         app: APP_ROUTES.DASHBOARD,
+        library: APP_ROUTES.DASHBOARD_LIBRARY,
+        releases: APP_ROUTES.RELEASES,
+        tasks: APP_ROUTES.TASKS,
       },
     }
   );

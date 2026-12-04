@@ -113,3 +113,55 @@ test('reports only safe structural state when Home loses the mounted composer', 
     final: { shell: true, workspace: true, conversationLoading: true },
   });
 });
+
+test('distinguishes a same-document dashboard transition from a new page', async ({
+  page,
+}) => {
+  const composer = '[data-testid="chat-composer-surface"]';
+  await page.route('**/app/chat', route =>
+    route.fulfill({
+      contentType: 'text/html; charset=utf-8',
+      body: `<main data-testid="app-shell-scroll">
+        <div data-testid="chat-workspace">
+          <div data-testid="chat-composer-surface" data-interactive-ready="true"></div>
+        </div>
+      </main>`,
+    })
+  );
+  await page.goto('/app/chat');
+  const previous = await waitForStableGeometry(page, composer, {
+    stage: 'after-style-restore',
+  });
+
+  await page.evaluate(() => {
+    globalThis.history.replaceState(null, '', '/app?view=private-view');
+    document.querySelector('[data-testid="chat-workspace"]')?.remove();
+  });
+
+  const error = await waitForStableGeometry(page, composer, {
+    stage: 'after-idle',
+    previous,
+    timeout: 300,
+  }).then(
+    () => '',
+    failure => String(failure)
+  );
+  expect(error).not.toContain('private-view');
+  const boundary = '\nHome geometry context: ';
+  expect(error).toContain(boundary);
+  const [details] = error
+    .slice(error.lastIndexOf(boundary) + boundary.length)
+    .split('\n');
+  expect(JSON.parse(details)).toMatchObject({
+    previous: {
+      state: { route: 'chat', documentRoute: 'chat', shell: true },
+    },
+    firstMissing: {
+      route: 'dashboard',
+      documentRoute: 'chat',
+      documentNavigation: 'navigate',
+      shell: true,
+      workspace: false,
+    },
+  });
+});

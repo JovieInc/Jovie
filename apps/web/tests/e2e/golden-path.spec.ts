@@ -170,6 +170,7 @@ async function verifyHomeWelcome(page: Page) {
       '[data-testid="chat-composer-surface"]',
       { stage, previous: previousGeometry }
     );
+    expect(previousGeometry.state.route).toBe('chat');
     const selectors: string[] = [];
     for (const button of await page
       .getByTestId('chat-composer-surface')
@@ -264,10 +265,12 @@ async function verifyHomeWelcome(page: Page) {
       await page.waitForTimeout(1000); // Idle effects are part of the contract.
       await assertGeometry('after-idle');
       expect(chatPosts).toBe(0);
-      if (process.env.GOLDEN_PATH_KEYFRAME_DIR)
+      if (process.env.GOLDEN_PATH_KEYFRAME_DIR) {
         await captureKeyframe(page, `home-welcome-${viewport.width}`, {
           expectedArtistName: TEST_SPOTIFY_ARTIST.name,
         });
+        await assertGeometry('after-keyframe');
+      }
     }
   } finally {
     page.off('request', watchPosts);
