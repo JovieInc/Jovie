@@ -107,6 +107,9 @@ describe('Contacts surface route', () => {
         'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
         'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
         'apps/web/lib/stripe/webhooks/reconciliation.ts',
+        'apps/web/lib/stripe/webhooks/utils.ts',
+        'apps/web/app/api/billing/status/route.ts',
+        'apps/web/lib/billing/status-cache.ts',
       ])
     ).toMatchObject({ shouldReview: false, reason: 'no-ui-change' });
   });

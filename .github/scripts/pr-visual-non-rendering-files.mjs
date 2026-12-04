@@ -114,6 +114,10 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/onboarding/onboarding-enrichment-cta-bridge.ts',
   'apps/web/components/features/onboarding/usePostKeepEnrichmentCtaBridge.ts',
   'apps/web/lib/billing/webhook-replay.ts',
+  // Billing status JSON + Redis stale cache; TasksRoute/tasks-gate callers
+  // capture the painted mount/upgrade surface on /app/tasks.
+  'apps/web/app/api/billing/status/route.ts',
+  'apps/web/lib/billing/status-cache.ts',
   'apps/web/lib/chat/request-validation.ts',
   // Server turn execution and model constants; the assistant-bar A/B
   // eval proves reply quality, a chat screenshot cannot.
@@ -242,6 +246,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/webhooks/handlers/payment-handler.ts',
   'apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts',
   'apps/web/lib/stripe/webhooks/reconciliation.ts',
+  'apps/web/lib/stripe/webhooks/utils.ts',
   // Synthetic fixture plans, SQL reconciliation and DB-host validation only.
   // PGlite/guard suites and the exact-deployment semantic canary prove them.
   'apps/web/lib/synthetic/crawl-content-fixture.server.ts',
