@@ -1,0 +1,83 @@
+{
+  "schema": "jovie.capability-compatibility/v1",
+  "capabilities": [
+    {
+      "capabilityId": "public-music-identity",
+      "capabilityRevisionDigest": "335a8e4c7b3f725d30d2f363172425e6e5c3c67c1d10538bd29227cf03be8ad6",
+      "executionContractDigest": "5fe7e30f12cdf656f46d3868adc39baa1de38dfbcc476b28f728d4b810ab9616",
+      "channels": [
+        {
+          "channelId": "chatgpt",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "claude",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "grok",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "muse",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        }
+      ]
+    },
+    {
+      "capabilityId": "release-launch",
+      "capabilityRevisionDigest": "cb08a8bf6c240b3e185de700be93629c4ae049efcf903892698e621c419a3246",
+      "executionContractDigest": "af7e50ecc232381793f081200f2d1c0222f79bd2d88d281b5a79c804dc8712bb",
+      "channels": [
+        {
+          "channelId": "chatgpt",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "claude",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "grok",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        },
+        {
+          "channelId": "muse",
+          "profileRevisionDigest": null,
+          "status": "blocked",
+          "reasons": [
+            "verified_channel_profile_missing"
+          ]
+        }
+      ]
+    }
+  ]
+}

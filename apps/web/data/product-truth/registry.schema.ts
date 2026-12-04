@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CapabilityDistributionDeclarationSchema } from './distribution-declaration.schema';
 import {
   CLAIM_KINDS,
   CLAIM_SOURCES,
@@ -36,8 +37,22 @@ export const CapabilitySchema = z
       routes: z.array(z.string().startsWith('/')),
     }),
     marketing: CapabilityMarketingProjectionSchema.optional(),
+    distribution: CapabilityDistributionDeclarationSchema.optional(),
   })
   .superRefine((capability, ctx) => {
+    if (
+      capability.distribution?.disclosure === 'channel_candidate' &&
+      (capability.publication === 'internal_only' ||
+        capability.access === 'unavailable' ||
+        capability.access === 'interest_capture')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          'a channel candidate requires existing product access and disclosure',
+        path: ['distribution', 'disclosure'],
+      });
+    }
     if (
       capability.maturity === 'proposed' &&
       (capability.access === 'open' || capability.access === 'enrolled')

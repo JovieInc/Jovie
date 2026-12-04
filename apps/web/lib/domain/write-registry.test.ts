@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AGENT_DRAFT_TOOLS } from '@/lib/agent-acquisition/draft-tool-descriptors';
 import { CHAT_ROUTE_TOOL_IDS } from '@/lib/chat/chat-tool-inventory';
 import registry from './write-registry.json';
 
@@ -30,10 +31,7 @@ function liveToolIds(): string[] {
   const start = route.indexOf('function buildToolDescriptors');
   const descriptors = route.slice(start, route.indexOf('\n}\n', start));
   const artist = names(descriptors, /^ {6}name: '([^']+)'/gm);
-  const draft = names(
-    read('lib/agent-acquisition/api.ts'),
-    /^ {4}name: '([^']+)'/gm
-  );
+  const draft = AGENT_DRAFT_TOOLS.map(tool => tool.name);
   const chatgpt = names(
     read('lib/chatgpt/directory/contract.ts'),
     /^ {4}name: '([^']+)'/gm
