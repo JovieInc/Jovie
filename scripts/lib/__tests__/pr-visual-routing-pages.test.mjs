@@ -180,3 +180,27 @@ test('released smartlink components capture the reserved release fixture', () =>
     });
   }
 });
+
+test('background catalog reads require the loaded authenticated chat capture', () => {
+  for (const file of [
+    'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+    'apps/web/lib/queries/prefetch-dashboard.ts',
+    'apps/web/lib/queries/useEventsQuery.ts',
+    'apps/web/lib/queries/useReleaseEntityQuery.ts',
+    'apps/web/lib/queries/useReleasesQuery.ts',
+    'apps/web/lib/releases/release-matrix-loader.ts',
+    'apps/web/lib/tour-dates/active-profile.ts',
+    'apps/web/lib/tour-dates/queries.ts',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes: ['/app/chat'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
+  }
+});
