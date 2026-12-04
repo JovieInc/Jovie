@@ -61,28 +61,32 @@ const match: DspMatch = {
 
 function renderBanners(overrides: Partial<Props> = {}) {
   const onAppleMusicMatchStatusChange = vi.fn();
-  const view = render(
-    <ReleaseStateBanners
-      rows={[row]}
-      appleMusicMatches={[match]}
-      isAppleMusicEligibilityLoading={false}
-      showImportProgress={false}
-      showReleasesTable
-      artistName='Sasha Waves'
-      importedCount={0}
-      totalCount={0}
-      isAppleMusicConnected={false}
-      isImporting={false}
-      isSpotifyConnected
-      isPro={false}
-      canAccessFutureReleases={false}
-      releasedCount={104}
-      unreleasedCount={2}
-      onAppleMusicMatchStatusChange={onAppleMusicMatchStatusChange}
-      {...overrides}
-    />
-  );
-  return { ...view, onAppleMusicMatchStatusChange };
+  const props: Props = {
+    rows: [row],
+    appleMusicMatches: [match],
+    isAppleMusicEligibilityLoading: false,
+    showImportProgress: false,
+    showReleasesTable: true,
+    artistName: 'Sasha Waves',
+    importedCount: 0,
+    totalCount: 0,
+    isAppleMusicConnected: false,
+    isImporting: false,
+    isSpotifyConnected: true,
+    isPro: false,
+    canAccessFutureReleases: false,
+    releasedCount: 104,
+    unreleasedCount: 2,
+    onAppleMusicMatchStatusChange,
+    ...overrides,
+  };
+  const view = render(<ReleaseStateBanners {...props} />);
+  return {
+    ...view,
+    onAppleMusicMatchStatusChange,
+    update: (overrides: Partial<Props>) =>
+      view.rerender(<ReleaseStateBanners {...props} {...overrides} />),
+  };
 }
 
 describe('ReleaseStateBanners certificate', () => {
@@ -102,9 +106,7 @@ describe('ReleaseStateBanners certificate', () => {
     expect(
       screen.getByRole('complementary', { name: 'Smart link upgrade prompt' })
     ).toHaveTextContent('You have 2 upcoming releases');
-    expect(
-      screen.getByTestId('spotify-import-progress-banner')
-    ).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
     await expectNoA11yViolations(container);
 
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -159,16 +161,45 @@ describe('ReleaseStateBanners certificate', () => {
       { rows: [], releasedCount: 100, unreleasedCount: 0 },
     ],
   ])(
-    'renders only the reserved import slot when %s',
+    'renders no empty band above the rows when %s',
     async (_label, overrides) => {
       const { container } = renderBanners(overrides);
 
-      expect(
-        screen.getByTestId('release-import-progress-slot')
-      ).toBeInTheDocument();
+      expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
+      expect(container).toBeEmptyDOMElement();
       expect(screen.queryByRole('complementary')).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
       await expectNoA11yViolations(container);
+    }
+  );
+
+  it.each([true, false])(
+    'preserves the same slot when a Spotify import finishes (started on mount: %s)',
+    startedOnMount => {
+      const active = { isImporting: true, showImportProgress: true };
+      const view = renderBanners(startedOnMount ? active : {});
+
+      if (!startedOnMount) {
+        expect(screen.queryByTestId('release-import-progress-slot')).toBeNull();
+        view.update(active);
+      }
+
+      const slot = screen.getByTestId('release-import-progress-slot');
+      expect(
+        screen.getByTestId('spotify-import-progress-banner')
+      ).toHaveAttribute('aria-hidden', 'false');
+
+      view.update({
+        isImporting: false,
+        showImportProgress: false,
+        importedCount: 12,
+        totalCount: 12,
+      });
+
+      expect(screen.getByTestId('release-import-progress-slot')).toBe(slot);
+      expect(
+        screen.getByTestId('spotify-import-progress-banner')
+      ).toHaveAttribute('aria-hidden', 'true');
     }
   );
 
