@@ -324,40 +324,33 @@ describe('green-to-enqueue bounded roster reads', () => {
   const observe = fetchImpl =>
     observeGreenToEnqueue(receipt, { fetchImpl, token: 'test', nowMs: NOW });
   const untilAbort = signal =>
-    new Promise((_resolve, reject) =>
-      signal.addEventListener(
-        'abort',
-        () => reject(new DOMException('test request aborted', 'AbortError')),
-        { once: true }
-      )
-    );
+    signal.aborted
+      ? Promise.reject(signal.reason)
+      : new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason), {
+            once: true,
+          })
+        );
 
   it('certifies held and draft heads within the existing deadline when a deep roster read would time out', async () => {
-    vi.useFakeTimers();
-    try {
-      const fetchImpl = vi.fn(async (_url, init) => {
-        const { query } = JSON.parse(init.body);
-        if (/labels\(first:100\)|timelineItems\(last:100/.test(query))
-          return untilAbort(init.signal);
-        expect(query).toContain('labels(first:8)');
-        expect(query).toContain('timelineItems(last:3,');
-        return roster([
-          item(1, { labels: labelPage(['lane-fix-red']) }),
-          item(2, { isDraft: true }),
-          item(3, removals(removal(30), removal(12, person))),
-        ]);
-      });
-      const run = observe(fetchImpl);
-      await vi.advanceTimersByTimeAsync(10_000);
-      expect(await run).toMatchObject({
-        ok: true,
-        reason:
-          'ready-green-unqueued=0[];draft-green=1[#2];defect-held=0[];label-held=1[#1];removal-held=1[#3]',
-      });
-      expect(fetchImpl).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+    const fetchImpl = vi.fn(async (_url, init) => {
+      const { query } = JSON.parse(init.body);
+      if (/labels\(first:100\)|timelineItems\(last:100/.test(query))
+        return untilAbort(init.signal);
+      expect(query).toContain('labels(first:8)');
+      expect(query).toContain('timelineItems(last:3,');
+      return roster([
+        item(1, { labels: labelPage(['lane-fix-red']) }),
+        item(2, { isDraft: true }),
+        item(3, removals(removal(30), removal(12, person))),
+      ]);
+    });
+    expect(await observe(fetchImpl)).toMatchObject({
+      ok: true,
+      reason:
+        'ready-green-unqueued=0[];draft-green=1[#2];defect-held=0[];label-held=1[#1];removal-held=1[#3]',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   const truncated = (number, overrides = {}) =>
@@ -431,27 +424,39 @@ describe('green-to-enqueue bounded roster reads', () => {
     });
   });
 
-  it('gives roster and overflow one ten-second deadline', async () => {
-    vi.useFakeTimers();
+  it('expires roster and overflow under one ten-second platform deadline', async () => {
+    const nativeTimeout = AbortSignal.timeout;
+    const deadline = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => nativeTimeout(30));
     try {
       const fetchImpl = vi
         .fn()
-        .mockImplementationOnce(async () => {
-          await new Promise(resolve => setTimeout(resolve, 9000));
-          return roster([truncated(1)]);
-        })
+        .mockResolvedValueOnce(roster([truncated(1)]))
         .mockImplementationOnce((_url, init) => untilAbort(init.signal));
-      const run = observe(fetchImpl);
-      await vi.advanceTimersByTimeAsync(9000);
+      expect(await observe(fetchImpl)).toEqual({
+        ok: false,
+        reason: 'green-enqueue-timeout',
+      });
+      expect(deadline).toHaveBeenCalledExactlyOnceWith(10_000);
       expect(fetchImpl).toHaveBeenCalledTimes(2);
-      expect(fetchImpl.mock.calls[1][1].signal).toBe(
-        fetchImpl.mock.calls[0][1].signal
-      );
-      await vi.advanceTimersByTimeAsync(1000);
-      expect(await run).toEqual({ ok: false, reason: 'green-enqueue-timeout' });
+      const signal = fetchImpl.mock.calls[0][1].signal;
+      expect(fetchImpl.mock.calls[1][1].signal).toBe(signal);
+      expect(signal.reason.name).toBe('TimeoutError');
     } finally {
-      vi.useRealTimers();
+      deadline.mockRestore();
     }
+  });
+
+  it.each([
+    ['AbortError', 'green-enqueue-timeout'],
+    ['TimeoutError', 'green-enqueue-timeout'],
+    ['TypeError', 'green-enqueue-transport'],
+  ])('classifies a client-side %s', async (name, reason) => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValue(new DOMException('fixture', name));
+    expect(await observe(fetchImpl)).toEqual({ ok: false, reason });
   });
 
   it.each([

@@ -86,8 +86,7 @@ export async function readGreenEnqueueCandidates(
 ) {
   const [owner, name] = String(receipt.repo).split('/');
   const base = receipt.branch ?? 'main';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = AbortSignal.timeout(timeoutMs);
   const post = async (query, variables) => {
     const response = await fetchImpl(`${apiUrl}/graphql`, {
       method: 'POST',
@@ -97,7 +96,7 @@ export async function readGreenEnqueueCandidates(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ query, variables }),
-      signal: controller.signal,
+      signal,
     });
     const read = await readGithubGraphqlResponse(response, nowMs);
     if (!read.ok)
@@ -159,15 +158,14 @@ export async function readGreenEnqueueCandidates(
       ),
     };
   } catch (error) {
+    const timedOut =
+      signal.aborted ||
+      error?.name === 'TimeoutError' ||
+      error?.name === 'AbortError';
     return {
       ok: false,
-      reason:
-        error?.name === 'AbortError'
-          ? 'green-enqueue-timeout'
-          : 'green-enqueue-transport',
+      reason: timedOut ? 'green-enqueue-timeout' : 'green-enqueue-transport',
     };
-  } finally {
-    clearTimeout(timer);
   }
 }
 
