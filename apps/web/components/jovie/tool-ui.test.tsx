@@ -153,7 +153,7 @@ describe('ToolPartsRenderer link check', () => {
 });
 
 describe('ToolPartsRenderer ops data cards', () => {
-  it('renders a summer.ops-card.v1 payload as an ops data card', () => {
+  it('renders a summer.ops-card.v1 payload as an ops data card', async () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -186,7 +186,7 @@ describe('ToolPartsRenderer ops data cards', () => {
       />
     );
 
-    const card = screen.getByTestId('chat-ops-data-card');
+    const card = await screen.findByTestId('chat-ops-data-card');
     expect(card).toHaveAttribute('data-card-kind', 'shipping');
     expect(screen.getByText('Shipping lanes')).toBeInTheDocument();
     expect(screen.getByText('Shipping read complete.')).toBeInTheDocument();

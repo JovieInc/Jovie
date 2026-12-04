@@ -20,6 +20,12 @@ vi.mock('@/components/providers/NuqsProvider', async () => {
   return { NuqsProvider: NuqsAdapter };
 });
 
+function readPage(capture?: string | string[]) {
+  return FounderFunnelRenderPage({
+    searchParams: Promise.resolve(capture === undefined ? {} : { capture }),
+  });
+}
+
 describe('Founder Funnel render fixture route', () => {
   beforeEach(() => {
     connection.mockClear();
@@ -45,7 +51,7 @@ describe('Founder Funnel render fixture route', () => {
     );
     vi.stubGlobal('fetch', fetch);
 
-    render(await FounderFunnelRenderPage());
+    render(await readPage());
     expect(connection).toHaveBeenCalledOnce();
 
     const funnel = await screen.findByTestId('founder-funnel-render-fixture');
@@ -70,14 +76,31 @@ describe('Founder Funnel render fixture route', () => {
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
   });
 
+  it.each(['observed', 'unknown'] as const)(
+    'renders the %s evidence state on the same guarded route',
+    async capture => {
+      render(await readPage(capture));
+      expect(
+        await screen.findByTestId(`founder-funnel-chat-${capture}`)
+      ).toBeVisible();
+    }
+  );
+
+  it.each([
+    { name: 'an unknown state', capture: 'customer' },
+    { name: 'repeated states', capture: ['observed', 'unknown'] },
+  ])('rejects $name', async ({ capture }) => {
+    await expect(readPage(capture)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
   it('rejects production even when the managed fixture mode is set', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
-    await expect(FounderFunnelRenderPage()).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(readPage()).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
   it('rejects requests without either fixture flag', async () => {
     vi.stubEnv('NEXT_PUBLIC_E2E_MODE', undefined);
     vi.stubEnv('PUBLIC_NOAUTH_SMOKE', undefined);
-    await expect(FounderFunnelRenderPage()).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(readPage()).rejects.toThrow('NEXT_NOT_FOUND');
   });
 });

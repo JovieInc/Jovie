@@ -2,7 +2,11 @@ import { z } from 'zod';
 import type { FounderFunnelData } from '@/lib/admin/types';
 import { readMeasuredDashboardCount } from '@/lib/analytics/evidence-receipt';
 import { CANONICAL_METRICS } from '@/lib/analytics/metrics';
-import { formatAnalyticsStageRate } from '@/lib/utils/analytics-growth';
+import { getSourceFreshnessState } from '@/lib/hud/source-trust';
+import {
+  formatAnalyticsStageRate,
+  MIN_SAMPLE_FOR_PERCENT_DELTA,
+} from '@/lib/utils/analytics-growth';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
 
 const status = z.enum([
@@ -90,29 +94,42 @@ export function audienceFunnelView(
 }
 
 export function founderFunnelView(funnel: FounderFunnelData): FunnelView {
-  const observationsAvailable = funnel.errors.length === 0;
+  const freshness =
+    funnel.errors.length === 0
+      ? getSourceFreshnessState(funnel.observedAt)
+      : 'unknown';
   const stages = funnel.stages.map((stage, index): FunnelStage => {
-    const previous = funnel.stages[index - 1];
-    // Anonymous chats cannot be joined to accounts. For the account stages,
-    // the producer supplies a shared account cohort, but not ordered journeys.
+    const measuredRate =
+      freshness === 'fresh' &&
+      stage.conversionRate !== null &&
+      stage.conversionRate >= 0 &&
+      stage.conversionRate <= 1
+        ? stage.conversionRate
+        : null;
+    // The preceding count is only a sample-size guard. Never derive a rate
+    // from raw counts: the producer knows which cohorts can be compared.
+    const base = funnel.stages[index - 1]?.count ?? 0;
     const rate =
-      observationsAvailable &&
-      index > 1 &&
-      previous &&
-      stage.count <= previous.count
-        ? formatAnalyticsStageRate(stage.count, previous.count)
+      measuredRate !== null && base >= MIN_SAMPLE_FOR_PERCENT_DELTA
+        ? formatAnalyticsStageRate(measuredRate, 1, 1)
         : null;
     return {
       id: stage.key,
       label: stage.label,
-      status: observationsAvailable ? 'measured' : 'unknown',
-      count: observationsAvailable ? stage.count : undefined,
+      status: freshness === 'fresh' ? 'measured' : freshness,
+      count: freshness !== 'unknown' ? stage.count : undefined,
       rate: rate ?? undefined,
+      detail:
+        freshness === 'fresh' && index > 0 && rate === null
+          ? measuredRate === null
+            ? 'Conversion not measured for this step.'
+            : 'Rate hidden because the comparable cohort is small.'
+          : undefined,
     };
   });
   return {
     title: 'Customer funnel',
-    caption: `${funnel.timeRange === 'all' ? 'All time' : funnel.timeRange} · Account stage ratios to previous stage. Anonymous chats are separate.`,
+    caption: `${funnel.timeRange === 'all' ? 'All time' : funnel.timeRange} · Rates require measured, comparable cohorts. Anonymous chats are separate.`,
     stages,
     bottleneckId: null,
   };

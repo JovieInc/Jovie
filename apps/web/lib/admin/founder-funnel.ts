@@ -13,7 +13,7 @@ export type FounderFunnelTimeRange = '7d' | '30d' | 'all';
  * Versioned metric definition for the founder conversion funnel (JOV-7484).
  * Bump when stage populations, identity rules, or windows change.
  */
-export const FOUNDER_FUNNEL_DEFINITION_VERSION = 'founder-funnel.v2';
+export const FOUNDER_FUNNEL_DEFINITION_VERSION = 'founder-funnel.v3';
 
 export interface FounderFunnelStage {
   /** Machine-readable stage key */
@@ -24,9 +24,9 @@ export interface FounderFunnelStage {
   description: string;
   /** Absolute count for this stage */
   count: number;
-  /** Conversion rate from previous stage (0-1), null for first stage */
+  /** Same-cohort conversion from the previous stage, or null when unmeasured. */
   conversionRate: number | null;
-  /** Number lost between the previous stage and this one (null for first stage) */
+  /** Same-cohort count gap; never a claim that someone was lost. */
   dropOff: number | null;
   /**
    * Whether the aggregate can be enumerated as individual records.
@@ -39,17 +39,24 @@ export interface FounderFunnelStage {
    * filters, window, and exclusions. Null for anonymous aggregate-only stages.
    */
   drillDownHref: string | null;
+  /** Observed signup linkage, not a conversion rate from anonymous traffic. Omitted when unknown. */
+  onboardingSignupLinkage?: {
+    readonly linkedAccounts: number;
+    readonly accountsWithoutRecordedLink: number;
+  };
 }
 
 export interface FounderFunnelData {
   stages: FounderFunnelStage[];
   timeRange: FounderFunnelTimeRange;
   /**
-   * Stage key with the largest absolute drop-off from its previous stage —
-   * the biggest leak in the funnel. Null when the funnel is empty.
+   * Largest verified count gap between nested populations. Null when there
+   * is no comparable gap; an unknown transition is never ranked.
    */
   biggestDropOffKey: string | null;
   errors: string[];
+  /** When the source query returned successfully; missing on historical data or failure. */
+  observedAt?: string;
   /** Versioned metric definition backing these numbers. */
   definitionVersion: string;
 }
@@ -119,9 +126,9 @@ const STAGE_DEFS: readonly StageDef[] = [
   },
   {
     key: 'paid',
-    label: 'Paid',
+    label: 'Subscription reference',
     description:
-      'Users with an active Stripe subscription, excluding internal/test accounts',
+      'Accounts with a stored Stripe subscription ID; not proof of payment',
     identifiable: true,
   },
 ];
@@ -154,27 +161,33 @@ function stageDrillDownHref(
 
 function buildStages(
   counts: readonly number[],
-  timeRange: FounderFunnelTimeRange
+  timeRange: FounderFunnelTimeRange,
+  linkedOnboardingAccounts?: number
 ): FounderFunnelStage[] {
   return STAGE_DEFS.map((def, i) => {
     const count = counts[i] ?? 0;
     const drillDownHref = stageDrillDownHref(def, timeRange);
-    if (i === 0) {
-      return {
-        ...def,
-        count,
-        conversionRate: null,
-        dropOff: null,
-        drillDownHref,
-      };
-    }
     const prev = counts[i - 1] ?? 0;
+    // Only owned claims are a proven subset of their preceding account
+    // cohort. Anonymous sessions, legacy activation, and subscription
+    // references do not establish nested or ordered customer journeys.
+    const comparable =
+      def.key === 'profile_claimed' && prev > 0 && count <= prev;
     return {
       ...def,
       count,
-      conversionRate: prev > 0 ? count / prev : null,
-      dropOff: prev > 0 ? prev - count : null,
+      conversionRate: comparable ? count / prev : null,
+      dropOff: comparable ? prev - count : null,
       drillDownHref,
+      ...(def.key === 'accounts_created' &&
+      linkedOnboardingAccounts !== undefined
+        ? {
+            onboardingSignupLinkage: {
+              linkedAccounts: linkedOnboardingAccounts,
+              accountsWithoutRecordedLink: count - linkedOnboardingAccounts,
+            },
+          }
+        : {}),
     };
   });
 }
@@ -231,21 +244,22 @@ function stageMembershipConstraint(stage: FounderFunnelDrilldownStage): SQL {
 /**
  * Queries the database for the founder conversion funnel (#11500):
  * onboarding chat → account created → profile claimed → onboarding
- * complete → paid.
+ * complete → subscription reference. This is not an end-to-end conversion rate.
  *
  * Stage sources (all first-party, reconciled with existing admin metrics):
  * 1. Onboarding chats — anonymous onboarding conversations
  *    (chat_conversations with a session_id), the top-of-funnel proxy for
  *    landing visitors engaging. Marketing-site raw pageviews have no
  *    first-party store yet, so the funnel starts at the first tracked touch.
- *    Aggregate-only: no per-person identity exists for these rows.
+ *    Aggregate-only. Some sessions are later attached to accounts, but
+ *    the full chat count is not the signup cohort's denominator.
  * 2. Accounts created — rows in users (excluding soft-deleted and
  *    internal/test accounts via the shared JOV-7362 classifier).
  * 3. Profile claimed — users with a claimed creator_profile
  *    (same definition as lib/admin/conversion-funnel.ts "With Profiles").
  * 4. Onboarding complete — users with creator_profiles.onboarding_completed_at.
- * 5. Paid — users with a Stripe subscription id (same definition as the
- *    existing conversion funnel's "Paid" stage).
+ * 5. Subscription reference — a stored Stripe ID, not verified cash.
+ *    The key `paid` is retained for existing drill-down links.
  *
  * Window semantics: `7d`/`30d` filter the cohort by when the person entered
  * the top of their observable journey (chat started / user created);
@@ -266,6 +280,7 @@ export async function getFounderFunnelData(
       profile_claimed: string | number;
       onboarding_complete: string | number;
       paid_users: string | number;
+      linked_onboarding_accounts: string | number | null;
     };
 
     const convoDateConstraint = dateFilter
@@ -281,7 +296,7 @@ export async function getFounderFunnelData(
           ${convoDateConstraint}
         ),
         base_users AS (
-          SELECT u.id, u.stripe_subscription_id
+          SELECT u.id, u.created_at, u.stripe_subscription_id
           FROM users u
           WHERE u.deleted_at IS NULL
           AND ${EXTERNAL_USER_CONSTRAINT}
@@ -292,27 +307,41 @@ export async function getFounderFunnelData(
           (SELECT count(*) FROM base_users bu WHERE true ${stageMembershipConstraint('accounts_created')}) AS accounts_created,
           (SELECT count(*) FROM base_users bu WHERE true ${stageMembershipConstraint('profile_claimed')}) AS profile_claimed,
           (SELECT count(*) FROM base_users bu WHERE true ${stageMembershipConstraint('onboarding_complete')}) AS onboarding_complete,
-          (SELECT count(*) FROM base_users bu WHERE true ${stageMembershipConstraint('paid')}) AS paid_users
+          (SELECT count(*) FROM base_users bu WHERE true ${stageMembershipConstraint('paid')}) AS paid_users,
+          (SELECT count(*) FROM base_users bu WHERE EXISTS (
+            SELECT 1 FROM chat_conversations cc
+            WHERE cc.user_id = bu.id
+              AND cc.session_id IS NOT NULL
+              AND cc.created_at <= bu.created_at
+          )) AS linked_onboarding_accounts
         ;
       `
     );
 
     const row = result.rows?.[0];
-    const counts = [
-      Number(row?.onboarding_chats ?? 0),
-      Number(row?.accounts_created ?? 0),
-      Number(row?.profile_claimed ?? 0),
-      Number(row?.onboarding_complete ?? 0),
-      Number(row?.paid_users ?? 0),
-    ];
+    if (!row) throw new Error('Founder funnel aggregate returned no row');
 
-    const stages = buildStages(counts, timeRange);
+    const accountCount = Number(row.accounts_created);
+    const counts = [
+      Number(row.onboarding_chats),
+      accountCount,
+      Number(row.profile_claimed),
+      Number(row.onboarding_complete),
+      Number(row.paid_users),
+    ];
+    const linked = Number(row.linked_onboarding_accounts ?? Number.NaN);
+    const linkedOnboardingAccounts =
+      Number.isSafeInteger(linked) && linked >= 0 && linked <= accountCount
+        ? linked
+        : undefined;
+    const stages = buildStages(counts, timeRange, linkedOnboardingAccounts);
 
     return {
       stages,
       timeRange,
       biggestDropOffKey: findBiggestDropOff(stages),
       errors,
+      observedAt: new Date().toISOString(),
       definitionVersion: FOUNDER_FUNNEL_DEFINITION_VERSION,
     };
   } catch (error) {
