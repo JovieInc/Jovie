@@ -26,3 +26,16 @@ export const createTourDate = unavailableMutation;
 export const updateTourDate = unavailableMutation;
 export const deleteTourDate = unavailableMutation;
 export const disconnectBandsintown = unavailableMutation;
+
+type TourDateReviewActions =
+  typeof import('@/app/app/(shell)/dashboard/tour-dates/events-actions');
+
+const unavailableReviewMutation: TourDateReviewActions['confirmEvent'] =
+  async () => ({ ok: false, reason: 'unauthorized' });
+
+export const confirmEvent: TourDateReviewActions['confirmEvent'] =
+  unavailableReviewMutation;
+export const rejectEvent: TourDateReviewActions['rejectEvent'] =
+  unavailableReviewMutation;
+export const undoRejectEvent: TourDateReviewActions['undoRejectEvent'] =
+  unavailableReviewMutation;
