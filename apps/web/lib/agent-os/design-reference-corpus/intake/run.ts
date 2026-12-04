@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 
 import { ingestDesignReference } from '../corpus';
 import { computeDHash, hammingDistance } from '../perceptual-hash';
@@ -53,7 +53,6 @@ export interface IntakeRunOptions {
 }
 
 const SCOUT_UNCHANGED_DISTANCE = 72;
-const DUPLICATE_DISTANCE = 6;
 
 function refSlug(text: string): string {
   return text
@@ -65,19 +64,23 @@ function refSlug(text: string): string {
     .slice(0, 72);
 }
 
-function nearestExisting(
-  corpus: DesignReferenceCorpus,
-  dhash: string
-): { id: string; distance: number } | null {
-  let best: { id: string; distance: number } | null = null;
-  for (const { reference } of Object.values(corpus.references)) {
-    if (!reference.media) continue;
-    const distance = hammingDistance(dhash, reference.media.dhash);
-    if (!best || distance < best.distance) {
-      best = { id: reference.id, distance };
-    }
+function captureHash(jpeg: Buffer): string {
+  return createHash('sha256').update(jpeg).digest('hex');
+}
+
+async function hasStoredCapture(
+  cacheDir: string,
+  reference: DesignReference
+): Promise<boolean> {
+  const media = reference.media;
+  if (!media || media.file !== basename(media.file)) return false;
+  try {
+    const jpeg = await readFile(join(cacheDir, media.file));
+    return media.sha256 === `sha256:${captureHash(jpeg)}`;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw error;
   }
-  return best;
 }
 
 async function buildCapturedReference(input: {
@@ -97,6 +100,8 @@ async function buildCapturedReference(input: {
   capturedAt: string;
 }): Promise<DesignReference> {
   const dhash = await computeDHash(input.jpeg);
+  const sha256 = captureHash(input.jpeg);
+  const file = `${sha256}.jpg`;
   return {
     id: input.id,
     source: {
@@ -115,7 +120,7 @@ async function buildCapturedReference(input: {
         pageType: input.pageType,
         summary: input.summary,
         excerpt: null,
-        mediaRef: `${input.id}.jpg`,
+        mediaRef: file,
       },
     ],
     notes: `${input.width}x${input.height}, dark-first intake`,
@@ -128,8 +133,8 @@ async function buildCapturedReference(input: {
       motion: [],
     },
     media: {
-      file: `${input.id}.jpg`,
-      sha256: `sha256:${createHash('sha256').update(input.jpeg).digest('hex')}`,
+      file,
+      sha256: `sha256:${sha256}`,
       dhash,
       width: input.width,
       height: input.height,
@@ -150,9 +155,7 @@ export async function runDesignRefsIntake(
   }
 
   const config = await loadDesignRefsIntakeConfig(deps.dir);
-  const budget = new IntakeSpendBudget(config.spendCap);
   const seeds = await loadScoutSeeds(deps.dir);
-  let corpus = deps.loadCorpus();
   const viewports: IntakeViewportCapture[] = [
     config.viewports.desktop,
     config.viewports.mobile,
@@ -168,29 +171,121 @@ export async function runDesignRefsIntake(
       return id === surfaceFilter || expanded.has(surfaceFilter);
     });
 
-  for (const surface of targetSurfaces) {
-    const pageType = surface;
-    const surfaceSeeds = seeds.filter(seed =>
-      seed.surfaces.some(tag => referenceSurfaceOverlap(config, tag, surface))
+  if (!targetSurfaces.length) {
+    deps.log(`Unknown intake surface: ${options.surface}`);
+    return 1;
+  }
+  if (options.dry) {
+    for (const surface of targetSurfaces) {
+      const count = seeds.filter(seed =>
+        seed.surfaces.some(tag => referenceSurfaceOverlap(config, tag, surface))
+      ).length;
+      deps.log(`plan ${surface}: ${count} seeds, desktop and mobile`);
+    }
+    deps.log(
+      `plan cap: ${config.spendCap.maxBrowserCapturesPerRun} browser captures, $0 model spend`
     );
-    const limit = options.limitPerSurface ?? config.minReferencesPerSurface;
-    let added = 0;
-    for (const seed of surfaceSeeds) {
-      if (added >= limit) break;
+    return 0;
+  }
+
+  const budget = new IntakeSpendBudget(config.spendCap);
+  let corpus = deps.loadCorpus();
+  const stored = new Set<string>();
+  for (const { reference } of Object.values(corpus.references)) {
+    if (await hasStoredCapture(deps.cacheDir, reference))
+      stored.add(reference.id);
+  }
+
+  async function persist(
+    reference: DesignReference,
+    jpeg: Buffer,
+    capturedAt: string
+  ) {
+    if (!reference.media) throw new Error('Intake capture has no media');
+    const matching = Object.values(corpus.references).find(
+      record =>
+        record.status !== 'rejected' &&
+        record.reference.source.url === reference.source.url &&
+        record.reference.media?.width === reference.media?.width &&
+        record.reference.media?.sha256 === reference.media?.sha256
+    );
+    const target = matching?.reference ?? reference;
+    const media = target.media;
+    if (!media || media.file !== basename(media.file)) {
+      throw new Error('Invalid intake capture filename');
+    }
+    const updated = matching
+      ? corpus
+      : ingestDesignReference(corpus, reference, capturedAt);
+    const temp = await mkdtemp(join(deps.cacheDir, '.intake-'));
+    try {
+      const path = join(temp, 'capture.jpg');
+      await writeFile(path, jpeg);
+      await rename(path, join(deps.cacheDir, media.file));
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+    corpus = updated;
+    stored.add(target.id);
+    return target.id;
+  }
+
+  const attemptedSeeds = new Set<string>();
+  const before = corpus;
+  const limit = options.limitPerSurface ?? config.minReferencesPerSurface;
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    deps.log('Intake limit must be a positive integer.');
+    return 1;
+  }
+  const queues = targetSurfaces.map(surface => ({
+    surface,
+    added: 0,
+    seeds: seeds
+      .filter(seed =>
+        seed.surfaces.some(tag => referenceSurfaceOverlap(config, tag, surface))
+      )
+      .values(),
+  }));
+
+  while (budget.canCapture(viewports.length)) {
+    let attempted = false;
+    for (const queue of queues) {
+      if (queue.added >= limit || !budget.canCapture(viewports.length))
+        continue;
+      let next = queue.seeds.next();
+      while (!next.done && attemptedSeeds.has(next.value.url)) {
+        next = queue.seeds.next();
+      }
+      if (next.done) continue;
+      const seed = next.value;
+      const surface = queue.surface;
+      attempted = true;
+      attemptedSeeds.add(seed.url);
       const base = refSlug(seed.url);
       const url = new URL(seed.url);
       for (const viewport of viewports) {
-        if (added >= limit) break;
         const id = `${base}-${viewport.suffix}`;
-        const existing = corpus.references[id]?.reference.media;
+        const existing = Object.values(corpus.references)
+          .filter(
+            ({ reference, status }) =>
+              status !== 'rejected' &&
+              stored.has(reference.id) &&
+              reference.source.url === url.href &&
+              reference.media?.width === viewport.width
+          )
+          .sort((a, b) =>
+            b.reference.ingestedAt.localeCompare(a.reference.ingestedAt)
+          )[0]?.reference.media;
         try {
           budget.recordBrowserCapture();
           const captured = await deps.captureUrl(url, viewport);
           const capturedAt = deps.now().toISOString();
           const reference = await buildCapturedReference({
             url,
-            id: existing ? `${id}-${stamp}` : id,
-            pageType,
+            id: corpus.references[id]
+              ? `${id}-${captureHash(captured.jpeg).slice(0, 16)}`
+              : id,
+            pageType: surface,
             variable: 'hero',
             summary: seed.why,
             surfaces: [
@@ -208,35 +303,25 @@ export async function runDesignRefsIntake(
           });
           const hash = reference.media?.dhash ?? '';
           const drift = existing ? hammingDistance(hash, existing.dhash) : null;
-          if (
-            corpus.references[reference.id] ||
-            (drift !== null && drift <= SCOUT_UNCHANGED_DISTANCE)
-          ) {
-            deps.log(`unchanged: ${seed.url} (${viewport.suffix})`);
-            continue;
-          }
-          const near = nearestExisting(corpus, hash);
-          if (near && near.distance <= DUPLICATE_DISTANCE) {
-            deps.log(
-              `skip duplicate: ${reference.id} (${near.distance} bits from ${near.id})`
-            );
-            continue;
-          }
           await assertIntakeCapturePassesAntiCopyGuard({
             jpeg: captured.jpeg,
             corpus,
+            excludeReferenceIds: Object.values(corpus.references).flatMap(
+              ({ reference, status }) =>
+                reference.source.url === url.href && status !== 'rejected'
+                  ? [reference.id]
+                  : []
+            ),
           });
-          deps.log(
-            `${options.dry ? 'would add' : 'added'} ${reference.id} surface=${surface} viewport=${viewport.suffix}`
-          );
-          if (!options.dry) {
-            await writeFile(
-              join(deps.cacheDir, `${reference.id}.jpg`),
-              captured.jpeg
-            );
-            corpus = ingestDesignReference(corpus, reference, capturedAt);
+          if (drift !== null && drift <= SCOUT_UNCHANGED_DISTANCE) {
+            deps.log(`unchanged: ${seed.url} (${viewport.suffix})`);
+            continue;
           }
-          added += 1;
+          const storedId = await persist(reference, captured.jpeg, capturedAt);
+          deps.log(
+            `stored ${storedId} surface=${surface} viewport=${viewport.suffix}`
+          );
+          queue.added += 1;
         } catch (error) {
           deps.log(
             `skipped: ${seed.url} (${viewport.suffix}): ${(error as Error).message}`
@@ -244,10 +329,12 @@ export async function runDesignRefsIntake(
         }
       }
     }
+    if (!attempted) break;
   }
 
   if (options.includeStaging) {
     for (const entry of config.jovieStagingPaths) {
+      if (!budget.canCapture(viewports.length)) break;
       if (
         surfaceFilter &&
         !entry.surfaces.some(tag =>
@@ -266,7 +353,7 @@ export async function runDesignRefsIntake(
           const base = refSlug(`staging-${entry.path}`);
           const reference = await buildCapturedReference({
             url,
-            id: `${base}-${viewport.suffix}-${stamp}`,
+            id: `${base}-${viewport.suffix}-${stamp}-${captureHash(captured.jpeg).slice(0, 16)}`,
             pageType: entry.surfaces[0],
             variable: entry.variable as DesignReferenceVariable,
             summary: `Jovie staging capture ${entry.path}`,
@@ -284,16 +371,8 @@ export async function runDesignRefsIntake(
             jpeg: captured.jpeg,
             corpus,
           });
-          deps.log(
-            `${options.dry ? 'would add' : 'added'} staging ${reference.id}`
-          );
-          if (!options.dry) {
-            await writeFile(
-              join(deps.cacheDir, `${reference.id}.jpg`),
-              captured.jpeg
-            );
-            corpus = ingestDesignReference(corpus, reference, capturedAt);
-          }
+          await persist(reference, captured.jpeg, capturedAt);
+          deps.log(`added staging ${reference.id}`);
         } catch (error) {
           deps.log(
             `skipped staging ${entry.path} (${viewport.suffix}): ${(error as Error).message}`
@@ -303,20 +382,44 @@ export async function runDesignRefsIntake(
     }
   }
 
-  if (!options.dry) {
-    deps.writeCorpus(corpus);
-  }
+  if (corpus !== before) deps.writeCorpus(corpus);
 
   const ledger = budget.snapshot();
   deps.log(
     `spend: ${ledger.browserCaptures} browser capture(s), estimatedUsd=${ledger.estimatedUsd.toFixed(2)}`
   );
-  for (const row of coverageReport(config, corpus)) {
+  const verifiedCorpus = {
+    ...corpus,
+    references: Object.fromEntries(
+      Object.entries(corpus.references).filter(
+        ([id, { reference }]) =>
+          stored.has(id) &&
+          reference.source.url &&
+          new URL(reference.source.url).origin !== config.jovieStagingOrigin
+      )
+    ),
+  };
+  const coverage = coverageReport(config, verifiedCorpus)
+    .filter(row => targetSurfaces.includes(row.surface))
+    .map(row => {
+      const distinctCaptures = new Set(
+        row.referenceIds.map(id => {
+          const { reference } = verifiedCorpus.references[id];
+          return `${reference.source.url} ${reference.media?.width}`;
+        })
+      );
+      return {
+        ...row,
+        referenceCount: distinctCaptures.size,
+        meetsMinimum: distinctCaptures.size >= config.minReferencesPerSurface,
+      };
+    });
+  for (const row of coverage) {
     deps.log(
       `coverage ${row.surface}: ${row.referenceCount}/${config.minReferencesPerSurface}${row.meetsMinimum ? ' ok' : ' below minimum'}`
     );
   }
-  return 0;
+  return coverage.every(row => row.meetsMinimum) ? 0 : 1;
 }
 
 function referenceSurfaceOverlap(
