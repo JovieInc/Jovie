@@ -6,6 +6,7 @@ import type {
 import type { CodeFlagName } from '@/lib/flags/code-flags';
 import type { AppFlagName } from '@/lib/flags/contracts';
 import type { MarketingStaticFlagName } from '@/lib/flags/marketing-static';
+import type { CapabilityDistributionDeclaration } from './distribution-declaration.schema';
 import { INTERNAL_FLAG_CAPABILITIES } from './internal-flags';
 import { PUBLIC_ACCESS_FLAG_CAPABILITIES } from './public-access-flags';
 import type {
@@ -91,6 +92,7 @@ export interface CapabilityDefinition {
     readonly routes: readonly string[];
   };
   readonly marketing?: CapabilityMarketingProjection;
+  readonly distribution?: CapabilityDistributionDeclaration;
 }
 
 // The zod schemas live in registry.schema.ts. The marketing footer and
@@ -257,6 +259,19 @@ export const PRODUCT_CAPABILITIES = {
       captureScenarios: ['release-tasks-desktop', 'dashboard-releases-desktop'],
       routes: [],
     },
+    distribution: {
+      execution: { kind: 'action', id: 'release.create', version: 1 },
+      userJob: 'Create a manual release draft in an authorized workspace.',
+      dataClasses: ['workspace-release-draft'],
+      retry: 'manual_only',
+      latencyClass: 'interactive',
+      costClass: 'internal',
+      recovery: 'operator_reconcile',
+      requiredDogfoodMissions: ['manual-release-draft'],
+      requiredCertifications: ['universal', 'channel'],
+      disclosure: 'internal_only',
+      resultTypes: ['structured_json'],
+    },
     marketing: {
       audience: 'icp',
       offerId: ARTIST_VISIBILITY_OFFER_CONTRACT_ID,
@@ -277,6 +292,27 @@ export const PRODUCT_CAPABILITIES = {
       supportedJobs: ['read-only public artist data from the command line'],
       proofAuthorized: true,
       contentRevision: '2026-08-01',
+    },
+  },
+  'public-music-identity': {
+    maturity: 'general_availability',
+    publication: 'public',
+    access: 'open',
+    entitlementKeys: [],
+    evidence: { captureScenarios: [], routes: [] },
+    distribution: {
+      execution: { kind: 'public_read', id: 'music.resolve', version: 1 },
+      userJob:
+        'Resolve public catalog identities across providers and return source links.',
+      dataClasses: ['public-music-catalog'],
+      retry: 'idempotent_read',
+      latencyClass: 'interactive',
+      costClass: 'unclassified',
+      recovery: 'no_side_effect',
+      requiredDogfoodMissions: ['public-music-identity-resolve'],
+      requiredCertifications: ['universal', 'channel'],
+      disclosure: 'channel_candidate',
+      resultTypes: ['structured_json'],
     },
   },
   'public-profile': {
