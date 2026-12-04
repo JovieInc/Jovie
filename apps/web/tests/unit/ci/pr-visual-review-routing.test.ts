@@ -40,6 +40,15 @@ const fixtureEnv = {
   GIT_CONFIG_NOSYSTEM: '1',
 };
 const uiPath = 'apps/web/components/homepage/Hero.tsx';
+const distributionPaths = [
+  'apps/web/lib/agent-acquisition/api.ts',
+  'apps/web/lib/agent-acquisition/draft-tool-descriptors.ts',
+  'apps/web/lib/agent-distribution/capability-candidate.ts',
+  'apps/web/lib/agent-distribution/capability-compatibility.ts',
+  'apps/web/lib/agent-distribution/capability-contract.ts',
+  'apps/web/lib/agent-distribution/distribution-io.ts',
+  'apps/web/lib/agent-distribution/generated/capability-compatibility.json',
+];
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync('git', args, {
@@ -289,6 +298,32 @@ describe('visual routing before dependency setup', () => {
       PR_VISUAL_EXPECTED_HEAD_SHA: setup.head,
     });
     expect(gate.status).toBe(1);
+  });
+
+  it('routes rendered changes alongside non-rendering distribution files', async () => {
+    const router = join(
+      repoRoot,
+      '.github/scripts/pr-visual-capture-surfaces.mjs'
+    );
+    const { routeChangedFiles } = await import(pathToFileURL(router).href);
+    expect(routeChangedFiles(distributionPaths)).toMatchObject({
+      shouldReview: false,
+      reason: 'no-ui-change',
+    });
+    expect(routeChangedFiles([...distributionPaths, uiPath])).toMatchObject({
+      shouldReview: true,
+      routes: ['/'],
+    });
+    const unclassified =
+      'apps/web/lib/agent-distribution/distribution-panel.tsx';
+    expect(
+      routeChangedFiles([...distributionPaths, unclassified])
+    ).toMatchObject({
+      shouldReview: true,
+      routes: [],
+      review_status: 'unavailable',
+      missingCoverage: [{ file: unclassified, reason: 'unsupported-surface' }],
+    });
   });
 
   it('rejects wrong source heads and invalid base refs before fetching', () => {

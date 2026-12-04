@@ -8,6 +8,16 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-7311: JSON request handlers, tool descriptors, and the private
+  // distribution compiler report have no browser representation. Their API,
+  // compiler and generation suites run through Source Validation.
+  'apps/web/lib/agent-acquisition/api.ts',
+  'apps/web/lib/agent-acquisition/draft-tool-descriptors.ts',
+  'apps/web/lib/agent-distribution/capability-candidate.ts',
+  'apps/web/lib/agent-distribution/capability-compatibility.ts',
+  'apps/web/lib/agent-distribution/capability-contract.ts',
+  'apps/web/lib/agent-distribution/distribution-io.ts',
+  'apps/web/lib/agent-distribution/generated/capability-compatibility.json',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
