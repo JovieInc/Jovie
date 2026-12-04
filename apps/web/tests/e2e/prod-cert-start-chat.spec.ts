@@ -47,7 +47,7 @@ import {
  * the server answers any anonymous first touch on an artist whose Spotify id
  * already has a creator_profiles row with ownership_conflict:v1. Each run
  * probes creator_profiles read-only — the same predicate as
- * hasSpotifyProfileIdentityConflict — and uses the first pool candidate with
+ * getSpotifyProfileIdentityConflict — and uses the first pool candidate with
  * no bound row; if none is unclaimed the claim steps block with that exact
  * reason. No account, claim or profile is created; the anonymous session is
  * tagged synthetic (automation user agent + x-synthetic-monitoring).

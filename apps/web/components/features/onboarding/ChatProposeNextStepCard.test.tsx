@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OnboardingClaimHandoffProvider } from '@/hooks/useOnboardingClaimHandoff';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
 import { resetOnboardingEnrichmentCtaListenersForTests } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -64,6 +65,25 @@ describe('ChatProposeNextStepCard states', () => {
 
     expect(container).toBeEmptyDOMElement();
     expect(trackMock).not.toHaveBeenCalled();
+    await expectNoA11yViolations(container);
+  });
+
+  it('opens the existing waitlist receipt from a saved draft', async () => {
+    authState.isSignedIn = true;
+    const { container } = render(
+      <OnboardingClaimHandoffProvider status='waitlist-saved'>
+        <ChatProposeNextStepCard payload={payload('waitlist')} />
+      </OnboardingClaimHandoffProvider>
+    );
+
+    expect(screen.getByText(/your profile is saved as a draft/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'View Waitlist Receipt' })
+    ).toHaveAttribute('href', '/waitlist');
+    expect(trackMock).not.toHaveBeenCalledWith(
+      ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED,
+      expect.anything()
+    );
     await expectNoA11yViolations(container);
   });
 

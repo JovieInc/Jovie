@@ -16,7 +16,10 @@ import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
-import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import {
+  NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
+  ONBOARDING_ENTRY_CAPTURE_ROUTE,
+} from './pr-visual-capture-surfaces.mjs';
 import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
@@ -260,6 +263,14 @@ try {
           });
         result.assertion.expectedOutcome =
           'The signup chat intro and composer render on /start.';
+      }
+      if (route === NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE) {
+        actions.push('assert-native-sign-in-fallback');
+        await page
+          .getByRole('heading', { name: 'Sign-in did not complete' })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        result.assertion.expectedOutcome =
+          'The native completion page shows sign-in recovery when opened without the Mac bridge.';
       }
       await waitForAuthenticatedShell(page, route);
       if (route === '/app/contacts') {

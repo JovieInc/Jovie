@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/components/features/onboarding/ChatProposeNextStepCard.test.tsx
 import { Button, Input } from '@jovie/ui';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
@@ -350,14 +351,19 @@ export function ChatProposeNextStepCard({
   }, [kind, payload.decision.score]);
 
   useEffect(() => {
-    if (kind === 'waitlist' && isSignedIn && !saveStartedTrackedRef.current) {
+    if (
+      kind === 'waitlist' &&
+      isSignedIn &&
+      claimHandoffStatus !== 'waitlist-saved' &&
+      !saveStartedTrackedRef.current
+    ) {
       saveStartedTrackedRef.current = true;
       track(ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED, {
         score: payload.decision.score,
         surface: 'start_chat',
       });
     }
-  }, [isSignedIn, kind, payload.decision.score]);
+  }, [claimHandoffStatus, isSignedIn, kind, payload.decision.score]);
 
   // Memoise the auth surface so the inline form looks at home on the
   // dark onboarding canvas. AuthShell's `compact` mode renders the
@@ -380,6 +386,11 @@ export function ChatProposeNextStepCard({
           >
             {signedInHandoffCopy('waitlist', claimHandoffStatus)}
           </p>
+          {claimHandoffStatus === 'waitlist-saved' ? (
+            <Button asChild variant='ghost' size='sm'>
+              <Link href={APP_ROUTES.WAITLIST}>View Waitlist Receipt</Link>
+            </Button>
+          ) : null}
         </div>
       );
     }

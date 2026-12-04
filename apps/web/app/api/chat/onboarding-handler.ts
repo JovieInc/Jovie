@@ -31,6 +31,7 @@ import {
 } from '@/lib/chat/onboarding-script/respond';
 import { routeOnboardingTurn } from '@/lib/chat/onboarding-script/route';
 import {
+  ACCOUNT_ARTIST_CONFLICT_LINE,
   OWNERSHIP_CONFLICT_LINE,
   STREAM_ERROR_LINE,
 } from '@/lib/chat/onboarding-script/script';
@@ -77,7 +78,10 @@ import {
   ONBOARDING_SESSION_COOKIE_NAME,
   verifySessionCookie,
 } from '@/lib/onboarding/session';
-import { hasSpotifyProfileIdentityConflict } from '@/lib/profile/spotify-profile-identity';
+import {
+  getSpotifyProfileIdentityConflict,
+  type SpotifyProfileIdentityConflict,
+} from '@/lib/profile/spotify-profile-identity';
 import {
   checkAnonymousChatRateLimit,
   checkAuthenticatedOnboardingChatRateLimit,
@@ -949,9 +953,9 @@ export async function tryHandleAnonymousOnboardingChat(
   // picker/URL confirmation. Neither client history nor a matching artist
   // can authorize a claim, handle change, or checkout suggestion.
   if (onboardingState.spotifyArtistId) {
-    let identityConflict: boolean;
+    let identityConflict: SpotifyProfileIdentityConflict | null;
     try {
-      identityConflict = await hasSpotifyProfileIdentityConflict(
+      identityConflict = await getSpotifyProfileIdentityConflict(
         db,
         onboardingState.spotifyArtistId,
         verifiedAppUserId
@@ -974,9 +978,13 @@ export async function tryHandleAnonymousOnboardingChat(
         .parts[0] as
         | { input: Record<string, unknown>; output: Record<string, unknown> }
         | undefined;
+      const line =
+        identityConflict === 'account_has_different_artist'
+          ? ACCOUNT_ARTIST_CONFLICT_LINE
+          : OWNERSHIP_CONFLICT_LINE;
       const recovery: FallbackTurn = {
-        line: OWNERSHIP_CONFLICT_LINE,
-        text: OWNERSHIP_CONFLICT_LINE.text,
+        line,
+        text: line.text,
         // Persist enrichment only, so a reload still knows which artist
         // is blocked. No claim, handle, or checkout tool is emitted.
         toolEvents: confirmationPart

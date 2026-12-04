@@ -236,7 +236,13 @@ export function OnboardingShell({
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <OnboardingClaimHandoffProvider status={claimStatus}>
+      <OnboardingClaimHandoffProvider
+        status={
+          hasSavedWaitlistRequest && claimTrigger === 0
+            ? 'waitlist-saved'
+            : claimStatus
+        }
+      >
         <AppShellFrame
           sidebar={null}
           flushContent

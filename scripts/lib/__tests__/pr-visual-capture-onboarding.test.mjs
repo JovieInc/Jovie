@@ -32,17 +32,27 @@ test('onboarding fixes capture real stateful surfaces, not a generic homepage', 
     'apps/web/components/features/onboarding/OnboardingSpotifyArtistPickerCard.tsx',
     'apps/web/components/features/onboarding/OnboardingToolStatusCards.tsx',
     'apps/web/components/features/onboarding/ChatProposeNextStepCard.tsx',
+    'apps/web/components/features/onboarding/chatProposeNextStepCardModel.ts',
     'apps/web/components/features/waitlist/WaitlistOutcomeView.tsx',
     'apps/web/app/api/chat/onboarding-handler.ts',
     'apps/web/app/api/onboarding/conversation/route.ts',
     'apps/web/lib/chat/onboarding-script/classifier.ts',
     'apps/web/lib/chat/onboarding-script/respond.ts',
+    'apps/web/lib/chat/onboarding-script/script.ts',
     'apps/web/lib/onboarding/handle-availability.ts',
   ]) {
     const result = routeChangedFiles([file]);
     assert.deepEqual(result.routes, reviewRoutes, file);
     assert.equal(result.missingCoverage, undefined, file);
   }
+});
+
+test('captures the native completion route for Mac sign-in changes', () => {
+  const result = routeChangedFiles([
+    'apps/web/app/(auth)/auth/native-complete/page.tsx',
+  ]);
+  assert.deepEqual(result.routes, ['/auth/native-complete']);
+  assert.equal(result.missingCoverage, undefined);
 });
 
 test('the combined onboarding diff fits twelve captures and preserves existing routes', () => {
