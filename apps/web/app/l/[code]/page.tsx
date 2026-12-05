@@ -136,7 +136,12 @@ export default async function JovieLinkPage({ params }: PageProps) {
       primaryArtists={byline.length > 1 ? byline : undefined}
       claimBanner={
         leadProfile && !leadProfile.isClaimed
-          ? { profileId: leadProfile.profileId, username: leadProfile.handle }
+          ? {
+              profileId: leadProfile.profileId,
+              username: leadProfile.handle,
+              // Several credited artists: let each pick their own profile.
+              claimHref: byline.length > 1 ? `/l/${code}/claim` : undefined,
+            }
           : null
       }
       providers={orderedProviders(link.providers)}
