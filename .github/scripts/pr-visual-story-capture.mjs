@@ -3,6 +3,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const stories = [
   [
+    'admin/hud/OvieComposerDock.tsx',
+    'features-admin-hud-oviecomposerdock--pending',
+  ],
+  [
     'admin/hud/HudShipperPanels.tsx',
     'features-admin-hud-hudshipperpanels--partial',
   ],
@@ -73,6 +77,24 @@ const storyRoutes = new Map(
     `/iframe.html?id=${id}&viewMode=story`,
   ])
 );
+
+const inboxRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+for (const file of [
+  'app/app/(shell)/admin/inbox/page.tsx',
+  'components/features/admin/hud/OvieInbox.stories.tsx',
+  'components/features/admin/hud/OvieInbox.tsx',
+  'components/features/admin/hud/useOvieInboxDecisions.ts',
+  'lib/hud/linear-actions.ts',
+  'lib/ovie/discuss-decision.ts',
+  'lib/ovie/inbox-decision-request.ts',
+  'lib/ovie/inbox.server.ts',
+  'lib/ovie/inbox.ts',
+  'lib/ovie/read-operator-asks.ts',
+  'lib/ovie/summer-cards.server.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
 
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);

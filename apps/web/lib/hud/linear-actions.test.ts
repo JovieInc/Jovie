@@ -32,7 +32,7 @@ describe('fetchTimActionIssues', () => {
     expect(typeof result.fetchedAt).toBe('string');
   });
 
-  it('keeps backlog, triage, unstarted, and started issues and drops the rest', async () => {
+  it('keeps open issues across pages, drops closed issues, and sorts the full queue', async () => {
     env.LINEAR_API_KEY = 'lin_api_test';
     const node = (
       id: string,
@@ -49,32 +49,59 @@ describe('fetchTimActionIssues', () => {
       createdAt,
       state: { type },
     });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
+    const fetcher = vi.fn(async (_url: string, init: RequestInit) => {
+      const { variables } = JSON.parse(String(init.body));
+      const first = variables.after === null;
+      return {
         ok: true,
         status: 200,
         statusText: 'OK',
         json: async () => ({
           data: {
             issues: {
-              nodes: [
-                node('completed-1', 'completed', 1, '2026-01-01T00:00:00.000Z'),
-                node('started-1', 'started', 2, '2026-01-04T00:00:00.000Z'),
-                node('triage-1', 'triage', 1, '2026-01-03T00:00:00.000Z'),
-                node('canceled-1', 'canceled', 1, '2026-01-02T00:00:00.000Z'),
-                node('unstarted-1', 'unstarted', 2, '2026-01-02T00:00:00.000Z'),
-                node('backlog-1', 'backlog', 3, '2026-01-05T00:00:00.000Z'),
-              ],
+              pageInfo: {
+                hasNextPage: first,
+                endCursor: first ? 'page-2' : null,
+              },
+              nodes: first
+                ? [
+                    node(
+                      'completed-1',
+                      'completed',
+                      1,
+                      '2026-01-01T00:00:00.000Z'
+                    ),
+                    node('started-1', 'started', 2, '2026-01-04T00:00:00.000Z'),
+                    node('triage-1', 'triage', 1, '2026-01-03T00:00:00.000Z'),
+                    node(
+                      'canceled-1',
+                      'canceled',
+                      1,
+                      '2026-01-02T00:00:00.000Z'
+                    ),
+                    node(
+                      'unstarted-1',
+                      'unstarted',
+                      2,
+                      '2026-01-02T00:00:00.000Z'
+                    ),
+                  ]
+                : [node('backlog-1', 'backlog', 3, '2026-01-05T00:00:00Z')],
             },
           },
         }),
-      }))
-    );
+      };
+    });
+    vi.stubGlobal('fetch', fetcher);
     try {
       const { fetchTimActionIssues } = await import('./linear-actions');
       const result = await fetchTimActionIssues();
       expect(result.observation).toBe('ok');
+      expect(
+        fetcher.mock.calls.map(
+          ([, init]) => JSON.parse(String(init.body)).variables.after
+        )
+      ).toEqual([null, 'page-2']);
       expect(result.issues.map(issue => issue.stateType)).toEqual([
         'triage',
         'unstarted',
