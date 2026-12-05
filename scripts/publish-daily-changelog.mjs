@@ -4,6 +4,12 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  evaluateChangelogEntries,
+  gatewayJudgeTransport,
+  storyEntry,
+  storyEvidence,
+} from './lib/changelog-writing-judge.mjs';
 import { publicationEditorialFindings } from './lib/customer-changelog-editorial.mjs';
 import { collectCustomerCandidates } from './lib/daily-changelog-collector.mjs';
 import { lintDailyDigestStories } from './lib/daily-changelog-copy-gate.mjs';
@@ -229,6 +235,32 @@ if (copyFindings.length > 0) {
   throw new Error(
     `Daily digest copy fails @jovie/copy (${copyFindings.length} blocking); reword the story copy at the source note.`
   );
+}
+// Writing eval (docs/CHANGELOG_PUBLICATION.md, "Writing eval"): each story
+// about to publish must pass the v2 writing rules and the model rubric. The
+// judge fails closed: no credential or a gateway error stops publication and
+// the remediation job reports it. To clear a "revise", reword the "text" of
+// the source PR's customer-changelog/v1 marker; the next run re-reads it.
+if (plan.status === 'publish' && plan.result?.stories?.length) {
+  const judged = await evaluateChangelogEntries(
+    plan.result.stories.map(story =>
+      storyEntry(story, storyEvidence(story, candidates))
+    ),
+    gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN)
+  );
+  writeFileSync(
+    resolve(output, 'writing-eval.json'),
+    `${JSON.stringify(judged, null, 2)}\n`
+  );
+  const held = judged.filter(result => result.status !== 'pass');
+  for (const result of held)
+    console.error(
+      `[writing-eval] ${result.entry.id} ${result.status}: ${result.fixes.join(' | ')}`
+    );
+  if (held.length)
+    throw new Error(
+      `Customer changelog writing eval held ${held.length} of ${judged.length} stories; reword the source marker text (see writing-eval.json).`
+    );
 }
 writeFileSync(
   resolve(output, 'plan.json'),

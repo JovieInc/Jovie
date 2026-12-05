@@ -122,6 +122,7 @@
     {"id": "workflow:production-continuity", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-continuity.yml"},
     {"id": "workflow:production-controller-health", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-controller-health.yml"},
     {"id": "workflow:production-controller", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-controller.yml"},
+    {"id": "workflow:changelog-writing-eval", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/changelog-writing-eval.yml", "note": "Calibrates the customer changelog writing judge that the production controller publisher runs."},
     {"id": "workflow:production-marker-recovery", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-marker-recovery.yml"},
     {"id": "workflow:production-release", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/production-release.yml"},
     {"id": "workflow:public-benchmark", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/public-benchmark.yml", "note": "Workflow header names TimWhite as accountable writer; the routine owner is the agent role here."},

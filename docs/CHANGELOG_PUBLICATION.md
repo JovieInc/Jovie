@@ -32,6 +32,19 @@ Good: `Play release previews on a profile: Tap play and the preview starts in pl
 
 Source Validation lints this for release-worthy markers in PRs created from 2026-11-14 UTC (`customerNoteCopyProblems` in `scripts/lib/changelog-filter-rules.mjs`); the failure lists each line to fix. Older PRs keep the contract they were admitted under. `pnpm pr:open` runs the same lint before the PR exists.
 
+### Writing eval
+
+Two layers check what a customer reads, the headline and lead as `/changelog` renders them.
+
+- Rules (`changelogWritingProblems` in `scripts/lib/changelog-filter-rules.mjs`, no model): no em or en dashes, no "no longer", no absolute claims (zero, anytime, always, never, any window, every creator), no vague words (eligible, seamless, simply), no ", not a" contrast, no "we" or "our", a lead of at most 240 characters and two sentences that adds to the headline. Source Validation applies them to release-worthy markers in PRs created from 2026-11-30 UTC, on top of the rules above.
+- Judge (`scripts/lib/changelog-writing-judge.mjs`): one cheap model, the latest Flash GLM (family `zai:glm-flash`, read from the model map in `ops/registry/capacity.json`) on AI Gateway at temperature 0, scores outcome, clarity, concision, sentences, consistency, claim scope and tone from 1 to 10. Every score must reach 7. Claims of scale, speed, coverage or absence need support in the evidence it is shown; a contradicted claim scores 2. It catches what a rule cannot: fragments, a headline and lead that disagree, claims past what shipped.
+
+The publisher runs both on every story before the release PR opens and fails closed: a "revise" or an unreachable judge stops publication, writes `writing-eval.json` and files remediation. To clear a "revise", reword the source PR's marker `text`; the next run reads it again. Auth is a Vercel OIDC token pulled with the job's existing Vercel token (`scripts/vercel-oidc-token.mjs`); no gateway key exists.
+
+Calibration: `node scripts/changelog-writing-eval.mjs --calibrate` runs the corpus in `scripts/lib/__tests__/fixtures/changelog-writing-corpus.json` (corrected live entries that must pass, and planted defects that must fail, some only the judge can catch). The Changelog Writing Eval workflow runs it on any change to the eval and on dispatch; `--published` scores every entry the page shows today. LLM checks are never required PR checks.
+
+Ship now: rules as a required source check, the judge at the publisher (about 3 calls a day, under $0.01). Re-evaluate when a good story is held twice in a month or a planted case slips in calibration. Then add a second judge from another family, or move the claim check to a stronger model.
+
 ### Editorial overlay
 
 `apps/web/data/customer-changelog-editorial.json` is keyed by the permanent `entryId` and applied inside the projection, so `/changelog`, the feeds, date pages and What's New agree. It never changes what shipped; receipts stay the authority.
@@ -75,7 +88,7 @@ One open `release/daily-changelog-*` PR owns publication. If it has been open 6 
 ## Verification and cost
 
 Scripts CI runs evaluator/publication tests with per-file floors: 85% lines, 75% branches, 82% functions.
-Recovery scans at most 5,000 first-parent commits; PR reads batch 50/request; public sources have at most three checks. Normal collection starts at the last published deployment head. No model, service, database, cron or automatic email.
+Recovery scans at most 5,000 first-parent commits; PR reads batch 50/request; public sources have at most three checks. Normal collection starts at the last published deployment head. No service, database, cron or automatic email; the one model call is the writing judge above.
 Adopt-first decision, 2026-10-02: extend the existing evaluator, parsers, verified artifact and release transport.
 A separate service/store adds an authority without fixing the missing publisher. Ship now: approved copy and verified outcomes. Re-evaluate when PR writers cannot maintain metadata; then assess the existing governed factual-writing model route with measured evaluation proof.
 
