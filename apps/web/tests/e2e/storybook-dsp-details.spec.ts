@@ -110,6 +110,7 @@ for (const scenario of CASES) {
       await expect(owner).toBeVisible();
     }
 
+    await expect(trigger).toBeVisible();
     if (scenario.activation === 'pointer') await trigger.click();
     else {
       await trigger.focus();

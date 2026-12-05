@@ -20,7 +20,6 @@ import {
 import type { SmartLinkCreditGroup } from '@/app/[username]/[slug]/_lib/data';
 import { Icon } from '@/components/atoms/Icon';
 import { CreditList } from '@/components/molecules/CreditList';
-import { APP_ROUTES } from '@/constants/routes';
 import { ProfileDrawerShell } from '@/features/profile/ProfileDrawerShell';
 import {
   AlbumArtworkContextMenu,
@@ -98,6 +97,8 @@ interface ReleaseLandingPageProps
     readonly claimBanner?: {
       readonly profileId: string;
       readonly username: string;
+      /** Defaults to the verified `/{handle}/claim` path, never bare signup. */
+      readonly claimHref?: string;
     } | null;
     /** URL to the promo download gate page, shown when promo files exist */
     readonly downloadUrl?: string | null;
@@ -107,7 +108,8 @@ interface ReleaseLandingPageProps
 function SmartLinkClaimBanner({
   profileId,
   username,
-}: Readonly<{ profileId: string; username: string }>) {
+  claimHref,
+}: Readonly<{ profileId: string; username: string; claimHref?: string }>) {
   const dismissalKey = useMemo(
     () => `smartlink:claim-banner:dismissed:${profileId}`,
     [profileId]
@@ -133,9 +135,6 @@ function SmartLinkClaimBanner({
 
   if (isDismissed) return null;
 
-  const encodedRedirect = encodeURIComponent(`/${username}`);
-  const signupUrl = `${APP_ROUTES.SIGNUP}?handle=${encodeURIComponent(username)}&redirect_url=${encodedRedirect}`;
-
   return (
     <div
       className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-on-media/10 backdrop-blur-sm'
@@ -150,7 +149,9 @@ function SmartLinkClaimBanner({
             Claim this profile to unlock analytics and manage your releases.
           </p>
           <Link
-            href={signupUrl}
+            href={
+              claimHref ?? `/${encodeURIComponent(username)}/claim?next=auth`
+            }
             className='text-foreground/90 hover:text-foreground relative mt-2 inline-flex items-center gap-1 rounded-sm text-2xs font-semibold transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           >
             Claim profile
@@ -414,12 +415,7 @@ export function ReleaseLandingPage({
             : `${release.title} by ${artistByline}. Choose a streaming service.`}
         </p>
         <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide'>
-          {claimBanner && (
-            <SmartLinkClaimBanner
-              profileId={claimBanner.profileId}
-              username={claimBanner.username}
-            />
-          )}
+          {claimBanner && <SmartLinkClaimBanner {...claimBanner} />}
 
           {clickableProviders.length > 0 && (
             <MusicServiceDial
