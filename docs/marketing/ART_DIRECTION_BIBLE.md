@@ -49,6 +49,9 @@ This file keeps only the rules that touch the product and the page.
     Rack focus pulls between those planes. This covers everything that
     renders, Three.js scenes, shaders, images, Lottie and video included:
     each layer joins the shot through luminance masks, matched vignetting,
-    depth of field and grade, so no layer looks pasted on (ASR-060).
+    depth of field and grade, so no layer looks pasted on. The lens is
+    spherical by default; anamorphic traits (oval bokeh, subtle flares) are
+    an explored look on a frame or two and a taste call for Tim, never a
+    default (ASR-060).
 
 Product shots, plates and stages follow [IMAGERY.md](IMAGERY.md).
