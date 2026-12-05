@@ -69,7 +69,7 @@ overrides:
   svix>uuid: 11.1.1
   '@vercel/microfrontends': 2.3.2
   follow-redirects: 1.16.2
-  tar: 7.5.21
+  tar: 8.1.3
   '@tootallnate/once': 3.0.1
   smol-toml: 1.9.1
   srvx: 0.11.13
@@ -100,12 +100,18 @@ patchedDependencies:
   '@better-auth/oauth-provider@1.7.6':
     hash: pm24xamdtsvk5qnmf6rv6x2fz4
     path: patches/@better-auth__oauth-provider@1.7.6.patch
+  '@mapbox/node-pre-gyp@2.0.3':
+    hash: ufepgtqrj6o5apazjnrwczoy24
+    path: patches/@mapbox__node-pre-gyp@2.0.3.patch
   '@parse/node-apn@8.1.0':
     hash: opd7y2ntic64ft2yv2l7i2dsgm
     path: patches/@parse__node-apn@8.1.0.patch
   '@storybook/nextjs-vite@10.6.2':
     hash: xt3tdwq4n3itw3zm3i2o3xvf64
     path: patches/@storybook__nextjs-vite@10.6.2.patch
+  '@vercel/fun@1.3.0':
+    hash: 54j7a34yctdpurlxtdhaurs5kq
+    path: patches/@vercel__fun@1.3.0.patch
   eslint-plugin-react@7.37.5:
     hash: mlutsxmrfyfqudrh4lhi3c7bnu
     path: patches/eslint-plugin-react@7.37.5.patch
@@ -115,6 +121,9 @@ patchedDependencies:
   nextra@4.6.1:
     hash: t4jrh7xjowrqrlg6imslflwmfq
     path: patches/nextra@4.6.1.patch
+  node-gyp@12.4.0:
+    hash: qwcnzllckjkrfe64otm76tuiuu
+    path: patches/node-gyp@12.4.0.patch
   prebuild-install@7.1.3:
     hash: x5zrp4ghpx5w2dey4a5sfzpxti
     path: patches/prebuild-install@7.1.3.patch
@@ -3197,10 +3206,6 @@ packages:
 
   '@internationalized/string@3.2.9':
     resolution: {integrity: sha512-kzP/M/mbQxODlmOt4bIQZ2SBVUWUSqMLXooXixnX7noche8WHaQcA+nwFN1K2KCF/cp+LDUhcJsCicwkvhD1pg==}
-
-  '@isaacs/fs-minipass@4.0.1':
-    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
-    engines: {node: '>=18.0.0'}
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -9324,10 +9329,6 @@ packages:
   chownr@1.1.4:
     resolution: {integrity: sha512-jJ0bqzaylmJtVnNgzTeSOs8DPavpbYgEr/b0YL8/2GO3xJEhInFmhKMUnEJQjZumK7KXGFhUy89PrsJWlakBVg==}
 
-  chownr@3.0.0:
-    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
-    engines: {node: '>=18'}
-
   chrome-launcher@0.13.4:
     resolution: {integrity: sha512-nnzXiDbGKjDSK6t2I+35OAPBy5Pw/39bgkb/ZAFwMhwJbdYBp6aH+vW28ZgtjdU890Q7D+3wN/tB8N66q5Gi2A==}
 
@@ -13015,10 +13016,6 @@ packages:
     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
     engines: {node: '>=16 || 14 >=14.17'}
 
-  minizlib@3.1.0:
-    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
-    engines: {node: '>= 18'}
-
   mitt@3.0.1:
     resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
 
@@ -15478,9 +15475,9 @@ packages:
   tar-stream@3.1.7:
     resolution: {integrity: sha512-qJj60CXt7IU1Ffyc3NJMjh6EkuCFej46zUqJ4J7pqYlThyd9bO0XBTmcOIhSzZJVWfsLks0+nle/j538YAW9RQ==}
 
-  tar@7.5.21:
-    resolution: {integrity: sha512-XdhtCvlMywwxpCW8YEq3lOXBJpUPTR2OHHcwLPO3HwsJqOHa2Ok/oJ7ruGzp+JrKoRPVCzJwAdEjqLW/vNRPHA==}
-    engines: {node: '>=18'}
+  tar@8.1.3:
+    resolution: {integrity: sha512-fHIMw03Uyq1N9ZKZhNjz3lEgr/vvZ8FtkVMxkXVSNFnNGZiSeEelLsP3RkVEq8kZbyT7u8schJSKAuMZpyOIEg==}
+    engines: {node: '>=22'}
 
   temp-file@3.4.0:
     resolution: {integrity: sha512-C5tjlC/HCtVUOi3KWVokd4vHVViOmGjtLwIh4MuzPo/nMYTV/p1urt3RnMz2IWXDdKEGJH3k5+KPxtqRsUYGtg==}
@@ -16557,10 +16554,6 @@ packages:
 
   yallist@4.0.0:
     resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
-
-  yallist@5.0.0:
-    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
-    engines: {node: '>=18'}
 
   yaml@1.10.3:
     resolution: {integrity: sha512-vIYeF1u3CjlhAFekPPAk2h/Kv4T3mAkMox5OymRiJQB0spDP10LHvt+K7G9Ny6NuuMAb25/6n1qyUjAcGNf/AA==}
@@ -18322,7 +18315,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       node-abi: 4.40.0
       node-api-version: 0.2.1
-      node-gyp: 12.4.0
+      node-gyp: 12.4.0(patch_hash=qwcnzllckjkrfe64otm76tuiuu)
       read-binary-file-arch: 1.0.6
     transitivePeerDependencies:
       - supports-color
@@ -19135,10 +19128,6 @@ snapshots:
     dependencies:
       '@swc/helpers': 0.5.23
 
-  '@isaacs/fs-minipass@4.0.1':
-    dependencies:
-      minipass: 7.1.3
-
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
   '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.4(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))':
@@ -19336,7 +19325,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@mapbox/node-pre-gyp@2.0.3(encoding@0.1.13)':
+  '@mapbox/node-pre-gyp@2.0.3(patch_hash=ufepgtqrj6o5apazjnrwczoy24)(encoding@0.1.13)':
     dependencies:
       consola: 3.4.2
       detect-libc: 2.1.2
@@ -19344,7 +19333,7 @@ snapshots:
       node-fetch: 2.7.0(encoding@0.1.13)
       nopt: 8.1.0
       semver: 7.8.5
-      tar: 7.5.21
+      tar: 8.1.3
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -23953,7 +23942,7 @@ snapshots:
       - rollup
       - supports-color
 
-  '@vercel/fun@1.3.0(encoding@0.1.13)':
+  '@vercel/fun@1.3.0(patch_hash=54j7a34yctdpurlxtdhaurs5kq)(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 3.0.1
       async-listen: 1.2.0
@@ -23967,7 +23956,7 @@ snapshots:
       semver: 7.5.4
       stat-mode: 0.3.0
       stream-to-promise: 2.2.0
-      tar: 7.5.21
+      tar: 8.1.3
       tinyexec: 0.3.2
       tree-kill: 1.2.2
       uid-promise: 1.0.0
@@ -24078,7 +24067,7 @@ snapshots:
 
   '@vercel/nft@1.10.0(encoding@0.1.13)(rollup@4.68.4)':
     dependencies:
-      '@mapbox/node-pre-gyp': 2.0.3(encoding@0.1.13)
+      '@mapbox/node-pre-gyp': 2.0.3(patch_hash=ufepgtqrj6o5apazjnrwczoy24)(encoding@0.1.13)
       '@rollup/pluginutils': 5.5.1(rollup@4.68.4)
       acorn: 8.19.0
       acorn-import-attributes: 1.9.5(acorn@8.19.0)
@@ -25099,7 +25088,7 @@ snapshots:
       proper-lockfile: 4.1.2
       resedit: 1.7.2
       semver: 7.7.4
-      tar: 7.5.21
+      tar: 8.1.3
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
       unzipper: 0.12.5
@@ -25147,7 +25136,7 @@ snapshots:
       proper-lockfile: 4.1.2
       resedit: 1.7.2
       semver: 7.7.4
-      tar: 7.5.21
+      tar: 8.1.3
       temp-file: 3.4.0
       tiny-async-pool: 1.3.0
       unzipper: 0.12.5
@@ -25835,8 +25824,6 @@ snapshots:
 
   chownr@1.1.4:
     optional: true
-
-  chownr@3.0.0: {}
 
   chrome-launcher@0.13.4:
     dependencies:
@@ -30461,10 +30448,6 @@ snapshots:
 
   minipass@7.1.3: {}
 
-  minizlib@3.1.0:
-    dependencies:
-      minipass: 7.1.3
-
   mitt@3.0.1: {}
 
   mixpart@0.0.4: {}
@@ -30930,7 +30913,7 @@ snapshots:
 
   node-gyp-build@4.8.4: {}
 
-  node-gyp@12.4.0:
+  node-gyp@12.4.0(patch_hash=qwcnzllckjkrfe64otm76tuiuu):
     dependencies:
       env-paths: 2.2.1
       exponential-backoff: 3.1.3
@@ -30938,7 +30921,7 @@ snapshots:
       nopt: 9.0.0
       proc-log: 6.1.0
       semver: 7.8.5
-      tar: 7.5.21
+      tar: 8.1.3
       tinyglobby: 0.2.17
       undici: 8.12.4
       which: 6.0.1
@@ -33884,13 +33867,7 @@ snapshots:
       - bare-abort-controller
       - react-native-b4a
 
-  tar@7.5.21:
-    dependencies:
-      '@isaacs/fs-minipass': 4.0.1
-      chownr: 3.0.0
-      minipass: 7.1.3
-      minizlib: 3.1.0
-      yallist: 5.0.0
+  tar@8.1.3: {}
 
   temp-file@3.4.0:
     dependencies:
@@ -34569,7 +34546,7 @@ snapshots:
       '@vercel/elysia': 0.1.102(encoding@0.1.13)(rollup@4.68.4)
       '@vercel/express': 0.1.116(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)(encoding@0.1.13)(rollup@4.68.4)
       '@vercel/fastify': 0.1.105(encoding@0.1.13)(rollup@4.68.4)
-      '@vercel/fun': 1.3.0(encoding@0.1.13)
+      '@vercel/fun': 1.3.0(patch_hash=54j7a34yctdpurlxtdhaurs5kq)(encoding@0.1.13)
       '@vercel/go': 3.10.2
       '@vercel/h3': 0.1.111(encoding@0.1.13)(rollup@4.68.4)
       '@vercel/hono': 0.2.105(encoding@0.1.13)(rollup@4.68.4)
@@ -35149,8 +35126,6 @@ snapshots:
   yallist@3.1.1: {}
 
   yallist@4.0.0: {}
-
-  yallist@5.0.0: {}
 
   yaml@1.10.3:
     optional: true
