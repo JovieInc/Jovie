@@ -44,6 +44,7 @@ export const cliRepo = () => {
     'scripts/anti-slop/brand-name.exceptions.json',
     'scripts/anti-slop/lib.mjs',
     'scripts/anti-slop/run.mjs',
+    'scripts/anti-slop/founder-feedback.mjs',
     'scripts/anti-slop/surface-literals.mjs',
     'packages/copy/extract.ts',
     'packages/copy/lint.ts',

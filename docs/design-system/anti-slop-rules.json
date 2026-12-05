@@ -3,6 +3,8 @@
   "note": "Canonical anti-slop rule registry. Skills and docs cite ids (ASR-nnn); they do not copy the statement. Run: node scripts/anti-slop/run.mjs validate",
   "statusValues": ["enforced", "shadow", "in-review", "planned"],
   "kindValues": ["static", "vision", "human", "static+vision", "human+vision"],
+  "tierValues": ["principle", "guardrail", "lint", "invariant"],
+  "tierNote": "Tier is how the rule is enforced today: principle = taste guidance agents read (human), guardrail = agent prompt or judge constraint (vision, human+vision), lint = static source check, invariant = rendered browser check (static kinds whose check is a Playwright spec). scripts/anti-slop/lib.mjs keeps tier consistent with kind.",
   "scopeValues": [
     "marketing",
     "app",
@@ -25,6 +27,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -51,6 +54,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -77,6 +81,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -103,6 +108,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -129,6 +135,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -155,6 +162,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -181,6 +189,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -207,6 +216,7 @@
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -233,6 +243,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -259,6 +270,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -285,6 +297,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -311,6 +324,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -337,6 +351,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "enforced",
@@ -365,6 +380,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -391,6 +407,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -417,6 +434,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -443,6 +461,7 @@
       },
       "scope": ["marketing", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -469,6 +488,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -495,6 +515,7 @@
       },
       "scope": ["copy", "marketing", "app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -521,6 +542,7 @@
       },
       "scope": ["marketing", "app", "artifact"],
       "severity": "block",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "vision",
         "status": "shadow",
@@ -547,6 +569,7 @@
       },
       "scope": ["marketing", "app"],
       "severity": "block",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -566,6 +589,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "warn",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -585,6 +609,7 @@
       },
       "scope": ["marketing", "artifact", "pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
@@ -604,6 +629,7 @@
       },
       "scope": ["marketing", "app", "artifact", "pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "in-review",
@@ -623,6 +649,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -642,6 +669,7 @@
       },
       "scope": ["marketing", "app", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
@@ -661,6 +689,7 @@
       },
       "scope": ["marketing", "copy", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -680,6 +709,7 @@
       },
       "scope": ["marketing", "app", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "in-review",
@@ -699,6 +729,7 @@
       },
       "scope": ["app", "marketing", "native"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -725,6 +756,7 @@
       },
       "scope": ["pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -755,6 +787,7 @@
       },
       "scope": ["app", "admin"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "human+vision",
         "status": "planned",
@@ -774,6 +807,7 @@
       },
       "scope": ["artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -793,6 +827,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -822,6 +857,7 @@
       },
       "scope": ["copy"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "vision",
         "status": "shadow",
@@ -847,6 +883,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "warn",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -866,6 +903,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -895,6 +933,7 @@
       },
       "scope": ["app", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -925,6 +964,7 @@
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -957,6 +997,7 @@
       },
       "scope": ["marketing", "app", "copy", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -988,6 +1029,7 @@
       },
       "scope": ["app"],
       "severity": "warn",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1034,6 +1076,7 @@
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1078,6 +1121,7 @@
       },
       "scope": ["app", "admin"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1112,6 +1156,7 @@
       },
       "scope": ["app"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "human+vision",
         "status": "shadow",
@@ -1135,6 +1180,7 @@
       },
       "scope": ["app", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1158,6 +1204,7 @@
       },
       "scope": ["app", "admin", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -1193,6 +1240,7 @@
       },
       "scope": ["app", "admin", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -1210,6 +1258,132 @@
           }
         ],
         "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
+      }
+    },
+    {
+      "id": "ASR-049",
+      "title": "No grid lines on marketing",
+      "statement": "Marketing surfaces draw no grid, blueprint, frame-guide or tiled hairline patterns as decoration.",
+      "rationale": "Literal grids read as template filler; the brand is quiet black and grey with light, not drawn structure.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "apps/web/tests/unit/marketing/no-grid-lines.test.ts",
+        "quote": "no grid lines ever. no literal shit",
+        "quotes": [
+          {
+            "quote": "no grid lines ever",
+            "date": "2026-11-29",
+            "ref": "apps/web/components/homepage/hero-light/HomepageHeroLight.css",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/no-grid-lines.test.ts",
+        "evidence": ["apps/web/tests/unit/marketing/no-grid-lines.test.ts"],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "no-grid-lines.test.ts"
+          }
+        ],
+        "coverageNote": "CSS under the homepage, marketing and site component roots and the (home)/(marketing) route groups. Runs on any PR that touches those roots, including CSS-only changes, and in merge groups through the full web unit suite."
+      }
+    },
+    {
+      "id": "ASR-050",
+      "title": "Homepage heading line limits",
+      "statement": "On the homepage, H1 and H2 render in at most 2 lines, H3 in at most 3, and eyebrows in 1, measured on rendered line boxes at every screenshot viewport.",
+      "rationale": "Concise copy wins; a type or width change that adds a line fails the same as longer copy.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "apps/web/tests/e2e/utils/heading-line-limits.ts",
+        "quote": "homepage h1 and h2 should be restirceted to 2 lines. h3 3 lines. eyebrwos if we use em 1 line"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "invariant",
+      "enforcement": {
+        "kind": "static",
+        "status": "shadow",
+        "check": "apps/web/tests/e2e/marketing-headings-visual.spec.ts (rendered line boxes via tests/e2e/utils/heading-line-limits.ts)",
+        "evidence": [
+          "apps/web/tests/e2e/marketing-headings-visual.spec.ts",
+          "apps/web/tests/e2e/utils/heading-line-limits.ts"
+        ],
+        "coverageNote": "Rendered check exists; no PR lane is proven to run it yet, so it stays shadow until wired (design-rules slice 2)."
+      }
+    },
+    {
+      "id": "ASR-051",
+      "title": "Decorative lines fade at both ends",
+      "statement": "A decorative separator or edge light on marketing rises out of black and falls back into it at both ends; no rule runs hard edge to edge.",
+      "rationale": "Smooth and subtle always: lines are light in the dark, never drawn structure.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-28",
+        "ref": "apps/web/components/homepage/v3/stage.css (--hv3-fade-rule); apps/web/components/homepage/v3/cinema.css",
+        "quote": "fade to the abuss and the little dot ... smooth suble always",
+        "quotes": [
+          {
+            "quote": "fade to the abuss... smooth suble always",
+            "date": "2026-11-29",
+            "ref": "apps/web/components/homepage/v3/cinema.css",
+            "by": "Tim White"
+          },
+          {
+            "quote": "smooth suble always",
+            "date": "2026-11-29",
+            "ref": "apps/web/app/(home)/home.css",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "principle",
+      "enforcement": {
+        "kind": "human",
+        "status": "planned",
+        "check": "planned static: full-width border-top/border-bottom separators on marketing sections must use the shared fade rule token"
+      }
+    },
+    {
+      "id": "ASR-052",
+      "title": "Truthful product screenshots on marketing",
+      "statement": "Marketing shows real captures of the product from the screenshot catalog, never a drawn or generated replica of the interface.",
+      "rationale": "A made-up interface on a marketing page is a false claim about the product.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "apps/web/components/homepage/v3/RealCapture.tsx",
+        "quote": "lets make sure the maketing pages has truthful screenshots please. the one yo showed me has a mde up interface"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "tests/unit/marketing/truthful-product-visuals.test.ts"
+          }
+        ],
+        "coverageNote": "Generated imagery is separately covered by ASR-013."
       }
     }
   ],
