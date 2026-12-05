@@ -13,6 +13,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { requeueHeldClaimReach } from '@/lib/claim/reach-recheck.server';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { db, withRetry } from '@/lib/db';
 import { captureError } from '@/lib/error-tracking';
@@ -24,6 +25,7 @@ import {
   succeedJob,
 } from '@/lib/ingestion/processor';
 import { withSystemIngestionSession } from '@/lib/ingestion/session';
+import { requeueFailedSpotifyImports } from '@/lib/onboarding/spotify-import-retry';
 import { logger } from '@/lib/utils/logger';
 
 export const runtime = 'nodejs';
@@ -42,6 +44,11 @@ export async function GET(request: Request) {
   let processed = 0;
   let attempted = 0;
   const errors: string[] = [];
+
+  // Never throws: queues retries for failed onboarding Spotify imports so
+  // this drain can claim them below.
+  await requeueFailedSpotifyImports(now);
+  await requeueHeldClaimReach(now);
 
   try {
     const claimed = await withRetry(
