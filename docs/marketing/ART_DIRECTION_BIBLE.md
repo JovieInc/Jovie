@@ -100,6 +100,37 @@ action, the more suggestive the styling can be, and the reverse.
 - Nudity is only ever implied: framing, crop, hair, arms, occluders or
   shadow cover it. Nothing explicit, adults only.
 
+### Styling refs: "under-dressed, but hot" (Tim's 2017 music video treatment)
+
+Source: Tim's own "Songs About You" treatment, page "Girl Looks". Internal
+reference only, never published; the models and the man in it are mood, not
+likenesses.
+
+Keep:
+
+- Under-dressed, but hot: she is at home and comfortable, not dressed up.
+- Borrowed men's pieces worn on her: an oversized dress shirt open over
+  underwear, a boyfriend tee or hoodie with bare legs and no pants, jeans
+  with just a bra. These are the skin balance rule in practice.
+- Natural makeup, undone hair, bare feet.
+- Playful and flirty, caught in small moments: hands in her hair, walking
+  through the room in the background, curled on a sofa.
+- Soft window daylight in a white and grey luxury apartment.
+- Implied nudity through an occluder: fogged shower glass, a door frame,
+  a sheet. This is the contrast rule's tool, never a reveal.
+
+Drop:
+
+- Looking into the lens and "modeling" for camera: candid wins.
+- The desaturated cool grade: the set may be cool greyscale, skin stays
+  natural and warm.
+- Any man in frame: women only.
+- Colored or patterned pieces (the mauve tee, zebra prints, yellow flowers):
+  greyscale only. Underwear is plain, opaque, matte black, white or grey;
+  no sheer lace.
+- Gold jewelry: silver or gunmetal.
+- Posing on a bed: a charged setting, so styling stays restrained there.
+
 ## 5. Locations and production design
 
 - Every set is production-designed to the palette: greyscale paint, props and
