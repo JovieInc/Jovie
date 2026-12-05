@@ -102,7 +102,8 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
         return this.handleCreated(
           subscription,
           stripeEventId,
-          stripeEventTimestamp
+          stripeEventTimestamp,
+          event.livemode === false
         );
 
       case 'customer.subscription.updated':
@@ -141,7 +142,8 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
   private async handleCreated(
     subscription: Stripe.Subscription,
     stripeEventId: string,
-    stripeEventTimestamp: Date
+    stripeEventTimestamp: Date,
+    checkTestSubscriptionOwner: boolean
   ): Promise<HandlerResult> {
     // Skip subscriptions still awaiting initial payment.
     // Stripe fires `customer.subscription.created` before the first invoice is
@@ -170,6 +172,7 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       stripeEventId,
       stripeEventTimestamp,
       eventType: 'subscription_created',
+      checkTestSubscriptionOwner,
     });
 
     if (result.success && !result.skipped && result.isActive && result.plan) {
@@ -288,6 +291,7 @@ export class SubscriptionHandler extends BaseSubscriptionHandler {
       stripeEventId,
       stripeEventTimestamp,
       eventType: 'subscription_updated',
+      checkTestSubscriptionOwner: event.livemode === false,
     });
 
     // Notify founders when an update downgrades the user off a paid plan
