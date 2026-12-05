@@ -1,9 +1,11 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import conflict_sweep as sweep  # noqa: E402
@@ -137,7 +139,6 @@ class RepairEndToEndTest(unittest.TestCase):
     """A real repo: main and a PR each add a test path to the same packed line."""
 
     def setUp(self):
-        import os
         self._environ = dict(os.environ)
         os.environ.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
                            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
@@ -165,7 +166,6 @@ class RepairEndToEndTest(unittest.TestCase):
                    "isDraft": False, "isCrossRepository": False, "baseRefName": "main", "labels": []}
 
     def tearDown(self):
-        import os
         os.environ.clear()
         os.environ.update(self._environ)
         self.tmp.cleanup()
@@ -237,6 +237,162 @@ class RepairEndToEndTest(unittest.TestCase):
         self.assertEqual(sweep.main(["--repo", str(self.repo), "--prs", str(prs), "--receipt", str(receipt)]), 0)
         rows = json.loads(receipt.read_text())
         self.assertEqual([(r["pr"], r["result"]) for r in rows], [(7, "resolved")])
+
+
+class LockfileSweepTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.repo = self.root / "repo"
+        self.origin = self.root / "origin.git"
+        _git(self.root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        _git(self.root, "clone", "-q", str(self.origin), str(self.repo))
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        self.pnpm = self.bin / "pnpm"
+        self.env = {**os.environ, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}",
+                    "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@example.test",
+                    "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@example.test",
+                    "GH_TOKEN": "synthetic-token"}
+        self.marker = self.root / "pnpm-ran"
+        self.output = b"lockfileVersion: '9.0'\nfixture: 2.0.0\n"
+        self.stub()
+
+    def stub(self, *, fail=False, changed=True):
+        self.pnpm.write_text(
+            f"#!{sys.executable}\n"
+            "import json, os, sys\n"
+            "from pathlib import Path\n"
+            f"Path({str(self.marker)!r}).touch()\n"
+            "assert 'GH_TOKEN' not in os.environ\n"
+            "assert Path.cwd() != Path(os.environ['HOME'])\n"
+            "if sys.argv[1:] == ['--version']:\n"
+            "    print('9.15.9')\n"
+            "    sys.exit(0)\n"
+            "assert set(sys.argv[1:]) >= {'install', '--lockfile-only', '--ignore-scripts', "
+            "'--ignore-pnpmfile', '--no-frozen-lockfile'}\n"
+            "assert not (Path.cwd() / '.git').exists()\n"
+            "assert not Path('.pnpmfile.cjs').exists()\n"
+            "assert json.loads(Path('package.json').read_text())['dependencies']['fixture'] == '2.0.0'\n"
+            "lockfile = Path('pnpm-lock.yaml')\n"
+            "assert 'fixture: main' in lockfile.read_text()\n"
+            f"if {fail!r}:\n"
+            "    sys.exit(11)\n"
+            f"if {changed!r}:\n"
+            f"    lockfile.write_bytes({self.output!r})\n"
+        )
+        self.pnpm.chmod(0o755)
+
+    def write(self, path, text):
+        file = self.repo / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+
+    def fixture(self, *, overlap=None, pin="pnpm@9.15.9", spec="2.0.0", paths=("pnpm-lock.yaml",)):
+        def write_side(side, dependency, package_manager):
+            for path in paths:
+                self.write(path, f"lockfileVersion: '9.0'\nfixture: {side}\n")
+                self.write(Path(path).with_name("package.json"), json.dumps({
+                    "name": "fixture", "packageManager": package_manager, "dependencies": {"fixture": dependency},
+                }))
+            if overlap and overlap.endswith(".py"):
+                self.write(overlap, f"# {side}\n")
+            elif overlap:
+                extra = f'  "{side}": 1,\n' if side != "base" else ""
+                self.write(overlap, '{\n' + extra + '  "shared": true\n}\n')
+
+        write_side("base", "1.0.0", "pnpm@9.15.9")
+        _git(self.repo, "add", ".")
+        _git(self.repo, "commit", "-qm", "base")
+        _git(self.repo, "push", "-q", "origin", "HEAD:main")
+        _git(self.repo, "switch", "-qc", "feature")
+        write_side("feature", spec, pin)
+        _git(self.repo, "commit", "-qam", "feature changes")
+        self.head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "push", "-q", "origin", "feature")
+        _git(self.repo, "switch", "-q", "main")
+        write_side("main", "1.0.0", "pnpm@9.15.9")
+        _git(self.repo, "commit", "-qam", "main changes")
+        _git(self.repo, "push", "-q", "origin", "main")
+        self.pr = {"number": 7, "headRefName": "feature", "headRefOid": self.head,
+                   "isDraft": False, "isCrossRepository": False, "baseRefName": "main", "labels": []}
+
+    def run_cli(self, *extra):
+        prs, receipt = self.root / "prs.json", self.root / "receipt.json"
+        prs.write_text(json.dumps([self.pr]))
+        done = subprocess.run(
+            [sys.executable, sweep.__file__, "--repo", str(self.repo), "--prs", str(prs),
+             "--receipt", str(receipt), *extra],
+            env=self.env, check=True, text=True, capture_output=True,
+        )
+        row, = json.loads(receipt.read_text())
+        self.assertEqual([json.loads(line) for line in done.stdout.splitlines()], [row])
+        return row
+
+    def test_hosted_entry_point_regenerates_lockfiles_from_main_and_merged_manifests(self):
+        paths = ("pnpm-lock.yaml", "apps/eve-pilot/pnpm-lock.yaml")
+        self.fixture(paths=paths)
+        self.assertEqual(set(sweep.conflicted_files(self.repo, self.head)), set(paths))
+        row = self.run_cli("--tree-only")
+        self.assertEqual((row["result"], row.get("class"), row.get("pushed")),
+                         ("resolved", "pnpm-lockfile-regen", False))
+        main = _git(self.repo, "rev-parse", "origin/main")
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", row["commit"]).split()[1:], [self.head, main])
+        for path in paths:
+            commit_bytes = subprocess.check_output(["git", "show", f"{row['commit']}:{path}"], cwd=self.repo)
+            self.assertEqual(commit_bytes, self.output)
+        self.assertEqual(_git(self.repo, "ls-remote", "origin", "feature").split()[0], self.head)
+
+    def test_source_plus_lockfile_never_reaches_a_resolver(self):
+        self.fixture(overlap="source.py")
+        for args in ([], ["--tree-only"]):
+            row = self.run_cli(*args)
+            self.assertEqual(row["result"], "unresolved")
+            self.assertEqual(set(row["files"]), {"source.py", "pnpm-lock.yaml"})
+        self.assertFalse(self.marker.exists())
+
+    def test_generated_registry_requiring_a_build_stays_unresolved(self):
+        budget = "apps/web/scripts/route-js-budgets.json"
+        self.fixture(overlap=budget, paths=())
+        row = self.run_cli("--tree-only")
+        self.assertEqual((row["result"], row["files"]), ("unresolved", [budget]))
+        self.assertFalse(self.marker.exists())
+
+    def test_install_failure_and_no_op_stay_unresolved(self):
+        self.fixture()
+        for fail, changed in ((True, True), (False, False)):
+            with self.subTest(fail=fail):
+                self.stub(fail=fail, changed=changed)
+                row = self.run_cli("--tree-only")
+                self.assertEqual((row["result"], row["reason"]), ("unresolved", "lockfile-regen-failed"))
+                self.assertNotIn("commit", row)
+
+    def test_candidate_cannot_select_another_pnpm_version(self):
+        self.fixture(pin="pnpm@10.0.0")
+        row = self.run_cli("--tree-only")
+        self.assertEqual((row["result"], row["reason"]), ("unresolved", "lockfile-regen-failed"))
+        self.assertFalse(self.marker.exists())
+
+    def test_candidate_cannot_introduce_an_external_dependency_source(self):
+        self.fixture(spec="https://example.test/fixture.tgz")
+        row = self.run_cli("--tree-only")
+        self.assertEqual((row["result"], row["reason"]), ("unresolved", "lockfile-regen-failed"))
+        self.assertFalse(self.marker.exists())
+
+    def test_local_push_preserves_claim_and_fast_forward_fences(self):
+        self.fixture()
+        with patch.dict(os.environ, self.env, clear=True):
+            blocked = sweep.repair(self.repo, self.pr, sys.stderr, push=True, claimed=lambda _: True)
+            self.assertEqual((blocked["result"], blocked["pushed"]), ("claimed", False))
+            self.assertEqual(_git(self.repo, "ls-remote", "origin", "feature").split()[0], self.head)
+            delivered = sweep.repair(self.repo, self.pr, sys.stderr, push=True)
+            self.assertEqual((delivered["result"], delivered["pushed"]), ("resolved", True))
+            self.assertEqual(_git(self.repo, "ls-remote", "origin", "feature").split()[0], delivered["commit"])
+            _git(self.repo, "switch", "-qc", "advanced", delivered["commit"])
+            _git(self.repo, "commit", "--allow-empty", "-qm", "remote branch advanced")
+            _git(self.repo, "push", "-q", "origin", "HEAD:feature")
+            self.assertEqual(sweep.repair(self.repo, self.pr, sys.stderr, push=True)["result"], "push-rejected")
 
 
 if __name__ == "__main__":
