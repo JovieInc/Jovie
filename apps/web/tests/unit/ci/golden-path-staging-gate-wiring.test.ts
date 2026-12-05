@@ -66,10 +66,9 @@ describe('Golden Path staging gate wiring', () => {
     });
   });
 
-  it('shares one walk script with the post-deploy canary instead of copying it', () => {
-    expect(postdeploy).toContain('run-staging-golden-path-walk.sh');
-    expect(postdeploy).toContain('WALK_STEPS: surface,claim-checkout');
-    expect(postdeploy).not.toMatch(/^\s+WALK_EXPECTED_SHA:/m);
+  it('keeps one staging walk: post-deploy walks its own same-build preview', () => {
+    expect(postdeploy).not.toContain('run-staging-golden-path-walk.sh');
+    expect(postdeploy).not.toMatch(/^\s+WALK_STEPS:/m);
   });
 
   it('decides in a gate that is red only when blocked and records every outcome', () => {
