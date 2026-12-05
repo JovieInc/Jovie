@@ -187,13 +187,35 @@ describe('classification helpers', () => {
         {
           id: 'ASR-1',
           title: 'No grid lines',
-          statement: 'No grid lines on marketing.',
+          statement: 'No grid lines on marketing, ever.',
           source: {},
         },
       ],
     };
+    reg.rules.push({
+      id: 'ASR-2',
+      title: 'Rounded cards',
+      statement: 'Marketing cards are rounded.',
+      source: {},
+    });
     assert.equal(matchRule(reg, 'no grid lines ever')?.id, 'ASR-1');
     assert.equal(matchRule(reg, 'make the lines softer'), null);
+  });
+  it('does not match on words most rules share (brand note vs ASR-019)', () => {
+    const reg = JSON.parse(
+      readFileSync(
+        join(FEEDBACK_ROOT, 'docs/design-system/anti-slop-rules.json'),
+        'utf8'
+      )
+    );
+    const brandNote = 'Jovie not JOVIE not jovie. hard rule';
+    assert.equal(matchRule(reg, brandNote)?.id, 'ASR-036');
+    reg.rules = reg.rules.filter(rule => rule.id !== 'ASR-036');
+    assert.equal(matchRule(reg, brandNote), null);
+    assert.equal(
+      matchRule(reg, 'no grid lines ever. no literal shit')?.id,
+      'ASR-049'
+    );
   });
   it('hashes ledger rows exactly like learning-ledger.ts', () => {
     for (const row of readLedger(FEEDBACK_ROOT))
