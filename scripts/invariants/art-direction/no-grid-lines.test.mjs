@@ -1,6 +1,8 @@
+import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 /**
  * Marketing surfaces draw no grid lines (Tim, 2026-11-29: "no grid lines ever.
@@ -8,7 +10,7 @@ import { describe, expect, it } from 'vitest';
  * decoration. Content edges and list separators are borders, not grids, and
  * stay allowed. This fails the build when a grid comes back.
  */
-const ROOT = join(__dirname, '../../..');
+const ROOT = fileURLToPath(new URL('../../../apps/web', import.meta.url));
 const MARKETING_CSS_ROOTS = [
   'components/homepage',
   'components/marketing',
@@ -17,7 +19,7 @@ const MARKETING_CSS_ROOTS = [
   'app/(marketing)',
 ];
 
-const GRID_PATTERNS: ReadonlyArray<{ name: string; pattern: RegExp }> = [
+export const GRID_PATTERNS = [
   {
     name: 'repeating gradient',
     pattern: /repeating-(?:linear|radial|conic)-gradient/,
@@ -36,11 +38,11 @@ const GRID_PATTERNS: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   },
 ];
 
-function stripComments(css: string): string {
+function stripComments(css) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
-function marketingCss(): string[] {
+function marketingCss() {
   return MARKETING_CSS_ROOTS.flatMap(root => {
     const dir = join(ROOT, root);
     if (!existsSync(dir)) return [];
@@ -50,7 +52,7 @@ function marketingCss(): string[] {
   }).sort();
 }
 
-function findGridLines(css: string): string[] {
+export function findGridLines(css) {
   const body = stripComments(css);
   return GRID_PATTERNS.filter(({ pattern }) => pattern.test(body)).map(
     ({ name }) => name
@@ -59,7 +61,7 @@ function findGridLines(css: string): string[] {
 
 describe('marketing surfaces draw no grid lines', () => {
   it('scans the marketing stylesheets', () => {
-    expect(marketingCss().length).toBeGreaterThan(10);
+    assert.ok(marketingCss().length > 10);
   });
 
   it('finds no grid, guide or tiled hairline in any of them', () => {
@@ -68,49 +70,54 @@ describe('marketing surfaces draw no grid lines', () => {
         name => `${relative(ROOT, file)}: ${name}`
       )
     );
-    expect(hits).toEqual([]);
+    assert.deepEqual(hits, []);
   });
 
   it('catches the grids it is meant to catch (fixtures)', () => {
-    expect(
+    assert.ok(
       findGridLines(
         '.a{background-image:linear-gradient(90deg,#fff 1px,transparent 1px);}'
-      )
-    ).toContain('hairline tile (a 1px line then transparent)');
-    expect(
+      ).includes('hairline tile (a 1px line then transparent)')
+    );
+    assert.ok(
       findGridLines(
         '.a{background:repeating-linear-gradient(0deg,#000 0 1px,#0000 1px 8px);}'
-      )
-    ).toContain('repeating gradient');
-    expect(
+      ).includes('repeating gradient')
+    );
+    assert.ok(
       findGridLines(
         '.a{background-image:linear-gradient(90deg,transparent calc(var(--s) - 1px),#fff 0);}'
+      ).includes('hard 1px stop (a guide line drawn on a box)')
+    );
+    assert.ok(
+      findGridLines(':root{--hv3-guide: #fff;}').includes(
+        'grid or guide variable'
       )
-    ).toContain('hard 1px stop (a guide line drawn on a box)');
-    expect(findGridLines(':root{--hv3-guide: #fff;}')).toContain(
-      'grid or guide variable'
     );
     // A border or a fading horizon line is not a grid.
-    expect(
+    assert.deepEqual(
       findGridLines(
         '.a{border-top:1px solid #222;background:linear-gradient(90deg,transparent,#fff 50%,transparent);}'
-      )
-    ).toEqual([]);
+      ),
+      []
+    );
     // Comments explaining the rule never trip it.
-    expect(
-      findGridLines('/* repeating-linear-gradient was removed */')
-    ).toEqual([]);
+    assert.deepEqual(
+      findGridLines('/* repeating-linear-gradient was removed */'),
+      []
+    );
   });
 });
 
 describe('homepage separators fade to black', () => {
-  const read = (file: string) =>
+  const read = file =>
     stripComments(
       readFileSync(join(ROOT, 'components/homepage/v3', file), 'utf8')
     );
 
   it('draws no solid hairline across a chapter list', () => {
-    expect(read('chapters.css')).not.toMatch(
+    assert.doesNotMatch(
+      read('chapters.css'),
       /border-(?:top|bottom)\s*:\s*1px\s+solid/
     );
   });
@@ -121,7 +128,8 @@ describe('homepage separators fade to black', () => {
       '.hv3-rig--hero .hv3-window',
       '.hv3-releases .hv3-plate',
     ])
-      expect(cinema).toMatch(
+      assert.match(
+        cinema,
         new RegExp(
           `${frame.replace(/[.-]/g, '\\$&')}\\s*\\{[^}]*mask-image:\\s*linear-gradient\\(180deg,\\s*black\\s+\\d+%,\\s*transparent\\s+\\d+%\\)`
         )
@@ -129,7 +137,8 @@ describe('homepage separators fade to black', () => {
   });
 
   it('defines the separator as a line that is transparent at both ends', () => {
-    expect(read('stage.css')).toMatch(
+    assert.match(
+      read('stage.css'),
       /--hv3-fade-rule\s*:\s*linear-gradient\(\s*90deg,\s*transparent,[^;]*transparent\s*\);/
     );
   });
