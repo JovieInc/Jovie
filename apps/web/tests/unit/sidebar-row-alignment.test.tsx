@@ -218,7 +218,7 @@ describe('Sidebar row alignment', () => {
     expect(activeRowClassName).toContain('bg-sidebar-accent-active');
     expect(activeRowClassName).toContain('text-primary-token');
     expect(activeRowClassName).toContain('font-medium');
-    expect(activeRowClassName).toContain('shadow-none');
+    expect(activeRowClassName).toContain('shadow-(--sidebar-active-glow)');
     expect(activeRowClassName).not.toContain('inset_2px_0');
     expect(iconClassName).toContain('size-(--app-shell-sidebar-icon-size)');
     expect(iconClassName).toContain('text-sidebar-muted/70');
