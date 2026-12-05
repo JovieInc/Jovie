@@ -139,7 +139,7 @@ describe('ProfileAboutTab (colocated cert)', () => {
       />
     );
 
-    await user.click(screen.getByRole('button', { name: 'Edit Bio' }));
+    await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
     const textarea = screen.getByRole('textbox', { name: 'Bio' });
     await user.clear(textarea);
     await user.type(textarea, 'Kept draft');
@@ -176,7 +176,7 @@ describe('ProfileAboutTab (colocated cert)', () => {
     ) as HTMLInputElement;
     const clickSpy = vi.spyOn(fileInput, 'click');
 
-    await user.click(screen.getByRole('button', { name: 'Add Press Photo' }));
+    await user.click(screen.getByRole('button', { name: /^Add photo/ }));
     expect(clickSpy).toHaveBeenCalled();
   });
 
