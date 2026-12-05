@@ -1,226 +1,21 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import type { ComponentProps, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ShippingMatrix } from '@/app/app/(shell)/admin/shipping/ShippingMatrix';
+import { focusManager } from '@tanstack/react-query';
 import {
-  parseShippingCockpitProjection,
-  type ShippingCockpitProjection,
-} from '@/lib/ovie/shipping-state/client';
-import { unknownProjection } from '@/lib/ovie/shipping-state/project';
-
-vi.mock('@jovie/ui', () => ({
-  LoadingSkeleton: () => (
-    <span data-testid='matrix-skeleton' aria-hidden='true' />
-  ),
-  Button: ({ children, ...props }: ComponentProps<'button'>) => (
-    <button type='button' {...props}>
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock('@/components/molecules/ContentSurfaceCard', () => ({
-  ContentSurfaceCard: ({
-    children,
-    surface: _surface,
-    ...props
-  }: ComponentProps<'section'> & { surface: string }) => (
-    <section {...props}>{children}</section>
-  ),
-}));
-
-vi.mock('@/app/app/(shell)/admin/ops/HudStatusPill', () => ({
-  HudStatusPill: ({ label, tone }: { label: string; tone: string }) => (
-    <span data-tone={tone}>{label}</span>
-  ),
-}));
-
-vi.mock('@/features/admin/layout/AdminDetailRail', () => ({
-  AdminDetailRail: ({
-    ariaLabel,
-    children,
-    entityHeader,
-    isOpen,
-    onClose,
-  }: {
-    ariaLabel: string;
-    children: ReactNode;
-    entityHeader?: ReactNode;
-    isOpen: boolean;
-    onClose: () => void;
-  }) =>
-    isOpen ? (
-      <aside aria-label={ariaLabel}>
-        {entityHeader}
-        {children}
-        <button type='button' onClick={onClose}>
-          Close details
-        </button>
-      </aside>
-    ) : null,
-}));
-
-vi.mock('@/components/molecules/drawer', () => ({
-  DrawerPropertyRow: ({
-    label,
-    value,
-  }: {
-    label: string;
-    value: ReactNode;
-  }) => (
-    <div>
-      <span>{label}</span>
-      <span>{value}</span>
-    </div>
-  ),
-  DrawerSection: ({
-    children,
-    title,
-  }: {
-    children: ReactNode;
-    title: string;
-  }) => (
-    <section>
-      <h3>{title}</h3>
-      {children}
-    </section>
-  ),
-  EntityHeader: ({
-    badge,
-    subtitle,
-    thumbnail,
-    title,
-  }: {
-    badge?: ReactNode;
-    subtitle: string;
-    thumbnail: ReactNode;
-    title: string;
-  }) => (
-    <header>
-      {thumbnail}
-      <h2>{title}</h2>
-      <p>{subtitle}</p>
-      {badge}
-    </header>
-  ),
-  EntityHeaderThumbnail: ({
-    icon,
-    name,
-  }: {
-    icon: ReactNode;
-    name: string;
-  }) => (
-    <span role='img' aria-label={name}>
-      {icon}
-    </span>
-  ),
-  EntitySidebarShell: ({
-    ariaLabel,
-    children,
-    entityHeader,
-    isOpen,
-    onClose,
-  }: {
-    ariaLabel: string;
-    children: ReactNode;
-    entityHeader?: ReactNode;
-    isOpen: boolean;
-    onClose: () => void;
-  }) =>
-    isOpen ? (
-      <aside aria-label={ariaLabel}>
-        {entityHeader}
-        {children}
-        <button type='button' onClick={onClose}>
-          Close details
-        </button>
-      </aside>
-    ) : null,
-}));
-
-type MatrixFeed = ShippingCockpitProjection['operationalTasks'];
-type MatrixTask = MatrixFeed['tasks'][number];
-type PullRequest = NonNullable<MatrixTask['pullRequest']>;
-
-const SHA = 'ee7401f37e0b324e225751f0d97ce229838ac8b4';
-
-function pullRequest(overrides: Partial<PullRequest> = {}): PullRequest {
-  return {
-    number: 101,
-    url: 'https://github.com/JovieInc/Jovie/pull/101',
-    branch: 'devin/jov-1-matrix',
-    agent: 'devin',
-    isDraft: false,
-    checks: { rollup: 'failure', failing: ['PR Ready', 'biome', 'typecheck'] },
-    queuePosition: null,
-    queueState: null,
-    createdAt: '2026-09-26T00:00:00.000Z',
-    ...overrides,
-  };
-}
-
-function task(number: number, overrides: Partial<MatrixTask> = {}): MatrixTask {
-  return {
-    id: `linear:JOV-${number}`,
-    linearIdentifier: `JOV-${number}`,
-    linearUrl: `https://linear.app/jovie/issue/jov-${number}`,
-    title: `Matrix task ${number}`,
-    workflowState: 'in-review',
-    priority: 'none',
-    attempt: null,
-    retryAt: null,
-    sourceRevision: SHA,
-    updatedAt: new Date().toISOString(),
-    ...overrides,
-  };
-}
-
-function projection(
-  tasks: MatrixTask[],
-  overrides: Partial<MatrixFeed> = {}
-): ShippingCockpitProjection {
-  const timestamp = new Date().toISOString();
-  const base = unknownProjection({
-    sequence: 1,
-    observationTimestamp: timestamp,
-    emissionTimestamp: timestamp,
-    latencyMs: 10,
-    publishing: true,
-    lastError: null,
-  });
-  const candidate = {
-    ...base,
-    operationalTasks: {
-      ...base.operationalTasks,
-      syncState: 'fresh',
-      tasks,
-      ...overrides,
-    },
-  };
-  const parsed = parseShippingCockpitProjection(candidate);
-  if (!parsed) throw new Error('invalid shipping matrix fixture');
-  return parsed;
-}
-
-function jsonResponse(value: unknown): Response {
-  return new Response(JSON.stringify(value), {
-    status: 200,
-    headers: { 'content-type': 'application/json' },
-  });
-}
-
-function renderMatrix() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <ShippingMatrix />
-    </QueryClientProvider>
-  );
-}
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  jsonResponse,
+  projection,
+  pullRequest,
+  renderMatrix,
+  SHA,
+  task,
+} from './admin-shipping-matrix-render-fixture';
 
 describe('ShippingMatrix rendering (JOV-6893)', () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -470,5 +265,112 @@ describe('ShippingMatrix rendering (JOV-6893)', () => {
         'Work matrix unavailable. In-flight work is unknown.'
       )
     ).toBeInTheDocument();
+  });
+
+  it.each([null, 'not-a-date', '2026-01-01T00:00:00.000Z'])(
+    'does not report empty work if the fresh-tagged task deadline is %s',
+    async freshnessDeadline => {
+      fetchMock.mockResolvedValueOnce(
+        jsonResponse(projection([], { freshnessDeadline }))
+      );
+
+      renderMatrix();
+
+      expect(
+        await screen.findByText(
+          'In-flight work is unknown until the next sync.'
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Shipping cache is stale/)).toBeInTheDocument();
+      expect(
+        screen.queryByText('No open lane pull requests.')
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/0 open/)).not.toBeInTheDocument();
+    }
+  );
+
+  it('expires cached counts during a pending refresh and keeps rows on the next expiry', async () => {
+    vi.useFakeTimers();
+    const observedAt = new Date('2026-12-04T08:43:03.000Z');
+    vi.setSystemTime(observedAt);
+    let finishRefresh: (value: Response) => void = () => {};
+
+    try {
+      fetchMock
+        .mockResolvedValueOnce(
+          jsonResponse(
+            projection([], {
+              freshnessDeadline: new Date(
+                observedAt.getTime() + 1000
+              ).toISOString(),
+            })
+          )
+        )
+        .mockReturnValueOnce(
+          new Promise(resolve => {
+            finishRefresh = resolve;
+          })
+        );
+      renderMatrix();
+      await act(() => vi.advanceTimersByTimeAsync(10));
+      const viewport = screen.getByTestId('shipping-matrix-viewport');
+      expect(
+        screen.getByText('0 open · 0 need attention · fresh cache')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('No open lane pull requests.')
+      ).toBeInTheDocument();
+
+      act(() => {
+        fireEvent.resize(globalThis.window);
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+
+      await act(() => vi.advanceTimersByTimeAsync(990));
+      expect(
+        screen.getByText('No open lane pull requests.')
+      ).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+
+      expect(screen.getByRole('button', { name: 'Refreshing' })).toBeDisabled();
+      expect(
+        screen.getByText('In-flight work is unknown until the next sync.')
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Shipping cache is stale/)).toBeInTheDocument();
+      expect(
+        screen.queryByText('No open lane pull requests.')
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/0 open/)).not.toBeInTheDocument();
+
+      await act(async () => {
+        finishRefresh(
+          jsonResponse(
+            projection([task(11, { title: 'Cached release' })], {
+              freshnessDeadline: new Date(Date.now() + 500).toISOString(),
+            })
+          )
+        );
+        await vi.advanceTimersByTimeAsync(10);
+      });
+      expect(
+        screen.getByText('1 open · 0 need attention · fresh cache')
+      ).toBeInTheDocument();
+
+      const row = screen.getByTestId('shipping-row-JOV-11');
+      await act(() => vi.advanceTimersByTimeAsync(491));
+      expect(
+        screen.getByText('1 open · 0 need attention · stale cache')
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('shipping-row-JOV-11')).toBe(row);
+      expect(screen.getByTestId('shipping-matrix-viewport')).toBe(viewport);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      cleanup();
+      focusManager.setFocused(undefined);
+      vi.useRealTimers();
+    }
   });
 });
