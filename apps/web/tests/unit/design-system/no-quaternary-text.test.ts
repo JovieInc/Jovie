@@ -78,7 +78,6 @@ const PENDING_SIBLING_PR_B: readonly string[] = [
   'apps/web/components/features/dashboard/youtube/YouTubeChannelPilotPanel.tsx',
   'apps/web/components/features/demo/DemoReleasesPanel.tsx',
   'apps/web/components/features/demo/DemoShell.tsx',
-  'apps/web/components/features/dev/DevToolbarRows.tsx',
   'apps/web/components/features/feedback/ErrorDetails.tsx',
   'apps/web/components/features/library-asset-share/LibraryAssetShareSurface.tsx',
   'apps/web/components/features/library/LibraryFilesPanel.tsx',
