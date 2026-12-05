@@ -375,11 +375,26 @@ export function main(argv = process.argv.slice(2), io = {}) {
   const valueOf = flag =>
     argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined;
   const baseRef = valueOf('--base-ref');
-  if (!baseRef && !valueOf('--registry') && !exists(REGISTRY_PATH)) {
-    log('metric-owners-guard: not adopted on this checkout; skipped');
-    return 0;
-  }
   try {
+    if (argv.includes('--base-ref') && !baseRef)
+      throw new InputError('--base-ref requires a Git ref');
+    if (!valueOf('--registry') && !exists(REGISTRY_PATH)) {
+      if (baseRef) {
+        const baseRegistry = spawnSync(
+          'git',
+          ['ls-tree', '--end-of-options', baseRef, '--', REGISTRY_PATH],
+          { cwd: root, encoding: 'utf8' }
+        );
+        if (baseRegistry.status !== 0)
+          throw new InputError(`cannot check registry at ${baseRef}`);
+        if (baseRegistry.stdout.trim())
+          throw new InputError(
+            `${REGISTRY_PATH} is present at ${baseRef} but missing from this checkout`
+          );
+      }
+      log('metric-owners-guard: not adopted on this checkout; skipped');
+      return 0;
+    }
     const rules = loadRules(
       readJson(
         join(root, valueOf('--registry') ?? REGISTRY_PATH),
@@ -397,8 +412,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
     const baseline = existsSync(baselineFile)
       ? parseBaseline(readJson(baselineFile, baselineRel))
       : {};
-    if (argv.includes('--base-ref')) {
-      if (!baseRef) throw new InputError('--base-ref requires a Git ref');
+    if (baseRef) {
       const baseBaseline = readBaseBaseline(root, baseRef, baselineRel);
       const growth = violations(baseline, baseBaseline);
       if (growth.length) {

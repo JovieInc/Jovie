@@ -105,7 +105,7 @@ describe('metric-owners-guard', () => {
       const rule = 'metric:activated_creators';
       write(BASELINE_PATH, serializeBaseline({ [old]: { [rule]: 2 } }));
       git(['init', '--quiet']);
-      git(['add', BASELINE_PATH]);
+      git(['add', BASELINE_PATH, REGISTRY_PATH]);
       git([
         '-c',
         'user.name=Test',
@@ -130,6 +130,10 @@ describe('metric-owners-guard', () => {
       write(BASELINE_PATH, serializeBaseline({ [old]: { [rule]: 1 } }));
       expect(run(['--base-ref', 'HEAD'], { ...io, files: [old] }).code).toBe(0);
       expect(run(['--base-ref', 'missing-base'], io).code).toBe(2);
+      rmSync(join(root, REGISTRY_PATH));
+      const removed = run(['--base-ref', 'HEAD'], io);
+      expect(removed.code).toBe(2);
+      expect(removed.err).toContain('but missing from this checkout');
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
