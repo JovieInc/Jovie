@@ -1,0 +1,8 @@
+{
+  "schema": "jovie.metric-owners-baseline/v1",
+  "entries": {
+    "apps/web/lib/example/stats.ts": {
+      "percentile-helper": 1
+    }
+  }
+}

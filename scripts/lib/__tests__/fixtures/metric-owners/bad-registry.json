@@ -1,0 +1,17 @@
+{
+  "schema": "jovie.company-metrics/v1",
+  "percentile": { "owner": "scripts/lib/stats.mjs#percentile" },
+  "metrics": [
+    {
+      "id": "broken",
+      "title": "Broken",
+      "definition": "A signature that is not a regex.",
+      "window": "none",
+      "owner": "scripts/lib/stats.mjs",
+      "servedAt": "nowhere",
+      "readers": ["jovie"],
+      "signatures": ["(unclosed"],
+      "outputs": []
+    }
+  ]
+}

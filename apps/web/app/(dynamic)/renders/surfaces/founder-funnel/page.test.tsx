@@ -67,6 +67,12 @@ describe('Founder Funnel render fixture route', () => {
         String(input).includes('/api/admin/hud/founder-funnel')
       )
     ).toBe(false);
+    const admin = within(await view.findByTestId('admin-conversion-funnel'));
+    expect(
+      admin.getByRole('heading', { name: 'User conversion funnel' })
+    ).toBeVisible();
+    expect(admin.getByText('17', { exact: true })).toBeVisible();
+    expect(admin.getByText('40.5% from prev')).toBeVisible();
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
   });
 
