@@ -20,10 +20,11 @@ import type {
 import type { ColumnDef } from '@/lib/tanstack-table';
 import { formatTimestampUTC } from '@/lib/utils/date-formatting';
 
-// The shell registers this inspector after hydration; keep its code separate
-// from the immediately rendered roster without changing the initial selection.
-const FleetAgentRail = dynamic(() =>
-  import('./FleetAgentRail').then(module => module.FleetAgentRail)
+// The shell registers this inspector after hydration. Give the client-only
+// rail its own Suspense boundary so loading it cannot suspend the app shell.
+const FleetAgentRail = dynamic(
+  () => import('./FleetAgentRail').then(module => module.FleetAgentRail),
+  { ssr: false }
 );
 
 type FleetAgentColumn = ColumnDef<FleetAgentTableRow, unknown>;
