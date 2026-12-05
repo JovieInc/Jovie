@@ -13,6 +13,7 @@ export default defineConfig({
     './lib/db/schema/pmf-survey.ts',
     './lib/db/schema/signup-replays.ts',
     './lib/db/schema/track-daily-snapshots.ts',
+    './lib/db/schema/work-access.ts',
   ],
   out: './drizzle/migrations',
   dialect: 'postgresql',
