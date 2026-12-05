@@ -129,7 +129,7 @@ describe('bounded PR visual review contract', () => {
       'Test-auth 303 did not include a redirect location.'
     );
     expect(capture).toContain('Test-auth handoff ended at');
-    expect(capture).toContain("waitUntil: route.startsWith('/app/')");
+    expect(capture).toContain('waitUntil: requiresFixtureAuth');
     expect(capture).toContain("'domcontentloaded'");
     expect(capture).toContain('waitForAuthenticatedShell');
     expect(capture).toContain('assertAuthenticatedShell(page, route)');

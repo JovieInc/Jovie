@@ -199,6 +199,7 @@ export async function POST(request: NextRequest) {
       referralCode?: unknown;
       returnTo?: unknown;
       source?: unknown;
+      showBillingReceipt?: unknown;
       claimId?: unknown;
       claim_id?: unknown;
       runId?: unknown;
@@ -342,6 +343,9 @@ export async function POST(request: NextRequest) {
     const isClaimFlow =
       checkoutSource === 'onboarding' &&
       request.cookies.get(CLAIM_FLOW_COOKIE)?.value === '1';
+    const onboardingReceiptRequested =
+      checkoutSource === 'onboarding' &&
+      parsedBody.data.showBillingReceipt === true;
 
     const upgradeReturnTo = normalizeUpgradeReturnTo(rawReturnTo);
     const returnKey = createHash('sha256')
@@ -353,7 +357,9 @@ export async function POST(request: NextRequest) {
         ? `in_app:${returnKey}`
         : isClaimFlow
           ? 'claim'
-          : (checkoutSource ?? 'default');
+          : onboardingReceiptRequested
+            ? 'onboarding-receipt'
+            : (checkoutSource ?? 'default');
     const correlationPart = checkoutCorrelationIdempotencyPart(correlation);
     const idempotencyKey = correlationPart
       ? `checkout:${userId}:${chargedPriceId}:${sourceKey}:${correlationPart}:${idempotencyBucket}`
@@ -363,13 +369,18 @@ export async function POST(request: NextRequest) {
       ? `&plan_id=${encodeURIComponent(selectedPlan)}`
       : '';
 
+    const billingReceiptUrl = `${baseUrl}${APP_ROUTES.BILLING_SUCCESS}?session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
     let successUrl: string;
     let cancelUrl: string;
     if (isClaimFlow) {
-      successUrl = `${baseUrl}${APP_ROUTES.BILLING_SUCCESS}?session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
+      successUrl = billingReceiptUrl;
       cancelUrl = `${baseUrl}${claimStateHref('checkout_canceled')}`;
     } else if (checkoutSource === 'onboarding') {
-      successUrl = `${baseUrl}${onboardingReturnTo}&upgrade=success&session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
+      // An unpublished profile cannot open the signed-in app shell yet.
+      // The billing receipt confirms payment independently of profile access.
+      successUrl = onboardingReceiptRequested
+        ? billingReceiptUrl
+        : `${baseUrl}${onboardingReturnTo}&upgrade=success&session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
       cancelUrl = `${baseUrl}${onboardingReturnTo}&upgrade=cancel`;
     } else if (checkoutSource === 'in_app') {
       // Navigation is not payment proof: the destination's existing entitlement
@@ -380,7 +391,7 @@ export async function POST(request: NextRequest) {
       successUrl = `${baseUrl}/billing/youtube-thumbnails/success?session_id={CHECKOUT_SESSION_ID}`;
       cancelUrl = `${baseUrl}/billing/youtube-thumbnails?checkout=cancel`;
     } else {
-      successUrl = `${baseUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}${planIdSuffix}`;
+      successUrl = billingReceiptUrl;
       cancelUrl = `${baseUrl}/billing/cancel`;
     }
 
