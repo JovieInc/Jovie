@@ -28,7 +28,9 @@ const CASES = [
   {
     id: 'short-row-root32',
     story: 'dashboard-releases-shellreleaserow--dsp-scrollable-details',
-    width: 1440,
+    // The release row exposes DSP details at @3xl (48rem). At a 32px
+    // root, the viewport must leave more than 1536px for the row itself.
+    width: 1760,
     height: 360,
     root: 32,
     activation: 'Enter',

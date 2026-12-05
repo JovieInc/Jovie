@@ -48,6 +48,32 @@ function pathOf(href: string, origin: string): string {
   return new URL(href, origin).pathname;
 }
 
+export async function waitForVisibleSidebarDestinations(
+  page: Page,
+  minDestinations: number,
+  { excludeCurrent = false } = {}
+): Promise<string[]> {
+  let destinations: string[] = [];
+  await expect(async () => {
+    const hrefs = await page
+      .locator(`${SIDEBAR_LINK}:visible`)
+      .evaluateAll(nodes => nodes.map(node => node.getAttribute('href') ?? ''));
+    const current = new URL(page.url());
+    const seen = new Set(excludeCurrent ? [current.pathname] : []);
+    destinations = hrefs.filter(href => {
+      const path = pathOf(href, current.origin);
+      if (seen.has(path)) return false;
+      seen.add(path);
+      return true;
+    });
+    expect(
+      destinations.length,
+      `Expected at least ${minDestinations} sidebar destinations, saw ${JSON.stringify(hrefs.map(href => navigationDiagnosticPath(href, current.origin)))}`
+    ).toBeGreaterThanOrEqual(minDestinations);
+  }).toPass({ timeout: 30_000 });
+  return destinations;
+}
+
 async function describeTopElement(
   page: Page,
   selector: string
@@ -183,32 +209,11 @@ export async function assertSidebarClickNavigation(
     // creator opens it, so the client runtime (router, monitoring SDK) boots
     // on a dashboard route rather than on the sign-in page.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(
-      page.locator(SIDEBAR_LINK).first(),
-      'Dashboard sidebar links should render'
-    ).toBeVisible({ timeout: 30_000 });
-
-    const hrefs = await page
-      .locator(SIDEBAR_LINK)
-      .evaluateAll(nodes =>
-        nodes
-          .filter(node => (node as HTMLElement).offsetParent !== null)
-          .map(node => node.getAttribute('href') ?? '')
-      );
-    const startPath = new URL(page.url()).pathname;
-    const seen = new Set<string>([startPath]);
-    const targets: string[] = [];
-    for (const href of hrefs) {
-      const path = pathOf(href, origin);
-      if (seen.has(path)) continue;
-      seen.add(path);
-      targets.push(href);
-      if (targets.length >= MAX_DESTINATIONS) break;
-    }
-    expect(
-      targets.length,
-      `Expected at least ${minDestinations} sidebar destinations, saw ${JSON.stringify(hrefs.map(href => navigationDiagnosticPath(href, origin)))}`
-    ).toBeGreaterThanOrEqual(minDestinations);
+    const targets = (
+      await waitForVisibleSidebarDestinations(page, minDestinations, {
+        excludeCurrent: true,
+      })
+    ).slice(0, MAX_DESTINATIONS);
 
     for (const href of targets) {
       const fromUrl = new URL(page.url());

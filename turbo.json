@@ -44,16 +44,15 @@
       "env": [
         "NODE_ENV",
         "NEXT_PUBLIC_*",
+        "VERCEL_ENV",
         "SENTRY_*",
         "STATSIG_*",
         "FLAGS_*",
         "FEATURE_*",
         "EXPERIMENTATION_*"
       ],
-      // Runtime-only secrets and deployment-specific vars are passed through
-      // without affecting the cache key. This allows ci-build and vercel build
-      // to share Turbo remote cache hits (VERCEL_* would otherwise bust the
-      // cache since ci-build runs outside Vercel's environment).
+      // Hash VERCEL_ENV above because Next inlines the Sentry environment.
+      // Other Vercel metadata and runtime-only secrets pass through.
       "passThroughEnv": [
         "VERCEL_*",
         "BETTER_AUTH_*",

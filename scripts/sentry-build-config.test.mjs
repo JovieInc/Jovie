@@ -9,10 +9,11 @@ const source = readFileSync(configPath, 'utf8');
 const realRequire = createRequire(configPath);
 function load(env) {
   /** @type {{
-   * config?: { productionBrowserSourceMaps: boolean },
+   * config?: { productionBrowserSourceMaps: boolean, env: Record<string, string> },
    * sentryOptions?: {
    *   sourcemaps: { deleteSourcemapsAfterUpload: boolean },
-   *   widenClientFileUpload: boolean
+   *   widenClientFileUpload: boolean,
+   *   release: { name: string }
    * }
    * }} */
   const captured = {};
@@ -93,4 +94,55 @@ test('local development does not emit maps even with an upload token', () => {
   });
   assert.equal(config.productionBrowserSourceMaps, false);
   assert.equal(sentryOptions, undefined);
+});
+
+test('tags hosted and prebuilt deployments regardless of NODE_ENV', () => {
+  for (const target of ['preview', 'production']) {
+    for (const key of ['VERCEL_ENV', 'NEXT_PUBLIC_SENTRY_ENVIRONMENT']) {
+      const { config } = load({ NODE_ENV: 'production', [key]: target });
+      assert.equal(
+        config.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT,
+        `vercel-${target}`
+      );
+      assert.equal(config.productionBrowserSourceMaps, false);
+    }
+  }
+  const { config } = load({ NODE_ENV: 'production' });
+  assert.equal(config.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT, 'development');
+});
+
+test('uses the same full release ID for uploaded source maps and SDK events', () => {
+  const release = 'a'.repeat(40);
+  const { config, sentryOptions } = load({
+    NODE_ENV: 'production',
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: 'production',
+    VERCEL_GIT_COMMIT_SHA: release,
+    SENTRY_AUTH_TOKEN: 'test-fixture-token',
+  });
+  assert.equal(config.env.NEXT_PUBLIC_SENTRY_RELEASE, release);
+  assert.equal(sentryOptions?.release.name, release);
+});
+
+test('prebuilt workflow builds explicitly declare the Sentry environment', () => {
+  const releaseWorkflow = readFileSync(
+    new URL('../.github/workflows/production-release.yml', import.meta.url),
+    'utf8'
+  );
+  const ciWorkflow = readFileSync(
+    new URL('../.github/workflows/ci.yml', import.meta.url),
+    'utf8'
+  );
+
+  assert.match(
+    releaseWorkflow,
+    /NEXT_PUBLIC_SENTRY_ENVIRONMENT=preview .*vercel build/
+  );
+  assert.match(
+    releaseWorkflow,
+    /TURBO_FORCE=true[^\n]*\n\s*NEXT_PUBLIC_SENTRY_ENVIRONMENT=production[\s\S]*?vercel build --prod/
+  );
+  assert.match(
+    ciWorkflow,
+    /name: Build \(PR preview\)[\s\S]*?NEXT_PUBLIC_SENTRY_ENVIRONMENT: preview/
+  );
 });

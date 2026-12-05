@@ -318,7 +318,7 @@ jobs:
               scope_args=(--scope "$VERCEL_ORG_ID")
             fi
             for i in {1..3}; do
-              if env -u TURBO_REMOTE_ONLY ./node_modules/.bin/vercel build "${scope_args[@]}"; then
+              if env -u TURBO_REMOTE_ONLY NEXT_PUBLIC_SENTRY_ENVIRONMENT=preview ./node_modules/.bin/vercel build "${scope_args[@]}"; then
                 break
               fi
               echo "Vercel build attempt $i failed, retrying in 10s..."
@@ -1216,7 +1216,11 @@ jobs:
           node .github/scripts/production-input-provenance.mjs inputs \
             "$provenance_dir/inputs.json" "$provenance_dir/sbom.cdx.json"
 
+          # Source map upload runs during compilation. A Turbo cache hit would
+          # restore the build output without uploading its maps to Sentry.
           if ! env -u TURBO_REMOTE_ONLY \
+            TURBO_FORCE=true \
+            NEXT_PUBLIC_SENTRY_ENVIRONMENT=production \
             VERCEL_GIT_COMMIT_SHA="$EXPECTED_SHA" \
             NEXT_PUBLIC_BUILD_SHA="$expected" \
             ./node_modules/.bin/vercel build --prod \

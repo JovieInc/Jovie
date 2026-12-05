@@ -177,13 +177,19 @@ test('Escape clears the search, then closes and returns focus to the title', asy
   await openNewChat(page);
   const trigger = page.locator(TRIGGER);
   const nav = page.getByRole('navigation', { name: 'Dashboard Navigation' });
-  const chat = nav.locator('[data-navigation-item-id="chat"]');
+  const chat = nav.locator('[data-navigation-item-id="chat"]:visible');
   await expect(chat).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Chat History' })).toHaveCount(
     0
   );
-  const chatBox = await chat.boundingBox();
-  if (!chatBox) throw new Error('The sidebar Chat action has no bounds');
+  const chatCenter = await chat.evaluate(
+    element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    },
+    undefined,
+    { timeout: 25_000 }
+  );
 
   await trigger.click();
   const menu = page.locator(MENU);
@@ -191,10 +197,7 @@ test('Escape clears the search, then closes and returns focus to the title', asy
 
   // The modal menu hides the rest of the document from the accessibility
   // tree. Move the actual pointer to the prior Chat position while it is open.
-  await page.mouse.move(
-    chatBox.x + chatBox.width / 2,
-    chatBox.y + chatBox.height / 2
-  );
+  await page.mouse.move(chatCenter.x, chatCenter.y);
   await expect(page.getByRole('dialog', { name: 'Recent Chats' })).toHaveCount(
     0
   );
