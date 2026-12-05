@@ -250,7 +250,7 @@ export function CliLandingPage() {
               <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
                 <code>{CLI_JAVASCRIPT_CLIENT.install}</code>
               </pre>
-              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
                 <code>{CLI_JAVASCRIPT_CLIENT.example}</code>
               </pre>
               <p className='mt-6 text-sm leading-relaxed text-secondary-token'>

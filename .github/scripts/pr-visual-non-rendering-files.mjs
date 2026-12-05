@@ -87,8 +87,12 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/actions/task-agents/discovery.ts',
   'apps/web/lib/actions/task-agents/http.ts',
   'apps/web/lib/actions/task-agents/operations.server.ts',
-  // Markdown served to agents for Accept: text/markdown; nothing is drawn.
+  // Public discovery documents return text/plain or negotiated Markdown.
+  // Their route suites verify the links, format, and guidance.
+  'apps/web/app/llms-full.txt/route.ts',
+  'apps/web/app/llms.txt/route.ts',
   'apps/web/lib/agent/homepage-markdown.ts',
+  'apps/web/lib/agent/site-llms-guidance.ts',
   // Model routing data and the Workers AI provider map: server-side model
   // choice, no route renders them (unit tests in tests/unit/lib/ai prove them).
   'apps/web/lib/ai/routing.json',
@@ -235,6 +239,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/rate-limit/index.ts',
   'apps/web/lib/rate-limit/limiters.ts',
   'apps/web/lib/rate-limit/outage-policy.ts',
+  'apps/web/lib/rate-limit/utils.ts', // HTTP response headers and quota helpers
   // SEO certify debt baseline: read only by the seo-certify script and its
   // sweep test, which prove it; no route renders it.
   'apps/web/lib/seo/seo-certify-baseline.json',

@@ -283,7 +283,7 @@ export default function DevelopersPage() {
               public music resolution and per-profile MCP. The API capability
               index and OpenAPI contract are available without using this quota.
             </p>
-            <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+            <pre className='mt-4 whitespace-pre-wrap wrap-anywhere rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
               <code>{`RateLimit-Policy: ${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE}\nRateLimit: "${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY}";a=99;w=57`}</code>
             </pre>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
