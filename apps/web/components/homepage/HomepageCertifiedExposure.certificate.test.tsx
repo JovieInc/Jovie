@@ -19,7 +19,7 @@ describe('HomepageCertifiedExposure certificate', () => {
   it('adds nothing to the page and leaves the surrounding page axe-clean', async () => {
     const { container } = render(
       <main>
-        <h1>Control how the world sees you.</h1>
+        <h1>Make your work easy to find.</h1>
         <HomepageCertifiedExposure />
       </main>
     );
