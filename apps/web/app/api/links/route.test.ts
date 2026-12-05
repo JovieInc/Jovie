@@ -75,6 +75,11 @@ vi.mock('@sentry/nextjs', () => sentry);
 
 vi.mock('server-only', () => ({}));
 
+const credits = vi.hoisted(() => ({ schedule: vi.fn() }));
+vi.mock('@/lib/smart-link-mvp/artist-credits.server', () => ({
+  scheduleSmartLinkArtistCredits: credits.schedule,
+}));
+
 vi.mock('@/lib/smart-link-mvp/store', () => ({
   createSmartLinkStore: () => state.store,
   findSmartLinkByCode: async (code: string) =>
@@ -286,6 +291,11 @@ describe('POST /api/links', () => {
     const second = (await again.json()) as { status: string; shortUrl: string };
     expect(second.status).toBe('existing');
     expect(second.shortUrl).toBe(first.shortUrl);
+    // Artist profiles are made claimable once, after the first create.
+    expect(credits.schedule).toHaveBeenCalledTimes(1);
+    expect(credits.schedule).toHaveBeenCalledWith(
+      first.shortUrl.split('/l/')[1]
+    );
     expect(state.resolveCalls).toBe(1);
     expect(state.rows).toHaveLength(1);
     expect(FREE_LINKS_PER_MONTH).toBe(3);
