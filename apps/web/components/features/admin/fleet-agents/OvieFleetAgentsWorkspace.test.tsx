@@ -34,9 +34,10 @@ describe('OvieFleetAgentsWorkspace', () => {
     renderWorkspace(<OvieFleetAgentsWorkspace rows={rows} />);
 
     await screen.findByTestId('fleet-agent-display-name');
-    const table = within(screen.getByRole('table'));
+    const roster = await screen.findByRole('table');
+    const table = within(roster);
     expect(screen.getByTestId('ovie-fleet-agents-table')).toBeVisible();
-    expect(screen.getByRole('table')).toBeVisible();
+    expect(roster).toBeVisible();
     expect(table.getAllByText('Unverified', { exact: true })).toHaveLength(3);
     expect(table.getAllByText('Unknown', { exact: true })).toHaveLength(3);
     expect(screen.queryByText(/^(Ready|Live|Degraded|3 gaps)$/)).toBeNull();
@@ -47,11 +48,10 @@ describe('OvieFleetAgentsWorkspace', () => {
     renderWorkspace(<OvieFleetAgentsWorkspace rows={rows} />);
 
     const input = await screen.findByTestId('fleet-agent-display-name');
+    const table = within(await screen.findByRole('table'));
     expect(input).toHaveValue(rows[0]!.defaultDisplayName);
     fireEvent.change(input, { target: { value: 'Session name' } });
-    expect(
-      within(screen.getByRole('table')).getByText('Session name')
-    ).toBeVisible();
+    expect(table.getByText('Session name')).toBeVisible();
     fireEvent.click(screen.getByTestId(`fleet-agent-row-${rows[1]!.id}`));
     await waitFor(() =>
       expect(screen.getByTestId('fleet-agent-display-name')).toHaveValue(
