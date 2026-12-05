@@ -515,6 +515,27 @@
         }
       ]
     },
+    "patched-dependency": {
+      "entityId": "<repository>:<package>@<version>:<run id>:<attempt>",
+      "description": "One pnpm patched dependency candidate taken through qualification and draft publication.",
+      "endToEnd": [["qualifying", "finished"]],
+      "stages": [
+        {
+          "id": "qualifying",
+          "meaning": "time from patch applicability check through frozen installation and draft publication",
+          "producer": "patched-dependency-updates",
+          "status": "pushed",
+          "source": "patched-dependency-receipts"
+        },
+        {
+          "id": "finished",
+          "meaning": "terminal candidate outcome, with a published compatibility draft counted as a successful handoff",
+          "producer": "patched-dependency-updates",
+          "status": "pushed",
+          "source": "patched-dependency-receipts"
+        }
+      ]
+    },
     "automation-run": {
       "entityId": "<automationId>@<runRef> (registry id in canon/automation-registry.jsonl plus the run's own reference)",
       "description": "One run of a registered automation, from start to its terminal receipt, as observed by the dead-man liveness check.",
@@ -988,6 +1009,13 @@
       "kind": "events",
       "url": null,
       "owner": "LogYourBody release loop"
+    },
+    "patched-dependency-receipts": {
+      "kind": "events",
+      "url": null,
+      "artifact": "patched-dependency-receipts/stage-events.ndjson",
+      "workflow": "node-runtime-freshness.yml",
+      "owner": "JOV-14367"
     },
     "automation-liveness-receipts": {
       "kind": "events",
