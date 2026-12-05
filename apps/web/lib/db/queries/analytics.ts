@@ -546,50 +546,52 @@ export async function recordClickEvent(
   return event;
 }
 
-/**
- * Weekly per-release engagement counts for a profile's releases list.
- *
- * Counts non-bot smart-link click-throughs from the trailing 7 days, grouped
- * by the release id recorded in `click_events.metadata->>'contentId'`
- * (`contentType = 'release'`) — the same pipeline the per-release analytics
- * sidebar endpoint reads. No DSP stream-count ingestion exists yet, so this
- * click-through count is the "weekly streams" metric surfaced in the releases
- * list until real DSP stream data lands.
- *
- * Releases with zero recorded events are simply absent from the returned map
- * — callers should render a placeholder ("—") for missing ids.
- */
-export async function getWeeklyReleaseClickCounts(
+/** Per-release smart-link clicks for the trailing 7 UTC days (oldest first,
+ * zero-filled). Releases with no events are absent: callers hide the sparkline. */
+export async function getWeeklyReleaseClickSeries(
   creatorProfileId: string
-): Promise<Map<string, number>> {
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
+): Promise<Map<string, number[]>> {
+  const startDay = new Date(Date.now() - 6 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   const result = await db.execute<{
     release_id: string;
+    day: number | string;
     clicks: string | number;
   }>(
     drizzleSql`
       select
         ${clickEvents.metadata} ->> 'contentId' as release_id,
+        (${clickEvents.createdAt} at time zone 'UTC')::date - ${startDay}::date as day,
         count(*) as clicks
       from ${clickEvents}
       where ${clickEvents.creatorProfileId} = ${creatorProfileId}
         and ${clickEvents.isBot} = false
-        and ${clickEvents.createdAt} >= ${sqlTimestamp(sevenDaysAgo)}
+        and ${clickEvents.createdAt} >= ${startDay}::date
         and ${clickEvents.metadata} ->> 'contentType' = 'release'
         and ${clickEvents.metadata} ->> 'contentId' is not null
-      group by release_id
+      group by release_id, day
     `
   );
-
-  const counts = new Map<string, number>();
+  const series = new Map<string, number[]>();
   for (const row of result.rows ?? []) {
-    if (row.release_id) {
-      counts.set(row.release_id, Number(row.clicks));
-    }
+    const day = Number(row.day);
+    if (!row.release_id || day < 0 || day > 6) continue;
+    const days = series.get(row.release_id) ?? new Array<number>(7).fill(0);
+    days[day] = Number(row.clicks);
+    series.set(row.release_id, days);
   }
-  return counts;
+  return series;
+}
+
+/** Weekly click totals (the releases-list weekly metric), summed from the series. */
+export async function getWeeklyReleaseClickCounts(
+  creatorProfileId: string
+): Promise<Map<string, number>> {
+  const series = await getWeeklyReleaseClickSeries(creatorProfileId);
+  return new Map(
+    [...series].map(([id, days]) => [id, days.reduce((a, b) => a + b, 0)])
+  );
 }
 
 /**
@@ -855,5 +857,3 @@ export async function hasUnownedAudienceRelationship(
   `);
   return result.rows[0]?.invalid !== '0';
 }
-
-export { getWeeklyReleaseClickSeries } from './release-click-series';
