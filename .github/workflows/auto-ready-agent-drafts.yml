@@ -34,8 +34,8 @@ name: Auto-Ready Agent Drafts
 # (Source Validation: PR Ready + Migration Guard; Fork PR Gate; PR Size Guard).
 # Only Source Validation is subscribed: it completed last on 84 of 85 PR heads
 # measured 2026-10-25, so the other two were duplicate wakes. A head where PR
-# Size Guard finishes last waits for the next Source Validation completion or
-# the lanes' ready flip (guard: scripts/lib/__tests__/wake-fanout-contract.test.mjs).
+# Size Guard finishes last waits for the scheduled backstop or the lanes'
+# ready flip (guard: scripts/lib/__tests__/wake-fanout-contract.test.mjs).
 # CI runs only on merge_group/push and check_suite fired for every workflow on
 # every head, so both were pure duplicate wakes (~20% of runs, all no-ops).
 on:
@@ -45,6 +45,8 @@ on:
     # main pushes and merge-group refs only produced skipped runs.
     branches-ignore: [main, 'gh-readonly-queue/**']
     types: [completed]
+  repository_dispatch:
+    types: [clock_auto_ready_green_drafts]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -112,10 +114,11 @@ jobs:
         run: bash scripts/auto-ready-agent-drafts.sh
 
   green-source:
-    # Event-driven undraft when required source checks succeed. Job-level
-    # filters keep failed/cancelled/unrelated suites from provisioning a runner.
+    # Undraft on required source success, with a scheduled missed-event backstop.
+    # Job-level filters keep failed/cancelled/unrelated suites from provisioning a runner.
     # No ready_for_review listener — merge-queue-green-enroll.yml owns that event.
     if: >-
+      github.event_name == 'repository_dispatch' ||
       (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') ||
       (
         github.event_name == 'workflow_run' &&
@@ -134,8 +137,8 @@ jobs:
     # debounce, before the Jovie Bot token is minted. Different PRs never share
     # a group. There is no workflow-level group: that dropped other PRs.
     concurrency:
-      group: auto-ready-green-source-${{ github.event.inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.run_id }}
-      cancel-in-progress: true
+      group: auto-ready-green-source-${{ github.event.inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || (github.event_name == 'repository_dispatch' && 'sweep') || github.run_id }}
+      cancel-in-progress: ${{ github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -183,11 +186,9 @@ jobs:
           HEAD_PR_CACHE_DIR: ${{ github.workspace }}/auto-ready-head-prs
           TARGET_PR: ${{ github.event.inputs.pr_number || github.event.workflow_run.pull_requests[0].number || '' }}
           TARGET_HEAD: ${{ github.event.inputs.head_sha || github.event.workflow_run.head_sha || '' }}
-          # Missed-event recovery rides only the PR Ready producer's wakes, one
-          # draft per wake, rotated by run number: every candidate is revisited
-          # within a few wakes without a per-event full scan of every draft.
-          MISSED_COHORT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Source Validation' && '1' || '0' }}
-          RUN_OFFSET: ${{ github.run_number }}
+          # Reserve inventory reads for the clock. A CI wake still handles its
+          # event target immediately and never needs to list open PRs.
+          MISSED_COHORT: ${{ github.event_name == 'repository_dispatch' && 'all' || '0' }}
         run: bash scripts/auto-ready-green-drafts.sh
 
       # Founder rule 2026-11-11: bot review comments never hold a green PR.
