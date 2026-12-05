@@ -43,10 +43,7 @@ import {
   PEN_NODE_OPTIONS,
   writeCanonical,
 } from './pen-draft.mjs';
-import {
-  ARTIFACT_PREFIX,
-  frameFromArtifactName,
-} from './pen-draft-frames.mjs';
+import { ARTIFACT_PREFIX, frameFromArtifactName } from './pen-draft-frames.mjs';
 
 export const PICTURE_SCHEMA = 'jovie.pen-draft-picture/v1';
 export const PICTURE_PREFIX = 'PEN_DRAFT_PICTURE ';
