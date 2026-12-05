@@ -107,6 +107,12 @@ action, the more suggestive the styling can be, and the reverse.
 - Nudity is only ever implied: framing, crop, hair, arms, occluders or
   shadow cover it. Nothing explicit, adults only.
 
+### Thongs (Tim, Dec 5)
+
+A thong is always fully on and worn properly, never pulled down. To show
+one, pull the outer clothes down to reveal it (Tim: "thongs dont look good
+other than when theyre fully on").
+
 ### Group balance (Tim, Dec 5)
 
 In a group shot the women are never all at the same heat. If one is very
