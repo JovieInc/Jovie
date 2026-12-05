@@ -16,11 +16,7 @@ export function DemoDesignStudioShowcase({
   }
 
   return (
-    // The preview frame fills the viewport: a showcase shell is never a short strip.
-    <div
-      className='flex min-h-screen flex-col bg-surface-1 p-4 sm:p-6 [&>*]:flex-1'
-      data-testid={testId}
-    >
+    <div className='min-h-screen bg-surface-1 p-4 sm:p-6' data-testid={testId}>
       {item.preview()}
     </div>
   );
