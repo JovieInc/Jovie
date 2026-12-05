@@ -62,7 +62,7 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 ## 4. Outfits
 
 - Day: crop tops, tees, tanks, low-rise jeans in black, grey or charcoal.
-- Rise: every pant, jean, skirt or short is low-rise or ultra-low-rise
+- Rise: every pant and jean is low-rise or ultra-low-rise
   (Tim, Dec 5: "low rise and ultra low rise, all day").
 - Night: leather jacket, minimal black dress, boots.
 - Gym: matched athletic sets.
