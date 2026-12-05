@@ -120,6 +120,8 @@ Imagery and color.
 
 ### Imagery and color
 
+Editorial photography (people and locations) follows `docs/marketing/ART_DIRECTION_BIBLE.md`, the single source for rejects and prompt negatives: photographs carry only natural skin, sky and greyscale.
+
 One primary color per image. Never mix colors in one image. Each page
 section gets exactly one accent color, chosen from Scene Palette v1
 (`apps/web/data/marketing/imageColorPolicy.ts`): Ion `#3FAFF3`, Ultra

@@ -31,6 +31,15 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 11. **Placement:** editorial imagery on editorial pages; the homepage stays product-led.
 12. **Video:** perfectly stabilized; locked off or one smooth tracked move.
 13. **Safety:** adults only, nothing explicit.
+14. **Lamps:** any lamp or practical in frame is daylight-matched neutral white, never warm tungsten or amber.
+15. **Grade:** hue-masked, never global desaturation. Keep skin hues (h at most 50 or at least 345) and sky (h 185 to 240, v above 0.25); desaturate everything else to luminance with a soft mask. Neutralize lamp cores and glow first.
+16. **Skin balance:** coverage on one zone is balanced by skin on another (jeans with a crop top, long sleeve with skirt or shorts, baggy sweatpants with a bikini top, dress shirt with no pants, turtleneck only with briefs, low-rise pants with a cut babydoll tee). Fully covered outfits fail: covered top plus covered legs, a turtleneck with trousers.
+17. **Contrast:** never average; use one extreme to balance another. The less sexual the action, the more suggestive the styling may be, and the reverse. Pool, tub and bed scenes stay restrained; a rooftop coffee can imply topless from behind with crossed arms or hair covering. Implied only (backs, a slipping oversized shirt, crops, hair, shadow). Reject a frame that is middle-of-the-road on both action intensity and styling boldness.
+18. **Shot scale:** every image set mixes wide establishing, mid and macro detail shots (goosebumps, collarbone, shoulder blade, fabric against skin, hands). Macros keep real pores and texture, are never airbrushed, are daylight-matched and implied only.
+19. **Rise:** no high-waisted pants, jeans, trousers or skirts ever; rise is low or mid at most.
+20. **Brands:** mood only. No third-party marks in marketing captions or illustrations; a real product screenshot may show a payment provider exactly as the UI truthfully renders it.
+21. **Band:** editorial photos get their own 2.40:1 band and never share a frame with product UI. Plates that carry page type keep at least 40% calm negative space with subjects off-centre in a third; type never sits over a person.
+22. **Rejects checklist (also fail):** gold jewelry, visible tattoos, collars or office-formal styling, dyed hair, posed or held stances, pantyhose, red hats, dead grass, cobblestones, men, and any distraction left in frame. Required prompt negatives: no men, no pantyhose, no tights, no stockings, no cobblestones, no burnt or dead grass, no red hats, no high-waisted pants, no gold, no tattoos, no logos or text, no warm tungsten lamps, no recognisable faces, no AI artifacts.
 
 ## 2. Color
 

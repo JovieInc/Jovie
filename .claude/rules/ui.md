@@ -374,7 +374,10 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target.
+- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+  except the header CTA pill: 18px on the wordmark x-height band (Tim,
+  2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
+  the most optical weight minus the j"). The 44px target stays.
 - The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment.
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
