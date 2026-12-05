@@ -22,6 +22,7 @@ export const WORK_IA_NAV_CAPTURE_FILES = [
 
 // Library, rich text, insights and design studio files render in demo showcase
 // surfaces (the analytics surface carries the insights panel).
+/** @type {Array<[Set<string>, string]>} */
 export const WORK_IA_SHOWCASE_CAPTURE_ROUTES = [
   [
     new Set([
