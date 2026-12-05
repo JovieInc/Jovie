@@ -20,11 +20,11 @@ export interface HomepageHeroCarouselSlide {
 
 export const HOMEPAGE_LAUNCH_COPY = {
   seo: {
-    title: 'Jovie | Control how the world sees you',
+    title: 'Jovie | Make your work easy to find',
     description: 'Find what the internet knows. Turn it into relationships.',
   },
   hero: {
-    headline: 'Control how the world sees you.',
+    headline: 'Make your work easy to find.',
     subhead: 'Find what the internet knows. Turn it into relationships.',
     // The hero's only conversion control is the existing name search.
     search: {

@@ -8,6 +8,7 @@ import {
 } from './pr-visual-app-fixture-files.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
+import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
 import { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 import { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
 import { NON_RENDERING_FILES } from './pr-visual-non-rendering-files.mjs';
@@ -405,6 +406,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (routeNotFoundSurface(file, routes)) continue;
+    if (routeRootChromeSurface(file, routes)) continue;
     const requiredState = CHAT_PRESENTATION_STATES.get(file);
     if (requiredState) {
       routes.add(AUTHENTICATED_CHAT_CAPTURE_ROUTE);
