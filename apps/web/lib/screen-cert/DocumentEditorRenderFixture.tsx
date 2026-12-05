@@ -102,7 +102,7 @@ function DocumentEditorSlot() {
     <aside
       aria-label='Document editor'
       data-testid='document-editor-render-panel'
-      className='min-w-0 lg:w-[420px] lg:shrink-0'
+      className='min-w-0 lg:shrink-0'
     >
       {panel}
     </aside>
