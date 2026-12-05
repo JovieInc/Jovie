@@ -64,6 +64,9 @@ test('signup entry changes require the actual /start surface', () => {
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
 const SERVER_ONLY_REGRESSION = [
+  'apps/web/lib/ovie/cost-ledger/index.ts',
+  'apps/web/lib/ovie/cost-ledger/invoice.test.ts',
+  'apps/web/lib/ovie/cost-ledger/invoice.ts',
   'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
   'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',

@@ -391,6 +391,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-state-funnel.ts',
   'apps/web/lib/ovie/company-state.server.ts',
   'apps/web/lib/ovie/company-state.ts',
+  // Invoice reconciliation is pure ledger logic with no rendered consumer.
+  'apps/web/lib/ovie/cost-ledger/index.ts',
+  'apps/web/lib/ovie/cost-ledger/invoice.ts',
   // Signup keeps going when Spotify search fails (degrade, not die). The /start
   // onboarding chat has no capture route yet. engine, the skip turn and the
   // search route are server logic; widget-events and the artifact helper carry
