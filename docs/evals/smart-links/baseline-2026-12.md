@@ -2,10 +2,7 @@
 
 JOV-16519. Changes to smart link resolution must meet [`scripts/smart-link-eval/fixtures/baseline.json`](../../../scripts/smart-link-eval/fixtures/baseline.json).
 
-**This baseline comes from an offline contract replay, not a live run.** When
-the eval was built (2026-12-05), the build network's proxy returned 403 for
-every provider host (`musicbrainz.org`, `api.deezer.com`, `itunes.apple.com`,
-YouTube, Tidal, Spotify), so no provider data could be fetched or checked.
+**This baseline is an offline contract replay, not a live run:** on 2026-12-05 the build proxy returned 403 for every provider host, so no provider data could be fetched or checked.
 
 ## What ran
 
@@ -21,11 +18,9 @@ catalog coverage. `createSmartLink` is not driven: no production
 
 ### Skipped providers
 
-Spotify is unscored: the engine reaches it only through its Web API, the eval
-has no credentials, and its client reports unavailable as in an outage. Apple
-Music is unscored: verifying it needs a developer token, so every Apple
-expectation is `unverified`. The replay answers Apple id lookups from the
-corpus and returns no rows for ISRC lookups, an undocumented iTunes endpoint.
+Spotify is unscored: the engine reaches it only through its Web API and the eval
+has no credentials. Apple Music is unscored: verifying it needs a developer
+token, so every Apple expectation is `unverified`.
 
 ### The corpus is not verified yet
 
