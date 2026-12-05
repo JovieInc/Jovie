@@ -102,6 +102,11 @@ export interface DeezerLookupResult {
   albumId: string | null;
   /** 30-second audio preview URL, or null if unavailable */
   previewUrl: string | null;
+  /** Deezer's own track title and lead artist, when the payload has them */
+  title?: string;
+  artistName?: string;
+  /** False when Deezer says the track is not playable in the caller's country */
+  readable?: boolean;
 }
 
 /**
@@ -126,6 +131,9 @@ export async function lookupDeezerByIsrc(
       id?: number;
       link?: string;
       preview?: string;
+      title?: unknown;
+      readable?: unknown;
+      artist?: { name?: unknown };
       album?: {
         id?: number;
         link?: string;
@@ -146,6 +154,15 @@ export async function lookupDeezerByIsrc(
       albumUrl: payload.album?.link ?? null,
       albumId: payload.album?.id ? String(payload.album.id) : null,
       previewUrl,
+      ...(typeof payload.title === 'string' && payload.title.trim()
+        ? { title: payload.title.trim() }
+        : {}),
+      ...(typeof payload.artist?.name === 'string' && payload.artist.name.trim()
+        ? { artistName: payload.artist.name.trim() }
+        : {}),
+      ...(typeof payload.readable === 'boolean'
+        ? { readable: payload.readable }
+        : {}),
     };
   } catch (error) {
     Sentry.addBreadcrumb({
