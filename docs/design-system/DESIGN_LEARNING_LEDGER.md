@@ -69,7 +69,7 @@ bar (stage `conflict-checked`): `text-contrast`,
   (`per-item-accent.baseline.json`). Copy budgets: H1/H2 72 chars, H3 120,
   eyebrow 28, over every `apps/web/data/*Copy.ts` record.
 - Pen guard: paste `scripts/design/pen-marketing-lint.js` into the pen.dev MCP
-  `execute` tool after `const ROOT = '<frame id>';`. It prints heading/eyebrow
+  `execute` tool after `globalThis.ROOT = '<frame id>';`. It prints heading/eyebrow
   line overflows, text contrast against the nearest solid ancestor fill,
   chromatic fills over 24x24, more than one accent hue per top-level section,
   and grid lattices. Tests: `node --test scripts/design/pen-marketing-lint.test.mjs`.
@@ -86,12 +86,12 @@ fade bands exempt), `header-dims-at-rest` (accepted: header does not dim yet),
 `closing-field-variants` (accepted), and agent candidates `header-lockup`,
 `header-single-centre-line`, `no-repeated-closing-copy`.
 
-Rows `brand-name-casing` (hard rule: "Jovie", never JOVIE or jovie; code tokens
-exempt) and `color-focal-point` (one subtle colour focal point per section, sets
+Rows `brand-name-casing` (hard rule: written "Jovie", never all-caps or lower-case;
+code tokens exempt) and `color-focal-point` (one subtle colour focal point per section, sets
 of like items exempt, photos graded; supersedes the accent parts of
 `apple-neutral-color` and `one-accent-per-section`) were added the same day. The
 locked Pen library `Jovie Design Studio - canonical.lib.pen` holds 49 all-caps
-JOVIE strings that its owner must fix.
+brand-name strings that its owner must fix.
 
 Header and bento rows (2026-12-05): `header-wordmark-canonical` and
 `header-o-opens-motion` are accepted, not enforced (the JovieWordmark component
@@ -108,7 +108,7 @@ rhythm, background-overlap check) were added last. Founder promotion of
 append-only supersession needs the Tim look receipt.
 
 North star (2026-12-05): row `north-star` holds Tim's wording verbatim and is
-the first criterion above every rule here; `DESIGN.md` carries the paraphrase.
+the first criterion above every rule here; `docs/design-system/DETAILS.md` carries the paraphrase.
 Amendment to `color-focal-point` (Tim 05:38Z): a bento or feature card set is a
 set of like things, so each card may carry its own subtle electric accent
 (cyan, blue, indigo, violet, magenta family) as edge light, bloom, halo and rim

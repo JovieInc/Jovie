@@ -1,5 +1,4 @@
-// biome-ignore-all lint/correctness/noUndeclaredVariables: pen.dev execute provides ROOT, Get and Print
-// Paste into the pen.dev MCP `execute` tool after setting: const ROOT = '<frame id>'; (or an array of page frame ids).
+// Paste into the pen.dev MCP `execute` tool after setting: globalThis.ROOT = '<frame id>'; (or an array of page frame ids).
 // Prints marketing design-rule violations (ledger: docs/design-system/DESIGN_LEARNING_LEDGER.md):
 // H1/H2 > 2 lines, H3 > 3 lines, eyebrow > 1 line; text contrast < 4.5 (3 at 24px+) against the nearest solid
 // ancestor fill; chromatic fills (chroma > 40) over 24x24; more than one chromatic hue per top-level section;
@@ -10,6 +9,8 @@
 // fills/strokes/shader accents and image fills not under a node named graded/graphite; 3+ chromatic siblings of one
 // parent count as one set); spacing (gap/padding) off the 0,4,8,12,16,24,32,48,64,96,128,160 scale; desktop content edge != 96; section frame gaps not 128/160 (+-2); full-bleed background nodes overlapping another section's content; sibling rounded cards (3+) with unequal sizes or unequal horizontal/vertical gaps; brand casing ("Jovie" only: no JOVIE, no standalone jovie, no uppercase transform;
 // mono/code text and CLI/URL tokens are exempt). Node names only identify headers, graded images and the homepage.
+// pen.dev `execute` provides Get and Print as globals; ROOT is set as `globalThis.ROOT = ...` before pasting.
+const { ROOT: penRoot = [], Get: penGet, Print: penPrint } = globalThis;
 const lum = h => {
   const c = [1, 3, 5]
     .map(i => parseInt(h.slice(i, i + 2), 16) / 255)
@@ -62,8 +63,8 @@ const SCALE = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 160],
   body = [];
 let section = 'root',
   page = 'root';
-[].concat(ROOT).forEach(rootId =>
-  Get(
+[].concat(penRoot).forEach(rootId =>
+  penGet(
     rootId,
     (n, ctx) => {
       if (n.enabled === false) return ctx.skipChildren();
@@ -310,8 +311,8 @@ bleeds.forEach(f =>
       );
   })
 );
-[].concat(ROOT).forEach(r =>
-  Get(r, (n, ctx) => {
+[].concat(penRoot).forEach(r =>
+  penGet(r, (n, ctx) => {
     if (ctx.depth === 0 && /home/i.test(n.name || '')) homeFrame = true;
     if (
       homeFrame &&
@@ -328,4 +329,4 @@ bleeds.forEach(f =>
     }
   })
 );
-Print(out.length ? out.join('\n') : 'pen-marketing-lint: clean');
+penPrint(out.length ? out.join('\n') : 'pen-marketing-lint: clean');

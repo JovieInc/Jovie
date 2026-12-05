@@ -40,7 +40,7 @@ function lintRaw(tree, root = 'r') {
       0
     );
   };
-  vm.runInNewContext(`const ROOT = ${JSON.stringify(root)};\n${SOURCE}`, {
+  vm.runInNewContext(`globalThis.ROOT = ${JSON.stringify(root)};\n${SOURCE}`, {
     Get,
     Print: text => printed.push(text),
   });
