@@ -18,7 +18,6 @@ import {
   CLAIM_PROFILE_STARTER_PROMPT,
   getClaimProfileIntent,
 } from '@/data/marketingCtaIntents';
-import { STREAMING_DSP_KEYS } from '@/lib/dsp-registry';
 import { RealCapture } from './v3/RealCapture';
 import './v3/stage.css';
 import './v3/product-ui.css';
@@ -319,7 +318,7 @@ export function HomepageReleasesChapter({
         </div>
         <div>
           <h3 className='text-balance'>{captions.services.title}</h3>
-          <p>{captions.services.body(STREAMING_DSP_KEYS.length)}</p>
+          <p>{captions.services.body}</p>
         </div>
         <div>
           <h3 className='text-balance'>{captions.catalog.title}</h3>
