@@ -37,7 +37,6 @@ vi.mock('@/lib/flags/contracts', () => ({
 }));
 
 import { DevToolbar } from '@/components/features/dev/DevToolbar';
-import { isDevToolbarSuppressedPath } from '@/components/features/dev/DevToolbarGate';
 import { FlagRow } from '@/components/features/dev/DevToolbarRows';
 import { serializedDeclaration } from '@/tests/utils/css-declaration';
 
@@ -79,19 +78,6 @@ describe('DevToolbar', () => {
     cleanup();
     vi.unstubAllGlobals();
     document.documentElement.style.setProperty('--dev-toolbar-height', '0px');
-  });
-
-  describe('gate suppression', () => {
-    it('suppresses demo capture routes without suppressing normal app routes', () => {
-      expect(isDevToolbarSuppressedPath('/demovideo')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/demo')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/demo/video')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/demo/founder-video')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/start')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/onboarding')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/onboarding/checkout')).toBe(true);
-      expect(isDevToolbarSuppressedPath('/app/dashboard/releases')).toBe(false);
-    });
   });
 
   describe('flag rows', () => {

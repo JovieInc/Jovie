@@ -183,15 +183,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/admin/ReliabilityCard.tsx": [
       "ds-owner",
       "tokens",
@@ -1905,9 +1896,6 @@
     "apps/web/components/features/admin/MetricsChartClient.tsx": {
       "loading": "Its loading state is next/dynamic's placeholder while the MetricsChart chunk downloads; it takes no prop and ends when the chunk resolves, so no static story can hold it. MetricsChartClient.test.tsx renders it through a mocked next/dynamic with an axe check.",
       "offline": "It never fetches: it forwards the server page's points to the lazily loaded MetricsChart, and the only network step is that bundled chunk."
-    },
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": {
-      "long-content": "It takes no props: every heading, description and toggle label is fixed copy in the source, so no caller or data text can overflow it."
     },
     "apps/web/components/features/admin/OperatorBanner.tsx": {
       "permission-denied": "The banner has no permission check of its own: the admin and environment gate lives in OperatorBannerWrapper, which returns null for non-admins (its PermissionDeniedNonAdmin story and OperatorBannerWrapper.test.tsx). The detector matched role='alert'."

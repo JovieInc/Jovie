@@ -252,15 +252,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/dev/DevToolbarGate.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/dev/FlagBadgeContext.tsx": [
       "ds-owner",
       "tokens",

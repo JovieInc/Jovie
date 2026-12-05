@@ -119,4 +119,11 @@ describe('AppShellFrame certificate', () => {
     expect(inset).toHaveClass('p-(--app-shell-content-inset)');
     expect(inset?.className).toContain('routeInset');
   });
+
+  it('reserves no developer-overlay space in the live frame', () => {
+    const { container } = render(
+      <AppShellFrame sidebar={sidebar} main={<p>Route</p>} />
+    );
+    expect(container.innerHTML).not.toContain('dev-toolbar');
+  });
 });
