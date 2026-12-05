@@ -1,4 +1,3 @@
-import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
 
 /**
@@ -13,7 +12,8 @@ import { isRenderFixtureEnabled } from '@/lib/render-fixture-policy';
  * smartlink screen-cert fixture's reserved username
  * (apps/web/app/[username]/[slug]/_lib/screen-cert-fixture.ts).
  */
-export const SCREEN_CERT_APP_SHELL_PROFILE_ID = E2E_DASHBOARD_PROFILE_ID;
+export const SCREEN_CERT_APP_SHELL_PROFILE_ID =
+  '00000000-0000-4000-8000-000000000102';
 export const SCREEN_CERT_APP_SHELL_USER_ID =
   '00000000-0000-4000-8000-000000000101';
 
