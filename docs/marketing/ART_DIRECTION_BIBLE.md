@@ -115,9 +115,9 @@ suggestive, another is not at all, and the rest sit in between.
 - Spread them across the range: one bold, one restrained, one between.
 - Tools: rise (ultra-low versus low), how much skin the balance rule shows,
   and the contrast between action and styling.
-- Tim's fix for Melrose M2 v2, where all three read bold: raise the middle
-  girl's waistband, cover the left one more, leave the right one in just the
-  shirt.
+- Tim's fix for Melrose M2 v2, where all three read bold: "the middle girl
+  should have her waist higher and the left should maybe have a thong on.
+  then the right with this shirt can be bare. thats balance."
 
 ### Focal point on the body (Tim, Dec 5)
 
