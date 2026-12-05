@@ -170,7 +170,7 @@ describe('SharedCommandPalette (cmd+k surface)', () => {
     expect(navs.length).toBeGreaterThan(0);
   });
 
-  it('uses Identity/Work language with no artist/music categorization (JOV-7630)', () => {
+  it('uses Profile/Work language with no artist/music categorization (JOV-7630)', () => {
     for (const command of commandsForSurface('cmdk')) {
       expect(command.label).not.toMatch(/\bartist|music\b/i);
       expect(command.description).not.toMatch(/\bartist|music\b/i);
@@ -181,7 +181,7 @@ describe('SharedCommandPalette (cmd+k surface)', () => {
         expect.objectContaining({
           kind: 'nav',
           id: 'go-presence',
-          label: 'Identity',
+          label: 'Profile',
           href: APP_ROUTES.PRESENCE,
         }),
       ])
