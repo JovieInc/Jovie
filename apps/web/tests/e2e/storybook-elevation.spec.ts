@@ -744,7 +744,7 @@ test.describe('sidebar attention and Settings header', () => {
     });
   }
   for (const theme of THEMES) {
-    test(`the bell aligns with the search shortcut [${theme}]`, async ({
+    test(`the sidebar brand row has Home and no search row [${theme}]`, async ({
       page,
     }) => {
       await openStory(page, 'organisms-unifiedsidebar--dashboard', theme);
@@ -752,16 +752,8 @@ test.describe('sidebar attention and Settings header', () => {
       const inbox = row.getByRole('link', { name: /Home —/ });
       const search = page.getByRole('button', { name: /Search Jovie$/ });
       await expect(inbox).toHaveAttribute('href', '/app');
-      await expect(search).toHaveCount(1);
-      const bellBox = (await inbox.boundingBox())!;
-      const searchBox = (await search.boundingBox())!;
-      const shortcut = (await search.locator('kbd').boundingBox())!;
-      expect(searchBox.y).toBeGreaterThanOrEqual(bellBox.y + bellBox.height);
-      expect(
-        Math.abs(
-          bellBox.x + bellBox.width / 2 - shortcut.x - shortcut.width / 2
-        )
-      ).toBeLessThanOrEqual(0.5);
+      // Search moved to the top bar; the sidebar carries no Search row.
+      await expect(search).toHaveCount(0);
       await expect(
         page.getByRole('link', { name: 'Home', exact: true })
       ).toHaveCount(1);
