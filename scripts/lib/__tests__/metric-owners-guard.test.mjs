@@ -38,6 +38,15 @@ function run(argv, io = {}) {
 }
 
 describe('metric-owners-guard', () => {
+  it('skips a checkout that has not adopted the registry', () => {
+    const { code, out } = run([], {
+      root: '/nonexistent-metric-owners-root',
+      files: [],
+    });
+    expect(code).toBe(0);
+    expect(out).toContain('not adopted on this checkout; skipped');
+  });
+
   it('passes the current tree against the checked-in baseline', () => {
     const { code, err } = run([]);
     expect(err).toBe('');

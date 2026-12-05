@@ -359,6 +359,10 @@ export function main(argv = process.argv.slice(2), io = {}) {
   const exists = rel => existsSync(join(root, rel));
   const valueOf = flag =>
     argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined;
+  if (!valueOf('--registry') && !exists(REGISTRY_PATH)) {
+    log('metric-owners-guard: not adopted on this checkout; skipped');
+    return 0;
+  }
   try {
     const rules = loadRules(
       readJson(
