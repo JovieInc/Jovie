@@ -1,5 +1,7 @@
 #!/usr/bin/env tsx
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { neon } from '@neondatabase/serverless';
 import { readProfilePublished } from '@/lib/profile/publication-read';
@@ -38,7 +40,11 @@ import { assertStagingReleaseFixtureDatabase } from '@/lib/synthetic/staging-rel
  * the runner's temp directory; only row counts are printed.
  */
 
-type Sql = ReturnType<typeof neon>;
+/** The one database call the mirror makes; neon's `sql.query` fits it. */
+export interface MirrorSql {
+  query(text: string, params?: unknown[]): Promise<unknown>;
+}
+type Sql = MirrorSql;
 
 function connect(): Sql {
   const url = process.env.DATABASE_URL;
@@ -108,11 +114,8 @@ async function selectRows(
   return rows.map(row => JSON.parse(row.j) as MirrorRow);
 }
 
-async function exportSnapshot(out: string) {
-  if (process.env.JOVIE_ENV === 'staging') {
-    throw new Error('Export reads production; refusing a staging environment.');
-  }
-  const sql = connect();
+/** Reads the allowlisted profiles and everything they need (SELECTs only). */
+export async function collectSnapshot(sql: Sql) {
   const foreignKeys = await readForeignKeys(sql);
   const primaryKeys = new Map<string, string[]>();
   const pkFor = async (table: string) => {
@@ -193,14 +196,16 @@ async function exportSnapshot(out: string) {
     missingHandles,
     tables,
   };
-  writeFileSync(out, JSON.stringify(snapshot), { mode: 0o600 });
   return {
-    mode: 'export',
-    handles: handles.length,
-    missingHandles,
-    counts: snapshotCounts(tables),
-    referencesCleared: cleared,
-    rowsLeftOut: dropped,
+    snapshot,
+    receipt: {
+      mode: 'export',
+      handles: handles.length,
+      missingHandles,
+      counts: snapshotCounts(tables),
+      referencesCleared: cleared,
+      rowsLeftOut: dropped,
+    },
   };
 }
 
@@ -244,13 +249,15 @@ function tableOrder(
   return order;
 }
 
-async function importSnapshot(input: string) {
-  assertStagingReleaseFixtureDatabase(process.env);
-  const snapshot = JSON.parse(readFileSync(input, 'utf8')) as MirrorSnapshot;
+/** Writes a snapshot into staging and checks each public profile is served. */
+export async function applySnapshot(
+  sql: Sql,
+  snapshot: MirrorSnapshot,
+  readPublished: (handle: string) => Promise<boolean> = readProfilePublished
+) {
   if (snapshot.schema !== STAGING_PROFILE_MIRROR_SCHEMA) {
     throw new Error('Unexpected snapshot schema.');
   }
-  const sql = connect();
   const foreignKeys = await readForeignKeys(sql);
   let tables = snapshot.tables;
 
@@ -379,7 +386,7 @@ async function importSnapshot(input: string) {
   const verified: Record<string, boolean> = {};
   for (const row of tables[ROOT_TABLE]?.rows ?? []) {
     const handle = String(row.username_normalized);
-    verified[handle] = await readProfilePublished(handle);
+    verified[handle] = await readPublished(handle);
   }
   const expectedPublished = (tables[ROOT_TABLE]?.rows ?? [])
     .filter(row => row.is_public === true)
@@ -410,9 +417,22 @@ async function main() {
   const command = positionals[0];
   let receipt: Record<string, unknown>;
   if (command === 'export' && values.out) {
-    receipt = await exportSnapshot(values.out);
+    if (process.env.JOVIE_ENV === 'staging') {
+      throw new Error(
+        'Export reads production; refusing a staging environment.'
+      );
+    }
+    const result = await collectSnapshot(connect());
+    writeFileSync(values.out, JSON.stringify(result.snapshot), {
+      mode: 0o600,
+    });
+    receipt = result.receipt;
   } else if (command === 'import' && values.in) {
-    receipt = await importSnapshot(values.in);
+    assertStagingReleaseFixtureDatabase(process.env);
+    const snapshot = JSON.parse(
+      readFileSync(values.in, 'utf8')
+    ) as MirrorSnapshot;
+    receipt = await applySnapshot(connect(), snapshot);
   } else {
     throw new Error(
       'Usage: staging-profile-mirror (export --out FILE | import --in FILE)'
@@ -426,11 +446,16 @@ async function main() {
   }
 }
 
-main()
-  .then(() => process.exit(process.exitCode ?? 0))
-  .catch(error => {
-    process.stderr.write(
-      `${error instanceof Error ? error.message : String(error)}\n`
-    );
-    process.exit(1);
-  });
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  main()
+    .then(() => process.exit(process.exitCode ?? 0))
+    .catch(error => {
+      process.stderr.write(
+        `${error instanceof Error ? error.message : String(error)}\n`
+      );
+      process.exit(1);
+    });
+}
