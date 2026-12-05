@@ -49,13 +49,13 @@ const INLINE_ALLOW = /price-lock-allow:/;
  * none of them serves a per-person price. Shrink only.
  */
 const ALLOWED: Readonly<Record<string, { max: number; why: string }>> = {
-  'lib/config/plan-prices.ts': { max: 4, why: 'owner of the list price' },
+  'lib/config/plan-prices.ts': { max: 3, why: 'owner of the list price' },
   'lib/config/pricing.ts': {
-    max: 7,
+    max: 3,
     why: 'list pricing table derived from the owner',
   },
   'lib/entitlements/registry.ts': {
-    max: 5,
+    max: 3,
     why: 'plan matrix marketing metadata, not a quote',
   },
   'constants/plans.ts': { max: 1, why: 're-export of the owner' },

@@ -311,10 +311,7 @@ export const ENTITLEMENT_REGISTRY: Record<PlanId, PlanEntitlements> = {
         'AI merch creation',
         'Unlimited chat file uploads',
       ],
-      price: {
-        monthly: PLAN_PRICES.max.monthly,
-        yearly: PLAN_PRICES.max.yearly,
-      },
+      price: null,
     },
   },
   trial: {

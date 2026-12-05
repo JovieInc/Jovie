@@ -69,6 +69,50 @@ describe('stripe config legacy price mappings', () => {
     expect(getPlanFromPriceId('price_old_max')).toBe('max');
   });
 
+  it('keeps historical annual amounts available for subscription lookup', async () => {
+    vi.stubEnv('STRIPE_PRICE_PRO_ANNUAL', 'price_old_pro_annual');
+    vi.stubEnv('STRIPE_PRICE_MAX_YEARLY', 'price_old_max_annual');
+
+    const { getAvailablePricing, getPriceMappingDetails } = await import(
+      '@/lib/stripe/config'
+    );
+
+    expect(getPriceMappingDetails('price_old_pro_annual')).toMatchObject({
+      plan: 'pro',
+      amount: 37500,
+      interval: 'year',
+      legacy: true,
+    });
+    expect(getPriceMappingDetails('price_old_max_annual')).toMatchObject({
+      plan: 'max',
+      amount: 143000,
+      interval: 'year',
+      legacy: true,
+    });
+    expect(getAvailablePricing().map(option => option.priceId)).not.toContain(
+      'price_old_pro_annual'
+    );
+  });
+
+  it('uses the current offer if a legacy variable repeats its price ID', async () => {
+    vi.stubEnv(
+      'STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY',
+      'price_visibility'
+    );
+    vi.stubEnv('STRIPE_PRICE_PRO_MONTHLY', 'price_visibility');
+
+    const { getPriceMappingDetails, isLegacyFanSendPrice } = await import(
+      '@/lib/stripe/config'
+    );
+
+    expect(getPriceMappingDetails('price_visibility')).toMatchObject({
+      amount: 1200,
+      interval: 'month',
+      offerCapabilities: { canAutoCreateLinks: true },
+    });
+    expect(isLegacyFanSendPrice('price_visibility')).toBe(false);
+  });
+
   it('keeps the retired $199 Artist Presence prices resolving to pro, never checkout', async () => {
     vi.stubEnv('STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY', 'price_artist_12');
     const { getActivePriceIds, getPlanFromPriceId, getPriceMappingDetails } =

@@ -209,6 +209,7 @@ describe('entitlement resolution (property)', () => {
         switch (plan) {
           case 'free':
           case 'trial':
+          case 'max':
             expect(marketing.price).toBeNull();
             break;
           case 'pro':
@@ -217,10 +218,6 @@ describe('entitlement resolution (property)', () => {
               ARTIST_VISIBILITY_OFFER.pro.monthlyUsd
             );
             expect(marketing.price?.yearly).toBeNull();
-            break;
-          case 'max':
-            expect(marketing.price?.monthly).toBe(PLAN_PRICES.max.monthly);
-            expect(marketing.price?.yearly).toBe(PLAN_PRICES.max.yearly);
             break;
         }
       })

@@ -100,11 +100,9 @@ describe('toCents (property)', () => {
 
   it('converts the published offer price without drift', () => {
     expect(toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)).toBe(1200);
-    for (const tier of ['pro', 'max'] as const) {
-      expect(toCents(PLAN_PRICES[tier].monthly)).toBeGreaterThan(0);
-      expect(Number.isInteger(toCents(PLAN_PRICES[tier].monthly))).toBe(true);
-      expect(Number.isInteger(toCents(PLAN_PRICES[tier].yearly))).toBe(true);
-    }
+    expect(toCents(PLAN_PRICES.pro.monthly)).toBe(
+      toCents(ARTIST_VISIBILITY_OFFER.pro.monthlyUsd)
+    );
   });
 });
 
