@@ -52,11 +52,13 @@ const SIDEBAR_PRIMARY_CHROME =
 // Active state uses a quiet neutral fill with primary-token type and a Jovie teal icon.
 // Avoid a left rail or guide decoration so every shared sidebar consumer keeps
 // the same compact geometry.
+// The active row carries the only soft glow in the rail (dimmed sidebar).
 const SIDEBAR_ACTIVE_CHROME =
-  'bg-sidebar-accent-active text-primary-token font-medium shadow-none';
+  'bg-sidebar-accent-active text-primary-token font-medium shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent-blue)_14%,transparent)]';
 
+// Dimmed until hover: labels rest at the tertiary tier and rise on hover.
 const SIDEBAR_INACTIVE_CHROME =
-  'text-sidebar-item-foreground hover:bg-sidebar-accent hover:text-sidebar-item-foreground';
+  'text-tertiary-token hover:bg-sidebar-accent hover:text-sidebar-item-foreground';
 
 function getToneClassName({
   active,

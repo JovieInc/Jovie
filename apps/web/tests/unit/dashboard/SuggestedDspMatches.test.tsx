@@ -495,10 +495,10 @@ describe('SuggestedDspMatches', () => {
 });
 
 describe('Navigation config', () => {
-  it('includes Identity as a top-level destination', () => {
+  it('includes Profile as a top-level destination', () => {
     const presenceItem = primaryNavigation.find(item => item.id === 'presence');
     expect(presenceItem).toMatchObject({
-      name: 'Identity',
+      name: 'Profile',
       href: APP_ROUTES.PRESENCE,
     });
   });

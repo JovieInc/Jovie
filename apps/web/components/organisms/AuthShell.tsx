@@ -10,6 +10,7 @@ import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-b
 import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
+import { HeaderSearchField } from '@/components/shell/HeaderSearchField';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
 import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
@@ -132,6 +133,11 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
+          searchSurface={
+            section === 'ov' || section === 'admin' ? null : (
+              <HeaderSearchField />
+            )
+          }
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.

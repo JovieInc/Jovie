@@ -29,21 +29,22 @@ import {
 import { AgentPulse } from '@/components/shell/AgentPulse';
 import { ArtworkThumb } from '@/components/shell/ArtworkThumb';
 import { DropDateChip } from '@/components/shell/DropDateChip';
-import { DspAvatarStack } from '@/components/shell/DspAvatarStack';
 import {
   EntityHoverLink,
   type EntityPopoverData,
 } from '@/components/shell/EntityPopover';
 import { StatusBadge } from '@/components/shell/StatusBadge';
-import { TypeBadge } from '@/components/shell/TypeBadge';
 import { formatReleaseArtistLine } from '@/lib/discography/formatting';
 import type { ReleaseType, ReleaseViewModel } from '@/lib/discography/types';
 import { dropDateMeta } from '@/lib/format-drop-date';
 import { formatStreams } from '@/lib/format-streams';
 import { prefetchReleaseTracks } from '@/lib/queries';
 import { cn } from '@/lib/utils';
-import { releaseStatusToShell, releaseToDspItems } from './release-adapters';
+import { ReleaseClicksSparkline } from './ReleaseClicksSparkline';
+import { releaseStatusToShell } from './release-adapters';
 import { SHELL_RELEASE_ART_SLOT_PX } from './shell-release-row-tokens';
+
+export type ShellReleaseColumn = 'status' | 'clicks' | 'released';
 
 export type ShellRowLockReason = 'scheduled' | 'cap' | null;
 
@@ -251,9 +252,10 @@ const SmartLinkCell = memo(function SmartLinkCell({
       target='_blank'
       rel='noreferrer'
       onClick={e => e.stopPropagation()}
+      data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-[color,background-color,opacity] duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -268,14 +270,16 @@ const SmartLinkCell = memo(function SmartLinkCell({
  */
 const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
   weeklyStreams,
+  series,
 }: {
   readonly weeklyStreams: number | null | undefined;
+  readonly series: readonly number[] | null | undefined;
 }) {
   const hasData = typeof weeklyStreams === 'number' && weeklyStreams > 0;
 
   return (
     <div
-      className='hidden w-20 shrink-0 justify-end @4xl:inline-flex'
+      className='hidden w-40 shrink-0 items-center justify-end gap-2 @2xl:inline-flex'
       title={
         hasData
           ? `${weeklyStreams.toLocaleString()} smart-link clicks this week`
@@ -284,10 +288,15 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
       data-testid='shell-release-weekly-streams'
     >
       {hasData ? (
-        <span className='whitespace-nowrap text-2xs tabular-nums text-tertiary-token'>
-          {formatStreams(weeklyStreams)}
-          <span className='text-quaternary-token'> / wk</span>
-        </span>
+        <>
+          <span className='whitespace-nowrap text-app tabular-nums text-primary-token'>
+            {formatStreams(weeklyStreams)}
+            <span className='text-2xs text-quaternary-token'>/wk</span>
+          </span>
+          <span className='inline-flex w-[60px] justify-end'>
+            <ReleaseClicksSparkline series={series} />
+          </span>
+        </>
       ) : (
         <span className='text-2xs text-quaternary-token'>—</span>
       )}
@@ -318,6 +327,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   actionMenuItems,
   smartLinkLockReason = null,
   syncStatus = null,
+  hiddenColumns,
   ...hostProps
 }: {
   readonly release: ReleaseViewModel;
@@ -331,6 +341,8 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
    * label. Degrades to nothing when `null` (the common idle case).
    */
   readonly syncStatus?: ShellReleaseSyncStatus;
+  /** Columns the Display menu has turned off (all shown by default). */
+  readonly hiddenColumns?: ReadonlySet<ShellReleaseColumn>;
 } & Omit<
   ComponentPropsWithoutRef<'li'>,
   | 'children'
@@ -343,7 +355,6 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   | 'role'
   | 'tabIndex'
 >) {
-  const dspItems = useMemo(() => releaseToDspItems(release), [release]);
   const dropMeta = useMemo(
     () => (release.releaseDate ? dropDateMeta(release.releaseDate) : null),
     [release.releaseDate]
@@ -431,25 +442,6 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
           >
             <span className='min-w-0 truncate'>{release.title}</span>
           </EntityHoverLink>
-          <TypeBadge label={typeLabel} />
-          {artistLabel ? (
-            <>
-              <span
-                aria-hidden='true'
-                className='shrink-0 text-2xs text-quaternary-token'
-              >
-                ·
-              </span>
-              <span
-                className={cn(
-                  shellReleaseRowTypography.subtitleClassName,
-                  'min-w-0 shrink-9999'
-                )}
-              >
-                {artistLabel}
-              </span>
-            </>
-          ) : null}
           {syncLabel ? (
             <span className='inline-flex shrink-0 items-center text-2xs text-accent-blue'>
               <span aria-hidden='true' className='mr-1 text-quaternary-token'>
@@ -459,25 +451,34 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
             </span>
           ) : null}
         </div>
+        <div
+          className={cn(shellReleaseRowTypography.subtitleClassName, 'min-w-0')}
+          data-testid='shell-release-subtitle'
+        >
+          {artistLabel ? `${artistLabel} · ${typeLabel}` : typeLabel}
+        </div>
       </div>
 
-      <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
-        <StatusBadge status={status} />
-      </div>
+      {hiddenColumns?.has('status') ? null : (
+        <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
+          <StatusBadge status={status} />
+        </div>
+      )}
 
-      {dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-start @2xl:inline-flex'>
+      {hiddenColumns?.has('clicks') ? null : (
+        <WeeklyStreamsCell
+          weeklyStreams={release.weeklyStreams}
+          series={release.weeklyClickSeries}
+        />
+      )}
+
+      {hiddenColumns?.has('released') ? null : dropMeta ? (
+        <div className='hidden w-28 shrink-0 justify-end @3xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (
-        <span className='hidden w-28 shrink-0 @2xl:block' aria-hidden='true' />
+        <span className='hidden w-28 shrink-0 @3xl:block' aria-hidden='true' />
       )}
-
-      <WeeklyStreamsCell weeklyStreams={release.weeklyStreams} />
-
-      <div className='hidden w-24 shrink-0 justify-start @2xl:inline-flex'>
-        <DspAvatarStack dsps={dspItems} maxVisible={3} />
-      </div>
 
       <SmartLinkCell
         release={release}
