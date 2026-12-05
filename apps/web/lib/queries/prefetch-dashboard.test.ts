@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 
 const loaders = vi.hoisted(() => ({
   legacy: vi.fn(async () => {
@@ -30,12 +31,25 @@ vi.mock('./useEventsQuery', () => ({
 }));
 
 import { queryKeys } from './keys';
-import { prefetchChatEntityPanelData } from './prefetch-dashboard';
+import {
+  prefetchChatEntityPanelData,
+  prefetchForRoute,
+} from './prefetch-dashboard';
 
 // Perceived-instant guard (JOV-3800): chat entity panels must be warmed under
 // the exact query keys the panel hooks read, so opening a panel from an
 // entity chip paints content instead of a loading state.
 describe('prefetchChatEntityPanelData', () => {
+  it('skips chat and calendar warm-up for the synthetic dashboard profile', () => {
+    const queryClient = new QueryClient();
+    const prefetchQuery = vi.spyOn(queryClient, 'prefetchQuery');
+
+    prefetchChatEntityPanelData(queryClient, E2E_DASHBOARD_PROFILE_ID);
+    prefetchForRoute('calendar', queryClient, E2E_DASHBOARD_PROFILE_ID);
+
+    expect(prefetchQuery).not.toHaveBeenCalled();
+  });
+
   it('warms releases, contacts, and events caches under the hook query keys', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
