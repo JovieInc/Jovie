@@ -88,6 +88,10 @@ export const RATE_LIMIT_OUTAGE_POLICY = {
   agentCreatorLookup: mandatoryDenyFixed,
   agentProfileCreate: mandatoryDenyFixed,
   agentWriteGlobal: mandatoryDenyFixed,
+  // Degrade, not die: POST /api/links falls back to a per-instance memory
+  // limit; the anonymous monthly quota still holds atomically in Postgres.
+  smartLinkCreate: advisoryAllow,
+  smartLinkCreateGlobal: advisoryAllow,
   general: mandatoryDenyFixed,
   changelogSubscribe: mandatoryDenyFixed,
   waitlistJoin: mandatoryDenyFixed,
