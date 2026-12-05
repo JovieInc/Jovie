@@ -4,7 +4,7 @@
  * Pen, Linear, PR review, a code comment).
  *
  *   node scripts/anti-slop/capture.mjs add --quote "<Tim's words>" --ref <where> \
- *     [--date YYYY-MM-DD] [--scope marketing,copy] [--by "Tim White"] [--dry-run]
+ *     [--date YYYY-MM-DD] [--scope marketing,copy] [--by "Tim White"] [--rule ASR-NNN] [--dry-run]
  *   node scripts/anti-slop/capture.mjs harvest     capture every uncaptured quoted note on homepage/marketing
  *   node scripts/anti-slop/capture.mjs list        captured notes that are not rules yet, with a suggested tier
  *   node scripts/anti-slop/capture.mjs baseline --write   shrink the citation baseline
@@ -59,22 +59,30 @@ function words(text) {
   );
 }
 
-/** The registered rule this note restates, if any. */
+function knownWords(rule) {
+  return words(
+    [
+      rule.title,
+      rule.statement,
+      rule.source?.quote ?? '',
+      ...(rule.source?.quotes ?? []).map(entry => entry.quote),
+    ].join(' ')
+  );
+}
+
+/**
+ * The registered rule this note restates, if any: at least three quarters of
+ * the note's words (and at least two) must already be in the rule. A short
+ * note can't ride on two words many rules share, like the brand or "rule".
+ */
 export function matchRule(reg, quote) {
   const said = words(quote);
   let best = null;
   for (const rule of reg.rules) {
-    const known = words(
-      [
-        rule.title,
-        rule.statement,
-        rule.source?.quote ?? '',
-        ...(rule.source?.quotes ?? []).map(entry => entry.quote),
-      ].join(' ')
-    );
+    const known = knownWords(rule);
     const shared = [...said].filter(word => known.has(word)).length;
-    const score = said.size ? shared / Math.min(said.size, known.size) : 0;
-    if (shared >= 2 && score >= 0.6 && (!best || score > best.score))
+    const score = said.size ? shared / said.size : 0;
+    if (shared >= 2 && score >= 0.75 && (!best || score > best.score))
       best = { id: rule.id, score };
   }
   return best;
@@ -163,12 +171,20 @@ function formatJson(root, rel) {
 
 /**
  * Capture one note. Returns what happened, for the CLI and for tests.
- * @param {{ quote?: string, ref?: string, date?: string, scope?: string[], by?: string, dryRun?: boolean }} note
+ * @param {{ quote?: string, ref?: string, date?: string, scope?: string[], by?: string, dryRun?: boolean, rule?: string }} note
  * @param {string} [root]
  * @param {string} [now]
  */
 export function capture(
-  { quote, ref, date, scope = ['marketing'], by = 'Tim White', dryRun = false },
+  {
+    quote,
+    ref,
+    date,
+    scope = ['marketing'],
+    by = 'Tim White',
+    dryRun = false,
+    rule: ruleId,
+  },
   root = FEEDBACK_ROOT,
   now = new Date().toISOString()
 ) {
@@ -178,7 +194,9 @@ export function capture(
   const day = date ?? now.slice(0, 10);
   const regPath = join(root, REGISTRY);
   const reg = JSON.parse(readFileSync(regPath, 'utf8'));
-  const match = matchRule(reg, quote);
+  if (ruleId && !reg.rules.some(item => item.id === ruleId))
+    throw new Error(`--rule ${ruleId} is not in the registry`);
+  const match = ruleId ? { id: ruleId } : matchRule(reg, quote);
   if (match) {
     const rule = reg.rules.find(item => item.id === match.id);
     const quotes = rule.source.quotes ?? [];

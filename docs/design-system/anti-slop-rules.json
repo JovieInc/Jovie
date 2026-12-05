@@ -993,7 +993,15 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-26",
-        "ref": "Tim: we need a gate for misspelling Jovie"
+        "ref": "Tim: we need a gate for misspelling Jovie",
+        "quotes": [
+          {
+            "quote": "Jovie not JOVIE not jovie. hard rule",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQHNnbqXm1f7dUZkAY4Sq5bn",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing", "app", "copy", "artifact"],
       "severity": "block",
