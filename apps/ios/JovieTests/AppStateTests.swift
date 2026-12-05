@@ -820,10 +820,10 @@ struct AppStateTests {
     #expect(await actionLoopCache.loadCalendar(for: userID) == nil)
   }
 
-  @Test(NativeSessionStoreScope()) func signedInUserSetsObservabilityUserID() async throws {
+  @Test(NativeSessionStoreScope(), .observabilityProviderIsolation)
+  func signedInUserSetsObservabilityUserID() async throws {
     let observability = RecordingObservabilityProvider()
     Observability.useProviderForTesting(observability)
-    defer { Observability.resetForTesting() }
     let userID = "observability_user_123"
 
     let repository = MockRepository(
@@ -845,11 +845,10 @@ struct AppStateTests {
     #expect(observability.userIDs.filter { $0 == userID } == [userID])
   }
 
-  @Test func signedOutTransitionClearsObservabilityUserID() async throws {
+  @Test(.observabilityProviderIsolation) func signedOutTransitionClearsObservabilityUserID() async throws {
     try await withNativeSessionTokenStoreTestIsolation { @MainActor in
       let observability = RecordingObservabilityProvider()
       Observability.useProviderForTesting(observability)
-      defer { Observability.resetForTesting() }
 
       let repository = MockRepository(
         nextResult: .success(
