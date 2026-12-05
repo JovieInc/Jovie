@@ -27,7 +27,7 @@ describe('two lenses: Pen drift never blocks, it files a design fix', () => {
     expect(receipt.checks.map(c => c.id)).toEqual(['landing-renders']);
     expect(receipt.looks.status).toBe('failed');
   });
-  it('upserts one design-fix issue on drift and closes it on a match', async () => {
+  it('files every drifting surface on one loop issue', async () => {
     const calls = [];
     const deps = {
       upsert: async a => {
@@ -63,8 +63,46 @@ describe('two lenses: Pen drift never blocks, it files a design fix', () => {
       { deps }
     );
     expect(calls).toEqual([
-      ['upsert', 'prod-looks-chat', 'Production does not match Pen: chat'],
-      ['close', 'prod-looks-landing'],
+      [
+        'upsert',
+        'prod-looks',
+        'Production does not match Pen (1 of 2 surfaces)',
+      ],
     ]);
+  });
+
+  it('closes the loop issue only when every judged surface matches', async () => {
+    const calls = [];
+    const deps = {
+      upsert: async a => {
+        calls.push(['upsert', a.fingerprint]);
+        return { ok: true };
+      },
+      close: async a => {
+        calls.push(['close', a.fingerprint]);
+        return { ok: true };
+      },
+    };
+    const sha = 'c'.repeat(40);
+    const passed = surface => ({
+      surface,
+      sha,
+      looks: {
+        status: 'passed',
+        checks: [mk('pen.matches-production', 'passed')],
+      },
+    });
+    await fileDesignFixIssues(
+      [
+        passed('chat'),
+        passed('landing'),
+        { surface: 'claim', sha, looks: null },
+      ],
+      { deps }
+    );
+    await fileDesignFixIssues([{ surface: 'claim', sha, looks: null }], {
+      deps,
+    });
+    expect(calls).toEqual([['close', 'prod-looks']]);
   });
 });

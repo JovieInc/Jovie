@@ -32,18 +32,19 @@ instructions, use this order:
    skills. These are implementation aids or historical evidence, never
    authority over the sources above.
 
-**Figma is the canonical design canvas**. Code tokens are the
-source and export to Figma variables (`docs/design/FIGMA_VARIABLES.md`); Figma
-frames come back into code 1:1. Color: ZiaWI `ziawi-color-sot-v1`
-(`apps/web/design/ziawi-color-sot.json`, Figma Tokens board). Tokens must match
-it (ion `#11AFFF`, ultra/pulse/mint/orange/red, exactly 5 elevations). No
-parallel React-only color root. Paper is scratch/reference.
+**Pen is the master design canvas** (founder-locked 2026-11-28; supersedes
+Figma). Production matches Tim's locked frames: approved bindings in
+`docs/design-system/pen-bindings.json`. Load them with `pnpm design:pen-refs`
+before UI work; a mismatch fails. No locked frame:
+propose in Pen, never invent in code. See `.claude/rules/pen.md`. Figma is
+supporting only (token variables, Code Connect). Code owns tokens and
+behavior. Color: ZiaWI `ziawi-color-sot-v1`
+(`apps/web/design/ziawi-color-sot.json`): ion `#11AFFF`,
+ultra/pulse/mint/orange/red, 5 elevations; no React-only color root.
 
-Unmapped Figma components are not source-backed until their identity maps to
-the current source registry and the required save/readback evidence exists.
-Source identities do not become Figma masters by visual resemblance. Keep one canonical
-master or family per source concept; express supported states as variants and
-consume them as instances.
+Unmapped Pen nodes aren't source-backed until mapped to the registry with
+save/readback evidence. One master or family per source concept; states are
+variants, used as instances.
 
 Founder-facing review surfaces contain only canonical masters and intentional
 variants. Receipts, mappings, duplicate explorations, status copy, and process

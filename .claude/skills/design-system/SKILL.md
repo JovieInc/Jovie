@@ -9,16 +9,16 @@ One skill for design-system work across Pen and code. Read this page, pick the r
 
 ## Authority
 
-**Authority artifact version:** `jovie.design-authority-artifact/step1-2026-11-30` (must match `docs/llms-design-manifest.txt`; `DESIGN.md` stays within agent-context byte budget — do not duplicate the table there).
+**Authority artifact version:** `jovie.design-authority-artifact/step2-2026-12-05` (must match `docs/llms-design-manifest.txt`; `DESIGN.md` stays within agent-context byte budget — do not duplicate the table there).
 
 Written precedence and stale-pattern checks: `DESIGN.md`, `.claude/rules/ui.md`, and `scripts/design-authority-guard.mjs` (run via design CI guards and `pnpm preflight:changed` when design authority files change). This skill is the operating model on top of those sources; it does not override them.
 
 | Layer | Role | Canonical source |
 |---|---|---|
 | **Written contract** | Precedence, founder locks, guardrails | `canon/DESIGN.md`, `DESIGN.md`, `.claude/rules/ui.md` |
-| **Figma** | Approved composition reference; canonical design canvas | Mapped frames tied to source registry (`docs/design/FIGMA_VARIABLES.md`, Code Connect) — not authority by visual resemblance alone |
+| **Pen** | Master design canvas (Tim locks screens) | Approved bindings + stills in `docs/design-system/pen-bindings.json` (load with `pnpm design:pen-refs`); color projects **ZiaWI** (`ziawi-color-sot-v1`) — no parallel React-only color root |
 | **Code** | Tokens + runtime behavior | `apps/web/styles/design-system.css`, `design.tokens.json` write path, `@jovie/ui`, generated `docs/llms-design-manifest.txt` |
-| **Pen** | Exploration, art-direction loop, ship parity evidence | `.pen` masters, bindings, certification; color projects **ZiaWI** (`ziawi-color-sot-v1`) — no parallel React-only color root |
+| **Figma** | Supporting only: token variables export, Code Connect, bridge imports | `docs/design/FIGMA_VARIABLES.md`; never a gate or implementation reference |
 | **Paper / Figma MCP** | Scratch, import/export bridge | Reference only; never override `DESIGN.md` or source identities |
 
 3. Tim's decisions of 2026-10-25 (still in force where not superseded by `DESIGN.md`):
