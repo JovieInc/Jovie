@@ -85,7 +85,11 @@ export function LibraryShareDropCreator({
   const [selectedIds, setSelectedIds] =
     useState<readonly string[]>(defaultSelectedIds);
   const [loading, setLoading] = useState(false);
-  const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+  const [createdShare, setCreatedShare] = useState<{
+    readonly url: string;
+    readonly requiresPassphrase: boolean;
+    readonly assetCount: number;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   const selectedCount = selectedIds.length;
@@ -103,8 +107,13 @@ export function LibraryShareDropCreator({
   }
 
   async function copyShareUrl(url: string) {
+    setCopied(false);
     try {
-      await globalThis.navigator?.clipboard?.writeText(url);
+      const clipboard = globalThis.navigator?.clipboard;
+      if (!clipboard || typeof clipboard.writeText !== 'function') {
+        throw new Error('Clipboard unavailable');
+      }
+      await clipboard.writeText(url);
       setCopied(true);
       toast.success('Share link copied');
       globalThis.setTimeout?.(() => setCopied(false), 2000);
@@ -120,6 +129,7 @@ export function LibraryShareDropCreator({
       return;
     }
 
+    const submittedPassphrase = passphrase.trim();
     setLoading(true);
     try {
       const response = await fetch('/api/library/share-drops', {
@@ -132,7 +142,7 @@ export function LibraryShareDropCreator({
           layout,
           downloadsEnabled,
           expiresAt: resolveLibraryShareExpiryIso(expiryPreset),
-          passphrase: passphrase.trim() || null,
+          passphrase: submittedPassphrase || null,
           releaseIds: releaseIdsToShare,
         }),
       });
@@ -141,13 +151,18 @@ export function LibraryShareDropCreator({
         readonly error?: string;
       };
 
-      if (!response.ok || !body.shareUrl) {
+      const shareUrl = body.shareUrl?.trim();
+      if (!response.ok || !shareUrl) {
         throw new Error(body.error ?? 'Failed to create share drop');
       }
 
-      setCreatedUrl(body.shareUrl);
-      await copyShareUrl(body.shareUrl);
-      onCreated?.(body.shareUrl);
+      setCreatedShare({
+        url: shareUrl,
+        requiresPassphrase: Boolean(submittedPassphrase),
+        assetCount: releaseIdsToShare.length,
+      });
+      await copyShareUrl(shareUrl);
+      onCreated?.(shareUrl);
     } catch (error) {
       const messageText =
         error instanceof Error ? error.message : 'Failed to create share drop';
@@ -157,33 +172,38 @@ export function LibraryShareDropCreator({
     }
   }
 
-  if (createdUrl) {
+  if (createdShare) {
     return (
       <div
         className='rounded-2xl border border-subtle bg-surface-0 p-4'
         data-testid='library-share-created-panel'
       >
         <p className='text-sm font-semibold text-primary-token'>
-          Private link ready
+          Share Link Ready
         </p>
         <p className='mt-1 text-xs text-secondary-token'>
-          Anyone with this link can view these files
-          {selectedCount > 1 ? ` (${selectedCount} assets)` : ''}.
+          {createdShare.requiresPassphrase
+            ? 'Anyone with this link and the passphrase can view these files'
+            : 'Anyone with this link can view these files'}
+          {createdShare.assetCount > 1
+            ? ` (${createdShare.assetCount} assets)`
+            : ''}
+          .
         </p>
         <div className='mt-3 flex items-center gap-1.5 rounded-xl border border-subtle bg-surface-1 p-1 pl-3'>
           <span
             className='min-w-0 flex-1 truncate text-xs text-primary-token'
-            title={createdUrl}
+            title={createdShare.url}
             data-testid='library-share-created-url'
           >
-            {createdUrl}
+            {createdShare.url}
           </span>
           <Button
             type='button'
             variant='secondary'
             size='sm'
             onClick={() => {
-              copyShareUrl(createdUrl).catch(() => {});
+              copyShareUrl(createdShare.url).catch(() => {});
             }}
             aria-label='Copy Share Link'
             className='h-7 shrink-0 gap-1 rounded-lg px-2 text-xs font-medium normal-case'
@@ -197,7 +217,7 @@ export function LibraryShareDropCreator({
             {copied ? 'Copied' : 'Copy'}
           </Button>
           <a
-            href={createdUrl}
+            href={createdShare.url}
             target='_blank'
             rel='noopener noreferrer'
             aria-label='Open Share Link In New Tab'
@@ -213,7 +233,7 @@ export function LibraryShareDropCreator({
           variant='link'
           size='sm'
           onClick={() => {
-            setCreatedUrl(null);
+            setCreatedShare(null);
             setCopied(false);
             setOpen(false);
             setSelectedIds(defaultSelectedIds);
@@ -250,9 +270,7 @@ export function LibraryShareDropCreator({
       className='rounded-2xl border border-subtle bg-surface-0 p-4'
       data-testid='library-share-create-panel'
     >
-      <p className='text-sm font-semibold text-primary-token'>
-        Share files privately
-      </p>
+      <p className='text-sm font-semibold text-primary-token'>Share Files</p>
       <p className='mt-1 text-xs text-secondary-token'>
         Send a branded share page with {selectedCount} selected asset
         {selectedCount === 1 ? '' : 's'}.
@@ -376,9 +394,16 @@ export function LibraryShareDropCreator({
             value={passphrase}
             onChange={event => setPassphrase(event.target.value)}
             className='mt-1 w-full rounded-xl border border-subtle bg-surface-1 px-3 py-2 text-sm text-primary-token'
-            placeholder='Leave blank for public access'
+            placeholder='Optional passphrase'
             data-testid='library-share-passphrase-input'
+            aria-describedby='library-share-passphrase-help'
           />
+          <span
+            id='library-share-passphrase-help'
+            className='mt-1 block text-xs text-secondary-token'
+          >
+            Without a passphrase, anyone with the link can view these files.
+          </span>
         </label>
       </div>
       <div className='mt-4 flex items-center gap-2'>
