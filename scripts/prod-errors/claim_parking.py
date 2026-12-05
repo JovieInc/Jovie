@@ -77,7 +77,7 @@ def escalate_or_park(sid: str, e: dict, linear, at: float, state, *, pe) -> int:
         except pe.LinearIssueMissing:
             pass  # the entry parks either way; a dead link is handled on the next sweep
         pe.alert("claim-parked", f"Sentry {sid} ({e['linear']}) parked after {pe.MAX_CLAIM_ESCALATIONS} "
-                 "claim expiries with no PR.", False, linear, state)
+                 "claim expiries with no PR.", False, linear, state, about=e.get("linear"))
         return 0
     e["claimExpiresAt"] = at + pe.CLAIM_S
     stale = 0
@@ -92,5 +92,5 @@ def escalate_or_park(sid: str, e: dict, linear, at: float, state, *, pe) -> int:
                           1 if e.get("flow") else 2, str(exc))
         stale = 1
     pe.alert("claim-expired", f"No PR for Sentry {sid} ({e['linear']}) within claim window.",
-             e.get("flow") == "checkout", linear, state)
+             e.get("flow") == "checkout", linear, state, about=e.get("linear"))
     return stale
