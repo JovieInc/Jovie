@@ -133,6 +133,7 @@ describe('Ovie Inbox', () => {
     expect(screen.getByTestId('ovie-inbox-decision')).toHaveTextContent(
       'First decision'
     );
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeEnabled();
     expect(queue).toContainElement(
       screen.getByRole('button', { name: 'Waiting on you' })
     );
