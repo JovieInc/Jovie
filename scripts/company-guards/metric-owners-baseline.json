@@ -1,0 +1,238 @@
+{
+  "schema": "jovie.metric-owners-baseline/v1",
+  "entries": {
+    ".github/scripts/mutation-next-target.mjs": {
+      "metric:mutation_score": 1
+    },
+    "apps/web/components/features/admin/hud/FounderConversionHud.tsx": {
+      "metric:merges_per_day": 2
+    },
+    "apps/web/components/features/admin/hud/HudKpiSubgrid.tsx": {
+      "metric:merges_per_day": 3
+    },
+    "apps/web/components/features/admin/leads/LeadGtmInsights.tsx": {
+      "metric:free_to_paid_conversion_rate": 1
+    },
+    "apps/web/lib/acquisition/artist-offer-funnel.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/admin/conversion-funnel.ts": {
+      "metric:free_to_paid_conversion_rate": 1,
+      "metric:paid_users": 1,
+      "metric:signups": 1
+    },
+    "apps/web/lib/admin/funnel-metrics.ts": {
+      "constant:baseline-burn-usd": 1,
+      "metric:company_runway": 1,
+      "metric:free_to_paid_conversion_rate": 1,
+      "metric:mrr_derived": 4,
+      "metric:signups": 3
+    },
+    "apps/web/lib/admin/pmf-metrics.ts": {
+      "metric:signups": 1
+    },
+    "apps/web/lib/agent-distribution/cert-helpers.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/agent-os/fleet-hardening.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/analytics/navigation-telemetry.server.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/demand/outcome-fulfillment.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/hud/metrics.ts": {
+      "metric:company_runway": 4
+    },
+    "apps/web/lib/monitoring/interaction-latency.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/ovie/certifications/metrics-math.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/lib/ovie/company-history/metric-sources.server.ts": {
+      "metric:paid_users": 1,
+      "metric:signups": 1
+    },
+    "apps/web/lib/ovie/company-operations.ts": {
+      "metric:mrr_derived": 2
+    },
+    "apps/web/lib/ovie/company-state-funnel.ts": {
+      "metric:activated_creators": 1
+    },
+    "apps/web/lib/ovie/home/company-tiles.ts": {
+      "metric:activated_creators": 1
+    },
+    "apps/web/lib/ovie/home/shipping-pulse-format.ts": {
+      "metric:merges_per_day": 1
+    },
+    "apps/web/lib/ovie/shipping-state/recent-merged.ts": {
+      "metric:merge_to_production_lag": 1
+    },
+    "apps/web/lib/ovie/summer-chart-cards.ts": {
+      "metric:mrr_derived": 1
+    },
+    "apps/web/lib/recovery/report.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/scripts/performance-interaction-report.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/scripts/performance-optimizer-lib.ts": {
+      "percentile-helper": 1
+    },
+    "apps/web/scripts/performance-resource-stats.ts": {
+      "percentile-helper": 1
+    },
+    "scripts/backlog-orchestrator/gbrain-metrics.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/capability-benchmark/review-benchmark.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/capacity/waste.py": {
+      "metric:cost_per_merged_pr": 1
+    },
+    "scripts/ci-rounds-report.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/evals/artist-identity-report.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/evals/gtm-lead-copy.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/evals/management-judgment.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/golden-path-walk/latency-gate.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/invariants/jev-inbox-pilot.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/invariants/jev-task-pilot.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/autoscale.py": {
+      "metric:merges_per_day": 1,
+      "percentile-helper": 1
+    },
+    "scripts/lanes/board_intake.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/cloud_lane_state.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/deploy_lag.py": {
+      "metric:merge_to_production_lag": 2,
+      "percentile-helper": 1
+    },
+    "scripts/lanes/pr_wip.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/priority_admission.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/stage_timings.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/taste_default.py": {
+      "percentile-helper": 1
+    },
+    "scripts/lanes/throughput_sentinel.py": {
+      "metric:pr_age": 1,
+      "metric:runner_queue_wait": 1,
+      "percentile-helper": 1
+    },
+    "scripts/lib/ai-routing-drift.mjs": {
+      "metric:ai_gateway_burn": 1
+    },
+    "scripts/lib/api-quota-report.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/blog-publish-latency.mjs": {
+      "metric:merge_to_production_lag": 1,
+      "percentile-helper": 1
+    },
+    "scripts/lib/capacity-registry.mjs": {
+      "metric:ai_gateway_burn": 2
+    },
+    "scripts/lib/ci-capacity.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/ci-duration-ratchet.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/ci-metrics-compute.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/growth-registry.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/merge-queue-cancel-causes.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/merge-to-live.mjs": {
+      "metric:merge_to_production_lag": 2,
+      "percentile-helper": 1
+    },
+    "scripts/lib/mutation-sweep-attempt.mjs": {
+      "metric:mutation_score": 1
+    },
+    "scripts/lib/preflight-timing.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/shipping-slo-dora.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/shipping-slo.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/test-quality-metrics.mjs": {
+      "metric:mutation_score": 4
+    },
+    "scripts/lib/tooling-health.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/lib/validation-lifecycle.mjs": {
+      "metric:merge_to_production_lag": 1
+    },
+    "scripts/pen-review/loop-state.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/prod-errors/prod_errors.py": {
+      "percentile-helper": 1
+    },
+    "scripts/promotion-loss-metrics.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/public-benchmark/public-benchmark.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/security-advisory-intake.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/shipping-slo-report.mjs": {
+      "metric:merge_to_production_lag": 1
+    },
+    "scripts/signals/signal_watch.py": {
+      "percentile-helper": 1
+    },
+    "scripts/smart-link-eval/score.mjs": {
+      "percentile-helper": 1
+    },
+    "scripts/timewaste/agent_waste.py": {
+      "metric:cost_per_merged_pr": 1,
+      "percentile-helper": 1
+    },
+    "scripts/typecheck-performance.mjs": {
+      "percentile-helper": 1
+    },
+    "workers/mesh-hub/src/core.ts": {
+      "percentile-helper": 1
+    }
+  }
+}

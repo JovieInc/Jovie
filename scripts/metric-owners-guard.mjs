@@ -1,0 +1,449 @@
+#!/usr/bin/env node
+/**
+ * node scripts/metric-owners-guard.mjs [--check]        fail on a new metric recomputation
+ * node scripts/metric-owners-guard.mjs --write-baseline lower the baseline to today's counts (never raises it)
+ * node scripts/metric-owners-guard.mjs --write-baseline --allow-grow   record today's counts as they are
+ *
+ * Every company metric has ONE computing module, declared in canon/metrics.json
+ * (JOV-16610). This ratchet scans tracked source files and counts, per file:
+ *   metric:<id>         a registry signature, or a computed write of a registered
+ *                       output name (`runwayMonths: a / b`), outside that metric's
+ *                       owner and mirrors. A plain read (`x: y.runwayMonths`) passes.
+ *   constant:<id>       a copied registry constant (e.g. BASELINE_BURN_USD = 5_000).
+ *   percentile-helper   a local percentile/quantile helper outside the shared one
+ *                       (scripts/lib/stats.mjs).
+ * Today's offenders live in scripts/company-guards/metric-owners-baseline.json
+ * (file -> rule -> count, no line numbers). Jovie keeps company-guard baselines
+ * under scripts/company-guards/ because the repo root allowlist keeps
+ * .company-guards/ out of the tree; a consumer checkout's .company-guards/ copy
+ * is read when the scripts/ one is absent. The guard fails only on a file/rule
+ * not in the baseline or a count above it, and says when the baseline can
+ * shrink. Paying offenders down is JOV-16611, not this guard.
+ *
+ * Exit codes: 0 ok, 1 new violations (or a refused baseline growth), 2 malformed
+ * registry or baseline.
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+export const REGISTRY_PATH = 'canon/metrics.json';
+export const REGISTRY_SCHEMA = 'jovie.company-metrics/v1';
+export const BASELINE_PATH =
+  'scripts/company-guards/metric-owners-baseline.json';
+export const CONSUMER_BASELINE_PATH =
+  '.company-guards/metric-owners-baseline.json';
+export const BASELINE_SCHEMA = 'jovie.metric-owners-baseline/v1';
+export const PERCENTILE_RULE = 'percentile-helper';
+const EXTERNAL_REPOS = new Set(['ci', 'summer-config']);
+
+const SCANNED = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py)$/u;
+const SKIPPED =
+  /(?:^|\/)(?:node_modules|fixtures|__tests__|__snapshots__|tests?|e2e|bench|vendor|dist|\.next)\/|\.(?:test|spec|stories|gen|bench|perf|d)\.[^/]+$|(?:^|\/)test_[^/]*\.py$|^(?:docs|canon|\.agents|\.claude|apps\/web\/drizzle)\/|^scripts\/metric-owners-guard\.mjs$/u;
+
+/** Local percentile helper definitions (JS/TS and Python). */
+const PERCENTILE_HELPER = [
+  /(?:\bfunction\s+|\b(?:const|let|var)\s+)[\w$]*(?:[pP]ercentile|[qQ]uantile)[\w$]*\s*(?:=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*(?::[^=]*)?=>|[<(])/gu,
+  /(?:\bfunction\s+|\b(?:const|let|var)\s+)_?pctl?\s*(?:=\s*)?\(\s*(?:values|sorted|samples|ordered|xs|list)\b/gu,
+  /\bdef\s+\w*(?:percentile|quantile)\w*\s*\(/gu,
+  /\bdef\s+_?pctl?\s*\(\s*(?:values|sorted|samples|ordered|xs|v)\b/gu,
+];
+
+export function scannable(path) {
+  return SCANNED.test(path) && !SKIPPED.test(path);
+}
+
+class InputError extends Error {}
+
+const ownerPath = owner =>
+  typeof owner === 'string' ? owner.split('#')[0] : null;
+
+function compile(pattern, where) {
+  try {
+    return new RegExp(pattern, 'gu');
+  } catch (error) {
+    throw new InputError(
+      `${where}: invalid regex ${pattern}: ${error.message}`
+    );
+  }
+}
+
+/**
+ * Validate canon/metrics.json and compile its rules. Throws InputError on a
+ * malformed registry (exit 2). `exists` checks jovie owner paths.
+ * @param {any} registry
+ * @param {(path: string) => boolean} [exists]
+ */
+export function loadRules(registry, exists = _path => true) {
+  const fail = message => {
+    throw new InputError(`${REGISTRY_PATH}: ${message}`);
+  };
+  if (!registry || typeof registry !== 'object') fail('not an object');
+  if (registry.schema !== REGISTRY_SCHEMA)
+    fail(`schema must be ${REGISTRY_SCHEMA}`);
+  if (!Array.isArray(registry.metrics) || registry.metrics.length === 0)
+    fail('metrics must be a non-empty array');
+  const percentileOwner = ownerPath(registry.percentile?.owner);
+  if (!percentileOwner || !exists(percentileOwner))
+    fail('percentile.owner must name an existing jovie module');
+  // The TS faces of a metric family (business-kpis.ts, CANONICAL_METRICS) hold
+  // definitions, not computations, so no metric rule reads them as an offender.
+  const faces = Object.values(registry.families ?? {}).flatMap(family =>
+    [family?.tsFace, family?.displayLayer].map(ownerPath).filter(Boolean)
+  );
+  for (const face of faces)
+    if (!exists(face)) fail(`family face ${face} does not exist`);
+  const ids = new Set();
+  const metrics = registry.metrics.map(metric => {
+    const at = `metric ${metric?.id ?? '<no id>'}`;
+    if (!/^[a-z0-9_]+$/u.test(metric?.id ?? '')) fail(`${at}: bad id`);
+    if (ids.has(metric.id)) fail(`${at}: duplicate id`);
+    ids.add(metric.id);
+    for (const field of ['title', 'definition', 'window', 'servedAt'])
+      if (typeof metric[field] !== 'string' || !metric[field])
+        fail(`${at}: ${field} required`);
+    if (!Array.isArray(metric.readers) || metric.readers.length === 0)
+      fail(`${at}: readers required`);
+    const { owner } = metric;
+    if (typeof owner === 'string') {
+      if (!exists(ownerPath(owner)))
+        fail(`${at}: owner ${owner} does not exist`);
+    } else if (
+      !owner ||
+      !EXTERNAL_REPOS.has(owner.repo) ||
+      typeof owner.ref !== 'string' ||
+      !owner.ref
+    ) {
+      fail(
+        `${at}: owner must be a jovie path or {repo: ci|summer-config, ref}`
+      );
+    }
+    for (const mirror of metric.mirrors ?? [])
+      if (!exists(mirror)) fail(`${at}: mirror ${mirror} does not exist`);
+    if (!Array.isArray(metric.signatures)) fail(`${at}: signatures required`);
+    if (!Array.isArray(metric.outputs)) fail(`${at}: outputs required`);
+    for (const name of metric.outputs)
+      if (!/^[A-Za-z_$][\w$]*$/u.test(name))
+        fail(`${at}: output ${name} is not an identifier`);
+    const exempt = new Set(
+      [ownerPath(owner), ...(metric.mirrors ?? []), ...faces].filter(Boolean)
+    );
+    return {
+      rule: `metric:${metric.id}`,
+      id: metric.id,
+      owner,
+      servedAt: metric.servedAt,
+      exempt,
+      signatures: metric.signatures.map(s => compile(s, at)),
+      writer: metric.outputs.length
+        ? new RegExp(
+            `(?<![\\w$])["']?(?:${metric.outputs.join('|')})["']?\\]?\\s*(?::|=(?![=>]))`,
+            'gu'
+          )
+        : null,
+    };
+  });
+  const constants = (registry.copiedConstants ?? []).map(constant => {
+    const at = `copiedConstants ${constant?.id ?? '<no id>'}`;
+    if (!/^[a-z0-9-]+$/u.test(constant?.id ?? '')) fail(`${at}: bad id`);
+    const metric = metrics.find(m => m.id === constant.metric);
+    if (!metric) fail(`${at}: metric ${constant.metric} is not registered`);
+    return {
+      rule: `constant:${constant.id}`,
+      exempt: metric.exempt,
+      pattern: compile(constant.pattern, at),
+      hint: constant.note ?? '',
+    };
+  });
+  return { metrics, constants, percentileOwner, registry };
+}
+
+const count = (re, text) => {
+  re.lastIndex = 0;
+  return (text.match(re) ?? []).length;
+};
+
+/** Right side of a `name: …` / `name = …` up to the end of its expression. */
+function rhsAt(text, start) {
+  let depth = 0;
+  let quote = null;
+  let out = '';
+  for (let i = start; i < text.length && out.length < 400; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === '\\') {
+        i++;
+        continue;
+      }
+      if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') {
+      quote = c;
+      out += ' S ';
+      continue;
+    }
+    if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) {
+      if (depth === 0) break;
+      depth--;
+    } else if (depth === 0 && (c === ',' || c === ';' || c === '\n')) break;
+    out += c;
+  }
+  return out.replace(/\/\/.*$|\s#.*$/u, '');
+}
+
+const COMPUTED =
+  /[\w$)\]]\s*[-+*/%]\s*[\w$(.[]|\.length\b|\breduce\(|\bsum\(|\blen\(|\bMath\.\w+\(/u;
+
+/** Computed writes of a metric output (a plain read or a type annotation passes). */
+export function computedWrites(writer, text) {
+  if (!writer) return 0;
+  writer.lastIndex = 0;
+  let n = 0;
+  for (const match of text.matchAll(writer)) {
+    if (COMPUTED.test(rhsAt(text, match.index + match[0].length))) n++;
+  }
+  return n;
+}
+
+/** Per-rule hit counts in one file's text. */
+export function scanText(path, text, rules) {
+  const hits = {};
+  const add = (rule, n) => {
+    if (n > 0) hits[rule] = (hits[rule] ?? 0) + n;
+  };
+  for (const metric of rules.metrics) {
+    if (metric.exempt.has(path)) continue;
+    for (const signature of metric.signatures)
+      add(metric.rule, count(signature, text));
+    add(metric.rule, computedWrites(metric.writer, text));
+  }
+  for (const constant of rules.constants)
+    if (!constant.exempt.has(path))
+      add(constant.rule, count(constant.pattern, text));
+  if (path !== rules.percentileOwner)
+    for (const helper of PERCENTILE_HELPER)
+      add(PERCENTILE_RULE, count(helper, text));
+  return hits;
+}
+
+/** { file: { rule: count } } over scannable files; `read` returns null to skip. */
+export function scan(files, rules, read) {
+  const counts = {};
+  for (const file of [...files].sort()) {
+    if (!scannable(file)) continue;
+    const text = read(file);
+    if (text == null) continue;
+    const hits = scanText(file, text, rules);
+    if (Object.keys(hits).length) counts[file] = hits;
+  }
+  return counts;
+}
+
+/** Offenders not in the baseline, or above their baselined count. */
+export function violations(counts, baseline) {
+  const out = [];
+  for (const [file, rules] of Object.entries(counts))
+    for (const [rule, found] of Object.entries(rules)) {
+      const allowed = baseline[file]?.[rule] ?? 0;
+      if (found > allowed) out.push({ file, rule, found, allowed });
+    }
+  return out;
+}
+
+/** Baseline entries whose count fell (or vanished): the baseline can shrink. */
+export function slack(counts, baseline) {
+  const out = [];
+  for (const [file, rules] of Object.entries(baseline))
+    for (const [rule, allowed] of Object.entries(rules)) {
+      const found = counts[file]?.[rule] ?? 0;
+      if (found < allowed) out.push({ file, rule, found, allowed });
+    }
+  return out;
+}
+
+const sortEntries = entries =>
+  Object.fromEntries(
+    Object.entries(entries)
+      .filter(([, rules]) => Object.keys(rules).length)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([file, rules]) => [
+        file,
+        Object.fromEntries(
+          Object.entries(rules).sort(([a], [b]) => a.localeCompare(b))
+        ),
+      ])
+  );
+
+/** Shrink-only next baseline: min(baseline, today), dropping what is gone. */
+export function tighten(counts, baseline) {
+  const next = {};
+  for (const [file, rules] of Object.entries(baseline))
+    for (const [rule, allowed] of Object.entries(rules)) {
+      const found = counts[file]?.[rule] ?? 0;
+      if (found > 0) (next[file] ??= {})[rule] = Math.min(allowed, found);
+    }
+  return sortEntries(next);
+}
+
+/** Validate a parsed baseline file and return its entries (InputError when malformed). */
+export function parseBaseline(raw) {
+  if (raw?.schema !== BASELINE_SCHEMA)
+    throw new InputError(`baseline: schema must be ${BASELINE_SCHEMA}`);
+  const entries = raw.entries;
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries))
+    throw new InputError('baseline: entries must be an object');
+  for (const [file, rules] of Object.entries(entries)) {
+    if (!rules || typeof rules !== 'object' || Array.isArray(rules))
+      throw new InputError(`baseline: ${file} must map rule -> count`);
+    for (const [rule, n] of Object.entries(rules))
+      if (!Number.isInteger(n) || n < 1)
+        throw new InputError(
+          `baseline: ${file} ${rule} must be a positive integer`
+        );
+  }
+  return entries;
+}
+
+export const serializeBaseline = entries =>
+  `${JSON.stringify({ schema: BASELINE_SCHEMA, entries: sortEntries(entries) }, null, 2)}\n`;
+
+function gitRoot() {
+  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    encoding: 'utf8',
+  });
+  return top.status === 0 ? top.stdout.trim() : process.cwd();
+}
+
+function trackedFiles(cwd) {
+  const out = spawnSync('git', ['ls-files', '-z'], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  });
+  return out.stdout.split('\0').filter(Boolean);
+}
+
+const readJson = (path, what) => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch (error) {
+    throw new InputError(`${what}: ${error.message}`);
+  }
+};
+
+const describeRule = (rule, rules) => {
+  if (rule === PERCENTILE_RULE)
+    return `import percentile from ${rules.registry.percentile.owner.split('#')[0]} (${rules.registry.percentile.method})`;
+  const metric = rules.metrics.find(m => rule === m.rule);
+  if (metric) {
+    const owner =
+      typeof metric.owner === 'string'
+        ? metric.owner
+        : `${metric.owner.repo}:${metric.owner.ref}`;
+    return `metric ${metric.id} is computed by ${owner}; read ${metric.servedAt}`;
+  }
+  return rules.constants.find(c => c.rule === rule)?.hint ?? rule;
+};
+
+/**
+ * @param {string[]} argv
+ * @param {{ root?: string, files?: string[], read?: (file: string) => string | null, baselinePath?: string, log?: Function, error?: Function, write?: Function }} [io]
+ */
+export function main(argv = process.argv.slice(2), io = {}) {
+  const log = io.log ?? console.log;
+  const error = io.error ?? console.error;
+  const root = io.root ?? gitRoot();
+  const exists = rel => existsSync(join(root, rel));
+  const valueOf = flag =>
+    argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined;
+  try {
+    const rules = loadRules(
+      readJson(
+        join(root, valueOf('--registry') ?? REGISTRY_PATH),
+        REGISTRY_PATH
+      ),
+      exists
+    );
+    const baselineRel =
+      io.baselinePath ??
+      valueOf('--baseline') ??
+      (exists(BASELINE_PATH) || !exists(CONSUMER_BASELINE_PATH)
+        ? BASELINE_PATH
+        : CONSUMER_BASELINE_PATH);
+    const baselineFile = join(root, baselineRel);
+    const baseline = existsSync(baselineFile)
+      ? parseBaseline(readJson(baselineFile, baselineRel))
+      : {};
+    const read =
+      io.read ??
+      (file => {
+        try {
+          return readFileSync(join(root, file), 'utf8');
+        } catch {
+          return null;
+        }
+      });
+    const counts = scan(io.files ?? trackedFiles(root), rules, read);
+    const bad = violations(counts, baseline);
+
+    if (argv.includes('--write-baseline')) {
+      const write = io.write ?? ((path, text) => writeFileSync(path, text));
+      if (bad.length && !argv.includes('--allow-grow')) {
+        error(
+          `metric-owners-guard: refusing to grow ${baselineRel} (shrink-only) by ${bad.length} entr${bad.length === 1 ? 'y' : 'ies'}:`
+        );
+        for (const v of bad)
+          error(
+            `  ${v.file} ${v.rule}: ${v.found} found, ${v.allowed} allowed`
+          );
+        error('Fix the offenders, or pass --allow-grow for a reviewed reset.');
+        return 1;
+      }
+      const next = argv.includes('--allow-grow')
+        ? counts
+        : tighten(counts, baseline);
+      write(baselineFile, serializeBaseline(next));
+      const total = Object.values(next).reduce(
+        (sum, r) => sum + Object.values(r).reduce((a, b) => a + b, 0),
+        0
+      );
+      log(
+        `metric-owners-guard: wrote ${baselineRel} (${Object.keys(next).length} files, ${total} hits)`
+      );
+      return 0;
+    }
+
+    if (bad.length) {
+      error(
+        'metric-owners-guard: a company metric is recomputed outside its owner (canon/metrics.json):'
+      );
+      for (const v of bad)
+        error(
+          `  ${v.file} ${v.rule}: ${v.found} found, ${v.allowed} allowed. ${describeRule(v.rule, rules)}`
+        );
+      error(
+        'Read the served value or import the owner. A new metric: register it in canon/metrics.json.'
+      );
+      return 1;
+    }
+    const loose = slack(counts, baseline);
+    log(
+      loose.length
+        ? `metric-owners-guard: ok; the baseline can shrink by ${loose.length} entr${loose.length === 1 ? 'y' : 'ies'} (run node scripts/metric-owners-guard.mjs --write-baseline)`
+        : 'metric-owners-guard: ok'
+    );
+    return 0;
+  } catch (failure) {
+    if (failure instanceof InputError) {
+      error(`metric-owners-guard: ${failure.message}`);
+      return 2;
+    }
+    throw failure;
+  }
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
+  process.exit(main());

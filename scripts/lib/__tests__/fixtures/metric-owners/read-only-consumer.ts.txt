@@ -1,0 +1,7 @@
+// Reads served values only: no recomputation, so the guard passes it.
+export function tiles(funnel: { activated: number; runwayMonths: number | null }) {
+  return {
+    activated: funnel.activated,
+    runwayMonths: funnel.runwayMonths,
+  };
+}
