@@ -1750,10 +1750,7 @@
           }
         ]
       },
-      "scope": [
-        "marketing",
-        "pen"
-      ],
+      "scope": ["marketing", "pen"],
       "severity": "warn",
       "tier": "lint",
       "enforcement": {
@@ -1793,10 +1790,7 @@
           }
         ]
       },
-      "scope": [
-        "marketing",
-        "pen"
-      ],
+      "scope": ["marketing", "pen"],
       "severity": "warn",
       "tier": "guardrail",
       "enforcement": {
