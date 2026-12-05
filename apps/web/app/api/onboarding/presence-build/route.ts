@@ -34,7 +34,7 @@ export async function POST() {
     }
 
     const enabled = await getAppFlagValue('ONBOARDING_WOW_TASK_QUEUE', {
-      userId: user.clerkId ?? user.id,
+      userId: user.id,
     });
     if (!enabled) {
       return ok({ ok: true, disabled: true, done: true, advanced: false });
