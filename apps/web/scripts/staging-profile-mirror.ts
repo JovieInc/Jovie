@@ -288,7 +288,7 @@ export async function applySnapshot(
     tables = {
       ...tables,
       [ROOT_TABLE]: {
-        primaryKey: tables[ROOT_TABLE]!.primaryKey,
+        primaryKey: tables[ROOT_TABLE]?.primaryKey ?? ['id'],
         rows: roots.filter(row => keepIds.has(String(row.id))),
       },
     };
@@ -338,7 +338,7 @@ export async function applySnapshot(
         allowed = await insertableColumns(sql, table);
         columnsFor.set(table, allowed);
       }
-      const primaryKey = tables[table]!.primaryKey;
+      const primaryKey = tables[table]?.primaryKey ?? ['id'];
       const columns = [
         ...new Set(rows.flatMap(row => Object.keys(row))),
       ].filter(
@@ -378,7 +378,7 @@ export async function applySnapshot(
     failed[table] = rows.length;
     if (table === ROOT_TABLE) {
       for (const row of rows) {
-        failedKeys.add(rowKey(row, tables[table]!.primaryKey));
+        failedKeys.add(rowKey(row, tables[table]?.primaryKey ?? ['id']));
       }
     }
   }
