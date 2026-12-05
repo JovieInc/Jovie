@@ -26,6 +26,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
   'apps/web/lib/proof-stats/queries.server.ts',
+  // JOV-16117: agent skill discovery serves JSON and Markdown. The discovery
+  // route contract checks the response bytes and digest.
+  'apps/web/app/.well-known/agent-skills/[name]/SKILL.md/route.ts',
+  'apps/web/app/.well-known/agent-skills/index.json/route.ts',
+  'apps/web/lib/agent-ready/discovery.ts',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
