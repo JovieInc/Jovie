@@ -44,6 +44,12 @@
       "check": "company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"
     },
     {
+      "id": "metric-owners",
+      "baseline": "scripts/company-guards/metric-owners-baseline.json",
+      "semantic": "shrink-only",
+      "check": "node scripts/metric-owners-guard.mjs (per file and rule counts can only fall, so two green PRs combine safely)"
+    },
+    {
       "id": "test-hygiene",
       "baseline": "scripts/test-quality/test-hygiene-baseline.json",
       "semantic": "shrink-only",
