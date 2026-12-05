@@ -24,7 +24,6 @@ import {
   Video,
 } from 'lucide-react';
 import { createElement, isValidElement, type ReactNode } from 'react';
-import type { TableActionMenuItem } from '@/components/atoms/table-action-menu/types';
 import type { ContextMenuItemType } from '@/components/organisms/table';
 import {
   formatLibraryApprovalStatus,
@@ -32,9 +31,15 @@ import {
   type LibraryApprovalStatus,
 } from '@/lib/library/approval-status';
 import {
-  buildUTMContext,
-  getUTMShareActionMenuItems,
-} from '@/lib/utm/share-menu-items';
+  resolveShareTargets,
+  type ShareTarget,
+} from '@/lib/library/share-targets';
+import {
+  buildPlacementUrl,
+  getUTMPlacementTree,
+  type UTMChannel,
+} from '@/lib/utm/placement-tree';
+import { resolvePresetIcon } from '@/lib/utm/share-menu-items';
 import type { LibraryReleaseAsset } from './library-data';
 import { isLibraryTakeAsset } from './library-take-assets';
 
@@ -46,6 +51,7 @@ export const LIBRARY_ENTITY_ACTION_ORDER = [
   'open-artwork',
   'open-primary',
   'copy',
+  'share',
   'ask-jovie',
   'draft-promotion',
   'archive',
@@ -57,7 +63,7 @@ export type LibraryEntityActionId =
   | `approval-status:${LibraryApprovalStatus}`
   | `profile-visibility:${LibraryEntityProfileVisibility}`
   | 'copy-share-link'
-  | 'copy-tracked-link'
+  | `share:${string}`
   | 'copy-title'
   | 'copy-artist'
   | 'copy-upc'
@@ -108,7 +114,8 @@ export interface BuildLibraryEntityActionsOptions {
   ) => Promise<void>;
   readonly onAskJovie?: (draft: string, profileId: string) => void;
   readonly openUrl?: (url: string) => void;
-  readonly copyText?: (value: string) => void | Promise<void>;
+  /** `label` names what was copied, for the confirmation toast. */
+  readonly copyText?: (value: string, label?: string) => void | Promise<void>;
 }
 
 function buildLifecycleAction({
@@ -227,21 +234,6 @@ function buildApprovalActions({
   };
 }
 
-function tableActionToLibraryEntityAction(
-  action: TableActionMenuItem
-): LibraryEntityAction {
-  return {
-    id: action.id as LibraryEntityActionId,
-    label: action.label,
-    icon: action.icon ?? Link2,
-    authority: 'none',
-    disabled: Boolean(action.disabled),
-    destructive: action.variant === 'destructive',
-    onExecute: action.onClick,
-    children: action.children?.map(tableActionToLibraryEntityAction),
-  };
-}
-
 function buildCopyAction({
   asset,
   copyText,
@@ -261,25 +253,6 @@ function buildCopyAction({
       destructive: false,
       onExecute: () => copyText(shareUrl),
     });
-
-    const trackedLinkMenu = getUTMShareActionMenuItems({
-      smartLinkUrl: shareUrl,
-      context: buildUTMContext({
-        smartLinkUrl: shareUrl,
-        releaseSlug: asset.share?.shareSlug ?? asset.id,
-        releaseTitle: asset.title,
-        artistName: asset.artist,
-        releaseDate: asset.releaseDate ?? undefined,
-      }),
-    }).at(0);
-
-    if (trackedLinkMenu) {
-      children.push({
-        ...tableActionToLibraryEntityAction(trackedLinkMenu),
-        id: 'copy-tracked-link',
-        label: 'Tracked Link',
-      });
-    }
   }
 
   children.push({
@@ -338,6 +311,137 @@ function buildCopyAction({
     disabled: false,
     destructive: false,
     children,
+  };
+}
+
+function channelIcon(channel: UTMChannel): ReactNode {
+  const firstPreset = channel.placements.at(0)?.preset;
+  return firstPreset ? resolvePresetIcon(firstPreset) : createElement(Link2);
+}
+
+function shareLeaf(
+  id: LibraryEntityActionId,
+  label: string,
+  icon: LucideIcon | ReactNode,
+  onExecute: () => void | Promise<void>
+): LibraryEntityAction {
+  return {
+    id,
+    label,
+    icon,
+    authority: 'none',
+    disabled: false,
+    destructive: false,
+    onExecute,
+  };
+}
+
+const SHARE_TARGET_ICONS: Record<ShareTarget['kind'], LucideIcon> = {
+  smart_link: Link2,
+  share_page: Share2,
+  artwork: ImageIcon,
+  video: Video,
+};
+
+/**
+ * One trackable target: copy it plain, or pick channel → placement for a
+ * tracked link. Placements come from the one UTM preset library.
+ */
+function buildTrackedTargetAction({
+  asset,
+  target,
+  copyText,
+}: {
+  readonly asset: LibraryReleaseAsset;
+  readonly target: ShareTarget;
+  readonly copyText: NonNullable<BuildLibraryEntityActionsOptions['copyText']>;
+}): LibraryEntityAction {
+  const context = {
+    baseUrl: target.url,
+    releaseSlug: asset.share?.shareSlug ?? slugFromUrl(target.url) ?? asset.id,
+    releaseTitle: asset.title,
+    artistName: asset.artist,
+    releaseDate: asset.releaseDate ?? undefined,
+  };
+  const channels = getUTMPlacementTree().map(
+    (channel): LibraryEntityAction => ({
+      id: `share:${target.kind}:${channel.id}`,
+      label: channel.label,
+      icon: channelIcon(channel),
+      authority: 'none',
+      disabled: false,
+      destructive: false,
+      children: channel.placements.map(placement =>
+        shareLeaf(
+          `share:${target.kind}:${channel.id}:${placement.id}`,
+          placement.label,
+          placement.id === channel.placements[0]?.id
+            ? channelIcon(channel)
+            : Link2,
+          () =>
+            copyText(
+              buildPlacementUrl({ url: target.url, placement, context }),
+              `${target.label} for ${channel.platform ? `${channel.label} ${placement.label}` : placement.label}`
+            )
+        )
+      ),
+    })
+  );
+
+  return {
+    id: `share:${target.kind}`,
+    label: target.label,
+    icon: SHARE_TARGET_ICONS[target.kind],
+    authority: 'none',
+    disabled: false,
+    destructive: false,
+    children: [
+      shareLeaf(`share:${target.kind}:copy`, 'Copy Link', Copy, () =>
+        copyText(target.url, target.label)
+      ),
+      ...channels,
+    ],
+  };
+}
+
+function slugFromUrl(url: string): string | null {
+  try {
+    return new URL(url).pathname.split('/').findLast(Boolean) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Share: the assets this row actually has, each in its latest form. Jovie
+ * pages open the channel → placement picker; files copy their own URL.
+ */
+function buildShareAction({
+  asset,
+  copyText,
+}: Pick<BuildLibraryEntityActionsOptions, 'asset'> & {
+  readonly copyText: NonNullable<BuildLibraryEntityActionsOptions['copyText']>;
+}): LibraryEntityAction | null {
+  const targets = resolveShareTargets(asset);
+  if (targets.length === 0) return null;
+
+  return {
+    id: 'share',
+    label: 'Share',
+    icon: Share2,
+    authority: 'none',
+    disabled: false,
+    destructive: false,
+    children: targets.map(target =>
+      target.trackable
+        ? buildTrackedTargetAction({ asset, target, copyText })
+        : shareLeaf(
+            `share:${target.kind}`,
+            target.label,
+            SHARE_TARGET_ICONS[target.kind],
+            () => copyText(target.url, target.label)
+          )
+    ),
   };
 }
 
@@ -425,6 +529,8 @@ export function buildLibraryEntityActions({
   }
 
   actions.push(openPrimary, buildCopyAction({ asset, copyText }));
+  const shareAction = buildShareAction({ asset, copyText });
+  if (shareAction) actions.push(shareAction);
 
   actions.push({
     id: 'ask-jovie',

@@ -145,6 +145,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
     ]);
@@ -167,6 +168,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
     ]);
     expect(actions.find(action => action.id === 'open-primary')?.label).toBe(
@@ -228,6 +230,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
     ]);
@@ -277,6 +280,7 @@ describe('library entity actions', () => {
       'open-artwork',
       'open-primary',
       'copy',
+      'share',
       'ask-jovie',
       'draft-promotion',
       'archive',
@@ -434,27 +438,102 @@ describe('library entity actions', () => {
     expect(onApprovalStatusChange).toHaveBeenCalledWith(asset, 'approved');
   });
 
-  it('groups share links, tracked links, and release identifiers under Copy', () => {
+  it('groups the share link and release identifiers under Copy', () => {
     const copy = buildActions(buildAsset()).find(
       action => action.id === 'copy'
     );
 
     expect(copy?.children?.map(action => action.id)).toEqual([
       'copy-share-link',
-      'copy-tracked-link',
       'copy-title',
       'copy-artist',
       'copy-isrc',
       'copy-upc',
     ]);
-    expect(
-      copy?.children?.find(action => action.id === 'copy-tracked-link')
-    ).toMatchObject({
-      label: 'Tracked Link',
-      children: expect.arrayContaining([
-        expect.objectContaining({ id: 'utm-share-instagram-story' }),
-      ]),
+  });
+
+  it('shares only the assets a released release actually has', () => {
+    const share = buildActions(buildAsset()).find(
+      action => action.id === 'share'
+    );
+
+    expect(share?.children?.map(action => action.label)).toEqual([
+      'Smart Link',
+      'Private Link',
+      'Album Art',
+      'Video',
+    ]);
+  });
+
+  it('copies a tracked smart link from channel then placement', async () => {
+    const copyText = vi.fn();
+    const smartLink = buildActions(buildAsset(), { copyText })
+      .find(action => action.id === 'share')
+      ?.children?.find(action => action.id === 'share:smart_link');
+
+    expect(smartLink?.children?.[0]).toMatchObject({
+      id: 'share:smart_link:copy',
+      label: 'Copy Link',
     });
+    const tiktok = smartLink?.children?.find(
+      action => action.id === 'share:smart_link:platform:tiktok'
+    );
+    expect(tiktok?.label).toBe('TikTok');
+    const story = smartLink?.children
+      ?.find(action => action.id === 'share:smart_link:platform:instagram')
+      ?.children?.find(action => action.label === 'Story');
+
+    await story?.onExecute?.();
+
+    const [url, label] = copyText.mock.calls.at(-1) ?? [];
+    const copied = new URL(url);
+    expect(copied.pathname).toBe('/tim/take-me-over');
+    expect(Object.fromEntries(copied.searchParams)).toEqual({
+      utm_source: 'instagram',
+      utm_medium: 'social',
+      utm_campaign: 'take-me-over',
+      utm_content: 'story',
+    });
+    expect(label).toBe('Smart Link for Instagram Story');
+    expect(tiktok?.children?.map(action => action.label)).toEqual(
+      expect.arrayContaining(['Bio', 'Post'])
+    );
+  });
+
+  it('copies files as is and never tags a private link', async () => {
+    const copyText = vi.fn();
+    const share = buildActions(buildAsset(), { copyText }).find(
+      action => action.id === 'share'
+    );
+    const art = share?.children?.find(action => action.id === 'share:artwork');
+    const privateLink = share?.children?.find(
+      action => action.id === 'share:share_page'
+    );
+
+    expect(art?.children).toBeUndefined();
+    expect(privateLink?.children).toBeUndefined();
+    await art?.onExecute?.();
+    await privateLink?.onExecute?.();
+    expect(copyText).toHaveBeenCalledWith(
+      'https://cdn.example.com/artwork.jpg',
+      'Album Art'
+    );
+    expect(copyText).toHaveBeenCalledWith(
+      'https://jov.ie/share/release-1',
+      'Private Link'
+    );
+  });
+
+  it('offers no smart link before release or for intentionally hidden work', () => {
+    for (const asset of [
+      buildAsset({ status: 'scheduled' }),
+      buildAsset({ profileVisibility: 'hidden' }),
+    ]) {
+      const labels = buildActions(asset)
+        .find(action => action.id === 'share')
+        ?.children?.map(action => action.label);
+      expect(labels).not.toContain('Smart Link');
+    }
   });
 
   it('does not invent identifier copy actions when metadata is absent', () => {
