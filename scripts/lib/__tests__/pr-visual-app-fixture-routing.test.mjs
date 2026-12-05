@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+import {
+  OVIE_DISCUSSION_CAPTURE_ROUTE,
+  routeChangedFiles,
+} from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
 import {
   REQUIRED_CAPTURE_VIEWPORTS,
   validateCaptureManifest,
@@ -17,11 +20,59 @@ const FOUNDER_FUNNEL_FILES = [
 // render fixture of the actual component, never fail open or closed as an
 // unsupported surface.
 describe('app render fixture routing', () => {
+  it('requires both Ovie discussion links on one fixture in both viewports', () => {
+    const routing = routeChangedFiles([
+      'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
+      'apps/web/components/features/admin/hud/OvieInbox.tsx',
+      'apps/web/lib/ovie/discuss-decision.ts',
+      'apps/web/lib/screen-cert/LazyOvieDiscussionRenderFixture.tsx',
+      'apps/web/lib/screen-cert/OvieDiscussionRenderFixture.tsx',
+    ]);
+    expect(routing).toMatchObject({
+      routes: [OVIE_DISCUSSION_CAPTURE_ROUTE],
+      review_status: 'advisory',
+    });
+    expect(routing.missingCoverage).toBeUndefined();
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/admin/hud/UnreviewedPanel.tsx',
+      ]).review_status
+    ).toBe('unavailable');
+
+    const evidence = {
+      state: 'ovie-discussion-loaded',
+      discussionHref: '/app/ov/chat?discuss=summer%3Acapture-decision',
+      surfaces: ['ovie-composer-dock', 'ovie-inbox'],
+      presentationOnly: true,
+    };
+    const captures = REQUIRED_CAPTURE_VIEWPORTS.map(viewport => ({
+      route: OVIE_DISCUSSION_CAPTURE_ROUTE,
+      viewport,
+      status: 'captured',
+      path: `ovie-discussion-${viewport}.png`,
+      observed: evidence,
+    }));
+    const verify = entries =>
+      validateCaptureManifest({ routes: routing.routes, captures: entries });
+    expect(verify(captures).ok).toBe(true);
+    for (const observed of [
+      { ...evidence, surfaces: ['ovie-inbox'] },
+      { ...evidence, discussionHref: '/app/ov/chat' },
+    ]) {
+      expect(verify([{ ...captures[0], observed }, captures[1]]).ok).toBe(
+        false
+      );
+    }
+  });
+
   it('routes the Founder Funnel and its fixture without certifying other operator screens', () => {
     const otherOperatorFile = 'apps/web/app/app/(shell)/admin/growth/page.tsx';
     for (const file of FOUNDER_FUNNEL_FILES) {
       expect(routeChangedFiles([file])).toMatchObject({
-        routes: [FOUNDER_FUNNEL_ROUTE],
+        routes:
+          file === FOUNDER_FUNNEL_FILES[0]
+            ? [FOUNDER_FUNNEL_ROUTE, OVIE_DISCUSSION_CAPTURE_ROUTE]
+            : [FOUNDER_FUNNEL_ROUTE],
         review_status: 'advisory',
       });
     }
@@ -34,7 +85,7 @@ describe('app render fixture routing', () => {
     });
   });
 
-  it('fits the Founder Funnel and release presentation diff in six captures', () => {
+  it('captures both Founder Funnel states and the release presentation diff', () => {
     const routing = routeChangedFiles([
       ...FOUNDER_FUNNEL_FILES,
       'apps/web/components/atoms/FooterLink.tsx',
@@ -46,6 +97,7 @@ describe('app render fixture routing', () => {
       '/',
       '/jovie-screen-fixture/screen-cert-release',
       FOUNDER_FUNNEL_ROUTE,
+      OVIE_DISCUSSION_CAPTURE_ROUTE,
     ]);
     expect(routing.missingCoverage).toBeUndefined();
     const captures = routing.routes.flatMap(route =>
@@ -62,10 +114,18 @@ describe('app render fixture routing', () => {
                   'Accounts created during the fixture window. Inspect underlying entities.',
                 presentationOnly: true,
               }
-            : undefined,
+            : route === OVIE_DISCUSSION_CAPTURE_ROUTE
+              ? {
+                  state: 'ovie-discussion-loaded',
+                  discussionHref:
+                    '/app/ov/chat?discuss=summer%3Acapture-decision',
+                  surfaces: ['ovie-composer-dock', 'ovie-inbox'],
+                  presentationOnly: true,
+                }
+              : undefined,
       }))
     );
-    expect(captures).toHaveLength(6);
+    expect(captures).toHaveLength(8);
     expect(
       validateCaptureManifest({ routes: routing.routes, captures })
     ).toEqual({ ok: true, failures: [] });

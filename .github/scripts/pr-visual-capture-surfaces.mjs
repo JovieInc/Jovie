@@ -28,6 +28,7 @@ const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
 export const PUBLIC_HOME_CAPTURE_ROUTE = '/';
 export const FOUNDER_FUNNEL_CAPTURE_ROUTE = '/renders/surfaces/founder-funnel';
+export const OVIE_DISCUSSION_CAPTURE_ROUTE = `${FOUNDER_FUNNEL_CAPTURE_ROUTE}?capture=ovie-discussion`;
 export const HOME_SURVEY_CAPTURE_ROUTE = '/renders/surfaces/home-survey';
 const PUBLIC_CARD_CAPTURE_ROUTE = '/card';
 const PUBLIC_CARD_CAPTURE_FILE =
@@ -163,8 +164,10 @@ const RECORDING_HOST_CAPTURE_FILES = new Set([
   'apps/web/lib/teleprompter/takes/contract.ts',
   'apps/web/lib/teleprompter/types.ts',
 ]);
+const FOUNDER_FUNNEL_RENDER_PAGE =
+  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx';
 const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
-  'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
+  FOUNDER_FUNNEL_RENDER_PAGE,
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
 ]);
@@ -288,6 +291,16 @@ const EXACT_CAPTURE_ROUTES = [
     CONTACTS_CAPTURE_ROUTE,
   ],
   [FOUNDER_FUNNEL_CAPTURE_FILES, FOUNDER_FUNNEL_CAPTURE_ROUTE],
+  [
+    new Set([
+      'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
+      'apps/web/components/features/admin/hud/OvieInbox.tsx',
+      'apps/web/lib/ovie/discuss-decision.ts',
+      'apps/web/lib/screen-cert/LazyOvieDiscussionRenderFixture.tsx',
+      'apps/web/lib/screen-cert/OvieDiscussionRenderFixture.tsx',
+    ]),
+    OVIE_DISCUSSION_CAPTURE_ROUTE,
+  ],
   [HOME_SURVEY_CAPTURE_FILES, HOME_SURVEY_CAPTURE_ROUTE],
   [ONBOARDING_ENTRY_CAPTURE_FILES, ONBOARDING_ENTRY_CAPTURE_ROUTE],
   [DASHBOARDS_CAPTURE_FILES, DASHBOARDS_CAPTURE_ROUTE],
@@ -381,6 +394,8 @@ export function routeChangedFiles(files) {
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);
+      if (file === FOUNDER_FUNNEL_RENDER_PAGE)
+        routes.add(OVIE_DISCUSSION_CAPTURE_ROUTE);
       continue;
     }
     const work = workCaptureRouting(file);

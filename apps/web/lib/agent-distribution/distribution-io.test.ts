@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { resolveCapabilityContract } from './capability-contract';
 import {
   findDrift,
   renderDistribution,
@@ -36,7 +37,84 @@ describe('distribution io', () => {
       join(__dirname, '../../plugins/jovie-artists/assets')
     );
     expect(output.toolsListHash).toMatch(/^[0-9a-f]{16,}$/);
+    const review = output.files['capability-compatibility.json'];
+    const contract = resolveCapabilityContract('public-music-identity');
     expect(Object.keys(output.files).length).toBeGreaterThan(0);
+    expect(review).toBe(
+      await readFile(
+        join(__dirname, 'generated/capability-compatibility.json'),
+        'utf8'
+      )
+    );
+    expect(JSON.parse(review ?? '{}')).toMatchObject({
+      schema: 'jovie.capability-compatibility/v1',
+      capabilities: expect.arrayContaining([
+        {
+          capabilityId: 'public-music-identity',
+          capabilityRevisionDigest: contract?.capabilityRevisionDigest,
+          executionContractDigest: contract?.executionContractDigest,
+          channels: ['chatgpt', 'claude', 'grok', 'muse'].map(channelId => ({
+            channelId,
+            profileRevisionDigest: null,
+            status: 'blocked',
+            reasons: ['verified_channel_profile_missing'],
+          })),
+        },
+      ]),
+    });
+  });
+
+  it('reassesses the exact capability across every registered channel when profiles are supplied', async () => {
+    const at = new Date('2026-12-04T12:00:00Z');
+    const unknown = { state: 'unknown' } as const;
+    const output = await renderDistribution(
+      join(__dirname, '../../plugins/jovie-artists/assets'),
+      undefined,
+      undefined,
+      {
+        evaluatedAt: at,
+        snapshots: [
+          {
+            id: 'muse',
+            revision: 2,
+            protocol: 'mcp',
+            packagingAdapterRevision: 'jovie-capability-tool/v1',
+            policies: {
+              effects: unknown,
+              confirmations: unknown,
+              requirements: unknown,
+              dataClasses: unknown,
+              transport: unknown,
+              schemaDialect: unknown,
+              results: unknown,
+              assurance: unknown,
+            },
+          },
+        ],
+      }
+    );
+    const review = JSON.parse(
+      output.files['capability-compatibility.json'] ?? '{}'
+    );
+    expect(review.capabilities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          capabilityId: 'public-music-identity',
+          channels: expect.arrayContaining([
+            expect.objectContaining({
+              channelId: 'muse',
+              status: 'blocked',
+              profileRevisionDigest: expect.stringMatching(/^[a-f0-9]{64}$/),
+            }),
+            expect.objectContaining({
+              channelId: 'grok',
+              status: 'blocked',
+              profileRevisionDigest: null,
+            }),
+          ]),
+        }),
+      ])
+    );
   });
 
   it('writes files, removes stale ones and then reports no drift', async () => {

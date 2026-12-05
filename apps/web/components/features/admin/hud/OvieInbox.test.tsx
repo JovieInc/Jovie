@@ -429,11 +429,17 @@ describe('Ovie Inbox', () => {
     );
   });
 
-  it('shows the swipe card Discuss link for the current decision', async () => {
-    mount(response([item]));
+  it('keeps the full encoded case ID in the swipe card Discuss link', async () => {
+    const pendingCase = {
+      ...item,
+      id: 'summer:release:preview',
+      source: { ...item.source, id: 'release:preview' },
+      decisionTarget: { kind: 'summer' as const, id: 'release:preview' },
+    };
+    mount(response([pendingCase]));
     expect(await screen.findByTestId('decision-card-discuss')).toHaveAttribute(
       'href',
-      expect.stringContaining('discuss=summer%3Aone')
+      '/app/ov/chat?discuss=summer%3Arelease%3Apreview'
     );
   });
 });

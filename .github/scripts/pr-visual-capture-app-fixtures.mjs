@@ -7,6 +7,7 @@ import {
   HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
+  OVIE_DISCUSSION_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
   SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
@@ -21,6 +22,31 @@ const DEAD_END_COPY = /unavailable|not available|coming soon/i;
 
 const FOUNDER_FUNNEL_DESCRIPTION =
   'Accounts created during the fixture window. Inspect underlying entities.';
+const OVIE_DISCUSSION_HREF = '/app/ov/chat?discuss=summer%3Acapture-decision';
+
+async function prepareOvieDiscussionCapture(page, timeout) {
+  const actual = new URL(page.url());
+  const target = new URL(OVIE_DISCUSSION_CAPTURE_ROUTE, actual.origin);
+  if (actual.pathname !== target.pathname || actual.search !== target.search)
+    throw new Error('Ovie discussion capture landed outside its fixture state');
+  const fixture = page.getByTestId('ovie-discussion-render-fixture');
+  await fixture.waitFor({ state: 'visible', timeout });
+  const surfaces = ['ovie-composer-dock', 'ovie-inbox'];
+  for (const surface of surfaces) {
+    const link = fixture
+      .getByTestId(surface)
+      .getByRole('link', { name: 'Discuss', exact: true });
+    await link.waitFor({ state: 'visible', timeout });
+    if ((await link.getAttribute('href')) !== OVIE_DISCUSSION_HREF)
+      throw new Error(`Invalid Discuss link in ${surface}`);
+  }
+  return {
+    state: 'ovie-discussion-loaded',
+    discussionHref: OVIE_DISCUSSION_HREF,
+    surfaces,
+    presentationOnly: true,
+  };
+}
 
 /** Measure the actual funnel's loaded drill-down without requesting admin data. */
 async function prepareFounderFunnelCapture(page, timeout) {
@@ -243,6 +269,8 @@ async function prepareSettingsConnectors(page, timeout) {
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return prepareFounderFunnelCapture(page, timeout);
+  if (route === OVIE_DISCUSSION_CAPTURE_ROUTE)
+    return prepareOvieDiscussionCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
@@ -265,6 +293,16 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'founder-funnel-loaded' &&
       observed.description === FOUNDER_FUNNEL_DESCRIPTION &&
+      observed.presentationOnly === true
+    );
+  if (route === OVIE_DISCUSSION_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'ovie-discussion-loaded' &&
+      observed.discussionHref === OVIE_DISCUSSION_HREF &&
+      Array.isArray(observed.surfaces) &&
+      observed.surfaces.length === 2 &&
+      observed.surfaces.includes('ovie-composer-dock') &&
+      observed.surfaces.includes('ovie-inbox') &&
       observed.presentationOnly === true
     );
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
