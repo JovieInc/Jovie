@@ -81,10 +81,16 @@ export async function assertAuthenticatedShell(page, route) {
   if (!route.startsWith('/app/')) return;
   await rejectDashboardError(page);
   const shell = authenticatedShell(page, route);
+  if (isChatRoute(route)) {
+    // Route refresh can briefly remount the loading region after initial
+    // readiness. Wait for the loaded heading again before taking evidence.
+    await shell.greeting
+      .or(visible(page.getByTestId('dashboard-error')))
+      .first()
+      .waitFor({ state: 'visible', timeout: NEW_CHAT_EMPTY_WAIT_MS });
+    await rejectDashboardError(page);
+  }
   if ((await shell.navigation.count()) === 0) {
     throw new Error('Captured app route did not render authenticated shell');
-  }
-  if (isChatRoute(route) && (await shell.greeting.count()) === 0) {
-    throw new Error('Captured chat route did not render its loaded greeting');
   }
 }

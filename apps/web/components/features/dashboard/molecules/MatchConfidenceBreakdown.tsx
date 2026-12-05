@@ -92,7 +92,7 @@ function ScoreRow({ label, score, weight, description }: ScoreRowProps) {
       <div className='flex items-center justify-between text-app'>
         <div className='flex items-center gap-2'>
           <span className='font-caption text-secondary-token'>{label}</span>
-          <span className='text-tertiary-token/60'>
+          <span className='text-tertiary-token'>
             ({Math.round(weight * 100)}% weight)
           </span>
         </div>

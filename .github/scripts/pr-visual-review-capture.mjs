@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
@@ -38,6 +38,12 @@ import {
   summarizeScriptedCaptures,
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
+import {
+  assertCapturedStory,
+  captureStoryId,
+  startCaptureStorybook,
+  watchCaptureStory,
+} from './pr-visual-story-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
@@ -106,7 +112,26 @@ const targets = routes.flatMap(route =>
 );
 let failureCount = 0;
 let captures;
+let storybook;
 try {
+  storybook = await startCaptureStorybook(routes);
+  if (storybook) {
+    const warmup = await browser.newPage();
+    try {
+      await warmup.goto(`${storybook.origin}/iframe.html`, {
+        timeout: 180_000,
+      });
+      await warmup.waitForFunction(
+        () => globalThis.__STORYBOOK_PREVIEW__,
+        null,
+        {
+          timeout: 180_000,
+        }
+      );
+    } finally {
+      await warmup.close();
+    }
+  }
   captures = await runCapturePool(targets, workers, async (target, index) => {
     const { route, viewportName, viewport } = target;
     const sessionId = `context-${String(index + 1).padStart(2, '0')}`;
@@ -117,6 +142,7 @@ try {
     });
     const tracePath = artifactPath.replace(/\.png$/, '.trace.zip');
     const journeyId = resolveCaptureJourneyId(route);
+    const storyId = captureStoryId(route);
     const actions = [];
     const runtimeFailures = [];
     const observed = {
@@ -171,6 +197,7 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       await installOnboardingCapture(page, route);
+      if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
@@ -197,7 +224,7 @@ try {
             url: response.url(),
           });
       });
-      const expected = new URL(route, baseUrl);
+      const expected = new URL(route, storyId ? storybook.origin : baseUrl);
       const url = expected.toString();
       const requiresFixtureAuth =
         route.startsWith('/app/') ||
@@ -228,14 +255,23 @@ try {
           );
       }
       actions.push(`navigate:${route}`);
+      const publicWaitUntil = storyId ? 'domcontentloaded' : 'networkidle';
       const response = await page.goto(url, {
-        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : 'networkidle',
+        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
+      if (storyId) {
+        await assertCapturedStory(page, storyId, CAPTURE_TIMEOUT_MS);
+        if (page.url() !== url)
+          throw new Error(`Story capture redirected to ${page.url()}`);
+        observed.storyId = storyId;
+        actions.push('assert-story-rendered');
+        result.assertion.expectedOutcome = `Storybook renders ${storyId} without errors.`;
+      }
       if (requiresFixtureAuth) {
         const final = new URL(observed.finalUrl);
         if (
@@ -312,7 +348,7 @@ try {
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      await assertCaptureSurface(page, route, pageText);
+      if (!storyId) await assertCaptureSurface(page, route, pageText);
       if (isNotFoundCaptureRoute(route))
         result.assertion.expectedOutcome =
           'An unknown path renders the not-found page with HTTP 404.';
@@ -367,6 +403,7 @@ try {
     return result;
   });
 } finally {
+  storybook?.stop();
   await browser.close();
 }
 const summary = summarizeScriptedCaptures(captures);
@@ -426,73 +463,4 @@ if (validationFailures.length > 0) {
   process.exitCode = 1;
 }
 
-/**
- * The unprivileged pull_request workflow (read-only token, no secrets) runs
- * this checked-out script from the exact PR head. Keep the
- * public footer interaction proof here so it shares this job's exact build and
- * production server rather than creating a second browser lane.
- */
-async function runFooterInteractionProof() {
-  if (!routes.includes('/')) return;
-  // The footer theme control ships only when theme switching is enabled at
-  // build time (#18820 forces dark by default); the Playwright dev-server
-  // suite keeps covering it with the flag on.
-  if (!isThemeSwitchingBuild(process.env)) return;
-
-  const child = spawn(
-    'pnpm',
-    [
-      '--filter',
-      '@jovie/web',
-      'exec',
-      'playwright',
-      'test',
-      'tests/e2e/marketing-footer-controls.spec.ts',
-      '--config=playwright.config.ts',
-      '--project=chromium',
-      '--reporter=line',
-    ],
-    {
-      cwd: process.cwd(),
-      env: {
-        ...process.env,
-        BASE_URL: baseUrl,
-        E2E_SKIP_WEB_SERVER: '1',
-        E2E_SKIP_SEED: '1',
-        E2E_SKIP_WARMUP: '1',
-        PR_VISUAL_OUT: outDir,
-        PR_VISUAL_HEAD_SHA: exactHead ?? '',
-      },
-      stdio: 'inherit',
-    }
-  );
-
-  const result = await new Promise((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', (code, signal) => resolve({ code, signal }));
-  });
-
-  if (result.code === 0) return;
-
-  const failure = {
-    route: '/',
-    exactHead,
-    code: result.code,
-    signal: result.signal,
-    status: 'failed',
-  };
-  await writeFile(
-    join(outDir, 'footer-interaction-failure.json'),
-    JSON.stringify(failure, null, 2)
-  );
-  throw new Error(
-    `Footer interaction proof failed (code=${result.code ?? 'null'}, signal=${result.signal ?? 'null'})`
-  );
-}
-
-await runFooterInteractionProof();
-
-function isThemeSwitchingBuild(env) {
-  const flag = env.NEXT_PUBLIC_FEATURE_THEME_SWITCHING;
-  return flag === '1' || flag === 'true';
-}
+await runFooterInteractionProof({ routes, baseUrl, outDir, exactHead });

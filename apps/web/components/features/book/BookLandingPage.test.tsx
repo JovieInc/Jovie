@@ -39,6 +39,19 @@ describe('BookLandingPage', () => {
     );
   });
 
+  it('uses readable metadata text on the fallback when the cover is missing', () => {
+    render(
+      <BookLandingPage
+        {...DEMO_BOOK_LANDING}
+        book={{ ...DEMO_BOOK_LANDING.book, coverUrl: null }}
+      />
+    );
+
+    expect(
+      screen.getByText('Northlight · 2025 · Hardcover, Ebook, Audiobook')
+    ).toHaveClass('text-white/60');
+  });
+
   it('shows an empty state when no store has the book', () => {
     render(<BookLandingPage {...DEMO_BOOK_LANDING} stores={[]} />);
     expect(screen.getByText('No store links yet.')).toBeInTheDocument();
