@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
 import {
+  LOCKED_HOMEPAGE_H1,
   repoRootFromModule,
   tightenBaseline,
   type WarnBaseline,
@@ -180,14 +181,12 @@ describe('concise-marketing-copy', () => {
 
 describe('homepage-h1-canonical', () => {
   it('keeps the exact locked H1 in the copy record and its source', () => {
-    expect(HOMEPAGE_EDITORIAL_COPY.hero.headline).toBe(
-      'Control how the world sees you.'
-    );
+    expect(HOMEPAGE_EDITORIAL_COPY.hero.headline).toBe(LOCKED_HOMEPAGE_H1);
     const source = readFileSync(
       path.join(repoRoot, 'apps/web/data/homepageEditorialCopy.ts'),
       'utf8'
     );
-    expect(source).toContain("headline: 'Control how the world sees you.',");
+    expect(source).toContain(`headline: '${LOCKED_HOMEPAGE_H1}',`);
   });
 });
 
@@ -324,7 +323,7 @@ describe('no-repeated-headlines', () => {
       {
         audience: { headline: 'Give fans a way back.' },
         closing: { headline: 'Give fans a way back' },
-        hero: { headline: 'Control how the world sees you.' },
+        hero: { headline: LOCKED_HOMEPAGE_H1 },
       },
       'page'
     );

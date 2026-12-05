@@ -27,6 +27,8 @@ describe('art direction bible is the one source for imagery rejects', () => {
       'ultra-low-rise',
       'deliberately baggy',
       'group balance',
+      'suit the weather',
+      'abstract only',
       'never pulled down',
       'focus zones',
       'no side profiles',

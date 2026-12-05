@@ -170,3 +170,9 @@ bible; dedupe against it when it lands, keeping the stricter rule and founder
 quotes. "Gym bros" is unresolved with Tim, so no men exception is encoded.
 
 Imagery rejects now live in one place, `docs/marketing/ART_DIRECTION_BIBLE.md` (hard rules 14 to 22 added: daylight-matched lamps, hue-masked grade, skin balance, contrast rule, shot scale, no high-waisted pants, brands as mood only, the 2.40:1 editorial band and the reject checklist). Ledger rows point there; `editorial-imagery-doc.test.ts` asserts the terms.
+
+Homepage H1 (Tim, 2026-12-05): the line is now "Make your work easy to find.",
+replacing "Control how the world sees you." The `homepage-h1-canonical` row keeps
+its original wording (append-only); the guard test reads the locked constant in
+`correction-guards.ts` instead of pinning a string, so the copy change lands in
+one place. The Pen lint checks the new line.

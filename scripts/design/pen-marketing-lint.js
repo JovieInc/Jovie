@@ -321,9 +321,9 @@ bleeds.forEach(f =>
       /sees you|easy to find|world|work/i.test(String(n.content || ''))
     ) {
       h1 = String(n.content).replace(/\s+/g, ' ').trim();
-      if (h1 !== 'Control how the world sees you.')
+      if (h1 !== 'Make your work easy to find.')
         out.push(
-          `homepage H1 is "${h1}" (must be "Control how the world sees you.")`
+          `homepage H1 is "${h1}" (must be "Make your work easy to find.")`
         );
     }
   })

@@ -44,7 +44,9 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 24. **Fit:** clothes either fit perfectly or are deliberately baggy; never ill-fitting, sagging, bunched or in-between.
 25. **Group balance:** spread heat from restrained to bold across a group; never all at the same high level.
 26. **Thongs:** fully on and worn properly, never pulled down; only the outer garment slips low. Implied, never explicit.
-27. **Rejects checklist (also fail):** gold jewelry, visible tattoos, collars or office-formal styling, dyed hair, posed or held stances, pantyhose, red hats, dead grass, cobblestones, men, and any distraction left in frame. Required prompt negatives: no men, no pantyhose, no tights, no stockings, no cobblestones, no burnt or dead grass, no red hats, no high-waisted or mid-rise pants, no side-profile or three-quarter faces, no gold, no tattoos, no logos or text, no warm tungsten lamps, no recognisable faces, no AI artifacts.
+27. **Weather:** outfits suit the weather and activity unless the mismatch is a deliberate playful wink.
+28. **Hero:** homepage hero art is abstract only (no people or body imagery) and one composition with the product shot as the shared light source, aligned to the header grid. Product screenshots keep a real screen ratio (16:10, 16:9 or a real device) and show real, finished artwork in every slot.
+29. **Rejects checklist (also fail):** gold jewelry, visible tattoos, collars or office-formal styling, dyed hair, posed or held stances, pantyhose, red hats, dead grass, cobblestones, men, and any distraction left in frame. Required prompt negatives: no men, no pantyhose, no tights, no stockings, no cobblestones, no burnt or dead grass, no red hats, no high-waisted or mid-rise pants, no side-profile or three-quarter faces, no gold, no tattoos, no logos or text, no warm tungsten lamps, no recognisable faces, no AI artifacts.
 
 ## 2. Color
 

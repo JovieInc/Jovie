@@ -360,7 +360,7 @@ test('flags a drifted homepage H1', () => {
     /homepage H1 is "Make your work easy to find"/
   );
   assert.doesNotMatch(
-    lintRaw(home('Control how the world sees you.')),
+    lintRaw(home('Make your work easy to find.')),
     /homepage H1/
   );
 });
