@@ -22,11 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = {
     absolute: HOMEPAGE_EDITORIAL_COPY.seo.title,
   };
-  const description = COMPANY_IDENTITY.seoDescription;
+  const description = HOMEPAGE_EDITORIAL_COPY.seo.description;
   const keywords = [
-    'Jovie profile',
+    'public profiles',
+    'release smart links',
     'online identity',
-    'public profile',
     'personal website',
   ];
 

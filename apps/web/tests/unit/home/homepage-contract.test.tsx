@@ -133,6 +133,22 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     ]);
   });
 
+  it('describes the public profile and smart links in homepage metadata', async () => {
+    const { generateMetadata } = await import('@/app/(home)/page');
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toEqual({
+      absolute: 'Jovie | Public Profiles and Release Smart Links',
+    });
+    expect(metadata.description).toContain('public profile with Jovie');
+    expect(metadata.keywords).toEqual(
+      expect.arrayContaining(['public profiles', 'release smart links'])
+    );
+    expect(metadata.alternates?.canonical).toBe('/');
+    expect(metadata.openGraph?.title).toEqual(metadata.title);
+    expect(metadata.twitter?.title).toEqual(metadata.title);
+  });
+
   it('ends in the one claim action into /start', async () => {
     const { HOMEPAGE_INVITE_ANCHOR } = await loadCopy();
     const { getClaimProfileIntent } = await import(

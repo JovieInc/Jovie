@@ -8,7 +8,7 @@ import * as Sentry from '@sentry/nextjs';
 import type { RateLimitResult, RateLimitStatus } from './types';
 
 /**
- * Options for emitting the current IETF HTTPAPI RateLimit draft fields.
+ * Options for emitting the IETF HTTPAPI RateLimit draft-12 fields.
  *
  * The legacy X-RateLimit-* fields remain the default for existing callers.
  * Public API routes opt in to the structured fields so their contract is
@@ -158,7 +158,7 @@ export function createRateLimitHeaders(
     // quoting is valid Structured Field String quoting for this identifier.
     standardHeaders['RateLimit-Policy'] =
       `${JSON.stringify(options.policyName)};q=${Math.max(0, Math.floor(result.limit))};w=${Math.max(0, Math.floor(options.windowSeconds))}`;
-    standardHeaders.RateLimit = `${JSON.stringify(options.policyName)};r=${Math.max(0, Math.floor(result.remaining))};t=${retryAfter}`;
+    standardHeaders.RateLimit = `${JSON.stringify(options.policyName)};a=${Math.max(0, Math.floor(result.remaining))};w=${retryAfter}`;
   }
 
   return {

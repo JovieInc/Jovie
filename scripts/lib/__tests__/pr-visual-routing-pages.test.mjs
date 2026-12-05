@@ -6,6 +6,35 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('public agent discovery captures the rendered API guides only', () => {
+  const machineOnly = [
+    'apps/web/app/llms-full.txt/route.ts',
+    'apps/web/app/llms.txt/route.ts',
+    'apps/web/lib/agent/site-llms-guidance.ts',
+    'apps/web/lib/rate-limit/utils.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(machineOnly), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const contract = 'apps/web/lib/api/v1/contract.ts';
+  assert.deepEqual(routeChangedFiles([...machineOnly, contract]), {
+    shouldReview: true,
+    routes: ['/api-versioning', '/developers'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+
+  const unknown = 'apps/web/lib/rate-limit/RateLimitNotice.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...machineOnly, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
 test('release state banners capture the signed-in releases page', () => {
   const banner =
     'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';

@@ -454,6 +454,10 @@
    The window, plate and phones hold real app captures, pinned to their top
    left so the product's own chrome leads, never stretched. */
 .hv3-capture.imagery-stage__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: left top;
 }
