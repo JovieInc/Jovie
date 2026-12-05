@@ -1,7 +1,6 @@
 'use client';
 
-import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
-import { useTaskStatsQuery } from '@/lib/queries/useTasksQuery';
+import dynamic from 'next/dynamic';
 import type { NavItem } from './types';
 
 /**
@@ -21,11 +20,15 @@ export function TasksNavCount({ count }: Readonly<{ count: number }>) {
   );
 }
 
-function ConnectedTasksNavCount() {
-  const { selectedProfile } = useDashboardData();
-  const { data } = useTaskStatsQuery(selectedProfile?.id);
-  return <TasksNavCount count={data?.activeTodoCount ?? 0} />;
-}
+// The connected badge pulls in the task queries; keep them out of every
+// shell route's initial bundle (admin and operator shells ship no Tasks row).
+const ConnectedTasksNavCount = dynamic(
+  () =>
+    import('@/lib/app-shell/ConnectedTasksNavCount').then(
+      module => module.ConnectedTasksNavCount
+    ),
+  { ssr: false }
+);
 
 /** Adds the live open-task count as the badge on the Tasks row. */
 export function withTasksCount(item: NavItem): NavItem {
