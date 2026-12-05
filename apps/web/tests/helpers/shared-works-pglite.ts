@@ -26,6 +26,13 @@ let client: PGlite;
 export let database: ReturnType<typeof drizzle>;
 export const db = () => database as never;
 
+/** First row of an insert's RETURNING, or a loud failure. */
+function firstRow<T>(rows: T[]): T {
+  const [row] = rows;
+  if (row === undefined) throw new Error('insert returned no row');
+  return row;
+}
+
 /** Registers the PGlite lifecycle for the calling test file. */
 export function registerSharedWorksPglite() {
   beforeAll(async () => {
@@ -68,14 +75,16 @@ export async function seedProfile(
   options: { verifiedSpotifyId?: string; proofMethod?: string | null } = {}
 ) {
   seq += 1;
-  const [user] = await database
-    .insert(users)
-    .values({
-      clerkId: `shared-${seq}`,
-      email: `shared-${seq}@example.test`,
-      userStatus: 'active',
-    } as never)
-    .returning({ id: users.id });
+  const user = firstRow(
+    await database
+      .insert(users)
+      .values({
+        clerkId: `shared-${seq}`,
+        email: `shared-${seq}@example.test`,
+        userStatus: 'active',
+      } as never)
+      .returning({ id: users.id })
+  );
   const settings = options.verifiedSpotifyId
     ? {
         claimVerification: {
@@ -92,18 +101,20 @@ export async function seedProfile(
         },
       }
     : {};
-  const [profile] = await database
-    .insert(creatorProfiles)
-    .values({
-      userId: user!.id,
-      creatorType: 'artist',
-      username: `shared${seq}`,
-      usernameNormalized: `shared${seq}`,
-      displayName: `Artist ${seq}`,
-      settings,
-    } as never)
-    .returning({ id: creatorProfiles.id });
-  return { userId: user!.id, profileId: profile!.id };
+  const profile = firstRow(
+    await database
+      .insert(creatorProfiles)
+      .values({
+        userId: user.id,
+        creatorType: 'artist',
+        username: `shared${seq}`,
+        usernameNormalized: `shared${seq}`,
+        displayName: `Artist ${seq}`,
+        settings,
+      } as never)
+      .returning({ id: creatorProfiles.id })
+  );
+  return { userId: user.id, profileId: profile.id };
 }
 
 export async function seedArtist(
@@ -111,16 +122,18 @@ export async function seedArtist(
   spotifyId: string,
   profileId: string | null
 ) {
-  const [row] = await database
-    .insert(artists)
-    .values({
-      name,
-      nameNormalized: name.toLowerCase(),
-      spotifyId,
-      creatorProfileId: profileId,
-    } as never)
-    .returning({ id: artists.id });
-  return row!.id;
+  const row = firstRow(
+    await database
+      .insert(artists)
+      .values({
+        name,
+        nameNormalized: name.toLowerCase(),
+        spotifyId,
+        creatorProfileId: profileId,
+      } as never)
+      .returning({ id: artists.id })
+  );
+  return row.id;
 }
 
 /** The owner's import: reserve, create release with credits, bind. */
@@ -134,19 +147,21 @@ export async function ownerImports(
     identities: IDS,
   });
   expect(outcome.kind).toBe('create');
-  const [release] = await database
-    .insert(discogReleases)
-    .values({
-      creatorProfileId: ownerProfileId,
-      title: 'Take Me Over',
-      slug,
-      upc: UPC,
-      metadata: { spotifyId: ALBUM },
-    } as never)
-    .returning({ id: discogReleases.id });
+  const release = firstRow(
+    await database
+      .insert(discogReleases)
+      .values({
+        creatorProfileId: ownerProfileId,
+        title: 'Take Me Over',
+        slug,
+        upc: UPC,
+        metadata: { spotifyId: ALBUM },
+      } as never)
+      .returning({ id: discogReleases.id })
+  );
   await database.insert(releaseArtists).values(
     credits.map((credit, position) => ({
-      releaseId: release!.id,
+      releaseId: release.id,
       artistId: credit.artistId,
       role: credit.role,
       position,
@@ -154,10 +169,10 @@ export async function ownerImports(
   );
   await bindWorkIdentities(db(), {
     ownerProfileId,
-    releaseId: release!.id,
+    releaseId: release.id,
     identities: IDS,
   });
-  return release!.id;
+  return release.id;
 }
 
 export async function releaseCount() {
