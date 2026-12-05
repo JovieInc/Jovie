@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "note": "Journey critical sets for billing mutation suites (ONB-101). 100% mutation coverage for a journey = every valid Stryker mutant killed in that journey's criticalFiles. Source of truth for journeys: Project store docs/billing-journeys-map.md. Tooling: scripts/mutation-diff.mjs + apps/web/stryker.diff.config.mjs. Opt-in only — not a merge-queue required check. Enforce pay after SR-4 clears alias-build-mismatch; other journeys after binary E2E.",
+  "tooling": {
+    "runner": "scripts/billing-mutation-suite.mjs",
+    "mutationDiff": "scripts/mutation-diff.mjs",
+    "strykerConfig": "apps/web/stryker.diff.config.mjs",
+    "baseline": "scripts/mutation-score-baseline.json"
+  },
+  "sequencing": {
+    "payFirstAfter": "alias-build-mismatch-clear",
+    "otherJourneysAfter": "binary-e2e-exists"
+  },
+  "journeys": {
+    "pay": {
+      "title": "Pay (first checkout / claim→pay)",
+      "enforceAfter": "alias-build-mismatch-clear",
+      "scope": "high-risk",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/checkout/route.ts",
+        "apps/web/lib/stripe/checkout-helpers.ts",
+        "apps/web/lib/billing/price-lock.server.ts",
+        "apps/web/lib/billing/price-lock-checkout.ts",
+        "apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts",
+        "apps/web/lib/entitlements/effective-plan.ts"
+      ],
+      "adjacentFiles": [
+        "apps/web/app/api/stripe/webhooks/route.ts",
+        "apps/web/lib/stripe/webhooks/base-handler.ts",
+        "apps/web/lib/stripe/client.ts",
+        "apps/web/lib/stripe/retry.ts",
+        "apps/web/app/api/onboarding/claim/route.ts",
+        "apps/web/lib/stripe/webhooks/handlers/checkout-expired-handler.ts"
+      ]
+    },
+    "upgrade": {
+      "title": "Upgrade",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "high-risk",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/plan-change/route.ts",
+        "apps/web/lib/stripe/plan-change.ts",
+        "apps/web/lib/billing/price-lock.server.ts",
+        "apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts"
+      ],
+      "adjacentFiles": [
+        "apps/web/app/api/stripe/checkout/route.ts",
+        "apps/web/lib/stripe/checkout-helpers.ts"
+      ]
+    },
+    "downgrade": {
+      "title": "Downgrade",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "high-risk",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/plan-change/route.ts",
+        "apps/web/lib/stripe/plan-change.ts",
+        "apps/web/app/api/stripe/cancel/route.ts",
+        "apps/web/lib/stripe/client.ts",
+        "apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts"
+      ],
+      "adjacentFiles": []
+    },
+    "cancel": {
+      "title": "Cancel",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "all",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/cancel/route.ts",
+        "apps/web/lib/stripe/client.ts",
+        "apps/web/lib/queries/useBillingMutations.ts",
+        "apps/web/lib/stripe/webhooks/handlers/subscription-handler.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts"
+      ],
+      "adjacentFiles": []
+    },
+    "resubscribe": {
+      "title": "Resubscribe",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "high-risk",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/portal/route.ts",
+        "apps/web/app/api/stripe/checkout/route.ts",
+        "apps/web/lib/stripe/checkout-helpers.ts",
+        "apps/web/lib/stripe/webhooks/handlers/checkout-handler.ts",
+        "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+        "apps/web/lib/stripe/dunning.ts",
+        "apps/web/lib/entitlements/server.ts"
+      ],
+      "adjacentFiles": []
+    },
+    "edit-card": {
+      "title": "Edit credit card",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "all",
+      "criticalFiles": [
+        "apps/web/app/api/stripe/portal/route.ts",
+        "apps/web/lib/stripe/client.ts",
+        "apps/web/lib/queries/useBillingMutations.ts"
+      ],
+      "adjacentFiles": []
+    },
+    "declined": {
+      "title": "Credit card declined",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "high-risk",
+      "criticalFiles": [
+        "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+        "apps/web/lib/stripe/dunning.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts",
+        "apps/web/app/api/stripe/webhooks/route.ts"
+      ],
+      "adjacentFiles": []
+    },
+    "expired": {
+      "title": "Credit card expired",
+      "enforceAfter": "binary-e2e-exists",
+      "scope": "high-risk",
+      "sameAs": "declined",
+      "criticalFiles": [
+        "apps/web/lib/stripe/webhooks/handlers/payment-handler.ts",
+        "apps/web/lib/stripe/dunning.ts",
+        "apps/web/lib/stripe/customer-sync/update-status.ts",
+        "apps/web/lib/entitlements/server.ts",
+        "apps/web/app/api/stripe/webhooks/route.ts"
+      ],
+      "adjacentFiles": []
+    }
+  }
+}

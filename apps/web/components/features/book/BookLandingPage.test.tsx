@@ -44,6 +44,17 @@ describe('BookLandingPage', () => {
     expect(screen.getByText('No store links yet.')).toBeInTheDocument();
   });
 
+  it('draws the store glyph in the button text colour, not a muted grey', () => {
+    render(<BookLandingPage {...DEMO_BOOK_LANDING} />);
+    const button = screen.getByRole('link', { name: /^Get the Book with / });
+    const glyphs = button.querySelectorAll('svg');
+    expect(glyphs.length).toBeGreaterThan(0);
+    for (const glyph of glyphs)
+      expect(glyph.getAttribute('class') ?? '').not.toContain(
+        'text-muted-foreground'
+      );
+  });
+
   it('formats the meta line from what is known', () => {
     expect(
       formatBookMetaLine({

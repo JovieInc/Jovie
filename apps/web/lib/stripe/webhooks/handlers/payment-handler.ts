@@ -7,7 +7,6 @@ import {
   captureWarning,
   logFallback,
 } from '@/lib/error-tracking';
-import { recordCommission } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
@@ -22,6 +21,7 @@ import { BaseSubscriptionHandler } from '../base-handler';
 import {
   canCompleteIdempotentPostEffects,
   canRecordInvoiceKeyedCommission,
+  recordInvoicePaymentEffects,
 } from '../post-activation';
 import {
   isStripeReconciliationRequiredError,
@@ -90,38 +90,6 @@ export class PaymentHandler extends BaseSubscriptionHandler {
           skipped: true,
           reason: 'unhandled_event_type',
         };
-    }
-  }
-
-  /**
-   * Record referral commission for a successful payment, if applicable.
-   * Failures are logged but do not propagate — commission tracking is secondary.
-   * @private
-   */
-  private async tryRecordReferralCommission(
-    appUserId: string,
-    invoice: Stripe.Invoice
-  ): Promise<void> {
-    if (invoice.amount_paid <= 0) return;
-
-    try {
-      await recordCommission({
-        referredUserId: appUserId,
-        stripeInvoiceId: invoice.id,
-        paymentAmountCents: invoice.amount_paid,
-        currency: invoice.currency,
-        periodStart: invoice.period_start
-          ? new Date(invoice.period_start * 1000)
-          : undefined,
-        periodEnd: invoice.period_end
-          ? new Date(invoice.period_end * 1000)
-          : undefined,
-      });
-    } catch (error) {
-      logger.warn('Failed to record referral commission', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        stripeInvoiceId: invoice.id,
-      });
     }
   }
 
@@ -249,7 +217,11 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       }
 
       if (canRecordInvoiceKeyedCommission(result)) {
-        await this.tryRecordReferralCommission(result.appUserId, invoice);
+        await recordInvoicePaymentEffects(
+          result.appUserId,
+          invoice,
+          stripeEventTimestamp
+        );
       }
 
       return result;

@@ -6,6 +6,7 @@
 const SOCIAL_ICON_KEY_ALIASES: Readonly<Record<string, string>> = {
   netease: 'neteasemusic',
   neteasecloudmusic: 'neteasemusic',
+  amazon: 'amazonmusic',
 };
 
 /**

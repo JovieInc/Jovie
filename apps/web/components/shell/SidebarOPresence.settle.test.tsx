@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetGestureBudget } from '@/components/organisms/o-presence/floating-composer';
+import { SidebarOPresence } from './SidebarOPresence';
 import {
   SIDEBAR_O_UPDATE_MIN_MS,
   SIDEBAR_O_UPDATE_REVEAL_MS,
-  SidebarOPresence,
-} from './SidebarOPresence';
+} from './sidebar-o-timings';
 
 vi.mock('next/link', () => ({
   default: ({

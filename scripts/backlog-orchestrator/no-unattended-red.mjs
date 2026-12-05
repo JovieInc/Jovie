@@ -9,6 +9,11 @@ import { once } from 'node:events';
 import { mkdir, open, readdir, readFile, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import {
+  matchRecoveryStall,
+  RECOVERY_FAILURE_STALLS,
+  RECOVERY_ROUTE_ROWS,
+} from './governor-recovery-stalls.mjs';
 import { gateHumanFireEscalation } from './summer-live-state.mjs';
 import { OFFICIAL_ROUTING_RECEIPT_SCHEMA } from './symphony-routing.mjs';
 
@@ -58,6 +63,7 @@ const ROUTE_TABLE = [
   ['draft-stack-policy', 'symphony', 'split-or-retarget-draft-stack', 'typed-remediation'], // JOV-INV-020
   ['fleet-observation-gap', 'gem', 'restore-fleet-observation', 'typed-remediation'], // JOV-INV-023
   ['base-not-main', 'gem', 'retarget-pr-base-to-main', 'typed-remediation'], // JOV-INV-023
+  ...RECOVERY_ROUTE_ROWS,
   ['not-proven', 'controller', 'collect-missing-evidence', 'collect-evidence'],
 ];
 // biome-ignore format: compact stall tables for the PR size guard
@@ -75,6 +81,7 @@ const FAILURE_STALLS = {
   'missing-trigger': 'dropped-controller-event', 'fx-auth-missing': 'provider-unavailable',
   'main-unknown': 'fleet-observation-gap', 'queue-unknown': 'fleet-observation-gap',
   'base-not-main': 'base-not-main',
+  ...RECOVERY_FAILURE_STALLS,
 };
 // biome-ignore format: compact stall tables for the PR size guard
 export const DELIVERY_WORKFLOW_FAILURES = {
@@ -104,28 +111,9 @@ export const STALL_EVIDENCE_FAILURES = Object.freeze(
   )
 );
 
-const QUEUE_KEYS = [
-  'repository',
-  'issue',
-  'issueKey',
-  'pr',
-  'stallClass',
-  'mode',
-  'owner',
-  'outcome',
-  'reason',
-  'state',
-  'nextProofAt',
-  'dispatchState',
-  'headSha',
-  'leaseKey',
-  'action',
-  'observedAt',
-  'terminal',
-];
-
 // biome-ignore format: compact No Unattended Red implementation for the PR size guard
 function createApi() {
+  const QUEUE_KEYS = ['repository', 'issue', 'issueKey', 'pr', 'stallClass', 'mode', 'owner', 'outcome', 'reason', 'state', 'nextProofAt', 'dispatchState', 'headSha', 'leaseKey', 'action', 'observedAt', 'terminal'];
   const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const text = value => typeof value === 'string' && value.trim() ? value.trim() : null;
   const repoName = value => { const n = text(value); return n && /^[^/\s]+\/[^/\s]+$/.test(n) ? n : null; };
@@ -205,13 +193,15 @@ function createApi() {
     const failure = text(signal.stallClass) || text(signal.failure);
     if (failure && failure !== 'not-proven') return true;
     if (['failure', 'timed_out', 'cancelled'].includes(signal.conclusion)) return true;
-    return ['checksFailing', 'evicted', 'mechanical', 'ownerMissing', 'leaseMissing', 'controllerDropped'].some(key => signal[key] === true) || signal.providerAvailable === false;
+    return ['checksFailing', 'evicted', 'mechanical', 'ownerMissing', 'leaseMissing', 'controllerDropped'].some(key => signal[key] === true) || signal.providerAvailable === false || matchRecoveryStall(signal) != null;
   }
   function inferStallClass(signal = {}) {
     const explicit = text(signal.stallClass) || text(signal.failure);
     if (explicit === 'not-proven') return 'not-proven';
     if (explicit && TYPED_ROUTES[explicit]) return explicit;
     if (explicit && FAILURE_STALLS[explicit]) return FAILURE_STALLS[explicit];
+    const recovery = matchRecoveryStall(signal);
+    if (recovery) return recovery;
     const workflow = workflowName(signal);
     if (workflow && WORKFLOW_STALLS[workflow]) {
       if (signal.conclusion === 'cancelled') return 'dropped-controller-event';

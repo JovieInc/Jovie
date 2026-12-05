@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CertificationRecordBackend } from '@/lib/agent-os/certification-cas';
+import { caseChecks } from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
 
 vi.mock('./packet-files.server', async importOriginal => ({
   ...(await importOriginal<typeof import('./packet-files.server')>()),
@@ -47,21 +48,13 @@ describe('readPacketFilesWithGoldenPath', () => {
           surface: 'public-profile',
           status: 'passed',
           sha: 'e'.repeat(40),
-          deploymentId: null,
+          deploymentId: 'dpl_1',
           startedAt: '2026-10-28T20:00:00.000Z',
           endedAt: '2026-10-28T20:00:01.000Z',
           runUrl: null,
           screenIds: ['web.public-profile'],
           identity: 'anonymous',
-          checks: [
-            {
-              id: 'profile-renders',
-              status: 'passed',
-              startedAt: '2026-10-28T20:00:00.000Z',
-              endedAt: '2026-10-28T20:00:01.000Z',
-              summary: 'ok',
-            },
-          ],
+          checks: caseChecks('public-profile', 'e'.repeat(40)),
           blocker: null,
           issueUrl: null,
           observations: [],

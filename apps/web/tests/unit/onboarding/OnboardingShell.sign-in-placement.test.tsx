@@ -84,10 +84,10 @@ describe('onboarding sign-in placement', () => {
   });
 
   it.each([
-    ['anonymous', undefined, 'true'],
+    ['anonymous', undefined, 'false'],
     ['signed-in', true, 'false'],
   ] as const)(
-    'reserves chat top clearance under the floating sign-in only while %s (JOV-7192)',
+    'keeps the in-flow header clear of the transcript while %s',
     (_label, isSignedIn, expected) => {
       render(
         <OnboardingShell sessionLabel='pending' isSignedIn={isSignedIn} />

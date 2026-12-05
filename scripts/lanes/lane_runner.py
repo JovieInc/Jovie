@@ -80,6 +80,7 @@ import linear_sync, urgent_sla  # noqa: E402  (local issue mirror, claim ledger,
 import escalation_reconcile  # noqa: E402  (lane-fix-escalating is consumed, never parked)
 import board_intake  # noqa: E402  (mesh board work for codex, closed on verified outcomes)
 import ownership  # noqa: E402  (started-state live-owner invariant)
+from process_ownership import process_group_alive, process_snapshot, process_stop_signal_grace  # noqa: E402
 import fleet_ledger  # noqa: E402  (external agent claims, stranded-claim view)
 import cloud_lane_dispatch, cloud_lane  # noqa: E402  (JOV-10357 dormant adapter; every effect gated by LANES_CLOUD_ENABLED)
 import empty_review, pr_events  # noqa: E402
@@ -95,6 +96,7 @@ import outcome_lane  # noqa: E402
 import throughput_sentinel  # noqa: E402
 import taste_default  # noqa: E402
 import yc_corpus  # noqa: E402
+import canon_corpus  # noqa: E402  (company canon -> GBrain, 10-minute refresh)
 import credentials_spend  # noqa: E402
 import model_family_sync  # noqa: E402
 import capacity_live  # noqa: E402  (live quota reads for the capacity registry)
@@ -157,7 +159,7 @@ HOST = socket.gethostname().split(".")[0]
 LANE_TESTS = ["scripts/tests/test_factory_signals.py", "scripts/tests/test_factory_intake.py", "scripts/tests/test_factory_visibility.py", "scripts/tests/test_update_drain.py", "scripts/tests/test_machine_gap.py", "scripts/tests/test_slot_yield.py", "scripts/tests/test_machine_metrics.py", "scripts/tests/test_lanes_atomic_state.py", "scripts/tests/test_lifecycle.py", "scripts/tests/test_execution_attempt.py", "scripts/tests/test_backlog_admission.py", "scripts/tests/test_backlog_writer_guard.py", "scripts/tests/test_lane_runner.py", "scripts/tests/test_execution_budget.py", "scripts/tests/test_dispatch_budget.py", "scripts/tests/test_binding_turns.py", "scripts/tests/test_issue_turns.py", "scripts/tests/test_throughput_ghost_runs.py", "scripts/tests/test_queue_unmergeable.py", "scripts/tests/test_ledger_read.py", "scripts/tests/test_hyperagent_lane.py", "scripts/tests/test_hyperagent_network.py", "scripts/tests/test_cloud_lane.py", "scripts/tests/test_hyperagent_repair.py", "scripts/tests/test_fix_red_classes.py", "scripts/tests/test_fix_red_ui_feel.py", "scripts/tests/test_fix_red_mixed_repairs.py", "scripts/tests/test_fix_red_compose.py", "scripts/tests/test_sourced_shell_conflict.py", "scripts/tests/test_fix_red_source_edits.py", "scripts/tests/test_split_helper_import.py", "scripts/tests/test_screen_debt_merge.py", "scripts/tests/test_heading_balance.py", "scripts/tests/test_commit_open_merge.py", "scripts/tests/test_fix_red_failure_evidence.py", "scripts/tests/test_fix_red_failure_routing.py", "scripts/tests/test_migration_renumber.py", "scripts/tests/test_host_git.py", "scripts/tests/test_reviewable_split.py", "scripts/tests/test_quoted_path_list_merge.py", "scripts/tests/test_detached_native_sync.py", "scripts/tests/test_fix_red_screen_cert.py", "scripts/tests/test_duplicate_clock_pin.py", "scripts/tests/test_fix_red_render_modes.py", "scripts/tests/test_fix_red_size_500.py", "scripts/tests/test_cert_stub_sync.py", "scripts/tests/test_node_import_conflict.py",
               "scripts/tests/test_codex_lane.py", "scripts/tests/test_hud.py", "scripts/tests/test_devin_free_policy.py",
               "scripts/tests/test_doctor.py", "scripts/tests/test_quota_drain.py", "scripts/tests/test_public_feed.py", "scripts/tests/test_pr_events.py", "scripts/tests/test_pr_events_repair_evidence.py", "scripts/tests/test_pr_events_locking_evidence.py", "scripts/tests/test_pr_events_blast_radius.py", "scripts/tests/test_pr_body_markup.py", "scripts/tests/test_repair_win.py", "scripts/tests/test_fix_red_win_envelope.py",
-              "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py",
+              "scripts/tests/test_reason_lane.py", "scripts/tests/test_reason_publication.py", "scripts/tests/test_reason_dispatch.py", "scripts/tests/test_yc_corpus.py", "scripts/tests/test_canon_corpus.py",
               "scripts/tests/test_reason_events.py",
               "scripts/tests/test_gh_app_token.py", "scripts/tests/test_linear_app_token.py",
               "scripts/tests/test_disk_guard.py", "scripts/tests/test_qualification_guard.py",
@@ -207,6 +209,8 @@ RELEASE_EXTRAS = ["scripts/shipping_origin.py", "scripts/hostops/install-lane-ho
                   "scripts/lib/merge-group-ahead-attribution.mjs",
                   "scripts/lib/merge-group-admission.mjs",
                   "scripts/lib/source-admission-policy.mjs", "scripts/pr-fleet-rules.mjs", "scripts/lib/wins-ledger.mjs",
+                  "scripts/lib/usage-ledger.mjs", "scripts/lib/usage-ledger-cursor.mjs",
+                  "scripts/lib/usage-ledger-store.mjs", "scripts/lib/usage-ledger-admission.mjs",
                   "scripts/lib/wins-measure/classify.mjs",
                   "scripts/tests/repair_customer_decision_cases.py", "scripts/lib/daily-changelog-evidence.mjs", "scripts/lib/daily-changelog-publication.mjs", "scripts/lib/daily-changelog-receipts.mjs", "scripts/lib/daily-changelog.mjs", "scripts/lib/changelog-filter-rules.mjs", "scripts/lib/merge-group-member-policy.mjs",
                   "scripts/lib/pr-size-exclusions.mjs",
@@ -1583,13 +1587,16 @@ def sensitive_review(host: Host, pr: dict, worktree: Path, log, pass_fds=()) -> 
 
 # ---------------------------------------------------------------- plumbing
 
-def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=()):
+def sh(args: list[str], cwd: Path | None = None, timeout: int = 600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
     """Run and record. `stream=True` writes output to the log as it happens, so a timeout
     shows where the command was, instead of losing everything it printed."""
     # Git 2.55 detaches `maintenance run --auto` after ordinary commands. Lane git
     # must not leave that writer holding `.git/objects` for the next status or delete.
     if args and Path(args[0]).name == "git":
         env = git_housekeeping.apply_housekeeping_env(os.environ if env is None else env)
+        if verify_push_hooks and args[:2] == ["git", "push"]:
+            verifier = Path(__file__).resolve().parents[1] / "hooks" / "verify-git-hooks.sh"
+            args = ["bash", str(verifier), "--push", *args[2:]]
     if pass_fds:
         # The helper owns the locks across worker death and reuses run_agent's tracked
         # descendant cleanup. Command wrappers may close inherited file descriptors.
@@ -2608,45 +2615,6 @@ def template(args: list[str], values: dict) -> list[str]:
     return [arg.format(**{"here": str(HERE), **values}) for arg in args]
 
 
-def process_group_alive(group: int) -> bool:
-    permission_error = None
-    try:
-        os.killpg(group, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError as error:
-        permission_error = error
-    # A successful signal probe also sees zombie-only groups on Linux; Darwin
-    # can report EPERM for an empty group. Neither proves a live member remains.
-    try:
-        members = subprocess.run(["ps", "-axo", "pgid=,stat="], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
-        if permission_error is not None:
-            raise permission_error
-        return True  # unreadable membership cannot prove drainage
-    rows = [line.split() for line in (members.stdout or "").splitlines() if line.strip()] if members.returncode == 0 else []
-    # ps includes itself, so an empty or partially parsed table is unknown.
-    # Preserve Linux/BSD state modifiers instead of mistaking them for rows to drop.
-    valid = rows and all(len(fields) == 2 and re.fullmatch(r"[0-9]+", fields[0])
-                         and re.fullmatch(r"[DIRSTUWZXIt][<NLsl+>AEVWXJKCP]*", fields[1]) for fields in rows)
-    if not valid:
-        if permission_error is not None:
-            raise permission_error
-        return True
-    return any(fields[0] == str(group) and not fields[1].startswith("Z")
-               for fields in rows)
-
-
-def process_snapshot() -> dict:
-    """Only process identity/parent/group metadata; never commands or environments."""
-    result = subprocess.run(["ps", "-axo", "pid=,ppid=,pgid=,stat=,lstart="],
-                            capture_output=True, text=True, timeout=5)
-    if result.returncode:
-        raise RuntimeError("process-ownership-unavailable")
-    return {int(parts[0]): (int(parts[1]), int(parts[2]), parts[3], parts[4])
-            for line in result.stdout.splitlines() if len(parts := line.split(None, 4)) == 5}
-
-
 class AgentProcesses:
     """Remember observed descendants across setsid/reparenting; reject reused PIDs."""
     def __init__(self, pid):
@@ -2668,7 +2636,8 @@ class AgentProcesses:
 
     def stop(self, proc):
         import signal
-        for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+        term_grace, kill_grace = process_stop_signal_grace()
+        for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
             rows = self.observe()
             # Signal individual proven identities: a detached child's group may also
             # contain unrelated processes. Refresh identity immediately before each kill.
@@ -3201,7 +3170,8 @@ def run_agent(cmd: list[str], cwd: Path, log, timeout: int, *, guard=None,
             # `--timeout 600` trufflehog gate lived 2d17h). Re-verify drainage afterwards.
             stop_failure = failure
         finally:
-            for sig, grace in ((signal.SIGTERM, 15), (signal.SIGKILL, 5)):
+            term_grace, kill_grace = process_stop_signal_grace()
+            for sig, grace in ((signal.SIGTERM, term_grace), (signal.SIGKILL, kill_grace)):
                 # A reaped leader's PID/PGID may now belong to an unrelated job.
                 # Observed descendants are handled by their start identities above.
                 if proc.poll() is not None:
@@ -3775,7 +3745,8 @@ def verify_and_land(host: Host, issue: Issue, branch: str, worktree: Path, log, 
             return {"verdict": "no-change", "reasons": ["no-pr-and-no-commits"]}
         require_publishable(host, branch, "before-push")
         try:
-            pushed = sh(["git", "push", "-q", "-u", "origin", branch], cwd=worktree, log=log)
+            pushed = sh(["git", "push", "-q", "-u", "origin", branch],
+                        cwd=worktree, log=log, verify_push_hooks=True)
         except (subprocess.TimeoutExpired, OSError):
             return pending("pr-publication-unconfirmed")
         if pushed.returncode:
@@ -7185,6 +7156,9 @@ def stamp_fleet_body(host: Host, pr: dict) -> str | None:
 
 def deterministic_route_taken(host: Host, pr: dict, route: dict | None) -> str | None:
     """Run the no-model action for a routed class once per head; the reason on success (None: use the model)."""
+    if route and route.get("designRatchet"):
+        # The ordinary early update-branch route cannot prove color identities or run preflight.
+        return None
     if reason := fix_red_classes.first_route_reason(host, pr, route, claim_route):
         return reason
     if not route or route["action"] not in {
@@ -8148,9 +8122,18 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
 
             def boundary(stage="repair-command", allow_local_push=False):
                 require_disk(host, stage)
-                verify_target(pr, stage, worktree=worktree if allow_local_push else None)
+                return verify_target(pr, stage, worktree=worktree if allow_local_push else None)
             resolved_name = None
-            if pr.get("mergeStateStatus") == "DIRTY":
+            if route and route.get("designRatchet"):
+                import fix_red_design_ratchet
+
+                def charge_design_merge():
+                    execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
+                                               {"spend": 0, "mutations": 1}, coordination=coordination,
+                                               boundary_id="repair-design-ratchet")
+                if fix_red_design_ratchet.repair(THIS, host, pr, worktree, log, receipt, boundary, charge_design_merge):
+                    resolved_name = "stale-target-design-ratchet"
+            elif pr.get("mergeStateStatus") == "DIRTY":
                 for boundary_id, resolver, resolution in conflict_resolvers():
                     execution_attempt.boundary(runs / "execution-attempts.jsonl", ident, claimed["fencingToken"],
                                                {"spend": 0, "mutations": 1}, coordination=coordination, boundary_id=boundary_id)
@@ -8164,6 +8147,8 @@ def _fix_red_pr(host: Host, name: str, spec: dict, pr: dict, *, branch_held=True
                 boundary("before-install")
                 install_dependencies(host, worktree, log)
                 excerpt = failure_excerpt(pr)
+                if proof := receipt.get("designRatchet"):
+                    excerpt += f"\n\nLive design ratchet diagnosis: {proof['status']}\n{proof.get('beforeStderr', '')}"
                 try:
                     pr_events.ensure_red_before_green(pr, excerpt)
                 except (OSError, subprocess.SubprocessError, ValueError):
@@ -10124,12 +10109,8 @@ def _dispatch(host: Host, unclean_previous: dict | None) -> int:
             tick["worktreeSweep"] = worktree_sweep.maybe_spawn(host.state, host.repo, tick["disk"].get("freePct"))
         except Exception as error:  # the sweep never takes dispatch down
             tick["worktreeSweep"] = f"{type(error).__name__}: {error}"[:200]
-        try:
-            corpus_owner = os.environ.get("YC_CORPUS_OWNER", "gem").split(".")[0]
-            tick["ycCorpus"] = (yc_corpus.tick(host.state) if HOST == corpus_owner else
-                                {"status": "not-owner", "owner": corpus_owner})
-        except Exception as error:  # before admission: it writes no worktree (JOV-14457, held 8 days)
-            tick["ycCorpusError"] = f"{type(error).__name__}: {error}"[:200]
+        # YC corpus + company canon refreshers, before admission: they write no worktree (JOV-14457, held 8 days).
+        tick.update(canon_corpus.knowledge_ticks(host.state, HOST))
         if not tick["disk"].get("admitted"):
             if not os.environ.get("LANES_SELFTEST"):
                 try:

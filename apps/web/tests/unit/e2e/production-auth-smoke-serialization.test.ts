@@ -76,6 +76,19 @@ describe('production auth smoke session contract', () => {
     expect(source).toContain('productionNavigationLocation(page.url())');
   });
 
+  it('lets the dedicated chat OTP own navigation to Chat', () => {
+    const source = fs.readFileSync(PRODUCTION_AUTH_SMOKE_PATH, 'utf8');
+    const chatCert = source
+      .slice(source.indexOf("test('chat cert:"))
+      .split('const telemetry = createSurfaceTelemetry(page);')[0];
+
+    expect(chatCert).toContain(
+      'buildProtectedAuthRedirectUrl(APP_ROUTES.SIGNIN, APP_ROUTES.CHAT)'
+    );
+    expect(chatCert).toContain('await chatCodeInput.fill(chatHealthCode);');
+    expect(chatCert.match(/page\.goto\(/gu)).toHaveLength(1);
+  });
+
   it('sends the profile save route contract for the edit-readback step', () => {
     expect(fs.readFileSync(PRODUCTION_AUTH_SMOKE_PATH, 'utf8')).toContain(
       'saveBioAndReadBack('

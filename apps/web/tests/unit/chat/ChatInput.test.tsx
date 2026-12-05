@@ -205,6 +205,9 @@ describe('ChatInput', () => {
         )
       );
       const server = within(serverDocument);
+      expect(server.getByTestId('chat-composer-surface')).not.toHaveAttribute(
+        'data-interactive-ready'
+      );
       expect(
         server.getByRole('textbox', { name: /chat message input/i })
       ).toHaveValue(value);
@@ -535,6 +538,7 @@ describe('ChatInput', () => {
     );
 
     const surface = screen.getByTestId('chat-composer-surface');
+    expect(surface).toHaveAttribute('data-interactive-ready', 'true');
     expect(surface).toHaveClass('system-b-chat-composer-surface');
     expect(surface).not.toHaveAttribute('data-hero');
     expect(surface).not.toHaveAttribute('data-expanded');

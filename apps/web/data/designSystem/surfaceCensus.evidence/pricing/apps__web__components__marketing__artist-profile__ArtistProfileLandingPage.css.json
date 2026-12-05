@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "ff39953168ab494c0cd5c61083ad578878700a4b138f829bcf13f339d150550b",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "bedc31e356b0005da1a7262e12f9940f7713f92d17cb636251a22d906a6ca05f",
+  "at": "2026-11-29T16:31:26.857Z",
+  "ref": "JOV-14428: Chromium confirmed plan grid spacing and viewport fit at desktop and mobile widths under both theme settings. Mobile plan selection updates the comparison. Evidence: https://linear.app/jovie/issue/JOV-14428/ds-swarm-pricing-pricing#comment-61b40d9e"
 }

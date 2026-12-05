@@ -38,11 +38,24 @@
       "tighten": "node scripts/company-guards/size-ratchet.mjs --tighten"
     },
     {
+      "id": "model-pin",
+      "baseline": "scripts/company-guards/model-pin-baseline.json",
+      "semantic": "shrink-only",
+      "check": "company-guards workflow: node .company-ci/guards/plugins/model-pin.mjs (JovieInc/ci canon/MODELS.md; per-file counts can only fall, so two green PRs combine safely)"
+    },
+    {
       "id": "test-hygiene",
       "baseline": "scripts/test-quality/test-hygiene-baseline.json",
       "semantic": "shrink-only",
       "check": "node scripts/test-hygiene.mjs",
       "tighten": "node scripts/test-hygiene.mjs --tighten"
+    },
+    {
+      "id": "skill-lint",
+      "baseline": "scripts/skill-lint.baseline.json",
+      "semantic": "shrink-only",
+      "check": "node scripts/skill-lint.mjs --base origin/main",
+      "tighten": "node scripts/skill-lint.mjs --tighten"
     }
   ],
   "combineSafe": {

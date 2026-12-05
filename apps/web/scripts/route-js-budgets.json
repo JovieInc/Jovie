@@ -116,7 +116,8 @@
     "/app/tipping": 726,
     "/app/tracks": 726,
     "/app/money": 547,
-    "/app/admin/room": 688
+    "/app/admin/room": 688,
+    "/app/book-preview": 535
   },
   "raises": {
     "routes./app/admin/room": {
@@ -174,6 +175,7 @@
       "/exp/page-builder": 833,
       "/demo": 807,
       "/start": 804,
+      "/renders/onboarding/[surface]": 791,
       "/[username]/[slug]": 756,
       "/renders/profile-admission": 753,
       "/[username]/[...slug]": 751,
@@ -312,9 +314,11 @@
       "/investor-portal/respond": 479,
       "/unavailable": 479,
       "/v/[token]": 487,
+      "/values": 449,
       "/[username]/tip/thank-you": 481,
       "/demo/book-landing": 472,
-      "/[username]/profile-miss": 461
+      "/[username]/profile-miss": 461,
+      "/renders/surfaces/founder-funnel": 428
     }
   },
   "$groupsComment": "Per-route-group initial-JS ceilings (JOV-8561), gzip -9 KB. Every measured route is attributed to a docs/performance/route-budgets.json group (admin: /app/admin*, dashboard: other /app routes, marketing: firstLoad.marketingRoutes patterns, public: every other first-load route) and must fit that group's baselineKb — never the max ceiling across groups. Each baseline starts at that group's worst committed operative budget, so nothing loosens on adoption: marketing 663 = firstLoad.baselines[\"/\"] (measured 650), public 1309 = firstLoad.baselines[\"/demo/showcase/[surface]\"] (measured 1284), dashboard 1385 = routes[\"/app/chat\"], admin 1345 = routes[\"/app/admin\"]. Targets are the group's initialJS_gzip_kb in route-budgets.json (150/180/250/300); the baselines shrink toward them and deleting a baseline at the target is the goal. Raising a baseline, or a route-budgets.json group target, requires an unexpired raises override (owner, reason, Linear ID, expiry, evidence); lowering is free. 2026-11-12 (JOV-8555): --write lowered each group baseline to its worst per-route baseline: public 1309 -> 1207, marketing 663 -> 578, dashboard 1385 -> 1199, admin 1345 -> 1124.",

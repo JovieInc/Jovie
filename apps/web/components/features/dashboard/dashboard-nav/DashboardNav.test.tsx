@@ -8,6 +8,7 @@ import { APP_ROUTES } from '@/constants/routes';
 import { NEW_CHAT_REQUESTED_EVENT } from '@/lib/chat/new-chat-intent';
 import { NAVIGATION_DROP_OFF_MS } from '@/lib/tracking/navigation-telemetry';
 import {
+  mockUseChatConversationsQuery,
   mockUsePathname,
   renderDashboardNav,
   resetDashboardNavTestMocks,
@@ -83,6 +84,15 @@ describe('DashboardNav route warming', () => {
       }
     }
   );
+
+  it('does not fetch sidebar history when the Chat header owns history', () => {
+    mockUsePathname.mockReturnValue(APP_ROUTES.CHAT);
+    renderDashboardNav({ renderFn: render });
+    expect(mockUseChatConversationsQuery).toHaveBeenCalledWith({
+      limit: 10,
+      enabled: false,
+    });
+  });
 
   it('keeps history out of Settings while preserving New Chat on Work', () => {
     mockUsePathname.mockReturnValue(APP_ROUTES.SETTINGS);
@@ -442,4 +452,21 @@ describe('DashboardNav route warming', () => {
     expect(source).toContain("@/components/organisms/sidebar'");
     expect(source).not.toContain(`@/components/organisms/${'Sidebar'}'`);
   });
+});
+
+it('keeps Home alongside the three workspace destinations on the Pen rail', async () => {
+  renderDashboardNav({
+    renderFn: render,
+    headerOwnsInbox: true,
+    penRail: true,
+  });
+  // The Chat row loads with the Pen rail, not with the shared shell.
+  await screen.findByRole('link', { name: 'Chat' });
+  expect(
+    screen
+      .getAllByRole('link')
+      .map(link => link.getAttribute('data-navigation-item-id'))
+  ).toEqual(['chat', 'home', 'presence', 'library', 'audience']);
+  expect(screen.getByRole('button', { name: 'Search Jovie' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Chat History' })).toBeNull();
 });

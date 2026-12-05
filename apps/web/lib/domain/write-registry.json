@@ -209,6 +209,13 @@
       "tables": ["users"]
     },
     {
+      "id": "billing.subscription-conversion",
+      "entity": "subscription conversion",
+      "module": "apps/web/lib/billing/subscription-conversion.server.ts",
+      "exports": ["recordTrialConversion"],
+      "tables": ["users"]
+    },
+    {
       "id": "account.founder-welcome-marker",
       "entity": "account",
       "module": "apps/web/lib/founder-welcome/marker.server.ts",
@@ -221,6 +228,20 @@
       "module": "apps/web/lib/accounts/dogfood-tmp-cleanup.ts",
       "exports": ["runDogfoodTmpCleanup"],
       "tables": ["users", "creatorProfiles"]
+    },
+    {
+      "id": "account.test-account-grants",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grants.ts",
+      "exports": ["grantTestAccountFixture"],
+      "tables": ["users", "discogReleases"]
+    },
+    {
+      "id": "account.test-account-grant-revoke",
+      "entity": "account",
+      "module": "apps/web/lib/accounts/test-account-grant-revoke.ts",
+      "exports": ["revokeEndedTestAccountGrants"],
+      "tables": ["users", "discogReleases"]
     },
     {
       "id": "merch.cards",

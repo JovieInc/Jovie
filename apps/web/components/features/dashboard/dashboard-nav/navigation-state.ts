@@ -9,6 +9,15 @@ const LIBRARY_ROUTE_ROOTS = [
   APP_ROUTES.YOUTUBE_REVIVAL,
 ] as const;
 
+const AUDIENCE_ROUTE_ROOTS = [
+  APP_ROUTES.CONTACTS,
+  APP_ROUTES.AUDIENCE,
+  APP_ROUTES.INSIGHTS,
+  APP_ROUTES.DASHBOARD_CONTACTS,
+  APP_ROUTES.DASHBOARD_AUDIENCE,
+  APP_ROUTES.LEGACY_DASHBOARD_INSIGHTS,
+] as const;
+
 /**
  * Work owns the canonical asset surface, release workspaces, and YouTube
  * ledger, including legacy aliases and nested release-task routes.
@@ -32,9 +41,8 @@ function normalizePathname(pathname: string): string {
 }
 
 /**
- * Match a root navigation item without treating query-backed contextual views
- * as their entire parent workspace. Extra query params are allowed so filters
- * inside contextual links or Audience do not clear the active destination.
+ * Workspace roots own all of their views. Other contextual links still match
+ * their query parameters, so Links only selects when its identity panel is open.
  */
 export function isNavigationItemActive(
   item: Pick<NavItem, 'href' | 'id'>,
@@ -53,8 +61,11 @@ export function isNavigationItemActive(
 
   if (
     item.id === 'audience' &&
-    (normalizedPathname === APP_ROUTES.INSIGHTS ||
-      normalizedPathname.startsWith(`${APP_ROUTES.INSIGHTS}/`))
+    AUDIENCE_ROUTE_ROOTS.some(
+      route =>
+        normalizedPathname === route ||
+        normalizedPathname.startsWith(`${route}/`)
+    )
   ) {
     return true;
   }

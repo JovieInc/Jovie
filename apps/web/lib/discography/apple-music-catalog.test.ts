@@ -197,4 +197,78 @@ describe('selectIncompleteAppleMatches', () => {
       )
     ).toEqual([]);
   });
+
+  // Two same-title Seaside Heights editions (JOV-14403 follow-up): the 2019
+  // Vigel collab must not suppress the incomplete 2020 solo exact-ID row, and
+  // a lone complete collab must not absorb the solo album's IDs.
+  it('does not let a complete title sibling suppress an incomplete exact-ID edition', () => {
+    const collab2019 = album('1673971806', 'Seaside Heights - Single', {
+      artistName: 'Vigel & Tim White',
+      trackCount: 1,
+      releaseDate: '2019-03-08',
+    });
+    const solo2020 = album('1503062729', 'Seaside Heights - Single', {
+      trackCount: 1,
+      releaseDate: '2020-03-20',
+    });
+    const picks = selectIncompleteAppleMatches(
+      [collab2019, solo2020],
+      [
+        row('collab', 'Seaside Heights', {
+          appleAlbumIds: ['1673971806'],
+          hasReleaseDate: true,
+          hasArtwork: true,
+        }),
+        row('solo', 'Seaside Heights', {
+          appleAlbumIds: ['1503062729'],
+        }),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['1503062729', 'solo'],
+    ]);
+  });
+
+  it('does not attach a later edition to a lone complete title conflict', () => {
+    expect(
+      selectIncompleteAppleMatches(
+        [
+          album('1503062729', 'Seaside Heights - Single', {
+            trackCount: 1,
+            releaseDate: '2020-03-20',
+          }),
+        ],
+        [
+          row('collab', 'Seaside Heights', {
+            appleAlbumIds: ['1673971806'],
+            hasReleaseDate: true,
+            hasArtwork: true,
+          }),
+        ]
+      )
+    ).toEqual([]);
+  });
+
+  it('still completes an exact-ID stub after an earlier title-only album for the same title', () => {
+    const picks = selectIncompleteAppleMatches(
+      [
+        album('title-only-first', 'Seaside Heights - Single', {
+          trackCount: 1,
+        }),
+        album('1503062729', 'Seaside Heights - Single', {
+          trackCount: 1,
+        }),
+      ],
+      [
+        row('stub-title', 'Seaside Heights'),
+        row('solo', 'Seaside Heights', {
+          appleAlbumIds: ['1503062729'],
+        }),
+      ]
+    );
+    expect(picks.map(p => [p.album.id, p.releaseId])).toEqual([
+      ['title-only-first', 'stub-title'],
+      ['1503062729', 'solo'],
+    ]);
+  });
 });

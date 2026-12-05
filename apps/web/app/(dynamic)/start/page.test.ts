@@ -94,6 +94,7 @@ describe('StartPage', () => {
     expect(result).toMatchObject({
       props: {
         sessionLabel: 'pending',
+        requiresTurnstile: false,
       },
     });
   });
@@ -226,6 +227,7 @@ describe('StartPage', () => {
   it('lets a pending account resume without an advisory waitlist read', async () => {
     mocks.resolveUserState.mockResolvedValueOnce({
       state: 'WAITLIST_PENDING',
+      clerkUserId: 'pending-account',
       context: { email: 'pending@example.com' },
     });
     mocks.isWaitlistGateEnabled.mockClear();
@@ -235,6 +237,7 @@ describe('StartPage', () => {
     const result = await StartPage({ searchParams: Promise.resolve({}) });
 
     expect(result.props.isSignedIn).toBe(true);
+    expect(result.props.savedWaitlistRequestIdentityId).toBe('pending-account');
     expect(mocks.getWaitlistAccess).not.toHaveBeenCalled();
     expect(mocks.isWaitlistGateEnabled).not.toHaveBeenCalled();
   });
@@ -256,6 +259,8 @@ describe('StartPage', () => {
   });
 
   describe('synthetic principal test sitekey (JOV-7697)', () => {
+    beforeEach(() => vi.stubEnv('ONBOARDING_SYSTEM1_ENGINE', 'off'));
+
     it('keeps anonymous visitors on the production widget without a session read', async () => {
       mocks.getSession.mockClear();
       const result = await StartPage({ searchParams: Promise.resolve({}) });

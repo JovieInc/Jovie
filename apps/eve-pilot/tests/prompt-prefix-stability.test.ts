@@ -1,6 +1,8 @@
 import type { ModelMessage } from 'ai';
 import { describe, expect, it } from 'vitest';
-// Eve's own harness compaction, as patched in patches/eve@0.72.1.patch.
+// Eve's own harness compaction. Eve 0.72.1 re-truncated an already capped tool
+// result on every compaction, which nested escapes and broke prompt caching;
+// we patched it until Eve 1.6.0 made the cap idempotent upstream.
 import { compactMessages } from '../node_modules/eve/dist/src/harness/compaction/engine.js';
 
 const big = (seed: number) => ({
@@ -38,32 +40,44 @@ function exchange(i: number): ModelMessage[] {
 }
 
 const config = {
-  threshold: 30_000,
   recentWindowSize: 10,
+  target: 15_000,
+  threshold: 30_000,
   thresholdPercent: 0.5,
 };
 
+// A fixed summary keeps the run offline: no model call, same bytes each time.
+const summarize = async () =>
+  'Earlier turns: the user asked questions and the agent fetched pages.';
+
+function toolResult(messages: ModelMessage[], id: string) {
+  return messages.find(
+    message =>
+      message.role === 'tool' &&
+      JSON.stringify(message).includes(`"toolCallId":"${id}"`)
+  );
+}
+
 describe('stable prompt prefix across compactions (summer-config#109)', () => {
-  it('re-compacting an already compacted history leaves every earlier message unchanged', async () => {
+  it('re-compacting keeps an already capped tool result byte-identical', async () => {
     const history = Array.from({ length: 14 }, (_, i) => exchange(i)).flat();
     const turnN = await compactMessages(
       history,
-      null as never,
-      config as never
+      config as never,
+      summarize as never
     );
     // Turn N+1 appends one more exchange and compacts again.
     const turnN1 = await compactMessages(
-      [...turnN, ...exchange(14)],
-      null as never,
-      config as never
+      [...turnN.messages, ...exchange(14)],
+      config as never,
+      summarize as never
     );
-    const older = turnN.slice(0, turnN.length - 10);
-    expect(older.length).toBeGreaterThan(0);
-    expect(turnN1.slice(0, older.length)).toEqual(older);
-    // The patch makes the tool-result cap idempotent: a capped result is
-    // never re-truncated (which nested escapes and broke prompt caching).
-    const capped = older.find(message => message.role === 'tool');
-    expect(JSON.stringify(capped)).toContain('[Truncated by eve');
-    expect(JSON.stringify(capped)).not.toContain('\\\\"[Truncated by eve');
+    const before = toolResult(turnN.messages, 'c13');
+    expect(before).toBeDefined();
+    expect(toolResult(turnN1.messages, 'c13')).toEqual(before);
+    // The cap ran once: one marker, and no escaped copy of an earlier cap.
+    const text = JSON.stringify(before);
+    expect(text.split('[Truncated by eve').length).toBe(2);
+    expect(text).not.toContain('\\\\"[Truncated by eve');
   });
 });

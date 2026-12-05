@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { RightPanelProvider } from '@/contexts/RightPanelContext';
 import { TableMetaProvider } from '@/contexts/TableMetaContext';
@@ -82,6 +82,13 @@ export const PartialDetails: Story = {
         sortOrder: 1,
       },
     ],
+  },
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('tbody tr');
+    await expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      await expect(row.getBoundingClientRect().height).toBeCloseTo(44, 0);
+    }
   },
 };
 

@@ -11,11 +11,10 @@ import { revalidatePath } from 'next/cache';
 import type Stripe from 'stripe';
 
 import { APP_ROUTES } from '@/constants/routes';
+import { BILLING_STATUS_CACHE_KEY_PREFIX } from '@/lib/billing/status-cache';
 import { db } from '@/lib/db';
 import { users } from '@/lib/db/schema/auth';
 import { getRedis } from '@/lib/redis';
-
-const BILLING_STATUS_CACHE_KEY_PREFIX = 'billing:status:v1:';
 
 function hasStringId(value: unknown): value is { id: string } {
   if (!value || typeof value !== 'object') {

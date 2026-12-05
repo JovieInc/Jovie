@@ -15,9 +15,9 @@ import {
   eventToEntityRef,
 } from './event-provider';
 
-const loadTourDates = vi.hoisted(() => vi.fn());
+const loadTourDatesForActiveProfile = vi.hoisted(() => vi.fn());
 vi.mock('@/app/app/(shell)/dashboard/tour-dates/actions', () => ({
-  loadTourDates,
+  loadTourDatesForActiveProfile,
 }));
 
 function eventFixture(overrides: Partial<EventRecord> = {}): EventRecord {
@@ -69,7 +69,7 @@ function renderResults(query: string, events?: EventRecord[]) {
 }
 
 beforeEach(() => {
-  loadTourDates.mockReset();
+  loadTourDatesForActiveProfile.mockReset();
 });
 
 afterEach(() => {
@@ -132,7 +132,7 @@ describe('createEventProvider', () => {
     expect(chips[0]).toHaveAttribute('data-entity-kind', 'event');
     expect(chips[0]).toHaveAttribute('data-entity-chip', 'true');
     expect(chips[1]).toHaveTextContent('Berghain');
-    expect(loadTourDates).not.toHaveBeenCalled();
+    expect(loadTourDatesForActiveProfile).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 
@@ -169,10 +169,10 @@ describe('createEventProvider', () => {
   });
 
   it('reports loading while the first read is in flight', async () => {
-    loadTourDates.mockReturnValue(new Promise(() => {}));
+    loadTourDatesForActiveProfile.mockReturnValue(new Promise(() => {}));
     const { container } = renderResults('');
     expect(screen.getByRole('status')).toHaveTextContent('Loading events');
-    expect(loadTourDates).toHaveBeenCalledWith(PROFILE_ID);
+    expect(loadTourDatesForActiveProfile).toHaveBeenCalledWith(PROFILE_ID);
     await expectNoA11yViolations(container);
   });
 
@@ -181,7 +181,7 @@ describe('createEventProvider', () => {
     const { container } = renderResults('');
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByText('No matching events')).toBeInTheDocument();
-    expect(loadTourDates).not.toHaveBeenCalled();
+    expect(loadTourDatesForActiveProfile).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
   });
 

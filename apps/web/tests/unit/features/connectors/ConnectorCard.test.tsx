@@ -88,8 +88,8 @@ describe('ConnectorCard', () => {
       />
     );
     expect(
-      screen.getByRole('button', { name: 'Connect Gmail' })
-    ).toBeDisabled();
+      screen.queryByRole('button', { name: /Connect Gmail|Reconnect Gmail/ })
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('connector-detail-gmail')).toHaveTextContent(
       'Setup unavailable'
     );

@@ -42,7 +42,7 @@ describe('PR visual review workflow', () => {
       /\n {2}visual:\n {4}name: Rendered UI \(phone \+ desktop\)\n[\s\S]*?uses: \.\/\.github\/workflows\/pr-visual-review\.yml\n/
     );
     expect(caller).toMatch(
-      /needs: \[deterministic, security, migration, coverage, unit, a11y, visual\]/
+      /needs: \[deterministic, security, migration, coverage, unit, a11y, visual, source-base\]/
     );
   });
 
@@ -147,7 +147,9 @@ describe('PR visual review workflow', () => {
       const capture = jobBlock(workflow, 'capture');
       expect(capture).toContain('name: Verify exact PR head checkout');
       expect(capture).toContain("git rev-parse --verify 'HEAD^{commit}'");
-      expect(capture).toContain('fetch-depth: 0');
+      expect(capture).toContain('fetch-depth: 1');
+      expect(capture).toContain('filter: blob:none');
+      expect(capture).toContain('name: Fetch exact head and live base history');
       expect(capture).not.toContain('github.event.pull_request.base.sha');
       expect(capture).toContain(
         'BASE_REF: ${{ github.event.pull_request.base.ref }}'

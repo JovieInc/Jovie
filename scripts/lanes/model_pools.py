@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Model pools: which pool may run an Anthropic model, enforced in code (table: model-pools.json).
 
-Tim, 2026-11-11: Fable runs never run on Vercel. Anthropic models (Fable, Opus, Sonnet, Haiku, any
-claude-*) run on the Claude subscription that is already paid for, or on Hyperagent, balanced by
-whichever pool's quota expires first. The Vercel AI Gateway and a metered Anthropic API key are
-forbidden for them. Non-Anthropic models keep their routes; nothing here governs them.
+Tim, 2026-11-11: Lane Anthropic models (Fable, Opus, Sonnet, Haiku, any claude-*) use the Claude
+subscription or Hyperagent, balanced by whichever pool's quota expires first. The Vercel AI Gateway
+and a metered Anthropic API key remain forbidden. Tim, 2026-11-29: the separate anthropic-api-credits
+pool allows Summer's planner shadow through workload identity federation, with no API key, under its
+own spend guard and the Console monthly spend limit. It has no lane signals or executors.
+Non-Anthropic models keep their routes; nothing here governs them.
 
     model_pools.py check [--root DIR]   CI guard: fail when any config routes an Anthropic model
                                         through a forbidden or undeclared pool
@@ -471,10 +473,12 @@ def main(argv=None) -> int:
     import model_pool_guard  # noqa: PLC0415
     violations = model_pool_guard.scan(root, None if (root / "scripts/lanes/model-pools.json").is_file() else load())
     if not violations:
-        print("model-pools: every Anthropic route is on an allowed pool (Claude subscription or Hyperagent)")
+        print("model-pools: every Anthropic route is on an allowed pool "
+              "(Claude subscription, Hyperagent or the approved API credit pool through workload identity federation)")
         return 0
-    print(f"model-pools: {len(violations)} violation(s). Anthropic models run only on the Claude subscription "
-          "or Hyperagent, never the Vercel AI Gateway or a metered API key (scripts/lanes/model-pools.json).",
+    print(f"model-pools: {len(violations)} violation(s). Anthropic models use only the Claude subscription, "
+          "Hyperagent or the approved API credit pool through workload identity federation; never the Vercel AI Gateway "
+          "or a metered API key (scripts/lanes/model-pools.json).",
           file=sys.stderr)
     for row in violations:
         print(f"  FAIL {row['path']} [{row['rule']}] {row['detail']}\n       fix: {row['fix']}", file=sys.stderr)

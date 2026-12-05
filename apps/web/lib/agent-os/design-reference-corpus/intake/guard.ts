@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,16 +20,20 @@ export async function assertIntakeCapturePassesAntiCopyGuard(input: {
   );
   const dir = await mkdtemp(join(tmpdir(), 'design-refs-intake-guard-'));
   const imagePath = join(dir, 'candidate.jpg');
-  await writeFile(imagePath, input.jpeg);
-  const matches = await findRefCopies({
-    images: [imagePath],
-    references,
-    maxDistance: DEFAULT_MAX_COPY_DISTANCE,
-  });
-  if (matches.length > 0) {
-    const match = matches[0];
-    throw new Error(
-      `anti-copy guard: intake capture is ${match.distance} bits from ${match.referenceId}`
-    );
+  try {
+    await writeFile(imagePath, input.jpeg);
+    const matches = await findRefCopies({
+      images: [imagePath],
+      references,
+      maxDistance: DEFAULT_MAX_COPY_DISTANCE,
+    });
+    if (matches.length > 0) {
+      const match = matches[0];
+      throw new Error(
+        `anti-copy guard: intake capture is ${match.distance} bits from ${match.referenceId}`
+      );
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 }

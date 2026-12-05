@@ -9,7 +9,7 @@ const { nextImage } = vi.hoisted(() => ({ nextImage: vi.fn() }));
 vi.mock('next/image', () => ({
   default: ({
     fill: _fill,
-    priority: _priority,
+    preload,
     unoptimized,
     alt,
     ...props
@@ -17,10 +17,11 @@ vi.mock('next/image', () => ({
     readonly src: string;
     readonly alt: string;
     readonly fill?: boolean;
+    readonly preload?: boolean;
     readonly unoptimized?: boolean;
     readonly [key: string]: unknown;
   }) => {
-    nextImage({ alt, unoptimized, ...props });
+    nextImage({ alt, preload, unoptimized, ...props });
     return <img alt={alt} {...props} />;
   },
 }));
@@ -45,12 +46,32 @@ describe('DrawerMediaThumb', () => {
     expect(image).toHaveAttribute('width', '60');
     expect(image).toHaveAttribute('height', '60');
     expect(image).not.toHaveAttribute('fill');
+    expect(image).not.toHaveAttribute('fetchpriority');
     expect(image).toHaveClass('h-full', 'w-full', 'object-cover', 'rounded-xl');
     expect(nextImage).toHaveBeenCalledWith(
       expect.objectContaining({ height: 60, width: 60 })
     );
     expect(nextImage.mock.calls[0]?.[0]).not.toHaveProperty('fill');
     await expectNoA11yViolations(container);
+  });
+
+  it('asks Next Image to preload a priority thumbnail with high fetch priority', () => {
+    const { container } = render(
+      <DrawerMediaThumb
+        src='/avatars/default-user.png'
+        alt='Artist profile'
+        fallback={<span>AP</span>}
+        priority
+      />
+    );
+
+    expect(container.querySelector('img')).toHaveAttribute(
+      'fetchpriority',
+      'high'
+    );
+    expect(nextImage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ preload: true, fetchPriority: 'high' })
+    );
   });
 });
 

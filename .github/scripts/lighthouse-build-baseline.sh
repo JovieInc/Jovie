@@ -9,7 +9,11 @@
 #            cannot (no base, changed dependencies, failed build, a crash)
 #            reports built=false and exits 0: the gate then enforces every
 #            configured budget as it is, so a missing baseline can neither
-#            fail the job nor weaken the gate.
+#            fail the job nor weaken the gate. An expected skip (no base, head
+#            is the base, different installs) is a notice. A lost baseline (a
+#            fetch, LFS pull or build that failed, a crash) is an error
+#            annotation, a job summary line and lost=<reason>, so a gate that
+#            fails without one says why instead of blaming the change.
 #   restore  Put the workspace back on the exact head, remove what the base
 #            build left behind, and fail if the tree is not the head's.
 #
@@ -62,14 +66,28 @@ skip() {
   exit 0
 }
 
+# Something that should have worked did not: the gate degrades to absolute
+# budgets, but loudly (2026-11-29: an LFS change lost every baseline and the
+# queue failed on FCP for hours with only a notice).
+lost() {
+  echo "::error title=Lighthouse baseline lost::$1. Timing budgets fall back to absolute values, so a timing miss may be this, not the change."
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "**Lighthouse baseline lost:** $1. Timing budgets fell back to absolute values." >> "$GITHUB_STEP_SUMMARY"
+  fi
+  {
+    echo "built=false"
+    echo "lost=$1"
+  } >> "$GITHUB_OUTPUT"
+  exit 0
+}
+
 case "$mode" in
   build)
     : "${BASELINE_DIR:?}" "${GITHUB_OUTPUT:?}"
     # The work runs in a child so an unexpected error is a missing baseline,
     # not a failed step. The restore step puts the workspace back either way.
     if ! bash "$0" build-inner; then
-      echo "::warning::Lighthouse baseline build stopped unexpectedly. The gate enforces the configured budgets as they are."
-      echo "built=false" >> "$GITHUB_OUTPUT"
+      (lost "the baseline build stopped unexpectedly")
     fi
     ;;
   build-inner)
@@ -85,14 +103,14 @@ case "$mode" in
     [ -z "$(git status --porcelain --untracked-files=no)" ] ||
       skip "the workspace has modified tracked files"
     git fetch --quiet --no-tags --depth=1 origin "$base_sha" ||
-      skip "could not fetch base $base_sha"
+      lost "could not fetch base $base_sha"
     # Only a change to what pnpm installs (lockfile, workspace config, a
     # workspace package's dependency fields) makes the in-place base build
     # wrong. A version bump, a script edit or a package.json outside the
     # workspace does not; skipping on those enforced noisy absolute budgets
     # (run 43008412182: scripts/security/deepsec/package.json).
     install_change="$(node "$install_scope" "$base_sha" "$head_sha")" ||
-      skip "could not compare dependency installs between base and head"
+      lost "could not compare dependency installs between base and head"
     if [ "$install_change" != "same" ]; then
       skip "dependency installs differ between base and head (${install_change#changed })"
     fi
@@ -100,12 +118,24 @@ case "$mode" in
     list_untracked > "$before_file"
     echo "$head_sha" > "$head_file"
     git checkout --quiet --detach "$base_sha"
+    # Served art under apps/web/public is in Git LFS (#27020), and head comes
+    # from a downloaded build, so nothing here pulled it: the base build's
+    # postbuild refuses pointers and the gate lost its baseline (2026-11-29).
+    # Consume the complete listing: grep -q closes the pipe early and can
+    # SIGPIPE git-lfs, silently skipping hydration under pipefail.
+    base_lfs_files="$(git lfs ls-files --include 'apps/web/public/**')" ||
+      lost "could not list the base's Git LFS files"
+    if [ -n "$base_lfs_files" ]; then
+      git lfs install --local --skip-smudge --skip-repo >/dev/null &&
+        GIT_TERMINAL_PROMPT=0 git lfs pull --include 'apps/web/public/**' ||
+        lost "could not pull the base's Git LFS files"
+    fi
     echo "Building base $base_sha for the Lighthouse baseline."
     if ! timeout --kill-after=15 600 pnpm --filter=@jovie/web run build; then
-      skip "the base build failed"
+      lost "the base build failed"
     fi
     server=apps/web/.next/standalone/apps/web/server.js
-    [ -f "$server" ] || skip "the base build left no standalone server"
+    [ -f "$server" ] || lost "the base build left no standalone server"
     rm -rf "$BASELINE_DIR"
     mv apps/web/.next/standalone "$BASELINE_DIR"
     {

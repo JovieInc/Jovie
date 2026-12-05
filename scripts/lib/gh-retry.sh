@@ -12,6 +12,11 @@ gh_retry_is_transient_error() {
   if grep -qiE "API rate limit already exceeded for (installation ID|site ID installation)" <<<"$err"; then
     return 1
   fi
+  # A non-JSON response leaves mutation outcomes uncertain. Only opt in for reads.
+  if [[ "${GH_RETRY_NON_JSON_READ:-0}" == "1" ]] \
+    && grep -qF "invalid character '<' looking for beginning of value" <<<"$err"; then
+    return 0
+  fi
   grep -qiE "HTTP (429|500|502|503|504)|rate limit|timed out|timeout|couldn't respond|stream error|stream ID [0-9]+; CANCEL|unexpected end of JSON input|unexpected EOF|connection reset" <<<"$err"
 }
 

@@ -149,7 +149,7 @@ describe('Home shipping pulse tells the truth', () => {
       shippingPulse: [],
     });
     expect(glance[1]).toMatchObject({
-      value: '$0',
+      value: '$0 after exclusions',
       delta: null,
       measured: true,
     });

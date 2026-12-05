@@ -1,0 +1,100 @@
+name: Skill evals (live)
+
+# With/without (ablation) evals for every skill that has tasks in
+# scripts/skill-evals/cases (JOV-16167). Each task runs twice on the sanctioned
+# eval route (routing.json caller dev.evals, the Workers AI relay), with the
+# skill's instructions and without them. A skill that fails its
+# tasks or does no better than no skill fails the run, and the job log names
+# it. node-runtime-freshness.yml calls this on its existing upstream-advisory
+# clock, Mondays only, so it adds no timer, and a red weekly run opens that
+# workflow's repair issue. Run it by hand from the Actions tab for a baseline.
+#
+# Spend: Cloudflare Startup Program credits through the relay
+# (GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN, mapped to WORKERS_AI_TOKEN), never a
+# consumer subscription CLI (JOV-10091). live.mjs refuses to start when the
+# planned runs pass --max-runs, so a new task cannot quietly grow the spend,
+# and each receipt records its cost. A missing token fails the run.
+# Ship now: weekly, at most 24 relay calls (12 tasks), on the dev.evals model
+# unless vars.SKILL_EVAL_MODEL names another model that caller lists. That
+# model is not Claude, so every receipt and log line is labeled as a proxy,
+# not a Claude result.
+# Re-evaluate when: an approved route runs a pinned latest Claude model on
+# credits already bought (such as the AI Gateway once its top-up lands), the
+# tasks need more than 24 calls, or a receipt costs more than a cent.
+# Then: move the run to that Claude route, raise the cap on purpose here, or
+# run evals only when a skill changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_runs:
+        description: Most relay calls this run may make (two per task)
+        type: string
+        default: '24'
+  workflow_call:
+    inputs:
+      weekday:
+        description: Run only on this ISO weekday (1 is Monday); empty runs every time
+        type: string
+        default: ''
+    secrets:
+      GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skill-evals-live
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Run each skill's tasks with and without it
+    runs-on: ubuntu-24.04
+    # Up to 24 relay calls; live.mjs stops any one call at 2 minutes.
+    timeout-minutes: 60
+    steps:
+      - name: Skip off the eval day
+        id: day
+        env:
+          WEEKDAY: ${{ inputs.weekday }}
+        run: |
+          if [ -n "$WEEKDAY" ] && [ "$(date -u +%u)" != "$WEEKDAY" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Not the eval day (ISO weekday $WEEKDAY), so nothing runs."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.day.outputs.run == 'true' }}
+        with:
+          persist-credentials: false
+
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ steps.day.outputs.run == 'true' && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ steps.day.outputs.run == 'true' }}
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Run skill evals
+        if: ${{ steps.day.outputs.run == 'true' }}
+        env:
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
+          MAX_RUNS: ${{ inputs.max_runs || '24' }}
+          SKILL_EVAL_MODEL: ${{ vars.SKILL_EVAL_MODEL }}
+        run: >-
+          node scripts/skill-evals/live.mjs --all --max-runs "$MAX_RUNS"
+          --out "$RUNNER_TEMP/skill-evals/receipts.json"
+
+      - name: Upload receipts
+        if: ${{ always() && steps.day.outputs.run == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: skill-evals-live
+          path: ${{ runner.temp }}/skill-evals/receipts.json
+          if-no-files-found: warn
+          retention-days: 30

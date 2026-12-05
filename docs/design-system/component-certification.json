@@ -1983,9 +1983,17 @@
       "partial": "Its one required provider is its only data and every DSP_PROVIDER_IDS entry has a registry name and colour (DspProviderIcon.test.tsx checks this); a provider without a dedicated logo falls back to SocialIcon, the NonStreamingProvider story.",
       "long-content": "Its only text is the provider's fixed registry name, never caller text; AllProviders shows every name, the longest included."
     },
+    "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx": {
+      "permission-denied": "The navigation renders routes for an already-authorized workspace. It owns no permission-denied action or data; the detector matched role='status' on the empty-history announcement."
+    },
     "apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx": {
       "offline": "InboxAttentionLink never fetches or mutates; it renders the pending count its owner passes, and with no connection that count stays unloaded, which the Partial story shows.",
       "permission-denied": "InboxAttentionLink links to the signed-in Inbox that every account can open and has no gated action; a viewer who cannot reach the dashboard never sees the app rail."
+    },
+    "apps/web/components/features/dashboard/dashboard-nav/SidebarChatAction.tsx": {
+      "long-content": "Its own label is the fixed word Chat; the recent-chats list is a caller-owned node, so long titles belong to that list's stories, not this row.",
+      "offline": "The row never fetches: Chat is a plain link to /app/chat and the recent-chats list arrives as a prop, so an offline navigation fails in the router, outside this row.",
+      "rtl-overflow": "The row is an icon plus the fixed word Chat with no caller text, so nothing in it can overflow in a right-to-left document."
     },
     "apps/web/components/features/dashboard/organisms/DashboardHeader.tsx": {
       "empty": "Every caller passes at least one breadcrumb: useAuthRouteConfig always builds one from the pathname and SettingsSection passes its title, so the header never renders without a title. It owns no collection; the detector matched the items-center class."
@@ -2004,6 +2012,9 @@
       "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
       "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
       "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."
+    },
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+      "offline": "SuggestedDspMatches fetch failure is the Error face (ErrorLoadFailed story and the query error branch): Retry calls refetch() whether the browser is offline or the API rejects. There is no separate offline shell."
     },
     "apps/web/components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx": {
       "offline": "The empty state makes no request: generating the plan is the parent checklist's onSetUp, which owns the network call and its failure. The detector matched the isLoading prop, shown in LoadingGeneratingPlan.",
@@ -2233,9 +2244,6 @@
       "partial": "Each chapter takes one complete copy object whose fields are all required strings (HeroCopy maps every key to string; chapter copy needs headline and body), defaulting to HOMEPAGE_EDITORIAL_COPY, so a chapter cannot render with part of its copy. The detector counted the optional copy and headingId props.",
       "permission-denied": "The homepage chapters are public marketing with no gated action; whether an invite is granted is decided after the request, outside this component. The detector matched role='img' on the product mockups and the word locked in a comment."
     },
-    "apps/web/components/homepage/HomepageProfilePhone.tsx": {
-      "permission-denied": "HomepageProfilePhone is a static marketing picture of the demo artist's profile with no gated action or permission input; the detector matched role='img'."
-    },
     "apps/web/components/homepage/HomepageSpecSections.tsx": {
       "empty": "HomepageSpecSections cannot receive an empty spec: the content-record schema requires one to twelve sections with the hero first (lib/content-records/marketing-page.ts), and the code default always has all four.",
       "permission-denied": "HomepageSpecSections renders the public homepage with no gated action or permission input; the detector matched 'locked headline', which is a copy rule, not access control."
@@ -2248,24 +2256,11 @@
       "long-content": "A decorative aria-hidden light field with no text (HomepageHeroLight.certificate.test.tsx asserts empty text content). The detector matched 'No text' in its doc comment.",
       "rtl-overflow": "A decorative aria-hidden light field with no text or directional layout to mirror."
     },
-    "apps/web/components/homepage/v3/Orbit.tsx": {
-      "empty": "Orbit is decorative, aria-hidden geometry: every call site passes a fixed, non-empty literal ring list (homepage chapters, specs moment, home layout footer), so there is no data-driven collection that could be empty."
-    },
-    "apps/web/components/homepage/v3/ProductUi.tsx": {
-      "loading": "ProductUi is a static HTML mirror of Jovie for Mac built from code constants in data/homepageProductUi.ts; it fetches nothing. The detector matched the image loading attribute (eager or lazy).",
-      "empty": "ProductUi's rows come from the code-owned HOMEPAGE_CATALOG and fixed sidebar and inspector lists, which are never empty; no runtime data reaches it.",
-      "partial": "ProductUi takes no data props: AppWindow and CatalogPlate take none and ReleaseInspector takes only an anchor id and an eager flag, so no data can be partially present.",
-      "long-content": "ProductUi has no runtime text input: every string is fixed marketing copy in data/homepageProductUi.ts, reviewed at the approved 1440 and 390 frames, so no caller or record can lengthen it.",
-      "offline": "ProductUi makes no request and holds no live data, so being offline changes nothing it renders; the detector matched the image loading attribute."
-    },
-    "apps/web/components/homepage/v3/SpecsChapter.tsx": {
-      "empty": "SpecsChapter's meter and sheet rows come from the DSP registry and code-owned HOMEPAGE_SPECS_COPY, which are never empty; the chapter takes no props.",
-      "partial": "SpecsChapter takes no props and has no copy slots; its cells are code-owned copy whose optional mono and derived fields are formatting flags, and derived facts read from code constants that are always present.",
-      "long-content": "SpecsChapter has no runtime text input: its headline, rows and captions are fixed copy in data/homepageProductUi.ts and its numbers derive from the DSP registry, so no caller or record can lengthen them."
-    },
-    "apps/web/components/homepage/v3/Surfaces.tsx": {
-      "empty": "ReleasePage lists the fixed RELEASE_PAGE_SERVICES and CommandPaletteCard lists the fixed palette rows from data/homepageProductUi.ts; neither list is data-driven, so neither can be empty.",
-      "partial": "ReleasePage and CommandPaletteCard take no props; Callout's optional side and className are placement and styling flags with defaults, and both palette row shapes (with and without a shortcut) render in CommandPalette, so nothing can be partially present."
+    "apps/web/components/homepage/v3/RealCapture.tsx": {
+      "empty": "RealCapture renders one image chosen by a typed id from the fixed HOMEPAGE_REAL_CAPTURES map; every id resolves through getMarketingExportImage, which throws for an unknown or unexported scenario, so there is no empty capture to render.",
+      "partial": "A capture's src, size and alt come together from the screenshot catalog and the map; the only optional props are sizes, priority, decorative and className, which are rendering flags, so no capture can be partially present.",
+      "long-content": "RealCapture renders no text: the alt text is fixed copy in the map and the pixels are a cropped image (object-fit cover), so no caller or record can lengthen what it lays out.",
+      "rtl-overflow": "RealCapture is one absolutely filled image with no text or directional layout; the capture's own chrome reads as captured, so there is nothing to mirror."
     },
     "apps/web/components/jovie/ChatHistorySwitcher.tsx": {
       "offline": "ChatHistorySwitcher only reads the chat list through useChatConversationsQuery and never submits; lost connectivity reaches it as the failed load, which the ErrorLoadingHistory story shows with its Retry row."

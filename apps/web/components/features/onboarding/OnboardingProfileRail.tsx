@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from '@jovie/ui';
-import { useEffect, useRef } from 'react';
+import { type ComponentProps, useEffect, useRef } from 'react';
 import { SocialIcon } from '@/components/atoms/SocialIcon';
+import { EmptyState } from '@/components/molecules/EmptyState';
 import { ProfileIdentityHeader } from '@/features/profile/ProfileIdentityHeader';
 import { ProfilePreviewBento } from '@/features/profile/ProfilePreviewBento';
 import { getDisplaySpotifyFollowers } from '@/lib/onboarding/canonical-metrics';
@@ -288,13 +289,17 @@ function OnboardingDraftProfileHeader() {
       data-testid='onboarding-draft-profile-header'
     >
       <h2 className='system-b-onboarding-draft-title text-balance'>
-        Your Draft Profile
+        Your Profile
       </h2>
       <p className='system-b-onboarding-draft-lead'>
-        A first version from your link. Shape it as we talk.
+        A preview of what people will see.
       </p>
     </header>
   );
+}
+
+function ProfileRailFrame(props: ComponentProps<'aside'>) {
+  return <aside {...props} aria-label='Profile Preview' data-visible='true' />;
 }
 
 export function OnboardingProfileRail({
@@ -332,7 +337,34 @@ export function OnboardingProfileRail({
     return () => rail.removeEventListener('keydown', onKeyDown);
   }, [isInline, hasArtist]);
 
-  if (!artist) return null;
+  const railClassName = cn(
+    'overflow-x-hidden bg-(--app-shell-content-surface) text-primary-token',
+    isInline
+      ? 'relative z-0 w-full overflow-y-hidden lg:hidden'
+      : 'relative z-30 h-full w-95 overflow-y-auto overscroll-contain border-l border-(--app-shell-border)'
+  );
+
+  if (!artist) {
+    if (isInline) return null;
+    return (
+      <ProfileRailFrame
+        className={railClassName}
+        data-testid='onboarding-profile-rail'
+        data-placement={placement}
+        data-preview-state='empty'
+      >
+        <div className='flex h-full min-h-0 flex-col px-4 pb-4'>
+          <OnboardingDraftProfileHeader />
+          <div className='flex min-h-0 flex-1 items-center justify-center'>
+            <EmptyState
+              heading='Your Work Goes Here'
+              description='Find your name or share a link to see your profile take shape.'
+            />
+          </div>
+        </div>
+      </ProfileRailFrame>
+    );
+  }
 
   const dspMatches = uniqueDspMatches(artist);
   const previewArtist = buildPreviewArtist(artist, state.handle, dspMatches);
@@ -358,21 +390,15 @@ export function OnboardingProfileRail({
   };
 
   return (
-    <aside
+    <ProfileRailFrame
       ref={railRef}
-      aria-label='Profile Preview'
       tabIndex={isInline ? undefined : 0}
-      className={cn(
-        'overflow-x-hidden bg-(--app-shell-content-surface) text-primary-token transition-[opacity,transform,width,border-color] duration-cinematic ease-out',
-        isInline
-          ? 'relative z-0 w-full overflow-y-hidden rounded-3xl lg:hidden'
-          : 'z-30 overflow-y-auto overscroll-contain max-lg:hidden lg:relative lg:h-full lg:w-95 lg:border-l lg:border-(--app-shell-border)'
-      )}
+      className={railClassName}
       data-testid={
         isInline ? 'onboarding-profile-rail-inline' : 'onboarding-profile-rail'
       }
-      data-visible='true'
       data-placement={placement}
+      data-preview-state='ready'
       data-onboarding-stage={state.profileDraft?.awaiting}
       data-catalog-releases={previewReleases.length}
     >
@@ -383,9 +409,7 @@ export function OnboardingProfileRail({
           // definite chain (h-full) so the preview bento can flex to it and
           // its phone preview can fit the scrollport at rest instead of
           // running past the fold.
-          isInline
-            ? 'h-full px-0 py-2'
-            : 'h-full min-h-full lg:w-95 lg:px-4 lg:pb-4'
+          isInline ? 'h-full px-0 py-2' : 'h-full min-h-full w-95 px-4 pb-4'
         )}
       >
         <div className='flex h-full min-h-0 w-full flex-col items-center'>
@@ -430,6 +454,7 @@ export function OnboardingProfileRail({
             isSubscribed={false}
             // Never show Live — ownership is unverified during onboarding.
             showLiveBadge={false}
+            heroStyle={{ background: 'var(--app-shell-content-surface)' }}
             directDspImages
             dataTestId='onboarding-profile-bento'
             phonePreviewTestId='onboarding-phone-preview'
@@ -442,7 +467,7 @@ export function OnboardingProfileRail({
               isInline ? 'max-w-86' : 'min-h-0 flex-1 max-w-87'
             )}
             heroClassName={cn(
-              'w-full rounded-3xl',
+              'w-full',
               isInline
                 ? 'min-h-114 p-4'
                 : 'system-b-onboarding-rail-hero min-h-0 max-h-170 px-5'
@@ -466,7 +491,7 @@ export function OnboardingProfileRail({
             }
             // One caption for every path: internal draft state ("Draft · artist ·
             // Review") is not visitor-facing (2026-10-31 golden-path walk).
-            caption='Preview · not claimed yet'
+            caption='Draft preview. Not published.'
             overlay={<DspMatchStrip matches={dspMatches} />}
           />
           {previewArtist.tagline ? (
@@ -476,6 +501,6 @@ export function OnboardingProfileRail({
           ) : null}
         </div>
       </div>
-    </aside>
+    </ProfileRailFrame>
   );
 }

@@ -12,6 +12,8 @@ import { socialLinks } from '@/lib/db/schema/links';
 import { captureError } from '@/lib/error-tracking';
 import { loadReleaseMatrixForProfile } from '@/lib/releases/release-matrix-loader';
 import type { ReleaseProfileContext } from '@/lib/releases/release-types';
+import { isScreenCertAppShellFixtureProfile } from '@/lib/screen-cert/app-shell-fixture-gate';
+import { SCREEN_CERT_LINKS_FIXTURE } from './_lib/screen-cert-fixture';
 import {
   buildProfileLinkRow,
   buildReleaseLinkRow,
@@ -38,6 +40,17 @@ export async function loadLinksWorkspaceData(input: {
   readonly route: string;
 }): Promise<LinksWorkspaceData> {
   const { profileId, profileHandle, profileTitle, route } = input;
+
+  // Screen-cert / PR visual fixture (JOV-16085): serve typed rows for the
+  // reserved capture profile under noop DB. Exact profile id +
+  // isRenderFixtureEnabled() — never widens to real traffic.
+  if (isScreenCertAppShellFixtureProfile(profileId)) {
+    return {
+      rows: [...SCREEN_CERT_LINKS_FIXTURE],
+      loadFailed: false,
+    };
+  }
+
   const profileUrl = getProfileUrl(profileHandle);
   let loadFailed = false;
   let socialLoadFailed = false;

@@ -262,6 +262,24 @@ describe('check-database-isolation CLI', () => {
     expect(runDbHostIsolationCheck(noRef)).toBe(1);
   });
 
+  it.each([undefined, '', 'not a URL'])(
+    'fails closed when the staging database URL is missing or invalid (%s)',
+    databaseUrl => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        expect(
+          runDbHostIsolationCheck({
+            ...stagingEnv(),
+            DATABASE_URL: databaseUrl,
+          })
+        ).toBe(1);
+        expect(log).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+      }
+    }
+  );
+
   it('parses PROD_DATABASE_URL in-process without printing it', () => {
     const code = runDbHostIsolationCheck(
       stagingEnv({

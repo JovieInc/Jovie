@@ -1,4 +1,5 @@
 import { APP_ROUTES } from '@/constants/routes';
+import { getSmartLinkCreateIntent } from '@/data/marketingCtaIntents';
 import { PRODUCT_CLAIM_HREF, PRODUCT_COPY } from '@/data/productCopy';
 import type { PageCopyScope, PageRecordFamily } from './factory/pageRecord';
 import { HOME_MARKETING_HEADER_CTA } from './headerCta';
@@ -94,8 +95,8 @@ export const MARKETING_PAGE_CONTRACTS = {
       'interactive dial across two real release examples and a live Smart Link',
     successEvent: 'artist starts the Smart Link creation path',
     primaryCta: {
-      href: `${APP_ROUTES.SIGNUP}?source=smart-links`,
-      label: 'Create a Smart Link',
+      href: getSmartLinkCreateIntent().href,
+      label: getSmartLinkCreateIntent().label,
     },
   },
   '(marketing)/artist-profile/page.tsx': {
@@ -278,6 +279,15 @@ export const MARKETING_PAGE_CONTRACTS = {
     job: 'state what Jovie is and why it exists',
     proof: 'company story and FAQ context',
     successEvent: 'visitor continues into the product path',
+    primaryCta: START_CTA,
+  },
+  '(marketing)/values/page.tsx': {
+    routeGlob: '(marketing)/values/page.tsx',
+    copyScope: 'shared',
+    url: APP_ROUTES.VALUES,
+    job: 'state how Jovie makes product and marketing decisions',
+    proof: 'seven value principles with explanatory lines',
+    successEvent: 'visitor continues into About or product path',
     primaryCta: START_CTA,
   },
   '(marketing)/support/page.tsx': {

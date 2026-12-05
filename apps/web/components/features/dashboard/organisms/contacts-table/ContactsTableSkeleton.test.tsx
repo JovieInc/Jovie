@@ -53,6 +53,10 @@ function tableGeometry(root: HTMLElement) {
       th => `${th.textContent}|${th.getAttribute('style') ?? ''}`
     ),
     rows: table?.querySelectorAll('tbody tr').length,
+    rowGeometry: [...(table?.querySelectorAll('tbody tr') ?? [])].map(row => ({
+      className: row.className,
+      height: (row as HTMLElement).style.height,
+    })),
     cols: [...(table?.querySelectorAll('col') ?? [])].map(col =>
       col.getAttribute('style')
     ),
@@ -74,10 +78,15 @@ describe('ContactsTableSkeleton', () => {
         within(shell).getByRole('columnheader', { name: new RegExp(header) })
       ).toBeInTheDocument();
     }
-    // The same 20 dense rows ContactsTable shows while its query loads.
-    expect(
-      container.querySelector('table')?.getAttribute('data-table-row-mode')
-    ).toBe('dense');
+    const table = container.querySelector('table');
+    expect(table).toHaveAttribute('data-table-row-mode', 'list');
+    expect(table?.style.getPropertyValue('--table-row-height')).toBe('44px');
+    const rows = table?.querySelectorAll('tbody tr') ?? [];
+    expect(rows).toHaveLength(20);
+    for (const row of rows) {
+      expect(row).toHaveClass('system-b-table-row-height');
+      expect(row).toHaveStyle({ height: '44px' });
+    }
     await expectNoA11yViolations(container);
   });
 
