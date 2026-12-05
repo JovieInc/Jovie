@@ -1,6 +1,12 @@
 'use client';
 
-import { Button, ConfirmDialog } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  ConfirmDialog,
+  HostDrawnInput,
+  HostDrawnTextarea,
+} from '@jovie/ui';
 import { FileText, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -420,17 +426,21 @@ function DocumentEditor({
       }
     >
       <div className='flex min-w-0 flex-col gap-3 px-3 py-3'>
-        <input
-          aria-label='Document Title'
-          value={title}
-          onChange={event => {
-            editVersionRef.current += 1;
-            setTitle(event.target.value);
-            setIsDirty(true);
-            setStatus('idle');
-          }}
-          className='w-full bg-transparent text-base font-semibold text-primary-token outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
-        />
+        <div className='text-base font-semibold text-primary-token'>
+          <CompositeField shape='md' size='md' surface='field'>
+            <HostDrawnInput
+              aria-label='Document Title'
+              value={title}
+              onChange={event => {
+                editVersionRef.current += 1;
+                setTitle(event.target.value);
+                setIsDirty(true);
+                setStatus('idle');
+              }}
+              className='min-w-0 flex-1'
+            />
+          </CompositeField>
+        </div>
         <label className='flex items-center justify-between gap-3 text-xs text-secondary-token'>
           <span>Document Type</span>
           <select
@@ -891,34 +901,43 @@ export function CreatorDocumentsWorkspace({
         </div>
         {showCapture ? (
           <div className='flex flex-col gap-2 border-y border-subtle py-3'>
-            <input
-              aria-label='Idea Title'
-              value={title}
-              disabled={ideaStatus === 'saving'}
-              onChange={event => {
-                if (ideaStatus === 'error') {
-                  ideaIdempotencyKey.current = null;
-                  setIdeaStatus('idle');
-                }
-                setTitle(event.target.value);
-              }}
-              placeholder='What is the idea?'
-              className='bg-transparent text-base font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
-            />
-            <textarea
-              aria-label='Idea Details'
-              value={body}
-              disabled={ideaStatus === 'saving'}
-              onChange={event => {
-                if (ideaStatus === 'error') {
-                  ideaIdempotencyKey.current = null;
-                  setIdeaStatus('idle');
-                }
-                setBody(event.target.value);
-              }}
-              placeholder='Dump the thought here. Research comes later.'
-              className='min-h-28 resize-y rounded-md border border-subtle bg-surface-1 p-3 text-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
-            />
+            <div className='text-base font-medium text-primary-token'>
+              <CompositeField shape='md' size='md' surface='field'>
+                <HostDrawnInput
+                  aria-label='Idea Title'
+                  value={title}
+                  disabled={ideaStatus === 'saving'}
+                  onChange={event => {
+                    if (ideaStatus === 'error') {
+                      ideaIdempotencyKey.current = null;
+                      setIdeaStatus('idle');
+                    }
+                    setTitle(event.target.value);
+                  }}
+                  placeholder='What is the idea?'
+                  className='min-w-0 flex-1'
+                />
+              </CompositeField>
+            </div>
+            <div className='text-sm text-primary-token'>
+              <CompositeField shape='md' size='md' surface='field'>
+                <HostDrawnTextarea
+                  aria-label='Idea Details'
+                  value={body}
+                  disabled={ideaStatus === 'saving'}
+                  onChange={event => {
+                    if (ideaStatus === 'error') {
+                      ideaIdempotencyKey.current = null;
+                      setIdeaStatus('idle');
+                    }
+                    setBody(event.target.value);
+                  }}
+                  placeholder='Dump the thought here. Research comes later.'
+                  rows={5}
+                  className='w-full resize-y'
+                />
+              </CompositeField>
+            </div>
             <div className='flex items-center gap-3'>
               <Button
                 size='sm'

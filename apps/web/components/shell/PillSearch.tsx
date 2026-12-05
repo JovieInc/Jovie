@@ -1,6 +1,11 @@
 'use client';
 
-import { Button } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  type CompositeFieldProps,
+  HostDrawnInput,
+} from '@jovie/ui';
 
 import { Search, X } from 'lucide-react';
 import {
@@ -48,6 +53,11 @@ export interface PillSearchProps {
   readonly placeholder?: string;
   /** Restrict suggestions and slash fields to the route's supported filters. */
   readonly allowedFields?: readonly FilterField[];
+  /**
+   * Resting fill of the field frame. `shell` when the pill search is the
+   * header search field itself; `none` when a surrounding bar draws it.
+   */
+  readonly surface?: CompositeFieldProps['surface'];
 }
 
 type Suggestion =
@@ -167,6 +177,7 @@ export function PillSearch({
   ariaLabel = 'Filter tracks',
   placeholder = 'Type to filter',
   allowedFields,
+  surface = 'none',
 }: PillSearchProps) {
   const [text, setText] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -385,11 +396,22 @@ export function PillSearch({
     : undefined;
 
   return (
-    <div ref={wrapperRef} className='relative h-full w-full min-w-0'>
-      <div className='flex h-full min-h-0 items-center gap-1.5 overflow-hidden pr-0.5'>
+    <div
+      ref={wrapperRef}
+      className='relative flex h-full w-full min-w-0 items-center text-app text-primary-token'
+    >
+      {/* One field frame around the icon, the pills and the text control, so
+          keyboard focus rings the whole field and follows its pill radius. */}
+      <CompositeField
+        shape='pill'
+        size='sm'
+        surface={surface}
+        className='w-full overflow-hidden'
+      >
         <Search
           className='h-3.5 w-3.5 text-tertiary-token shrink-0'
           strokeWidth={2.25}
+          aria-hidden='true'
         />
         {pills.map(p => (
           <PillChip
@@ -400,7 +422,7 @@ export function PillSearch({
             onRemoveValue={v => removeValue(p.id, v)}
           />
         ))}
-        <input
+        <HostDrawnInput
           ref={inputRef}
           type='text'
           value={text}
@@ -419,7 +441,7 @@ export function PillSearch({
           aria-autocomplete='list'
           aria-activedescendant={activeOptionId}
           placeholder={pills.length === 0 ? placeholder : 'and…'}
-          className='system-b-pill-search-input flex-1 bg-transparent text-primary-token placeholder:text-tertiary-token'
+          className='min-w-24 flex-1'
         />
         <Button
           type='button'
@@ -431,7 +453,7 @@ export function PillSearch({
         >
           Esc
         </Button>
-      </div>
+      </CompositeField>
 
       {dropdownVisible && (
         <div

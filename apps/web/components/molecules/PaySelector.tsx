@@ -1,5 +1,6 @@
 'use client';
 
+import { CompositeField, HostDrawnInput } from '@jovie/ui';
 import { ChevronDown, PencilLine } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AmountSelector } from '@/components/atoms/AmountSelector';
@@ -180,24 +181,39 @@ export function PaySelector({
                 <div className='flex min-h-12 items-center'>
                   <label className='w-full'>
                     <span className='sr-only'>Custom Amount</span>
-                    <div className='flex h-12 items-center rounded-full border border-white/12 bg-white/[0.03] px-4 text-white dark:text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]'>
-                      <span className='mr-2 text-mid font-medium tracking-[-0.04em] text-tertiary-token'>
-                        $
-                      </span>
-                      <input
-                        ref={customInputRef}
-                        type='text'
-                        inputMode='decimal'
-                        value={customAmount}
-                        onChange={event => {
-                          setCustomAmount(
-                            sanitizeCurrencyInput(event.currentTarget.value)
-                          );
-                        }}
-                        placeholder='0.00'
-                        className='h-full w-full bg-transparent text-mid font-semibold tracking-[-0.03em] text-primary-token outline-none placeholder:text-tertiary-token'
-                        aria-label='Custom Amount'
-                      />
+                    {/* CompositeField owns the pill frame and its
+                        radius-following focus ring, so focus wraps the "$"
+                        prefix and the amount together, never a square ring on
+                        the bare input. Type and colour live on the wrapper;
+                        the HostDrawnInput inherits them. */}
+                    <div className='text-mid font-semibold tracking-[-0.03em] text-primary-token'>
+                      <CompositeField
+                        shape='pill'
+                        size='md'
+                        surface='field'
+                        className='w-full'
+                      >
+                        <span
+                          className='font-medium tracking-[-0.04em] text-tertiary-token'
+                          aria-hidden='true'
+                        >
+                          $
+                        </span>
+                        <HostDrawnInput
+                          ref={customInputRef}
+                          type='text'
+                          inputMode='decimal'
+                          value={customAmount}
+                          onChange={event => {
+                            setCustomAmount(
+                              sanitizeCurrencyInput(event.currentTarget.value)
+                            );
+                          }}
+                          placeholder='0.00'
+                          className='min-w-0 flex-1 self-stretch'
+                          aria-label='Custom Amount'
+                        />
+                      </CompositeField>
                     </div>
                   </label>
                 </div>

@@ -2,11 +2,13 @@
 
 import {
   Button,
+  CompositeField,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  HostDrawnInput,
 } from '@jovie/ui';
 import {
   Copy,
@@ -578,13 +580,17 @@ function HermesDispatchControls({
   return (
     <div className='grid gap-3'>
       <div className='grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px_180px]'>
-        <input
-          type='url'
-          value={sourceUrl}
-          onChange={event => setSourceUrl(event.target.value)}
-          placeholder={DISPATCH_SOURCE_PLACEHOLDER}
-          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
-        />
+        <div className='min-w-0 text-app text-primary-token'>
+          <CompositeField shape='md' size='md' surface='field'>
+            <HostDrawnInput
+              type='url'
+              value={sourceUrl}
+              onChange={event => setSourceUrl(event.target.value)}
+              placeholder={DISPATCH_SOURCE_PLACEHOLDER}
+              className='min-w-0 flex-1'
+            />
+          </CompositeField>
+        </div>
         <select
           value={runtime}
           onChange={event => setRuntime(event.target.value as HermesCliRuntime)}

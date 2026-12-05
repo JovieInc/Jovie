@@ -13,7 +13,13 @@
  *     `onAdditionalSelect`
  */
 
-import { Button, Dialog, DialogContent } from '@jovie/ui';
+import {
+  Button,
+  CompositeField,
+  Dialog,
+  DialogContent,
+  HostDrawnInput,
+} from '@jovie/ui';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -449,35 +455,40 @@ export function CmdKPalette({
     return () => globalThis.removeEventListener('keydown', onKeyDown);
   }, [flatItems, generatedListId, handleKeyboardCommand, open]);
 
+  // One field frame around the icon, the text control and the Esc hint, so
+  // keyboard focus rings the whole field and follows its radius. The dialog
+  // header draws the surface, so the frame paints no fill of its own.
   const dialogInput = (
-    <div className='flex h-full min-w-0 flex-1 items-center gap-2'>
-      <Search
-        className='size-4 shrink-0 text-tertiary-token'
-        aria-hidden='true'
-      />
-      <input
-        ref={inputRef}
-        id={`${generatedListId}-input`}
-        type='search'
-        value={query}
-        onChange={e => {
-          setQuery(e.target.value);
-          setSelectedIndex(0);
-        }}
-        placeholder='Search Jovie or run a command…'
-        className='min-w-0 flex-1 appearance-none bg-transparent text-sm text-primary-token outline-none placeholder:text-tertiary-token focus:outline-none focus-visible:outline-none'
-        aria-label='Command Palette Search'
-        role='combobox'
-        aria-autocomplete='list'
-        aria-controls={generatedListId}
-        aria-activedescendant={activeRowId ?? undefined}
-        aria-describedby={paletteDescriptionId}
-        aria-expanded
-        data-testid='command-palette-header-input'
-      />
-      <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
-        Esc
-      </span>
+    <div className='flex min-w-0 flex-1 items-center text-sm text-primary-token'>
+      <CompositeField shape='md' size='sm' surface='none' className='w-full'>
+        <Search
+          className='size-4 shrink-0 text-tertiary-token'
+          aria-hidden='true'
+        />
+        <HostDrawnInput
+          ref={inputRef}
+          id={`${generatedListId}-input`}
+          type='search'
+          value={query}
+          onChange={e => {
+            setQuery(e.target.value);
+            setSelectedIndex(0);
+          }}
+          placeholder='Search Jovie or run a command…'
+          className='min-w-0 flex-1 appearance-none'
+          aria-label='Command Palette Search'
+          role='combobox'
+          aria-autocomplete='list'
+          aria-controls={generatedListId}
+          aria-activedescendant={activeRowId ?? undefined}
+          aria-describedby={paletteDescriptionId}
+          aria-expanded
+          data-testid='command-palette-header-input'
+        />
+        <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
+          Esc
+        </span>
+      </CompositeField>
     </div>
   );
 
@@ -598,7 +609,7 @@ export function CmdKPalette({
           data-testid='shared-command-palette'
           data-surface='cmdk'
         >
-          <div className='flex shrink-0 items-center border-b border-(--app-shell-frame-seam) px-3.5 py-2.5'>
+          <div className='flex shrink-0 items-center border-b border-(--app-shell-frame-seam) px-1 py-1.5'>
             {dialogInput}
           </div>
           {results}

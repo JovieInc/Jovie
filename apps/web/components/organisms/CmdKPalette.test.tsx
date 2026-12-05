@@ -216,6 +216,19 @@ describe('CmdKPalette', () => {
     );
   });
 
+  it('rings the whole dialog search field instead of the bare input', () => {
+    render(<CmdKPalette profileId='profile-1' open onOpenChange={vi.fn()} />);
+
+    const input = screen.getByRole('combobox', {
+      name: 'Command Palette Search',
+    });
+    const frame = input.closest("[data-component='composite-field']");
+    expect(frame).not.toBeNull();
+    expect(frame).toHaveAttribute('data-shape', 'md');
+    expect(input).toHaveAttribute('data-host-drawn');
+    expect(input.className).not.toContain('outline-none');
+  });
+
   it('keeps main-plane results full width without a dialog column', () => {
     render(<MainPlaneHarness />);
 
