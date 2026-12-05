@@ -64,6 +64,8 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 ## 4. Outfits
 
 - Day: crop tops, tees, tanks, low-rise jeans in black, grey or charcoal.
+- Fit: every piece fits perfectly or is intentionally baggy, never in
+  between (Tim, Dec 5: "close must fit always perfectly or intentionally baggy").
 - Rise: every pant and jean is low-rise or ultra-low-rise
   (Tim, Dec 5: "low rise and ultra low rise, all day").
 - Night: leather jacket, minimal black dress, boots.
