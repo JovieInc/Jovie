@@ -4,25 +4,25 @@ import { ContentMetricCardSkeleton } from '@/components/molecules/ContentMetricC
 import { ContentSectionHeader } from '@/components/molecules/ContentSectionHeader';
 import { ContentSectionHeaderSkeleton } from '@/components/molecules/ContentSectionHeaderSkeleton';
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
-import { getConversionFunnelData } from '@/lib/admin/conversion-funnel';
 import { formatPercent } from '@/lib/admin/format';
+import { getFounderFunnelData } from '@/lib/admin/founder-funnel';
 
 const FUNNEL_SKELETON_KEYS = [
-  'visitors',
-  'profiles',
-  'completed',
-  'subscribers',
+  'onboarding_chats',
+  'accounts_created',
+  'profile_claimed',
+  'onboarding_complete',
   'paid',
 ] as const;
 
 export async function AdminConversionFunnelSection() {
-  const funnel = await getConversionFunnelData('all');
+  const funnel = await getFounderFunnelData('all');
 
   return (
-    <ContentSurfaceCard className='overflow-hidden p-0'>
+    <ContentSurfaceCard className='overflow-hidden'>
       <ContentSectionHeader
         title='User conversion funnel'
-        subtitle='All-time: signup → profile → complete → subscribers → paid'
+        subtitle='All-time founder funnel'
         className='min-h-0 px-(--app-shell-header-padding-x) py-3'
       />
 
@@ -56,7 +56,7 @@ export async function AdminConversionFunnelSection() {
 
 export function AdminConversionFunnelSectionSkeleton() {
   return (
-    <ContentSurfaceCard className='overflow-hidden p-0'>
+    <ContentSurfaceCard className='overflow-hidden'>
       <ContentSectionHeaderSkeleton
         titleWidth='w-40'
         descriptionWidth='w-64'

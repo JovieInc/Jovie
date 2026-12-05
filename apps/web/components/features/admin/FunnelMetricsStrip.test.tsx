@@ -53,7 +53,7 @@ describe('FunnelMetricsStrip certificate', () => {
     expect(card('MRR').getByText('$0.00')).toBeInTheDocument();
     expect(card('Runway').getByText('No balance')).toBeInTheDocument();
     expect(
-      card('Runway').getByText('Add bank balance to calculate')
+      card('Runway').getByText('No cash available at the current burn rate')
     ).toBeInTheDocument();
     expect(card('Engagement proxy').getByText('0')).toBeInTheDocument();
     await expectNoA11yViolations(container);
@@ -68,9 +68,21 @@ describe('FunnelMetricsStrip certificate', () => {
     expect(card('ARR').getByText('—')).toBeInTheDocument();
     expect(card('Paying customers').getByText('—')).toBeInTheDocument();
     expect(
-      card('Runway').getByText('Connect Stripe to calculate')
+      card('Runway').getByText(
+        'Requires Stripe revenue and measured Mercury burn'
+      )
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+  });
+
+  it('reports unknown runway when Stripe is available and Mercury burn is missing', () => {
+    render(
+      <FunnelMetricsStrip
+        metrics={{ ...FUNNEL_METRICS_FIXTURE, runwayAvailable: false }}
+      />
+    );
+    expect(card('MRR').getByText('$500.00')).toBeInTheDocument();
+    expect(card('Runway').getByText('—')).toBeInTheDocument();
   });
 
   it('keeps large values and an RTL document axe-clean', async () => {
