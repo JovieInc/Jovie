@@ -49,7 +49,7 @@ test('the branded profile-miss 404 is listed closed while it always 404s', () =>
     join(ROOT, 'apps/web/app/[username]/profile-miss/page.tsx'),
     'utf8'
   );
-  assert.match(page, /\bnotFound\(\)/);
+  assert.match(page, /renderPublicNotFoundResponse\(\)/);
   assert.equal(isClosedInProduction('/[username]/profile-miss', closed), true);
   assert.equal(isClosedInProduction('/[username]', closed), false);
 });

@@ -8,6 +8,24 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // Metric definitions, calculations, queries and wire contracts return data.
+  // The operator components consuming it have separate routed capture evidence.
+  'apps/web/lib/activation/admitted-activation.ts',
+  'apps/web/lib/admin/conversion-funnel.ts',
+  'apps/web/lib/admin/founder-funnel.ts',
+  'apps/web/lib/admin/funnel-metrics.ts',
+  'apps/web/lib/admin/overview.ts',
+  'apps/web/lib/admin/stripe-metrics.ts',
+  'apps/web/lib/analytics/business-kpi-sql.ts',
+  'apps/web/lib/analytics/business-kpis.ts',
+  'apps/web/lib/hud/metrics.ts',
+  'apps/web/lib/ovie/company-history/metric-sources.server.ts',
+  'apps/web/lib/ovie/shipping-state/client.ts',
+  'apps/web/lib/ovie/shipping-state/contract.ts',
+  'apps/web/lib/ovie/shipping-state/live.ts',
+  'apps/web/lib/ovie/summer-company.server.ts',
+  'apps/web/lib/ovie/summer-founder-cohort.server.ts',
+  'apps/web/lib/proof-stats/queries.server.ts',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
@@ -34,6 +52,8 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
+  // Cohort promotion evidence is validated by cron and readiness tooling.
+  'apps/web/lib/onboarding/promotion-gate.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',

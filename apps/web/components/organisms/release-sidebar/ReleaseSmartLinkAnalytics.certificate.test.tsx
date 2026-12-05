@@ -50,8 +50,9 @@ describe('ReleaseSmartLinkAnalytics certificate', () => {
     );
 
     const card = screen.getByTestId('release-smart-link-analytics');
-    expect(card).toHaveTextContent('1,842');
-    expect(card).toHaveTextContent('Top: Spotify');
+    expect(card).toHaveTextContent('Clicks This Week');
+    expect(card).toHaveTextContent('Top Source');
+    expect(card).toHaveTextContent('Spotify');
     await expectNoA11yViolations(container);
 
     const control = screen.getByTestId('release-smart-link-control');

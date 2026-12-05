@@ -1184,6 +1184,13 @@
       "when": 1796457096549,
       "tag": "0189_smart_links",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1796485982185,
+      "tag": "0190_smart_link_artist_credits",
+      "breakpoints": true
     }
   ]
 }

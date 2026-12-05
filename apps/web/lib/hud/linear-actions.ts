@@ -56,6 +56,7 @@ interface LinearGraphQLResponse {
   data?: {
     issues?: {
       nodes: LinearIssueNode[];
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
     };
   };
   errors?: Array<{ message: string }>;
@@ -79,8 +80,7 @@ function computeDaysOld(createdAt: string): number {
 
 /**
  * Fetches all Linear issues labeled `tim-action-required` that are in an
- * open state (backlog, triage, unstarted, started). Sorted by priority desc then
- * createdAt desc (oldest last since priority is most important).
+ * open state (backlog, triage, unstarted, started). Sorted by urgency and age.
  *
  * Returns an empty list if LINEAR_API_KEY is not configured.
  */
@@ -100,7 +100,7 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
   }
 
   const query = `
-    query TimActionIssues($labelId: ID!) {
+    query TimActionIssues($labelId: ID!, $after: String) {
       issues(
         filter: {
           labels: { id: { eq: $labelId } }
@@ -109,8 +109,10 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
           }
         }
         first: 50
+        after: $after
         orderBy: createdAt
       ) {
+        pageInfo { hasNextPage endCursor }
         nodes {
           id
           identifier
@@ -129,55 +131,72 @@ export async function fetchTimActionIssues(): Promise<TimActionsResponse> {
   `;
 
   try {
-    const response = await fetch(LINEAR_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: apiKey,
-        'Content-Type': 'application/json',
-        'User-Agent': 'Jovie-HUD/1.0',
-      },
-      body: JSON.stringify({
-        query,
-        variables: { labelId: TIM_ACTION_REQUIRED_LABEL_ID },
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
+    const nodes = new Map<string, LinearIssueNode>();
+    const cursors = new Set<string>();
+    const signal = AbortSignal.timeout(10000);
+    let after: string | null = null;
+    for (;;) {
+      const response = await fetch(LINEAR_GRAPHQL_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: apiKey,
+          'Content-Type': 'application/json',
+          'User-Agent': 'Jovie-HUD/1.0',
+        },
+        body: JSON.stringify({
+          query,
+          variables: { labelId: TIM_ACTION_REQUIRED_LABEL_ID, after },
+        }),
+        signal,
+      });
 
-    if (!response.ok) {
-      logger.error(
-        '[hud/linear-actions] Linear API error',
-        response.status,
-        response.statusText
-      );
-      return {
-        issues: [],
-        fetchedAt,
-        available: true,
-        observation: 'unavailable',
-        errorMessage: `Linear API error (${response.status})`,
-      };
+      if (!response.ok) {
+        logger.error(
+          '[hud/linear-actions] Linear API error',
+          response.status,
+          response.statusText
+        );
+        return {
+          issues: [],
+          fetchedAt,
+          available: true,
+          observation: 'unavailable',
+          errorMessage: `Linear API error (${response.status})`,
+        };
+      }
+
+      const payload = (await response.json()) as LinearGraphQLResponse;
+
+      if (payload.errors && payload.errors.length > 0) {
+        logger.error(
+          '[hud/linear-actions] Linear GraphQL errors',
+          payload.errors[0]?.message
+        );
+        return {
+          issues: [],
+          fetchedAt,
+          available: true,
+          observation: 'unavailable',
+          errorMessage: payload.errors[0]?.message ?? 'Linear GraphQL error',
+        };
+      }
+
+      const connection = payload.data?.issues;
+      if (!connection) throw new Error('Linear issue page missing.');
+      for (const node of connection.nodes) nodes.set(node.id, node);
+      if (!connection.pageInfo.hasNextPage) break;
+      const cursor = connection.pageInfo.endCursor;
+      if (!cursor || cursors.has(cursor)) {
+        throw new Error('Linear returned an invalid issue page cursor.');
+      }
+      cursors.add(cursor);
+      after = cursor;
     }
-
-    const payload = (await response.json()) as LinearGraphQLResponse;
-
-    if (payload.errors && payload.errors.length > 0) {
-      logger.error(
-        '[hud/linear-actions] Linear GraphQL errors',
-        payload.errors[0]?.message
-      );
-      return {
-        issues: [],
-        fetchedAt,
-        available: true,
-        observation: 'unavailable',
-        errorMessage: payload.errors[0]?.message ?? 'Linear GraphQL error',
-      };
-    }
-
-    const nodes = payload.data?.issues?.nodes ?? [];
 
     // Filter to active states defensively (Linear filter may not be perfect)
-    const active = nodes.filter(n => ACTIVE_STATE_TYPES.has(n.state.type));
+    const active = [...nodes.values()].filter(n =>
+      ACTIVE_STATE_TYPES.has(n.state.type)
+    );
 
     // Sort: priority ASC (1=urgent is best) then createdAt ASC (oldest first = most urgent)
     // In the UI this renders as: most-urgent priority at top, oldest within same priority at top

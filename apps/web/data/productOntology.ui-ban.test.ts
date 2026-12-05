@@ -9,7 +9,7 @@ import {
 } from './productOntology';
 
 describe('product ontology UI ban (Drift T0.2)', () => {
-  it('keeps creator root labels as Home · Identity · Work · Audience', () => {
+  it('keeps creator root labels as Home · Profile · Work · Audience', () => {
     expect(primaryNavigation.map(item => item.name)).toEqual([
       ...CREATOR_ROOT_LABELS,
     ]);

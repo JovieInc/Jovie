@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
@@ -74,9 +75,11 @@ describe('Coming soon placeholder only for upcoming releases', () => {
     return Page({ params: Promise.resolve({ username: 'tim', slug }) });
   }
 
-  it('returns a real 404 when the unpublished row is not upcoming (presence null)', async () => {
+  it('selects the public 404 when the unpublished row is not upcoming', async () => {
     hoisted.getUnpublishedReleasePresence.mockResolvedValue(null);
-    await expect(loadPage('seaside-heights')).rejects.toThrow('notFound');
+    await expect(loadPage('seaside-heights')).resolves.toMatchObject({
+      type: Suspense,
+    });
   });
 
   it('keeps the alerts placeholder for a genuinely upcoming release', async () => {

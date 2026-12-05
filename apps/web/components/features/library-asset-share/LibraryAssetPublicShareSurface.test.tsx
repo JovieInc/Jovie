@@ -31,7 +31,7 @@ describe('web-058 public asset share source contract', () => {
         name: WEB058_PUBLIC_ASSET_VIEW.title,
       })
     ).toBeVisible();
-    expect(screen.getByText('Public link')).toBeVisible();
+    expect(screen.getByText('Public Link')).toBeVisible();
     expect(screen.getByRole('link', { name: /Open Release/i })).toHaveAttribute(
       'href',
       WEB058_PUBLIC_ASSET_VIEW.smartLinkPath

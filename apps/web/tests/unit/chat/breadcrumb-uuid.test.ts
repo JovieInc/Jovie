@@ -11,9 +11,9 @@ describe('getBreadcrumbLabel', () => {
     expect(getBreadcrumbLabel('dashboard')).toBe('Dashboard');
   });
 
-  it('returns Identity for presence/profiles compatibility segments', () => {
-    expect(getBreadcrumbLabel('profiles')).toBe('Identity');
-    expect(getBreadcrumbLabel('presence')).toBe('Identity');
+  it('returns Profile for presence/profiles compatibility segments', () => {
+    expect(getBreadcrumbLabel('profiles')).toBe('Profile');
+    expect(getBreadcrumbLabel('presence')).toBe('Profile');
     expect(getBreadcrumbLabel('library')).toBe('Work');
   });
 

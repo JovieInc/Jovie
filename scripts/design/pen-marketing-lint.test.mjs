@@ -372,3 +372,61 @@ test('flags a drifted homepage H1', () => {
     /homepage H1/
   );
 });
+
+test('flags fake 3D controls but allows flat pills with a separation shadow', () => {
+  const label = text('l', 14, 20, { content: 'For agents' });
+  const bevel = box('seg', 120, 32, {
+    type: 'frame',
+    name: 'For agents',
+    fill: {
+      type: 'gradient',
+      gradientType: 'linear',
+      colors: [
+        { color: '#FFFFFF33', position: 0 },
+        { color: '#FFFFFF0A', position: 1 },
+      ],
+    },
+    children: [label],
+  });
+  const glass = box('glass', 200, 40, {
+    type: 'frame',
+    name: 'Audience switch',
+    fill: '#FFFFFF0A',
+    effect: { type: 'background_blur', radius: 20 },
+    children: [label],
+  });
+  const gloss = box('gloss', 160, 44, {
+    type: 'frame',
+    name: 'CTA',
+    fill: '#F5F5F7',
+    children: [label, box('hl', 160, 1, { name: 'Top highlight' })],
+  });
+  const flat = box('flat', 160, 44, {
+    type: 'frame',
+    name: 'Primary button',
+    fill: '#F5F5F7',
+    effect: {
+      type: 'shadow',
+      shadowType: 'outer',
+      color: '#00000066',
+      offset: { x: 0, y: 2 },
+      blur: 8,
+    },
+    children: [label],
+  });
+  const example = box('ex', 160, 44, {
+    type: 'frame',
+    name: "Don't · bevel example",
+    fill: { type: 'gradient', gradientType: 'linear', colors: [] },
+    children: [label],
+  });
+  const out = lint(frame([section('s', [bevel, glass, gloss, flat, example])]));
+  assert.match(out, /fake 3D control \(gradient fill\).*For agents \(seg\)/);
+  assert.match(
+    out,
+    /fake 3D control \(glass blur\).*Audience switch \(glass\)/
+  );
+  assert.match(out, /fake 3D control \(highlight layer\).*CTA \(gloss\)/);
+  assert.doesNotMatch(out, /\(flat\)/);
+  assert.doesNotMatch(out, /\(ex\)/);
+});
