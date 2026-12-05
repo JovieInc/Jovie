@@ -19,6 +19,7 @@
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO_ROOT } from '../invariants/art-direction/paths.mjs';
@@ -30,6 +31,11 @@ import {
   resolveImage,
   TASTE_DIR,
 } from '../invariants/art-direction/taste-labels.mjs';
+
+// sharp lives in the web app's dependencies, as for the art-direction images check.
+const requireFromWeb = createRequire(
+  new URL('../../apps/web/package.json', import.meta.url)
+);
 
 /** Rename on any change to the features, so cached index vectors are rebuilt. */
 export const EMBED_BACKEND = 'local-features-v1';
@@ -96,7 +102,7 @@ function hsv(r, g, b) {
  * Both blocks are unit length, so layout and palette weigh the same.
  */
 export async function imageVector(file) {
-  const { default: sharp } = await import('sharp');
+  const sharp = requireFromWeb('sharp');
   const thumb = await sharp(file)
     .removeAlpha()
     .greyscale()
@@ -217,8 +223,11 @@ export const timVerdict = verdict =>
  * and agent opinions are never returned. Within k, at least two keeps and two
  * kills or fixes are kept when the library has them, so the critic always
  * sees both sides of Tim's line.
+ *
+ * @param {{ rows: Array<Record<string, any>>, vectors?: Record<string, any>, query: { id?: string, text?: string, vector?: number[] }, k?: number }} options
+ * @returns {Array<Record<string, any>>}
  */
-export function nearestCalls({ rows, vectors = {}, query, k = 8 } = {}) {
+export function nearestCalls({ rows, vectors = {}, query, k = 8 }) {
   const size = Math.max(K_MIN, Math.min(K_MAX, k));
   const qText = textVector(query.text ?? '');
   const pool = rows.filter(

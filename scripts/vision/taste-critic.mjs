@@ -115,7 +115,13 @@ export function buildCriticPrompt({
   return { system, prompt, images };
 }
 
-/** Parse the critic's answer. Anything unparseable or unsupported fails closed. */
+/**
+ * Parse the critic's answer. Anything unparseable or unsupported fails closed.
+ *
+ * @param {string} text
+ * @param {{ callIds?: string[], asrIds?: string[] }} [options]
+ * @returns {Record<string, any>}
+ */
 export function parseCritic(text, { callIds = [], asrIds = [] } = {}) {
   const match = String(text ?? '').match(/\{[\s\S]*\}/u);
   if (!match) return { ok: false, error: 'no JSON in critic answer' };
@@ -148,6 +154,9 @@ export function parseCritic(text, { callIds = [], asrIds = [] } = {}) {
 /**
  * Review one image. mode "retrieval" adds Tim's nearest calls; mode "rules"
  * is the rules-only baseline for the agreement test.
+ *
+ * @param {{ root?: string, image: string, text?: string, id?: string, mode?: string, k?: number, rows?: Array<Record<string, any>>, vectors?: Record<string, any>, transport?: (request: Record<string, any>) => Promise<string>, model?: string, dryRun?: boolean }} options
+ * @returns {Promise<Record<string, any>>}
  */
 export async function reviewImage({
   root = REPO_ROOT,

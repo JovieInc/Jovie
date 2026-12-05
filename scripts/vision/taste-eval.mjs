@@ -122,7 +122,11 @@ export function status(rows) {
   };
 }
 
-/** Run the critic over the held-out set. Sequential on purpose: one model call at a time. */
+/**
+ * Run the critic over the held-out set. Sequential on purpose: one model call at a time.
+ *
+ * @param {{ root?: string, rows?: Array<Record<string, any>>, modes?: string[], transport?: (request: Record<string, any>) => Promise<string>, model?: string }} [options]
+ */
 export async function runEval({
   root = REPO_ROOT,
   rows = readAllTasteLabels(root),

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import sharp from 'sharp';
 import { readTasteLabels } from '../invariants/art-direction/taste-labels.mjs';
 import {
   cosine,
@@ -14,6 +14,10 @@ import {
   readEmbedIndex,
   textVector,
 } from './taste-library.mjs';
+
+const sharp = createRequire(
+  new URL('../../apps/web/package.json', import.meta.url)
+)('sharp');
 
 const solid = async (rgb, file) => {
   await sharp({
