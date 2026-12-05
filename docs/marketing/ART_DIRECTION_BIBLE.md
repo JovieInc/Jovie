@@ -113,6 +113,14 @@ A thong is always fully on and worn properly, never pulled down. To show
 one, pull the outer clothes down to reveal it (Tim: "thongs dont look good
 other than when theyre fully on").
 
+### Weather and activity (Tim, Dec 5)
+
+Outfits match the weather and the activity unless the mismatch is a clear,
+deliberate joke. A bikini on skis in the snow with an ice pop, shot as an
+editorial, reads as ironic intent. A girl earnestly learning to snowboard in a
+mini skirt and tank top reads as a mistake (Tim: "thats ironic intent. its not
+a mistake"). Test: if the mismatch needs explaining, fix the outfit.
+
 ### Group balance (Tim, Dec 5)
 
 In a group shot the women are never all at the same heat. If one is very
