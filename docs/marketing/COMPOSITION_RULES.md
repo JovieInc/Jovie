@@ -99,7 +99,7 @@ arc:
 | 1 | recognition ("this is for people like me") | problem/agitation |
 | 2 | identity ("that could be MY page") | solution |
 | 3 | aspiration ("artists I admire are here") | capability |
-| 4 | capability ("I can capture every fan") | proof |
+| 4 | capability ("I can reach my whole audience"; never "fan", ASR-028) | proof |
 | 5 | money-reality ("real people earn; here is the take-rate") | trust/compliance |
 | 6 | relatability ("even small artists succeed") | — |
 | 7 | low-risk action ("claim it now") | action |
@@ -138,7 +138,7 @@ stable result immediately under reduced motion. These treatments are never
 ambient decoration and never repeated across every callout.
 
 Composition stays on the page grid: one primary product state per section, one
-frame hierarchy, 8-point spacing, and the shared page container. Labels name
+frame hierarchy, the 4px spacing beat (`--space-*`, ASR-029), and the shared page container. Labels name
 the product surface or state, not the design artifact. Responsive callouts must
 remain legible without horizontal page overflow; interactive controls keep a
 44px target; status cannot rely on color alone; composed states need an

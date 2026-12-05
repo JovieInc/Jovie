@@ -348,8 +348,9 @@ Marketing page sections and those images follow
 color per image, never mixed. Each section gets exactly one accent, chosen
 per section and image: Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`,
 never blended. A gradient's key color is that accent hue; other tones are
-only neutral black falloff. Fades and light reveals are strongly asymmetric:
-a lit wedge, and the rest to black. Image-generation prompt templates name
+only neutral black falloff. Fades and light reveals in images are strongly asymmetric:
+a lit wedge, and the rest to black. Separator lines and edge lights differ: they
+fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
 a literal triad, stay forbidden. The orange, red, and green rotation above
 does not apply to these marketing images or section accents. The prose
@@ -374,7 +375,7 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 ### Locked Marketing Geometry and Review
 
 - Marketing pill controls are visibly 28px high inside a 44px minimum target.
-- The marketing O-mark is visibly 32px and shares the control alignment.
+- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment.
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
@@ -459,7 +460,7 @@ absent.
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
 
 - **No bordered or filled containers around icons or emoji.** Show the bare icon at the right size and colour token, aligned to the text grid. `IconBadge`, `IconTile` and `IconGlyphFrame` are retired. `apps/web/scripts/lint-design-noise.mjs` (`icon-tile`) ratchets existing debt; new sites fail.
-- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`, or art-direct an oversized faded numeral.
+- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`. No visible step numbers, oversized numerals included (critic rubric `step-n`).
 - **One email-capture control: `InlineSubscribe`** (`@jovie/ui/atoms/inline-subscribe`, built on `CompositeField`). One short title, one attached field and button, at most one microcopy line. No visible label (aria-label), no subtitle, no helper that restates the title or CTA.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).

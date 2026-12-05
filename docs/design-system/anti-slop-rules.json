@@ -260,13 +260,21 @@
     },
     {
       "id": "ASR-010",
-      "title": "One accent per surface",
-      "statement": "Marketing surfaces use one accent role.",
+      "title": "One accent per section",
+      "statement": "A marketing section uses one accent role, on one subtle focal point, or one accent per item for a set of like items (rotating in pack order); otherwise no color. Photos count as color and are harmonized to the palette.",
       "rationale": "Marketing art direction must read expensive and consistent.",
       "source": {
         "by": "Tim White",
         "date": "2026-10-18",
-        "ref": "MKT-D (art direction)"
+        "ref": "MKT-D (art direction)",
+        "quotes": [
+          {
+            "quote": "color should be used on one focal point in a section when it really adds something and subtly. or whent here s a uch of something like 5 progess bars each a differnt color. else prefer none, photos count as color and should be harmonized to the pallette.",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQ1SVErDMMmCnLdJhXPBvagQ",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing"],
       "severity": "block",
@@ -283,7 +291,12 @@
             "commandIncludes": "art-direction/run.mjs"
           }
         ]
-      }
+      },
+      "recipe": [
+        "Pick the one element in the section that earns color; give it the accent as an edge, ring, dot, underline or glow (.12 tint at most).",
+        "For a set of like items (a data series, feature grid, carousel), give each item exactly one accent in pack order: ion, ultra, pulse, orange, mint, red.",
+        "Everything else stays neutral; grade photos toward the palette rather than letting them add a new hue."
+      ]
     },
     {
       "id": "ASR-011",
@@ -1384,6 +1397,61 @@
           }
         ],
         "coverageNote": "Generated imagery is separately covered by ASR-013."
+      }
+    },
+    {
+      "id": "ASR-053",
+      "title": "Cinematic marketing",
+      "statement": "Homepage and marketing read as cinematic, subtle but felt: dim light, wide cinema frames, matte charcoal luxury that still feels high tech, minimalist and clean.",
+      "rationale": "Tim's positive direction for the look, so agents have a recipe to build toward and not only bans to avoid.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-04",
+        "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQHXwLEMD3V9vfGP1JLMHkwp",
+        "quote": "the whoel theme should aheva cinematic vibe subtle but felt. like light dim and 2:1 and 2:40:1 aspects and 16:9 as a fallback.",
+        "quotes": [
+          {
+            "quote": "preium expensive matte and charcolae luxury vibes but high tech andblleding edge",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQ48XSEXqtM99FkkBCtiRfeu",
+            "by": "Tim White"
+          },
+          {
+            "quote": "preium but minimalist clean",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQV6hVMEuMnnGqUaLuso82dj",
+            "by": "Tim White"
+          },
+          {
+            "quote": "push on the image sections and the flow between secitons for more frame.io cinematic quality and depth",
+            "date": "2026-11-08",
+            "ref": "apps/web/components/homepage/v3/cinema.css",
+            "by": "Tim White"
+          },
+          {
+            "quote": "cienmatic feel thorughpout",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQAcXYVY82fNK2jU5omHXQqc",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "principle",
+      "recipe": [
+        "Frame hero and feature media at 2.40:1 or 2:1; fall back to 16:9 only where the content needs the height.",
+        "Keep light dim: matte charcoal surfaces, one soft light source per frame, and let edges fall off into black.",
+        "Dim the header when it is not in focus; it comes up on hover or focus.",
+        "Color follows ASR-010: one subtle focal accent per section, or one per item in a set; otherwise none.",
+        "Let image sections flow into each other with depth (frame.io), instead of boxed cards stacked on a flat page.",
+        "Separator lines and edge lights fade at both ends (ASR-051); no grid lines (ASR-049).",
+        "Benchmark against the product pages of frame.io, Linear, Vercel, Apple, Profound and grok.com before calling a section done."
+      ],
+      "enforcement": {
+        "kind": "human",
+        "status": "planned",
+        "check": "planned vision: the marketing critic scores each section against this recipe; static parts (frame aspect ratios, header dim state) become their own rules once they have a check"
       }
     }
   ],
