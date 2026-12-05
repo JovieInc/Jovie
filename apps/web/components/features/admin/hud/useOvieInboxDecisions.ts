@@ -2,14 +2,15 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import {
-  type OvieInbox as Inbox,
-  inboxDecisionRequest,
-  type OvieInboxCase,
-} from '@/lib/ovie/inbox';
+import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
 
 export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
+export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
+  ...OVIE_INBOX_QUERY_KEY,
+  'operator',
+] as const;
 
 export interface OvieInboxReceipt {
   readonly item: OvieInboxCase;
@@ -22,35 +23,51 @@ export interface OvieInboxFailure extends OvieInboxReceipt {
 
 /**
  * One implementation of the Ovie inbox read and decide path, shared by the
- * Inbox panel and the composer dock so both ride the same ['ovie','inbox']
- * query cache. Swipe-binary cards advance optimistically (`decideNow`): the
+ * Inbox panel and the composer dock. The operator queue has its own cache
+ * because it also includes Linear requests. Swipe-binary cards advance
+ * optimistically (`decideNow`): the
  * next card shows at once, the last decision stays as a receipt, and a failed
  * write restores the card with Retry. A 409 means the decision was already
  * recorded elsewhere and the refetched inbox is the truth.
  */
 export function useOvieInboxDecisions({
   pollMs = 30_000,
+  includeLinear = false,
 }: {
   readonly pollMs?: number;
+  readonly includeLinear?: boolean;
 } = {}) {
   const queryClient = useQueryClient();
+  const queryKey = includeLinear
+    ? OVIE_OPERATOR_INBOX_QUERY_KEY
+    : OVIE_INBOX_QUERY_KEY;
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [receipt, setReceipt] = useState<OvieInboxReceipt | null>(null);
   const [failure, setFailure] = useState<OvieInboxFailure | null>(null);
   const query = useQuery<Inbox>({
-    queryKey: OVIE_INBOX_QUERY_KEY,
+    queryKey,
     queryFn: async ({ signal }) => {
-      const response = await fetch('/api/ovie/inbox', {
-        signal,
-        cache: 'no-store',
-      });
+      const [response, operatorAsks] = await Promise.all([
+        fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
+        includeLinear
+          ? import('@/lib/ovie/read-operator-asks').then(module =>
+              module.readOperatorAsks(signal)
+            )
+          : undefined,
+      ]);
       if (!response.ok)
         throw new Error(
           'Inbox could not load. Retry to check pending decisions.'
         );
-      return response.json();
+      const summer: Inbox = await response.json();
+      return operatorAsks
+        ? {
+            cases: [...operatorAsks.cases, ...summer.cases],
+            issues: [...summer.issues, ...operatorAsks.issues],
+          }
+        : summer;
     },
     ...FREQUENT_CACHE,
     refetchOnWindowFocus: true,
@@ -87,7 +104,7 @@ export function useOvieInboxDecisions({
             : 'Decision was not recorded. Your notes are preserved; retry.'
         );
       }
-      queryClient.setQueryData<Inbox>(OVIE_INBOX_QUERY_KEY, current =>
+      queryClient.setQueryData<Inbox>(queryKey, current =>
         current
           ? {
               ...current,
@@ -111,7 +128,7 @@ export function useOvieInboxDecisions({
   }
 
   function removeCase(id: string) {
-    queryClient.setQueryData<Inbox>(OVIE_INBOX_QUERY_KEY, current =>
+    queryClient.setQueryData<Inbox>(queryKey, current =>
       current
         ? { ...current, cases: current.cases.filter(entry => entry.id !== id) }
         : current
@@ -119,7 +136,7 @@ export function useOvieInboxDecisions({
   }
 
   function restoreCase(target: OvieInboxCase) {
-    queryClient.setQueryData<Inbox>(OVIE_INBOX_QUERY_KEY, current =>
+    queryClient.setQueryData<Inbox>(queryKey, current =>
       current && !current.cases.some(entry => entry.id === target.id)
         ? { ...current, cases: [target, ...current.cases] }
         : current

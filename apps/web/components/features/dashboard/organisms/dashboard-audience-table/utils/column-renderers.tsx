@@ -1,7 +1,7 @@
 // @coverage-via apps/web/tests/unit/dashboard/audience-table/column-renderers-platforms.test.tsx
 'use client';
 
-import { Bell, Eye } from 'lucide-react';
+import { Copy, Eye } from 'lucide-react';
 import { TableActionMenu } from '@/components/atoms/table-action-menu';
 import {
   AudienceActionsCell,
@@ -31,6 +31,7 @@ import {
   useAudienceTableStableContext,
   useAudienceTableVolatileContext,
 } from '../AudienceTableContext';
+import { canMessageAudienceMember } from '../row-contract';
 
 /**
  * Renders the user cell with display name, type, email, and phone
@@ -467,7 +468,7 @@ export function renderLastSeenActionCell({
 }
 
 /**
- * Quick actions cell with View Profile, Send Notification, Export, and Block.
+ * Quick actions cell with View Profile, Copy Contact, Export, and Remove Member.
  * Reads handlers from context to keep column defs stable.
  */
 export function QuickActionsCell({
@@ -476,7 +477,7 @@ export function QuickActionsCell({
   const { onExportMember, onBlockMember, onViewProfile, onSendNotification } =
     useAudienceTableStableContext();
   const member = row.original;
-  const canNotify = Boolean(member.email || member.phone);
+  const canCopyContact = canMessageAudienceMember(member);
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementInteractions: stopPropagation prevents row click when using action buttons
@@ -495,15 +496,15 @@ export function QuickActionsCell({
       >
         <Eye className='h-3.5 w-3.5' />
       </button>
-      {canNotify && (
+      {canCopyContact && (
         <button
           type='button'
           onClick={() => onSendNotification(member)}
           className='inline-flex h-7 w-7 items-center justify-center rounded-full text-tertiary-token transition-colors hover:bg-interactive-hover hover:text-secondary-token focus-visible:outline-none focus-visible:bg-interactive-hover'
-          aria-label='Send Notification'
-          title='Send notification'
+          aria-label='Copy Contact'
+          title='Copy contact'
         >
-          <Bell className='h-3.5 w-3.5' />
+          <Copy className='h-3.5 w-3.5' />
         </button>
       )}
       <AudienceQuickActionsCell

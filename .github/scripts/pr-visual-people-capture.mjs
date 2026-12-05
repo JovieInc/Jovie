@@ -14,6 +14,8 @@ const { audience, audienceLoading, contactsLoading, contactsSkeleton } =
 const ROOT = 'apps/web/components/features/dashboard/organisms/';
 const SOURCE_ROUTES = new Map([
   [`${ROOT}dashboard-audience-table/AudienceTableSubheader.tsx`, [audience]],
+  [`${ROOT}dashboard-audience-table/types.ts`, [audience]],
+  [`${ROOT}dashboard-audience-table/utils/column-renderers.tsx`, [audience]],
   [
     `${ROOT}dashboard-audience-table/AudienceTableSubheader.stories.tsx`,
     [audience],

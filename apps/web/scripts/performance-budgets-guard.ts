@@ -5,7 +5,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   type Browser,
   type BrowserContext,
-  chromium,
   type Locator,
   type Page,
   type Request as PlaywrightRequest,
@@ -33,6 +32,7 @@ import {
   type PerfRouteDefinition,
   type PerfTimingMetricName,
 } from './performance-route-manifest';
+import { launchReleaseMeasurementBrowser } from './release-browser-traffic-receipt';
 import protectedOriginModule from './vercel-protected-origin.cjs';
 import {
   clearWarmNavProbe,
@@ -2303,7 +2303,10 @@ async function measureRoutesAgainstBudgets(
   options: GuardCliOptions
 ) {
   const devMode = isLocalDevUrl(options.baseUrl);
-  const browser = await chromium.launch();
+  const { browser, close } = await launchReleaseMeasurementBrowser(
+    options.baseUrl,
+    routes.map(route => route.id)
+  );
   try {
     const authCookies = loadAuthCookies(options.baseUrl, options.authPath);
     const protectedOriginCookies = await loadPerformanceProtectedOriginCookies(
@@ -2466,7 +2469,7 @@ async function measureRoutesAgainstBudgets(
 
     return results;
   } finally {
-    await browser.close();
+    await close();
   }
 }
 

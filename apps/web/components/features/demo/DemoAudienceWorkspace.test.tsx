@@ -78,7 +78,6 @@ vi.mock('@/features/dashboard/organisms/DashboardAudienceWorkspace', () => ({
     readonly analyticsSidebarTestId: string;
     readonly actionAdapter: AudienceActionAdapter;
   }) => {
-    const first = props.rows[0] as never;
     return (
       <section aria-label='Audience' data-testid={props.testId}>
         <p data-testid='sidebar-id'>{props.analyticsSidebarTestId}</p>
@@ -88,18 +87,6 @@ vi.mock('@/features/dashboard/organisms/DashboardAudienceWorkspace', () => ({
             <li key={row.id}>{row.displayName ?? row.id}</li>
           ))}
         </ol>
-        <button
-          type='button'
-          onClick={() => props.actionAdapter.onBlockMember?.(first)}
-        >
-          Block
-        </button>
-        <button
-          type='button'
-          onClick={() => props.actionAdapter.onSendNotification?.(first)}
-        >
-          Notify
-        </button>
         <button
           type='button'
           onClick={() => props.actionAdapter.onSourceLinkAction?.('copy')}
@@ -180,22 +167,6 @@ describe('DemoAudienceWorkspace certificate', () => {
       );
     }
     await expectNoA11yViolations(container);
-  });
-
-  it('keeps block and notify disabled in demo mode', async () => {
-    const user = userEvent.setup();
-    render(<DemoAudienceWorkspace />);
-
-    await user.click(screen.getByRole('button', { name: 'Block' }));
-    await user.click(screen.getByRole('button', { name: 'Notify' }));
-    expect(h.toast.info).toHaveBeenNthCalledWith(
-      1,
-      expect.stringMatching(/^Blocking .* disabled in demo mode$/)
-    );
-    expect(h.toast.info).toHaveBeenNthCalledWith(
-      2,
-      expect.stringMatching(/^Notifications for .* disabled in demo mode$/)
-    );
   });
 
   it.each([

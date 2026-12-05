@@ -53,7 +53,7 @@ describe('Inbox is Summer-only', () => {
       card('tie-old', { createdAt: '2026-10-01T00:00:00.000Z' }),
     ]);
     const result = await readOvieInbox();
-    expect(mocks.cards).toHaveBeenCalledWith({ status: 'pending', limit: 100 });
+    expect(mocks.cards).toHaveBeenCalledWith({ status: 'pending' });
     expect(result.cases.map(item => item.id)).toEqual([
       'summer-card:early',
       'summer-card:tie-old',
@@ -66,14 +66,13 @@ describe('Inbox is Summer-only', () => {
     );
   });
 
-  it('reports the 100-item limit', async () => {
+  it('keeps pending cases beyond the former 100-case limit', async () => {
     mocks.cards.mockResolvedValue(
-      Array.from({ length: 100 }, (_, i) => card(`c${i}`))
+      Array.from({ length: 101 }, (_, i) => card(`c${i}`))
     );
     const result = await readOvieInbox();
-    expect(result.issues).toContain(
-      'Company decisions are limited to the newest 100 pending items.'
-    );
+    expect(result.cases).toHaveLength(101);
+    expect(result.issues).toEqual([]);
   });
 
   it('reports a failed source without leaking the error', async () => {

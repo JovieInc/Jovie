@@ -157,3 +157,36 @@ export const Rtl: Story = {
     ),
   ],
 };
+
+export const EditableSettings: Story = {
+  args: {
+    ...Default.args,
+    settingsActions: {
+      onAllowPhotoDownloadsChange: async () => {},
+      onShowOldReleasesChange: async () => {},
+    },
+  },
+};
+
+export const UnpublishedPressPhoto: Story = {
+  args: {
+    ...Default.args,
+    pressPhotos: [
+      {
+        id: 'imported-portrait',
+        blobUrl: '/images/avatars/tim-white.jpg',
+        smallUrl: null,
+        mediumUrl: null,
+        largeUrl: null,
+        originalFilename: 'Tim White portrait',
+        width: 800,
+        height: 1000,
+        status: 'draft',
+        sourcePlatform: 'spotify',
+        sortOrder: 0,
+      },
+    ],
+    onPressPhotoDelete: async () => {},
+    onPressPhotoApprove: undefined,
+  },
+};

@@ -20,10 +20,6 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  updateAllowProfilePhotoDownloads,
-  updateShowOldReleases,
-} from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { useAvatarUpload } from '@/components/hooks/useAvatarUpload';
 import {
   DrawerAsyncToggle,
@@ -43,6 +39,29 @@ function DetailLabel({ children }: { readonly children: string }) {
   return (
     <span className='text-2xs font-medium text-tertiary-token'>{children}</span>
   );
+}
+
+interface ProfileAboutTabProps {
+  readonly bio: string | null;
+  readonly genres: string[] | null;
+  readonly location: string | null;
+  readonly hometown: string | null;
+  readonly activeSinceYear: number | null;
+  readonly allowPhotoDownloads: boolean;
+  readonly showOldReleases: boolean;
+  /** Only the owning profile surface supplies its authorized settings actions. */
+  readonly settingsActions?: {
+    readonly onAllowPhotoDownloadsChange: (value: boolean) => Promise<void>;
+    readonly onShowOldReleasesChange: (value: boolean) => Promise<void>;
+  };
+  readonly pressPhotos?: readonly PressPhoto[];
+  readonly onBioChange?: (bio: string) => void;
+  readonly onLocationChange?: (location: string | null) => void;
+  readonly onHometownChange?: (hometown: string | null) => void;
+  readonly onGenresChange?: (genres: string[]) => void;
+  readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
+  readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
+  readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
 }
 
 /** Inline-editable textarea for bio (click-to-edit pattern). */
@@ -195,22 +214,89 @@ function LocationField({
   return null;
 }
 
-interface ProfileAboutTabProps {
-  readonly bio: string | null;
-  readonly genres: string[] | null;
-  readonly location: string | null;
-  readonly hometown: string | null;
-  readonly activeSinceYear: number | null;
-  readonly allowPhotoDownloads: boolean;
-  readonly showOldReleases: boolean;
-  readonly pressPhotos?: readonly PressPhoto[];
-  readonly onBioChange?: (bio: string) => void;
-  readonly onLocationChange?: (location: string | null) => void;
-  readonly onHometownChange?: (hometown: string | null) => void;
-  readonly onGenresChange?: (genres: string[]) => void;
-  readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
-  readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
-  readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
+function PressPhotoPreview({
+  photo,
+  statusLabel,
+  onDelete,
+  onApprove,
+  deleting = false,
+  approving = false,
+}: {
+  readonly photo: PressPhoto;
+  readonly statusLabel?: string;
+  readonly onDelete?: (photoId: string) => Promise<void>;
+  readonly onApprove?: (photoId: string) => Promise<void>;
+  readonly deleting?: boolean;
+  readonly approving?: boolean;
+}) {
+  const busy = deleting || approving;
+  return (
+    <figure className='min-w-0 space-y-1.5'>
+      <div className='relative aspect-[4/5] overflow-hidden rounded-xl bg-surface-0'>
+        <Image
+          src={photo.smallUrl ?? photo.mediumUrl ?? photo.blobUrl ?? ''}
+          alt={photo.originalFilename ?? 'Press photo'}
+          fill
+          sizes='(max-width: 768px) 45vw, 160px'
+          className='object-cover'
+        />
+      </div>
+      {statusLabel || photo.sourcePlatform || onApprove || onDelete ? (
+        <figcaption className='space-y-1.5'>
+          {photo.sourcePlatform ? (
+            <p className='text-3xs capitalize text-secondary-token'>
+              {photo.sourcePlatform.replace('_', ' ')}
+            </p>
+          ) : null}
+          {statusLabel ? (
+            <p className='text-3xs text-secondary-token'>{statusLabel}</p>
+          ) : null}
+          {onApprove || onDelete ? (
+            <div className='flex items-center justify-end gap-1.5'>
+              {onApprove ? (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  type='button'
+                  onClick={() => onApprove(photo.id)}
+                  disabled={busy}
+                  className='min-w-0 flex-1'
+                  aria-label='Approve Press Photo For Public Profile'
+                >
+                  {approving ? (
+                    <LoaderCircle className='h-3 w-3 animate-spin' />
+                  ) : (
+                    <Check className='h-3 w-3' />
+                  )}
+                  Approve
+                </Button>
+              ) : null}
+              {onDelete ? (
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  type='button'
+                  onClick={() => onDelete(photo.id)}
+                  disabled={busy}
+                  aria-label={
+                    photo.status === 'ready'
+                      ? 'Delete Press Photo'
+                      : 'Delete Imported Photo'
+                  }
+                >
+                  {deleting ? (
+                    <LoaderCircle className='h-3.5 w-3.5 animate-spin' />
+                  ) : (
+                    <X className='h-3.5 w-3.5' />
+                  )}
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </figcaption>
+      ) : null}
+    </figure>
+  );
 }
 
 function PressPhotosSection({
@@ -328,7 +414,7 @@ function PressPhotosSection({
         <div className='flex items-center gap-1.5'>
           {draftPhotos.length > 0 && (
             <Badge variant='outline' className='text-3xs tabular-nums'>
-              {draftPhotos.length}Awaiting Approval
+              {draftPhotos.length} Unpublished
             </Badge>
           )}
           <Badge variant='secondary' className='text-3xs tabular-nums'>
@@ -337,7 +423,8 @@ function PressPhotosSection({
         </div>
       </div>
 
-      {draftPhotos.length > 0 && !bannerDismissed && (
+      {/* First-import banner */}
+      {draftPhotos.length > 0 && onApprove && !bannerDismissed && (
         <div className='relative rounded-lg border border-(--app-shell-frame-seam) bg-surface-1 px-3 py-2'>
           <Button
             variant='ghost'
@@ -354,7 +441,7 @@ function PressPhotosSection({
             {draftPhotos.length > 1 ? 's' : ''} from your streaming profiles.
             Approve the ones you want on your public profile.
           </p>
-          {draftPhotos.length >= 2 && onApprove && (
+          {draftPhotos.length >= 2 && (
             <Button
               variant='link'
               size='sm'
@@ -371,67 +458,19 @@ function PressPhotosSection({
       {draftPhotos.length > 0 && (
         <div className='space-y-1.5'>
           <p className='text-3xs font-medium text-tertiary-token'>
-            Awaiting approval
+            Unpublished
           </p>
           <div className='grid grid-cols-2 gap-2'>
             {draftPhotos.map(photo => (
-              <div
+              <PressPhotoPreview
                 key={photo.id}
-                className='group relative aspect-[4/5] overflow-hidden rounded-xl border border-dashed border-(--app-shell-frame-seam) bg-surface-0'
-              >
-                <Image
-                  src={photo.smallUrl ?? photo.mediumUrl ?? photo.blobUrl ?? ''}
-                  alt={photo.originalFilename ?? 'Imported press photo'}
-                  fill
-                  sizes='(max-width: 768px) 45vw, 160px'
-                  className='object-cover opacity-60 saturate-50'
-                />
-                {photo.sourcePlatform && (
-                  <span className='absolute top-2 left-2 rounded-full bg-ink-on-media/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-on-media'>
-                    {photo.sourcePlatform.replace('_', ' ')}
-                  </span>
-                )}
-                <span className='absolute bottom-8 left-0 right-0 text-center text-3xs font-medium text-on-media drop-shadow-sm'>
-                  Hidden until approved
-                </span>
-                {onDelete && (
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    type='button'
-                    onClick={() => handleDelete(photo.id)}
-                    disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
-                    aria-label='Delete Imported Photo'
-                  >
-                    {deletingPhotoId === photo.id ? (
-                      <LoaderCircle className='h-3 w-3 animate-spin' />
-                    ) : (
-                      <X className='h-3 w-3' />
-                    )}
-                  </Button>
-                )}
-                {onApprove && (
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    type='button'
-                    onClick={() => handleApprove(photo.id)}
-                    disabled={approvingPhotoId === photo.id}
-                    className='absolute right-2 bottom-2 left-2 flex items-center justify-center gap-1 rounded-lg bg-on-media/90 py-1 text-2xs font-medium text-ink-on-media transition hover:bg-on-media disabled:cursor-wait disabled:opacity-70'
-                    aria-label='Approve Press Photo For Public Profile'
-                  >
-                    {approvingPhotoId === photo.id ? (
-                      <LoaderCircle className='h-3 w-3 animate-spin' />
-                    ) : (
-                      <>
-                        <Check className='h-3 w-3' />
-                        Approve
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
+                photo={photo}
+                statusLabel='Hidden from public profile'
+                onDelete={onDelete ? handleDelete : undefined}
+                onApprove={onApprove ? handleApprove : undefined}
+                deleting={deletingPhotoId === photo.id}
+                approving={approvingPhotoId === photo.id}
+              />
             ))}
           </div>
         </div>
@@ -444,38 +483,13 @@ function PressPhotosSection({
           </p>
           <div className='grid grid-cols-2 gap-2'>
             {otherStatusPhotos.map(photo => (
-              <div
+              <PressPhotoPreview
                 key={photo.id}
-                className='group relative aspect-[4/5] overflow-hidden rounded-xl border border-(--app-shell-frame-seam) bg-surface-0'
-              >
-                <Image
-                  src={photo.smallUrl ?? photo.mediumUrl ?? photo.blobUrl ?? ''}
-                  alt={photo.originalFilename ?? 'Press photo'}
-                  fill
-                  sizes='(max-width: 768px) 45vw, 160px'
-                  className='object-cover'
-                />
-                <span className='absolute top-2 left-2 rounded-full bg-ink-on-media/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-on-media'>
-                  {photo.status}
-                </span>
-                {onDelete && (
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    type='button'
-                    onClick={() => handleDelete(photo.id)}
-                    disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
-                    aria-label='Delete Imported Photo'
-                  >
-                    {deletingPhotoId === photo.id ? (
-                      <LoaderCircle className='h-3 w-3 animate-spin' />
-                    ) : (
-                      <X className='h-3 w-3' />
-                    )}
-                  </Button>
-                )}
-              </div>
+                photo={photo}
+                statusLabel={photo.status}
+                onDelete={onDelete ? handleDelete : undefined}
+                deleting={deletingPhotoId === photo.id}
+              />
             ))}
           </div>
         </div>
@@ -490,35 +504,12 @@ function PressPhotosSection({
           )}
           <div className='grid grid-cols-2 gap-2'>
             {publishedPhotos.map(photo => (
-              <div
+              <PressPhotoPreview
                 key={photo.id}
-                className='group relative aspect-[4/5] overflow-hidden rounded-xl border border-(--app-shell-frame-seam) bg-surface-0'
-              >
-                <Image
-                  src={photo.smallUrl ?? photo.mediumUrl ?? photo.blobUrl ?? ''}
-                  alt={photo.originalFilename ?? 'Press photo'}
-                  fill
-                  sizes='(max-width: 768px) 45vw, 160px'
-                  className='object-cover'
-                />
-                {onDelete && (
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    type='button'
-                    onClick={() => handleDelete(photo.id)}
-                    disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
-                    aria-label='Delete Press Photo'
-                  >
-                    {deletingPhotoId === photo.id ? (
-                      <LoaderCircle className='h-3.5 w-3.5 animate-spin' />
-                    ) : (
-                      <X className='h-3.5 w-3.5' />
-                    )}
-                  </Button>
-                )}
-              </div>
+                photo={photo}
+                onDelete={onDelete ? handleDelete : undefined}
+                deleting={deletingPhotoId === photo.id}
+              />
             ))}
           </div>
           <PlainButton
@@ -529,19 +520,13 @@ function PressPhotosSection({
             className='profile-about-add-photo relative flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--app-shell-frame-seam) bg-surface-0 px-3 text-center'
           >
             {isUploading && previewUrl ? (
-              <>
-                <div
-                  className='absolute inset-0 bg-cover bg-center opacity-70'
-                  style={{ backgroundImage: `url(${previewUrl})` }}
-                />
-                <div className='absolute inset-0 bg-ink-on-media/35' />
-                <div className='relative z-10 flex flex-col items-center gap-1 text-on-media'>
-                  <LoaderCircle className='h-4 w-4 animate-spin' />
-                  <span className='text-2xs font-medium'>
-                    Uploading {uploadProgress}%
-                  </span>
-                </div>
-              </>
+              <Image
+                src={previewUrl}
+                alt='Press photo preview'
+                fill
+                sizes='(max-width: 768px) 45vw, 160px'
+                className='object-cover'
+              />
             ) : (
               <>
                 <div className='inline-flex h-9 w-9 items-center justify-center rounded-full border border-(--app-shell-frame-seam) bg-surface-1 text-secondary-token'>
@@ -558,6 +543,12 @@ function PressPhotosSection({
               </>
             )}
           </PlainButton>
+          <p
+            aria-live='polite'
+            className='min-h-4 text-2xs tabular-nums text-secondary-token'
+          >
+            {isUploading ? `Uploading ${uploadProgress}%` : null}
+          </p>
         </div>
       )}
 
@@ -602,6 +593,7 @@ export function ProfileAboutTab({
   activeSinceYear,
   allowPhotoDownloads,
   showOldReleases,
+  settingsActions,
   pressPhotos = [],
   onBioChange,
   onLocationChange,
@@ -754,35 +746,37 @@ export function ProfileAboutTab({
         />
       )}
 
-      <DrawerSection
-        title='Settings'
-        collapsible={false}
-        className={cn(LINEAR_SURFACE.drawerCard, 'space-y-2 p-3')}
-      >
-        <DrawerAsyncToggle
-          label='Photo Downloads'
-          ariaLabel='Allow profile photo downloads on public pages'
-          checked={allowPhotoDownloads}
-          onToggle={updateAllowProfilePhotoDownloads}
-          successMessage={on =>
-            on
-              ? 'Photo Downloads enabled for visitors'
-              : 'Photo Downloads disabled'
-          }
-        />
-        <DrawerAsyncToggle
-          label='Show Releases Older Than 90 Days'
-          ariaLabel='Keep showing releases older than 90 days on your public profile'
-          checked={showOldReleases}
-          onToggle={updateShowOldReleases}
-          testId='profile-contact-lower-settings-control'
-          successMessage={on =>
-            on
-              ? 'Old releases will stay visible on your profile'
-              : 'Releases older than 90 days will be hidden'
-          }
-        />
-      </DrawerSection>
+      {settingsActions ? (
+        <DrawerSection
+          title='Settings'
+          collapsible={false}
+          className={cn(LINEAR_SURFACE.drawerCard, 'space-y-2 p-3')}
+        >
+          <DrawerAsyncToggle
+            label='Photo Downloads'
+            ariaLabel='Allow profile photo downloads on public pages'
+            checked={allowPhotoDownloads}
+            onToggle={settingsActions.onAllowPhotoDownloadsChange}
+            successMessage={on =>
+              on
+                ? 'Photo Downloads enabled for visitors'
+                : 'Photo Downloads disabled'
+            }
+          />
+          <DrawerAsyncToggle
+            label='Show Releases Older Than 90 Days'
+            ariaLabel='Keep showing releases older than 90 days on your public profile'
+            checked={showOldReleases}
+            onToggle={settingsActions.onShowOldReleasesChange}
+            testId='profile-contact-lower-settings-control'
+            successMessage={on =>
+              on
+                ? 'Old releases will stay visible on your profile'
+                : 'Releases older than 90 days will be hidden'
+            }
+          />
+        </DrawerSection>
+      ) : null}
     </div>
   );
 }

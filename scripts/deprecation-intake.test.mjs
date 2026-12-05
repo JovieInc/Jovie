@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -77,9 +80,94 @@ test('workflow only fetches logs from successful Build jobs', () => {
   // GitHub's server-side status filter has returned stale successful runs in
   // production, so filter recent run conclusions in jq instead.
   assert.doesNotMatch(workflow, /--status success/);
-  assert.match(workflow, /map\(select\(\.conclusion == "success"\)\)\[:10\]/);
   assert.match(
     workflow,
     /No successful merge-queue CI run with Build logs found/
+  );
+});
+
+test('finds an older queue build when recent successful runs skipped Build', t => {
+  const workflow = readFileSync(
+    new URL('../.github/workflows/deprecation-intake.yml', import.meta.url),
+    'utf8'
+  );
+  const step = workflow.match(
+    /id: log\n[\s\S]*?run: \|\n((?: {10}[^\n]*\n)+)/
+  )?.[1];
+  assert.ok(step, 'expected the workflow build-log fetch step');
+
+  const cwd = mkdtempSync(path.join(tmpdir(), 'deprecation-intake-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const runs = Array.from({ length: 51 }, (_, index) => ({
+    databaseId: 1000 + index,
+    conclusion: index < 6 || index === 50 ? 'success' : 'cancelled',
+  }));
+  const runUrl = 'https://github.com/JovieInc/Jovie/actions/runs/1050';
+  const headSha = 'a'.repeat(40);
+  const log = LOG + '\n';
+  const mockGh = `
+    gh() {
+      case "$1 $2" in
+        "run list")
+          local limit filter
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --limit) limit="$2"; shift ;;
+              --jq) filter="$2"; shift ;;
+            esac
+            shift
+          done
+          printf '%s' "$RUNS" | jq -r ".[0:$limit] | $filter"
+          ;;
+        "api --paginate")
+          if [[ "$3" == */1050/jobs?per_page=100 ]]; then
+            printf '%s\n' 2000
+          fi
+          ;;
+        "api --allow-escape-sequences")
+          [[ "$3" == */jobs/2000/logs ]] || return 1
+          printf '%s' "$BUILD_LOG"
+          ;;
+        "api repos/JovieInc/Jovie/actions/runs/1050")
+          printf '%s' "$RUN_METADATA"
+          ;;
+        *) return 1 ;;
+      esac
+    }
+  `;
+  const result = spawnSync(
+    'bash',
+    ['-c', mockGh + step.replace(/^ {10}/gm, '')],
+    {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: 'outputs',
+        GITHUB_REPOSITORY: 'JovieInc/Jovie',
+        GITHUB_SERVER_URL: 'https://github.com',
+        RUNS: JSON.stringify(runs),
+        BUILD_LOG: LOG,
+        RUN_METADATA: JSON.stringify({ html_url: runUrl, head_sha: headSha }),
+      },
+    }
+  );
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Run 1000 ran no Build jobs/);
+  assert.equal(readFileSync(path.join(cwd, 'build.log'), 'utf8'), log);
+  assert.equal(
+    readFileSync(path.join(cwd, 'outputs'), 'utf8'),
+    `url=${runUrl}\n`
+  );
+  assert.deepEqual(
+    JSON.parse(readFileSync(path.join(cwd, 'build-observation.json'), 'utf8')),
+    {
+      schema: 'jovie.build-log-observation/v1',
+      complete: true,
+      runUrl,
+      headSha,
+      jobIds: [2000],
+      logSha256: createHash('sha256').update(log).digest('hex'),
+    }
   );
 });

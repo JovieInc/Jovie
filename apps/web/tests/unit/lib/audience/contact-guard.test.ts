@@ -50,8 +50,6 @@ export const ALLOWLIST: Readonly<Record<string, string>> = {
     'writes the pre-save token; fan_email has no artist-facing reader (Opus sweep 2026-10-24)',
   'app/app/(shell)/dashboard/audience/block-actions.ts':
     'server-only snapshot for blocking a visitor; never returned to the client',
-  'lib/admin/conversion-funnel.ts':
-    'Jovie-admin aggregate counts, not artist-facing',
   'lib/admin/platform-stats.ts':
     'Jovie-admin aggregate counts, not artist-facing',
   'lib/analytics/data-retention.ts':

@@ -319,12 +319,12 @@ describe('CheckoutSuccessPage — CTAs and verification', () => {
     searchParamsMock.mockReturnValue(new URLSearchParams());
   });
 
-  it('primary Pro CTA routes to the Identity workspace, with the paid-only export card', async () => {
+  it('primary Pro CTA routes to the Profile workspace, with the paid-only export card', async () => {
     showConfirmedPlan('pro');
     mockBilling('pro');
     render(<CheckoutSuccessPage />);
     expect(
-      await screen.findByRole('link', { name: /open identity/i })
+      await screen.findByRole('link', { name: /open profile/i })
     ).toHaveAttribute('href', '/app/presence');
     expect(
       screen.getByRole('link', { name: /open your fan list/i })
@@ -377,7 +377,7 @@ describe('CheckoutSuccessPage — CTAs and verification', () => {
       await screen.findByRole('link', { name: /claim your link/i })
     ).toHaveAttribute('href', '/start');
     expect(
-      screen.queryByRole('link', { name: /open identity/i })
+      screen.queryByRole('link', { name: /open profile/i })
     ).not.toBeInTheDocument();
   });
 

@@ -62,7 +62,7 @@ export interface UnclaimedArtistProfileEnsureResult {
   readonly handle: string | null;
 }
 
-interface CandidateOutcome {
+export interface CandidateOutcome {
   readonly status: 'created' | 'reused' | 'conflicted';
   readonly handle?: string;
 }
@@ -269,7 +269,7 @@ async function applyEnrichmentToExistingProfile(
     );
 }
 
-async function reconcileCandidate(
+export async function reconcileCandidate(
   candidate: CreditedArtistCandidate,
   spotifyArtist: SpotifyArtistProfileData | undefined,
   discovery?: UnclaimedIdentityDiscovery
@@ -523,105 +523,6 @@ async function reconcileCandidate(
   );
 }
 
-/**
- * Ensure one exact structured-credit entity has a public, claim-safe profile.
- *
- * The public `/artists/:artistId` route uses this bounded path when an older
- * catalog was rendered before the importer/backfill could materialize the
- * profile. Eligibility is still derived from a public release-credit edge;
- * arbitrary registry rows and name-only identities are never promoted.
- */
-export async function ensureUnclaimedArtistProfileForEntity(
-  artistId: string
-): Promise<UnclaimedArtistProfileEnsureResult> {
-  const [candidate] = await db
-    .select({
-      artistId: artists.id,
-      name: artists.name,
-      spotifyId: artists.spotifyId,
-      imageUrl: artists.imageUrl,
-      musicbrainzId: artists.musicbrainzId,
-      creatorProfileId: artists.creatorProfileId,
-    })
-    .from(releaseArtists)
-    .innerJoin(discogReleases, eq(releaseArtists.releaseId, discogReleases.id))
-    .innerJoin(artists, eq(releaseArtists.artistId, artists.id))
-    .innerJoin(
-      creatorProfiles,
-      eq(discogReleases.creatorProfileId, creatorProfiles.id)
-    )
-    .where(
-      and(
-        eq(artists.id, artistId),
-        isNull(artists.creatorProfileId),
-        isNotNull(artists.spotifyId),
-        eq(creatorProfiles.isPublic, true),
-        inArray(releaseArtists.role, PUBLIC_ARTIST_COLLABORATOR_ROLES),
-        publicReleaseEligibilitySqlPredicate()
-      )
-    )
-    .limit(1);
-
-  if (!candidate?.spotifyId || candidate.creatorProfileId) {
-    return { status: 'unavailable', handle: null };
-  }
-
-  const [spotifyArtist] = await getSpotifyArtistsBatch([candidate.spotifyId]);
-  const discovery = await runIdentityDiscovery({
-    spotifyId: candidate.spotifyId,
-    musicbrainzId: candidate.musicbrainzId,
-  });
-  let outcome: CandidateOutcome;
-  try {
-    outcome = await reconcileCandidate(
-      {
-        artistId: candidate.artistId,
-        name: candidate.name,
-        spotifyId: candidate.spotifyId,
-        imageUrl: candidate.imageUrl,
-        musicbrainzId: candidate.musicbrainzId,
-      },
-      spotifyArtist,
-      discovery
-    );
-  } catch (error) {
-    await captureWarning(
-      'Structured artist entity profile ensure failed closed',
-      error,
-      { source: 'public_artist_entity_route', artistId }
-    );
-    return { status: 'conflicted', handle: null };
-  }
-
-  if (outcome.status === 'conflicted') {
-    return { status: 'conflicted', handle: outcome.handle ?? null };
-  }
-
-  const [resolved] = await db
-    .select({ usernameNormalized: creatorProfiles.usernameNormalized })
-    .from(artists)
-    .innerJoin(
-      creatorProfiles,
-      eq(artists.creatorProfileId, creatorProfiles.id)
-    )
-    .where(and(eq(artists.id, artistId), eq(creatorProfiles.isPublic, true)))
-    .limit(1);
-
-  if (!resolved?.usernameNormalized) {
-    return { status: 'unavailable', handle: null };
-  }
-
-  await invalidateProfileCache(resolved.usernameNormalized).catch(() => {
-    // The route still has a committed identity binding; cache refresh is
-    // best-effort when this helper runs outside a Next request context.
-  });
-
-  return {
-    status: outcome.status,
-    handle: resolved.usernameNormalized,
-  };
-}
-
 function recordCandidateOutcome(
   state: CandidateReconciliationState,
   outcome: CandidateOutcome
@@ -644,7 +545,7 @@ function recordCandidateOutcome(
  * JOV-6529: enrichment keyed on exact provider IDs, run outside the
  * serializable transaction; failures degrade to `undefined` (old behavior).
  */
-async function runIdentityDiscovery(input: {
+export async function runIdentityDiscovery(input: {
   readonly spotifyId: string | null;
   readonly musicbrainzId?: string | null;
 }): Promise<UnclaimedIdentityDiscovery | undefined> {

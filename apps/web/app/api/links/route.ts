@@ -15,6 +15,7 @@ import {
   smartLinkCreateGlobalLimiter,
   smartLinkCreateLimiter,
 } from '@/lib/rate-limit';
+import { scheduleSmartLinkArtistCredits } from '@/lib/smart-link-mvp/artist-credits.server';
 import { makeLinkInputSchema } from '@/lib/smart-link-mvp/contract';
 import { createSmartLink } from '@/lib/smart-link-mvp/create-link';
 import { resolveLinkActor } from '@/lib/smart-link-mvp/principal';
@@ -137,6 +138,12 @@ export const POST = defineRoute(
       store: createSmartLinkStore(),
       resolver: createSmartLinkResolver(),
     });
+    // JOV-16580: a new link makes its artists claimable. Runs after the
+    // response, so a Spotify or profile failure never fails creation.
+    const linkCode = result.code;
+    if (result.status === 'created' && linkCode) {
+      scheduleSmartLinkArtistCredits(linkCode);
+    }
     return NextResponse.json(result, {
       status: statusFor(result.code, result.status),
       headers: NO_STORE_HEADERS,

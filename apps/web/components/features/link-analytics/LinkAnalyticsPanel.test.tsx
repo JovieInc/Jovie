@@ -11,16 +11,16 @@ describe('LinkAnalyticsPanel', () => {
     const panel = screen.getByTestId('release-smart-link-analytics');
     expect(panel).toBeVisible();
     expect(panel).toHaveAttribute('data-variant', 'flat');
-    expect(screen.getByText('Total Clicks')).toBeVisible();
+    expect(screen.getByText('Clicks This Week')).toBeVisible();
     expect(
-      screen.getByTestId('drawer-analytics-metric-value-total-clicks')
-    ).toHaveTextContent(numberFormatter.format(1842));
-    expect(screen.getByText('Top: Spotify')).toBeVisible();
-    expect(screen.getByText('Last Click')).toBeVisible();
-    // Clicks this week must never pair with a months-old last click.
-    expect(screen.queryByText(/\d+\s*mo/i)).toBeNull();
+      screen.getByTestId('drawer-analytics-metric-value-week-clicks')
+    ).toHaveTextContent(numberFormatter.format(126));
+    expect(screen.getByText('Top Source')).toBeVisible();
     expect(
-      screen.getByText(`${numberFormatter.format(126)} in last 7 days`)
+      screen.getByTestId('drawer-analytics-metric-value-top-source')
+    ).toHaveTextContent('Spotify');
+    expect(
+      screen.getByText(`${numberFormatter.format(1842)} clicks all time`)
     ).toBeVisible();
     expect(screen.getByTestId('release-smart-link-control')).toHaveTextContent(
       'northline/harbor'

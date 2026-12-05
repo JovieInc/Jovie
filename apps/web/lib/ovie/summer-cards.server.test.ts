@@ -6,6 +6,7 @@ const hoisted = vi.hoisted(() => ({
   updateReturning: vi.fn(),
   updateSet: vi.fn(),
   selectLimit: vi.fn(),
+  selectOrderBy: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -26,7 +27,12 @@ vi.mock('@/lib/db', () => ({
       },
     }),
     select: () => ({
-      from: () => ({ where: () => ({ limit: hoisted.selectLimit }) }),
+      from: () => ({
+        where: () => ({
+          limit: hoisted.selectLimit,
+          orderBy: hoisted.selectOrderBy,
+        }),
+      }),
     }),
   },
 }));
@@ -35,8 +41,12 @@ const { summerCardInputSchema } = await import('./summer-cards');
 const { summerCardId, summerCardPayloadDigest } = await import(
   './summer-card-digest'
 );
-const { decideSummerCard, submitSummerCard, supersedeSummerCard } =
-  await import('./summer-cards.server');
+const {
+  decideSummerCard,
+  listSummerCards,
+  submitSummerCard,
+  supersedeSummerCard,
+} = await import('./summer-cards.server');
 
 const NOW = new Date('2026-09-26T10:00:00.000Z');
 
@@ -77,6 +87,26 @@ function stored(overrides: Record<string, unknown> = {}) {
 
 describe('summer card store', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('returns the full pending set when the caller omits the limit', async () => {
+    const rows = Array.from({ length: 101 }, () => ({ value: stored() }));
+    hoisted.selectOrderBy.mockReturnValue(
+      Object.assign(Promise.resolve(rows), { limit: hoisted.selectLimit })
+    );
+    await expect(listSummerCards({ status: 'pending' })).resolves.toHaveLength(
+      101
+    );
+    expect(hoisted.selectLimit).not.toHaveBeenCalled();
+  });
+
+  it('preserves the limit for callers that supply one', async () => {
+    hoisted.selectOrderBy.mockReturnValue({ limit: hoisted.selectLimit });
+    hoisted.selectLimit.mockResolvedValue([{ value: stored() }]);
+    await expect(
+      listSummerCards({ status: 'pending', limit: 1 })
+    ).resolves.toHaveLength(1);
+    expect(hoisted.selectLimit).toHaveBeenCalledWith(1);
+  });
 
   it('derives a stable id from the idempotency key', () => {
     expect(summerCardId('spend-2026-09-26')).toMatch(/^sc_[0-9a-f]{32}$/u);

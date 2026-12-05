@@ -10,6 +10,7 @@ const FOUNDER_FUNNEL_FILES = [
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
+  'apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx',
 ];
 
 // JOV-5459: the signed-in audit fixes (DE-01, DE-04) change app components the
@@ -32,6 +33,28 @@ describe('app render fixture routing', () => {
         { file: otherOperatorFile, reason: 'unsupported-surface' },
       ],
     });
+  });
+
+  it('routes the metric UI to actual fixtures without treating backend reads as UI', () => {
+    const result = routeChangedFiles([
+      ...FOUNDER_FUNNEL_FILES,
+      'apps/web/lib/admin/founder-funnel.ts',
+      'apps/web/lib/ovie/shipping-state/live.ts',
+      'apps/web/lib/ovie/company-operations.ts',
+      'apps/web/components/features/admin/FunnelMetricsStrip.tsx',
+      'apps/web/components/features/admin/hud/FounderConversionHud.stories.tsx',
+      'apps/web/components/features/admin/hud/HudKpiSubgrid.tsx',
+    ]);
+    expect(result.routes).toEqual(
+      [
+        '/iframe.html?id=admin-hud-founderconversionhud--default&viewMode=story',
+        '/iframe.html?id=features-admin-funnelmetricsstrip-states--partial-mercury-unavailable&viewMode=story',
+        '/iframe.html?id=features-admin-hud-hudkpisubgrid--default&viewMode=story',
+        '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story',
+        FOUNDER_FUNNEL_ROUTE,
+      ].sort((a, b) => a.localeCompare(b))
+    );
+    expect(result.missingCoverage).toBeUndefined();
   });
 
   it('fits the Founder Funnel and release presentation diff in six captures', () => {
@@ -58,6 +81,7 @@ describe('app render fixture routing', () => {
           route === FOUNDER_FUNNEL_ROUTE
             ? {
                 state: 'founder-funnel-loaded',
+                adminActivation: 17,
                 description:
                   'Accounts created during the fixture window. Inspect underlying entities.',
                 presentationOnly: true,

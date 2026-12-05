@@ -21,7 +21,7 @@ describe('command palette search shell guard', () => {
     expect(source).toContain('isCommandPaletteOpen');
   });
 
-  it('keeps the compact Search trigger in the canonical sidebar only', () => {
+  it('puts Search in the top bar field, with no Search row in the sidebar rail', () => {
     const authShell = readSource('components/organisms/AuthShell.tsx');
     const sidebar = readSource('components/organisms/UnifiedSidebar.tsx');
     const navigation = readSource(
@@ -30,7 +30,10 @@ describe('command palette search shell guard', () => {
 
     expect(authShell).not.toContain('HeaderSearchSurfaceFromContext');
     expect(authShell).not.toContain('useOptionalHeaderActions');
-    expect(authShell).not.toContain('searchSurface=');
+    // Tim 2026-12-05 (Work IA adopted): the one search field lives in the top
+    // bar, replacing the sidebar Search row.
+    expect(authShell).toContain('searchSurface=');
+    expect(authShell).toContain('HeaderSearchField');
     expect(authShell).not.toContain('isSearchActive=');
     expect(sidebar).toContain('HeaderSearchSurfaceFromContext');
     expect(sidebar).toMatch(

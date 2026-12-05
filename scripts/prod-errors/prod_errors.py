@@ -392,8 +392,10 @@ def gh_json(args: list[str]):
     return json.loads(res["stdout"] or "null")
 
 
-def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = None, state: Path = STATE) -> None:
-    """Every alert is journaled; Linear (label tim-alert) + optional webhook relay to Tim's phone."""
+def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = None, state: Path = STATE,
+          about: str | None = None) -> None:
+    """Every alert is journaled; Linear (label tim-alert) + optional webhook relay to Tim's phone.
+    An alert `about` an existing Linear issue files no second issue (dup meta issues, Dec 5 triage)."""
     msg = ("🚨 " if siren else "") + text
     with (state / "alerts.jsonl").open("a") as f:
         f.write(json.dumps({"at": iso(now()), "kind": kind, "siren": siren, "text": msg}) + "\n")
@@ -403,7 +405,7 @@ def alert(kind: str, text: str, siren: bool = False, linear: Linear | None = Non
             Http().call("POST", url, {}, {"text": msg, "siren": siren, "kind": kind, "owner": OWNER})
         except Exception:
             pass
-    if linear is not None and kind not in ("sentry-issue",):
+    if linear is not None and not about and kind not in ("sentry-issue",):
         try:
             key = f"alert:{hashlib.sha1((kind + text[:80]).encode()).hexdigest()[:10]}"
             if not linear.find_by_label(key, open_only=True):
@@ -496,9 +498,11 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
         elif gate:
             siren = gate == "stripe-config" or flow == "checkout"
             alert("human-gate", f"{gate} on {flow or 'prod'}: {issue.get('title')} ({ident}). "
-                  "Root-cause is in the Linear issue; apply the exact config change there.", siren, linear, state)
+                  "Root-cause is in the Linear issue; apply the exact config change there.", siren, linear, state,
+                  about=ident)
         elif flow == "checkout":
-            alert("checkout", f"Checkout error {issue.get('title')} ({ident}), lane dispatched.", True, linear, state)
+            alert("checkout", f"Checkout error {issue.get('title')} ({ident}), lane dispatched.", True, linear, state,
+                  about=ident)
         return "relinked" if relink else "opened"
     entry.update(users=issue.get("userCount"), lastSeen=last_seen)
     if entry["status"] in ("closed", "deployed") and last_seen > (entry.get("closedAt") or entry.get("deployedAt") or at):
@@ -519,7 +523,8 @@ def handle_issue(issue: dict, ledger: dict, sentry: Sentry, linear: Linear, merg
                                + (["human-gate", "hold"] if entry.get("gate") else ["agent-ready"]),
                                1 if flow else 2, str(exc))
                 relink = True
-        alert("reopened", f"Sentry {sid} regressed after fix ({entry.get('linear')}).", flow == "checkout", linear, state)
+        alert("reopened", f"Sentry {sid} regressed after fix ({entry.get('linear')}).", flow == "checkout", linear, state,
+              about=entry.get("linear"))
         return "relinked" if relink else "reopened"
     return "tracked"
 

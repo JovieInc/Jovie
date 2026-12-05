@@ -36,7 +36,7 @@ function RouteRefresh() {
   );
 }
 
-const PRIMARY_LABELS = ['New Chat', 'Identity', 'Work', 'Audience'] as const;
+const PRIMARY_LABELS = ['New Chat', 'Profile', 'Work', 'Audience'] as const;
 
 describe('DashboardNav interactions', () => {
   afterEach(() => {
@@ -125,7 +125,6 @@ describe('DashboardNav interactions', () => {
       'Links',
       'Products',
       'Releases',
-      'Tasks',
       'Videos',
     ]) {
       expect(screen.queryByRole('link', { name: label })).toBeNull();
@@ -133,7 +132,7 @@ describe('DashboardNav interactions', () => {
     }
   });
 
-  it('routes Identity through root navigation without a duplicate avatar button', () => {
+  it('routes Profile through root navigation without a duplicate avatar button', () => {
     renderDashboardNav({
       renderFn: render,
 
@@ -147,7 +146,7 @@ describe('DashboardNav interactions', () => {
       },
     });
 
-    expect(screen.getByRole('link', { name: 'Identity' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       APP_ROUTES.PRESENCE
     );
@@ -315,7 +314,7 @@ describe('DashboardNav interactions', () => {
       },
     });
 
-    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Identity' }));
+    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Profile' }));
     expect(prefetchForRouteMock).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(150);
 
@@ -356,12 +355,12 @@ describe('DashboardNav interactions', () => {
       renderFn: render,
     });
 
-    const identityLink = screen.getByRole('link', { name: 'Identity' });
+    const identityLink = screen.getByRole('link', { name: 'Profile' });
     expect(identityLink).toHaveAttribute('href', APP_ROUTES.PRESENCE);
     await user.click(identityLink);
 
     expect(mockToastInfo).toHaveBeenCalledWith(
-      'Identity is not available in demo mode'
+      'Profile is not available in demo mode'
     );
   });
 });

@@ -79,7 +79,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     expect(html).not.toMatch(RELATIVE_TEXT);
   });
 
-  it('upgrades the last-click value to relative time once hydrated', () => {
+  it('upgrades the last-click hint to relative time once hydrated', () => {
     render(
       <ReleaseSmartLinkAnalytics
         release={mockRelease}
@@ -94,7 +94,7 @@ describe('ReleaseSmartLinkAnalytics', () => {
     );
 
     expect(
-      screen.getByTestId('drawer-analytics-metric-value-last-click')
+      screen.getByTestId('release-smart-link-analytics')
     ).toHaveTextContent(RELATIVE_TEXT);
   });
 
