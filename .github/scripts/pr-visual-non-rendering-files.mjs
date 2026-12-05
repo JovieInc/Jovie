@@ -8,6 +8,9 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-16055: Sentry build options and SDK telemetry emit no markup.
+  'apps/web/lib/sentry/build-config.cjs',
+  'apps/web/lib/sentry/config.ts',
   // JOV-14353: CLI screenshot intake writes reference artifacts and emits no app markup.
   'apps/web/lib/agent-os/design-reference-corpus/intake/guard.ts',
   'apps/web/lib/agent-os/design-reference-corpus/intake/run.ts',
