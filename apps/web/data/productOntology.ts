@@ -28,8 +28,8 @@ export type TopLevelProductConcept =
  */
 export const PRODUCT_ONTOLOGY = {
   identity: {
-    label: 'Identity',
-    previousLabels: ['Presence', 'Profiles'],
+    label: 'Profile',
+    previousLabels: ['Presence', 'Profiles', 'Identity'],
     screenIds: ['web.presence'],
     definition: 'Who you are and how you are represented.',
     canonicalRoute: APP_ROUTES.PRESENCE,

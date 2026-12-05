@@ -23,6 +23,8 @@ import { HomeProfileShowcase } from '@/features/home/HomeProfileShowcase';
 import { SCREENSHOT_SCENARIOS } from '@/lib/screenshots/registry';
 import { SECTION_REGISTRY, type SectionVariant } from '@/lib/sections/registry';
 import { cn } from '@/lib/utils';
+import { LibraryViewPreview } from './library-preview';
+import { StudioFrame } from './studio-frame';
 
 export type DesignStudioCategory =
   | 'pages'
@@ -80,43 +82,6 @@ const COMMAND_ROWS = [
     meta: 'Skill · Uses artist and track context',
   },
 ] as const;
-
-const LIBRARY_ASSETS = [
-  {
-    title: 'Deep End Visualizer',
-    type: '9:16 Video',
-    status: 'Approved',
-    tone: 'from-cyan-400/40 via-fuchsia-400/30 to-black',
-  },
-  {
-    title: 'Midnight Static Cover',
-    type: 'Artwork',
-    status: 'Review',
-    tone: 'from-emerald-300/35 via-sky-400/20 to-black',
-  },
-  {
-    title: 'Tour Story Pack',
-    type: 'Stories',
-    status: 'Ready',
-    tone: 'from-amber-300/35 via-rose-400/25 to-black',
-  },
-] as const;
-
-function StudioFrame({
-  children,
-  className,
-}: Readonly<{ children: ReactNode; className?: string }>) {
-  return (
-    <div
-      className={cn(
-        'min-h-[360px] overflow-hidden rounded-lg border border-white/10 bg-base text-white dark:text-white shadow-2xl',
-        className
-      )}
-    >
-      {children}
-    </div>
-  );
-}
 
 function MockArtwork({
   className,
@@ -233,8 +198,8 @@ function MusicAiCommandPreview() {
         </nav>
       </aside>
 
-      <main className='relative p-4'>
-        <div className='mx-auto max-w-[520px] space-y-3 pt-4'>
+      <main className='relative flex flex-col p-4'>
+        <div className='mx-auto mb-4 w-full max-w-[520px] space-y-3 pt-4'>
           <div className='rounded-2xl border border-white/10 bg-white/[0.035] p-3'>
             <p className='text-xs text-white/60'>Sora Vale</p>
             <p className='mt-1 text-sm leading-6 text-white dark:text-white'>
@@ -247,7 +212,12 @@ function MusicAiCommandPreview() {
           </div>
         </div>
 
-        <div className='absolute bottom-4 left-1/2 w-[520px] max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl border border-white/12 bg-surface-1 p-2 shadow-2xl'>
+        {/* In flow below the thread (mt-auto): the palette anchors above the
+            composer area and can never cover the prompt text. */}
+        <div
+          data-testid='music-ai-command-palette'
+          className='mx-auto mt-auto w-[520px] max-w-full rounded-2xl border border-white/12 bg-surface-1 p-2 shadow-2xl'
+        >
           <div className='flex items-center gap-2 border-b border-white/10 px-2 py-2 text-xs text-white/50'>
             <Search className='h-3.5 w-3.5' />
             <span>/artist Sora Vale /track Midnight Static</span>
@@ -284,8 +254,8 @@ function MusicAiCommandPreview() {
 
 function LyricsViewPreview() {
   return (
-    <StudioFrame>
-      <div className='h-[420px]'>
+    <StudioFrame className='flex flex-col'>
+      <div className='min-h-[420px] flex-1'>
         <LyricsView
           track={{ title: 'Lost in the Light', artist: 'Sora Vale' }}
           durationSec={214}
@@ -294,43 +264,6 @@ function LyricsViewPreview() {
           onSeek={() => undefined}
           timed
         />
-      </div>
-    </StudioFrame>
-  );
-}
-
-function LibraryViewPreview() {
-  return (
-    <StudioFrame className='p-4'>
-      <div className='mb-4 flex items-center justify-between gap-3'>
-        <div>
-          <p className='text-[18px] font-semibold tracking-[-0.01em]'>
-            Library
-          </p>
-          <p className='mt-1 text-xs text-white/50'>
-            Release-native assets, sorted for launch work.
-          </p>
-        </div>
-        <div className='rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white/55'>
-          28 Assets
-        </div>
-      </div>
-      <div className='grid gap-3 sm:grid-cols-3'>
-        {LIBRARY_ASSETS.map(asset => (
-          <article
-            key={asset.title}
-            className='overflow-hidden rounded-lg border border-white/10 bg-white/[0.035]'
-          >
-            <div className={cn('h-32 bg-gradient-to-br', asset.tone)} />
-            <div className='space-y-2 p-3'>
-              <p className='truncate text-xs font-medium'>{asset.title}</p>
-              <div className='flex items-center justify-between gap-2 text-xs text-white/62'>
-                <span>{asset.type}</span>
-                <span>{asset.status}</span>
-              </div>
-            </div>
-          </article>
-        ))}
       </div>
     </StudioFrame>
   );

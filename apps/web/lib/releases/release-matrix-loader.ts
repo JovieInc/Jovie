@@ -9,6 +9,7 @@ import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { CACHE_TTL, createReleasesTag } from '@/lib/cache/tags';
 import { getWeeklyReleaseClickCounts } from '@/lib/db/queries/analytics';
+import { getWeeklyReleaseClickSeries } from '@/lib/db/queries/release-click-series';
 import type { ReleaseWithProviders } from '@/lib/discography/queries';
 import {
   getReleaseForProfileById,
@@ -72,24 +73,30 @@ function releaseCacheKeys(userId: string, profileId: string) {
 interface CachedReleaseMatrix {
   readonly releases: ReleaseWithProviders[];
   readonly weeklyClickCounts: Array<[string, number]>;
+  /** Optional: entries cached before the series existed lack it. */
+  readonly weeklyClickSeries?: Array<[string, number[]]>;
 }
 
 async function fetchReleaseMatrixCore(
   profileId: string,
   lifecycle: 'active' | 'archived' = 'active'
 ): Promise<CachedReleaseMatrix> {
-  const [releases, weeklyClickCounts] = await Promise.all([
+  const [releases, weeklyClickCounts, weeklyClickSeries] = await Promise.all([
     getReleasesFromDb(profileId, { includeDrafts: true, lifecycle }),
     // Weekly metric degrades gracefully: a failed aggregate never blocks the
     // releases list — rows just render the "—" placeholder.
     getWeeklyReleaseClickCounts(profileId).catch(
       () => new Map<string, number>()
     ),
+    getWeeklyReleaseClickSeries(profileId).catch(
+      () => new Map<string, number[]>()
+    ),
   ]);
 
   return {
     releases,
     weeklyClickCounts: Array.from(weeklyClickCounts.entries()),
+    weeklyClickSeries: Array.from(weeklyClickSeries.entries()),
   };
 }
 
@@ -100,6 +107,7 @@ function mapReleaseMatrix(
 ): ReleaseViewModel[] {
   const providerLabels = buildProviderLabels();
   const weeklyClickCounts = new Map(cached.weeklyClickCounts);
+  const weeklyClickSeries = new Map(cached.weeklyClickSeries ?? []);
 
   return cached.releases.map(release => {
     const viewModel = mapReleaseToViewModel(
@@ -109,6 +117,7 @@ function mapReleaseMatrix(
       profileHandle
     );
     viewModel.weeklyStreams = weeklyClickCounts.get(viewModel.id) ?? null;
+    viewModel.weeklyClickSeries = weeklyClickSeries.get(viewModel.id) ?? null;
     return viewModel;
   });
 }
