@@ -6,6 +6,7 @@ import {
   approvedPalette,
   buildAll,
   buildColors,
+  buildMarketing,
   colorToHex,
   compareSnapshot,
   flatExport,
@@ -13,6 +14,7 @@ import {
   SNAPSHOT_PATH,
   ziawiMismatches,
 } from './design-token-export.mjs';
+import { marketingMismatches } from './design-token-marketing.mjs';
 
 const root = join(import.meta.dirname, '../..');
 const ziawi = JSON.parse(
@@ -183,4 +185,51 @@ test('grid and table row tokens preserve their explicit density ladders', () => 
   assert.equal(px('grid/status-dot'), 8);
   assert.equal(typeof px('radius/sm'), 'number');
   assert.equal(flat['surface/canvas'].type, 'color');
+});
+
+test('marketing convergence tokens exist with the stated values', () => {
+  const m = buildMarketing(ziawi);
+  assert.equal(m['marketing.accent.ion'], undefined);
+  assert.equal(m['mk.content-max'].value, '1248px');
+  assert.equal(m['mk.gutter-desktop'].value, '96px');
+  assert.equal(m['mk.header-height'].value, '64px');
+  assert.equal(m['mk.wordmark-height'].value, '24px');
+  assert.equal(m['mk.hit-target'].value, '44px');
+  assert.equal(m['mk.section-gap'].value, '128px');
+  assert.equal(m['mk.closing-gap'].value, '160px');
+  assert.equal(m['mk.aspect-cinema-2-1'].value, 2);
+  assert.equal(m['mk.aspect-cinema-2-40'].value, 2.4);
+  assert.equal(m['glow.dot-size'].value, '6px');
+  for (const r of ziawi.marketingAccents.roles) {
+    for (const part of ['edge', 'bloom', 'halo']) {
+      assert.equal(m[`glow.${r}.${part}`].type, 'color', `${r} ${part}`);
+    }
+  }
+  assert.deepEqual(marketingMismatches(ziawi, m), []);
+});
+
+test('glow bloom alpha never exceeds the 0.25 cap', () => {
+  const m = buildMarketing(ziawi);
+  assert.ok(ziawi.glow.bloomAlphaMax <= 0.25);
+  assert.ok(
+    m['glow.bloom-alpha-default'].value <= m['glow.bloom-alpha-max'].value
+  );
+  for (const r of ziawi.marketingAccents.roles) {
+    const hex = m[`glow.${r}.bloom`].value;
+    assert.equal(hex.length, 9, `${r} bloom carries alpha`);
+    assert.ok(Number.parseInt(hex.slice(7), 16) / 255 <= 0.25 + 0.005, r);
+  }
+  const bad = structuredClone(ziawi);
+  bad.glow.bloomAlphaMax = 0.4;
+  assert.match(marketingMismatches(bad, m).join('\n'), /exceeds the 0.25 cap/);
+});
+
+test('marketing group is emitted into both DTCG files', () => {
+  for (const text of Object.values(buildAll())) {
+    const doc = JSON.parse(text);
+    assert.equal(doc.mk['content-max'].$value, '1248px');
+    assert.equal(doc.marketing, undefined);
+    assert.equal(doc.glow.ion.edge.$type, 'color');
+    assert.equal(doc.text.display.$value, '80px');
+  }
 });

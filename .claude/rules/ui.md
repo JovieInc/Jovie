@@ -375,7 +375,7 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 ### Locked Marketing Geometry and Review
 
 - Marketing pill controls are visibly 28px high inside a 44px minimum target.
-- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment.
+- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
