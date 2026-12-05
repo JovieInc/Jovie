@@ -12,6 +12,8 @@
  * Vercel OIDC token the job pulls with its existing Vercel token; no AI
  * Gateway key is created or held.
  */
+
+import { readFileSync } from 'node:fs';
 import { gatewayTransport } from '../../packages/copy/judge.ts';
 import {
   changelogWritingProblems,
@@ -19,15 +21,33 @@ import {
 } from './changelog-filter-rules.mjs';
 import { readCustomerNote } from './daily-changelog-publication.mjs';
 
-export const JUDGE_MODEL = 'zai/glm-5.3-flash';
+/**
+ * The judge runs the latest Flash-tier GLM (canon/MODELS.md). The concrete id
+ * and its list price live only in the repo model map, so a bump there moves
+ * the judge too. A map without the family fails loudly at import.
+ */
+export const JUDGE_FAMILY = 'zai:glm-flash';
+const judgeFamily = JSON.parse(
+  readFileSync(
+    new URL('../../ops/registry/capacity.json', import.meta.url),
+    'utf8'
+  )
+).modelFamilies?.families?.[JUDGE_FAMILY];
+const judgeMember = judgeFamily?.members?.find(
+  m => m.id === judgeFamily.latest
+);
+if (!judgeFamily?.gatewayPrefix || !judgeMember?.listPrice)
+  throw new Error(`model map has no usable ${JUDGE_FAMILY} family`);
+
+export const JUDGE_MODEL = `${judgeFamily.gatewayPrefix}${judgeFamily.latest}`;
 export const JUDGE_RUBRIC_VERSION = 'changelog-writing-rubric/1';
 export const JUDGE_BAR = 7;
 export const JUDGE_MIN_CONFIDENCE = 0.5;
 const MAX_OUTPUT_TOKENS = 4000;
-/** Published price per million tokens (Vercel AI Gateway, 2026-11), for the cost line. */
+/** List price per million tokens from the model map, for the cost line. */
 export const JUDGE_PRICE_PER_MILLION = Object.freeze({
-  input: 0.15,
-  output: 0.5,
+  input: judgeMember.listPrice.in,
+  output: judgeMember.listPrice.out,
 });
 
 export const JUDGE_DIMENSIONS = Object.freeze([

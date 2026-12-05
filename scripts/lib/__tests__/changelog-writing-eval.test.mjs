@@ -193,7 +193,15 @@ describe('writing judge contract', () => {
       scoreCalibration([{ entry: bad, status: 'blocked', fixes: [] }]).ok
     ).toBe(false);
   });
-  it('calls the one pinned model and estimates cost', async () => {
+  it('calls the latest Flash GLM from the model map and estimates cost', async () => {
+    const families = JSON.parse(
+      readFileSync(
+        new URL('../../../ops/registry/capacity.json', import.meta.url),
+        'utf8'
+      )
+    ).modelFamilies.families;
+    const flash = families['zai:glm-flash'];
+    expect(JUDGE_MODEL).toBe(`${flash.gatewayPrefix}${flash.latest}`);
     expect(gatewayJudgeTransport('')).toBeNull();
     const send = vi.fn(async () => verdict());
     const transport = gatewayJudgeTransport('', { send });
@@ -208,7 +216,7 @@ describe('writing judge contract', () => {
       estimateJudgeCost([
         { usage: { inputTokens: 1_000_000, outputTokens: 0 } },
       ]).dollars
-    ).toBeCloseTo(0.15);
+    ).toBeCloseTo(flash.members.find(m => m.id === flash.latest).listPrice.in);
   });
 });
 
