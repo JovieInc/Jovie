@@ -16,6 +16,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { setTestAuthBypassSession } from '../helpers/auth';
+import { waitForVisibleSidebarDestinations } from './utils/dashboard-click-navigation';
 import { setupPageMonitoring } from './utils/smoke-test-utils';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -30,7 +31,6 @@ test.beforeAll(() => {
   }
 });
 
-const SIDEBAR_LINK = 'a[data-navigation-item-id][href^="/app"]';
 const SHELL_FRAME = '[data-app-shell-frame="true"]';
 const ROUTE_TIMEOUT_MS = 30_000;
 const SETTLE_MS = 750;
@@ -71,28 +71,6 @@ async function enterShell(page: Page) {
   });
 }
 
-async function sidebarDestinations(page: Page): Promise<string[]> {
-  await expect(page.locator(SIDEBAR_LINK).first()).toBeVisible({
-    timeout: ROUTE_TIMEOUT_MS,
-  });
-  const hrefs = await page
-    .locator(SIDEBAR_LINK)
-    .evaluateAll(nodes =>
-      nodes
-        .filter(node => (node as HTMLElement).offsetParent !== null)
-        .map(node => node.getAttribute('href') ?? '')
-    );
-  const seen = new Set<string>();
-  const paths: string[] = [];
-  for (const href of hrefs) {
-    const path = new URL(href, 'http://shell.local').pathname;
-    if (!path.startsWith('/app') || seen.has(path)) continue;
-    seen.add(path);
-    paths.push(href);
-  }
-  return paths;
-}
-
 function onRoute(pathname: string, target: string): boolean {
   // Every shell path sits under the /app home, so home only counts as
   // reached on an exact match. Other links own their child paths, so
@@ -129,11 +107,7 @@ test.describe('signed-in shell route health', () => {
     const problems: string[] = [];
     try {
       await enterShell(page);
-      const destinations = await sidebarDestinations(page);
-      expect(
-        destinations.length,
-        `Expected at least 3 sidebar destinations, saw ${JSON.stringify(destinations)}`
-      ).toBeGreaterThanOrEqual(3);
+      const destinations = await waitForVisibleSidebarDestinations(page, 3);
 
       // Full document loads: server render plus hydration.
       for (const href of destinations) {

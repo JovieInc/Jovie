@@ -41,7 +41,7 @@ const meta = {
     Story => (
       <ul
         aria-label='Releases'
-        className='w-full max-w-4xl bg-surface-0 p-3 text-primary-token'
+        className='@container w-full max-w-4xl bg-surface-0 p-3 text-primary-token'
       >
         <Story />
       </ul>

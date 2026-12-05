@@ -90,6 +90,13 @@ describe('Lighthouse identity admission', () => {
     // Lighthouse is its own step after navigation, so a budget miss and a
     // navigation failure are reported under their own names.
     expect(probe.run).not.toContain('test:lighthouse');
+    const evidence = stepNamed(job, 'Upload shell navigation failure evidence');
+    expect(evidence.uses).toBe(
+      './.github/actions/upload-safe-playwright-artifact'
+    );
+    expect(evidence.with?.['allow-markdown']).toBe(
+      probe.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN
+    );
     const budgets = stepNamed(job, 'Run signed-in Lighthouse budgets');
     expect(job.steps.indexOf(budgets)).toBeGreaterThan(
       job.steps.indexOf(probe)
@@ -227,9 +234,13 @@ describe('Lighthouse identity admission', () => {
     const checkout = script.indexOf(
       'git checkout --quiet --detach "$base_sha"'
     );
-    const pull = script.indexOf("git lfs pull --include 'apps/web/public/**'");
+    const include = script.indexOf(
+      "lfs_include='apps/web/screenshot-catalog/current/*.png,apps/web/public/**'"
+    );
+    const pull = script.indexOf('git lfs pull --include "$lfs_include"');
+    expect(include).toBeGreaterThan(checkout);
+    expect(pull).toBeGreaterThan(include);
     expect(checkout).toBeGreaterThan(-1);
-    expect(pull).toBeGreaterThan(checkout);
     expect(pull).toBeLessThan(script.indexOf('run build', checkout));
   });
 

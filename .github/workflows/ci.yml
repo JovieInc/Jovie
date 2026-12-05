@@ -4926,6 +4926,7 @@ jobs:
         with:
           name: shell-nav-click-through-${{ github.run_id }}-${{ github.run_attempt }}
           path: apps/web/test-results/
+          allow-markdown: 'true'
           retention-days: 3
 
       - name: Summarize dashboard Lighthouse reports
