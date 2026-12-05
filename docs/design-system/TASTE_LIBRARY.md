@@ -52,6 +52,15 @@ rules and Tim's 6–12 nearest calls (at least two keeps and two kills or
 fixes, never held-out rows). It answers keep, kill or fix with the rule or
 call it leaned on, and fails closed on anything else.
 
+It does not stop when Claude usage runs out. A failed Claude call retries
+once on the art evaluator's OpenAI route through Codex (`alsoRoutes` in
+`ops/models/task-registry.json`), and the result names the first route in
+`fallbackFrom`. An agent with no nested CLI (a Codex cloud task) judges the
+frame itself: `review ... --print-prompt` prints the full request and image
+list, the agent writes its JSON answer to a file, and `review ... --answer
+<file>` checks it fail-closed against the same retrieval. Any agent shipping
+marketing imagery or a hero frame runs one of these before calling it done.
+
 ## Agreement test (Dec 19, 2026)
 
 `scripts/vision/taste-eval.mjs run --write` (on the Mac, with the private

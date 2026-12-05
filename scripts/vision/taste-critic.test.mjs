@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +9,7 @@ import {
   asrRules,
   bibleRules,
   buildCriticPrompt,
+  CRITIC_FALLBACK_MODEL,
   CRITIC_MODEL,
   PRIVATE_BIBLE_ENV,
   parseCritic,
@@ -95,6 +97,67 @@ test('a review runs on the subscription transport with retrieval, and fails clos
   assert.equal(failing.ok, false);
   assert.equal((await reviewImage({ image: 'nope.png', transport })).ok, false);
   assert.ok(asrRules().length > 10);
+});
+
+// Deliberate red before this change: a failed Claude call ended the review, so
+// the critic stopped whenever Claude usage ran out.
+test('when the Claude route fails, the critic retries once on the OpenAI route and says so', async () => {
+  assert.match(CRITIC_FALLBACK_MODEL, /^openai\//u);
+  const models = [];
+  const result = await reviewImage({
+    image: IMAGE,
+    mode: 'rules',
+    transport: async ({ model }) => {
+      models.push(model);
+      if (model.startsWith('anthropic/')) throw new Error('usage limit reached');
+      return '{"verdict":"fix","leanedOn":["ASR-026"],"reason":"r","fix":"move the type"}';
+    },
+  });
+  assert.deepEqual(models, [CRITIC_MODEL, CRITIC_FALLBACK_MODEL]);
+  assert.equal(result.ok, true);
+  assert.equal(result.model, CRITIC_FALLBACK_MODEL);
+  assert.deepEqual(result.fallbackFrom, {
+    model: CRITIC_MODEL,
+    error: 'usage limit reached',
+  });
+  const explicit = [];
+  const pinned = await reviewImage({
+    image: IMAGE,
+    mode: 'rules',
+    model: 'openai/other',
+    transport: async ({ model }) => {
+      explicit.push(model);
+      throw new Error('down');
+    },
+  });
+  assert.equal(pinned.ok, false);
+  assert.deepEqual(explicit, ['openai/other'], 'an explicit model never falls back');
+});
+
+test('an agent can judge it itself: print the prompt, then check its answer fail-closed', () => {
+  const bin = new URL('./taste-critic.mjs', import.meta.url).pathname;
+  const base = ['review', '--image', IMAGE, '--mode', 'rules'];
+  const printed = spawnSync('node', [bin, ...base, '--print-prompt'], {
+    encoding: 'utf8',
+  });
+  assert.equal(printed.status, 0, printed.stderr);
+  assert.match(printed.stdout, /## Image files/u);
+  assert.ok(printed.stdout.includes('release-hero-blurred.jpg'));
+  const dir = mkdtempSync(join(tmpdir(), 'critic-answer-'));
+  const good = join(dir, 'good.json');
+  writeFileSync(good, '{"verdict":"kill","leanedOn":["ASR-026"],"reason":"r"}');
+  const ok = spawnSync('node', [bin, ...base, '--answer', good], {
+    encoding: 'utf8',
+  });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).verdict, 'kill');
+  const bad = join(dir, 'bad.json');
+  writeFileSync(bad, '{"verdict":"keep","leanedOn":["made-up"]}');
+  assert.equal(
+    spawnSync('node', [bin, ...base, '--answer', bad], { encoding: 'utf8' })
+      .status,
+    1
+  );
 });
 
 test('the full bible comes from the private path when it is set', () => {
