@@ -207,19 +207,19 @@
     },
     {
       "id": "C09",
-      "status": "keep",
-      "face": "approved",
-      "body": "approved",
-      "modifications": [],
-      "campaignEligibility": "eligible"
+      "status": "kill",
+      "face": "rejected",
+      "body": "rejected",
+      "modifications": ["women-only cast rule (Tim, Dec 4 2026)"],
+      "campaignEligibility": "removed"
     },
     {
       "id": "C10",
-      "status": "keep",
-      "face": "approved",
-      "body": "approved",
-      "modifications": [],
-      "campaignEligibility": "eligible"
+      "status": "kill",
+      "face": "rejected",
+      "body": "rejected",
+      "modifications": ["women-only cast rule (Tim, Dec 4 2026)"],
+      "campaignEligibility": "removed"
     },
     {
       "id": "C11",
@@ -474,85 +474,7 @@
       "stylingConstraints": [
         "mouth shape and expression must remain distinct from C05"
       ]
-    },
-    {
-      "id": "C09",
-      "sex": "man",
-      "age": 27,
-      "heightCm": 180,
-      "build": "lean athletic, ~10% body fat",
-      "measurementsCm": { "chest": 96, "waist": 76 },
-      "shoeEu": 43,
-      "hair": "black, tousled medium length",
-      "eyes": "dark brown",
-      "face": "clean sharp features, straight brows",
-      "traits": ["calm cool expression"],
-      "status": "active",
-      "selectionGates": {
-        "premiumAspirationalQuality": "pass",
-        "icpResonance": "pass"
-      },
-      "icpTags": [
-        "independent recording artist",
-        "electronic producer",
-        "creator-operator"
-      ],
-      "persona": {
-        "role": "producer-artist and creative operator",
-        "scene": "left-field electronic pop",
-        "lifestyleContext": "production sessions, visual planning, release operations, and selective live performance",
-        "aestheticVocabulary": ["quiet", "sharp", "modern", "self-possessed"],
-        "likelyEnvironment": "minimal production suite or architectural listening room",
-        "aspiration": "build a self-owned catalog whose visual and sonic systems feel equally authored"
-      },
-      "individuality": {
-        "mouth": ["straight-rest", "medium-width", "restrained-expression"],
-        "face": ["sharp", "straight-brows", "clean-jaw"],
-        "hair": ["tousled", "medium-length", "black"],
-        "build": ["lean-athletic", "medium-tall-frame"],
-        "presence": ["calm", "cool", "self-possessed"]
-      },
-      "stylingConstraints": []
-    },
-    {
-      "id": "C10",
-      "sex": "man",
-      "age": 27,
-      "heightCm": 188,
-      "build": "lean athletic, ~10% body fat",
-      "measurementsCm": { "chest": 102, "waist": 78 },
-      "shoeEu": 45,
-      "hair": "black, close-cropped with sharp lineup",
-      "eyes": "dark brown",
-      "face": "strong jaw, bright wide smile",
-      "traits": ["thin silver chain", "performer charisma"],
-      "status": "active",
-      "selectionGates": {
-        "premiumAspirationalQuality": "pass",
-        "icpResonance": "pass"
-      },
-      "icpTags": [
-        "independent recording artist",
-        "rap-pop",
-        "performance-led creator"
-      ],
-      "persona": {
-        "role": "rap-pop performer and show builder",
-        "scene": "high-energy melodic rap and pop",
-        "lifestyleContext": "movement rehearsal, vocal sessions, live show design, and community-driven releases",
-        "aestheticVocabulary": ["magnetic", "clean", "athletic", "expansive"],
-        "likelyEnvironment": "premium movement studio or restrained performance stage",
-        "aspiration": "turn live charisma into an independent audience and repeatable show business"
-      },
-      "individuality": {
-        "mouth": ["bright-wide-smile", "broad-width", "open-expression"],
-        "face": ["strong-jaw", "bright-eyes", "broad-cheek-line"],
-        "hair": ["close-cropped", "sharp-lineup"],
-        "build": ["lean-athletic", "tall-frame", "broad-shoulder-line"],
-        "presence": ["magnetic", "expansive", "performer-charisma"]
-      },
-      "stylingConstraints": []
     }
   ],
-  "removed": ["C07", "C08", "C11", "C12"]
+  "removed": ["C07", "C08", "C09", "C10", "C11", "C12"]
 }

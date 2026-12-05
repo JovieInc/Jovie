@@ -103,7 +103,7 @@ const characterBrief = (
   overrides: Partial<MarketingCharacterGenerationBrief> = {}
 ): MarketingCharacterGenerationBrief => ({
   purpose: 'campaign',
-  modelIds: ['C02', 'C10'],
+  modelIds: ['C02', 'C03'],
   persona: {
     role: 'independent artist collaborators',
     scene: 'progressive R&B and melodic rap-pop',
@@ -131,8 +131,8 @@ const characterBrief = (
       highSignalStyling: ['sleeveless graphite column'],
     },
     {
-      modelId: 'C10',
-      traits: ['close-cropped hair silhouette', 'open movement stance'],
+      modelId: 'C03',
+      traits: ['long waved hair silhouette', 'open movement stance'],
       highSignalStyling: ['long-sleeve cream crew'],
     },
   ],
