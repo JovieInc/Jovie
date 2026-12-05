@@ -48,6 +48,7 @@ const PUBLIC_BRAND_CAPTURE_FILE = /^apps\/web\/app\/brand\//;
 export const PUBLIC_PROFILE_CAPTURE_ROUTE = '/demo/showcase/public-profile';
 const BOOK_FILE =
   /^apps\/web\/(?:components\/features\/book\/|lib\/book-discovery\/landing\.ts$|app\/demo\/book-landing\/|app\/app\/book-preview\/)/;
+const DEMO_RELEASES_CAPTURE_ROUTE = '/demo/showcase/releases';
 export const AUTHENTICATED_CHAT_CAPTURE_ROUTE = '/app/chat';
 export { CONTACTS_CAPTURE_ROUTE } from './pr-visual-contacts-capture.mjs';
 export { LINKS_CAPTURE_ROUTE } from './pr-visual-links-capture.mjs';
@@ -229,6 +230,20 @@ const EXACT_CAPTURE_ROUTES = [
     // on the artist-profiles marketing page (see each spec's placements).
     new Set(['apps/web/lib/screenshots/product-shots.ts']),
     '/artist-profiles',
+  ],
+  [
+    // The demo Work list renders in the releases showcase surface (the same
+    // shell the hero capture route uses; /dev/hero-shell is development-only).
+    new Set([
+      'apps/web/components/features/demo/DemoReleasesExperience.tsx',
+      'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',
+      'apps/web/components/features/demo/mock-release-data.ts',
+      'apps/web/components/features/demo/hero-shell-releases.ts',
+      'apps/web/components/features/release/ActionDial.tsx',
+      'apps/web/lib/dial/dial-layout.ts',
+      'apps/web/lib/constants/breadcrumb-labels.ts',
+    ]),
+    DEMO_RELEASES_CAPTURE_ROUTE,
   ],
   [
     new Set(['apps/web/app/(auth)/auth/native-complete/page.tsx']),
