@@ -1,0 +1,157 @@
+import 'server-only';
+
+import { PROVIDER_CONFIG } from '@/lib/discography/config';
+import type { ProviderKey } from '@/lib/discography/types';
+import {
+  resolveSmartLinkCreation,
+  type SmartLinkCreationResult,
+} from '@/lib/music-resolver/smart-link';
+import type { LinkCandidate } from './contract';
+import { splitArtistTitle } from './match';
+import { providerKeyForUrl } from './parse-input';
+import type {
+  ResolvedRelease,
+  ResolveResult,
+  SmartLinkResolver,
+} from './types';
+
+function failure(
+  code: 'NOT_FOUND' | 'BUDGET_EXHAUSTED' | 'UPSTREAM_FAILURE'
+): ResolveResult<never> {
+  return {
+    ok: false,
+    code,
+    retryable: code !== 'NOT_FOUND',
+  };
+}
+
+function labelFor(key: string): string {
+  const config = PROVIDER_CONFIG[key as ProviderKey];
+  return config?.label ?? key;
+}
+
+function releaseFromResolved(
+  result: Extract<SmartLinkCreationResult, { status: 'resolved' }>,
+  fallbackUrl?: string
+): ResolvedRelease | null {
+  if (result.providers.length === 0) return null;
+  const providerKey =
+    result.providers
+      .map(provider => providerKeyForUrl(provider.url))
+      .find(Boolean) ?? (fallbackUrl ? providerKeyForUrl(fallbackUrl) : null);
+  return {
+    title: result.title,
+    artist: result.artist,
+    artworkUrl: null,
+    isrc: result.isrc,
+    upc: result.upc,
+    providerKey,
+    providers: result.providers.map(provider => ({
+      key: provider.key,
+      label: labelFor(provider.key),
+      url: provider.url,
+    })),
+  };
+}
+
+function candidatesFromChoices(
+  result: Extract<SmartLinkCreationResult, { status: 'choices' }>
+): LinkCandidate[] {
+  return result.candidates.map((candidate, index) => ({
+    id: candidate.url || `choice:${index}`,
+    name: candidate.title,
+    artist: candidate.artist,
+    url: candidate.url,
+    artworkUrl: null,
+  }));
+}
+
+function mapResolved(
+  result: SmartLinkCreationResult,
+  fallbackUrl?: string
+): ResolveResult<ResolvedRelease> {
+  if (result.status === 'upstream_failure') return failure('UPSTREAM_FAILURE');
+  if (result.status === 'not_found') return failure('NOT_FOUND');
+  if (result.status === 'choices') return failure('NOT_FOUND');
+  const release = releaseFromResolved(result, fallbackUrl);
+  if (!release) return failure('NOT_FOUND');
+  return { ok: true, value: release };
+}
+
+/**
+ * Smart-link resolver owned by music-resolver (JOV-7323 ladder).
+ * Does not invent create semantics; only adapts resolution for createSmartLink.
+ */
+export function createSmartLinkResolver(): SmartLinkResolver {
+  return {
+    async resolveTrackUrl(url) {
+      return mapResolved(
+        await resolveSmartLinkCreation({ source: 'track_url', url }),
+        url
+      );
+    },
+    async resolveIsrc(isrc) {
+      return mapResolved(
+        await resolveSmartLinkCreation({ source: 'isrc', isrc })
+      );
+    },
+    async searchTracks(query) {
+      const split = splitArtistTitle(query);
+      if (!split) return { ok: true, value: [] };
+      const result = await resolveSmartLinkCreation({
+        source: 'track_query',
+        artist: split.artist,
+        title: split.title,
+      });
+      if (result.status === 'upstream_failure')
+        return failure('UPSTREAM_FAILURE');
+      if (result.status === 'not_found') return { ok: true, value: [] };
+      if (result.status === 'choices') {
+        return { ok: true, value: candidatesFromChoices(result) };
+      }
+      const primary = result.providers[0];
+      if (!primary) return { ok: true, value: [] };
+      return {
+        ok: true,
+        value: [
+          {
+            id: primary.url,
+            name: result.title ?? split.title,
+            artist: result.artist ?? split.artist,
+            url: primary.url,
+            artworkUrl: null,
+          },
+        ],
+      };
+    },
+    async resolveArtist(query) {
+      const source = providerKeyForUrl(query)?.startsWith('artist:')
+        ? ({ source: 'artist_url', url: query } as const)
+        : /^https?:\/\//i.test(query.trim())
+          ? ({ source: 'artist_url', url: query } as const)
+          : ({ source: 'artist', name: query } as const);
+      const result = await resolveSmartLinkCreation(source);
+      if (result.status === 'upstream_failure')
+        return failure('UPSTREAM_FAILURE');
+      if (result.status === 'not_found') return failure('NOT_FOUND');
+      if (result.status === 'choices') {
+        return {
+          ok: true,
+          value: {
+            status: 'choices',
+            candidates: candidatesFromChoices(result),
+          },
+        };
+      }
+      const release = releaseFromResolved(
+        result,
+        source.source === 'artist_url' ? source.url : undefined
+      );
+      if (!release) return failure('NOT_FOUND');
+      return {
+        ok: true,
+        value: { status: 'resolved', release },
+      };
+    },
+  };
+}

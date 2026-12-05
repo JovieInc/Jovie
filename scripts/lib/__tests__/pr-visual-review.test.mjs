@@ -68,7 +68,7 @@ describe('bounded PR visual review contract', () => {
     ).toEqual(['/app/chat']);
   });
 
-  it('does not send API, server, or onboarding chat files to /app/chat', () => {
+  it('captures the onboarding handler without sending server chat files to /app/chat', () => {
     expect(
       routeChangedFiles([
         'apps/web/app/api/chat/route.ts',
@@ -81,7 +81,12 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: ['/'],
+      routes: [
+        '/',
+        '/renders/onboarding/picker',
+        '/renders/onboarding/recovery',
+        '/renders/onboarding/waitlist-reserved',
+      ],
       reason: 'ui-change',
       review_status: 'unavailable',
     });
@@ -124,7 +129,7 @@ describe('bounded PR visual review contract', () => {
       'Test-auth 303 did not include a redirect location.'
     );
     expect(capture).toContain('Test-auth handoff ended at');
-    expect(capture).toContain("waitUntil: route.startsWith('/app/')");
+    expect(capture).toContain('waitUntil: requiresFixtureAuth');
     expect(capture).toContain("'domcontentloaded'");
     expect(capture).toContain('waitForAuthenticatedShell');
     expect(capture).toContain('assertAuthenticatedShell(page, route)');
@@ -408,9 +413,10 @@ describe('bounded PR visual review contract', () => {
       '.github/workflows/pr-visual-review.yml',
       'utf8'
     );
-    expect(workflow).toMatch(/^  pull_request:$/m);
+    expect(workflow).toMatch(/^  workflow_call:$/m);
     expect(workflow).not.toMatch(/^\s*pull_request_target:/m);
-    expect(workflow).toContain('cancel-in-progress: true');
+    // Source Validation's cancel-superseded job retires older heads.
+    expect(workflow).not.toMatch(/^concurrency:/m);
     expect(workflow).toContain('retention-days: 14');
     expect(workflow).not.toContain('VISUAL_REVIEW_AUTOFIX_ENABLED');
     expect(workflow).not.toContain('gh issue create');
@@ -431,7 +437,8 @@ describe('bounded PR visual review contract', () => {
     expect(workflow).toContain("'skipped'");
     expect(workflow).not.toContain('pr-visual-review-capture.mjs || true');
     expect(workflow.match(/^  [a-z][a-z_-]*:$/gm)).toEqual([
-      '  pull_request:',
+      '  workflow_call:',
+      '  reuse:',
       '  capture:',
     ]);
     expect(workflow).toContain('pr-visual-review-capture.mjs');

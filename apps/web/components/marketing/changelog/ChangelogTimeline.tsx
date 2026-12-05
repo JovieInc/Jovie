@@ -293,15 +293,18 @@ export function ChangelogTimeline({
                 <div className='flex flex-wrap items-center gap-3'>
                   <Link
                     href={`/changelog/${encodeURIComponent(release.version)}`}
-                    className='font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
+                    className='focus-ring-themed rounded-sm font-mono text-sm font-medium text-accent underline-offset-4 transition-colors duration-subtle hover:underline'
                   >
                     {/* ui-casing-allow: version or date-key string */}
                     {changelogVersionLabel(release.version)}
                   </Link>
                   {release.date && (
-                    <span className='text-xs text-quaternary-token'>
+                    <time
+                      dateTime={release.date}
+                      className='text-xs text-tertiary-token'
+                    >
                       {formatDate(release.date)}
-                    </span>
+                    </time>
                   )}
                 </div>
 

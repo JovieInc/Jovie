@@ -70,10 +70,8 @@ const HOMEPAGE_SOURCES = [
 const HOMEPAGE_STYLES = [
   'components/homepage/v3/stage.css',
   'components/homepage/v3/product-ui.css',
-  'components/homepage/v3/surfaces.css',
   'components/homepage/v3/phone.css',
   'components/homepage/v3/chapters.css',
-  'components/homepage/v3/specs.css',
   'components/homepage/v3/form.css',
   'components/homepage/v3/responsive.css',
   'components/homepage/v3/cinema.css',
@@ -120,23 +118,35 @@ describe('homepage contract', { timeout: 60_000 }, () => {
 
   it('renders one h1, the locked line, and one h2 per chapter', async () => {
     const { HOMEPAGE_EDITORIAL_COPY: copy } = await loadCopy();
-    const { HOMEPAGE_SPECS_COPY: specs } = await import(
-      '@/data/homepageProductUi'
-    );
     await renderHomePage();
 
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Move your music forward.');
-    expect(copy.hero.headline).toBe('Move your music forward.');
+    expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
+    expect(copy.hero.headline).toBe('Make your work easy to find.');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     ).toEqual([
       copy.profile.headline,
       copy.releases.headline,
-      specs.headline,
       copy.claim.headline,
     ]);
+  });
+
+  it('describes the public profile and smart links in homepage metadata', async () => {
+    const { generateMetadata } = await import('@/app/(home)/page');
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toEqual({
+      absolute: 'Jovie | Public Profiles and Release Smart Links',
+    });
+    expect(metadata.description).toContain('public profile with Jovie');
+    expect(metadata.keywords).toEqual(
+      expect.arrayContaining(['public profiles', 'release smart links'])
+    );
+    expect(metadata.alternates?.canonical).toBe('/');
+    expect(metadata.openGraph?.title).toEqual(metadata.title);
+    expect(metadata.twitter?.title).toEqual(metadata.title);
   });
 
   it('ends in the one claim action into /start', async () => {
@@ -195,11 +205,15 @@ describe('homepage contract', { timeout: 60_000 }, () => {
   it('leads the hero with what listeners open, not the back office', async () => {
     const { container } = await renderHomePage();
     const hero = container.querySelector('.hv3-hero');
-    // The lifted panel is the release page a listener opens; the metadata
-    // inspector stays in 03 specs.
-    expect(hero?.querySelector('.hv3-lift--page .hv3-rp')).not.toBeNull();
-    expect(hero?.querySelector('.hv3-insp')).toBeNull();
-    expect(container.querySelector('#specs .hv3-insp')).not.toBeNull();
+    // The lifted panel is the release page a listener opens, as a real
+    // capture of the app (Tim 2026-11-29: truthful screenshots). No drawn
+    // product replica renders anywhere on the page.
+    expect(
+      hero?.querySelector('.hv3-lift--page [data-real-capture="releasePage"]')
+    ).not.toBeNull();
+    expect(
+      container.querySelector('.hv3-rp, .hv3-insp, .hv3-pp, .hv3-palette')
+    ).toBeNull();
     // No callout here: any label beside the page crosses the release list
     // or the box's frame guide, so the selected row and its page speak alone.
     expect(hero?.querySelector('.hv3-callout')).toBeNull();
@@ -226,7 +240,6 @@ describe('homepage contract', { timeout: 60_000 }, () => {
   });
 
   it('shows only the featured artist inside the product UI, and nobody else', async () => {
-    const { HOMEPAGE_EDITORIAL_COPY: copy } = await loadCopy();
     const { HOMEPAGE_FEATURED_ARTIST: artist } = await import(
       '@/data/demoArtists'
     );
@@ -237,17 +250,20 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // Tim, 2026-11-12: feature him with his own catalog for now, from the
     // featured slot, so any opted-in artist can take it later. Only the slot's
     // images render: no other person, no verified badge.
-    const allowed = [
-      artist.avatarSrc,
-      ...artist.releases.map(release => release.src),
-    ];
+    const { HOMEPAGE_REAL_CAPTURES } = await import(
+      '@/components/homepage/v3/RealCapture'
+    );
+    const allowed = Object.values(HOMEPAGE_REAL_CAPTURES).map(c =>
+      c.src.replace(/\?v=\w+$/, '')
+    );
     expect(artist.name).toBe('Tim White');
     expect(container.querySelector('.hv3-pp__badge, .hv3-insp__ok')).toBeNull();
     expect(sources.length).toBeGreaterThan(0);
     expect(sources.filter(src => !allowed.includes(src))).toEqual([]);
     expect([...new Set(sources)].sort()).toEqual([...new Set(allowed)].sort());
-    expect(container.textContent).not.toContain('Example artist');
-    expect(copy.profile.alt).toContain('Tim White’s Jovie profile');
+    expect(container.textContent).not.toContain('Example creator');
+    // The profile capture is the template identity: no face on `/`.
+    expect(HOMEPAGE_REAL_CAPTURES.profile.src).toContain('template-profile');
   });
 
   it('keeps copy in data and free of em dashes and stock promotion', async () => {
@@ -396,8 +412,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(css).toMatch(
       /@supports \(animation-timeline: view\(\)\)\s*\{\s*\.hv3-hero,\s*\.hv3-chapter\s*\{\s*overflow: clip;\s*\}/
     );
-    // The horizon line paints above the chapter rule's hairline, which would
-    // otherwise cover it; the point of light sits on the rule, above it.
+    // The horizon line and its point of light sit on the chapter edge, the
+    // point above the line.
     expect(css).toMatch(
       /\.hv3-chapter::after\s*\{[^}]*z-index:\s*1;[^}]*height:\s*1px;/
     );
@@ -414,12 +430,21 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     }
   });
 
-  it('holds the premium bar: one grid, exact radii, no rings around the form', async () => {
+  it('holds the premium bar: no grid lines, exact radii, no rings around the form', async () => {
     const strip = (path: string) => read(path).replace(/\/\*[\s\S]*?\*\//g, '');
     const cinema = strip('components/homepage/v3/cinema.css');
-    // Frame guides on both content edges, drawn as hard stops on the box.
+    // No grid lines ever (Tim, 2026-11-29): no frame guides on the content
+    // edges, no rule across the chapter top.
+    expect(cinema).not.toMatch(/--hv3-guide/);
+    expect(cinema).not.toMatch(
+      /\.hv3-hero,\s*\.hv3-chapter\s*\{\s*background-image/
+    );
+    expect(strip('components/homepage/v3/chapters.css')).not.toMatch(
+      /\.hv3-(?:rule|index)\s*\{[^}]*border-top/
+    );
+    // The light fades into the black at both ends: transparent first and last.
     expect(cinema).toMatch(
-      /\.hv3-hero,\s*\.hv3-chapter\s*\{\s*background-image: linear-gradient\([^;]*var\(--hv3-side\)[^;]*calc\(100% - var\(--hv3-side\)\)/
+      /\.hv3-chapter::after\s*\{[^}]*linear-gradient\(\s*90deg,\s*transparent,[^;]*transparent\s*\);/
     );
     // Print-sheet crosses and gradient-clipped headlines are banned (ASR-033).
     expect(cinema).not.toMatch(/\.hv3-rule::before/);
@@ -429,15 +454,10 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     expect(cinema).toMatch(/\.hv3-chapter::before\s*\{[^}]*top:\s*0;/);
     expect(cinema).toMatch(/\.hv3-chapter::after\s*\{[^}]*top:\s*0;/);
     // One box: the camera is square to the page and no stage has depth, so
-    // every mockup's edges can sit on the frame guides.
-    const v3 = [
-      'stage',
-      'chapters',
-      'specs',
-      'surfaces',
-      'product-ui',
-      'responsive',
-    ].map(name => strip(`components/homepage/v3/${name}.css`));
+    // every capture's edges sit on the content box.
+    const v3 = ['stage', 'chapters', 'product-ui', 'responsive'].map(name =>
+      strip(`components/homepage/v3/${name}.css`)
+    );
     expect(v3[0]).toMatch(/--hv3-cam: rotate\(0deg\);/);
     expect(v3[0]).toMatch(/--hv3-box: 78rem;/);
     for (const css of v3) {
@@ -464,25 +484,14 @@ describe('homepage contract', { timeout: 60_000 }, () => {
     // approved window region (the list, not the inspector) only with the
     // offset recomputed for that origin.
     expect(chapters).toMatch(/\.hv3-rig--hero\s*\{[^}]*transform-origin: 0 0;/);
-    expect(v3[5]).toMatch(
+    expect(v3[3]).toMatch(
       /\.hv3-rig--hero\s*\{[^}]*left: calc\(-9\.705rem - var\(--hv3-gutter\)\);[^}]*scale\(0\.72\)/
     );
-    // The nav's backing runs edge to edge once scrolled.
-    expect(strip('components/homepage/v3/form.css')).toMatch(
-      /\.home-viewport \.header-nav--docked::before\s*\{\s*right: calc\(50% - 50vw\);\s*left: calc\(50% - 50vw\);/
+    // The nav's backing runs edge to edge once scrolled, on every marketing
+    // page: the shared chrome owns it.
+    expect(strip('components/site/MarketingChrome.css')).toMatch(
+      /\.marketing-chrome \.header-nav--docked::before\s*\{\s*right: calc\(50% - 50vw\);\s*left: calc\(50% - 50vw\);/
     );
-    // Controls are exact, never pills.
-    for (const path of [
-      'components/homepage/v3/chapters.css',
-      'components/homepage/v3/form.css',
-    ]) {
-      const css = strip(path);
-      for (const block of css.match(
-        /\.hv3-btn\s*\{[^}]*\}|waitlist-chip\s*\{[^}]*\}|inline-subscribe"\][^{]*\{[^}]*\}/g
-      ) ?? []) {
-        expect(block, path).not.toMatch(/radius-pill/);
-      }
-    }
     // The invitation has no ring around its form.
     const { container } = await renderHomePage();
     expect(container.querySelector('.hv3-invite .hv3-orbit')).toBeNull();

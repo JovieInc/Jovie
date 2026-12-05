@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { del, head, list, put } from '@vercel/blob';
+import { BlobNotFoundError, del, head, list, put } from '@vercel/blob';
 import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
 import { getBlobCommandOptions } from '@/lib/blob-config';
 import {
@@ -16,11 +16,42 @@ import {
 export class TeleprompterTakeError extends Error {
   constructor(
     readonly code: string,
-    readonly status: number
+    readonly status: number,
+    options?: { cause?: unknown }
   ) {
-    super(code);
+    super(code, options);
     this.name = 'TeleprompterTakeError';
   }
+}
+
+/**
+ * Runs one storage step and names it when it fails, so a 500 says which
+ * step broke (read, write) instead of a bare internal error.
+ */
+async function storageStep<T>(code: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof TeleprompterTakeError) throw error;
+    throw new TeleprompterTakeError(code, 500, { cause: error });
+  }
+}
+
+/**
+ * Reads a sidecar that may not exist yet. A private store can refuse a
+ * download of a missing pathname instead of answering 404, so existence is
+ * settled with head() first, which reports a missing blob as not found.
+ */
+async function readRecordIfExists(
+  pathname: string
+): Promise<TeleprompterTakeRecord | null> {
+  try {
+    await head(pathname, getBlobCommandOptions());
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  }
+  return readRecord(pathname);
 }
 
 async function readRecord(
@@ -86,8 +117,8 @@ export async function saveTeleprompterTake(
   if (uploaded.size !== input.byteSize) {
     throw new TeleprompterTakeError('take-video-size-mismatch', 422);
   }
-  const existing = await readRecord(
-    teleprompterTakeMetadataPath(ownerId, input.takeId)
+  const existing = await storageStep('take-record-read-failed', () =>
+    readRecordIfExists(teleprompterTakeMetadataPath(ownerId, input.takeId))
   );
   const timestamp = now.toISOString();
   const record: TeleprompterTakeRecord = {
@@ -108,7 +139,9 @@ export async function saveTeleprompterTake(
     createdAt: existing?.createdAt ?? timestamp,
     updatedAt: timestamp,
   };
-  await writeRecord(ownerId, record);
+  await storageStep('take-record-write-failed', () =>
+    writeRecord(ownerId, record)
+  );
   return record;
 }
 

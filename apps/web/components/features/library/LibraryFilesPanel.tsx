@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { LibraryFileViewerAction } from '@/app/app/(shell)/library/LibraryMediaViewer';
 import {
   getLibraryItemKind,
   type LibraryReleaseAsset,
@@ -40,11 +41,16 @@ import {
   classifyWorkAttachment,
   deriveWorkFiles,
   fileNameFromMediaUrl,
-  type WorkAttachmentKind,
   type WorkFileEntry,
   type WorkFileKind,
 } from '@/lib/library/work-files';
 import { cn } from '@/lib/utils';
+import { LibraryFileVersions } from './LibraryFileVersions';
+import {
+  attachElsewhereMessage,
+  attachElsewhereRoute,
+} from './library-attach-elsewhere';
+import { workRefForAsset } from './library-file-versions';
 import { StatefulAssetSlot } from './StatefulAssetSlot';
 
 const IMAGE_ACCEPT = SUPPORTED_IMAGE_MIME_TYPES.join(',');
@@ -461,6 +467,12 @@ export function LibraryFilesPanel({
                   />
                 </button>
                 {file.kind === 'audio' ? audioPreviewAction : null}
+                <LibraryFileViewerAction
+                  asset={asset}
+                  file={file}
+                  disabled={disabled}
+                  tabIndex={disabledTabIndex}
+                />
               </div>
             );
           })}
@@ -502,6 +514,11 @@ export function LibraryFilesPanel({
           </button>
         </div>
       </InspectorSection>
+      <LibraryFileVersions
+        workRef={workRefForAsset(asset)}
+        tabIndex={disabledTabIndex}
+        disabled={disabled}
+      />
       {dropOverlay}
     </div>
   );
@@ -545,43 +562,4 @@ function FocusedFileLinkCard({
       ) : null}
     </div>
   );
-}
-
-const ATTACH_ELSEWHERE_LABELS: Record<
-  Exclude<WorkAttachmentKind, 'audio' | 'unknown'>,
-  string
-> = {
-  artwork: 'Artwork attaches to releases.',
-  video: 'Videos attach from the Videos view.',
-  document: 'Documents attach from the Documents view.',
-  download: 'Stems and downloads attach from Downloads.',
-};
-
-function attachElsewhereMessage(
-  kind: WorkAttachmentKind,
-  fileName: string
-): string {
-  if (kind === 'audio' || kind === 'unknown') {
-    return `Jovie can't attach ${fileName} yet.`;
-  }
-  return `${fileName}: ${ATTACH_ELSEWHERE_LABELS[kind]}`;
-}
-
-function attachElsewhereRoute(
-  kind: WorkAttachmentKind,
-  stemsHref: string | undefined
-): { readonly label: string; readonly href: string } | null {
-  if (kind === 'video') {
-    return { label: 'Open Videos', href: buildLibraryViewRoute('videos') };
-  }
-  if (kind === 'document') {
-    return {
-      label: 'Open Documents',
-      href: buildLibraryViewRoute('documents'),
-    };
-  }
-  if (kind === 'download' && stemsHref) {
-    return { label: 'Open Downloads', href: stemsHref };
-  }
-  return null;
 }

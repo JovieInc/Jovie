@@ -16,7 +16,7 @@ describe('resolveOnboardingStartStepIndex', () => {
     expect(ONBOARDING_START_STEPS[0]?.label).toBe('Find You');
   });
 
-  it('moves to Claim Your Name once identity or a handle draft exists', () => {
+  it('moves to Choose Handle once identity or a handle draft exists', () => {
     const withArtist: OnboardingProfileBuilderState = {
       ...EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
       artistConfirmed: true,
@@ -35,7 +35,7 @@ describe('resolveOnboardingStartStepIndex', () => {
     expect(resolveOnboardingStartStepIndex(withHandle)).toBe(1);
   });
 
-  it('moves to Go Live when the handle is confirmed', () => {
+  it('moves to Next Step when the handle is confirmed', () => {
     const confirmed: OnboardingProfileBuilderState = {
       ...EMPTY_ONBOARDING_PROFILE_BUILDER_STATE,
       artistConfirmed: true,
@@ -48,6 +48,6 @@ describe('resolveOnboardingStartStepIndex', () => {
       },
     };
     expect(resolveOnboardingStartStepIndex(confirmed)).toBe(2);
-    expect(ONBOARDING_START_STEPS[2]?.label).toBe('Go Live');
+    expect(ONBOARDING_START_STEPS[2]?.label).toBe('Next Step');
   });
 });

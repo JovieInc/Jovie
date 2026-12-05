@@ -306,9 +306,33 @@ export async function readServedBuild(origin, fetchImpl = fetch) {
   const json = await response.json();
   if (!/^[0-9a-f]{40}$/.test(json.commitSha ?? ''))
     throw new Error('build-info has no commit sha');
-  return { sha: json.commitSha, deploymentId: json.deploymentId ?? null };
+  return {
+    sha: json.commitSha,
+    deploymentId: json.deploymentId ?? null,
+    environment: json.environment ?? null,
+  };
 }
 
-/**
- * Build one receipt per surface in launch order.
- */
+/** Time one check. Never throws: an exception is a failed check. */
+export async function runCheck(id, fn, now = () => new Date().toISOString()) {
+  const startedAt = now();
+  try {
+    const outcome = await fn();
+    const status = outcome?.status ?? 'passed';
+    return {
+      id,
+      status,
+      startedAt,
+      endedAt: now(),
+      summary: outcome?.summary ?? 'ok',
+    };
+  } catch (error) {
+    return {
+      id,
+      status: 'failed',
+      startedAt,
+      endedAt: now(),
+      summary: String(error?.message ?? error).split('\n')[0],
+    };
+  }
+}

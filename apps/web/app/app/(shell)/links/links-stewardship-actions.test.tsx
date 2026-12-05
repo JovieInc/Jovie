@@ -76,6 +76,8 @@ describe('buildLinksStewardshipActions', () => {
 
     const rowTracked = findLinksCopyTrackedAction(rowActions);
     const railTracked = findLinksCopyTrackedAction(railActions);
+    expect(rowTracked?.id).toBe(LINKS_COPY_TRACKED_ACTION_ID);
+    expect(railTracked?.id).toBe(LINKS_COPY_TRACKED_ACTION_ID);
     expect(rowTracked?.label).toBe(railTracked?.label);
     if (!rowTracked || !('onClick' in rowTracked)) {
       throw new Error('Expected row Copy Tracked Link');

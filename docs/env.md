@@ -290,7 +290,7 @@ Verify those in Stripe and exercise checkout on the deployed build separately;
 a passing unit test or startup check is not live billing proof.
 
 Golden Path reads this name as a GitHub Actions secret on `JovieInc/Jovie`
-(`environment: Preview – jovie` in `.github/workflows/ci.yml`). The same name
+(`environment: Preview – jovie` in `.github/workflows/golden-path.yml`). The same name
 is also a Vercel env var on project `jovie`. The money-path assertion does not
 read the Vercel value. Job `ci-golden-path` sets
 `FEATURE_STRIPE_TEST_PRICE_CONFIGURED=true` because that secret is the active

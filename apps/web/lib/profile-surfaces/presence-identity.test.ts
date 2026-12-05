@@ -217,13 +217,13 @@ describe('presence identity', () => {
     };
 
     expect(getPresenceEntityName(sevenDigital, 'Tim White')).toBe('Tim White');
-    // Inventory rows name the platform; generated titles collapse to it.
+    // Inventory rows name the identity; generated titles collapse to it.
     expect(
       getPresenceRowTitle(
         { platform: 'spotify', label: 'Tim White on spotify' },
         'Tim White'
       )
-    ).toBe('Spotify');
+    ).toBe('Tim White');
     expect(
       getPresenceRowTitle(
         { platform: 'venmo', label: 'Tip on Venmo' },

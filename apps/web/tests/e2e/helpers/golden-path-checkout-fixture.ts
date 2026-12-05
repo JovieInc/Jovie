@@ -1,0 +1,155 @@
+import { neon } from '@neondatabase/serverless';
+import { expect } from '@playwright/test';
+import type { GoldenPathBillingContext } from './golden-path-billing';
+import {
+  createCheckoutSession,
+  deleteRunOwnedStripeCustomer,
+  expireRunOwnedTestCheckoutSession,
+  findRunOwnedStripeCustomerIds,
+  getBillingStatus,
+  getRequiredStripeTestContext,
+} from './stripe-helpers';
+
+/** Both tracks prove that their own claimed Free identity starts Checkout. */
+export async function prepareCertifiedCheckout(
+  context: GoldenPathBillingContext
+) {
+  const {
+    page,
+    appUserId,
+    betterAuthUserId,
+    profileId,
+    claimId,
+    conversationId,
+    email,
+  } = context;
+  const origin = new URL(page.url()).origin;
+  if (
+    process.env.EXPECTED_VERCEL_ENVIRONMENT !== 'preview' ||
+    origin !== process.env.EXPECTED_VERCEL_DEPLOYMENT_ORIGIN
+  ) {
+    throw new Error(
+      'Checkout certification requires its pinned isolated Preview origin'
+    );
+  }
+  const sql = neon(context.databaseUrl);
+  const { stripeClient, priceId } = await getRequiredStripeTestContext();
+  async function expectOwnedContext() {
+    const [owner] = await sql`
+      SELECT u.active_profile_id AS "profileId", cp.spotify_id AS "spotifyId",
+        (SELECT count(*)::int FROM user_profile_claims c WHERE c.user_id=u.id
+          AND c.creator_profile_id=cp.id AND c.id=${claimId} AND c.role='owner') AS "claimCount"
+      FROM users u JOIN creator_profiles cp ON cp.id=${profileId} AND cp.user_id=u.id
+      WHERE u.id=${appUserId} AND u.better_auth_user_id=${betterAuthUserId} AND cp.is_claimed=true
+    `;
+    expect(owner).toMatchObject({
+      profileId,
+      spotifyId: context.spotifyArtistId,
+      claimCount: 1,
+    });
+  }
+  await expectOwnedContext();
+  expect(await getBillingStatus(page)).toMatchObject({
+    isPro: false,
+    plan: 'free',
+  });
+
+  const sessions: string[] = [];
+  const customers = new Set<string>();
+  let attemptedCheckout = false;
+  function returnUrl(url: string | null) {
+    if (!url) throw new Error('Checkout omitted its return URL');
+    expect(
+      new URL(url).origin,
+      'Checkout must return to the exact certified Preview'
+    ).toBe(origin);
+    return url;
+  }
+  async function create(suffix: 'paid' | 'cancel' | 'decline') {
+    expect(new URL(page.url()).origin).toBe(origin);
+    attemptedCheckout = true;
+    const checkout = await createCheckoutSession(page, priceId, {
+      claimId,
+      candidateId: profileId,
+      runId: `${conversationId}-${suffix}`,
+      offerVersion: 'golden-path-original-checkout-v1',
+      firstTouch: 'anonymous-artist-claim',
+    });
+    expect(checkout.alreadySubscribed).not.toBe(true);
+    expect(checkout.sessionId).toMatch(/^cs_test_/);
+    sessions.push(checkout.sessionId);
+    const session = await stripeClient.checkout.sessions.retrieve(
+      checkout.sessionId
+    );
+    expect(session.livemode).toBe(false);
+    expect(session.metadata).toMatchObject({
+      clerk_user_id: appUserId,
+      claim_id: claimId,
+      candidate_id: profileId,
+      run_id: `${conversationId}-${suffix}`,
+    });
+    returnUrl(session.success_url);
+    const cancelUrl = returnUrl(session.cancel_url);
+    expect(new URL(checkout.url).origin).toBe('https://checkout.stripe.com');
+    const customerId =
+      typeof session.customer === 'string'
+        ? session.customer
+        : session.customer?.id;
+    if (!customerId) throw new Error('Original Checkout omitted its customer');
+    customers.add(customerId);
+    return { ...checkout, session, cancelUrl, customerId };
+  }
+
+  async function resetStripe() {
+    if (!attemptedCheckout) return;
+    const dispositions = await Promise.allSettled(
+      sessions.map(session =>
+        expireRunOwnedTestCheckoutSession(stripeClient, session, appUserId)
+      )
+    );
+    // Checkout can create a customer before returning a Session to the browser.
+    // Look up only this fresh actor's customers and still clean known ones if the lookup fails.
+    const [lookup] = await Promise.allSettled([
+      findRunOwnedStripeCustomerIds(stripeClient, appUserId, email),
+    ]);
+    if (lookup.status === 'fulfilled')
+      for (const customer of lookup.value) customers.add(customer);
+    const deleted = await Promise.allSettled(
+      [...customers].map(async customer => {
+        await deleteRunOwnedStripeCustomer(
+          stripeClient,
+          customer,
+          appUserId,
+          email
+        );
+        expect(await stripeClient.customers.retrieve(customer)).toMatchObject({
+          deleted: true,
+        });
+      })
+    );
+    const errors = [...dispositions, lookup, ...deleted].flatMap(result =>
+      result.status === 'rejected' ? [result.reason] : []
+    );
+    if (errors.length)
+      throw new AggregateError(errors, 'Checkout fixture cleanup failed');
+    await expect
+      .poll(
+        async () => {
+          const [user] =
+            await sql`SELECT is_pro AS "isPro", plan FROM users WHERE id=${appUserId}`;
+          return user;
+        },
+        { timeout: 60_000 }
+      )
+      .toMatchObject({ isPro: false, plan: 'free' });
+  }
+
+  return {
+    origin,
+    stripeClient,
+    priceId,
+    expectOwnedContext,
+    create,
+    resetStripe,
+  };
+}

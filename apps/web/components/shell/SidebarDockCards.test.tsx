@@ -69,7 +69,7 @@ describe('SidebarDock cards on the shared inset panel', () => {
       'px-3',
       'pb-(--space-2-5)'
     );
-    const card = screen.getByRole('region', { name: "What's New" });
+    const card = await screen.findByRole('region', { name: "What's New" });
     expect(card.tagName).toBe('SECTION');
     expect(card).toHaveAttribute('data-dock-card', 'whats-new');
     expect(card).toHaveAttribute('data-slot', 'inset-panel');
@@ -106,9 +106,11 @@ describe('SidebarDock cards on the shared inset panel', () => {
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe(release.id);
   });
 
-  it('marks the release seen when the link is followed', () => {
+  it('marks the release seen when the link is followed', async () => {
     render(<SidebarDock userId='one' release={release} />);
-    fireEvent.click(screen.getByRole('link', { name: /Your latest releases/ }));
+    fireEvent.click(
+      await screen.findByRole('link', { name: /Your latest releases/ })
+    );
     expect(localStorage.getItem(sidebarDockSeenKey('one'))).toBe(release.id);
   });
 
@@ -124,7 +126,7 @@ describe('SidebarDock cards on the shared inset panel', () => {
       />
     );
 
-    const card = screen.getByRole('region', { name: 'App Update' });
+    const card = await screen.findByRole('region', { name: 'App Update' });
     expect(card).toHaveAttribute('data-slot', 'inset-panel');
     expect(card).toHaveAttribute('data-tone', 'gradient');
 
@@ -148,7 +150,7 @@ describe('SidebarDock cards on the shared inset panel', () => {
     expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the update slot the same height across updater states', () => {
+  it('keeps the update slot the same height across updater states', async () => {
     const states: readonly DesktopUpdateControlState[] = [
       { kind: 'checking' },
       { kind: 'available', version: '2' },
@@ -161,7 +163,7 @@ describe('SidebarDock cards on the shared inset panel', () => {
       const { unmount } = render(
         <SidebarDock userId='one' updateControl={updateControl(state)} />
       );
-      const card = screen.getByRole('region', { name: 'App Update' });
+      const card = await screen.findByRole('region', { name: 'App Update' });
       expect(card.children).toHaveLength(1);
       expect(card.querySelector('[data-dock-update-slot]')).toHaveClass('h-8');
       expect(

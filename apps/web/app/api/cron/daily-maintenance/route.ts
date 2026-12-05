@@ -8,6 +8,7 @@
  * - Cleanup orphaned photos: every day
  * - Cleanup expired idempotency keys: every day
  * - Billing reconciliation: every day (safety net for webhooks)
+ * - Trial analytics: persist trial events after billing reconciliation
  * - LogYourBody MRR source read: every day (RevenueCat provider receipt)
  * - Cleanup SMS subscribe intents: every day (folded from standalone cron per JOV-1901)
  * - Waitlist auto-accept: every day when enabled
@@ -30,6 +31,7 @@ import { NextResponse } from 'next/server';
 import { purgeExpiredAgentDrafts } from '@/lib/agent-acquisition/draft-purge.server';
 import { recordDailyGatewaySpend } from '@/lib/ai/gateway-spend';
 import { runDataRetentionCleanup } from '@/lib/analytics/data-retention';
+import { reconcileTrialAnalytics } from '@/lib/billing/trial-analytics.server';
 import { runLegacyClaimVerificationSweep } from '@/lib/claim/legacy-verification.server';
 import { verifyCronRequest } from '@/lib/cron/auth';
 import { sweepAppleMusicCatalogCompletenessForCron } from '@/lib/discography/apple-music-import';
@@ -124,6 +126,16 @@ export async function GET(request: Request) {
       };
     }
   );
+
+  const billing = results.billingReconciliation;
+  results.trialAnalytics =
+    billing.success && billing.data?.success === true
+      ? await runSubJob('trialAnalytics', reconcileTrialAnalytics)
+      : {
+          success: true,
+          skipped: true,
+          data: { reason: 'billing_reconciliation_unverified' },
+        };
 
   // A missing binding leaves the feed disabled; an activated feed fails visibly
   // when its provider measurement is unavailable, stale, or unreconciled.

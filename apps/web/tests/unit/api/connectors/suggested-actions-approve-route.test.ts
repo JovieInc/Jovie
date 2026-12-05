@@ -1,24 +1,8 @@
-/**
- * Real-handler tests for POST /api/connectors/suggested-actions/[id]/approve.
- *
- * The pre-existing integration test at
- * `apps/web/tests/integration/connectors/suggested-actions-approve.test.ts`
- * reimplements the CAS update/insert logic inline and asserts against its own
- * reimplementation — it never imports the route module, so it cannot catch a
- * divergence in the real handler. This file imports the real `POST` handler
- * and pins:
- *
- * - the exact `db.update(...).set(...).where(...).returning(...)` shape (CAS
- *   predicate: id + userId + status='pending')
- * - both branches of the CAS-miss orphan-recovery hand-off
- *   (`recoverOrphanedApprovedAction`), including the 404/409 outcomes
- * - the fail-closed 500 behavior when `enqueueApprovedActionWorkflow` throws
- *   after the CAS update has already committed (documented "silent
- *   inconsistency" window in the route's header comment)
- */
+// Exercise the real handler's CAS, enqueue recovery, and deferred decision recording.
 
 import { NextResponse } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as scheduler from '@/lib/next/schedule-after';
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks
@@ -244,6 +228,7 @@ const ROUTE_PATH = '/api/connectors/suggested-actions/[id]/approve';
 describe('POST /api/connectors/suggested-actions/[id]/approve (real handler)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(scheduler, 'scheduleAfter').mockReturnValue(true);
     mockDbSelectLimit.mockResolvedValue([
       {
         kind: 'calendar.create_event',
@@ -251,6 +236,10 @@ describe('POST /api/connectors/suggested-actions/[id]/approve (real handler)', (
         signalType: null,
       },
     ]);
+  });
+
+  afterEach(() => {
+    vi.mocked(scheduler.scheduleAfter).mockRestore();
   });
 
   it('returns 401 and performs no db/workflow work when unauthenticated', async () => {
@@ -335,6 +324,10 @@ describe('POST /api/connectors/suggested-actions/[id]/approve (real handler)', (
     });
 
     // Taste writeback fires with the row's kind as cardKind.
+    expect(mockRecordInboxDecision).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduler.scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(mockRecordInboxDecision).toHaveBeenCalledWith({
       suggestedActionId: ACTION_ID,
       userId: USER_ID,
@@ -389,6 +382,10 @@ describe('POST /api/connectors/suggested-actions/[id]/approve (real handler)', (
       status: 'approved-for-preparation',
     });
     expect(mockEnqueueApprovedActionWorkflow).not.toHaveBeenCalled();
+    expect(mockRecordInboxDecision).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduler.scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(mockRecordInboxDecision).toHaveBeenCalledWith({
       suggestedActionId: ACTION_ID,
       userId: USER_ID,

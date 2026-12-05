@@ -4,10 +4,10 @@
 
 ## Lock source
 
-Canonical identity is not a CLI argument. `--profile jovie-founder-design-studio` resolves through `pen-workspace-locks.json` to:
+Canonical identity is not a CLI argument. `--profile jovie-canonical` resolves through `pen-workspace-locks.json` to:
 
-- approved writable identity, only when active path matches: `$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen`
-- source-backed read-only catalog: `$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Marketing Workspace.pen`
+- approved writable identity, only when active path matches: `$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen`
+- superseded, read-only evidence: `$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Marketing Workspace.pen` and `...Jovie Design Studio — canonical.lib.pen`
 
 An agent cannot make a side file canonical by passing it as the expected path.
 
@@ -33,7 +33,7 @@ The only passing verdict is `saved_state_verified`, and every receipt says `dura
 
 ```bash
 node scripts/agent/pen-save-receipt.mjs \
-  --profile jovie-founder-design-studio \
+  --profile jovie-canonical \
   --active-path-before "/absolute/canonical.pen" \
   --active-path-after "/absolute/canonical.pen" \
   --document-title "canonical" \

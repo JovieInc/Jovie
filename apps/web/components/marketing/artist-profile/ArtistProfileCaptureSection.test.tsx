@@ -1,10 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
 import { ARTIST_NOTIFICATIONS_COPY } from '@/data/artistNotificationsCopy';
 import { ARTIST_PROFILE_COPY } from '@/data/artistProfileCopy';
+import { getMarketingExportImage } from '@/lib/screenshots/registry';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { ArtistProfileCaptureSection } from './ArtistProfileCaptureSection';
+import {
+  ARTIST_PROFILE_CAPTURE_SCENARIO_ID,
+  ArtistProfileCaptureSection,
+} from './ArtistProfileCaptureSection';
 import meta, {
   LongContentEditorial,
   RtlArabic,
@@ -13,9 +17,14 @@ import meta, {
 type Props = ComponentProps<typeof ArtistProfileCaptureSection>;
 const props = (story: { args?: Partial<Props> }) =>
   ({ ...meta.args, ...story.args }) as Props;
+const captureFile = getMarketingExportImage(
+  ARTIST_PROFILE_CAPTURE_SCENARIO_ID
+).publicUrl.split('?')[0];
+const srcOf = (image: HTMLElement) =>
+  decodeURIComponent(image.getAttribute('src') ?? '');
 
 describe('ArtistProfileCaptureSection', () => {
-  it('renders the editorial loop with an illustrative, inert demo', async () => {
+  it('renders the editorial loop with the captured opt-in sheet', async () => {
     const { container } = render(
       <ArtistProfileCaptureSection
         id='capture'
@@ -33,8 +42,11 @@ describe('ArtistProfileCaptureSection', () => {
       })
     ).toBeInTheDocument();
     const demo = screen.getByTestId('artist-profile-capture-demo');
-    expect(demo).toHaveTextContent('Illustrative opt-in · no message is sent');
+    expect(demo).not.toHaveTextContent('Illustrative');
     expect(demo.querySelector('input, button')).toBeNull();
+    const shot = within(demo).getByRole('img');
+    expect(srcOf(shot)).toContain(captureFile);
+    expect(shot).toHaveAccessibleName(/Get updates sheet/);
     await expectNoA11yViolations(container);
   });
 
@@ -47,6 +59,7 @@ describe('ArtistProfileCaptureSection', () => {
     expect(root).toHaveClass('ap-capture-section--visual');
     expect(root).not.toHaveAttribute('id');
     expect(screen.queryByTestId('artist-profile-capture-demo')).toBeNull();
+    expect(srcOf(screen.getByRole('img'))).toContain(captureFile);
     expect(
       screen.getByRole('heading', { level: 2, name: capture.headline })
     ).toBeInTheDocument();

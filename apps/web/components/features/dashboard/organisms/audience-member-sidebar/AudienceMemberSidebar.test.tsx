@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
@@ -99,6 +99,17 @@ describe('AudienceMemberSidebar certificate', () => {
     const { onClose } = renderSidebar(member);
     await user.click(screen.getByRole('button', { name: /close/i }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('dismisses with Escape while More actions is focused', () => {
+    const { onClose } = renderSidebar(member);
+    const moreActions = screen.getByRole('button', { name: 'More actions' });
+    moreActions.focus();
+    expect(moreActions).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('prompts for a selection when no member is chosen', async () => {

@@ -21,6 +21,7 @@ export {
   parseBillingStatusPayload,
   vercelProtectionBypassHeaders,
 } from './billing-status';
+export { completeCardPayment, fillStripeInput } from './hosted-checkout';
 
 export interface SignedStripeWebhook {
   eventId: string;
@@ -255,54 +256,6 @@ export async function createCheckoutSession(
   };
 }
 
-/** Fill an input inside a Stripe iframe. */
-export async function fillStripeInput(
-  page: Page,
-  selector: string,
-  value: string
-) {
-  for (const frame of page.frames()) {
-    const input = frame.locator(selector);
-    if ((await input.count()) > 0) {
-      await input.first().fill(value);
-      return;
-    }
-  }
-
-  throw new Error(`Stripe input not found for selector: ${selector}`);
-}
-
-/** Complete card payment in the Stripe checkout page. */
-export async function completeCardPayment(page: Page, card: CardDetails) {
-  await page.waitForSelector('iframe', { timeout: 15_000 });
-
-  const phoneInput = page
-    .locator('input[name="phoneNumber"]')
-    .filter({ visible: true })
-    .first();
-  if (await phoneInput.isVisible()) {
-    await phoneInput.fill('+14155550123');
-  }
-
-  await fillStripeInput(page, 'input[name="cardnumber"]', card.number);
-  await fillStripeInput(page, 'input[name="exp-date"]', card.exp);
-  await fillStripeInput(page, 'input[name="cvc"]', card.cvc);
-  await fillStripeInput(page, 'input[name="postal"]', card.postal);
-
-  const payButton = page
-    .getByRole('button', {
-      name: /pay|subscribe|complete order|start trial|place order/i,
-    })
-    .first();
-
-  await expect(payButton).toBeEnabled({ timeout: 10_000 });
-
-  await Promise.all([
-    page.waitForURL('**/billing/*', { timeout: 60_000 }),
-    payButton.click(),
-  ]);
-}
-
 /** Retrieve the subscription created by a checkout session. */
 export async function fetchSubscriptionBySession(
   stripeClient: Stripe,
@@ -322,13 +275,10 @@ export async function fetchSubscriptionBySession(
 }
 
 /**
- * Materialize Stripe's documented server-side test output for hosted Checkout.
- *
- * Stripe explicitly prevents automated control of Checkout's front-end. This
- * keeps the Jovie-owned boundary real: the app creates the exact test-mode
- * Checkout Session and customer, Stripe creates and pays a real test
- * subscription with its documented PaymentMethod fixture, and the returned
- * session-shaped object is signed before it enters Jovie's webhook route.
+ * Synthetic webhook integration control. Creates a separate TEST subscription
+ * and a Session-shaped copy; it DOES NOT complete the original hosted Session.
+ * Never use this output for a completed-purchase or activation certificate.
+ * Genuine original-session proof lives in original-checkout-proof.ts.
  */
 export async function materializeTestCheckoutCompletion(
   stripeClient: Stripe,

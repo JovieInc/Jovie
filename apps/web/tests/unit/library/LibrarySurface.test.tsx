@@ -3,12 +3,13 @@ import { resolve } from 'node:path';
 import { TooltipProvider } from '@jovie/ui';
 import {
   fireEvent,
-  render,
+  render as renderUi,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -41,6 +42,11 @@ import {
   renderLibraryWithHeader,
   renderLibraryWithSidebarProbe,
 } from './library-surface-render';
+
+// LibrarySurface keeps its search in the URL through nuqs.
+function render(ui: Parameters<typeof renderUi>[0]) {
+  return renderUi(ui, { wrapper: NuqsAdapter });
+}
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -472,21 +478,6 @@ describe('LibrarySurface', () => {
     );
   });
 
-  it('exposes the YouTube ledger directly from every Work state', () => {
-    const emptyLibrary = renderLibrary([]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-
-    emptyLibrary.unmount();
-    renderLibrary([buildAsset()]);
-
-    expect(
-      screen.getByRole('link', { name: 'YouTube Ledger' })
-    ).toHaveAttribute('href', APP_ROUTES.YOUTUBE_REVIVAL);
-  });
-
   it('uses the canonical Spotify sync owner for an empty connected library', () => {
     renderLibrary([], {
       profileId: 'profile-1',
@@ -558,18 +549,13 @@ describe('LibrarySurface', () => {
     expect(
       screen.getByTestId('library-status-glyph-release-1')
     ).toBeInTheDocument();
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.queryByTestId(`library-catalog-${metric}-release-1`)
-      ).toBeNull();
-    }
     fireEvent.click(row);
     const inspector = screen.getByTestId('library-asset-drawer');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
     expect(
-      screen.getByTestId('library-catalog-bpm-release-1')
-    ).toHaveTextContent('—');
+      screen.getByTestId('library-catalog-waveform-release-1')
+    ).toBeInTheDocument();
     expect(row).toHaveAttribute('aria-selected', 'true');
     expect(inspector).toHaveAttribute('aria-hidden', 'false');
   });
@@ -1821,17 +1807,13 @@ describe('LibrarySurface', () => {
     fireEvent.click(screen.getByRole('button', { name: 'More Columns' }));
 
     // Full experiment column set: status · artwork · title · artist · type ·
-    // BPM · key · energy · rating · length · waveform · DSP providers.
+    // length · waveform · DSP providers.
     for (const header of [
       'Status',
       'Artwork',
       'Title',
       'Artist',
       'Type',
-      'BPM',
-      'Key',
-      'Energy',
-      'Rating',
       'Length',
       'Waveform',
       'DSP Providers',
@@ -1855,12 +1837,9 @@ describe('LibrarySurface', () => {
       screen.getByRole('button', { name: /View DSP Distribution Details/ })
     ).toBeInTheDocument();
 
-    // Metrics the production schema does not carry render a stable em-dash
-    // placeholder — never fabricated values.
-    for (const metric of ['bpm', 'key', 'energy', 'rating']) {
-      expect(
-        screen.getByTestId(`library-catalog-${metric}-release-1`)
-      ).toHaveTextContent('—');
+    // Metrics the production schema does not carry are not offered at all.
+    for (const header of ['BPM', 'Key', 'Energy', 'Rating']) {
+      expect(screen.queryByRole('columnheader', { name: header })).toBeNull();
     }
   });
 

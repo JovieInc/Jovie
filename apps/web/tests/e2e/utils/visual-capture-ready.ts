@@ -71,7 +71,7 @@ export async function findCaptureProblems(
   }
   // Error copy is read from the rendered text, alerts included. A visible
   // role="alert" alone is not an error: the route announcer and toasts use it
-  // for ordinary copy ("Move your music forward."), so it is never a problem
+  // for ordinary copy ("Make your work easy to find."), so it is never a problem
   // by itself.
   const errorCopy = findErrorCopy(await root.innerText(), allowCopy);
   if (errorCopy) problems.push({ kind: 'error-copy', detail: errorCopy });

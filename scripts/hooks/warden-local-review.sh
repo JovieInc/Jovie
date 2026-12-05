@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Local Sentry Warden AI review (advisory gate-ladder rung).
 #
-# Warden is LOCAL-ONLY in this repo: it must never be wired as a PR status
-# check, branch-protection rule, or merge gate. If the CLI or its model
+# Warden is advisory in this repo: it must never be wired as a PR status
+# check, branch-protection rule, or merge gate. (Cloud agents' pushes get the
+# same review from the always-green agent-commit-review workflow.) If the CLI or its model
 # credentials are missing, warn and let the commit/push proceed — a missing
 # local tool must never be the only way to merge.
 #
@@ -11,11 +12,14 @@
 #                                 off unless WARDEN_PUSH_REVIEW=on, because the
 #                                 same lines were already reviewed per commit)
 #
-# Model: Claude Haiku 5.5 (warden.toml pins agent + auxiliary), paid by the
-# Anthropic API credits that come with the Claude plan. The key lives only in
-# your environment as WARDEN_ANTHROPIC_API_KEY (never ANTHROPIC_API_KEY, which
-# Claude Code itself would pick up). Haiku 5.5 is newer than Warden's built-in
-# pi catalog, so this script hands pi scripts/hooks/warden-pi-models.json.
+# Model: GLM 5.3 Flash through Vercel AI Gateway (warden.toml pins agent +
+# auxiliary), paid from the team's prepaid Token Pass credit. The credential is
+# a short-lived Vercel OIDC token that the hook fetches and refreshes through a
+# signed-in Vercel CLI (scripts/hooks/warden-credentials.mjs), or
+# WARDEN_AI_GATEWAY_API_KEY. Without one, a
+# WARDEN_ANTHROPIC_API_KEY (never ANTHROPIC_API_KEY, which Claude Code itself
+# would pick up) falls back to Claude Haiku 5.5, which is newer than Warden's
+# built-in pi catalog, so pi also gets scripts/hooks/warden-pi-models.json.
 #
 # A free first pass skips ordinary docs, lockfiles and assets; executable,
 # instruction, configuration and test changes are conservatively reviewed.

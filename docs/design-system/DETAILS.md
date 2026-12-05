@@ -36,6 +36,19 @@ Founder-locked 2026-10-02.
 - Verify behavior through existing local, weekly and shadow checks. Metadata and
   structural validation are review evidence, not runtime or app-wide certification.
 
+## Marketing north star
+
+**North star (founder, 2026-12-05, judged before every other marketing rule):**
+Jovie is the operator's interface. The marketing site sells the ops console of a
+stylish sci-fi protagonist: sleek dark mode, matte black-card finish, futurist
+precision, built for tech-wear DJs and producers. Restraint clause: calm,
+reserved surface; soft glow felt more than seen; power implied, never shouted.
+Operationally, accent glows peak near 25% alpha, edge lights are 1px, no
+saturated fills, no motion louder than the 420ms cinematic tier, and flashy
+effects (glitch, scramble, plasma) stay rejected. Ledger rows `north-star` and
+`color-focal-point` carry the verbatim wording and the colour rules. Use it as
+the first criterion of design review, `llm-review` and the Pen review packet.
+
 ## Surface Classification
 
 > **Direction (2026-06-18, founder-locked): one design system, two languages.**
@@ -953,8 +966,9 @@ sidebar icons, 44px app header everywhere (single token, no separate
 "compact" variant). Selected nav row uses the neutral Accent active tint
 above with primary-token text — no ion/blue background, no border.
 Today/Earlier day headers are sentence case, no letterspacing, 11px medium,
-quiet color. Account footer is a single compact 32px row: 20px avatar, name
-only, no workspace subtitle line.
+quiet color. The 2026-11-27 lock (`VgcZb/uMNmm`) gives App and Settings one
+44px Header, Chat or Back to App, and Search rows, and one 60px account and
+playback footer whose 44px row puts the account mark and 28px artwork at x32.
 
 ### App Shell Frame
 

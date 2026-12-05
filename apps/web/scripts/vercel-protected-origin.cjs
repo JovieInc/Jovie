@@ -70,14 +70,12 @@ function stripInlineScriptContent(html) {
   return html.replace(INLINE_SCRIPT_BLOCK, ' ');
 }
 
-const PUBLIC_HTML_SURFACES = Object.freeze([
-  { label: 'Homepage', path: '/', minimumBytes: 1_000 },
-  { label: 'Public profile', path: '/tim', minimumBytes: 500 },
-  { label: 'Signup', path: '/signup', minimumBytes: 500 },
-  { label: 'Signin', path: '/signin', minimumBytes: 500 },
-  { label: 'Start', path: '/start', minimumBytes: 500 },
-  { label: 'Pricing', path: '/pricing', minimumBytes: 500 },
-]);
+const {
+  PUBLIC_HTML_SURFACES,
+  publicHtmlSurfaces,
+  publicSurfaceOptionsFromEnvironment,
+  assertRequiredReleasePath,
+} = require('./vercel-public-surface-config.cjs');
 
 function parseProbeUrl(rawUrl, label = 'Probe URL') {
   let url;
@@ -1069,6 +1067,8 @@ async function verifyPublicDeploymentSurfaces(
     timeoutMs = process.env.VERCEL_PROBE_TIMEOUT_MS ?? DEFAULT_PROBE_TIMEOUT_MS,
     attempts = 3,
     linkedReleaseHandle,
+    publicProfileHandle,
+    requiredReleasePath,
   } = {}
 ) {
   if (
@@ -1109,7 +1109,7 @@ async function verifyPublicDeploymentSurfaces(
       expectedStatus: 'healthy',
       requiredChecks: ['environment', 'database'],
     },
-    ...PUBLIC_HTML_SURFACES,
+    ...publicHtmlSurfaces(publicProfileHandle),
   ];
 
   try {
@@ -1152,6 +1152,7 @@ async function verifyPublicDeploymentSurfaces(
         profile,
         linkedReleaseHandle
       );
+      assertRequiredReleasePath(releasePaths, requiredReleasePath);
       if (releasePaths.length === 0) {
         throw new Error(
           `Release catalog (${linkedReleaseHandle}) links to no release pages.`
@@ -1516,8 +1517,7 @@ async function bootstrapAndVerifyFromEnvironment() {
       await verifyPublicDeploymentSurfaces(access.targetUrl, {
         cookieHeader: access.cookieHeader,
         deadline,
-        linkedReleaseHandle:
-          process.env.VERCEL_VERIFY_LINKED_RELEASES || undefined,
+        ...publicSurfaceOptionsFromEnvironment(process.env, access.buildInfo),
       });
     }
     console.log(

@@ -388,7 +388,7 @@ export function PillSearch({
     <div ref={wrapperRef} className='relative h-full w-full min-w-0'>
       <div className='flex h-full min-h-0 items-center gap-1.5 overflow-hidden pr-0.5'>
         <Search
-          className='h-3.5 w-3.5 text-quaternary-token shrink-0'
+          className='h-3.5 w-3.5 text-tertiary-token shrink-0'
           strokeWidth={2.25}
         />
         {pills.map(p => (

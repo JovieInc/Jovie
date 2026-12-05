@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { loadTourDates } from '@/app/app/(shell)/dashboard/tour-dates/actions';
+import { loadTourDatesForActiveProfile } from '@/app/app/(shell)/dashboard/tour-dates/actions';
 import { queryKeys, STANDARD_NO_REMOUNT_CACHE } from '@/lib/queries';
 import type {
   ConfirmationStatusValue,
@@ -102,7 +102,7 @@ export function useEventsQuery(profileId: string) {
     queryKey: queryKeys.events.list(profileId),
     // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
     queryFn: async (): Promise<EventRecord[]> => {
-      const dates = await loadTourDates(profileId);
+      const dates = await loadTourDatesForActiveProfile(profileId);
       return dates.map(tourDateToEventRecord);
     },
     ...STANDARD_NO_REMOUNT_CACHE,

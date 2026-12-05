@@ -171,10 +171,12 @@ describe('POST /api/webhooks/resend', () => {
 
     beforeEach(() => {
       mockWebhookConfig.RESEND_WEBHOOK_SECRET = oracle.secret;
-      vi.spyOn(Date, 'now').mockReturnValue(Number(oracle.timestamp) * 1000);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Number(oracle.timestamp) * 1000);
     });
 
     afterEach(() => {
+      vi.useRealTimers();
       vi.restoreAllMocks();
     });
 
@@ -257,9 +259,7 @@ describe('POST /api/webhooks/resend', () => {
     it.each([-301, 301])(
       'rejects a valid signature outside the clock tolerance (%s seconds)',
       async offset => {
-        vi.mocked(Date.now).mockReturnValue(
-          (Number(oracle.timestamp) + offset) * 1000
-        );
+        vi.setSystemTime((Number(oracle.timestamp) + offset) * 1000);
         const response = await deliver();
         expect(response.status).toBe(401);
         expect(mockInsert).not.toHaveBeenCalled();

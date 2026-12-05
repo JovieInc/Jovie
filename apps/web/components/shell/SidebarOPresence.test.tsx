@@ -6,13 +6,15 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
   SIDEBAR_O_PRESENCE_TEST_ID,
   SIDEBAR_O_STATUS_TEST_ID,
+  SidebarOPresence,
+} from './SidebarOPresence';
+import {
   SIDEBAR_O_SYNCED_HOLD_MS,
   SIDEBAR_O_UPDATE_MIN_MS,
   SIDEBAR_O_UPDATE_REVEAL_MS,
   SIDEBAR_O_UPDATING_DELAY_MS,
   SIDEBAR_O_UPDATING_MIN_MS,
-  SidebarOPresence,
-} from './SidebarOPresence';
+} from './sidebar-o-timings';
 
 vi.mock('next/link', () => ({
   default: ({
@@ -40,6 +42,28 @@ const player = {
   onToggle: vi.fn(),
   onExpand: vi.fn(),
 };
+
+describe('SidebarOPresence now-playing flip gate', () => {
+  it('keeps the button name and skips the flip when the cover art cannot decode', async () => {
+    const art = 'https://cdn.example.com/art.jpg';
+    const { rerender, container } = render(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 0 }}
+      />
+    );
+    rerender(
+      <SidebarOPresence
+        player={{ ...player, artworkUrl: art, userStartSeq: 1 }}
+      />
+    );
+    // jsdom has no Image.decode, which is the decode-failure path.
+    expect(
+      await screen.findByRole('button', { name: 'Pause Never Say A Word' })
+    ).toBeInTheDocument();
+    expect(container.querySelector('.sidebar-o-flip-art')).toBeNull();
+    await expectNoA11yViolations(container);
+  });
+});
 
 describe('SidebarOPresence as the mini player', () => {
   it('is play/pause with the track title beside it, in the compact audio surface', () => {
@@ -207,6 +231,11 @@ describe('SidebarOPresence', () => {
     expect(status).toHaveTextContent('Updating');
   });
 
+  it('keeps Settle off until a real update lands (it lives in its own file)', () => {
+    render(<SidebarOPresence />);
+    expect(document.querySelector('[data-settling]')).toBeNull();
+  });
+
   it('draws exactly one O glyph', () => {
     const { container } = render(<SidebarOPresence variant='ov' />);
     expect(container.querySelectorAll('[data-brand-variant]')).toHaveLength(1);
@@ -355,4 +384,52 @@ describe('SidebarOPresence', () => {
       await expectNoA11yViolations(container);
     });
   });
+});
+
+it('replaces the account row with playback and restores the same footer on dismiss', async () => {
+  const onToggle = vi.fn();
+  const onExpand = vi.fn();
+  const onDismiss = vi.fn();
+  const account = () => (
+    <button type='button' data-sidebar-footer-trigger=''>
+      Tim White account
+    </button>
+  );
+  const view = render(<SidebarOPresence account={account} />);
+  const footer = screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID);
+  expect(
+    screen.getByRole('button', { name: 'Tim White account' })
+  ).toBeVisible();
+
+  view.rerender(
+    <SidebarOPresence
+      account={account}
+      player={{
+        title: 'Midnight Sketch',
+        artist: 'Demo artist',
+        isPlaying: false,
+        onToggle,
+        onExpand,
+        onDismiss,
+      }}
+    />
+  );
+  expect(screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)).toBe(footer);
+  expect(
+    screen.queryByRole('button', { name: 'Tim White account' })
+  ).toBeNull();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Play Midnight Sketch' })
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Show Player/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss Player' }));
+  expect(onToggle).toHaveBeenCalledOnce();
+  expect(onExpand).toHaveBeenCalledOnce();
+  expect(onDismiss).toHaveBeenCalledOnce();
+
+  view.rerender(<SidebarOPresence account={account} />);
+  expect(screen.getByTestId(SIDEBAR_O_PRESENCE_TEST_ID)).toBe(footer);
+  expect(
+    screen.getByRole('button', { name: 'Tim White account' })
+  ).toBeVisible();
 });

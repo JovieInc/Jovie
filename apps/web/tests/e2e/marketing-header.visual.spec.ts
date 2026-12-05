@@ -8,7 +8,7 @@ test('marketing routes share the approved header and full footer @smoke', async 
 }) => {
   const claim = getClaimProfileIntent();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const width of [1440, 390]) {
+  for (const width of [1440, 1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const path of [
       '/',
@@ -26,17 +26,26 @@ test('marketing routes share the approved header and full footer @smoke', async 
         'data-presentation',
         'marketing-glass'
       );
-      const mark = header.getByTestId('site-logo-link').locator('svg').first();
+      const logo = header.getByTestId('site-logo-link');
+      const mark = logo.locator('svg').first();
       await expect(mark).toHaveAttribute('width', '28');
       await expect(mark).toHaveAttribute('height', '28');
+
+      const primaryNavigation = page.getByRole('navigation', {
+        name: 'Primary Navigation',
+        exact: true,
+      });
+      await expect(primaryNavigation).toHaveCount(1);
 
       const navigation =
         width === 390
           ? page.getByRole('navigation', { name: 'Mobile Navigation' })
-          : header;
+          : primaryNavigation;
       if (width === 390) {
         await header.getByRole('button', { name: 'Open menu' }).press('Enter');
         await expect(navigation.getByRole('link').first()).toBeFocused();
+        await expect(navigation).toHaveCount(1);
+        await expect(primaryNavigation).toHaveCount(0);
         const sheet = await navigation.boundingBox();
         expect(sheet).not.toBeNull();
         expect(sheet?.width).toBe(width);
@@ -44,6 +53,11 @@ test('marketing routes share the approved header and full footer @smoke', async 
       }
       const customers = navigation.getByRole('link', { name: 'Customers' });
       await expect(customers).toHaveAttribute('href', '/solutions/artists');
+      if (width !== 390) {
+        await logo.focus();
+        await page.keyboard.press('Tab');
+        await expect(customers).toBeFocused();
+      }
       const pricing = navigation.getByRole('link', {
         name: 'Pricing',
         exact: true,
@@ -61,6 +75,8 @@ test('marketing routes share the approved header and full footer @smoke', async 
         await expect(
           header.getByRole('button', { name: 'Open menu' })
         ).toBeFocused();
+        await expect(navigation).toHaveCount(0);
+        await expect(primaryNavigation).toHaveCount(1);
       }
       await expect(
         page
@@ -69,4 +85,18 @@ test('marketing routes share the approved header and full footer @smoke', async 
       ).toBeVisible();
     }
   }
+
+  await page
+    .getByTestId('header-nav')
+    .getByRole('button', { name: 'Open menu' })
+    .press('Enter');
+  const mobileNavigation = page.getByRole('navigation', {
+    name: 'Mobile Navigation',
+  });
+  await expect(mobileNavigation).toHaveCount(1);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(mobileNavigation).toHaveCount(0);
+  await expect(
+    page.getByRole('navigation', { name: 'Primary Navigation' })
+  ).toHaveCount(1);
 });

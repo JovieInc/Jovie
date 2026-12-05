@@ -1,13 +1,21 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const mockGetWrappedLink = vi.hoisted(() => vi.fn());
+const mockIncrementClickCount = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(undefined)
+);
 const mockDetectBot = vi.hoisted(() => vi.fn());
 const mockDbInsert = vi.hoisted(() => vi.fn());
 
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn<(task: () => unknown) => boolean>(),
+}));
+
 vi.mock('@/lib/services/link-wrapping', () => ({
   getWrappedLink: mockGetWrappedLink,
-  incrementClickCount: vi.fn().mockResolvedValue(undefined),
+  incrementClickCount: mockIncrementClickCount,
 }));
 
 vi.mock('@/lib/utils/bot-detection', () => ({
@@ -160,6 +168,11 @@ describe('POST /api/link/[id]', () => {
     const data = await response.json();
 
     expect(response.status).toBe(200);
+    expect(mockIncrementClickCount).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
+    expect(mockIncrementClickCount).toHaveBeenCalledWith('test123');
     expect(data.url).toBe('https://example.com');
     expect(data.expiresAt).toBeDefined();
   });

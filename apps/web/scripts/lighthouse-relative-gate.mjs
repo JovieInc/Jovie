@@ -11,6 +11,8 @@
 // Env:
 //   BASE_URL                     where the standalone server listens
 //   LIGHTHOUSE_BASELINE_SERVER   path to the base build's standalone server.js
+//   LIGHTHOUSE_BASELINE_LOST     why CI lost a baseline it should have built;
+//                                a failed verdict then names it as the cause
 //   LIGHTHOUSE_EXTRA_RUNS        runs added per side when a timing verdict
 //                                fails (default 3, 0 turns the recheck off)
 import { spawn, spawnSync } from 'node:child_process';
@@ -207,6 +209,17 @@ export async function decide({
 }
 
 /** The build a standalone tree holds, or null when it holds none. */
+// The last line of the run. A failure with a lost baseline names that first:
+// timing budgets were absolute, so the miss may be the baseline, not the change.
+export function verdictLine(passed, baselineLost) {
+  if (passed) return 'Lighthouse budgets passed.';
+  const lost = baselineLost?.trim();
+  if (lost) {
+    return `::error title=Lighthouse baseline lost::Lighthouse budgets failed without a baseline (${lost}). Timing budgets were absolute, so a timing miss may be the lost baseline, not this change: fix the baseline build, not the budgets.`;
+  }
+  return '::error::Lighthouse budgets failed; the lines marked FAIL above name each miss.';
+}
+
 export function readBuildId(standaloneRoot) {
   try {
     return readFileSync(
@@ -449,6 +462,7 @@ async function main() {
         passed,
         collections,
         baselineSha: process.env.LIGHTHOUSE_BASELINE_SHA || null,
+        baselineLost: process.env.LIGHTHOUSE_BASELINE_LOST?.trim() || null,
         suites: evaluations.map(({ suite, evaluation }) => ({
           name: suite.name,
           comparedWithBase: baseline.has(suite.name),
@@ -460,11 +474,7 @@ async function main() {
     )}\n`
   );
   appendCollectionSummary(process.env.GITHUB_STEP_SUMMARY, collections);
-  console.log(
-    passed
-      ? 'Lighthouse budgets passed.'
-      : '::error::Lighthouse budgets failed; the lines marked FAIL above name each miss.'
-  );
+  console.log(verdictLine(passed, process.env.LIGHTHOUSE_BASELINE_LOST));
   process.exit(passed ? 0 : 1);
 }
 

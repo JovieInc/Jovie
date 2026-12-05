@@ -1,0 +1,63 @@
+{
+  "schema": "jovie-prod-review/v1",
+  "rule": "After every production deploy, read the public pages exactly as production serves them (server HTML plus its stylesheets, plain GET, no scripts, no paid model) and check that they share one header, one footer, one content edge, one 404 design, registered claims and on-pack colors. Every red rule files or updates one Linear repair issue; a green rule resolves it.",
+  "base": "https://jov.ie",
+  "reference": "/",
+  "maxPageLoads": 25,
+  "viewport": { "width": 1440, "height": 900, "colorScheme": "dark" },
+  "routes": [
+    { "path": "/", "kind": "marketing" },
+    { "path": "/pricing", "kind": "marketing" },
+    { "path": "/product", "kind": "marketing" },
+    { "path": "/brand", "kind": "marketing" },
+    { "path": "/about", "kind": "marketing" },
+    { "path": "/support", "kind": "marketing" },
+    { "path": "/changelog", "kind": "marketing" },
+    { "path": "/artist-profiles", "kind": "marketing" },
+    { "path": "/integrations", "kind": "marketing" },
+    { "path": "/playlists", "kind": "marketing" },
+    { "path": "/legal/terms", "kind": "marketing" },
+    { "path": "/legal/privacy", "kind": "marketing" },
+    { "path": "/legal/cookies", "kind": "marketing" },
+    { "path": "/legal/dmca", "kind": "marketing" },
+    { "path": "/tim", "kind": "artist" },
+    { "path": "/tim/the-deep-end", "kind": "artist" }
+  ],
+  "discover": {
+    "sitemap": "/sitemap.xml",
+    "prefixes": ["/solutions/"],
+    "kind": "marketing",
+    "max": 3
+  },
+  "probes": [
+    {
+      "path": "/zz-jovie-reviewer-missing",
+      "why": "One unknown path segment: the profile-handle route's 404."
+    },
+    {
+      "path": "/tim/zz-jovie-reviewer-missing",
+      "why": "Unknown release under a real profile: the release 404."
+    },
+    {
+      "path": "/blog/zz-jovie-reviewer-missing",
+      "why": "Unknown post under a marketing section: the marketing 404."
+    },
+    {
+      "path": "/product/zz-jovie-reviewer-missing",
+      "why": "Unknown page under a nested marketing route: whichever not-found boundary owns /product."
+    }
+  ],
+  "colors": {
+    "exempt": [
+      {
+        "selector": "[data-dsp-icon], [data-dsp-provider], [data-testid^=action-dial-icon]",
+        "reason": "Third-party service logos (Spotify, Apple Music) carry their owners' brand colors; they are marks, not Jovie color."
+      },
+      {
+        "selector": "img, picture, video, iframe, canvas",
+        "reason": "Raster and embedded media: artwork and photos are not CSS color."
+      }
+    ],
+    "marksAllowedWithin": "[class*=verified], [data-verified], [aria-label*=erified]"
+  }
+}

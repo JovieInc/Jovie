@@ -15,7 +15,9 @@ def assert_staging_controller_contract(repo_root: Path) -> None:
     assert "fleet-promotion" not in staging
     assert "release_mode: production" in production
     assert 'staging_receipt_sha="$web_evidence_sha"' in production
-    assert production.count("bash .github/scripts/staging-identity-read.sh") == 3
+    assert production.count(
+        'bash "$GITHUB_WORKSPACE/.rate-limit-hold/.github/scripts/staging-identity-read.sh"'
+    ) == 3
     assert (
         'url="${STAGING_IDENTITY_URL:-https://staging.jov.ie/api/health/build-info}"'
         in identity_reader

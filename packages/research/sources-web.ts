@@ -3,25 +3,28 @@
  * goes through @jovie/api-client so it shares the host budget ledger,
  * breaker and retry policy with the rest of the fleet.
  */
-import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { type ApiClient, callableSpec } from '@jovie/api-client';
 
 import { cloudflareAccount } from './credentials.ts';
 import { parseMcpBody } from './mcp-wire.ts';
-import type { Freshness, Hit } from './types.ts';
-
-const run = promisify(execFile);
+import { clip, sourceEvidence } from './source-evidence.ts';
+import type { Freshness, Hit, SourceRun } from './types.ts';
 
 export interface SourceOutput {
   hits: Hit[];
   /** Provider-reported USD when available, else undefined (estimate stands). */
   usd?: number;
   answer?: string;
+  status?: SourceRun['status'];
+  sourceStatus?: Readonly<Record<string, string>>;
+  costBasis?: 'reported' | 'estimated' | 'unknown';
+  usage?: {
+    calls: number;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  } | null;
 }
 
 const READ = { write: false, idempotent: true } as const;
@@ -50,18 +53,6 @@ function sinceIso(freshness: Freshness, now = Date.now()): string | null {
   return days === null ? null : new Date(now - days * 86_400_000).toISOString();
 }
 
-/** Collapse whitespace and markdown link/image syntax so snippets stay cheap to read. */
-export const clip = (text: unknown, n: number) =>
-  typeof text === 'string'
-    ? text
-        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-        .replace(/[|#*\\\u200b]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .slice(0, n)
-    : '';
-
 // ---- Exa (paid, tier 2) ---------------------------------------------------
 
 interface ExaResult {
@@ -88,7 +79,7 @@ export async function exaSearch(
       query,
       numResults,
       type: 'auto',
-      contents: { highlights: { numSentences: 3, highlightsPerUrl: 2 } },
+      contents: { highlights: { maxCharacters: 1200 } },
       ...(since ? { startPublishedDate: since } : {}),
     },
     ...READ,
@@ -98,15 +89,22 @@ export async function exaSearch(
     results?: ExaResult[];
     costDollars?: { total?: number };
   }>();
+  const retrievedAt = new Date().toISOString();
   return {
     usd: body.costDollars?.total,
-    hits: (body.results ?? []).map(r => ({
-      source: 'exa',
-      title: clip(r.title, 200) || r.url,
-      url: r.url,
-      snippet: clip(r.highlights?.join(' … ') ?? r.summary ?? r.text, 600),
-      publishedAt: r.publishedDate,
-    })),
+    costBasis: body.costDollars?.total === undefined ? 'estimated' : 'reported',
+    hits: (body.results ?? []).map(r =>
+      sourceEvidence(
+        {
+          source: 'exa',
+          title: clip(r.title, 200) || r.url,
+          url: r.url,
+          snippet: clip(r.highlights?.join(' … ') ?? r.summary ?? r.text, 600),
+          publishedAt: r.publishedDate,
+        },
+        retrievedAt
+      )
+    ),
   };
 }
 
@@ -116,6 +114,7 @@ interface FirecrawlWebResult {
   url: string;
   title?: string;
   description?: string;
+  publishedDate?: string;
 }
 
 const TBS: Partial<Record<Freshness, string>> = {
@@ -147,14 +146,22 @@ export async function firecrawlSearch(
   const body = response.json<{
     data?: { web?: FirecrawlWebResult[] };
   }>();
+  const retrievedAt = new Date().toISOString();
   return {
     usd: 0,
-    hits: (body.data?.web ?? []).map(r => ({
-      source: 'firecrawl',
-      title: clip(r.title, 200) || r.url,
-      url: r.url,
-      snippet: clip(r.description, 600),
-    })),
+    costBasis: 'estimated',
+    hits: (body.data?.web ?? []).map(r =>
+      sourceEvidence(
+        {
+          source: 'firecrawl',
+          title: clip(r.title, 200) || r.url,
+          url: r.url,
+          snippet: clip(r.description, 600),
+          publishedAt: r.publishedDate,
+        },
+        retrievedAt
+      )
+    ),
   };
 }
 
@@ -182,15 +189,19 @@ export async function cloudflareFetch(
   const markdown = response.json<{ result?: string }>().result ?? '';
   const title = markdown.match(/^title:\s*"?(.+?)"?$/m)?.[1] ?? url;
   const body = markdown.replace(/^---[\s\S]*?---\n/, '');
+  const retrievedAt = new Date().toISOString();
   return {
     hits: [
-      {
-        source: 'cloudflare-fetch',
-        title: clip(title, 200),
-        url,
-        snippet: clip(body, 600),
-        content: body.slice(0, maxChars),
-      },
+      sourceEvidence(
+        {
+          source: 'cloudflare-fetch',
+          title: clip(title, 200),
+          url,
+          snippet: clip(body, 600),
+          content: body.slice(0, maxChars),
+        },
+        retrievedAt
+      ),
     ],
   };
 }
@@ -221,16 +232,24 @@ export async function perplexityAnswer(
     }[];
     usage?: { cost?: { total_cost?: number } };
   }>();
+  const retrievedAt = new Date().toISOString();
   return {
     usd: body.usage?.cost?.total_cost,
+    costBasis:
+      body.usage?.cost?.total_cost === undefined ? 'estimated' : 'reported',
     answer: body.choices?.[0]?.message?.content,
-    hits: (body.search_results ?? []).map(r => ({
-      source: 'perplexity',
-      title: clip(r.title, 200) || r.url,
-      url: r.url,
-      snippet: clip(r.snippet, 600),
-      publishedAt: r.date,
-    })),
+    hits: (body.search_results ?? []).map(r =>
+      sourceEvidence(
+        {
+          source: 'perplexity',
+          title: clip(r.title, 200) || r.url,
+          url: r.url,
+          snippet: clip(r.snippet, 600),
+          publishedAt: r.date,
+        },
+        retrievedAt
+      )
+    ),
   };
 }
 
@@ -417,66 +436,20 @@ export async function hyperagentDeep(
     const text = lastAssistantText(thread);
     if (!text)
       throw new Error(`hyperagent thread ${threadId} finished without text`);
-    return { ...parseDeepAnswer(text), threadId };
+    const parsed = parseDeepAnswer(text);
+    const retrievedAt = new Date().toISOString();
+    return {
+      ...parsed,
+      hits: parsed.hits.map(hit => sourceEvidence(hit, retrievedAt)),
+      threadId,
+    };
   }
   throw new Error(`hyperagent thread ${threadId} timed out`);
 }
 
-// ---- last30days social research (free sources, tier 1) --------------------
-
-export function last30daysScript(home = homedir()): string | null {
-  const path = join(
-    home,
-    '.claude',
-    'skills',
-    'last30days',
-    'scripts',
-    'last30days.py'
-  );
-  return existsSync(path) ? path : null;
-}
-
-function python312(): string {
-  for (const bin of [
-    '/opt/homebrew/bin/python3.14',
-    '/opt/homebrew/bin/python3.13',
-    '/opt/homebrew/bin/python3.12',
-  ]) {
-    if (existsSync(bin)) return bin;
-  }
-  return 'python3';
-}
-
-export async function last30days(
-  query: string,
-  freshness: Freshness
-): Promise<SourceOutput> {
-  const script = last30daysScript();
-  if (!script) throw new Error('last30days skill not installed');
-  const days = Math.min(30, DAYS[freshness] ?? 30);
-  const { stdout } = await run(
-    python312(),
-    [script, query, '--emit=json', '--quick', '--days', String(days)],
-    { timeout: 240_000, maxBuffer: 32 * 1024 * 1024 }
-  );
-  const body = JSON.parse(stdout) as {
-    ranked_candidates?: {
-      title?: string;
-      url?: string;
-      snippet?: string;
-      source?: string;
-    }[];
-  };
-  return {
-    usd: 0,
-    hits: (body.ranked_candidates ?? [])
-      .filter(c => c.url)
-      .slice(0, 10)
-      .map(c => ({
-        source: `last30days:${c.source ?? 'web'}`,
-        title: clip(c.title, 200) || String(c.url),
-        url: String(c.url),
-        snippet: clip(c.snippet, 500),
-      })),
-  };
-}
+export { clip } from './source-evidence.ts';
+export {
+  last30days,
+  last30daysScript,
+  parseLast30days,
+} from './source-last30days.ts';

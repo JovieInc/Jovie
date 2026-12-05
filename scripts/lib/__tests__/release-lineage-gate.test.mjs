@@ -767,7 +767,7 @@ describe('release lineage gate', () => {
     it.each([
       {
         http: 403,
-        message: 'API rate limit exceeded for installation ID 987654.',
+        message: 'API rate limit exceeded.\n' + 'x'.repeat(200_000),
         klass: 'rate_limit',
       },
       {

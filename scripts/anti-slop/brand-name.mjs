@@ -79,7 +79,12 @@ function proseOnly(line, prose) {
   return text;
 }
 
+// Every pattern above starts with J+o or J+0 under the same flags, so a line
+// without that pair can't match; skipping it keeps the whole-repo scan fast.
+const CANDIDATE = /j[o0]/iu;
+
 export function scanLine(line, { prose = false, casing = prose } = {}) {
+  if (!CANDIDATE.test(line)) return [];
   const found = [];
   const text = proseOnly(line, prose);
   for (const m of text.matchAll(EXPLICIT))

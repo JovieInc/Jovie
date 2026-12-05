@@ -44,6 +44,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **plan-ceo-review**: .agents/skills/gstack/plan-ceo-review/SKILL.md
 - **plan-design-review**: .agents/skills/gstack/plan-design-review/SKILL.md
 - **plan-eng-review**: .agents/skills/gstack/plan-eng-review/SKILL.md
+- **product-design-loop**: .claude/skills/product-design-loop/SKILL.md
 - **qa**: .claude/skills/qa/SKILL.md | .agents/skills/gstack/qa/SKILL.md
 - **qa-only**: .agents/skills/gstack/qa-only/SKILL.md
 - **qa-swarm**: .claude/skills/qa-swarm/SKILL.md
@@ -52,6 +53,7 @@ Nested `.bak` / `.cursor` / `.factory` / `src` / `test` / `bin` copies are not c
 - **setup-deploy**: .agents/skills/gstack/setup-deploy/SKILL.md
 - **setup-gbrain**: .claude/skills/setup-gbrain/SKILL.md
 - **ship**: .agents/skills/gstack/ship/SKILL.md
+- **skill-papercut**: .claude/skills/skill-papercut/SKILL.md | .agents/skills/skill-papercut/SKILL.md
 - **sync-gbrain**: .claude/skills/sync-gbrain/SKILL.md
 - **throughput-diagnosis**: .claude/skills/throughput-diagnosis/SKILL.md | .agents/skills/throughput-diagnosis/SKILL.md
 - **tool-discovery**: .claude/skills/tool-discovery/SKILL.md

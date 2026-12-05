@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/marketing/artist-profile/ArtistProfileLandingPage.css",
-  "sha256": "7bbc6022fac2af28a76ee2cacb6edbedac47745003c5a464ecba9c9f1fbf9f38",
-  "at": "2026-11-11T18:29:20.962Z",
-  "ref": "PR #25053: plan picker select moved to @jovie/ui HostDrawnSelect; its CSS rule now selects .system-b-pricing-mobile-selector > select instead of a class. Rendered DOM identical across Pro and Free states apart from the removed class attribute; computed styles under the full stylesheet match on every property jsdom computes."
+  "sha256": "bedc31e356b0005da1a7262e12f9940f7713f92d17cb636251a22d906a6ca05f",
+  "at": "2026-11-29T16:31:26.857Z",
+  "ref": "JOV-14428: Chromium confirmed plan grid spacing and viewport fit at desktop and mobile widths under both theme settings. Mobile plan selection updates the comparison. Evidence: https://linear.app/jovie/issue/JOV-14428/ds-swarm-pricing-pricing#comment-61b40d9e"
 }

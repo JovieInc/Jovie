@@ -1,5 +1,6 @@
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -13,6 +14,10 @@ const mocks = vi.hoisted(() => ({
   predicates: [] as unknown[],
   recover: vi.fn(),
 }));
+vi.mock('@/lib/next/schedule-after', () => ({
+  scheduleAfter: vi.fn<(task: () => unknown) => boolean>(),
+}));
+
 vi.mock('@/lib/auth/cached', () => ({ getCachedAuth: mocks.auth }));
 vi.mock('@/lib/db', () => ({
   db: {
@@ -123,6 +128,10 @@ describe('catalog scan identity admission', () => {
     expect(checks[0].params).toEqual([profileId, userId]);
     expect(checks[1].params).toContain(artistId);
     expect(checks[2].params).toContain(artistId);
+    expect(mocks.process).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(mocks.process).toHaveBeenCalledWith({
       creatorProfileId: profileId,
       spotifyArtistId: artistId,

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import BrandPage from '@/app/brand/page';
+import { MARKETING_CTA_INTENTS } from '@/data/marketingCtaIntents';
 
 describe('app/brand/page', () => {
   it('renders the hero headline and CTA pair', () => {
@@ -82,6 +83,28 @@ describe('app/brand/page', () => {
       expect(href.startsWith('/')).toBe(true);
       expect(href.startsWith('/api/')).toBe(false);
     }
+  });
+
+  // TRU-01 (prod audit 2026-11-28): /brand may only name what Jovie does.
+  it('claims only capabilities Jovie has (no trial, campaigns or automation)', () => {
+    const { container } = render(<BrandPage />);
+    const text = container.textContent ?? '';
+    expect(screen.queryByRole('link', { name: /free trial/i })).toBeNull();
+    for (const claim of [
+      /campaigns/i,
+      /AI agents/i,
+      /AI-powered/i,
+      /\bfans?\b/i,
+    ]) {
+      expect(text).not.toMatch(claim);
+    }
+    expect(text).not.toMatch(/not another/i);
+    expect(text).not.toContain('\u2014');
+    expect(
+      screen.getByRole('link', {
+        name: MARKETING_CTA_INTENTS.claimProfile.label,
+      })
+    ).toHaveAttribute('href', '/start');
   });
 
   it('emits JSON-LD structured data', () => {

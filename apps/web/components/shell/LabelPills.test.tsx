@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LabelPill, LabelPills } from './LabelPills';
 
 describe('LabelPill', () => {
@@ -41,5 +42,12 @@ describe('JOV-5466 token retire', () => {
   it('does not keep retired --linear-app-* tokens', () => {
     const source = readFileSync(resolve(__dirname, './LabelPills.tsx'), 'utf8');
     expect(source).not.toMatch(/--linear-app-/);
+  });
+});
+
+describe('LabelPills muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<LabelPills labels={['backend', 'urgent', 'p1']} />);
+    expectTertiaryNotQuaternary();
   });
 });

@@ -48,7 +48,12 @@ import {
   CI_SHELL_STEP,
   readCiWorkflowShellSource,
 } from './ci-workflow-shell-source.mjs';
-import { assertNoopPathOutputs } from './fixtures/merge-group-noop-paths.mjs';
+import {
+  assertNoopFinalReceipt,
+  assertNoopPathOutputs,
+} from './fixtures/merge-group-noop-paths.mjs';
+
+import { storybookShallowHistoryInput } from './fixtures/storybook-shallow-history.mjs';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const CI_WORKFLOW_PATH = resolve(REPO_ROOT, '.github/workflows/ci.yml');
@@ -406,9 +411,16 @@ describe('merge_group workflow contract', () => {
       expect(job, jobId).toContain('ci-merge-group-workspace');
       expect(job, jobId).toContain("reuse_merge_group_workspace: 'true'");
     }
+    // Regression: light Node (actions/setup-node only, no pnpm workspace) fails
+    // UpdateTest mesh proofs that need apps/desktop/node_modules
+    // (MG run 46546853291 shards a/d). Keep setup-node-pnpm + workspace reuse.
+    const lanes = getJobBlock(CI_WORKFLOW, 'ci-fast-structural-lanes-shards');
+    expect(lanes).toMatch(/uses: \.\/\.github\/actions\/setup-node-pnpm/);
+    expect(lanes).toContain("reuse_merge_group_workspace: 'true'");
+    expect(lanes).not.toMatch(/uses:\s*actions\/setup-node@/);
 
     for (const fragment of [
-      'key: pnpm-node-modules-v4-',
+      'key: pnpm-node-modules-v5-',
       "github.event_name == 'merge_group' && inputs.reuse_merge_group_workspace == 'true'",
       'Prepared merge-group dependency workspace was not restored.',
       'node scripts/lib/ci-dependency-workspace.mjs prepare',
@@ -1939,7 +1951,7 @@ describe('merge_group workflow contract', () => {
     );
   });
 
-  it('materializes a release-consumable intake receipt for equal-tree no-op groups', () => {
+  it('seals a final release receipt for equal-tree no-op groups', () => {
     // Node resolves module URLs through macOS's /var symlink. Match that
     // canonical path so the copied classifiers recognize their CLI entrypoint.
     const root = realpathSync(
@@ -1990,6 +2002,20 @@ describe('merge_group workflow contract', () => {
         step => step.name === 'Preserve intake product-lane receipt'
       );
       expect(upload.if).not.toContain('is_noop_merge_group');
+      const finalJob = getJobBlock(CI_WORKFLOW, 'ci-product-lane-receipt');
+      expect(finalJob).not.toContain('is_noop_merge_group');
+      expect(finalJob).toContain(
+        'name: product-lane-final-${{ github.sha }}-${{ github.run_attempt }}'
+      );
+      expect(finalJob).toContain(
+        'path: ${{ runner.temp }}/product-lane-receipt/final.*'
+      );
+      assertNoopFinalReceipt(
+        REPO_ROOT,
+        root,
+        receipt,
+        getStepRunScript(finalJob, 'Join exact lane results')
+      );
       const ready = getJobBlock(CI_WORKFLOW, 'ci-pr-ready');
       expect(ready).not.toContain('No-op receipt must skip');
     } finally {
@@ -4514,19 +4540,14 @@ describe('Storybook Surface Matrix shallow diff-base history', {
     }
   });
 
-  function git(cwd, args) {
-    const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  function git(cwd, args, options = {}) {
+    const result = spawnSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      ...options,
+    });
     expect(result.status, result.stderr || result.stdout).toBe(0);
     return result.stdout.trim();
-  }
-
-  function commitFile(cwd, path, contents, message) {
-    const absolutePath = join(cwd, path);
-    mkdirSync(dirname(absolutePath), { recursive: true });
-    writeFileSync(absolutePath, contents);
-    git(cwd, ['add', path]);
-    git(cwd, ['commit', '-q', '-m', message]);
-    return git(cwd, ['rev-parse', 'HEAD']);
   }
 
   /**
@@ -4548,39 +4569,17 @@ describe('Storybook Surface Matrix shallow diff-base history', {
     git(seed, ['config', 'commit.gpgsign', 'false']);
     git(seed, ['remote', 'add', 'origin', origin]);
 
-    const shas = [
-      commitFile(
-        seed,
-        'apps/web/components/Button.tsx',
-        'export const Button = 1;\n',
-        'root'
-      ),
-    ];
-    for (let index = 1; index <= 40; index++) {
-      shas.push(
-        commitFile(
-          seed,
-          `queue/entry-${index}.txt`,
-          `${index}\n`,
-          `queue ${index}`
-        )
-      );
-    }
-    git(seed, ['switch', '-q', '-c', 'sibling', shas[20]]);
-    const sibling = commitFile(
-      seed,
-      'sibling/only.txt',
-      'sibling\n',
-      'sibling-only commit'
-    );
+    const commits = git(seed, ['fast-import', '--quiet', '--done'], {
+      input: storybookShallowHistoryInput(),
+    }).split('\n');
+    expect(commits).toHaveLength(43);
+    expect(new Set(commits).size).toBe(43);
+    expect(commits.every(sha => /^[0-9a-f]{40}$/u.test(sha))).toBe(true);
+    const shas = commits.slice(0, 41);
+    const [sibling, head] = commits.slice(41);
+    // fast-import updates objects and refs; retain the original clean seed tree.
+    git(seed, ['reset', '--hard', '-q', 'main']);
     git(seed, ['push', '-q', 'origin', 'sibling']);
-    git(seed, ['switch', '-q', 'main']);
-    const head = commitFile(
-      seed,
-      'apps/web/components/Button.tsx',
-      'export const Button = 2;\n',
-      'combined head changes a component'
-    );
     git(seed, ['push', '-q', 'origin', 'main']);
     git(root, [
       'clone',

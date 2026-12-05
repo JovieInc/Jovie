@@ -91,16 +91,16 @@ describe('self-hosted runner setup action', () => {
       'packages/*/node_modules',
       'workers/*/node_modules',
     ]);
-    // The key binds OS, arch, Node pin, lockfile, workspace, patches and
-    // .npmrc. The only fallback is a prior tree for the same OS, arch and
-    // Node pin, which the frozen install then reconciles (cache-hit false).
+    // Both fallback families keep the same OS, arch and Node pin. A prior
+    // tree is reconciled by the frozen install; v5 also pins the pnpm archive.
     const key =
-      "pnpm-node-modules-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'package.json', 'apps/*/package.json', 'packages/*/package.json', 'workers/*/package.json', 'patches/**') }}";
+      "pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', 'package.json', 'apps/*/package.json', 'packages/*/package.json', 'workers/*/package.json', 'patches/**', '.github/actions/setup-node-pnpm/pnpm-tool-pin.json') }}";
     expect(restore.with?.key).toBe(key);
     const prefix =
-      "pnpm-node-modules-v4-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-";
+      "pnpm-node-modules-v5-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc') }}-";
     expect(String(restore.with?.['restore-keys']).trim().split('\n')).toEqual([
       prefix,
+      prefix.replace('-v5-', '-v4-'),
     ]);
     expect(key.startsWith(prefix)).toBe(true);
     for (const environment of ['self-hosted', ''])
@@ -178,6 +178,38 @@ describe('self-hosted runner setup action', () => {
     ).toBe(false);
   });
 
+  it('looks up then classifies node_modules restores before save', () => {
+    const lookup = actionStep(
+      'Lookup installed node_modules key (GitHub-hosted)'
+    );
+    const restore = actionStep(
+      'Restore installed node_modules (GitHub-hosted)'
+    );
+    const classify = actionStep('Classify node_modules cache restore');
+    expect(lookup.with?.['lookup-only']).toBe(true);
+    expect(restore.with?.['lookup-only']).toBeUndefined();
+    expect(
+      stepIndex('Lookup installed node_modules key (GitHub-hosted)')
+    ).toBeLessThan(stepIndex('Restore installed node_modules (GitHub-hosted)'));
+    expect(
+      stepIndex('Restore installed node_modules (GitHub-hosted)')
+    ).toBeLessThan(stepIndex('Classify node_modules cache restore'));
+    expect(classify.run).toContain('classify-cache-restore.mjs');
+    expect(setupAction.inputs.save_package_cache?.default).toBe('true');
+    expect(setupAction.inputs.skip_browser_download?.default).toBe('false');
+  });
+
+  it('skips Playwright browser download when the lean Aff input is set', () => {
+    const warm = actionStep('Warm pnpm store');
+    const install = actionStep('Install dependencies');
+    expect(warm.env?.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD).toContain(
+      'inputs.skip_browser_download'
+    );
+    expect(install.env?.PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD).toContain(
+      'inputs.skip_browser_download'
+    );
+  });
+
   it('saves the installed tree last, only from trusted same-repository refs', () => {
     const save = actionStep('Save installed node_modules (GitHub-hosted)');
     expect(actionSteps.at(-1)).toBe(save);
@@ -209,6 +241,8 @@ describe('self-hosted runner setup action', () => {
       { 'github.event_name': 'merge_group' },
       { 'steps.node-modules-cache.outputs.cache-hit': 'true' },
       { 'steps.node-modules-cache.outcome': 'skipped' },
+      { 'inputs.save_package_cache': 'false' },
+      { 'steps.node-modules-cache-class.outputs.save_eligible': 'false' },
     ];
     for (const scenario of trusted)
       expect(

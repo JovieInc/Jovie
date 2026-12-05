@@ -1,0 +1,16 @@
+{
+  "name": "jovie",
+  "description": "Give a music artist a Jovie profile from Spotify, look up public creator and artist data, and resolve music links across providers.",
+  "author": {
+    "name": "Jovie Technology Inc.",
+    "url": "https://jov.ie"
+  },
+  "homepage": "https://jov.ie/cli",
+  "privacyPolicyUrl": "https://jov.ie/legal/privacy",
+  "repository": "https://github.com/JovieInc/Jovie",
+  "license": "Apache-2.0",
+  "keywords": ["music", "artists", "spotify", "link-in-bio", "mcp"],
+  "network": {
+    "hosts": ["jov.ie", "registry.npmjs.org"]
+  }
+}

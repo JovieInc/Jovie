@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// JOV-6920 revenue gate intake for the dispatched ci.yml Golden Path lane.
-// ci.yml's Golden Path Report job calls this when the dispatched main run
-// finishes, and golden-path-nightly.yml calls it when the dispatch itself
-// fails or a green head is skipped. No caller waits on a run.
+// JOV-6920 revenue gate intake. Golden Path Report calls it when its main
+// run finishes, and golden-path-nightly.yml calls it on dispatch failure.
+// No caller waits on a run.
 
 import { pathToFileURL } from 'node:url';
 import {
@@ -20,7 +19,7 @@ export function goldenPathFingerprint(result) {
 }
 
 /**
- * @param {{ result?: string, runUrl?: string, mainSha?: string, runId?: string }} report
+ * @param {{ result?: string, homeRouteProven?: boolean, runUrl?: string, mainSha?: string, runId?: string }} report
  * @param {{
  *   env?: Record<string, string | undefined>,
  *   upsert?: (args: any) => Promise<any>,
@@ -28,7 +27,7 @@ export function goldenPathFingerprint(result) {
  * }} [deps]
  */
 export async function reportGoldenPathResult(
-  { result, runUrl = '', mainSha = '', runId = '' },
+  { result, homeRouteProven, runUrl = '', mainSha = '', runId = '' },
   {
     env = process.env,
     upsert = upsertLinearIssueByTitleFingerprint,
@@ -36,6 +35,9 @@ export async function reportGoldenPathResult(
   } = {}
 ) {
   if (result === 'success') {
+    if (homeRouteProven !== true) {
+      return { ok: true, held: true, reason: 'home_route_unverified' };
+    }
     if (!remediationTriggersEnabled(env)) {
       return logRemediationDryRun({
         action: 'resolve',
@@ -46,7 +48,7 @@ export async function reportGoldenPathResult(
     return close({
       fingerprint: GOLDEN_PATH_KEY,
       labelKey: GOLDEN_PATH_KEY,
-      comment: 'Golden Path nightly is green.',
+      comment: 'Golden Path nightly is green and verified Home on /app/chat.',
       runId,
       apiKey: env.LINEAR_API_KEY,
     });
@@ -65,7 +67,7 @@ export async function reportGoldenPathResult(
     title: `P0: Golden Path nightly is red (${fingerprint})`,
     description: [
       '## Source',
-      '- Workflow: golden-path-nightly.yml dispatch of ci.yml (JOV-6920 revenue gate)',
+      '- Workflows: golden-path.yml and golden-path-nightly.yml (JOV-6920 revenue gate)',
       `- Golden Path run: ${runUrl}`,
       `- main: ${mainSha}`,
       '',
@@ -73,7 +75,7 @@ export async function reportGoldenPathResult(
       'The real-auth signup -> claim -> live profile and checkout -> verified payment -> entitlement -> refund journey failed on main. The revenue gate is RED until this passes.',
       '',
       '## Acceptance',
-      'Fix the failing step; this issue stays open until the nightly Golden Path is green again.',
+      'Fix the failing step and verify a green Golden Path run that captures signed-in Home on /app/chat at all four viewports.',
       '',
       `Fingerprint: ${fingerprint}`,
     ].join('\n'),
@@ -85,9 +87,16 @@ export async function reportGoldenPathResult(
 }
 
 async function main() {
-  const { GOLDEN_PATH_RESULT, RUN_URL, MAIN_SHA, GITHUB_RUN_ID } = process.env;
+  const {
+    GOLDEN_PATH_RESULT,
+    GOLDEN_PATH_HOME_ROUTE_PROVEN,
+    RUN_URL,
+    MAIN_SHA,
+    GITHUB_RUN_ID,
+  } = process.env;
   const outcome = await reportGoldenPathResult({
     result: GOLDEN_PATH_RESULT,
+    homeRouteProven: GOLDEN_PATH_HOME_ROUTE_PROVEN === 'true',
     runUrl: RUN_URL,
     mainSha: MAIN_SHA,
     runId: GITHUB_RUN_ID,

@@ -24,7 +24,26 @@ const workflow = file =>
 const nightly = workflow('golden-path-nightly.yml');
 const dispatchJob = nightly.jobs['golden-path'];
 const stepNamed = (job, name) => job.steps.find(step => step.name === name);
-const reportJob = workflow('ci.yml').jobs['ci-golden-path-report'];
+const goldenPathJobs = workflow('golden-path.yml').jobs;
+const reportJob = goldenPathJobs['ci-golden-path-report'];
+
+it('keeps scanned Playwright Markdown through Golden Path evidence upload', () => {
+  const job = goldenPathJobs['ci-golden-path'];
+  expect(job.env.PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE).toBe('true');
+  expect(job.env.PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN).toBe('true');
+  for (const artifact of [
+    'canonical-artist-site-navigation-',
+    'golden-path-report-',
+  ]) {
+    const upload = job.steps.find(step =>
+      step.with?.name?.startsWith(artifact)
+    );
+    expect(upload?.uses).toBe(
+      './.github/actions/upload-safe-playwright-artifact'
+    );
+    expect(upload?.with['allow-markdown'], artifact).toBe('true');
+  }
+});
 
 let scratch = '';
 afterEach(() => {
@@ -55,14 +74,43 @@ function runStep(step, env = {}) {
   return { result, calls: recorded };
 }
 
+const homeFrameManifest = (route, widths = [1440, 390, 615, 768]) =>
+  widths
+    .map(width =>
+      JSON.stringify({
+        schema: 'jovie.golden-path-keyframe/v1',
+        id: `home-welcome-${width}`,
+        url: `http://localhost:3250${route}`,
+      })
+    )
+    .join('\n');
+
+function runHomeRouteProof(manifest) {
+  scratch = mkdtempSync(join(tmpdir(), 'golden-path-home-proof-'));
+  const path = join(scratch, 'manifest.jsonl');
+  const output = join(scratch, 'github-output');
+  if (manifest !== undefined) writeFileSync(path, manifest);
+  const step = stepNamed(
+    goldenPathJobs['ci-golden-path'],
+    'Verify canonical Home route evidence'
+  );
+  const result = spawnSync('bash', ['-c', step.run], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH, HOME_MANIFEST: path, GITHUB_OUTPUT: output },
+  });
+  expect(result.status, result.stderr).toBe(0);
+  return readFileSync(output, 'utf8').trim();
+}
+
 describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
-  it('dispatches ci.yml once and never waits on the run', () => {
+  it('dispatches golden-path.yml once and never waits on the run', () => {
     const { result, calls } = runStep(
       stepNamed(dispatchJob, 'Dispatch the Golden Path lane')
     );
     expect(result.status, result.stderr).toBe(0);
     expect(calls).toEqual([
-      'workflow run ci.yml --repo JovieInc/Jovie --ref main',
+      'workflow run golden-path.yml --repo JovieInc/Jovie --ref main',
     ]);
     expect(dispatchJob['timeout-minutes']).toBeLessThanOrEqual(10);
     for (const step of dispatchJob.steps) {
@@ -70,23 +118,21 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
     }
   });
 
-  it('runs the manual journey without the unrelated public build or risk classifier', () => {
-    const golden = workflow('ci.yml').jobs['ci-golden-path'];
-    expect(golden.needs).not.toContain('ci-build-public');
-    expect(golden.needs).not.toContain('ci-risk-classifier');
-    expect(golden.if).not.toContain('ci-build-public');
-    expect(golden.if).toContain("needs.ci-path-changes.result == 'success'");
-    expect(golden.if).toContain("needs.neon-db.result == 'success'");
-    expect(golden.if).toContain("needs.neon-db.result == 'failure'");
+  it('runs the journey on its own, outside main CI', () => {
+    const golden = workflow('golden-path.yml').jobs['ci-golden-path'];
+    expect(golden.needs).toBeUndefined();
+    expect(golden.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(golden.if).toContain("github.ref == 'refs/heads/main'");
+    expect(workflow('ci.yml').jobs['ci-golden-path']).toBeUndefined();
     expect(
       golden.steps.some(s => s.name === 'Build real-Clerk golden-path artifact')
     ).toBe(true);
   });
 
-  it('reports from the dispatched ci.yml run once the Golden Path job ends', () => {
+  it('reports from every main run once the Golden Path job ends', () => {
     expect(reportJob.needs).toEqual(['ci-golden-path']);
     expect(reportJob.if).toContain('always()');
-    expect(reportJob.if).toContain("github.event_name == 'workflow_dispatch'");
+    expect(reportJob.if).not.toContain('github.event_name');
     expect(reportJob.if).toContain("github.ref == 'refs/heads/main'");
     const step = reportJob.steps.at(-1);
     expect(step.env.GOLDEN_PATH_RESULT).toBe(
@@ -106,19 +152,83 @@ describe('Golden Path nightly dispatches and exits (JOV-INV-042)', () => {
     );
   });
 
-  it('files a missing-lane issue when the dispatch fails and resolves on a green skip', () => {
+  it('files a missing-lane issue when the dispatch fails without resolving on a green skip', () => {
     const failed = stepNamed(
       dispatchJob,
       'File Linear issue when the dispatch fails'
     );
     expect(failed.if).toContain('failure()');
     expect(failed.env.GOLDEN_PATH_RESULT).toBe('missing');
-    const skipped = stepNamed(
-      dispatchJob,
-      'Resolve Linear issue when main is already green'
+    expect(
+      dispatchJob.steps.some(step => step.env?.GOLDEN_PATH_RESULT === 'success')
+    ).toBe(false);
+  });
+
+  it('requires same-run Home route proof from the successful journey producer', () => {
+    const producer = goldenPathJobs['ci-golden-path'];
+    const journey = producer.steps.find(
+      step => step.id === 'canonical_journey'
     );
-    expect(skipped.if).toContain("steps.skip.outputs.skip == 'true'");
-    expect(skipped.env.GOLDEN_PATH_RESULT).toBe('success');
+    const step = stepNamed(producer, 'Verify canonical Home route evidence');
+    expect(step.if).toContain("steps.canonical_journey.outcome == 'success'");
+    expect(journey.if).toBeUndefined();
+    expect(journey.run).toContain('PORT=3250 node');
+    expect(journey.run).toContain(
+      'BASE_URL=http://localhost:3250 E2E_SKIP_WEB_SERVER=1'
+    );
+    expect(step.env.HOME_MANIFEST).toBe(
+      `${journey.env.GOLDEN_PATH_KEYFRAME_DIR}/manifest.jsonl`
+    );
+    expect(producer.outputs.home_route_proven).toBe(
+      '${{ steps.home_route_proof.outputs.proven }}'
+    );
+    expect(reportJob.steps.at(-1).env.GOLDEN_PATH_HOME_ROUTE_PROVEN).toBe(
+      '${{ needs.ci-golden-path.outputs.home_route_proven }}'
+    );
+  });
+
+  it('uses the producer proof gate when the workflow invokes intake', () => {
+    const step = reportJob.steps.at(-1);
+    const { result } = runStep(step, {
+      GOLDEN_PATH_RESULT: 'success',
+      GOLDEN_PATH_HOME_ROUTE_PROVEN: 'false',
+      REMEDIATION_TRIGGERS_DISABLED: 'true',
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      held: true,
+      reason: 'home_route_unverified',
+    });
+  });
+});
+
+describe('canonical Home route evidence', () => {
+  it.each([
+    ['four canonical frames', homeFrameManifest('/app/chat'), 'true'],
+    ['four dashboard frames', homeFrameManifest('/app'), 'false'],
+    [
+      'missing viewport',
+      homeFrameManifest('/app/chat', [1440, 390, 768]),
+      'false',
+    ],
+    [
+      'mixed routes',
+      `${homeFrameManifest('/app/chat')}\n${homeFrameManifest('/app', [390])}`,
+      'false',
+    ],
+    ['chat threads', homeFrameManifest('/app/chat/thread'), 'false'],
+    [
+      'wrong producer origin',
+      homeFrameManifest('/app/chat').replaceAll(
+        'localhost:3250',
+        'localhost:3000'
+      ),
+      'false',
+    ],
+    ['absent manifest', undefined, 'false'],
+    ['malformed manifest', '{invalid', 'false'],
+  ])('classifies %s', (_, manifest, expected) => {
+    expect(runHomeRouteProof(manifest)).toBe(`proven=${expected}`);
   });
 });
 
@@ -129,7 +239,7 @@ describe('reportGoldenPathResult', () => {
     const close = vi.fn(async () => ({ ok: true }));
     const upsert = vi.fn();
     await reportGoldenPathResult(
-      { result: 'success', runId: '7' },
+      { result: 'success', homeRouteProven: true, runId: '7' },
       { env, close, upsert }
     );
     expect(upsert).not.toHaveBeenCalled();
@@ -142,16 +252,40 @@ describe('reportGoldenPathResult', () => {
     );
   });
 
+  it('never closes on a generic green outcome without canonical Home proof', async () => {
+    const close = vi.fn();
+    const upsert = vi.fn();
+    const outcome = await reportGoldenPathResult(
+      { result: 'success', runId: '47278489145' },
+      { env, close, upsert }
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      held: true,
+      reason: 'home_route_unverified',
+    });
+    expect(close).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it('upserts a P0 Todo issue keyed by the job result on red', async () => {
     const upsert = vi.fn(async () => ({ ok: true }));
+    const close = vi.fn();
     await reportGoldenPathResult(
-      { result: 'skipped', runUrl: 'https://run', mainSha: 'abc' },
-      { env, close: vi.fn(), upsert }
+      {
+        result: 'skipped',
+        homeRouteProven: true,
+        runUrl: 'https://run',
+        mainSha: 'abc',
+      },
+      { env, close, upsert }
     );
+    expect(close).not.toHaveBeenCalled();
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         fingerprint: 'golden-path-nightly:skipped',
         title: 'P0: Golden Path nightly is red (golden-path-nightly:skipped)',
+        description: expect.stringContaining('signed-in Home on /app/chat'),
         priority: 1,
         createStateName: 'Todo',
         reopenTerminal: true,
@@ -173,5 +307,21 @@ describe('reportGoldenPathResult', () => {
     });
     expect(upsert).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it('does not close verified Home when remediation triggers are disabled', async () => {
+    const upsert = vi.fn();
+    const close = vi.fn();
+    const outcome = await reportGoldenPathResult(
+      { result: 'success', homeRouteProven: true },
+      { env: { REMEDIATION_TRIGGERS_DISABLED: 'true' }, close, upsert }
+    );
+    expect(outcome).toMatchObject({
+      ok: true,
+      action: 'resolve',
+      fingerprint: 'golden-path-nightly',
+    });
+    expect(close).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

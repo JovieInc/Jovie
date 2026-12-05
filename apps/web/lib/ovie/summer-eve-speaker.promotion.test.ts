@@ -125,7 +125,12 @@ describe('Summer promotion inside the pin TTL', () => {
     });
 
     expect(await speak()).toEqual([
-      { type: 'error', state: 'unavailable', hop: 'summer_admission_rejected' },
+      {
+        type: 'error',
+        state: 'unavailable',
+        hop: 'summer_admission_rejected',
+        admissionCode: 'invalid_deployment_binding',
+      },
     ]);
     expect(fetchShadow).toHaveBeenCalledOnce();
     expect(postCount()).toBe(1);

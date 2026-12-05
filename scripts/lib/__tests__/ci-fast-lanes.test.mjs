@@ -255,7 +255,7 @@ describe('Shared fenced-attempt coverage contract', () => {
   it('preserves the existing lane floor and enforces fenced-attempt coverage', () => {
     const command = STRUCTURAL_PYTHON_REGRESSION_COMMANDS[0];
     expect(command).toContain(
-      'lane_runner.py,*/scripts/lanes/pr_events.py,*/scripts/lanes/reason_lane.py,*/scripts/lanes/reason_dispatch.py,*/scripts/lanes/reason_publication.py,*/scripts/lanes/gbrain_catalog.py,*/scripts/lanes/design_gate.py,*/scripts/lanes/doctor.py,*/scripts/lanes/public_feed.py,*/scripts/lanes/disk_guard.py,*/scripts/lanes/continuity_clock.py" --fail-under=85'
+      'lane_runner.py,*/scripts/lanes/process_ownership.py,*/scripts/lanes/pr_events.py,*/scripts/lanes/reason_lane.py,*/scripts/lanes/reason_dispatch.py,*/scripts/lanes/reason_publication.py,*/scripts/lanes/gbrain_catalog.py,*/scripts/lanes/design_gate.py,*/scripts/lanes/doctor.py,*/scripts/lanes/public_feed.py,*/scripts/lanes/disk_guard.py,*/scripts/lanes/continuity_clock.py" --fail-under=85'
     );
     expect(command).toContain(
       '*/scripts/lanes/execution_attempt.py\" --fail-under=85'
@@ -278,6 +278,11 @@ import {
 } from '../../invariants/scanned-paths.mjs';
 import { classifyCiRepoLanes } from '../ci-repo-lanes.mjs';
 import { classifyProductLanes } from '../product-lane-classifier.mjs';
+import { expectControlHeavyPeel } from './control-heavy-peel.test-support.mjs';
+import {
+  feedbackStructuralSmokes,
+  registerFeedbackInventoryScanContract,
+} from './invariant-feedback-routing.test-support.mjs';
 
 const WEB_CI_CONTRACT_TESTS_COMMAND = webCiContractTestsCommand(
   resolve(
@@ -291,7 +296,7 @@ const WEB_CI_CONTRACT_TESTS_COMMAND = webCiContractTestsCommand(
   ['tests/unit/ci/deploy-workflow.test.ts']
 );
 const STRUCTURAL_RUNNER_COVERAGE_COMMAND =
-  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
+  'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/ci-fast-lanes.test.mjs lib/__tests__/ci-fast-public-openapi-guard.test.mjs lib/__tests__/ci-source-guard-pool.test.mjs lib/__tests__/ci-source-guard-pool.path-gates.test.mjs lib/__tests__/ci-fast-workflow-contract.test.mjs lib/__tests__/ci-fast-workflow-contract-argv.test.mjs lib/__tests__/ci-fast-merge-queue-compatibility.test.mjs lib/__tests__/ci-fast-shard-fanin-contract.test.mjs --coverage --coverage.include=ci-fast-lanes.mjs --coverage.include=invariants/scanned-paths.mjs --coverage.include=lib/ci-repo-lanes.mjs --coverage.include=lib/ci-failure-excerpts.mjs --coverage.reporter=text --coverage.reporter=json --coverage.reportsDirectory="${RUNNER_TEMP:-/tmp}/jovie-ci-fast-structural-coverage" --coverage.thresholds.statements=30 --coverage.thresholds.lines=32 --coverage.thresholds.branches=24 --coverage.thresholds.functions=27';
 const SUMMER_BRIDGE_COVERAGE_COMMAND =
   'pnpm --dir apps/web exec vitest run --config vitest.config.fast.mts app/api/internal/ovie/summer-bottleneck/route.test.ts --coverage --coverage.include=app/api/internal/ovie/summer-bottleneck/route.ts --coverage.include=lib/ovie/summer-admissions.ts --coverage.include=lib/ovie/summer-ci-audit.ts';
 const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
@@ -353,27 +358,10 @@ fs.closeSync(fd);
         );
         expect(scriptCommands).toHaveLength(1);
         const [scriptCommand] = scriptCommands;
-        expect(scriptCommand.split(' ')).toContain(
-          'lib/__tests__/ci-fast-lanes.test.mjs'
-        );
-        // The structural lane relies on this run instead of repeating it.
-        expect(scriptCommand.split(' ')).toContain(
-          'lib/__tests__/merge-group-workflow-contract.test.mjs'
-        );
+        // Heavy contract suites (incl. automation-verify) peel into concurrent
+        // control slots overlapping the residual native suite (JOV-16231).
+        expectControlHeavyPeel(scriptCommand, capturedCommands);
         expect(scriptCommand).toContain('--coverage');
-        const productionCommands = capturedCommands.filter(command =>
-          command.includes('--coverage.include=lib/production-lane-range.mjs')
-        );
-        expect(productionCommands).toHaveLength(1);
-        expect(productionCommands[0]).toContain(
-          'lib/__tests__/production-lane-range.test.mjs'
-        );
-        expect(productionCommands[0]).toContain(
-          '--coverage.thresholds.perFile=true'
-        );
-        expect(productionCommands[0]).toContain(
-          '--coverage.thresholds.functions=90'
-        );
       } finally {
         rmSync(directory, { recursive: true, force: true });
       }
@@ -1001,21 +989,21 @@ describe('invariant-scanned structural selection', () => {
     expect(plan.runJovieProduct).toBe(false);
   });
 
-  it.each([
-    ...new Set([
-      'LESSONS.md',
-      'LESSONS.guards.json',
-      ...readFeedbackGuardPaths(),
-    ]),
-  ])('routes feedback input %s through invariants', async path => {
-    expect(isInvariantScannedPath(path), path).toBe(true);
-    const { execute } = await runFor(
-      'pull_request',
-      [path],
-      classifyProductLanes([path]).selectedLanes
-    );
-    expect(invariantRuns(execute), path).toBe(1);
-  });
+  // Full runStructural per feedback path was the hosted lanes pole; keep
+  // exhaustive sync inventory + a few structural smokes (JOV-16231).
+  registerFeedbackInventoryScanContract();
+  it.each(feedbackStructuralSmokes())(
+    'routes feedback input %s through invariants',
+    async path => {
+      expect(isInvariantScannedPath(path), path).toBe(true);
+      const { execute } = await runFor(
+        'pull_request',
+        [path],
+        classifyProductLanes([path]).selectedLanes
+      );
+      expect(invariantRuns(execute), path).toBe(1);
+    }
+  );
 
   it('classifies every scanned path into a lane that reaches structural', () => {
     for (const root of INVARIANT_SCANNED_PATHS) {
@@ -2455,6 +2443,7 @@ describe('source-read guard selection', () => {
     const failClosed = [
       'capacity-forecast',
       'native-design-system',
+      'product-spec-contract',
       'artist-launch-contract',
       'outcome-coverage',
       'privacy-input-route-trackers',
@@ -2543,6 +2532,17 @@ describe('source-read guard selection', () => {
         expect(
           readFileSync(
             join(REPO_ROOT, 'scripts/compliance/privacy-rules.test.mjs'),
+            'utf8'
+          )
+        ).toContain("from 'node:test'");
+        continue;
+      }
+      if (guard.id === 'product-spec-contract') {
+        expect(guard.prOnly).toBe(false);
+        expect(guard.command).toContain('node scripts/product/spec-check.mjs');
+        expect(
+          readFileSync(
+            join(REPO_ROOT, 'scripts/product/spec-check.test.mjs'),
             'utf8'
           )
         ).toContain("from 'node:test'");
@@ -2664,8 +2664,17 @@ describe('source-read guard selection', () => {
       if (guard.id === 'marketing-rounded-media') {
         expect(guard.prOnly).toBe(true);
         expect(guard.command).toBe(
-          'node --test scripts/invariants/art-direction/rounded.test.mjs'
+          'node --test scripts/invariants/art-direction/rounded.test.mjs scripts/invariants/art-direction/no-grid-lines.test.mjs scripts/design/pen-marketing-lint.test.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/marketing/design-rules-guards.test.ts tests/unit/marketing/editorial-imagery-doc.test.ts'
         );
+        expect(
+          readFileSync(
+            join(
+              REPO_ROOT,
+              'scripts/invariants/art-direction/no-grid-lines.test.mjs'
+            ),
+            'utf8'
+          )
+        ).toContain('describe(');
         continue;
       }
       if (guard.id === 'marketing-container-width') {

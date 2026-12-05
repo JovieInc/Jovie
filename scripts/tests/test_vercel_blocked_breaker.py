@@ -49,6 +49,7 @@ exit 99
         "VERCEL_CALL_LOG": str(tmp_path / "vercel-calls"),
         "VERCEL_BLOCKED_BREAKER_PATH": str(breaker_path),
         "VERCEL_BLOCKED_BREAKER_TTL_SECONDS": "1800",
+        "VERCEL_DEPLOY_SETTLE_SECONDS": "0",
         "RUNNER_TEMP": str(tmp_path),
     }
 
@@ -176,7 +177,13 @@ def test_staging_skips_vercel_build_while_blocked_breaker_is_open() -> None:
     persist_index = staging.index("Persist Vercel blocked breaker")
     deploy_index = staging.index("Deploy (staging preview, prebuilt)")
 
-    assert restore_index < check_index < build_index < deploy_index < persist_index
+    readiness_index = staging.index("Wait for staging deployment readiness")
+
+    assert restore_index < check_index < build_index < deploy_index < readiness_index < persist_index
+    assert "VERCEL_DEPLOY_SETTLE_SECONDS: '0'" in staging[deploy_index:readiness_index]
+    readiness = staging[readiness_index:persist_index]
+    assert "vercel-blocked-breaker.mjs trip" in readiness
+    assert "BLOCKED)" in readiness
     assert "vercel-blocked-breaker.mjs check" in staging
     assert "actions/cache/restore@" in staging[restore_index:check_index]
     assert "vercel-blocked-breaker-" in staging[restore_index:check_index]

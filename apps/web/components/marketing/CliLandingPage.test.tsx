@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '@/lib/analytics';
@@ -33,6 +33,17 @@ describe('CliLandingPage certificate', () => {
     expect(
       screen.getByRole('region', { name: 'Give a creator a profile command' })
     ).toHaveAttribute('tabindex', '0');
+    const reference = screen.getByRole('region', { name: 'CLI Reference' });
+    expect(
+      within(reference).getByRole('heading', {
+        level: 3,
+        name: 'JavaScript client',
+      })
+    ).toHaveAttribute('id', 'javascript-client');
+    expect(within(reference).getByText('npm install @jovie/cli')).toBeVisible();
+    expect(
+      within(reference).getByText(/await fetchArtist\('tim'\)/)
+    ).toBeVisible();
     await expectNoA11yViolations(container);
   });
 

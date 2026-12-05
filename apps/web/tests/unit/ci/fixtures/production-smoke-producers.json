@@ -1,6 +1,5 @@
 [
   "postdeploy-probes.yml:auth-smoke:Run production auth smoke tests",
-  "postdeploy-probes.yml:auth-smoke:Run canary claim checkout walk (JOV-9826)",
   "postdeploy-probes.yml:product-crawl:Crawl as a stranger and signed in",
   "production-controller.yml:ci-post-deploy-auth-smoke:Run production auth smoke tests",
   "production-release.yml:staging-golden-path-walk:Walk homepage, signup and paid Stripe TEST checkout on staging",

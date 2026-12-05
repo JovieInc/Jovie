@@ -93,6 +93,7 @@ class SplitSizeTest(unittest.TestCase):
 
     def test_unmodelled_setup_and_suites_preserve_the_original_by_refusing_a_split(self):
         markers = ["label = 'main';", "expect(label).toBe('main');",
+                   "const snapshot = label, copy = snapshot;",
                    "describe.each([1])('matrix', () => { it('keeps matrix', () => expect(label).toBe('main')); });",
                    "describe.skip('skipped', () => { it('keeps skipped', () => expect(label).toBe('main')); });"]
         for marker in markers:

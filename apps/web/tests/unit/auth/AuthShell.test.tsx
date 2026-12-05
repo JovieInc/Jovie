@@ -243,13 +243,13 @@ describe('AuthShell — Better Auth SSO + email-code contract', () => {
     expect(heading?.className).toContain('tracking-tight');
   });
 
-  it('keeps intercepted modal and marketing captures centered without the card', () => {
+  it('left-aligns compact Keep→auth without the card', () => {
     const { container } = render(<AuthShell mode='sign-in' compact />);
     const modalCard = container.querySelector('[data-auth-surface-card]');
     expect(modalCard).not.toBeNull();
     expect(modalCard).not.toHaveClass('bg-surface-1');
     expect(container.querySelector('[data-auth-shell-identity]')).toHaveClass(
-      'items-center'
+      'items-start'
     );
   });
 

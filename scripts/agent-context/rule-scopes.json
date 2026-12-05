@@ -72,7 +72,7 @@
       ".claude/skills/**",
       "docs/agent-context/**"
     ],
-    "bodySha256": "81ffe4da6cf4f869dd5d627f2beeb5188a982b8088b3df6b63b429c5fb29fe66"
+    "bodySha256": "7df2fdeef629bff55276a3a0679911fee94c15c6bca68bb88b2b5fa182918aae"
   },
   {
     "file": ".claude/rules/hermes-air.md",
@@ -153,7 +153,7 @@
   {
     "file": ".claude/rules/pen.md",
     "paths": ["**/*.pen", "scripts/agent/pen*", "docs/design-system/**"],
-    "bodySha256": "c8ead93f857dfb686fe7398a57adf6f7837446cd7b0c1c2ec08c27cd325c1b1e"
+    "bodySha256": "68338448f639ab63bfaa0702f7183fe614a268b2ae45f687f1d6a799bfab6e40"
   },
   {
     "file": ".claude/rules/pr-stacking.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "84bd8080a00f7e516e50f50a95231df5e0cc2c185673d26ea0431abd2e7631d0"
+    "bodySha256": "5f63504a8a7011660829621fb36c6f4da995f8e85cf3a3a57ccc05afd4480030"
   }
 ]

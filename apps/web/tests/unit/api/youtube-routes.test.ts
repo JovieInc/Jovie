@@ -248,6 +248,24 @@ describe('YouTube connector routes', () => {
     });
   });
 
+  it('returns authorize failures to the page that started the connect, before consent', async () => {
+    const settings = '/app/settings/connectors';
+    mocks.access.mockResolvedValueOnce({ ok: false });
+    expect(
+      await authLocation({ creatorProfileId: profileId, returnTo: settings })
+    ).toBe(`http://localhost${settings}?error=youtube_profile_access`);
+    mocks.env.GOOGLE_OAUTH_CLIENT_SECRET = undefined;
+    expect(
+      await authLocation({ creatorProfileId: profileId, returnTo: settings })
+    ).toBe(`http://localhost${settings}?error=youtube_not_configured`);
+    expect(
+      await authLocation({
+        creatorProfileId: profileId,
+        returnTo: '//evil.example',
+      })
+    ).toBe('http://localhost/app/library?error=youtube_not_configured');
+  });
+
   it('rejects callback tampering, incomplete grants, and ambiguous ownership before writes', async () => {
     const signed = state();
     expect(

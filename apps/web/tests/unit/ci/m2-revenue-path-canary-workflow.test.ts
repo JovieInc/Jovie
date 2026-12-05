@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -59,6 +61,88 @@ describe('M2 revenue-path canary workflow (JOV-6439)', () => {
     expect(workflow).toContain('Slack alert on red');
     expect(workflow).toContain('File Linear issue on red');
   });
+
+  it.each([
+    {
+      scenario: 'a passing profile certificate',
+      certificateStatus: 0,
+      certificateOutput: '{"checks":[{"id":"about-present","status":"pass"}]}',
+      failureDetail: null,
+    },
+    {
+      scenario: 'a red profile certificate',
+      certificateStatus: 7,
+      certificateOutput: '{"checks":[{"id":"about-present","status":"fail"}]}',
+      failureDetail: 'check about-present',
+    },
+    {
+      scenario: 'a certificate command that produces no result',
+      certificateStatus: 23,
+      certificateOutput: '',
+      failureDetail: 'certificate failed (see run log)',
+    },
+  ])(
+    'writes a truthful M2 receipt for $scenario',
+    ({ certificateStatus, certificateOutput, failureDetail }) => {
+      const run = workflow
+        .split('      - name: Canonical artist profile certificate\n')[1]
+        ?.split('\n      - name: ')[0]
+        ?.split('        run: |\n')[1]
+        ?.replace(/^ {10}/gm, '');
+      if (!run)
+        throw new Error('Canonical profile certificate shell is missing');
+
+      const directory = mkdtempSync(join(tmpdir(), 'm2-receipt-'));
+      try {
+        const receiptPath = join(directory, 'm2-revenue-path-receipt.json');
+        const canaryStep = { name: 'signed_out', ok: true };
+        writeFileSync(
+          receiptPath,
+          JSON.stringify({ pass: true, steps: [canaryStep] })
+        );
+        const result = spawnSync(
+          'bash',
+          [
+            '-e',
+            '-o',
+            'pipefail',
+            '-c',
+            'pnpm() { printf "%s" "$CERTIFICATE_OUTPUT"; return "$CERTIFICATE_STATUS"; };\n' +
+              run,
+          ],
+          {
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              M2_CANARY_RECEIPT_PATH: receiptPath,
+              PROFILE_CERT_DIR: join(directory, 'profile'),
+              CERTIFICATE_OUTPUT: certificateOutput,
+              CERTIFICATE_STATUS: String(certificateStatus),
+            },
+          }
+        );
+
+        expect(result.error).toBeUndefined();
+        expect(result.status).toBe(certificateStatus);
+        expect(JSON.parse(readFileSync(receiptPath, 'utf8'))).toEqual({
+          pass: failureDetail === null,
+          steps:
+            failureDetail === null
+              ? [canaryStep]
+              : [
+                  canaryStep,
+                  {
+                    name: 'canonical-profile-certificate',
+                    ok: false,
+                    detail: failureDetail,
+                  },
+                ],
+        });
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+  );
 
   it('pins checkout on main without credentials', () => {
     expect(workflow).toContain(

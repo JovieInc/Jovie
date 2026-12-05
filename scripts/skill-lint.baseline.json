@@ -1,0 +1,32 @@
+{
+  "schema": "jovie-skill-lint-baseline/v1",
+  "skills": {
+    "design-audit-swarm": {
+      "description-trigger": true
+    },
+    "design-system": {
+      "description-trigger": true
+    },
+    "find-skills": {
+      "unpinned-runtime": 5
+    },
+    "idea-radar": {
+      "description-trigger": true
+    },
+    "jovie-performance-hardening": {
+      "body-length": 525
+    },
+    "nightly-test-agent": {
+      "description-trigger": true
+    },
+    "qa-swarm": {
+      "description-trigger": true
+    },
+    "setup-gbrain": {
+      "body-length": 1554
+    },
+    "sync-gbrain": {
+      "body-length": 960
+    }
+  }
+}

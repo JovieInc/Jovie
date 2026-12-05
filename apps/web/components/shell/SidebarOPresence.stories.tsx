@@ -61,3 +61,48 @@ export const LongContent: Story = {
 
 /** The full player is the transport: the O stays, inert and hidden. */
 export const FullPlayerOpen: Story = { args: { player, inert: true } };
+
+export const FooterPlayback: Story = {
+  render: () => (
+    <div style={{ width: 244 }}>
+      <SidebarOPresence
+        account={() => null}
+        player={{
+          ...player,
+          title: 'Midnight Sketch',
+          artist: 'Demo artist',
+          onDismiss: fn(),
+        }}
+      />
+    </div>
+  ),
+};
+
+/** On a route with no page composer the O is a button that opens the composer. */
+export const ComposerClosed: Story = {
+  args: {
+    composer: {
+      open: false,
+      controlsId: 'o-composer',
+      attendCount: 0,
+      onToggle: fn(),
+    },
+  },
+};
+
+/** While the composer is open the same button closes it. */
+export const ComposerOpen: Story = {
+  args: {
+    composer: {
+      open: true,
+      controlsId: 'o-composer',
+      attendCount: 0,
+      onToggle: fn(),
+    },
+  },
+};
+
+/** A real update lands: the O settles once (a 2 degree counter-turn and overshoot). */
+export const UpdateLands: Story = {
+  args: { update: { id: 1, label: 'PR #26587 merged' } },
+};

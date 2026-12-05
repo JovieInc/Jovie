@@ -127,6 +127,7 @@ describe('replayUnprocessedStripeWebhooks', () => {
       blocked: [],
       failed: [],
       needsReconciliation: [],
+      testModeOrphans: [],
     });
     expect(mockProcessStripeWebhookEvent).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'evt_sub' }),

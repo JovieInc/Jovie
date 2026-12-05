@@ -13,7 +13,7 @@ const WAVE_H = SCRUB_H - WAVE_TOP;
 const WAVE_CY = WAVE_TOP + WAVE_H / 2;
 const WAVE_AMP = WAVE_H / 2 - 1;
 
-const TIME_LABEL = 'text-3xs tabular-nums text-quaternary-token w-8 shrink-0';
+const TIME_LABEL = 'text-3xs tabular-nums text-tertiary-token w-8 shrink-0';
 
 export interface ScrubCue {
   /** Position as a percent (0–100) of the track duration. */
@@ -191,7 +191,7 @@ export function ScrubGradient({
                 cy={3}
                 r={1.6}
                 fill='currentColor'
-                className='text-quaternary-token'
+                className='text-tertiary-token'
               >
                 <title>{`${c.label} · ${formatTime((c.at / 100) * safeDuration)}`}</title>
               </circle>
