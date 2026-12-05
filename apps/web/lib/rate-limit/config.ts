@@ -471,6 +471,37 @@ export const RATE_LIMITERS = {
   } satisfies RateLimitConfig,
 
   /**
+   * Anonymous Jovie link creation (POST /api/links): 20 per hour per IP.
+   * Each create can call several catalog providers. Advisory on a Redis
+   * outage: the route falls back to a per-instance limit instead of failing.
+   */
+  smartLinkCreate: {
+    name: 'Jovie Link Create',
+    limit: 20,
+    window: '1 h',
+    prefix: 'public:smart-link-create',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Global daily ceiling for Jovie link creation, keyed by a constant. Bounds
+   * provider spend when per-IP keys are spread across many egress IPs.
+   */
+  smartLinkCreateGlobal: {
+    name: 'Jovie Link Create Global',
+    limit: 5_000,
+    window: '1 d',
+    prefix: 'public:smart-link-create-global',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
    * Global ceiling for agent draft writes (MCP + REST), keyed by a constant.
    * Bounds total write volume when per-caller keys (session/installation) are
    * spoofed. Sized for marketplace traffic from many shared egress IPs.

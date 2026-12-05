@@ -382,6 +382,28 @@ export const agentProfileCreateLimiter = createRateLimiter(
  * Global ceiling for agent draft writes across all callers (constant key).
  * Limit: 600 requests per hour. Fails closed without Redis.
  */
+/**
+ * Rate limiter for anonymous Jovie link creation (`POST /api/links`).
+ * Limit: 20 per hour per IP. Advisory: the route degrades to a per-instance
+ * memory limit when Redis is unavailable.
+ */
+export const smartLinkCreateLimiter = createRateLimiter(
+  RATE_LIMITERS.smartLinkCreate,
+  {
+    requireRedis: true,
+  }
+);
+
+/**
+ * Global daily ceiling for Jovie link creation, keyed by a constant.
+ */
+export const smartLinkCreateGlobalLimiter = createRateLimiter(
+  RATE_LIMITERS.smartLinkCreateGlobal,
+  {
+    requireRedis: true,
+  }
+);
+
 export const agentWriteGlobalLimiter = createRateLimiter(
   RATE_LIMITERS.agentWriteGlobal,
   {
@@ -1322,6 +1344,8 @@ export function getAllLimiters(): Record<string, RateLimiter> {
     publicArtistApi: publicArtistApiLimiter,
     agentProfileCreate: agentProfileCreateLimiter,
     agentWriteGlobal: agentWriteGlobalLimiter,
+    smartLinkCreate: smartLinkCreateLimiter,
+    smartLinkCreateGlobal: smartLinkCreateGlobalLimiter,
     agentCreatorLookup: agentCreatorLookupLimiter,
     claimTokenAccess: claimTokenAccessLimiter,
     investorPortalToken: investorPortalTokenLimiter,
