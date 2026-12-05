@@ -101,6 +101,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ai/tools/extract-bio-candidate.ts',
   'apps/web/lib/ai/tools/import-bio-from-url.ts',
   'apps/web/lib/api/public-agent-openapi.ts',
+  'apps/web/lib/api/smart-link-openapi.ts',
   'apps/web/lib/api/v1/openapi-types.ts',
   'apps/web/lib/api/v1/openapi.ts',
   'apps/web/lib/auth/agent-api-key.ts',

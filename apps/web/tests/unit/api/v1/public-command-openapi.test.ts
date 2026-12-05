@@ -3,6 +3,7 @@ import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GET } from '@/app/api/v1/openapi.json/route';
 import { ARTIST_OPENAPI_DOCUMENT, type JsonSchema } from '@/lib/api/v1/openapi';
+import { LINK_ERROR_CODES } from '@/lib/smart-link-mvp/contract';
 import { publicOpenApiValidator } from '@/tests/utils/public-openapi';
 import { runCli } from '../../../../../../packages/jovie-cli/src/cli';
 import { COMMANDS } from '../../../../../../packages/jovie-cli/src/commands';
@@ -118,6 +119,14 @@ describe('published public CLI/MCP contract', () => {
                 jsonrpc: '2.0',
                 id: 'jovie-golden-path',
                 result: { structuredContent: { status: 'ok' } },
+              });
+            }
+            if (url.pathname === '/api/links') {
+              return Response.json({
+                status: 'created',
+                code: 'abc123',
+                shortUrl: 'https://jov.ie/l/abc123',
+                claimUrl: 'https://jov.ie/l/abc123/claim',
               });
             }
             if (url.pathname === '/api/music/mcp') {
@@ -261,6 +270,26 @@ describe('published public CLI/MCP contract', () => {
     expect(schemas.AgentFeedbackRequest.properties?.title.maxLength).toBe(200);
     expect(schemas.AgentFeedbackRequest.properties?.details.maxLength).toBe(
       4000
+    );
+  });
+
+  it('publishes the free link route with the server contract', () => {
+    const operation = ARTIST_OPENAPI_DOCUMENT.paths['/api/links'].post!;
+    expect(operation.security).toEqual([]);
+    const request = publicOpenApiValidator(
+      operation.requestBody!.content['application/json'].schema
+    );
+    expect(request.safeParse({ query: 'USRC17607839' }).success).toBe(true);
+    expect(
+      request.safeParse({ query: 'USRC17607839', kind: 'track' }).success
+    ).toBe(true);
+    expect(request.safeParse({ query: '' }).success).toBe(false);
+    expect(request.safeParse({ query: 'x', extra: 1 }).success).toBe(false);
+    expect(schemas.LinkError.properties?.code.enum).toEqual([
+      ...LINK_ERROR_CODES,
+    ]);
+    expect(Object.keys(operation.responses)).toEqual(
+      expect.arrayContaining(['200', '400', '404', '429', '502', '503'])
     );
   });
 });
