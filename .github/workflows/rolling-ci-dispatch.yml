@@ -66,6 +66,7 @@ jobs:
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
+            scripts/lib/control-coverage-commands.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -580,6 +581,7 @@ jobs:
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
+            scripts/lib/control-coverage-commands.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -914,6 +916,7 @@ jobs:
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
+            scripts/lib/control-coverage-commands.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs
@@ -1035,6 +1038,7 @@ jobs:
             scripts/lib/blog-content-ci.mjs
             scripts/run-affected-tests.mjs
             scripts/lib/control-stage-order.mjs
+            scripts/lib/control-coverage-commands.mjs
             scripts/lib/onboarding-test-producers.mjs
             scripts/lib/product-shot-test-producers.mjs
             scripts/lib/git-base-ref.mjs

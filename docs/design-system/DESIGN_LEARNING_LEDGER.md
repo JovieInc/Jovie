@@ -19,6 +19,22 @@ proposed -> accepted|rejected -> enforced|expired`.
 - Rejections and false positives remain append-only negative examples.
 - Replacements require `supersedesEntryId`; rollback never erases history.
 
+## Capture (every founder note, automatically)
+
+Founder design feedback is captured, never left in a comment or a chat.
+`node scripts/anti-slop/capture.mjs add --quote "<Tim's words>" --ref <where>`
+adds the quote to the registry rule it restates
+([anti-slop-rules.json](./anti-slop-rules.json) `source.quotes`, which
+corroborates that rule) or appends a `captured` row here with a suggested tier.
+`capture.mjs list` shows captured notes that are not rules yet.
+
+`node scripts/anti-slop/run.mjs validate` (every PR) fails when a quoted note
+such as `(Tim, 2026-11-29: "...")` sits in homepage or marketing source
+without being captured. Every registry rule carries a `tier`: principle
+(human), guardrail (vision judge or agent constraint), lint (static check) or
+invariant (rendered Playwright check), and rules after ASR-048 carry the
+founder's own words in `source.quote`.
+
 Screenshot references are evidence pointers, not embedded binaries. If before
 or after evidence was not captured, the entry must say so and cannot claim
 visual proof. Pen receipts establish Pen state only; they never establish source

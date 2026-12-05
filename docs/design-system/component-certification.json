@@ -183,15 +183,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/admin/ReliabilityCard.tsx": [
       "ds-owner",
       "tokens",
@@ -1906,9 +1897,6 @@
       "loading": "Its loading state is next/dynamic's placeholder while the MetricsChart chunk downloads; it takes no prop and ends when the chunk resolves, so no static story can hold it. MetricsChartClient.test.tsx renders it through a mocked next/dynamic with an axe check.",
       "offline": "It never fetches: it forwards the server page's points to the lazily loaded MetricsChart, and the only network step is that bundled chunk."
     },
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": {
-      "long-content": "It takes no props: every heading, description and toggle label is fixed copy in the source, so no caller or data text can overflow it."
-    },
     "apps/web/components/features/admin/OperatorBanner.tsx": {
       "permission-denied": "The banner has no permission check of its own: the admin and environment gate lives in OperatorBannerWrapper, which returns null for non-admins (its PermissionDeniedNonAdmin story and OperatorBannerWrapper.test.tsx). The detector matched role='alert'."
     },
@@ -2012,6 +2000,9 @@
       "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
       "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
       "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."
+    },
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+      "offline": "SuggestedDspMatches fetch failure is the Error face (ErrorLoadFailed story and the query error branch): Retry calls refetch() whether the browser is offline or the API rejects. There is no separate offline shell."
     },
     "apps/web/components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx": {
       "offline": "The empty state makes no request: generating the plan is the parent checklist's onSetUp, which owns the network call and its failure. The detector matched the isLoading prop, shown in LoadingGeneratingPlan.",

@@ -171,13 +171,18 @@ describe('serialized public Home preview audit', () => {
 });
 
 describe('Golden Path geometry settling', () => {
-  function startWait(positions: number[]) {
+  function startWait(positions: number[], heights?: number[]) {
     document.body.innerHTML = '<div id="composer"></div>';
     const composer = document.getElementById('composer')!;
     let frame = 0;
     vi.spyOn(composer, 'getBoundingClientRect').mockImplementation(
-      () => new DOMRect(positions[frame - 1], 0, 300, 100)
+      () =>
+        new DOMRect(positions[frame - 1], 0, 300, heights?.[frame - 1] ?? 100)
     );
+    if (heights)
+      vi.spyOn(composer, 'clientHeight', 'get').mockImplementation(() =>
+        Math.round(heights[frame - 1])
+      );
     const callbacks: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
       callbacks.push(callback)
@@ -209,11 +214,25 @@ describe('Golden Path geometry settling', () => {
     await expect(wait).resolves.toBeUndefined();
   });
 
+  it('settles when the rounded client height straddles a pixel boundary', async () => {
+    const { wait, tick } = startWait(
+      [0, 0, 0, 0],
+      [100.484375, 100.515625, 100.484375, 100.515625]
+    );
+    tick();
+    tick();
+    tick();
+    tick();
+    await expect(wait).resolves.toBeUndefined();
+  });
+
   it('times out when small frame-to-frame changes accumulate into movement', async () => {
     vi.useFakeTimers();
     try {
       const { wait, tick } = startWait([0, 0.25, 0.5, 0.75]);
-      const assertion = expect(wait).rejects.toThrow('Geometry did not settle');
+      const assertion = expect(wait).rejects.toThrow(
+        '4 samples, 2/3 consecutive stable frames, 0 missing, 1 changed tree, 1 moved rect, 0 changed client height'
+      );
       tick();
       tick();
       tick();

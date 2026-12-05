@@ -3,10 +3,12 @@ import {
   prepareHomeSurveyCapture,
 } from './pr-visual-capture-home-survey.mjs';
 import {
+  FOUNDER_FUNNEL_CAPTURE_ROUTE,
   HOME_SURVEY_CAPTURE_ROUTE,
   LIBRARY_CATALOG_CAPTURE_ROUTE,
   METADATA_AGENT_CAPTURE_ROUTE,
   REFERRAL_LINK_CAPTURE_ROUTE,
+  SETTINGS_CONNECTORS_CAPTURE_ROUTE,
 } from './pr-visual-capture-surfaces.mjs';
 import { PRESENCE_CONNECTIONS_CAPTURE_ROUTE } from './pr-visual-presence-route.mjs';
 import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
@@ -16,6 +18,37 @@ const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
 const DEAD_END_COPY = /unavailable|not available|coming soon/i;
+
+const FOUNDER_FUNNEL_DESCRIPTION =
+  'Accounts created during the fixture window. Inspect underlying entities.';
+
+/** Measure the actual funnel's loaded drill-down without requesting admin data. */
+async function prepareFounderFunnelCapture(page, timeout) {
+  const fixture = visible(page.getByTestId('founder-funnel-render-fixture'));
+  await fixture.waitFor({ state: 'visible', timeout });
+  await fixture
+    .getByRole('heading', { name: 'Customer Funnel', exact: true })
+    .waitFor({ state: 'visible', timeout });
+  const accounts = fixture
+    .getByTestId('founder-funnel-stage-accounts_created')
+    .and(fixture.getByRole('link', { name: /^Accounts created\b/ }));
+  await accounts.getByText('42', { exact: true }).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  const description = await accounts.evaluate(link => {
+    const id = link.getAttribute('aria-describedby');
+    return id ? link.ownerDocument.getElementById(id)?.textContent : null;
+  });
+  if (description !== FOUNDER_FUNNEL_DESCRIPTION)
+    throw new Error('Founder Funnel drill-down has no fixture description');
+  await fixture.scrollIntoViewIfNeeded();
+  return {
+    state: 'founder-funnel-loaded',
+    description,
+    presentationOnly: true,
+  };
+}
 
 /** Actual catalog columns with explicit fixture rows; no request or write. */
 async function prepareLibraryCatalog(page, timeout) {
@@ -175,7 +208,41 @@ async function preparePresenceConnections(page, timeout) {
   };
 }
 
+/**
+ * Actual Integrations section: a usable YouTube Connect path plus a Spotify
+ * deployment_setup row that must not offer Connect (JOV-7363).
+ */
+async function prepareSettingsConnectors(page, timeout) {
+  const fixture = visible(
+    page.getByTestId('settings-connectors-render-fixture')
+  );
+  await fixture.waitFor({ state: 'visible', timeout });
+  await visible(
+    fixture.getByText('Connected accounts', { exact: true })
+  ).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  await visible(fixture.getByTestId('connector-setup-notice')).waitFor({
+    state: 'visible',
+    timeout,
+  });
+  await visible(
+    fixture.getByRole('button', { name: 'Connect YouTube', exact: true })
+  ).waitFor({ state: 'visible', timeout });
+  if (await fixture.getByRole('button', { name: 'Connect Spotify' }).count())
+    throw new Error('Setup-unavailable Spotify still offered Connect');
+  if (await fixture.getByText(/coming soon/i).count())
+    throw new Error('Integrations rendered coming-soon dead-end copy');
+  return {
+    state: 'settings-connectors-setup-truth',
+    presentationOnly: true,
+  };
+}
+
 export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
+  if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
+    return prepareFounderFunnelCapture(page, timeout);
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return prepareHomeSurveyCapture(page, timeout);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
@@ -188,10 +255,18 @@ export async function prepareAppFixtureCapture(page, route, timeout = 30_000) {
     return prepareReferralLink(page, timeout);
   if (route === PRESENCE_CONNECTIONS_CAPTURE_ROUTE)
     return preparePresenceConnections(page, timeout);
+  if (route === SETTINGS_CONNECTORS_CAPTURE_ROUTE)
+    return prepareSettingsConnectors(page, timeout);
   return null;
 }
 
 export function hasAppFixtureCaptureState(route, observed) {
+  if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'founder-funnel-loaded' &&
+      observed.description === FOUNDER_FUNNEL_DESCRIPTION &&
+      observed.presentationOnly === true
+    );
   if (route === HOME_SURVEY_CAPTURE_ROUTE)
     return hasHomeSurveyCaptureState(observed);
   if (route === LIBRARY_CATALOG_CAPTURE_ROUTE)
@@ -222,6 +297,11 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'presence-connections-dogfood-rows' &&
       observed.rows === PRESENCE_FIXTURE_ROWS &&
+      observed.presentationOnly === true
+    );
+  if (route === SETTINGS_CONNECTORS_CAPTURE_ROUTE)
+    return (
+      observed?.state === 'settings-connectors-setup-truth' &&
       observed.presentationOnly === true
     );
   return true;

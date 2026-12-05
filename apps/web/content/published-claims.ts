@@ -185,6 +185,7 @@ export const PUBLISHED_CLAIM_RECEIPTS = {
     evidence: [
       'https://jov.ie/developers',
       'https://jov.ie/api/v1/openapi.json',
+      'https://jov.ie/developers/agents',
       'https://jov.ie/cli',
       `${JOVIE_SOURCE_ROOT}/lib/api/v1/contract.ts`,
       `${JOVIE_SOURCE_ROOT}/lib/ovie/mcp/oauth-contract.ts`,
@@ -466,7 +467,7 @@ export const SCOPED_CLAIM_SURFACE_HASHES = {
   '/alternatives/link-in-bio':
     'bd6abd37bd0b7e84d3d409434203227f60cf1096449ad8dc706d077456c9cb15',
   '/llms.txt':
-    '2bc4a4c5e14ec0e63d188d161392bb104d807118a74cedad5b03dc3144aa2bc1',
+    '5c8cdd1820b86c44cf5807f3e65ba73c24a92a582bb07776a4f97fe39b6d3a55',
   '/llms-full.txt':
-    'f7a5901a15cb4cb68f5552bb6d8862c1dcc0353f6624fe19b01834868725757b',
+    'a8c7717622df74bc47e6e5cd8a6c9564066849a7c704c7a9b734c6c2f79b454a',
 } as const;

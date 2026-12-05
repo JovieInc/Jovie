@@ -4,6 +4,22 @@ export const ONBOARDING_CAPTURE_ROUTES = [
   'waitlist-reserved',
 ].map(state => `/renders/onboarding/${state}`);
 
+export const ONBOARDING_CHECKOUT_CAPTURE_ROUTE = '/onboarding/checkout';
+const CHECKOUT_CLIENT_FILE =
+  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+
+const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
+const WAITLIST_SEARCH_FILE =
+  /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
+
+function isOnboardingCaptureRoute(route) {
+  return (
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE ||
+    route === WAITLIST_SEARCH_ROUTE ||
+    ONBOARDING_CAPTURE_ROUTES.includes(route)
+  );
+}
+
 const COMPONENTS = new Set([
   'OnboardingShell',
   'OnboardingSessionBoundary',
@@ -11,24 +27,37 @@ const COMPONENTS = new Set([
   'OnboardingSpotifyArtistPickerCard',
   'OnboardingStartStepRail',
   'OnboardingToolField',
+  'OnboardingToolStatusCards',
+  // ONB-70: Keep→auth card spacing (enrichment densify + auth-anchor stack)
+  'ChatProposeNextStepCard',
+  'chatProposeNextStepCardModel',
   'onboarding-shell-types',
   'onboardingStartSteps',
   'WaitlistOutcomeView',
   'WaitlistSuccessView',
 ]);
 const DEPENDENCIES = new Set([
+  'apps/web/app/api/chat/onboarding-handler.ts',
   'apps/web/app/api/onboarding/conversation/route.ts',
   'apps/web/lib/queries/useArtistSearchQuery.ts',
+  'apps/web/lib/onboarding/handle-availability.ts',
   'apps/web/lib/screen-cert/OnboardingRenderFixture.tsx',
   'apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx',
   'apps/web/lib/render-fixture-policy.ts',
-  ...['artist-search-turn', 'classifier', 'engine', 'route'].map(
-    name => `apps/web/lib/chat/onboarding-script/${name}.ts`
-  ),
+  ...[
+    'artist-search-turn',
+    'classifier',
+    'engine',
+    'respond',
+    'route',
+    'script',
+  ].map(name => `apps/web/lib/chat/onboarding-script/${name}.ts`),
 ]);
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
+  if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
       file
@@ -45,7 +74,11 @@ export function onboardingCaptureRoutes(file) {
 }
 
 export async function installOnboardingCapture(page, route) {
-  if (!ONBOARDING_CAPTURE_ROUTES.includes(route)) return;
+  if (
+    !isOnboardingCaptureRoute(route) ||
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
+  )
+    return;
   await page.route('**/api/auth/get-session*', request =>
     request.fulfill({
       json: {
@@ -75,12 +108,14 @@ export async function installOnboardingCapture(page, route) {
         {
           id: 'alex-rivers',
           name: 'Alex Rivers',
+          url: 'https://open.spotify.com/artist/alex-rivers',
           followers: 12300,
           popularity: 40,
         },
         {
           id: 'alex-rivera',
           name: 'Alex Rivera',
+          url: 'https://open.spotify.com/artist/alex-rivera',
           followers: 4200,
           popularity: 30,
         },
@@ -90,11 +125,35 @@ export async function installOnboardingCapture(page, route) {
 }
 
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
-  if (!ONBOARDING_CAPTURE_ROUTES.includes(route)) return null;
+  if (!isOnboardingCaptureRoute(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
-  await page.getByTestId(state).waitFor({ state: 'visible', timeout });
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
-  if (state.includes('picker')) {
+  if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
+    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    await visible(offer);
+    await visible(
+      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
+    );
+    return { state, presentationOnly: true };
+  }
+  await visible(page.getByTestId(state));
+  if (route === WAITLIST_SEARCH_ROUTE) {
+    const field = page.getByRole('combobox', {
+      name: 'Search Spotify artists',
+    });
+    const results = page.getByRole('listbox', {
+      name: 'Spotify Artist Results',
+    });
+    await field.fill('Alex');
+    await visible(page.getByRole('button', { name: /Alex Rivers/ }));
+    await field.press('ArrowDown');
+    const activeId = await field.getAttribute('aria-activedescendant');
+    const active = results.getByRole('option', { name: /Alex Rivers/ });
+    if (!activeId || (await active.getAttribute('id')) !== activeId)
+      throw new Error('Waitlist search did not expose the highlighted option');
+    if ((await results.getAttribute('tabindex')) !== '-1')
+      throw new Error('Hidden waitlist results are in the Tab order');
+  } else if (state.includes('picker')) {
     const field = page.getByRole('textbox', { name: 'Search Spotify artists' });
     await visible(field);
     if (await field.inputValue())
@@ -144,7 +203,7 @@ export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
 
 export function hasOnboardingCaptureState(route, observed) {
   return (
-    !ONBOARDING_CAPTURE_ROUTES.includes(route) ||
+    !isOnboardingCaptureRoute(route) ||
     (observed?.state === `onboarding-${route.split('/').at(-1)}` &&
       observed.presentationOnly === true)
   );

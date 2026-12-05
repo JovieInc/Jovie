@@ -1,6 +1,6 @@
 {
   "name": "jovie-monorepo",
-  "version": "26.11.5",
+  "version": "26.12.1",
   "private": true,
   "config": {
     "commitizen": {
@@ -14,6 +14,7 @@
   "packageManager": "pnpm@9.15.9",
   "pnpm": {
     "overrides": {
+      "cross-spawn": "7.1.0",
       "parse5": "7.1.2",
       "jws": "4.0.1",
       "path-to-regexp": "8.4.2",
@@ -42,7 +43,7 @@
       "lodash-es": ">=4.18.1",
       "handlebars": ">=4.7.10",
       "@xmldom/xmldom": ">=0.9.12",
-      "app-builder-lib@26.15.3>plist": "3.1.1",
+      "app-builder-lib>plist@3.1.0": "3.1.1",
       "brace-expansion": "5.0.12",
       "@isaacs/brace-expansion": ">=5.0.1",
       "minimatch@^10.0.0": "11.0.8",
@@ -69,7 +70,7 @@
       "js-cookie": "3.0.7",
       "ws": "8.23.0",
       "devalue": "5.9.3",
-      "postcss": "8.5.30",
+      "postcss": "8.5.32",
       "@lhci/cli>uuid": "11.1.1",
       "braintrust>uuid": "11.1.1",
       "exceljs>uuid": "11.1.1",
@@ -170,12 +171,13 @@
     "lint:pen": "node scripts/pen-review/lint.mjs",
     "design:pen-bindings": "node scripts/design/pen-bindings.mjs validate",
     "design:pen-export": "node scripts/design/pen-export.mjs",
+    "design:pen-refs": "node scripts/design/pen-refs.mjs",
     "design:pen-ship:check": "node scripts/design/pen-data-backed-ship.mjs check",
     "design:pen-ship:validate": "node scripts/design/pen-data-backed-ship.mjs validate",
     "design:pen-ship:pilot": "node scripts/design/pen-data-backed-ship.mjs pilot",
     "design:pen-ship:test": "node --test scripts/design/pen-data-backed-ship.test.mjs",
     "design:loop-ledger": "node scripts/design/design-loop-ledger.mjs",
-    "design:pen-pipeline:test": "node --test scripts/design/pen-bindings.test.mjs scripts/design/pen-export.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/pen-data-backed-ship.test.mjs",
+    "design:pen-pipeline:test": "node --test scripts/design/pen-bindings.test.mjs scripts/design/pen-refs.test.mjs scripts/design/pen-export.test.mjs scripts/design/design-loop-ledger.test.mjs scripts/design/pen-data-backed-ship.test.mjs",
     "design:write-swarm:dry": "node scripts/design-write-swarm/contract.mjs dry-run",
     "design:write-swarm:test": "node --test scripts/design-write-swarm/design-write-swarm.test.mjs",
     "design:golden-path:bind": "node scripts/design/bind-golden-path-nodes.mjs",

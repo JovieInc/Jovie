@@ -295,8 +295,8 @@ export const ServerEnvSchema = z.object({
    */
   E2E_REQUIRE_TURNSTILE_GATE: z.string().optional(),
   /**
-   * JOV-9627 kill switch: 'off' sends every onboarding chat turn back through
-   * the LLM. Unset (the default) leaves the system-1 reply engine on.
+   * Onboarding rollback switch: 'off' restores the legacy Turnstile and model
+   * flow. Unset (the default) uses the deterministic guided flow.
    */
   ONBOARDING_SYSTEM1_ENGINE: z.string().optional(),
 

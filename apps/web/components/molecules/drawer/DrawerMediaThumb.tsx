@@ -51,7 +51,8 @@ export function DrawerMediaThumb({
           src={resolvedSrc}
           alt=''
           aria-hidden='true'
-          priority={priority}
+          preload={priority || undefined}
+          fetchPriority={priority ? 'high' : undefined}
           unoptimized={direct || undefined}
           width={dimension}
           height={dimension}

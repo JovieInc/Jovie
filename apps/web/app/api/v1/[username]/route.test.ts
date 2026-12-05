@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectPublicOpenApiResponse } from '@/tests/utils/public-openapi';
 
 const hoisted = vi.hoisted(() => ({
   getProfileWithUser: vi.fn(),
@@ -13,29 +14,9 @@ const hoisted = vi.hoisted(() => ({
   youtubeSnapshotRows: vi.fn(),
 }));
 
-vi.mock('@/lib/rate-limit', () => ({
-  createRateLimitHeaders: (
-    result: {
-      success: boolean;
-      limit: number;
-      remaining: number;
-      reset: Date;
-    },
-    options: { policyName: string; windowSeconds: number }
-  ) => {
-    const retryAfter = Math.max(
-      0,
-      Math.ceil((result.reset.getTime() - Date.now()) / 1000)
-    );
-    return {
-      'X-RateLimit-Limit': String(result.limit),
-      'X-RateLimit-Remaining': String(result.remaining),
-      'X-RateLimit-Reset': String(Math.floor(result.reset.getTime() / 1000)),
-      'RateLimit-Policy': `"${options.policyName}";q=${result.limit};w=${options.windowSeconds}`,
-      RateLimit: `"${options.policyName}";r=${result.remaining};t=${retryAfter}`,
-      ...(result.success ? {} : { 'Retry-After': String(retryAfter) }),
-    };
-  },
+vi.mock('@/lib/rate-limit', async () => ({
+  createRateLimitHeaders: (await import('@/lib/rate-limit/utils'))
+    .createRateLimitHeaders,
   getClientIP: hoisted.getClientIP,
   publicArtistApiLimiter: {
     limit: hoisted.publicArtistApiLimiterLimit,
@@ -112,7 +93,7 @@ describe('GET /api/v1/[username]', () => {
       '"public-artist";q=100;w=60'
     );
     expect(res.headers.get('RateLimit')).toMatch(
-      /^"public-artist";r=99;t=\d+$/
+      /^"public-artist";a=99;w=\d+$/
     );
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('99');
     expect(await res.json()).toEqual({ error: 'Artist not found' });
@@ -184,11 +165,12 @@ describe('GET /api/v1/[username]', () => {
       '"public-artist";q=100;w=60'
     );
     expect(res.headers.get('RateLimit')).toMatch(
-      /^"public-artist";r=99;t=\d+$/
+      /^"public-artist";a=99;w=\d+$/
     );
     expect(res.headers.get('X-RateLimit-Limit')).toBe('100');
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('99');
     expect(res.headers.get('Retry-After')).toBeNull();
+    await expectPublicOpenApiResponse('/api/v1/{username}', 'get', res);
     const body = await res.json();
     expect(body.artist).toMatchObject({
       username: 'realartist',
@@ -265,6 +247,7 @@ describe('GET /api/v1/[username]', () => {
     const res = await GET(new Request('https://jov.ie/api/v1/realartist'), {
       params: Promise.resolve({ username: 'realartist' }),
     });
+    await expectPublicOpenApiResponse('/api/v1/{username}', 'get', res);
     const body = await res.json();
 
     expect(body.artist.audience).toBeNull();
@@ -302,6 +285,7 @@ describe('GET /api/v1/[username]', () => {
     const res = await GET(new Request('https://jov.ie/api/v1/realartist'), {
       params: Promise.resolve({ username: 'realartist' }),
     });
+    await expectPublicOpenApiResponse('/api/v1/{username}', 'get', res);
     const body = await res.json();
 
     expect(body.artist.audience).toEqual({
@@ -463,7 +447,7 @@ describe('GET /api/v1/[username]', () => {
       '"public-artist";q=100;w=60'
     );
     expect(res.headers.get('RateLimit')).toMatch(
-      /^"public-artist";r=99;t=\d+$/
+      /^"public-artist";a=99;w=\d+$/
     );
     expect(res.headers.get('X-RateLimit-Reset')).toMatch(/^\d+$/);
     expect(res.headers.get('Retry-After')).toBeNull();
@@ -489,10 +473,24 @@ describe('GET /api/v1/[username]', () => {
     expect(res.headers.get('RateLimit-Policy')).toBe(
       '"public-artist";q=100;w=60'
     );
-    expect(res.headers.get('RateLimit')).toMatch(/^"public-artist";r=0;t=\d+$/);
+    expect(res.headers.get('RateLimit')).toMatch(/^"public-artist";a=0;w=\d+$/);
     expect(res.headers.get('X-RateLimit-Limit')).toBe('100');
     expect(res.headers.get('X-RateLimit-Remaining')).toBe('0');
-    expect(res.headers.get('Retry-After')).toMatch(/^\d+$/);
+    const retryAfter = res.headers.get('Retry-After');
+    expect(retryAfter).toMatch(/^\d+$/);
+    expect(res.headers.get('RateLimit')).toBe(
+      `"public-artist";a=0;w=${retryAfter}`
+    );
+    expect(
+      res.headers.get('Access-Control-Expose-Headers')?.split(', ')
+    ).toEqual(
+      expect.arrayContaining([
+        'RateLimit',
+        'RateLimit-Policy',
+        'Retry-After',
+        'Link',
+      ])
+    );
     expect(await res.json()).toEqual({
       error: 'Too many requests',
       code: 'RATE_LIMITED',

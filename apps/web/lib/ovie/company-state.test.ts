@@ -8,6 +8,7 @@ import {
 } from '@/lib/acquisition/eligibility';
 import type { AcquisitionEligibilityReport } from '@/lib/acquisition/eligibility.server';
 import type { FounderFunnelData } from '@/lib/admin/founder-funnel';
+import type { BillingFunnelCounts } from '@/lib/analytics/billing-funnel';
 import type { SummerFunnelResponse } from '@/lib/analytics/signup-funnel.server';
 import { ARTIST_VISIBILITY_OFFER_CONTRACT_ID } from '@/lib/billing/offer-truth';
 import type { ShippingStateProjection } from '@/lib/ovie/shipping-state';
@@ -130,9 +131,28 @@ function shipping(): ShippingStateProjection {
   } as unknown as ShippingStateProjection;
 }
 
+function billing(
+  counts: Partial<
+    Pick<
+      BillingFunnelCounts,
+      'checkout_shown' | 'checkout_started' | 'claim_attempted'
+    >
+  > = {}
+): BillingFunnelCounts {
+  return {
+    contractVersion: 'billing-funnel/v1',
+    observedAt: FRESH,
+    sourceWindow: 'rolling-7d',
+    checkout_shown: counts.checkout_shown ?? 0,
+    checkout_started: counts.checkout_started ?? 0,
+    claim_attempted: counts.claim_attempted ?? 0,
+  };
+}
+
 function build(input: {
   eligibility?: AcquisitionEligibilityReport;
   funnel?: SummerFunnelResponse;
+  billingFunnel?: BillingFunnelCounts | null;
   previous?: ReturnType<typeof buildCompanyState>;
   shipping?: ShippingStateProjection;
   linearIssues?: readonly {
@@ -150,6 +170,8 @@ function build(input: {
       input.funnel ??
       funnel({ landing_view: 100, cta_click: 50, onboarding_started: 25 }),
     founderFunnel: founder(),
+    // Omit by default so existing constraint tests keep the pre-wiring nulls.
+    billingFunnel: input.billingFunnel,
     waitlist: {
       total: 10,
       waitlisted: 4,
@@ -189,6 +211,44 @@ describe('Summer company state', () => {
       effectiveCompanyMetricStatus(daily.certification.public_profile, NOW)
     ).toBe('green');
     expect(daily.activeConstraint).not.toBe('certification:public_profile');
+  });
+
+  it('wires durable checkout and claim_attempted counts instead of hard nulls', () => {
+    const snapshot = build({
+      billingFunnel: billing({
+        checkout_shown: 9,
+        checkout_started: 3,
+        claim_attempted: 11,
+      }),
+    });
+    expect(snapshot.funnel.checkout_shown).toMatchObject({
+      value: 9,
+      status: 'green',
+      source: 'billing-funnel:checkout-shown',
+      sourceRevision: 'billing-funnel/v1',
+    });
+    expect(snapshot.funnel.checkout_started).toMatchObject({
+      value: 3,
+      status: 'green',
+      source: 'billing-funnel:checkout-started',
+    });
+    expect(snapshot.funnel.claim_attempted).toMatchObject({
+      value: 11,
+      status: 'green',
+      source: 'signup-funnel:claim-attempted',
+    });
+    // claim_shown still has no durable ledger — stays unknown, not fake zero.
+    expect(snapshot.funnel.claim_shown).toMatchObject({
+      value: null,
+      status: 'unknown',
+    });
+  });
+
+  it('keeps checkout steps unknown when the billing ledger read fails', () => {
+    const snapshot = build({ billingFunnel: null });
+    expect(snapshot.funnel.checkout_shown.value).toBeNull();
+    expect(snapshot.funnel.checkout_started.value).toBeNull();
+    expect(snapshot.funnel.claim_attempted.value).toBeNull();
   });
 
   it('selects traffic with zero onboarding as a product investigation', () => {

@@ -5,8 +5,21 @@ create a public Jovie profile for a music artist from a Spotify artist URL,
 look up public creator and artist data, and resolve music links across
 providers. No account or API key is needed.
 
-Install it from Claude's plugin directory once it is listed. To try it from a
-checkout of this repository:
+Install it in Claude Code (2.1.275 or later) from this repository's
+marketplace:
+
+```sh
+/plugin install jovie --marketplace JovieInc/Jovie
+```
+
+On older versions, add the marketplace first, then install:
+
+```sh
+/plugin marketplace add JovieInc/Jovie
+/plugin install jovie@jovie
+```
+
+To try it from a checkout of this repository:
 
 ```sh
 claude --plugin-dir packages/jovie-cli/claude-plugin

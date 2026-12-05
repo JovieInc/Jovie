@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { founderSourceErrors, tierError } from './founder-feedback.mjs';
 
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const REGISTRY_PATH = 'docs/design-system/anti-slop-rules.json';
@@ -93,7 +94,10 @@ export function validateRegistry(reg, root = REPO_ROOT) {
     }
     if (!['block', 'warn'].includes(rule.severity))
       errors.push(`${at}: severity must be block or warn`);
+    errors.push(...founderSourceErrors(rule, at));
     const enf = rule.enforcement ?? {};
+    const tierProblem = tierError(reg, rule.tier, enf);
+    if (tierProblem) errors.push(`${at}: ${tierProblem}`);
     if (!reg.kindValues.includes(enf.kind))
       errors.push(`${at}: enforcement.kind invalid`);
     if (!reg.statusValues.includes(enf.status))

@@ -287,13 +287,20 @@ jobs:
           # step (p50 47s, p90 57s). Blobless history is ~34 MB for main;
           # the head's blobs arrive with the checkout and the few trusted-base
           # blobs a guard reads are fetched on demand from the public origin.
+          # CI-102 / JOV-16231: control-contracts skips blob:none so the tip
+          # arrives as one pack. Hosted #27476 spent ~16s on "Checking out the
+          # ref" under on-demand promisor fetches before setup could start.
           fetch-depth: 1
-          filter: blob:none
+          filter: ${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}
           persist-credentials: false
       # actions/checkout with fetch-depth 0 pulls every branch and tag (1,800+
       # heads, mostly backup/codex branches: ~12s, 58 MB). Guards only need the
       # head and the single base ref, blobless, for merge bases.
+      # CI-102: control-contracts skips this pre-setup unshallow so
+      # node_modules restore starts immediately after tip-pack checkout.
+      # Control re-runs the same history fetch after restore (below).
       - name: Fetch head and base history only
+        if: matrix.lane != 'control-contracts'
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -303,6 +310,39 @@ jobs:
           git fetch --no-tags --unshallow --filter=blob:none origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$HEAD_SHA"
       - uses: ./.github/actions/setup-node-pnpm
         if: matrix.lane != 'workflows'
+        with:
+          # CI-100 / JOV-16231: control-contracts is Node/script Vitest only —
+          # Aff-proven lean inputs (#27464). Skip Chromium/FFmpeg on miss installs
+          # and skip package-cache save on the Ready pole so post-proof save +
+          # egress cannot amplify control wall (hosted #27471: setup residual
+          # dominated Ready despite hit class). Other original lanes keep
+          # default save/browser behavior.
+          save_package_cache: ${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}
+          skip_browser_download: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
+          # Exact hits already carry a frozen dependency receipt. Reuse only
+          # after the same lock/input, native-tool and patch validation used
+          # by merge groups; every rejected/partial/interrupted hit installs.
+          prefer_prepared_workspace: ${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}
+      # CI-102: history after restore so the Ready pole is not blocked on
+      # unshallow before node_modules. Needed for HEAD^ / merge-base in control
+      # proofs (hosted #27479 depth-1 miss).
+      # CI-106 / JOV-16231: pin the event base.sha (Aff tip-pack pattern) instead
+      # of tip-fetching refs/heads/$BASE_REF. Hosted #27495 control post-restore
+      # was 7s vs Aff BASE_SHA 3s, and tip-fetch raced a newer main into the
+      # design-system base ratchet on a stale remasure head.
+      - name: Fetch control tip and base history after restore
+        if: matrix.lane == 'control-contracts'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
       # Actionlint needs no workspace packages. Keep pinned Node for its
       # authenticated release-download fallback, without restoring dependencies.
       - name: Prime workflow download runtime
@@ -606,7 +646,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          git fetch --no-tags origin "${{ github.base_ref }}"
           lane="${SOURCE_VALIDATION_LANE:-all}"
           # Select this worker once; nested contract fixtures need their own default.
           unset SOURCE_VALIDATION_LANE
@@ -614,6 +653,14 @@ jobs:
             all|types|test-types|stories-scripts|lint|components|control-contracts|cli|workflows) ;;
             *) echo "::error::Unknown source validation lane: $lane"; exit 1 ;;
           esac
+          # CI-106 / JOV-16231: control-contracts already pinned origin/base to the
+          # event base.sha after restore. Tip-fetching here re-widens Ready-pole
+          # history and can race a newer main (hosted #27495).
+          if [[ "$lane" == control-contracts ]]; then
+            test "$(git rev-parse "origin/${{ github.base_ref }}")" = "${{ github.event.pull_request.base.sha }}"
+          else
+            git fetch --no-tags origin "${{ github.base_ref }}"
+          fi
           selected() { [[ "$lane" == all || "$lane" == "$1" ]]; }
           # The union is the original contract. Each required runner owns one
           # disjoint part; no nested pools compete with tsc on the same host.
@@ -1074,15 +1121,51 @@ jobs:
         # Label/body metadata edits reuse the exact-head proof for every unit
         # shard, including every merged source guard partition (CI-28 / JOV-12616 slice 5).
         # Fail closed when reuse is false: checkout and qualify normally.
+        # CI-104 / JOV-16231: Aff guard-unit skips blob:none so the tip arrives
+        # as one pack (mirror control CI-102). Hosted #27485 Aff 1/8 spent ~20s
+        # on tip checkout under promisor fetches before setup could start.
+        # CI-108: Aff typecheck parity (Ready pole on #27500) uses the same
+        # tip-pack — hosted typecheck-2/3 paid checkout+7s history before setup.
         if: steps.reuse.outputs.reuse != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 1
-          filter: blob:none
+          filter: ${{ matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck' && 'blob:none' || '' }}
           persist-credentials: false
+      # CI-104/CI-108: Aff guard-unit + typecheck skip this pre-setup unshallow so
+      # node_modules restore starts immediately after tip-pack checkout.
+      # Remaining/contracts still need history before scope decides setup.
       - name: Fetch head and base history only
-        if: steps.reuse.outputs.reuse != 'true'
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role != 'guard-unit' && matrix.parity_group != 'typecheck'
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ needs.source-base.outputs.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || exit 1
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git fetch --no-tags --unshallow --filter=blob:none origin "+$BASE_SHA:refs/remotes/origin/$BASE_REF" "$HEAD_SHA"
+          test "$(git rev-parse "origin/$BASE_REF")" = "$BASE_SHA"
+      # CI-104/CI-108: Aff Ready-pole roles restore before history. Scope and
+      # MQ tools still need BASE_SHA after this early setup — post-restore fetch
+      # below supplies the same contract as the pre-setup fetch on other roles.
+      - name: Setup Node.js and pnpm
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          # Aff multi-shard PRs restore for decision path only; do not save the
+          # ~559 MB tree on every shard (hosted #27458: ~16s save + egress).
+          # Main/merge_group producers remain the seeders.
+          save_package_cache: 'false'
+          # Never download Chromium/FFmpeg during Aff pnpm install. Browser
+          # lanes warm explicitly via setup-playwright (remaining / post-units).
+          # Hosted #27458 scripts-only Aff 7/8 still paid browser install.
+          skip_browser_download: 'true'
+      - name: Fetch Aff tip and base history after restore
+        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || matrix.parity_group == 'typecheck')
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -1140,9 +1223,12 @@ jobs:
           echo "base=$base_sha" >> "$GITHUB_OUTPUT"
           changed() { ! git diff --quiet "$base_sha" HEAD -- "$@"; }
           web=false; ui=false; ovie=false; ci=false
-          # Web unit tests also import scripts/ and .github/ modules, so
-          # those paths select their related tests too.
-          if changed apps/web packages pnpm-lock.yaml package.json turbo.json scripts .github; then web=true; fi
+          # Web units follow apps/web + packages + lockfile/tooling + workflow
+          # YAML. Repo-root scripts/ no longer force web=true: Aff scripts-only
+          # PRs paid ~20s vitest prepartition (6407→802) then "No affected test
+          # files" plus Playwright warm (#27393 Ready 253s / Aff4 133s).
+          # scripts/.github still set ci=true for disk-read contract suites.
+          if changed apps/web packages pnpm-lock.yaml package.json turbo.json .github; then web=true; fi
           if changed packages/ui; then ui=true; fi
           if changed apps/ovie; then ovie=true; fi
           # tests/unit/ci read workflow YAML and scripts from disk, outside
@@ -1162,11 +1248,29 @@ jobs:
         run: |
           set -euo pipefail
           node "$MQ_PARITY_TOOLS_ROOT/scripts/ci/mq-parity-scope.mjs" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+      # CI-108: typecheck restores early (above). Late setup covers remaining +
+      # contracts only (still gated on scope/mq-parity so skip paths stay lean).
       - name: Setup Node.js and pnpm
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'typecheck' && steps.mq-parity.outputs.typecheck == 'true') || (matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && ((matrix.parity_group == 'remaining' && steps.mq-parity.outputs.remaining == 'true') || (matrix.shard == 'contracts' && steps.scope.outputs.ci == 'true'))
         uses: ./.github/actions/setup-node-pnpm
+        with:
+          # The other measured Ready pole uses the same validated full tree.
+          # Remaining parity lanes keep their existing frozen install path.
+          prefer_prepared_workspace: ${{ matrix.shard == 'contracts' && 'true' || 'false' }}
+          # Aff multi-shard PRs restore for decision path only; do not save the
+          # ~559 MB tree on every shard (hosted #27458: ~16s save + egress).
+          # Main/merge_group producers remain the seeders.
+          save_package_cache: 'false'
+          # Never download Chromium/FFmpeg during Aff pnpm install. Browser
+          # lanes warm explicitly via setup-playwright (remaining / post-units).
+          # Hosted #27458 scripts-only Aff 7/8 still paid browser install.
+          skip_browser_download: 'true'
+      # Remaining web parity may launch Chromium; warm before those lanes.
+      # Aff/guard-unit test:fast is jsdom — defer its Chromium warm until after
+      # units so ~12s Playwright install overlaps the unit wall (JOV-16231).
+      # script-contracts still need browsers before disk-read (see late warm).
       - name: Setup Playwright warm path
-        if: steps.reuse.outputs.reuse != 'true' && (matrix.role == 'guard-unit' || (matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'))
+        if: steps.reuse.outputs.reuse != 'true' && matrix.parity_group == 'remaining' && steps.scope.outputs.web == 'true'
         uses: ./.github/actions/setup-playwright
       - name: Run remaining lane parity
         # Cheap remaining lanes only; structural subsets stay on dedicated
@@ -1269,6 +1373,16 @@ jobs:
           key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
           restore-keys: |
             validation-releases-${{ runner.os }}-${{ runner.arch }}-
+      # Aff/guard-unit Chromium warm after exact-head units (jsdom). Gate on
+      # web=true: scripts-only Aff PRs (ci=true, web=false) selected no
+      # browser contracts on #27393 but still paid ~15s Playwright+LFS warm
+      # before disk-read. Browser-needing script-contracts ride web path
+      # changes (apps/web) or .github/tooling that still set web=true.
+      # Kept before the merged-guard transaction; dependency_changed still
+      # re-warms browsers below.
+      - name: Setup Playwright warm path after units
+        if: steps.reuse.outputs.reuse != 'true' && matrix.role == 'guard-unit' && steps.scope.outputs.web == 'true'
+        uses: ./.github/actions/setup-playwright
       # Every guard shard first verifies its exact-head unit partition, then owns
       # its merged checkout. The installed dependency generation
       # must follow the merged tree and then be restored.

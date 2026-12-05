@@ -33,6 +33,8 @@ import {
 import { classifyBlogContentChanges } from '../blog-content-ci.mjs';
 import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
+import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
+import { expectControlStageOrder } from './control-stage-order.expect.mjs';
 
 const SERVICE_CENSUS_QUALIFICATION_INPUTS = [
   'scripts/lanes/service_census.py',
@@ -64,6 +66,7 @@ describe('main-red ejector qualification closure', () => {
     ...behavior,
     'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
     'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+    'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
     'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
     'scripts/lib/__tests__/automation-verify.test.mjs',
   ];
@@ -1016,196 +1019,8 @@ describe('structural control stage execution', () => {
       ])
     );
   });
-  it('starts the two long proofs first and preserves every control command and coverage floor', async () => {
-    const stages = buildControlTestCommands();
-    expect(stages).toHaveLength(24);
-    expect(stages[2]).toEqual(buildCompanyRegistryTestCommand());
-    expect(stages[3]).toEqual(buildProjectCreationTestCommand());
-    expect(stages[0][1]).toContain('lib/__tests__/pr-conflict-event.test.mjs');
-    expect(stages[0][1]).toContain(
-      '--coverage.include=lib/pr-conflict-event.mjs'
-    );
-    expect(stages[4][1]).toContain(
-      '--coverage.include=lib/ownerless-recovery-policy.mjs'
-    );
-    expect(stages[5][0]).toBe('pnpm');
-    expect(stages[5][1]).toEqual(
-      expect.arrayContaining([
-        'lib/__tests__/production-lane-range.test.mjs',
-        '--coverage.include=lib/production-lane-range.mjs',
-        '--coverage.thresholds.perFile=true',
-        '--coverage.thresholds.statements=75',
-        '--coverage.thresholds.lines=75',
-        '--coverage.thresholds.branches=70',
-        '--coverage.thresholds.functions=90',
-        controlCoverageReportsDirectory('production-lane-range'),
-      ])
-    );
-    expect(stages[6]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/dependabot-workflow-run-adapter.mjs',
-        '--test-coverage-lines=95',
-        'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
-      ],
-    ]);
-    expect(stages[7]).toEqual([
-      'pnpm',
-      [
-        'exec',
-        'vitest',
-        '--root',
-        'scripts',
-        '--config',
-        'vitest.config.mts',
-        'run',
-        'lib/__tests__/dependabot-update-policy.test.mjs',
-        '--coverage.enabled',
-        '--coverage.provider=v8',
-        '--coverage.include=dependabot-update-policy.mjs',
-        '--coverage.thresholds.lines=95',
-        '--coverage.thresholds.branches=90',
-        '--coverage.thresholds.functions=95',
-        controlCoverageReportsDirectory('dependabot-update-policy'),
-      ],
-    ]);
-    expect(stages[8][1]).toContain(
-      '--coverage.include=pr-conflict-handler.mjs'
-    );
-    expect(stages[9][1]).toContain('@jovie/web');
-    for (const [index, include] of [
-      [10, '.github/scripts/production-continuity.mjs'],
-      [11, '.github/scripts/production-continuity-arrival.mjs'],
-    ]) {
-      expect(stages[index]).toEqual([
-        'node',
-        [
-          '--test',
-          '--experimental-test-coverage',
-          `--test-coverage-include=${include}`,
-          '--test-coverage-lines=95',
-          '--test-coverage-branches=90',
-          '--test-coverage-functions=90',
-          '.github/scripts/production-continuity.test.mjs',
-          '.github/scripts/production-continuity-arrival.test.mjs',
-          '.github/scripts/production-continuity-limits.test.mjs',
-        ],
-      ]);
-    }
-    expect(stages[14]).toEqual([
-      'node',
-      ['--test', '.github/scripts/production-continuity-workflow.test.mjs'],
-    ]);
-    expect(stages[16]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=.github/scripts/vercel-output-manifest.mjs',
-        '--test-coverage-lines=90',
-        '--test-coverage-branches=85',
-        '--test-coverage-functions=90',
-        '.github/scripts/vercel-output-manifest.test.mjs',
-      ],
-    ]);
-    expect(stages[17]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=.github/scripts/vercel-output-validate.mjs',
-        '--test-coverage-lines=90',
-        '--test-coverage-branches=85',
-        '--test-coverage-functions=90',
-        '.github/scripts/vercel-output-validate.test.mjs',
-      ],
-    ]);
-    expect(stages[18]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=.github/scripts/production-input-provenance.mjs',
-        '--test-coverage-lines=85',
-        '--test-coverage-branches=75',
-        '--test-coverage-functions=90',
-        '.github/scripts/production-input-provenance.test.mjs',
-      ],
-    ]);
-    expect(stages[19]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/lib/publish-coverage-report.mjs',
-        '--test-coverage-lines=95',
-        '--test-coverage-branches=90',
-        '--test-coverage-functions=90',
-        'scripts/publish-coverage-report.test.mjs',
-      ],
-    ]);
-    expect(stages[20]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/lib/coverage-surface-files.mjs',
-        '--test-coverage-lines=100',
-        '--test-coverage-branches=100',
-        '--test-coverage-functions=100',
-        'scripts/coverage-surface-files.test.mjs',
-      ],
-    ]);
-    expect(stages[21]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/invariants/sonar-repair-contract.mjs',
-        '--test-coverage-lines=95',
-        '--test-coverage-branches=80',
-        '--test-coverage-functions=95',
-        'scripts/invariants/sonar-repair-contract.test.mjs',
-      ],
-    ]);
-    expect(stages[22]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/normalize-sonar-lcov.mjs',
-        '--test-coverage-lines=100',
-        '--test-coverage-branches=100',
-        '--test-coverage-functions=100',
-        'scripts/normalize-sonar-lcov.test.mjs',
-      ],
-    ]);
-    expect(stages[1]).toEqual([
-      'node',
-      [
-        '--test',
-        '--experimental-test-coverage',
-        '--test-coverage-include=scripts/lib/source-admission-policy.mjs',
-        '--test-coverage-lines=95',
-        '--test-coverage-branches=90',
-        '--test-coverage-functions=100',
-        'scripts/lib/__tests__/source-admission-policy.test.mjs',
-      ],
-    ]);
-    expect(stages[23]).toEqual([
-      'pnpm',
-      ['run', 'test:rolling-ci-fx:coverage'],
-    ]);
-    const visited = [];
-    expect(
-      await runControlTestCommands(async (command, args) => {
-        visited.push([command, args]);
-        return 0;
-      })
-    ).toBe(0);
-    expect(visited).toEqual(stages);
+  it('starts the long proofs first and preserves every control command and coverage floor', async () => {
+    await expectControlStageOrder(buildControlTestCommands());
   });
   it('propagates each failed stage and starts nothing after the failure', async () => {
     const stages = buildControlTestCommands();
@@ -1238,7 +1053,7 @@ describe('structural control stage execution', () => {
       return 0;
     });
     expect(status).toBe(0);
-    expect(CONTROL_TEST_CONCURRENCY).toBe(3);
+    expect(CONTROL_TEST_CONCURRENCY).toBe(6);
     expect(peak).toBe(CONTROL_TEST_CONCURRENCY);
     peak = 0;
     expect(
@@ -1262,7 +1077,7 @@ describe('structural control stage execution', () => {
         args.includes('vitest') &&
         args.some(argument => argument.startsWith('--coverage'))
     );
-    expect(vitestCoverageStages).toHaveLength(5);
+    expect(vitestCoverageStages).toHaveLength(7);
     const directories = vitestCoverageStages.map(([, args]) => {
       const flags = args.filter(argument =>
         argument.startsWith('--coverage.reportsDirectory=')
@@ -1455,9 +1270,15 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[2]).toEqual(
-      buildCompanyRegistryTestCommand()
-    );
+    expect(
+      buildControlTestCommands().find(([, args]) =>
+        Array.isArray(args)
+          ? args.includes(
+              'scripts/summer-commissioning/company-registry.test.mjs'
+            )
+          : false
+      )
+    ).toEqual(buildCompanyRegistryTestCommand());
     expect(runner).toContain('process.exit(await runControlTestCommands());');
   });
 
@@ -1494,9 +1315,15 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[3]).toEqual(
-        buildProjectCreationTestCommand()
-      );
+      expect(
+        buildControlTestCommands().find(([, args]) =>
+          Array.isArray(args)
+            ? args.includes(
+                'scripts/summer-commissioning/project-creation-policy.test.mjs'
+              )
+            : false
+        )
+      ).toEqual(buildProjectCreationTestCommand());
       expect(runner).toContain('process.exit(await runControlTestCommands());');
     }
   );
@@ -1510,6 +1337,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = [
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
   'scripts/run-affected-tests.mjs',
@@ -1530,6 +1358,9 @@ const FLEET_PROMOTION_GATE_LANE = [
 const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
   '--experimental-test-coverage',
@@ -1579,6 +1410,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
   'scripts/lib/pre-land-changelog.mjs',
   'scripts/lib/resolve-merge-group-path-diff.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -1594,6 +1426,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -2061,6 +1894,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/pre-push-gate.test.mjs',
         'scripts/lib/__tests__/setup-worktree-health.test.mjs',
       ],
@@ -2146,6 +1980,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
       ],
@@ -2651,20 +2486,41 @@ describe('automation-verify affected scope', () => {
       ])
     );
 
-    const [nativeControl, ownerlessControl] = buildControlCoverageCommands();
+    const coverageCommands = buildControlCoverageCommands();
+    const nativeControl = coverageCommands.find(([, args]) =>
+      args.includes('--coverage.include=lib/native-queue-eval.mjs')
+    );
+    const ownerlessControl = coverageCommands.find(([, args]) =>
+      args.includes('--coverage.include=lib/ownerless-recovery-policy.mjs')
+    );
+    expect(nativeControl).toBeDefined();
+    expect(ownerlessControl).toBeDefined();
     const ownerlessTest = 'lib/__tests__/ownerless-recovery-policy.test.mjs';
     expect(
-      [nativeControl, ownerlessControl]
+      coverageCommands
         .flatMap(([, args]) => args)
         .filter(argument => argument === ownerlessTest)
     ).toHaveLength(1);
-    expect(nativeControl[1]).not.toContain(ownerlessTest);
+    expectNativeControlExcludesPeeled(nativeControl[1]);
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         '--coverage.thresholds.lines=85',
         '--coverage.thresholds.branches=75',
         '--coverage.thresholds.functions=82',
-        '--coverage.include=run-affected-tests.mjs',
+      ])
+    );
+    const automationVerifyControl = coverageCommands.find(
+      ([, args]) =>
+        args.includes('lib/__tests__/automation-verify.test.mjs') &&
+        args.includes('--coverage.include=run-affected-tests.mjs')
+    );
+    expect(automationVerifyControl).toBeDefined();
+    expect(automationVerifyControl[1]).toEqual(
+      expect.arrayContaining([
+        '--coverage.thresholds.lines=85',
+        '--coverage.thresholds.branches=75',
+        '--coverage.thresholds.functions=82',
+        controlCoverageReportsDirectory('automation-verify'),
       ])
     );
     expect(ownerlessControl[1]).toEqual(
@@ -4519,6 +4375,7 @@ describe('deployment repair qualification regressions', () => {
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
       ])
     );
   });

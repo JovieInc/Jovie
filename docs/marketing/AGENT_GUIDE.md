@@ -352,7 +352,8 @@ modes, neverUse rules.
 - Motion budget: scroll-reveal OFF, max 1 cinematic moment/page (hero media
   only), reduced-motion mandatory.
 - Content budgets: over-budget slot = check failure. Use `text-wrap: balance`.
-- CTA: `primaryCtaLabel` repeated verbatim throughout the page (one primary).
+- CTA: one primary, `primaryCtaLabel`, with the same label wherever it
+  appears, within the declared `ctaCadence` (COMPOSITION_RULES Law 5).
 - **Correct-by-default primitives (2026-10-20).** Build pages from these, not
   page-local copies:
   - Section frame and spine: `ArtistProfileSectionShell` (and its

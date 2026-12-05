@@ -8,6 +8,7 @@ import {
   HANDLE_ACCEPT_COPY,
 } from '@/lib/chat/onboarding-script/widget-events';
 import {
+  handleAvailabilityStatusLabel,
   SUGGESTED_AVAILABLE_HANDLE_LABEL,
   toHandleAvailabilityResult,
 } from '@/lib/onboarding/handle-availability';
@@ -168,11 +169,11 @@ export function OnboardingHandleCheckCard({
   const showEditor = editing;
   const isTaken = available === false;
   const statusLabel =
-    loading || available === undefined
-      ? 'is being checked'
-      : available
-        ? 'is available'
-        : 'is taken';
+    loading ||
+    availability.reason === 'checking' ||
+    availability.reason === 'unknown'
+      ? handleAvailabilityStatusLabel('checking')
+      : handleAvailabilityStatusLabel(availability.reason, availability.error);
   const helper =
     error ??
     (available === false

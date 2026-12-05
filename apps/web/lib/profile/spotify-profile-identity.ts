@@ -53,12 +53,16 @@ export async function assertSpotifyProfileIdentityAvailable(
   if (conflict) throw new SpotifyProfileIdentityConflictError();
 }
 
+export type SpotifyProfileIdentityConflict =
+  | 'account_has_different_artist'
+  | 'artist_already_has_profile';
+
 /** Read-only mirror of materialization admission; matching an artist grants no ownership. */
-export async function hasSpotifyProfileIdentityConflict(
+export async function getSpotifyProfileIdentityConflict(
   tx: DbOrTransaction,
   spotifyArtistId: string,
   verifiedAppUserId: string | null
-): Promise<boolean> {
+): Promise<SpotifyProfileIdentityConflict | null> {
   // Use the same preferred profile as claim-profile.ts. An account cannot
   // replace its bound artist or silently adopt another exact-ID row.
   const [existingProfile] = verifiedAppUserId
@@ -80,7 +84,7 @@ export async function hasSpotifyProfileIdentityConflict(
     existingProfile?.spotifyId &&
     existingProfile.spotifyId !== spotifyArtistId
   ) {
-    return true;
+    return 'account_has_different_artist';
   }
   const [conflict] = await tx
     .select({ id: creatorProfiles.id })
@@ -92,5 +96,5 @@ export async function hasSpotifyProfileIdentityConflict(
       )
     )
     .limit(1);
-  return Boolean(conflict);
+  return conflict ? 'artist_already_has_profile' : null;
 }

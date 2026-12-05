@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as scheduler from '@/lib/next/schedule-after';
 
 const hoisted = vi.hoisted(() => {
   const returning = vi.fn();
@@ -105,6 +106,7 @@ const params = {
 describe('YouTube candidate reject route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(scheduler, 'scheduleAfter').mockReturnValue(true);
     hoisted.requireAuth.mockResolvedValue({
       userId: '00000000-0000-4000-8000-000000000001',
       error: null,
@@ -125,6 +127,10 @@ describe('YouTube candidate reject route', () => {
     hoisted.reconcile.mockResolvedValue({ state: 'rejected' });
   });
 
+  afterEach(() => {
+    vi.mocked(scheduler.scheduleAfter).mockRestore();
+  });
+
   it('reconciles the append-only candidate after the action CAS', async () => {
     const response = await POST(request(), params);
     expect(response.status).toBe(200);
@@ -134,6 +140,10 @@ describe('YouTube candidate reject route', () => {
       payload,
       decision: 'rejected',
     });
+    expect(hoisted.recordDecision).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduler.scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(hoisted.recordDecision).toHaveBeenCalledWith(
       expect.objectContaining({ verdict: 'rejected' })
     );

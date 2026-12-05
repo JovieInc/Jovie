@@ -1,7 +1,7 @@
 /**
  * Replay of stored Stripe events whose owner does not exist in this database
- * (JOV-14727, JOV-7558). Split from webhook-replay.test.ts for the file-size
- * guard; mocks match that file.
+ * Exercises the subscription handler and dispatcher used by daily maintenance
+ * so a missing billing user cannot regress to a fatal capture (JOV-14739).
  */
 import { DatabaseSync } from 'node:sqlite';
 import { drizzle } from 'drizzle-orm/pg-proxy';
@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockSelect = vi.hoisted(() => vi.fn());
 const mockUpdate = vi.hoisted(() => vi.fn());
-const mockProcessStripeWebhookEvent = vi.hoisted(() => vi.fn());
+const mockUpdateUserBillingStatus = vi.hoisted(() => vi.fn());
 const mockMerchCheckout = vi.hoisted(() => vi.fn());
 const mockMerchRefund = vi.hoisted(() => vi.fn());
 const mockMerchPaymentFailed = vi.hoisted(() => vi.fn());
@@ -23,8 +23,23 @@ vi.mock('@/lib/ingestion/session', () => ({
     operation({ select: mockSelect, update: mockUpdate })
   ),
 }));
-vi.mock('@/lib/stripe/webhooks/process-event', () => ({
-  processStripeWebhookEvent: mockProcessStripeWebhookEvent,
+vi.mock('@/lib/stripe/customer-sync', () => ({
+  updateUserBillingStatus: mockUpdateUserBillingStatus,
+}));
+vi.mock('@/lib/stripe/webhooks', async () => {
+  const { subscriptionHandler } = await import(
+    '@/lib/stripe/webhooks/handlers/subscription-handler'
+  );
+  return {
+    getHandler: (type: string) =>
+      type === 'customer.subscription.deleted'
+        ? subscriptionHandler
+        : undefined,
+  };
+});
+vi.mock('@/lib/stripe/webhooks/post-activation', () => ({
+  canCompleteIdempotentPostEffects: vi.fn(),
+  runActiveSubscriptionPostEffects: vi.fn(),
 }));
 vi.mock('@/lib/merch/orders', () => ({
   handleMerchChargeRefunded: mockMerchRefund,
@@ -39,7 +54,6 @@ vi.mock('@/lib/utils/logger', () => ({
 }));
 
 import { replayUnprocessedStripeWebhooks } from '@/lib/billing/webhook-replay';
-import { StripeReconciliationRequiredError } from '@/lib/stripe/webhooks/reconciliation';
 
 const now = new Date('2026-10-04T12:00:00.000Z');
 
@@ -63,7 +77,12 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
     vi.clearAllMocks();
     mockSelect.mockReset();
     mockUpdate.mockReset();
-    mockProcessStripeWebhookEvent.mockReset();
+    mockUpdateUserBillingStatus.mockReset();
+    mockUpdateUserBillingStatus.mockResolvedValue({
+      success: false,
+      error: 'User not found',
+      userNotFound: true,
+    });
   });
 
   // Real Drizzle statements against an isolated SQL fixture, as above.
@@ -78,6 +97,9 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
     )`);
     const row = candidate('evt_orphan', 'customer.subscription.deleted', {
       id: 'sub_orphan',
+      status: 'canceled',
+      customer: 'cus_orphan',
+      metadata: { clerk_user_id: 'user_missing' },
     });
     const payload =
       livemode === undefined ? row.payload : { ...row.payload, livemode };
@@ -112,19 +134,9 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
     return { fixture, readRow };
   }
 
-  function ownerNotFound() {
-    return new StripeReconciliationRequiredError(
-      'owner_not_found',
-      'Failed to downgrade user: User not found',
-      { subscriptionId: 'sub_orphan' }
-    );
-  }
-
   it('closes a test-mode orphan so it no longer fails every reconciliation run', async () => {
     const { fixture, readRow } = fixtureWith(false);
     try {
-      mockProcessStripeWebhookEvent.mockRejectedValueOnce(ownerNotFound());
-
       const summary = await replayUnprocessedStripeWebhooks(now);
 
       expect(summary).toMatchObject({
@@ -152,7 +164,12 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
         new Date(now.getTime() + 24 * 60 * 60_000)
       );
       expect(later.testModeOrphans).toEqual([]);
-      expect(mockProcessStripeWebhookEvent).toHaveBeenCalledOnce();
+      expect(mockUpdateUserBillingStatus).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          clerkUserId: 'user_missing',
+          expectedSubscriptionId: 'sub_orphan',
+        })
+      );
     } finally {
       fixture.close();
     }
@@ -166,8 +183,6 @@ describe('replayUnprocessedStripeWebhooks events with no owner here (JOV-14727)'
     async (_label, livemode) => {
       const { fixture, readRow } = fixtureWith(livemode);
       try {
-        mockProcessStripeWebhookEvent.mockRejectedValueOnce(ownerNotFound());
-
         const summary = await replayUnprocessedStripeWebhooks(now);
 
         expect(summary).toMatchObject({

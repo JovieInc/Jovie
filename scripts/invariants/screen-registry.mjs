@@ -59,6 +59,7 @@ web.root-not-found|web|root-not-found|apps/web/app/not-found.tsx|desktop,mobile
 web.public-profile-not-found|web|public-profile-not-found|apps/web/app/[username]/not-found.tsx|desktop,mobile
 web.marketing-shell|web|marketing-shell|apps/web/app/(marketing)/layout.tsx|desktop,mobile
 web.marketing-about|web|marketing-about|apps/web/app/(marketing)/about/page.tsx|desktop,mobile
+web.marketing-values|web|marketing-values|apps/web/app/(marketing)/values/page.tsx|desktop,mobile
 web.marketing-solutions|web|marketing-solutions|apps/web/app/(marketing)/solutions/|desktop,mobile
 web.marketing-support|web|marketing-support|apps/web/app/(marketing)/support/page.tsx,apps/web/app/(marketing)/support/loading.tsx|desktop,mobile
 web.marketing-integrations|web|marketing-integrations|apps/web/app/(marketing)/integrations/page.tsx|desktop,mobile
@@ -79,7 +80,7 @@ web.legal-cookies|web|legal-cookies|apps/web/app/(dynamic)/legal/cookies/|deskto
 web.legal-dmca|web|legal-dmca|apps/web/app/(dynamic)/legal/dmca/|desktop,mobile
 web.playlists-index|web|public-playlists|apps/web/app/(dynamic)/playlists/page.tsx,apps/web/app/(dynamic)/playlists/layout.tsx,apps/web/app/(dynamic)/playlists/genre/[genre]/page.tsx,apps/web/app/(dynamic)/playlists/mood/[mood]/page.tsx,apps/web/app/(dynamic)/playlists/[slug]/page.tsx|desktop,mobile
 web.brand|web|marketing-brand|apps/web/app/brand/page.tsx,apps/web/app/brand/layout.tsx|desktop,mobile
-web.marketing-renders|web|marketing-renders|apps/web/app/(marketing)/renders/,apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx|desktop,mobile
+web.marketing-renders|web|marketing-renders|apps/web/app/(marketing)/renders/,apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx,apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx|desktop,mobile
 web.profile-admission|web|profile-admission|apps/web/app/(profile-admission)/renders/profile-admission/page.tsx|desktop,mobile
 web.onboarding-renders|web|onboarding-renders|apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx|desktop,mobile
 web.app-loading|web|app-shell|apps/web/app/app/loading.tsx|desktop,mobile
@@ -101,6 +102,7 @@ web.artist-pay|web|artist-pay|apps/web/app/[username]/pay/page.tsx|desktop,mobil
 web.artist-alerts|web|artist-alerts|apps/web/app/[username]/alerts/page.tsx|desktop,mobile
 web.profile-mode-render|web|profile-mode-render|apps/web/app/[username]/profile-mode-render/,apps/web/app/[username]/profile-miss/page.tsx|desktop,mobile
 web.release-landing|web|release-landing|apps/web/app/r/[slug]/page.tsx,apps/web/app/r/[slug]/ReleaseLandingPage.tsx|desktop,mobile
+web.jovie-link-unclaimed|web|release-landing|apps/web/app/l/[code]/page.tsx,apps/web/app/l/[code]/claim/page.tsx|desktop,mobile
 web.smartlink-release|web|release-landing|apps/web/app/[username]/[...slug]/page.tsx,apps/web/app/[username]/[slug]/page.tsx,apps/web/app/[username]/[slug]/not-found.tsx|desktop,mobile
 web.smartlink-sounds|web|release-landing|apps/web/app/[username]/[slug]/sounds/page.tsx|desktop,mobile
 web.smartlink-track|web|release-landing|apps/web/app/[username]/[slug]/[trackSlug]/page.tsx|desktop,mobile
@@ -114,7 +116,7 @@ web.tasks|web|tasks|apps/web/app/app/(shell)/tasks/page.tsx,apps/web/app/app/(sh
 web.presence|web|presence|apps/web/app/app/(shell)/presence/page.tsx|desktop,mobile
 web.profiles|web|profiles|apps/web/app/app/(shell)/profiles/page.tsx|desktop,mobile
 web.library|web|library|apps/web/app/app/(shell)/library/page.tsx|desktop,mobile
-web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx|desktop,mobile
+web.links|web|links|apps/web/app/app/(shell)/links/page.tsx,apps/web/app/app/(shell)/dashboard/links/page.tsx,apps/web/app/app/(shell)/links/links-data.ts,apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts|desktop,mobile
 web.tour-dates|web|tour-dates|apps/web/app/app/(shell)/tour-dates/page.tsx|desktop,mobile
 web.chats|web|chats|apps/web/app/app/(shell)/chats/page.tsx|desktop,mobile
 web.insights|web|insights|apps/web/app/app/(shell)/insights/page.tsx,apps/web/app/app/(shell)/insights/loading.tsx|desktop,mobile

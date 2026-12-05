@@ -532,6 +532,10 @@ describe('CustomerChangelogArchive', () => {
 
     const allChip = screen.getByRole('button', { name: 'All' });
     expect(allChip).toHaveAttribute('aria-pressed', 'true');
+    const previousUpdateName = 'Previous update from July 21, 2026';
+    expect(
+      screen.getByRole('link', { name: previousUpdateName })
+    ).toHaveAttribute('href', '/changelog/26.7.0');
 
     fireEvent.click(screen.getByRole('button', { name: 'Fixed' }));
 
@@ -550,8 +554,20 @@ describe('CustomerChangelogArchive', () => {
       'true'
     );
 
+    expect(
+      screen.queryByRole('link', { name: previousUpdateName })
+    ).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Removed' }));
     expect(screen.getByText('No removed updates yet.')).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: previousUpdateName })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(allChip);
+    expect(
+      screen.getByRole('link', { name: previousUpdateName })
+    ).toBeVisible();
   });
 
   it('offers every category filter even when the archive only has one', () => {

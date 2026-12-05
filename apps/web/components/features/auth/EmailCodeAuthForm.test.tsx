@@ -15,6 +15,8 @@ import {
 } from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 
+// ONB-74/76 chat email + send-code CTA coverage:
+// EmailCodeAuthForm.chat-cta.test.tsx
 // Better Auth client calls resolve with `{ data, error }` instead of
 // throwing. Regression coverage for the silent-failure bug where an error
 // result advanced the flow (send → code step with no OTP in flight; verify →
@@ -428,6 +430,7 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
     expect(sendButton?.disabled).toBe(true);
   });
 
+  // ONB-94 primary-CTA marker coverage: EmailCodeAuthForm.chat-cta.test.tsx
   it('enables the send button once the client submit handler is attached', async () => {
     renderForm();
 
@@ -439,7 +442,7 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
   });
 });
 
-describe('EmailCodeAuthForm page alignment', () => {
+describe('EmailCodeAuthForm align prop', () => {
   async function reachCodeStepWithAlign(align: 'left' | 'center') {
     sendVerificationOtp.mockResolvedValueOnce({
       data: { success: true },
@@ -472,14 +475,14 @@ describe('EmailCodeAuthForm page alignment', () => {
     expect(address?.className).not.toContain('break-all');
   });
 
-  it('left-aligns the code step on full-page shells', async () => {
+  it('left-aligns the code step for compact onboarding overlay', async () => {
     const step = await reachCodeStepWithAlign('left');
     const intro = step?.querySelector('p');
     expect(intro?.className).toContain('text-left');
     expect(intro?.className).not.toContain('text-center');
   });
 
-  it('keeps overlay captures centered by default', async () => {
+  it('keeps page shells centered when align=center', async () => {
     const step = await reachCodeStepWithAlign('center');
     const intro = step?.querySelector('p');
     expect(intro?.className).toContain('text-center');

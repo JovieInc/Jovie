@@ -71,6 +71,7 @@ describe('POST /api/internal/ovie/golden-path-evidence', () => {
     vi.clearAllMocks();
     verifyCronRequestMock.mockReturnValue(null);
     recordMock.mockResolvedValue({ recorded: ['landing'], stale: [] });
+    readMock.mockResolvedValue(null);
   });
 
   it('rejects unauthenticated callers before touching the store', async () => {
@@ -88,6 +89,7 @@ describe('POST /api/internal/ovie/golden-path-evidence', () => {
       ok: true,
       recorded: ['landing'],
       stale: [],
+      qualityScoreboard: { status: 'skipped', reason: 'ledger_missing' },
     });
   });
 

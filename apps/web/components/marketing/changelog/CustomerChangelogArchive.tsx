@@ -417,6 +417,10 @@ export function CustomerChangelogArchive({
   const visibleCount = Math.min(visibleMonthCount, filteredMonths.length);
   const visibleMonths = filteredMonths.slice(0, visibleCount);
   const remainingCount = filteredMonths.length - visibleCount;
+  const previousUpdate = filteredMonths[visibleCount]?.entries[0];
+  const previousUpdateDate = previousUpdate?.date
+    ? formatCustomerChangelogDate(previousUpdate.date)
+    : '';
 
   return (
     <div data-reduced-motion='static' className='changelog-feed'>
@@ -439,7 +443,7 @@ export function CustomerChangelogArchive({
       )}
 
       {remainingCount > 0 ? (
-        <div className='changelog-load-earlier'>
+        <div className='changelog-load-earlier flex flex-wrap items-center gap-x-4 gap-y-2'>
           <Button
             type='button'
             variant='secondary'
@@ -454,6 +458,16 @@ export function CustomerChangelogArchive({
             {/* ui-casing-allow: marketing changelog, sentence case (Tim, 2026-11-12) */}
             Load earlier updates
           </Button>
+          {previousUpdate?.technicalVersion ? (
+            <Link
+              href={changelogVersionHref(previousUpdate.technicalVersion)}
+              className='inline-flex min-h-11 items-center rounded-sm text-sm text-secondary-token underline underline-offset-4 hover:text-primary-token focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+            >
+              {previousUpdateDate
+                ? `Previous update from ${previousUpdateDate}`
+                : 'Previous update'}
+            </Link>
+          ) : null}
         </div>
       ) : null}
 

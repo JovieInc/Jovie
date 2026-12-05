@@ -6,6 +6,7 @@ import { getStartRouteRedirect } from '@/lib/auth/access-route-redirect';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 import { resolveUserState } from '@/lib/auth/gate';
 import { getRequestSession } from '@/lib/auth/request-session';
+import { env } from '@/lib/env-server';
 import { captureWarning } from '@/lib/error-tracking';
 import { getCurrentOnboardingSessionId } from '@/lib/onboarding/session';
 import { resolveStartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
@@ -31,7 +32,7 @@ import {
  * server action.
  *
  * Placed under `app/(dynamic)/` so the marketing-static rule does not apply
- * — this route dispatches a streaming LLM response through `/api/chat`. CSP
+ * — this route streams guided replies and cards through `/api/chat`. CSP
  * nonce and middleware behavior follow the existing dynamic-group conventions.
  *
  * The visual shell here is intentionally minimal for v1. Cinematic reveal
@@ -127,14 +128,17 @@ export default async function StartPage(
   }
 
   const isSignedIn = authResult.state !== CanonicalUserState.UNAUTHENTICATED;
-  const turnstileTestMode = await resolveSyntheticTurnstileTestMode(isSignedIn);
+  const requiresTurnstile = env.ONBOARDING_SYSTEM1_ENGINE === 'off';
+  const syntheticPassage =
+    (!isSignedIn || requiresTurnstile) &&
+    (await resolveSyntheticTurnstileTestMode(isSignedIn));
   // Closed public signup (canon/PRODUCT.md, 2026-11-02): anonymous visitors
   // join the waitlist. Signed-in users (including redeemed invitees) keep the
   // golden path, and the production certification canary (verified passage
   // token) still exercises anonymous /start.
   if (
     !isSignedIn &&
-    !turnstileTestMode &&
+    !syntheticPassage &&
     !winbackResume &&
     isPublicSignupClosed()
   ) {
@@ -153,7 +157,8 @@ export default async function StartPage(
           ? (authResult.clerkUserId ?? null)
           : null
       }
-      turnstileTestMode={turnstileTestMode}
+      requiresTurnstile={requiresTurnstile}
+      turnstileTestMode={syntheticPassage}
       intentId={intentId}
       sessionLabel='pending'
       starterHandoff={starterHandoff}

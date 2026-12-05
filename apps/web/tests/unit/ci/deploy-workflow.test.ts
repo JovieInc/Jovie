@@ -3299,7 +3299,7 @@ describe('CI E2E smoke workflow', () => {
       'resetAuthStatePreservingOnboardingSession(page.context())'
     );
     expect(goldenPathSpec).toMatch(
-      /isPreviewCertification\(\)\s*\? completeCertifiedPaidJourney\s*: completeGoldenPathBillingJourney/u
+      /const previewJourneys = \{\s*paid: completeCertifiedPaidJourney,\s*controls: completeCertifiedCheckoutControls,?\s*\};\s*const completeBilling = track\s*\? previewJourneys\[track\]\s*: completeGoldenPathBillingJourney/u
     );
     expect(goldenPathSpec).toContain('await completeBilling({');
     expect(goldenPathSpec).toContain('accounts.google.com');

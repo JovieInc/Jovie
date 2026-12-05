@@ -78,7 +78,7 @@ describe('AboutPageContent', () => {
   it('links three to five related pages from the body for the GEO sibling-link check', () => {
     render(<AboutPageContent />);
     const hrefs = ABOUT_COPY.related.links.map(link => link.href);
-    expect(hrefs).toEqual(['/product', '/pricing', '/changelog']);
+    expect(hrefs).toEqual(['/product', '/values', '/pricing', '/changelog']);
     for (const link of ABOUT_COPY.related.links) {
       expect(screen.getByRole('link', { name: link.label })).toHaveAttribute(
         'href',

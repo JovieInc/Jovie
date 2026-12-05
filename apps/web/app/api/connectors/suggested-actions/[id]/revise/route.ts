@@ -25,6 +25,7 @@ import { SOCIAL_REPLY_DRAFT_KIND } from '@/lib/connectors/suggested-action-kinds
 import { db } from '@/lib/db';
 import { suggestedActions } from '@/lib/db/schema/connectors';
 import { captureError } from '@/lib/error-tracking';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { logger } from '@/lib/utils/logger';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' } as const;
@@ -143,14 +144,16 @@ export async function POST(request: Request, { params }: RouteParams) {
       revisionCount: revisedPayload.revisions.length,
     });
 
-    void recordInboxDecision({
-      suggestedActionId: id,
-      userId,
-      verdict: 'rejected',
-      reason: body.comment,
-      cardKind: SOCIAL_REPLY_DRAFT_KIND,
-      surface: 'opportunity-inbox',
-    });
+    scheduleAfter(() =>
+      recordInboxDecision({
+        suggestedActionId: id,
+        userId,
+        verdict: 'rejected',
+        reason: body.comment,
+        cardKind: SOCIAL_REPLY_DRAFT_KIND,
+        surface: 'opportunity-inbox',
+      })
+    );
     revalidateTag(CACHE_TAGS.DASHBOARD_DATA, 'max');
 
     return NextResponse.json(

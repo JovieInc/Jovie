@@ -11,12 +11,16 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { load as yamlLoad } from 'js-yaml';
 import {
   CUSTOMER_MARKER,
   companionChecklist,
   explainShipGate,
+  guardScanCache,
+  guardScanScript,
   lintPrBody,
   parseMergeConflicts,
+  readGuardScanCache,
 } from './lib/preflight-changed.mjs';
 import { evaluateFleetRules } from './pr-fleet-rules.mjs';
 import {
@@ -30,6 +34,7 @@ import {
   main,
   NARROWED,
   parseArgs,
+  privateDataCheck,
   resolveBaseRef,
   sh,
   typecheckTargets,
@@ -856,7 +861,7 @@ test('private data guard uses an absolute XDG cache when home is unavailable', a
   const root = mkdtempSync(path.join(tmpdir(), 'preflight-xdg-'));
   try {
     const repo = path.join(root, 'repo');
-    const cache = path.join(root, 'cache');
+    const cache = path.join(root, 'cache with $literal');
     const home = path.join(root, 'unavailable-home');
     const sha = 'a'.repeat(40);
     mkdirSync(path.join(repo, '.github/workflows'), { recursive: true });
@@ -867,8 +872,11 @@ test('private data guard uses an absolute XDG cache when home is unavailable', a
       `jobs:\n  guard:\n    uses: JovieInc/ci/.github/workflows/guard.yml@${sha}\n`
     );
     writeFileSync(
-      path.join(cache, 'jovie-preflight', `private-data-${sha}.py`),
-      'import os, sys\nprint(os.environ["FAIL_ON_FINDINGS"])\nsys.exit(7)\n'
+      path.join(cache, 'jovie-preflight', `private-data-scan-v2-${sha}.py`),
+      guardScanCache(
+        'import os, sys\nprint(os.environ["FAIL_ON_FINDINGS"])\nsys.exit(7)\n',
+        sha
+      )
     );
     const runner = `import { privateDataCheck } from ${JSON.stringify(new URL('./preflight-changed.mjs', import.meta.url).href)};
 const r = await privateDataCheck(${JSON.stringify(repo)}, process.env, 'base');
@@ -890,8 +898,8 @@ console.log(JSON.stringify(r));`;
     const fallbackCache = path.join(fallbackHome, '.cache/jovie-preflight');
     mkdirSync(fallbackCache, { recursive: true });
     writeFileSync(
-      path.join(fallbackCache, `private-data-${sha}.py`),
-      'import sys\nsys.exit(8)\n'
+      path.join(fallbackCache, `private-data-scan-v2-${sha}.py`),
+      guardScanCache('import sys\nsys.exit(8)\n', sha)
     );
     for (const invalid of ['', 'relative-cache']) {
       const fallback = spawnSync(
@@ -907,5 +915,185 @@ console.log(JSON.stringify(r));`;
     }
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const FETCH_ONLY_PY = 'import sys\nsys.exit(0)\n';
+const PRIVATE_SCAN_PY = `import os, pathlib, subprocess, sys
+base = os.environ["PR_BASE_SHA"]
+head = os.environ["HEAD_SHA"]
+assert os.environ["EVENT_NAME"] == "pull_request"
+assert os.environ["FULL_TREE"] == "false"
+assert os.environ["FAIL_ON_FINDINGS"] == "true"
+assert os.environ["EXTRA_PATHS"] == "^fixture-denied/"
+assert os.environ["EXTRA_CONTENT"] == "fixture-extra-content"
+assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == head
+paths = subprocess.check_output(["git", "diff", "--name-only", base, head], text=True).splitlines()
+findings = []
+for name in paths:
+    file = pathlib.Path(name)
+    if name == ".env":
+        findings.append(("env-file", name))
+    if file.is_file() and "PRIVATE_DATA_CANARY" in file.read_text(errors="ignore"):
+        findings.append(("fixture-content", name))
+for rule, name in findings:
+    print(f"private-data-guard rule={rule} file={name}")
+print(f"private-data-guard scanned: {len(findings)} finding(s)")
+sys.exit(1 if findings else 0)
+`;
+
+function privateWorkflowFixture(script = PRIVATE_SCAN_PY) {
+  const step = (name, source) =>
+    [
+      `      - name: ${name}`,
+      '        run: |',
+      "          python3 - <<'PY'",
+      ...source
+        .trimEnd()
+        .split('\n')
+        .map(line => `          ${line}`),
+      '          PY',
+    ].join('\n');
+  return [
+    'jobs:',
+    '  guard:',
+    '    steps:',
+    step('Fetch exact comparison base', FETCH_ONLY_PY),
+    step('Scan for private data', script),
+    '',
+  ].join('\n');
+}
+
+test('private data selector reads the named scan and preserves Python indentation', () => {
+  const picked = guardScanScript(yamlLoad(privateWorkflowFixture()));
+  assert.equal(picked.fail, '');
+  assert.equal(picked.script, PRIVATE_SCAN_PY.trimEnd());
+  assert.notEqual(picked.script, FETCH_ONLY_PY.trimEnd());
+});
+
+test('private data selector rejects missing, duplicate, empty or malformed scan steps', () => {
+  const scan = {
+    name: 'Scan for private data',
+    run: "python3 - <<'PY'\nprint('scan')\nPY\n",
+  };
+  const wrap = steps => ({ jobs: { guard: { steps } } });
+  for (const workflow of [
+    null,
+    {},
+    { jobs: [] },
+    wrap([]),
+    wrap([scan, scan]),
+    { jobs: { first: { steps: [scan] }, second: { steps: [scan] } } },
+  ]) {
+    const result = guardScanScript(workflow);
+    assert.ok(result.fail);
+    assert.equal(result.script, '');
+  }
+  for (const run of [
+    undefined,
+    '',
+    'python3 other.py',
+    "python3 - <<'PY'\nprint('scan')",
+    "python3 - <<'PY'\nPY\n",
+    "python3 - <<'PY'\n \t\nPY\n",
+    `${scan.run}exit 0\n`,
+    `${scan.run}${scan.run}`,
+    `${scan.run.trimEnd()} \n`,
+  ]) {
+    const result = guardScanScript(wrap([{ ...scan, run }]));
+    assert.ok(result.fail);
+    assert.equal(result.script, '');
+  }
+});
+
+test('private data cache binds the source pin and complete nonempty scan body', () => {
+  const pin = 'a'.repeat(40);
+  const valid = guardScanCache(PRIVATE_SCAN_PY, pin);
+  assert.deepEqual(readGuardScanCache(valid, pin), {
+    fail: '',
+    script: PRIVATE_SCAN_PY,
+  });
+  for (const contents of [
+    '',
+    ' \n\t',
+    FETCH_ONLY_PY,
+    valid.slice(0, -4),
+    valid.replace('findings = []', 'findings = [1]'),
+    guardScanCache(PRIVATE_SCAN_PY, 'b'.repeat(40)),
+  ]) {
+    const result = readGuardScanCache(contents, pin);
+    assert.match(result.fail, /invalid or stale scan cache/);
+    assert.equal(result.script, '');
+  }
+  assert.throws(() => guardScanCache(' \n', pin), /invalid scan cache input/);
+});
+
+test('private data preflight scans forbidden changes and ignores fetch-only legacy caches', async () => {
+  const repo = baseFixtureRepo('private-scan');
+  const scratch = mkdtempSync(path.join(tmpdir(), 'private-scan-cache-'));
+  const pin = 'a'.repeat(40);
+  const cache = path.join(scratch, 'jovie-preflight');
+  const fetches = path.join(scratch, 'fetches.txt');
+  const env = { ...process.env, XDG_CACHE_HOME: scratch };
+  const rev = () =>
+    spawnSync('git', ['rev-parse', 'HEAD'], {
+      cwd: repo,
+      encoding: 'utf8',
+    }).stdout.trim();
+  try {
+    const base = rev();
+    mkdirSync(path.join(repo, '.github/workflows'), { recursive: true });
+    mkdirSync(path.join(repo, 'packages/api-client'), { recursive: true });
+    writeFileSync(
+      path.join(repo, '.github/workflows/private-data-guard.yml'),
+      `jobs:\n  guard:\n    uses: JovieInc/ci/.github/workflows/guard.yml@${pin}\n    with:\n      extra-path-patterns: ^fixture-denied/\n      extra-content-patterns: fixture-extra-content\n`
+    );
+    // Hermetic stand-in for the budgeted GitHub read, not a real provider call.
+    writeFileSync(
+      path.join(repo, 'packages/api-client/cli.ts'),
+      `import { appendFileSync } from 'node:fs';
+if (!process.argv.includes(${JSON.stringify(`repos/JovieInc/ci/contents/.github/workflows/guard.yml?ref=${pin}`)})) process.exit(78);
+appendFileSync(${JSON.stringify(fetches)}, 'fetch\\n');
+process.stdout.write(${JSON.stringify(Buffer.from(privateWorkflowFixture()).toString('base64'))});\n`
+    );
+    writeFileSync(path.join(repo, 'note.txt'), 'ordinary fixture note\n');
+    gitIn(repo, ['add', '-A']);
+    gitIn(repo, ['commit', '-m', 'clean fixture']);
+    const clean = await privateDataCheck(repo, env, base);
+    assert.equal(clean.code, 0, clean.out);
+
+    writeFileSync(path.join(repo, '.env'), 'fixture-only\n');
+    writeFileSync(path.join(repo, 'note.txt'), 'PRIVATE_DATA_CANARY\n');
+    gitIn(repo, ['add', '-A']);
+    gitIn(repo, ['commit', '-m', 'forbidden fixture']);
+    const blocked = await privateDataCheck(repo, env, base);
+    assert.equal(blocked.code, 1, 'the local check must execute the scanner');
+    assert.match(blocked.out, /rule=env-file/);
+    assert.match(blocked.out, /rule=fixture-content/);
+    assert.doesNotMatch(blocked.out, /PRIVATE_DATA_CANARY/);
+
+    rmSync(path.join(cache, `private-data-scan-v2-${pin}.py`));
+    writeFileSync(path.join(cache, `private-data-${pin}.py`), FETCH_ONLY_PY);
+    writeFileSync(
+      path.join(cache, `private-data-scan-${pin}.py`),
+      FETCH_ONLY_PY
+    );
+    const legacy = await privateDataCheck(repo, env, base);
+    assert.equal(legacy.code, 1, 'fetch-only caches cannot provide a scan');
+    assert.match(legacy.out, /rule=env-file/);
+    assert.equal(readFileSync(fetches, 'utf8'), 'fetch\nfetch\n');
+
+    for (const invalid of ['', ' \n', FETCH_ONLY_PY]) {
+      writeFileSync(
+        path.join(cache, `private-data-scan-v2-${pin}.py`),
+        invalid
+      );
+      const rejected = await privateDataCheck(repo, env, base);
+      assert.equal(rejected.code, 1);
+      assert.match(rejected.out, /invalid or stale scan cache/);
+    }
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true, force: true });
   }
 });

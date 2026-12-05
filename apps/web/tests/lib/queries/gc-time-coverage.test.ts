@@ -14,7 +14,7 @@ vi.mock('@tanstack/react-query', async () => {
 });
 
 vi.mock('@/lib/releases/release-matrix-loader', () => ({
-  loadReleaseMatrix: vi.fn(),
+  loadReleaseMatrixForProfile: vi.fn(),
 }));
 
 import {

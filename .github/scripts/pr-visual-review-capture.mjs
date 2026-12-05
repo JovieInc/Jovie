@@ -7,22 +7,30 @@ import { chromium } from 'playwright';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
-  assertNotFoundSurface,
+  assertCaptureSurface,
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
-import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
+import {
+  installOnboardingCapture,
+  ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
+} from './pr-visual-capture-onboarding.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
-import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import {
+  NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
+  ONBOARDING_ENTRY_CAPTURE_ROUTE,
+} from './pr-visual-capture-surfaces.mjs';
+import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
+  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -40,7 +48,6 @@ const exactHead = (() => {
   if (isExactSha(process.env.PR_VISUAL_HEAD_SHA)) {
     return process.env.PR_VISUAL_HEAD_SHA;
   }
-
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (eventPath) {
     try {
@@ -190,8 +197,12 @@ try {
             url: response.url(),
           });
       });
-      const url = new URL(route, baseUrl).toString();
-      if (route.startsWith('/app/')) {
+      const expected = new URL(route, baseUrl);
+      const url = expected.toString();
+      const requiresFixtureAuth =
+        route.startsWith('/app/') ||
+        route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
+      if (requiresFixtureAuth) {
         actions.push('bootstrap-creator-ready-session');
         const authEntryUrl = new URL(
           `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
@@ -209,7 +220,6 @@ try {
         if (!location)
           throw new Error('Test-auth 303 did not include a redirect location.');
         const destination = new URL(location, baseUrl);
-        const expected = new URL(url);
         if (destination.origin !== expected.origin)
           throw new Error('Test-auth redirected outside capture origin.');
         if (destination.pathname !== expected.pathname)
@@ -219,17 +229,14 @@ try {
       }
       actions.push(`navigate:${route}`);
       const response = await page.goto(url, {
-        waitUntil: route.startsWith('/app/')
-          ? 'domcontentloaded'
-          : 'networkidle',
+        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : 'networkidle',
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
-      if (route.startsWith('/app/')) {
-        const expected = new URL(url);
+      if (requiresFixtureAuth) {
         const final = new URL(observed.finalUrl);
         if (
           final.origin !== expected.origin ||
@@ -259,6 +266,14 @@ try {
         result.assertion.expectedOutcome =
           'The signup chat intro and composer render on /start.';
       }
+      if (route === NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE) {
+        actions.push('assert-native-sign-in-fallback');
+        await page
+          .getByRole('heading', { name: 'Sign-in did not complete' })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        result.assertion.expectedOutcome =
+          'The native completion page shows sign-in recovery when opened without the Mac bridge.';
+      }
       await waitForAuthenticatedShell(page, route);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
@@ -266,6 +281,13 @@ try {
         Object.assign(observed, await prepareContactsCapture(page));
         result.assertion.expectedOutcome =
           'Populated Contacts table and selected contact detail rail render together.';
+      }
+      if (route === '/app/links') {
+        observed.requiredState = 'links-inspector-tabs';
+        actions.push('await-populated-links-and-open-inspector');
+        Object.assign(observed, await prepareLinksCapture(page));
+        result.assertion.expectedOutcome =
+          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
       }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
@@ -275,15 +297,25 @@ try {
         });
         result.assertion.expectedOutcome = `Actual source presentation: ${launchState.state}. No mutation or runtime execution is certified.`;
       }
+      const peopleState = await preparePeopleCapture(page, route, {
+        viewport: viewportName,
+        timeout: CAPTURE_TIMEOUT_MS,
+      });
+      if (peopleState) {
+        actions.push('assert-primary-people-presentation');
+        Object.assign(observed, peopleState, {
+          requiredState: peopleState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
+      }
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      if (isNotFoundCaptureRoute(route)) {
-        await assertNotFoundSurface(page);
+      await assertCaptureSurface(page, route, pageText);
+      if (isNotFoundCaptureRoute(route))
         result.assertion.expectedOutcome =
           'An unknown path renders the not-found page with HTTP 404.';
-      } else if (!pageText || /\b404\b|content not found/i.test(pageText))
-        throw new Error('Captured route did not render a meaningful surface');
       await assertAuthenticatedShell(page, route);
       if (
         route.startsWith('/app/') &&
