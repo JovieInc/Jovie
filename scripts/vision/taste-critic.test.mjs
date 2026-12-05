@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { readTasteLabels } from '../invariants/art-direction/taste-labels.mjs';
 import {
   asrRules,
+  bibleRules,
   buildCriticPrompt,
   CRITIC_MODEL,
+  PRIVATE_BIBLE_ENV,
   parseCritic,
   reviewImage,
 } from './taste-critic.mjs';
@@ -18,7 +23,8 @@ test("the prompt carries the rules, Tim's exact words, and the subject image las
     subject: { image: IMAGE, text: 'Release hero' },
     calls: [{ row: call }],
   });
-  assert.match(prompt, /Hard rules/u);
+  assert.match(prompt, /## Public rules/u);
+  assert.match(prompt, /type never sits over a person/u);
   assert.match(prompt, /ASR-036/u);
   assert.ok(prompt.includes(`"${call.words}"`));
   assert.match(prompt, /\[release-hero-overlay\] Tim: KILL/u);
@@ -89,4 +95,17 @@ test('a review runs on the subscription transport with retrieval, and fails clos
   assert.equal(failing.ok, false);
   assert.equal((await reviewImage({ image: 'nope.png', transport })).ok, false);
   assert.ok(asrRules().length > 10);
+});
+
+test('the full bible comes from the private path when it is set', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bible-'));
+  const file = join(dir, 'BIBLE.md');
+  writeFileSync(
+    file,
+    '# Bible\n\n## 1. Hard rules\n\n1.1 Rule one.\n\n## 10. Golden example\n\nnot a rule\n'
+  );
+  const text = bibleRules(undefined, { [PRIVATE_BIBLE_ENV]: file });
+  assert.match(text, /^## 1\. Hard rules/u);
+  assert.doesNotMatch(text, /Golden example/u);
+  assert.match(bibleRules(undefined, {}), /^## Public rules/u);
 });
