@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -103,6 +103,14 @@ describe('Design Learning Ledger', () => {
     expect(rows[0].ruleKey).toBe('logo-visible-bounds');
     expect(new Set(rows.map(row => row.entryId)).size).toBe(rows.length);
     expect(new Set(rows.map(row => row.contentHash)).size).toBe(rows.length);
+    for (const row of rows.filter(r => r.stage === 'enforced')) {
+      for (const ref of row.enforcementRefs) {
+        expect(
+          existsSync(path.resolve(path.dirname(ledgerPath), '../..', ref)),
+          ref
+        ).toBe(true);
+      }
+    }
   });
 
   it('allows explicit founder-global rules to reach enforced', () => {
