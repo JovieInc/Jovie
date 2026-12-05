@@ -10,7 +10,6 @@ import {
   AGENT_PRESENCE_TONE,
 } from '@/components/features/agent-room/AgentRoster';
 import { rowState } from '@/components/organisms/table/table.styles';
-import { AdminDataTable } from '@/features/admin/table/AdminDataTable';
 import { AdminTableShell } from '@/features/admin/table/AdminTableShell';
 import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type {
@@ -25,6 +24,19 @@ import { formatTimestampUTC } from '@/lib/utils/date-formatting';
 const FleetAgentRail = dynamic(
   () => import('./FleetAgentRail').then(module => module.FleetAgentRail),
   { ssr: false }
+);
+
+// Load the interactive roster separately so the workspace chrome and activity
+// status can paint without the table engine in the initial route bundle.
+const FleetAgentTable = dynamic(
+  () =>
+    import('@/features/admin/table/AdminDataTable').then(
+      ({ AdminDataTable }) => AdminDataTable<FleetAgentTableRow>
+    ),
+  {
+    ssr: false,
+    loading: () => <div aria-busy='true' className='min-h-0 flex-1' />,
+  }
 );
 
 type FleetAgentColumn = ColumnDef<FleetAgentTableRow, unknown>;
@@ -153,7 +165,7 @@ export function OvieFleetAgentsWorkspace({
     <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
       <AdminTableShell testId='ovie-fleet-agents-table'>
         {() => (
-          <AdminDataTable
+          <FleetAgentTable
             data={[...rows]}
             columns={columns}
             minWidth='520px'
