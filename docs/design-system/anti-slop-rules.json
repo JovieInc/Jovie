@@ -1765,7 +1765,7 @@
     {
       "id": "ASR-060",
       "title": "Every viewport is one shot with one lens",
-      "statement": "Compose each rendered viewport as a director of photography would frame one shot: background media, overlaid media and type judged together. Type sits on a plane that could be planar-tracked into the background, with focus matching that plane's depth; secondary elements live in the soft planes; the whole chain (background, overlays, CSS blur, grain, grade) shares one lens, one depth of field and one light. Mixed lensing fails the frame check, and rack focus pulls between these planes.",
+      "statement": "Compose each rendered viewport as a director of photography would frame one shot: background media, overlaid media and type judged together. Type sits on a plane that could be planar-tracked into the background, with focus matching that plane's depth; secondary elements live in the soft planes; the whole chain (background, overlays, CSS blur, grain, grade) shares one lens, one depth of field and one light. This covers every rendered layer (Three.js scenes, shaders, images, Lottie, video): each joins the shot through luminance masks, matched vignetting, depth of field and grade, never pasted on. Mixed lensing fails the frame check, and rack focus pulls between these planes.",
       "rationale": "Tim's bar for marketing frames: a Fincher DP such as Jeff Cronenweth would call it a perfectly framed shot.",
       "source": {
         "by": "Tim White",
@@ -1783,6 +1783,12 @@
             "quote": "the whole chain has to match lensing",
             "date": "2026-12-05",
             "ref": "Tim, call 2026-12-05 (speech-to-text: cleansing)",
+            "by": "Tim White"
+          },
+          {
+            "quote": "if you're doing, like, Three.js stuff or shaders or, you know, images or Lottie animations and stuff, pull that in. Use, you know, luminance masks and stuff like that, the, like the vignetting",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
             "by": "Tim White"
           }
         ]

@@ -46,6 +46,9 @@ This file keeps only the rules that touch the product and the page.
     a Fincher DP would. Type sits on a plane you could planar-track into the
     background, in focus with that plane; secondary elements sit in the soft
     planes; background, overlays, CSS blur, grain and grade share one lens.
-    Rack focus pulls between those planes (ASR-060).
+    Rack focus pulls between those planes. This covers everything that
+    renders, Three.js scenes, shaders, images, Lottie and video included:
+    each layer joins the shot through luminance masks, matched vignetting,
+    depth of field and grade, so no layer looks pasted on (ASR-060).
 
 Product shots, plates and stages follow [IMAGERY.md](IMAGERY.md).
