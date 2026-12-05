@@ -286,6 +286,14 @@ export function productionLag(prs, deployments, sinceMs, nowMs) {
   return { lag: percentiles(lags), merged, verified };
 }
 
+/** Merge rate and growth from measured 7-day window totals. */
+export function throughputFromWeeklyMergeCounts(current, prior) {
+  return {
+    mergesPerDay7d: current / 7,
+    wowGrowth: prior > 0 ? current / prior - 1 : null,
+  };
+}
+
 /**
  * Throughput per 7-day week (w0 = latest) plus WoW growth and the second-order
  * trend: is growth itself accelerating, flat, or decelerating.
@@ -309,9 +317,12 @@ export function throughputTrend(prs, nowMs, { verifiedPredicate = null } = {}) {
     ),
   });
   const [w0, w1, w2] = [w(0), w(1), w(2)];
-  const growth = (a, b) => (b > 0 ? a / b - 1 : null);
-  const g1 = growth(w0.merged, w1.merged);
-  const g2 = growth(w1.merged, w2.merged);
+  const { mergesPerDay7d, wowGrowth: g1 } = throughputFromWeeklyMergeCounts(
+    w0.merged,
+    w1.merged
+  );
+  const { mergesPerDay7d: prevMergesPerDay, wowGrowth: g2 } =
+    throughputFromWeeklyMergeCounts(w1.merged, w2.merged);
   const EPS = 0.02;
   const trend =
     g1 === null || g2 === null
@@ -322,9 +333,9 @@ export function throughputTrend(prs, nowMs, { verifiedPredicate = null } = {}) {
           ? 'decelerating'
           : 'flat';
   return {
-    mergesPerDay: w0.merged / 7,
+    mergesPerDay: mergesPerDay7d,
     verifiedPerDay: w0.verified / 7,
-    prevMergesPerDay: w1.merged / 7,
+    prevMergesPerDay,
     prevPrevMergesPerDay: w2.merged / 7,
     wowGrowth: g1,
     prevWowGrowth: g2,
