@@ -568,6 +568,26 @@ health proof. A new generation wakes Summer once through Linear and reopens JOV-
 that invariant had been closed; unknown Linear/pool state remains degraded evidence in the
 status feed even when Linear cannot carry the escalation itself.
 
+### Portfolio delegation misses the ownership SLO
+
+For an `improvement-portfolio-slo` alert with
+`queued-in-todo:no-owner-yet`, open the delegated Linear issue and check its
+current status, assignee, and claim receipt. The 15-minute clock runs from the
+delegation timestamp to **In Progress with an owner**. If a claim already
+exists, record its timestamp and let the current owner continue.
+
+If the issue is still unassigned in Todo, check the latest Gem `tick.json`
+and `doctor.json` for a dispatch attempt, a vacant compatible slot, or an
+admission hold. Route the issue to the fleet coordinator for a direct claim
+through the existing ownership flow. If the issue has returned to Backlog,
+route it to Gem for an admission decision. Include the delegated issue ID,
+delegation timestamp, current Linear status, and any relevant Gem receipt.
+Summer reports the stall. Gem owns admission to Todo.
+
+Record the assignee and In Progress receipt on the stall issue once the
+handoff is accepted. The handoff and the delegated issue's remediation have
+separate completion criteria.
+
 ## Codex lane
 
 `codex_lane.py run` picks the least-recently-used ChatGPT-authenticated profile under
