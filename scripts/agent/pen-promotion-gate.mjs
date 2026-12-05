@@ -17,6 +17,7 @@ import {
   exitCodeForPenPromotionClaim,
   PEN_PROMOTION_GATE_SCHEMA,
 } from './pen-cold-readback-lib.mjs';
+import { assertWritableProfile } from './pen-workspace-profiles.mjs';
 
 const MAX_RECEIPT_BYTES = 1_000_000;
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -115,6 +116,7 @@ function resolveLockedExpectedPath(profileName) {
       `Unknown Pen workspace profile: ${profileName || '<missing>'}`
     );
   }
+  assertWritableProfile(profileName, profile);
   return profile.canonical_path.replace(/^\$HOME(?=\/)/, homedir());
 }
 

@@ -19,7 +19,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = join(HERE, 'pen-save-receipt.mjs');
 const CANONICAL = join(
   homedir(),
-  'Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen'
+  'Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen'
 );
 const DAILY = join(
   homedir(),
@@ -35,7 +35,7 @@ function evidence(content) {
 
 function validInput(overrides = {}) {
   return {
-    workspaceProfile: 'jovie-founder-design-studio',
+    workspaceProfile: 'jovie-canonical',
     lockedExpectedPath: CANONICAL,
     activePathBefore: CANONICAL,
     activePathAfter: CANONICAL,
@@ -226,7 +226,7 @@ function writeEvidenceFiles(directory, activePath) {
 function cliArgs(activePath, files) {
   return [
     '--profile',
-    'jovie-founder-design-studio',
+    'jovie-canonical',
     '--active-path-before',
     activePath,
     '--active-path-after',
