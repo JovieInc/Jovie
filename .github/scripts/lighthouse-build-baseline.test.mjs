@@ -43,7 +43,7 @@ else if (args[0] === 'lfs' && args[1] === 'ls-files') {
   if (mode === 'catalog-only') {
     // The served product shots are public symlinks into the LFS catalog.
     if (include.split(',').includes('apps/web/screenshot-catalog/current/*.png'))
-      process.stdout.write('1234567890 - apps/web/screenshot-catalog/current/shot.png\n');
+      process.stdout.write('1234567890 - apps/web/screenshot-catalog/current/shot.png\\n');
     record('listing-complete');
     process.exit(0);
   }
