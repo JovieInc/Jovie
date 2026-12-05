@@ -94,16 +94,6 @@ function getAudienceCaptureRows(mode: AudienceCaptureMode) {
 }
 
 const DEMO_AUDIENCE_ACTION_ADAPTER: AudienceActionAdapter = {
-  onBlockMember(member) {
-    toast.info(
-      `Blocking ${member.displayName ?? 'this visitor'} is disabled in demo mode`
-    );
-  },
-  onSendNotification(member) {
-    toast.info(
-      `Notifications for ${member.displayName ?? 'this visitor'} are disabled in demo mode`
-    );
-  },
   async onSourceLinkAction(action) {
     if (action === 'copy') {
       const copied = await copyTextToClipboard(DEMO_SOURCE_LINK_URL);

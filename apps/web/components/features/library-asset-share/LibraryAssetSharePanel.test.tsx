@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryReleaseAsset } from '@/app/app/(shell)/library/library-data';
@@ -30,29 +30,27 @@ describe('LibraryAssetSharePanel', () => {
     vi.clearAllMocks();
   });
 
-  it('dims the disabled row to opacity-75 so AA secondary text survives', () => {
-    const { container } = render(
-      <LibraryAssetSharePanel
-        asset={asset}
-        profileId='profile-1'
-        artistHandle='tim'
-        disabled
-        onShareChange={vi.fn()}
-        initialShare={{
-          assetId: 'release-1',
-          visibility: 'private',
-          shareSlug: 'take-me-over',
-          accessToken: 'token-1',
-          shareUrl: 'https://jov.ie/p/token-1',
-          tokenRevokedAt: null,
-        }}
-      />
-    );
+  it.each([null, privateShare])(
+    'hides inactive sharing controls without requesting a link (%s)',
+    initialShare => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      render(
+        <LibraryAssetSharePanel
+          asset={asset}
+          profileId='profile-1'
+          artistHandle='tim'
+          disabled
+          onShareChange={vi.fn()}
+          initialShare={initialShare}
+        />
+      );
 
-    const dimmed = container.querySelector('.opacity-75');
-    expect(dimmed).not.toBeNull();
-    expect(dimmed?.className).not.toContain('opacity-60');
-  });
+      expect(screen.queryByTestId('library-asset-share-release-1')).toBeNull();
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('keeps Share Link to URL, Copy, and overflow verbs', async () => {
     const user = userEvent.setup();
@@ -85,7 +83,7 @@ describe('LibraryAssetSharePanel', () => {
       'font-mono'
     );
     expect(
-      screen.queryByRole('button', { name: 'Revoke private link' })
+      screen.queryByRole('button', { name: 'Disable Current Share Link' })
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -95,13 +93,13 @@ describe('LibraryAssetSharePanel', () => {
     );
 
     expect(
-      screen.getByRole('menuitem', { name: 'Make public' })
+      screen.getByRole('menuitem', { name: 'Switch to Public Link' })
     ).toBeInTheDocument();
     // The header already opens the page; the link row carries no second Open.
     expect(screen.queryByRole('menuitem', { name: 'Open' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Open link' })).toBeNull();
     expect(
-      screen.getByRole('menuitem', { name: 'Revoke private link' })
+      screen.getByRole('menuitem', { name: 'Disable Current Share Link' })
     ).toBeInTheDocument();
   });
 
@@ -133,10 +131,69 @@ describe('LibraryAssetSharePanel', () => {
         name: 'Share link actions for Take Me Over',
       })
     );
-    await user.click(
-      screen.getByRole('menuitem', { name: 'Share Files Privately' })
-    );
+    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
     expect(onSharePrivately).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a missing clipboard without claiming the ready link was copied', async () => {
+    vi.stubGlobal('navigator', {});
+    render(
+      <LibraryAssetSharePanel
+        asset={asset}
+        profileId='profile-1'
+        artistHandle='tim'
+        disabled={false}
+        initialShare={privateShare}
+        onShareChange={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Could not copy link')
+    );
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeEnabled();
+    expect(
+      screen.getByTestId('library-asset-share-url-release-1')
+    ).toHaveTextContent('jov.ie/p/token-1');
+  });
+
+  it('keeps file sharing reachable while link creation is pending', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(() => new Promise<Response>(() => {}))
+    );
+    const onSharePrivately = vi.fn();
+    render(
+      <LibraryAssetSharePanel
+        asset={asset}
+        profileId='profile-1'
+        artistHandle='tim'
+        disabled={false}
+        initialShare={null}
+        onShareChange={vi.fn()}
+        onSharePrivately={onSharePrivately}
+      />
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Generating link...');
+    expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Share link actions for Take Me Over',
+      })
+    );
+    expect(
+      screen.queryByRole('menuitem', { name: 'Switch to Public Link' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Disable Current Share Link' })
+    ).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Share Files' }));
+    expect(onSharePrivately).toHaveBeenCalledOnce();
   });
 
   it('generates a missing link and publishes the returned share', async () => {
@@ -175,7 +232,7 @@ describe('LibraryAssetSharePanel', () => {
 
   it.each([
     {
-      action: 'Make public',
+      action: 'Switch to Public Link',
       endpoint: '/api/library/asset-share',
       method: 'PATCH',
       nextShare: {
@@ -185,7 +242,7 @@ describe('LibraryAssetSharePanel', () => {
       } satisfies LibraryAssetShareViewModel,
     },
     {
-      action: 'Revoke private link',
+      action: 'Disable Current Share Link',
       endpoint: '/api/library/asset-share/revoke',
       method: 'POST',
       nextShare: {
@@ -268,7 +325,7 @@ describe('LibraryAssetSharePanel', () => {
       })
     );
     await user.click(
-      await screen.findByRole('menuitem', { name: 'Make public' })
+      await screen.findByRole('menuitem', { name: 'Switch to Public Link' })
     );
 
     await waitFor(() => {
