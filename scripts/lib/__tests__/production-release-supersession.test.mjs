@@ -967,6 +967,7 @@ printf '%s\\n' "$STUB_MAIN_SHA"
     RESOLVE_MAIN_RETRY_SECONDS: '0',
     SOURCE_CI_RUN_ATTEMPT: '1',
     SOURCE_CI_RUN_ID: '9876',
+    GOLDEN_PATH_DECISION: 'pass',
     SOURCE_CI_COMPLETED_AT: new Date(Date.now() - 1_000).toISOString(),
     STAGING_REFRESH_OUTCOME:
       mainSha === EXPECTED_SHA ? 'current' : 'superseded_after_mutation',
@@ -975,20 +976,14 @@ printf '%s\\n' "$STUB_MAIN_SHA"
     STUB_MAIN_SHA: mainSha,
     ...env,
   });
+  const receiptPath = join(fixture.root, 'staging-deployment-receipt.json');
   return {
     aliasCalled: existsSync(aliasMarker),
     restCalled: existsSync(restMarker),
-    receipt: existsSync(join(fixture.root, 'staging-deployment-receipt.json'))
-      ? JSON.parse(
-          readFileSync(
-            join(fixture.root, 'staging-deployment-receipt.json'),
-            'utf8'
-          )
-        )
+    receipt: existsSync(receiptPath)
+      ? JSON.parse(readFileSync(receiptPath, 'utf8'))
       : null,
-    receiptExists: existsSync(
-      join(fixture.root, 'staging-deployment-receipt.json')
-    ),
+    receiptExists: existsSync(receiptPath),
     result,
     outputs: parseOutputs(fixture.output),
   };
