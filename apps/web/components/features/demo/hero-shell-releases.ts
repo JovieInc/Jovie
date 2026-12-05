@@ -16,6 +16,13 @@ import {
   FOUNDER_DEMO_RELEASE_VIEW_MODELS,
 } from './mock-release-data';
 
+/**
+ * Founder rule: artist song ratings are private. Songs the founder rated
+ * "never push" must never appear in marketing, demos or emails. No repo flag
+ * exists for this yet, so the denylist lives here and a test enforces it.
+ */
+export const HERO_SHELL_TITLE_DENYLIST: readonly string[] = ['Seaside Heights'];
+
 const PROFILE_ID = 'demo-founder-profile';
 const ART = '/img/releases';
 

@@ -180,9 +180,11 @@ const { DemoReleasesExperience } = await import(
 // Vitest's cold module transforms as part of the track-number regression.
 await import('@/components/organisms/release-sidebar');
 
-const { HERO_SHELL_INITIAL_RELEASE_ID, HERO_SHELL_RELEASES } = await import(
-  '@/features/demo/hero-shell-releases'
-);
+const {
+  HERO_SHELL_INITIAL_RELEASE_ID,
+  HERO_SHELL_RELEASES,
+  HERO_SHELL_TITLE_DENYLIST,
+} = await import('@/features/demo/hero-shell-releases');
 
 function renderHero() {
   return render(
@@ -213,6 +215,15 @@ function smartLinkInRail(slug: string) {
 describe('hero shell capture (/dev/hero-shell)', () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it('never includes a private/never-push title (denylist)', () => {
+    const haystack = JSON.stringify(HERO_SHELL_RELEASES).toLowerCase();
+    for (const denied of HERO_SHELL_TITLE_DENYLIST) {
+      expect(haystack).not.toContain(denied.toLowerCase());
+      expect(haystack).not.toContain(denied.toLowerCase().replaceAll(' ', '-'));
+    }
+    expect(HERO_SHELL_TITLE_DENYLIST).toContain('Seaside Heights');
   });
 
   it('seeds the full discography with the first release open in the rail', async () => {
