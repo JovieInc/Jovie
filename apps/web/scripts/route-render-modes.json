@@ -33,6 +33,22 @@
       "removalCondition": "Remove once /v/[token] renders the view as ISR, revalidated on publish and revoke, with viewer state resolved on the client (JOV-14462).",
       "evidence": "https://github.com/JovieInc/Jovie/actions/runs/45005356258/job/137155650730 records the measured dynamic build for PR #26632.",
       "expiresOn": "2026-12-22"
+    },
+    "/l/[code]": {
+      "owner": "@itstimwhite",
+      "reason": "Unclaimed Jovie Link reader and claim pages look up the short code and click/principal state on every request; static or ISR would serve stale or empty link state.",
+      "issue": "JOV-7663",
+      "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
+      "expiresOn": "2026-12-31"
+    },
+    "/l/[code]/claim": {
+      "owner": "@itstimwhite",
+      "reason": "Claim path reads the short-code store on each visit to decide between notFound and the unclaimed claim copy; static HTML cannot answer that lookup.",
+      "issue": "JOV-7663",
+      "removalCondition": "Remove once /l/[code] and /l/[code]/claim can ISR from a durable link snapshot with revalidation on create/claim, or move the public reader onto an existing claimed /{username}/{slug} surface only.",
+      "evidence": "https://github.com/JovieInc/Jovie/actions/runs/46605876077/job/142500787360 measured both /l/[code] and /l/[code]/claim as dynamic; force-dynamic + SMART_LINK_MVP store reads require per-request render.",
+      "expiresOn": "2026-12-31"
     }
   },
   "routes": {
@@ -261,6 +277,8 @@
     "/investor-portal": "dynamic",
     "/investor-portal/[slug]": "dynamic",
     "/investor-portal/respond": "dynamic",
+    "/l/[code]": "dynamic",
+    "/l/[code]/claim": "dynamic",
     "/launch": "static html=125819",
     "/legal/cookies": "static html=103855",
     "/legal/dmca": "static html=84688",
