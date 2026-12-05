@@ -544,17 +544,15 @@ export function DashboardNav({
             className={penRail ? 'sidebar-pen-nav p-0' : 'p-0 lg:pt-1'}
           >
             {penRail ? (
-              <>
-                <SidebarChatAction
-                  current={
-                    normalizeTrailingSlash(pathname) === APP_ROUTES.CHAT &&
-                    searchParams.get('panel') !== 'profile'
-                  }
-                  recentChats={threadsVisible ? recentChats : null}
-                  pending={pendingNavigation?.itemId === chatNavItem.id}
-                  onActivate={event => handleCommandClick(event, chatNavItem)}
-                />
-              </>
+              <SidebarChatAction
+                current={
+                  normalizeTrailingSlash(pathname) === APP_ROUTES.CHAT &&
+                  searchParams.get('panel') !== 'profile'
+                }
+                recentChats={threadsVisible ? recentChats : null}
+                pending={pendingNavigation?.itemId === chatNavItem.id}
+                onActivate={event => handleCommandClick(event, chatNavItem)}
+              />
             ) : newChatOwnsRow ? (
               // Keep creation on the shared navigation row and icon column.
               <div data-nav-section='create' className='[&_a]:after:-inset-y-2'>

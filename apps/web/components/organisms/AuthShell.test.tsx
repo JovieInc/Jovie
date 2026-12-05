@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   framePlaceholder: false,
 }));
 
+vi.mock('@/components/shell/HeaderSearchField', () => ({
+  HeaderSearchField: () => <span data-testid='header-search-field' />,
+}));
 vi.mock('@/hooks/useBreakpoint', () => ({
   useBreakpointDown: () => false,
 }));
@@ -63,14 +66,17 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   DashboardHeader: ({
     breadcrumbs,
     sidebarTrigger,
+    searchSurface,
   }: {
     breadcrumbs: DashboardBreadcrumbItem[];
     sidebarTrigger?: ReactNode;
+    searchSurface?: ReactNode;
   }) => {
     mocks.headerRenders += 1;
     return (
       <header>
         {sidebarTrigger}
+        {searchSurface}
         <nav aria-label='Breadcrumb'>
           {breadcrumbs.map(crumb => (
             <span key={crumb.label}>{crumb.label}</span>
@@ -143,6 +149,14 @@ function Shell({
 }
 
 describe('AuthShell', () => {
+  it('puts the one search field in the top bar for customer sections only', () => {
+    const { unmount } = render(<Shell />);
+    expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
+    unmount();
+    render(<Shell section='ov' />);
+    expect(screen.queryByTestId('header-search-field')).toBeNull();
+  });
+
   it('keeps the live frame landmark off the streamed fallback and on the real shell (JOV-14936)', () => {
     const fallback = render(<Shell framePlaceholder />);
     expect(mocks.framePlaceholder).toBe(true);
