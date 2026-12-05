@@ -1492,6 +1492,7 @@ export {
   selectAppleWalletPassRegistrationSchema,
   selectAppleWalletProfilePassSchema,
 } from './wallet';
+export { workAccessGrants, workIdentityClaims } from './work-access';
 // Generic Identity ↔ Work facade over the music-specific content tables
 // (JOV-7631; physical renames land with JOV-7323)
 export {
