@@ -216,7 +216,8 @@ git -C "$SEED" add direct.txt
 git -C "$SEED" commit -q -m 'direct main one'
 DIRECT_ONE_SHA="$(git -C "$SEED" rev-parse HEAD)"
 printf 'direct two\n' >>"$SEED/direct.txt"
-git -C "$SEED" commit -qam 'direct main two'
+GIT_COMMITTER_DATE="@$(( BASE_EPOCH + 2 )) +0000" \
+  git -C "$SEED" commit -qam 'direct main two'
 DIRECT_HEAD="$(git -C "$SEED" rev-parse HEAD)"
 git -C "$SEED" push -q --force origin main
 
@@ -516,6 +517,20 @@ checkout_range \
   direct-main refs/heads/main "$BASE_SHA" "$DIRECT_HEAD" refs/heads/main "$DIRECT_HEAD" ''
 git -C "$SCENARIO_DIR" cat-file -e "${DIRECT_ONE_SHA}^{commit}" \
   || fail 'direct-main intermediate commit is absent'
+
+# Main can advance between checkout and range preparation. The older push
+# must still publish its own complete range, excluding the newer push.
+git -C "$SEED" switch -q main
+git -C "$SEED" commit -q --allow-empty -m 'later main push'
+LATER_MAIN_SHA="$(git -C "$SEED" rev-parse HEAD)"
+GITHUB_EVENT_NAME=push checkout_range \
+  advanced-main refs/heads/main "$BASE_SHA" "$DIRECT_HEAD" \
+  refs/heads/main "$DIRECT_HEAD" '' "$LATER_MAIN_SHA"
+[[ "$(git -C "$SCENARIO_DIR" rev-parse refs/secret-scan/exact-base)" == "$BASE_SHA" ]] \
+  || fail 'advanced-main scan did not preserve push.before'
+[[ "$(git -C "$SCENARIO_DIR" rev-list --reverse "$BASE_SHA"..refs/secret-scan/exact-head)" \
+  == "$(printf '%s\n' "$DIRECT_ONE_SHA" "$DIRECT_HEAD")" ]] \
+  || fail 'advanced-main scan did not preserve the exact original push commits'
 
 # A moved PR source-head ref fails before fetching or scanning stale history,
 # even though GitHub's mutable synthetic merge ref is not used as freshness.
