@@ -2692,8 +2692,25 @@ html[data-profile-flow-open="true"] .cookie-banner-card {
 }
 
 @media (max-width: 767px) {
+  /* The mobile rail is content-sized (no dead gap under it), so a bare 100%
+     never resolved: the card fell to its 13rem floor and the art to 48px on
+     every phone, with free space below. Give the rail the reserved card
+     height as its flex basis; it shrinks only when the home region is
+     shorter, which is the one case canon compacts the art. Embedded
+     previews (onboarding, bento) keep their host's scroll contract and the
+     compact card, so they are left out. */
   [data-testid="profile-compact-surface"]:not(
-      [data-profile-overflow-mode="scroll"]
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
+    )
+    [data-testid="profile-home-rail"]:has(> [data-presentation="featured"]) {
+    flex: 0 1 calc(var(--spacing) * 80);
+    min-height: calc(var(--spacing) * 52);
+  }
+
+  [data-testid="profile-compact-surface"]:not(
+      [data-profile-overflow-mode="scroll"],
+      [data-render-mode="preview"][data-presentation="embedded"]
     )
     [data-testid="profile-home-rail"]
     > [data-presentation="featured"] {

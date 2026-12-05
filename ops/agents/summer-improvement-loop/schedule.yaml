@@ -10,6 +10,17 @@
 #   124 x ($1.00 cap + $0.20 single-request overshoot allowance) = $148.80 <= $150
 #   leaving >= $50 of the $200/month API credit as headroom.
 name: summer-improvement-loop
+# Paused 2026-12-05: Tim asked to stop recurring jobs on our usage, and the
+# Nov 28 - Dec 5 audit found this loop shipped 0 PRs. deploy.mjs refuses
+# create, run and unpause while this block is present. Delete the block (in a
+# PR that shows each condition below is met) to turn the loop back on.
+paused:
+  since: "2026-12-05"
+  reason: Shipped 0 PRs in the week of Nov 28 - Dec 5 while spending up to $1 a run, four runs a day.
+  reenable_when:
+    - "Closes its loop: each run's receipt lands in a repo, not only the memory store, so a silent miss is visible."
+    - "Beats baseline: on a replay of the last 20 runs, a candidate prompt ships or justifies a fix in at least 1 of 4 runs, measured by the Summer RSI prompt gate (JOV-16534)."
+    - "Cost per merged fix is at or below the fleet median in canon/agent-budget.json reports."
 description: Every 6h, pick the top repeated Summer/closed-loop failure and ship one tested PR or a justified no-op.
 schedule:
   type: cron

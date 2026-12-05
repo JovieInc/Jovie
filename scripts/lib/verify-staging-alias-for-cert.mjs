@@ -1,4 +1,6 @@
+import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { runGh } from '../../packages/api-client/gh.ts';
 
 const SHA = /^[a-f0-9]{40}$/;
 const DEPLOYMENT = /^dpl_[A-Za-z0-9]+$/;
@@ -14,6 +16,7 @@ const REQUEST_TIMEOUT_MS = 5_000;
  *   deploymentId?: string,
  *   fetchImpl?: typeof fetch,
  *   sleep?: (ms: number) => Promise<void>,
+ *   isDescendant?: (baseSha: string, servedSha: string) => boolean | Promise<boolean>,
  *   attempts?: number,
  *   sleepMs?: number,
  * }} options
@@ -23,6 +26,7 @@ export async function verifyStagingAliasForCert({
   deploymentId,
   fetchImpl = globalThis.fetch,
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
+  isDescendant = () => false,
   attempts = 15,
   sleepMs = 4_000,
 }) {
@@ -32,8 +36,9 @@ export async function verifyStagingAliasForCert({
     );
   }
 
+  let runtime = null;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    let runtime = null;
+    runtime = null;
     try {
       const response = await fetchImpl(BUILD_INFO_URL, {
         method: 'GET',
@@ -68,6 +73,23 @@ export async function verifyStagingAliasForCert({
     if (attempt < attempts) await sleep(sleepMs);
   }
 
+  // Staging can advance independently of production while certification is
+  // queued. A verified descendant makes the old Checkout target unavailable.
+  if (
+    runtime?.environment === 'preview' &&
+    typeof runtime.commitSha === 'string' &&
+    typeof runtime.deploymentId === 'string' &&
+    SHA.test(runtime.commitSha) &&
+    DEPLOYMENT.test(runtime.deploymentId) &&
+    runtime.commitSha !== expectedSha &&
+    (await isDescendant(expectedSha, runtime.commitSha))
+  ) {
+    console.log(
+      `::notice title=Checkout Preview superseded::${ALIAS} serves newer Preview ${runtime.deploymentId} at ${runtime.commitSha}; Checkout certification for ${expectedSha} is skipped.`
+    );
+    return null;
+  }
+
   throw new Error(
     `Checkout certification requires ${ALIAS} to serve exact Preview ${deploymentId} at ${expectedSha}. Wait for the Staging Controller to bind that generation.`
   );
@@ -80,8 +102,29 @@ if (
   verifyStagingAliasForCert({
     expectedSha: process.env.EXPECTED_COMMIT_SHA,
     deploymentId: process.env.EXPECTED_DEPLOYMENT_ID,
-  }).catch(error => {
-    console.error(error.message);
-    process.exitCode = 1;
-  });
+    isDescendant: async (baseSha, servedSha) => {
+      const result = await runGh(
+        ['api', 'repos/JovieInc/Jovie/compare/' + baseSha + '...' + servedSha],
+        { maxAttempts: 1, maxWaitMs: 0 }
+      );
+      if (result.code !== 0) {
+        throw new Error(
+          `Could not prove staging Preview ancestry (${result.deferred ? 'GitHub quota deferred' : `gh exit ${result.code}`}).`
+        );
+      }
+      return JSON.parse(result.stdout).status === 'ahead';
+    },
+  })
+    .then(result => {
+      if (process.env.GITHUB_OUTPUT) {
+        appendFileSync(
+          process.env.GITHUB_OUTPUT,
+          `verified=${result !== null}\n`
+        );
+      }
+    })
+    .catch(error => {
+      console.error(error.message);
+      process.exitCode = 1;
+    });
 }
