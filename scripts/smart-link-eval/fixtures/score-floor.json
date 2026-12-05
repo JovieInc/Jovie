@@ -1,10 +1,10 @@
 {
-  "$schema": "jovie.smart-link-eval.baseline/v1",
+  "$schema": "jovie.smart-link-eval.floor/v1",
   "mode": "offline",
   "note": "Committed floor for run.mjs --offline. Raise it when the engine improves; never lower it to land a change.",
   "metrics": {
     "inputRecognized": 1,
-    "identityAccuracy": 0.1579,
+    "identityAccuracy": 0.3474,
     "negativesRejected": 1,
     "wrongArtist": 0,
     "providers": {
@@ -17,7 +17,7 @@
         "recall": 0.2105
       },
       "deezer": {
-        "precision": 0.9429,
+        "precision": 1,
         "recall": 0.3882
       }
     },
