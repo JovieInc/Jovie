@@ -222,17 +222,19 @@ signup_closed_flag() {
 }
 if wants signup-shell; then
   signup_closed="$(signup_closed_flag)"
+  # This anonymous probe uses neither Vercel bypass cookies nor auth setup.
+  # Only producers that capture dynamic credentials should request a receipt.
   run_playwright_step signup-shell \
-    env CI=true BASE_URL="$CANARY_BASE_URL" PLAYWRIGHT_TEST_BASE_URL="$CANARY_BASE_URL" E2E_SKIP_WEB_SERVER=1 \
+    env -u PLAYWRIGHT_DYNAMIC_SECRETS_FILE -u PLAYWRIGHT_VERCEL_BYPASS_SECRET \
+      CI=true BASE_URL="$CANARY_BASE_URL" PLAYWRIGHT_TEST_BASE_URL="$CANARY_BASE_URL" E2E_SKIP_WEB_SERVER=1 \
       EXPECTED_VERCEL_DEPLOYMENT_ORIGIN="$CANARY_BASE_URL" \
       EXPECTED_VERCEL_ENVIRONMENT=preview \
       EXPECTED_COMMIT_SHA="$bound_sha" \
-      PLAYWRIGHT_DYNAMIC_SECRETS_FILE="$TMP_DIR/playwright-dynamic-cookie-values" \
       FEATURE_PUBLIC_SIGNUP_CLOSED="$signup_closed" \
       node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
         pnpm exec playwright test tests/e2e/canary-auth-signup-onboarding.spec.ts \
           --grep 'signup lands on|signin /signin renders' \
-          --project=chromium --reporter=line,json --workers=1
+          --project=chromium --no-deps --reporter=line,json --workers=1
   if [ $? -ne 0 ]; then
     if alias_moved_on; then state=superseded; finish; fi
     fail signup-shell
@@ -264,7 +266,7 @@ if wants claim-checkout; then
         STRIPE_TEST_ACCOUNT_ID=acct_1T1DV0ASl9B9udHv \
         STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY=price_1USkjzASl9B9udHvEYkZLYZp \
         node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
-          pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --reporter=line,json --workers=1
+          pnpm exec playwright test tests/e2e/canary-claim-checkout.spec.ts --project=chromium --no-deps --reporter=line,json --workers=1
   if [ $? -ne 0 ]; then
     if alias_moved_on; then state=superseded; finish; fi
     fail claim-checkout
