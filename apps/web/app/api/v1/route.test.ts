@@ -20,6 +20,9 @@ describe('GET /api/v1', () => {
       PUBLIC_ARTIST_API_COMMON_HEADERS['Access-Control-Allow-Origin']
     );
     expect(response.headers.get('Link')).toBe(PUBLIC_ARTIST_API_POLICY_LINK);
+    expect(
+      response.headers.get('Access-Control-Expose-Headers')?.split(', ')
+    ).toContain('Link');
     expect(response.headers.get('RateLimit-Policy')).toBeNull();
     expect(response.headers.get('RateLimit')).toBeNull();
 

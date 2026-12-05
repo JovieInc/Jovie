@@ -211,7 +211,7 @@ describe('Rate Limit Utils', () => {
       });
 
       expect(headers['RateLimit-Policy']).toBe('"public-artist";q=100;w=60');
-      expect(headers.RateLimit).toBe('"public-artist";r=95;t=60');
+      expect(headers.RateLimit).toBe('"public-artist";a=95;w=60');
       expect(headers['X-RateLimit-Limit']).toBe('100');
       expect(headers['X-RateLimit-Remaining']).toBe('95');
     });
@@ -229,7 +229,7 @@ describe('Rate Limit Utils', () => {
         windowSeconds: 60,
       });
 
-      expect(headers.RateLimit).toBe('"public-artist";r=0;t=60');
+      expect(headers.RateLimit).toBe('"public-artist";a=0;w=60');
       expect(headers['Retry-After']).toBe('60');
     });
   });

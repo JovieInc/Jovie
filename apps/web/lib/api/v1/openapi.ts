@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { BASE_URL } from '@/constants/app';
+import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import {
   PUBLIC_AGENT_PATHS,
   PUBLIC_AGENT_SCHEMAS,
 } from '../public-agent-openapi';
 import {
+  PUBLIC_ARTIST_API_COMMON_HEADERS,
+  PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
   PUBLIC_ARTIST_API_INDEX_URL,
   PUBLIC_ARTIST_API_OPENAPI_URL,
   PUBLIC_ARTIST_API_POLICY_LINK,
@@ -22,7 +25,6 @@ export type JsonSchema = {
   readonly type?: string | readonly string[];
   readonly format?: string;
   readonly description?: string;
-  readonly nullable?: boolean;
   readonly required?: readonly string[];
   readonly properties?: Readonly<Record<string, JsonSchema>>;
   readonly items?: JsonSchema;
@@ -60,18 +62,20 @@ const API_LIFECYCLE_HEADERS: Readonly<Record<string, OpenApiHeader>> = {
   },
 };
 
+const NULLABLE_STRING = { type: ['string', 'null'] } as const;
+
 const API_RATE_LIMIT_HEADERS: Readonly<Record<string, OpenApiHeader>> = {
   'RateLimit-Policy': {
     description:
-      'Current IETF HTTPAPI RateLimit draft policy: public-artist permits 100 requests in a 60-second window.',
+      'IETF HTTPAPI RateLimit draft-12 quota policy (q) and nominal window (w) in seconds.',
     schema: { type: 'string' },
     example: PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE,
   },
   RateLimit: {
     description:
-      'Current IETF HTTPAPI RateLimit draft status for the caller, with remaining requests and seconds to reset.',
+      'IETF HTTPAPI RateLimit draft-12 status for the caller: available requests (a) within the effective window (w) in seconds.',
     schema: { type: 'string' },
-    example: '"public-artist";r=99;t=60',
+    example: '"public-artist";a=99;w=57',
   },
   'X-RateLimit-Limit': {
     description: 'Legacy compatibility field for the request limit.',
@@ -140,6 +144,7 @@ type OpenApiParameter = {
   readonly required: boolean;
   readonly schema: JsonSchema;
   readonly description: string;
+  readonly example?: string;
 };
 
 /**
@@ -235,16 +240,15 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
       get: {
         operationId: 'getArtist',
         summary: 'Get profile with releases, events, and merch',
-        description:
-          'Anonymous read-only lookup for one public profile. Returns profile fields, releases, upcoming tour events, merch, and related resource links. The artist-profile bucket is limited by client IP. Responds 404 when the username is unknown or not public. Use the /api/v1 capability index or sitemap to discover a current handle; this contract does not enumerate profiles.',
+        description: `Anonymous read-only lookup for one public profile. Returns profile fields, releases, upcoming tour events, merch, and related resource links. The artist-profile bucket is limited by client IP. Responds 404 when the username is unknown or not public. Try the [live profile response](${PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}) or use the sitemap to discover another public handle.`,
         parameters: [
           {
             name: 'username',
             in: 'path',
             required: true,
-            schema: { type: 'string', examples: ['public-handle'] },
-            description:
-              'Current public Jovie profile handle. The generic example is intentionally not a provisioned profile.',
+            schema: { type: 'string' },
+            description: 'Current public Jovie profile handle.',
+            example: TIM_WHITE_PROFILE.publicProfileHandle,
           },
         ],
         responses: {
@@ -463,21 +467,23 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
           id: { type: 'string' },
           username: { type: 'string' },
           name: { type: 'string' },
-          bio: { type: 'string', nullable: true },
-          location: { type: 'string', nullable: true },
+          bio: NULLABLE_STRING,
+          location: NULLABLE_STRING,
           genres: { type: 'array', items: { type: 'string' } },
-          avatarUrl: { type: 'string', nullable: true },
+          avatarUrl: NULLABLE_STRING,
           profileUrl: { type: 'string', format: 'uri' },
-          spotifyUrl: { type: 'string', format: 'uri', nullable: true },
-          appleMusicUrl: { type: 'string', format: 'uri', nullable: true },
-          youtubeUrl: { type: 'string', format: 'uri', nullable: true },
+          spotifyUrl: { ...NULLABLE_STRING, format: 'uri' },
+          appleMusicUrl: { ...NULLABLE_STRING, format: 'uri' },
+          youtubeUrl: { ...NULLABLE_STRING, format: 'uri' },
           creatorType: {
             type: 'string',
             enum: ['artist', 'podcaster', 'influencer', 'creator'],
           },
           audience: {
-            $ref: '#/components/schemas/Audience',
-            nullable: true,
+            anyOf: [
+              { $ref: '#/components/schemas/Audience' },
+              { type: 'null' },
+            ],
           },
           links: {
             type: 'array',
@@ -493,11 +499,7 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
           platform: { type: 'string', enum: ['youtube', 'spotify'] },
           count: { type: 'integer' },
           countText: { type: 'string' },
-          observedAt: {
-            type: 'string',
-            format: 'date-time',
-            nullable: true,
-          },
+          observedAt: { ...NULLABLE_STRING, format: 'date-time' },
         },
       },
       ArtistLink: {
@@ -506,7 +508,7 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
         properties: {
           platform: { type: 'string' },
           url: { type: 'string', format: 'uri' },
-          displayText: { type: 'string', nullable: true },
+          displayText: NULLABLE_STRING,
         },
       },
       PlatformIds: {
@@ -521,13 +523,13 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
           'musicbrainz',
         ],
         properties: {
-          spotify: { type: 'string', nullable: true },
-          appleMusic: { type: 'string', nullable: true },
-          youtube: { type: 'string', nullable: true },
-          deezer: { type: 'string', nullable: true },
-          tidal: { type: 'string', nullable: true },
-          soundcloud: { type: 'string', nullable: true },
-          musicbrainz: { type: 'string', nullable: true },
+          spotify: NULLABLE_STRING,
+          appleMusic: NULLABLE_STRING,
+          youtube: NULLABLE_STRING,
+          deezer: NULLABLE_STRING,
+          tidal: NULLABLE_STRING,
+          soundcloud: NULLABLE_STRING,
+          musicbrainz: NULLABLE_STRING,
         },
       },
       Release: {
@@ -537,16 +539,11 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
           id: { type: 'string' },
           title: { type: 'string' },
           type: {
-            type: 'string',
-            enum: ['single', 'ep', 'album', 'compilation'],
-            nullable: true,
+            ...NULLABLE_STRING,
+            enum: ['single', 'ep', 'album', 'compilation', null],
           },
-          releaseDate: {
-            type: 'string',
-            format: 'date',
-            nullable: true,
-          },
-          artworkUrl: { type: 'string', format: 'uri', nullable: true },
+          releaseDate: { ...NULLABLE_STRING, format: 'date' },
+          artworkUrl: { ...NULLABLE_STRING, format: 'uri' },
           url: { type: 'string', format: 'uri' },
         },
       },
@@ -555,12 +552,12 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
         required: ['id', 'startDate', 'venue', 'city', 'country'],
         properties: {
           id: { type: 'string' },
-          title: { type: 'string', nullable: true },
+          title: NULLABLE_STRING,
           startDate: { type: 'string', format: 'date' },
           venue: { type: 'string' },
           city: { type: 'string' },
           country: { type: 'string' },
-          ticketUrl: { type: 'string', format: 'uri', nullable: true },
+          ticketUrl: { ...NULLABLE_STRING, format: 'uri' },
           ticketStatus: {
             type: 'string',
             enum: ['available', 'sold_out', 'cancelled'],
@@ -626,8 +623,7 @@ export function artistOpenApiGET(): NextResponse {
   return NextResponse.json(ARTIST_OPENAPI_DOCUMENT, {
     headers: {
       'Cache-Control': ARTIST_OPENAPI_CACHE_CONTROL,
-      'Access-Control-Allow-Origin': '*',
-      Link: PUBLIC_ARTIST_API_POLICY_LINK,
+      ...PUBLIC_ARTIST_API_COMMON_HEADERS,
     },
   });
 }

@@ -194,12 +194,7 @@ export function HomepageStoryHero({
             data-hv3-parallax
           >
             <div className='hv3-phone hv3-phone--hero'>
-              <RealCapture
-                capture='releasePage'
-                decorative
-                priority
-                sizes='400px'
-              />
+              <RealCapture capture='releasePage' decorative priority />
             </div>
           </div>
         </div>
@@ -258,7 +253,7 @@ export function HomepageProfileChapter({
           <div className='hv3-bounce' />
           <div className='hv3-rig hv3-rig--profile'>
             <div className='hv3-phone hv3-edge'>
-              <RealCapture capture='profile' sizes='400px' />
+              <RealCapture capture='profile' />
             </div>
           </div>
         </div>
@@ -313,7 +308,7 @@ export function HomepageReleasesChapter({
             role='img'
             aria-label={media.releasePageLabel}
           >
-            <RealCapture capture='releasePage' decorative sizes='400px' />
+            <RealCapture capture='releasePage' decorative />
           </div>
         </div>
       </div>

@@ -101,12 +101,15 @@ function musicResolveResponse(
       },
       'RateLimit-Policy': {
         description:
-          'Shared public-artist IP quota: 100 requests per 60 seconds.',
+          'IETF HTTPAPI RateLimit draft-12 policy for the shared public-artist quota: 100 requests per client IP per 60 seconds.',
         schema: { type: 'string' },
+        example: '"public-artist";q=100;w=60',
       },
       RateLimit: {
-        description: 'Remaining requests and seconds to reset when available.',
+        description:
+          'IETF HTTPAPI RateLimit draft-12 status: available requests (a) within the effective window (w) in seconds, when quota state is known.',
         schema: { type: 'string' },
+        example: '"public-artist";a=99;w=57',
       },
       'X-Request-Id': {
         description:

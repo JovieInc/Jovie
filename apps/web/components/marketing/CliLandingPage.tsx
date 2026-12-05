@@ -80,6 +80,16 @@ const INSTALL_COMMANDS = `npm install --global @jovie/cli
 jovie --help
 jovie --version`;
 
+const CLI_JAVASCRIPT_CLIENT = {
+  title: 'JavaScript client',
+  install: 'npm install @jovie/cli',
+  description:
+    'Install the client, then pass a public Jovie handle to fetchArtist.',
+  example: `import { fetchArtist } from '@jovie/cli';
+
+const profile = await fetchArtist('tim');`,
+} as const;
+
 const CLI_JOBS = [
   {
     title: 'Give a creator a profile',
@@ -228,6 +238,21 @@ export function CliLandingPage() {
                   </div>
                 ))}
               </dl>
+              <h3
+                id='javascript-client'
+                className='text-balance mt-8 text-base font-semibold text-primary-token'
+              >
+                {CLI_JAVASCRIPT_CLIENT.title}
+              </h3>
+              <p className='mt-3 text-base leading-relaxed text-secondary-token'>
+                {CLI_JAVASCRIPT_CLIENT.description}
+              </p>
+              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+                <code>{CLI_JAVASCRIPT_CLIENT.install}</code>
+              </pre>
+              <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+                <code>{CLI_JAVASCRIPT_CLIENT.example}</code>
+              </pre>
               <p className='mt-6 text-sm leading-relaxed text-secondary-token'>
                 Maintainer note: package publication is main-only and
                 provenance-required. A local checkout can run the same command

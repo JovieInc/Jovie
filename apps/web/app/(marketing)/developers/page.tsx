@@ -4,25 +4,33 @@ import Link from 'next/link';
 import '@/components/marketing/MarketingRouteHero.css';
 import { MarketingContainer, MarketingHero } from '@/components/marketing';
 import { APP_NAME, BASE_URL } from '@/constants/app';
-import { DOCS_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { marketingOgImage } from '@/data/marketingOgCards';
+import {
+  PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
+  PUBLIC_ARTIST_API_RATE_LIMIT,
+  PUBLIC_ARTIST_API_RATE_LIMIT_POLICY,
+  PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE,
+  PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS,
+} from '@/lib/api/v1/contract';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { documentTitle } from '@/lib/seo/document-title';
 
 export const revalidate = false;
 
+const PAGE_TITLE = 'Jovie API for public profiles';
+const DESCRIPTION =
+  'Build with the Jovie public profile API. Find the OpenAPI spec, authentication and rate limit guidance, MCP connectors, CLI, and JavaScript SDK.';
+
 export const metadata: Metadata = {
-  title: documentTitle('Developers'),
-  description:
-    'Jovie’s public, anonymous, read-only profile API pairs with machine-readable site resources.',
+  title: documentTitle(PAGE_TITLE),
+  description: DESCRIPTION,
   alternates: {
     canonical: `${BASE_URL}${APP_ROUTES.DEVELOPERS}`,
   },
   openGraph: {
-    title: `Developers | ${APP_NAME}`,
-    description:
-      'Jovie’s public, anonymous, read-only profile API pairs with machine-readable site resources.',
+    title: PAGE_TITLE,
+    description: DESCRIPTION,
     url: `${BASE_URL}${APP_ROUTES.DEVELOPERS}`,
     type: 'website',
     images: [marketingOgImage('developers')],
@@ -62,7 +70,7 @@ const RESOURCE_LINKS = [
   },
   {
     href: APP_ROUTES.DEVELOPERS_AGENTS,
-    label: 'Agent Connector',
+    label: 'Jovie Agent Connector',
     description:
       'The connector for assistants: tools, authentication, limits and draft expiry.',
   },
@@ -86,9 +94,10 @@ const RESOURCE_LINKS = [
     description: 'The expanded version of the site guide.',
   },
   {
-    href: `${DOCS_URL}/docs/developers`,
-    label: 'Jovie Docs',
-    description: 'Product help and getting-started guidance.',
+    href: `${APP_ROUTES.CLI}#javascript-client`,
+    // ui-casing-allow: JavaScript and SDK retain their conventional spelling
+    label: 'Jovie JavaScript SDK',
+    description: 'Call the public profile API from your application.',
   },
 ] as const;
 
@@ -127,7 +136,7 @@ export default function DevelopersPage() {
             className='system-b-marketing-route-title mt-6 max-w-3xl text-primary-token line-clamp-2'
           >
             {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
-            Public profile data, in the open.
+            {PAGE_TITLE}
           </h1>
           <p className='mt-6 max-w-2xl text-lg leading-relaxed text-secondary-token'>
             Read public profiles, releases, events, and merch with Jovie&apos;s
@@ -162,11 +171,17 @@ export default function DevelopersPage() {
             </h2>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               Fetch one public creator&apos;s structured profile with a normal
-              HTTP GET request. Replace <code>{'{username}'}</code> with the
-              creator&apos;s public Jovie handle.
+              HTTP GET request.{' '}
+              <Link
+                href={PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}
+                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+              >
+                Open the example profile JSON
+              </Link>{' '}
+              or substitute another public Jovie handle.
             </p>
             <pre className='mt-6 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
-              <code>{`curl ${BASE_URL}/api/v1/{username}`}</code>
+              <code>{`curl -i ${PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL}`}</code>
             </pre>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               The response includes the profile identity plus public releases,
@@ -185,9 +200,9 @@ export default function DevelopersPage() {
             </h2>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               Start from the same profile endpoint as the quickstart above, then
-              follow the resource links in the response. Every surface below is
-              anonymous and read-only; owner-only tools require authenticated
-              profile ownership and are never part of this quickstart.
+              follow the resource links in the response. This API is anonymous
+              and read-only. Owner-only tools require authenticated profile
+              ownership.
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               For agent context, read{' '}
@@ -242,23 +257,41 @@ export default function DevelopersPage() {
               {/* ui-casing-allow: marketing headline, sentence case per DESIGN.md */}
               Public by design
             </h2>
-            <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-              This page documents Jovie&apos;s public profile surface: anonymous
-              GET access to data a creator has made public. It does not add a
-              write API, credentials, or a separate developer account. Keep
-              private or sensitive information out of requests and use the
-              OpenAPI contract as the source of truth.
+            <h3
+              id='api-authentication'
+              className='text-balance mt-6 text-base font-semibold text-primary-token'
+            >
+              API Authentication
+            </h3>
+            <p className='mt-2 text-base leading-relaxed text-secondary-token'>
+              The public profile API provides anonymous GET access to data a
+              creator has made public. Send requests without an API key, OAuth
+              token, or developer account, and keep sensitive data out of
+              requests. Owner-only tools require authenticated profile
+              ownership.
             </p>
+            <h3
+              id='rate-limits'
+              className='text-balance mt-6 text-base font-semibold text-primary-token'
+            >
+              Rate Limits
+            </h3>
+            <p className='mt-2 text-base leading-relaxed text-secondary-token'>
+              Profile requests share a limit of {PUBLIC_ARTIST_API_RATE_LIMIT}{' '}
+              requests per client IP in a fixed{' '}
+              {PUBLIC_ARTIST_API_RATE_LIMIT_WINDOW_SECONDS}-second window with
+              public music resolution and per-profile MCP. The API capability
+              index and OpenAPI contract are available without using this quota.
+            </p>
+            <pre className='mt-4 overflow-x-auto rounded-xl border border-subtle bg-surface-0 p-5 text-sm leading-relaxed text-secondary-token'>
+              <code>{`RateLimit-Policy: ${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE}\nRateLimit: "${PUBLIC_ARTIST_API_RATE_LIMIT_POLICY}";a=99;w=57`}</code>
+            </pre>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
-              Profile requests are limited to 100 per client IP in a fixed
-              60-second window. Read the{' '}
-              <Link
-                href={`${DOCS_URL}/docs/developers/api-reference`}
-                className='text-primary-token underline decoration-subtle underline-offset-4 transition-colors hover:decoration-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              >
-                API reference
-              </Link>{' '}
-              for the current RateLimit and Retry-After response contract.
+              <code>RateLimit</code> reports available requests and effective
+              window seconds. A <code>429</code> includes{' '}
+              <code>Retry-After</code> in seconds. Use it for retry timing. A{' '}
+              <code>503</code> from an unavailable limiter includes the policy
+              and retry timing.
             </p>
             <p className='mt-4 text-base leading-relaxed text-secondary-token'>
               Version v1 is active. A policy Link relation points to lifecycle

@@ -12,14 +12,16 @@ import { documentTitle } from '@/lib/seo/document-title';
 
 export const revalidate = false;
 
+const PAGE_TITLE = 'CLI, MCP server, and JavaScript SDK';
+
 export const metadata: Metadata = {
-  title: documentTitle('CLI'),
+  title: documentTitle(PAGE_TITLE),
   description: CLI_SUBTITLE,
   alternates: {
     canonical: `${BASE_URL}${APP_ROUTES.CLI}`,
   },
   openGraph: {
-    title: `CLI | ${APP_NAME}`,
+    title: `${PAGE_TITLE} | ${APP_NAME}`,
     description: CLI_SUBTITLE,
     url: `${BASE_URL}${APP_ROUTES.CLI}`,
     type: 'website',
