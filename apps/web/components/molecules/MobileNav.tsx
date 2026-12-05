@@ -174,6 +174,11 @@ export function MobileNav({
     [onOpenChange]
   );
   const close = useCallback(() => changeOpen(false), [changeOpen]);
+  // Scrim dismissal returns focus to the toggle, as Escape does.
+  const closeAndReturnFocus = useCallback(() => {
+    close();
+    toggleRef.current?.focus();
+  }, [close]);
 
   // Close menu on route changes
   useEffect(() => {
@@ -297,7 +302,7 @@ export function MobileNav({
                 'transition-opacity duration-cinematic ease-cinematic',
                 'opacity-100 pointer-events-auto'
               )}
-              onClick={close}
+              onClick={closeAndReturnFocus}
               aria-hidden='true'
               style={OVERLAY_STYLE}
             />

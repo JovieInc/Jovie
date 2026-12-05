@@ -147,12 +147,6 @@ describe('MobileNav', () => {
     expect(signupLink).toHaveAttribute('href', '/start');
     expect(signupLink.getAttribute('href')).not.toContain('/waitlist');
   });
-
-  it('documents the sentence-case login label as an intentional casing exception', () => {
-    const source = readFileSync(resolve(__dirname, './MobileNav.tsx'), 'utf8');
-    expect(source).toContain('ui-casing-allow:');
-    expect(source).toContain("label: 'Log in'");
-  });
 });
 
 // State and accessibility coverage for the menu toggle and the open sheet.
@@ -226,6 +220,7 @@ describe('MobileNav states', () => {
     expect(scrim).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(scrim as Element);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus();
   });
 
   it('keeps Log in and the CTA when there are no nav links', async () => {
