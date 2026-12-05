@@ -116,15 +116,6 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
 }
 
-const libraryRoute =
-  '/iframe.html?id=app-library-private-document-reopen--older-draft&viewMode=story';
-for (const file of [
-  'app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
-  'app/app/(shell)/library/creator-documents-workspace-props.ts',
-]) {
-  storyRoutes.set(`apps/web/${file}`, libraryRoute);
-}
-
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
 for (const file of [
