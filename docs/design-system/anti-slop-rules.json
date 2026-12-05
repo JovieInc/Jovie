@@ -273,6 +273,18 @@
             "date": "2026-12-04",
             "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQ1SVErDMMmCnLdJhXPBvagQ",
             "by": "Tim White"
+          },
+          {
+            "quote": "we should be very apple in our color agnostic approach",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "but on other pages that should be blue or purple",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
           }
         ]
       },
@@ -416,7 +428,15 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-22",
-        "ref": "MKT-D18"
+        "ref": "MKT-D18",
+        "quotes": [
+          {
+            "quote": "if I go to click on the customers page, it uses it, the header completely changes, the boxed width of the hero completely changes",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing"],
       "severity": "block",
@@ -551,7 +571,21 @@
       "source": {
         "by": "Tim White",
         "date": "2026-04-11",
-        "ref": "design-canonical principle 4, DETAILS.md"
+        "ref": "design-canonical principle 4, DETAILS.md",
+        "quotes": [
+          {
+            "quote": "the homepage direciton is right but the design is nonexistent",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "make it less ai slop more premium artidrected lighting",
+            "date": "2026-11-12",
+            "ref": "Tim, design feedback 2026-11-12",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing", "app", "artifact"],
       "severity": "block",
@@ -738,7 +772,27 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-25",
-        "ref": "feedback_optical_grid_alignment"
+        "ref": "feedback_optical_grid_alignment",
+        "quotes": [
+          {
+            "quote": "We have very explicit rules about every page being on grid and shit, and every page is not currently on grid.",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          },
+          {
+            "quote": "user menu kb icons too big. data on bottom much smaller and subtler please.",
+            "date": "2026-11-15",
+            "ref": "Tim, design feedback 2026-11-15",
+            "by": "Tim White"
+          },
+          {
+            "quote": "systemaitizing the spacing grid etc will do wonders",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app", "marketing", "native"],
       "severity": "block",
@@ -892,7 +946,15 @@
       "source": {
         "by": "Tim White",
         "date": "2026-08-01",
-        "ref": ".claude/rules/ui.md"
+        "ref": ".claude/rules/ui.md",
+        "quotes": [
+          {
+            "quote": "it says setup complete on the home screen. Which like, why would you tell me that the setup is complete? If it's complete, just don't show the setup at all.",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app", "marketing"],
       "severity": "warn",
@@ -973,7 +1035,21 @@
       "source": {
         "by": "Tim White",
         "date": "2026-11-21",
-        "ref": "make sure accent colors are used corectly in dashbaords"
+        "ref": "make sure accent colors are used corectly in dashbaords",
+        "quotes": [
+          {
+            "quote": "greys and black and white dominate. no singluar color should have heavier weight. only use green and red after exhausting blue purple pink because green and red mean sucess and fail",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "make sure accent colors are used corectly in dashbaords",
+            "date": "2026-11-21",
+            "ref": "Tim, design feedback 2026-11-21",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app"],
       "severity": "block",
@@ -1012,6 +1088,12 @@
             "quote": "Jovie not JOVIE not jovie. hard rule",
             "date": "2026-12-04",
             "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQHNnbqXm1f7dUZkAY4Sq5bn",
+            "by": "Tim White"
+          },
+          {
+            "quote": "jovie should be logo only here until you hover then it opens the wordmark.",
+            "date": "2026-11-14",
+            "ref": "Tim, design feedback 2026-11-14",
             "by": "Tim White"
           }
         ]
@@ -1386,7 +1468,27 @@
         "by": "Tim White",
         "date": "2026-11-29",
         "ref": "apps/web/components/homepage/v3/RealCapture.tsx",
-        "quote": "lets make sure the maketing pages has truthful screenshots please. the one yo showed me has a mde up interface"
+        "quote": "lets make sure the maketing pages has truthful screenshots please. the one yo showed me has a mde up interface",
+        "quotes": [
+          {
+            "quote": "homepage her should be abstract with desktop prodcut shot ... think touch of modern",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          },
+          {
+            "quote": "our ui is good so showing it off is good",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          },
+          {
+            "quote": "i wanna see the app shell come together now and feed the real hero",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing"],
       "severity": "block",
@@ -1440,6 +1542,12 @@
             "quote": "cienmatic feel thorughpout",
             "date": "2026-12-04",
             "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQAcXYVY82fNK2jU5omHXQqc",
+            "by": "Tim White"
+          },
+          {
+            "quote": "dim the lights when not looking at it ... cinematic vibe subtle but felt ... 2:1 and 2:40:1 aspects and 16:9 as a fallback",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
             "by": "Tim White"
           }
         ]
