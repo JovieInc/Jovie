@@ -89,11 +89,19 @@ describe('/l/[code]/claim', () => {
       ])
     );
     const page = await import('./page');
-    const rendered = await page.default({
+    const rendered = (await page.default({
       params: Promise.resolve({ code: 'abcd2345' }),
-    });
-    const html = JSON.stringify(rendered);
-    expect(html).toContain('/radiohead');
+    })) as { props: Record<string, unknown> };
+    expect(rendered.props.rows).toEqual([
+      {
+        name: 'Radiohead',
+        profile: { profileId: 'p1', handle: 'radiohead', isClaimed: false },
+      },
+      {
+        name: 'Guest',
+        profile: { profileId: 'p2', handle: 'guest', isClaimed: true },
+      },
+    ]);
     expect(mocks.after).not.toHaveBeenCalled();
   });
 });
