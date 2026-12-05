@@ -385,6 +385,7 @@ export const NON_RENDERING_FILES = new Set([
   // certify behavior.
   'apps/web/app/api/links/route.ts',
   'apps/web/lib/db/schema/smart-links.ts',
+  'apps/web/lib/smart-link-mvp/contract.ts',
   'apps/web/lib/smart-link-mvp/page-metadata.ts',
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
