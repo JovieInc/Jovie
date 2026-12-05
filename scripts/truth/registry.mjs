@@ -127,7 +127,7 @@ export function renderTruth({ header, entries }) {
     '',
     '- This is the entry point. Every agent reads it before any other canon.',
     '- A doc that holds detail (DESIGN, POSITIONING, PRODUCT, FLEET, ENGINEERING, VOICE) links the line it expands and never restates it.',
-    "- Ops `01-canon/` and ci `canon/COMPANY.md` point here for what Jovie is, does and won't do, and keep only their own deltas.",
+    "- Ops `01-canon/` and the ci repo's company canon point here for what Jovie is, does and won't do, and keep only their own deltas.",
     "- A change to a founder line needs Tim's newer words, dated. Signal can only add a floor to a never-section. CI enforces both.",
     '- The dream pass (`scripts/truth/dream.mjs`) re-reads this file whenever a frontier model launches and on a weekly bucket, and files what was said but never shipped.',
     '',

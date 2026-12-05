@@ -1868,8 +1868,8 @@ nodes:
     triggeringStateTransition:
       - push
       - workflow_dispatch
-    terminalReceipt: job:dream
-    jobCount: 2
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: TSC Cache Warm
     path: .github/workflows/tsc-cache-warm.yml
     active: true
