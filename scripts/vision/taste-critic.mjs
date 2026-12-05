@@ -48,7 +48,9 @@ const BIBLE_REF = /^bible-\d+(?:\.\d+)?$/u;
 /** The bible's rule sections (1–9), without the golden example and open conflicts. */
 export function bibleRules(root = REPO_ROOT) {
   const text = readFileSync(join(root, BIBLE), 'utf8');
-  const start = text.indexOf('## 1.');
+  // The full bible is private; the public file holds only "## Public rules".
+  const publicStart = text.indexOf('## Public rules');
+  const start = publicStart === -1 ? text.indexOf('## 1.') : publicStart;
   const end = text.indexOf('## 10.');
   return text.slice(start, end === -1 ? undefined : end).trim();
 }

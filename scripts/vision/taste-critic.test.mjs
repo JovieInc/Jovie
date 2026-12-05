@@ -18,7 +18,7 @@ test("the prompt carries the rules, Tim's exact words, and the subject image las
     subject: { image: IMAGE, text: 'Release hero' },
     calls: [{ row: call }],
   });
-  assert.match(prompt, /Hard rules/u);
+  assert.match(prompt, /Public rules/u);
   assert.match(prompt, /ASR-036/u);
   assert.ok(prompt.includes(`"${call.words}"`));
   assert.match(prompt, /\[release-hero-overlay\] Tim: KILL/u);
