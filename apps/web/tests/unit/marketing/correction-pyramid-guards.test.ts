@@ -179,7 +179,7 @@ describe('correction pyramid guards', () => {
     expect(HOMEPAGE_EDITORIAL_COPY.hero.headline).toBe(LOCKED_HOMEPAGE_H1);
     expect(LOCKED_HOMEPAGE_H1).toBe('Control how the world sees you.');
     expect(HOMEPAGE_EDITORIAL_COPY.seo.title).toBe(
-      'Jovie | Control how the world sees you'
+      'Jovie | Public Profiles and Release Smart Links'
     );
     const hero = readFileSync(
       path.join(webRoot, 'components/homepage/HomepageEditorial.tsx'),

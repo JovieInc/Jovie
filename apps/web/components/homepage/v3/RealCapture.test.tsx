@@ -40,13 +40,18 @@ describe('RealCapture', () => {
   });
 
   it('names the capture for assistive tech unless a parent already does', async () => {
-    const { container, rerender } = render(
-      <RealCapture capture='profile' sizes='310px' />
-    );
+    const { container, rerender } = render(<RealCapture capture='profile' />);
     const image = container.querySelector('img');
     expect(image).toHaveAttribute('alt', HOMEPAGE_REAL_CAPTURES.profile.alt);
     expect(image).toHaveAttribute('data-real-capture', 'profile');
     expect(image).toHaveClass('hv3-capture');
+    expect(image).not.toHaveAttribute('sizes');
+    expect(image).toHaveAttribute('width', '400');
+    const { width, height } = HOMEPAGE_REAL_CAPTURES.profile;
+    expect(image).toHaveAttribute(
+      'height',
+      String(Math.round((400 * height) / width))
+    );
     await expectNoA11yViolations(container);
 
     rerender(<RealCapture capture='releasePage' sizes='310px' decorative />);
