@@ -15,7 +15,10 @@ describe('ChatVideoResultCard', () => {
       />
     );
     const card = screen.getByTestId('chat-video-result');
-    expect(card.querySelector('[class*="aspect-[2.4/1]"]')).not.toBeNull();
+    expect(
+      (card.querySelector('[style*="aspect-ratio"]') as HTMLElement).style
+        .aspectRatio
+    ).toBe('2.4 / 1');
     expect(
       screen.getByRole('slider', { name: 'Scrub Deep End Visualizer' })
     ).toBeEnabled();

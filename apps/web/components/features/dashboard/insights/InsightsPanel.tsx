@@ -309,6 +309,8 @@ export function InsightsPanelView({
     return { high, medium, low };
   }, [insights]);
 
+  const hasOverview = hasInsightsOverviewData(analytics);
+
   const toolbar = (
     <PageToolbar
       start={<AudienceWorkspaceSwitch value='insights' />}
@@ -350,23 +352,29 @@ export function InsightsPanelView({
       <div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'>
         <div
           className={
-            hasInsightsOverviewData(analytics)
-              ? 'grid min-h-full gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]'
+            hasOverview
+              ? 'grid min-h-full gap-6 lg:grid-cols-3'
               : 'flex min-h-full flex-col gap-4'
           }
         >
-          <InsightsOverview analytics={analytics} insights={insights} />
-          <InsightsPanelContent
-            isLoading={isLoading}
-            error={error}
-            insights={insights}
-            grouped={grouped}
-            onGenerate={onGenerate}
-            onRetry={onRetry}
-            isGenerating={isGenerating}
-            emptyCopy={emptyCopy}
-            onShowAll={() => onCategoryChange('all')}
-          />
+          {hasOverview ? (
+            <div className='lg:col-span-1'>
+              <InsightsOverview analytics={analytics} insights={insights} />
+            </div>
+          ) : null}
+          <div className={hasOverview ? 'lg:col-span-2' : 'contents'}>
+            <InsightsPanelContent
+              isLoading={isLoading}
+              error={error}
+              insights={insights}
+              grouped={grouped}
+              onGenerate={onGenerate}
+              onRetry={onRetry}
+              isGenerating={isGenerating}
+              emptyCopy={emptyCopy}
+              onShowAll={() => onCategoryChange('all')}
+            />
+          </div>
         </div>
       </div>
     </PageShell>

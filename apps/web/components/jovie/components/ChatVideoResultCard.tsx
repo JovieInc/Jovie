@@ -50,7 +50,10 @@ export function ChatVideoResultCard({
       data-testid='chat-video-result'
       className='w-full max-w-xl space-y-2'
     >
-      <div className='aspect-[2.4/1] w-full overflow-hidden rounded-lg border border-subtle bg-surface-0'>
+      <div
+        className='w-full overflow-hidden rounded-lg border border-subtle bg-surface-0'
+        style={{ aspectRatio: '2.4 / 1' }}
+      >
         {/* biome-ignore lint/a11y/useMediaCaption: generated clips carry no spoken track */}
         <video
           ref={videoRef}
