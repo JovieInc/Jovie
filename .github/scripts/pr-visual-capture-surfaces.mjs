@@ -23,6 +23,10 @@ import {
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
+import {
+  DEMO_RELEASES_CAPTURE_FILES,
+  WORK_IA_NAV_CAPTURE_FILES,
+} from './pr-visual-work-ia-capture.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
@@ -190,10 +194,11 @@ const DASHBOARD_NAV_FILE =
 // The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
+  ...WORK_IA_NAV_CAPTURE_FILES,
   'apps/web/components/features/dashboard/dashboard-nav/types.ts',
 ]);
 const DASHBOARD_NAV_ROW_FILE =
-  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*(?:\.(?:states\.)?stories)?\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -227,6 +232,11 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
+    // The checkout success CTA label renders on the public success page.
+    new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
+    '/billing/success',
+  ],
+  [
     // Reads the product-shot manifest and sizes <ProductShot>; the shots render
     // on the artist-profiles marketing page (see each spec's placements).
     new Set(['apps/web/lib/screenshots/product-shots.ts']),
@@ -235,15 +245,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     // The demo Work list renders in the releases showcase surface (the same
     // shell the hero capture route uses; /dev/hero-shell is development-only).
-    new Set([
-      'apps/web/components/features/demo/DemoReleasesExperience.tsx',
-      'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',
-      'apps/web/components/features/demo/mock-release-data.ts',
-      'apps/web/components/features/demo/hero-shell-releases.ts',
-      'apps/web/components/features/release/ActionDial.tsx',
-      'apps/web/lib/dial/dial-layout.ts',
-      'apps/web/lib/constants/breadcrumb-labels.ts',
-    ]),
+    DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],
   [

@@ -283,20 +283,22 @@ export function ReleaseSmartLinkAnalytics({
   const metrics = hasClicks
     ? [
         {
-          id: 'total-clicks',
-          label: 'Total Clicks',
-          value: numberFormatter.format(totalClicks),
-          hint: topProviderLabel ? `Top: ${topProviderLabel}` : 'All time',
+          id: 'week-clicks',
+          label: 'Clicks This Week',
+          value: numberFormatter.format(last7DaysClicks),
+          hint: lastClickAt
+            ? `Last click ${
+                hasHydrated
+                  ? formatTimeAgo(lastClickAt)
+                  : formatShortDateUTC(lastClickAt)
+              }`
+            : 'Last 7 days',
         },
         {
-          id: 'last-click',
-          label: 'Last Click',
-          value: lastClickAt
-            ? hasHydrated
-              ? formatTimeAgo(lastClickAt)
-              : formatShortDateUTC(lastClickAt)
-            : '—',
-          hint: `${numberFormatter.format(last7DaysClicks)} in last 7 days`,
+          id: 'top-source',
+          label: 'Top Source',
+          value: topProviderLabel ?? '—',
+          hint: `${numberFormatter.format(totalClicks)} clicks all time`,
         },
       ]
     : [];

@@ -24,6 +24,11 @@ interface ReleasePropertiesPanelProps {
     isrc: string | null
   ) => Promise<void>;
   readonly onCanvasStatusChange?: (status: CanvasStatus) => void;
+  /** Section heading. Defaults to Properties. */
+  readonly title?: string;
+  /** Render as a disclosure (the outcome-first rail's Details). */
+  readonly collapsible?: boolean;
+  readonly defaultOpen?: boolean;
 }
 
 export function ReleasePropertiesPanel({
@@ -33,12 +38,16 @@ export function ReleasePropertiesPanel({
   onSaveMetadata,
   onSavePrimaryIsrc,
   onCanvasStatusChange,
+  title = 'Properties',
+  collapsible = false,
+  defaultOpen = true,
 }: ReleasePropertiesPanelProps) {
   return (
     <DrawerSection
-      title='Properties'
+      title={title}
       surface='plain'
-      collapsible={false}
+      collapsible={collapsible}
+      defaultOpen={defaultOpen}
       testId='release-properties-card'
       contentClassName='p-0'
     >
