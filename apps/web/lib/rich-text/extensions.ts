@@ -1,6 +1,7 @@
 import { generateText } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import type { RichTextDocument } from './document';
+import { ReleaseMention } from './release-mention';
 
 export function createRichTextStarterKit() {
   return StarterKit.configure({
@@ -17,5 +18,5 @@ export function createRichTextStarterKit() {
 export function richTextDocumentToPlainText(
   document: RichTextDocument
 ): string {
-  return generateText(document, [createRichTextStarterKit()]);
+  return generateText(document, [createRichTextStarterKit(), ReleaseMention]);
 }

@@ -14,6 +14,8 @@ import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
+import { DocumentEditorHeader } from './DocumentEditorHeader';
+import { formatDocumentMeta } from './document-meta';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
@@ -366,7 +368,7 @@ function DocumentEditor({
   return (
     <EntitySidebarShell
       isOpen
-      width={480}
+      width={640}
       ariaLabel='Private creator document'
       title='Document'
       onClose={onClose}
@@ -420,16 +422,17 @@ function DocumentEditor({
       }
     >
       <div className='flex min-w-0 flex-col gap-3 px-3 py-3'>
-        <input
-          aria-label='Document Title'
-          value={title}
-          onChange={event => {
+        <DocumentEditorHeader
+          kind={kind}
+          document={document}
+          title={title}
+          metaText={formatDocumentMeta(kind, editorPlainText)}
+          onTitleChange={value => {
             editVersionRef.current += 1;
-            setTitle(event.target.value);
+            setTitle(value);
             setIsDirty(true);
             setStatus('idle');
           }}
-          className='w-full bg-transparent text-base font-semibold text-primary-token outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
         />
         <label className='flex items-center justify-between gap-3 text-xs text-secondary-token'>
           <span>Document Type</span>

@@ -21,15 +21,21 @@ import {
   type InsightsEmptyCopy,
   type InsightsGenerateFailure,
 } from '@/lib/insights/empty-state-copy';
-import { useGenerateInsightsMutation, useInsightsQuery } from '@/lib/queries';
+import {
+  useDashboardAnalyticsQuery,
+  useGenerateInsightsMutation,
+  useInsightsQuery,
+} from '@/lib/queries';
 import { FetchError } from '@/lib/queries/fetch';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
+import type { DashboardAnalyticsResponse } from '@/types/analytics';
 import type {
   InsightCategory,
   InsightGenerateResponse,
   InsightResponse,
 } from '@/types/insights';
 import { InsightCard } from './InsightCard';
+import { hasInsightsOverviewData, InsightsOverview } from './InsightsOverview';
 
 interface PrioritySectionProps {
   readonly label: string;
@@ -266,6 +272,8 @@ export interface InsightsPanelViewProps {
   /** Status of the failed Generate press (429 cooldown, 403 plan gate). */
   readonly generateFailure?: InsightsGenerateFailure | null;
   readonly testId?: string;
+  /** Real analytics for the evidence column; omit to hide it. */
+  readonly analytics?: DashboardAnalyticsResponse | null;
 }
 
 export function InsightsPanelView({
@@ -281,6 +289,7 @@ export function InsightsPanelView({
   generateFailed = false,
   generateFailure = null,
   testId = 'dashboard-insights-workspace',
+  analytics = null,
 }: Readonly<InsightsPanelViewProps>) {
   const categoryLabel =
     selectedCategory === 'all'
@@ -339,7 +348,14 @@ export function InsightsPanelView({
   return (
     <PageShell toolbar={toolbar} data-testid={testId}>
       <div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'>
-        <div className='flex min-h-full flex-col gap-4'>
+        <div
+          className={
+            hasInsightsOverviewData(analytics)
+              ? 'grid min-h-full gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]'
+              : 'flex min-h-full flex-col gap-4'
+          }
+        >
+          <InsightsOverview analytics={analytics} insights={insights} />
           <InsightsPanelContent
             isLoading={isLoading}
             error={error}
@@ -399,10 +415,12 @@ export function InsightsPanel() {
   }, [generateFailed, dataUpdatedAt, submittedAt, resetGenerate]);
 
   const insights = useMemo(() => data?.insights ?? [], [data?.insights]);
+  const { data: analytics } = useDashboardAnalyticsQuery({ range: '30d' });
 
   return (
     <InsightsPanelView
       insights={insights}
+      analytics={analytics ?? null}
       isLoading={isLoading}
       error={error}
       selectedCategory={selectedCategory}

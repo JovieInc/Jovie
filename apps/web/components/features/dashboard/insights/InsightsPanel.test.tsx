@@ -24,6 +24,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/queries', () => ({
   useInsightsQuery: useInsightsQueryMock,
+  useDashboardAnalyticsQuery: () => ({ data: undefined }),
   useGenerateInsightsMutation: useGenerateInsightsMutationMock,
   useUpdateInsightMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
