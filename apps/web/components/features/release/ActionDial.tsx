@@ -24,6 +24,8 @@ import { DialEngine, type DialState } from '@/lib/dial/dial-engine';
 import {
   DIAL_HINT_SEEN_KEY,
   DIAL_ICON_OPTICAL_CLASS,
+  DIAL_ICON_PINNED_CLASS,
+  DIAL_LABEL_CLASS,
   type DialGesture,
   dialBrowserScheduler,
   isWheelNotch,
@@ -495,7 +497,7 @@ export function ActionDial({
                   {option.icon ? (
                     <span
                       className={cn(
-                        'absolute inset-y-0 left-4 my-auto flex h-7 w-7 items-center [&_svg]:h-7 [&_svg]:w-7',
+                        DIAL_ICON_PINNED_CLASS,
                         DIAL_ICON_OPTICAL_CLASS
                       )}
                       aria-hidden='true'
@@ -503,14 +505,7 @@ export function ActionDial({
                       {option.icon}
                     </span>
                   ) : null}
-                  {/* The label is centred in the row; the icon is pinned left so
-                      the selected service name sits on the dial's centre line. */}
-                  <span
-                    data-dial-label=''
-                    className='min-w-0 truncate px-14 text-center'
-                  >
-                    {option.label}
-                  </span>
+                  <span className={DIAL_LABEL_CLASS}>{option.label}</span>
                 </div>
               );
             })}
