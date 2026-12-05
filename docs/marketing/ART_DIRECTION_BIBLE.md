@@ -68,7 +68,24 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 - Groups harmonize, never clash; the focal point comes from silhouette, not color.
 - Balance cute or pretty with sleek; suggestive and subtle.
 - Banned: any non-greyscale item, pantyhose or sheer tights, office-formal,
-  collars and turtlenecks, cheesy styling, visible logos, gold, red hats.
+  cheesy styling, visible logos, gold, red hats. A collar or turtleneck is
+  banned unless the skin balance rule below pays for it.
+
+### Skin balance (Tim, Dec 5)
+
+Less clothing is always allowed. More coverage in one place must be paid for
+with skin somewhere else.
+
+- Jeans take a crop top.
+- A long-sleeve shirt takes a skirt or shorts.
+- Baggy sweatpants take a bikini top.
+- A dress shirt takes no pants.
+- Low-rise pants with a cut babydoll tee is already balanced.
+- A turtleneck on its own is never allowed; a turtleneck with just underwear is.
+- Test: if a look adds extra covering anywhere, check that the other half shows
+  skin. If both halves cover up, reject it.
+- Still inside the hard rules: adults only, nothing explicit, sexy stays
+  subtle, greyscale wardrobe.
 
 ## 5. Locations and production design
 
@@ -137,5 +154,5 @@ backlight, faces hidden by hair or motion. Candid, fun, subtle.
 | 5 | Single Ops persona versus a cast | Both allowed; lead open |
 | 6 | Brand accents inside photos versus skin/sky/greyscale | Accent lives in the UI only |
 | 7 | Denim exception in Ops canon | Black, grey or charcoal; blue denim open |
-| 8 | Collars banned versus dress-shirt set idea | Set on hold |
+| 8 | Collars banned versus dress-shirt set idea | Resolved Dec 5: dress shirt allowed with no pants (skin balance) |
 | 9 | Imagery spec bans looping backgrounds; footer video loops | No new loops |
