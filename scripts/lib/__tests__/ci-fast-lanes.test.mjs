@@ -2664,13 +2664,13 @@ describe('source-read guard selection', () => {
       if (guard.id === 'marketing-rounded-media') {
         expect(guard.prOnly).toBe(true);
         expect(guard.command).toBe(
-          'node --test scripts/invariants/art-direction/rounded.test.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/marketing/no-grid-lines.test.ts'
+          'node --test scripts/invariants/art-direction/rounded.test.mjs scripts/invariants/art-direction/no-grid-lines.test.mjs'
         );
         expect(
           readFileSync(
             join(
               REPO_ROOT,
-              'apps/web/tests/unit/marketing/no-grid-lines.test.ts'
+              'scripts/invariants/art-direction/no-grid-lines.test.mjs'
             ),
             'utf8'
           )
