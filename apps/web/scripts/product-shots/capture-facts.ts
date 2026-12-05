@@ -65,6 +65,10 @@ export interface CaptureFacts {
   readonly minTextPx: number | null;
   /** Selectors of text elements cut off inside the crop. */
   readonly truncated: string[];
+  /** Artwork slots in the crop that show a placeholder or a broken image. */
+  readonly emptyArt: string[];
+  /** Artwork slot boxes, CSS px relative to the crop, for pixel analysis. */
+  readonly artSlots: { x: number; y: number; w: number; h: number }[];
 }
 
 /** Runs in the page. Reads text size and truncation inside `args.clip`. */
@@ -122,7 +126,41 @@ export function scanCaptureFacts(args: ScanArgs): CaptureFacts {
       );
     }
   }
-  return { minTextPx, truncated };
+  const emptyArt: string[] = [];
+  const artSlots: { x: number; y: number; w: number; h: number }[] = [];
+  const frames = document.querySelectorAll('[data-artwork-frame]');
+  for (const frame of Array.from(frames)) {
+    const rect = (frame as HTMLElement).getBoundingClientRect();
+    const left = rect.left + window.scrollX;
+    const top = rect.top + window.scrollY;
+    if (
+      rect.width < 1 ||
+      rect.height < 1 ||
+      left >= clip.x + clip.width ||
+      left + rect.width <= clip.x ||
+      top >= clip.y + clip.height ||
+      top + rect.height <= clip.y
+    ) {
+      continue;
+    }
+    artSlots.push({
+      x: left - clip.x,
+      y: top - clip.y,
+      w: rect.width,
+      h: rect.height,
+    });
+    const label = 'artwork-slot@' + Math.round(left) + ',' + Math.round(top);
+    if (frame.querySelector('[data-artwork-fallback]')) {
+      emptyArt.push(label + ' placeholder');
+    }
+    for (const img of Array.from(frame.querySelectorAll('img'))) {
+      const el = img as HTMLImageElement;
+      if (!el.getAttribute('src') || (el.complete && el.naturalWidth === 0)) {
+        emptyArt.push(label + ' broken-image');
+      }
+    }
+  }
+  return { minTextPx, truncated, emptyArt, artSlots };
 }
 
 /** Fails the capture when dev chrome exists on a page that is being shot. */
@@ -163,6 +201,11 @@ export async function readCaptureFacts(
   if (facts.truncated.length > 0) {
     throw new Error(
       `${id}: text is truncated inside the crop (${facts.truncated.join('; ')}). Widen the crop or fix the layout; tag a deliberate case with data-capture-truncation-ok.`
+    );
+  }
+  if (facts.emptyArt.length > 0) {
+    throw new Error(
+      `${id}: empty album art inside the crop (${facts.emptyArt.join('; ')}). Product shots show real artwork, never a placeholder, blank square or broken image.`
     );
   }
   return facts;

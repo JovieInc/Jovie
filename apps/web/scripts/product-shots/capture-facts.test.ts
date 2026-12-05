@@ -23,11 +23,28 @@ interface FakeEl {
   testId?: string;
 }
 
+interface FakeFrame {
+  rect: { left: number; top: number; width: number; height: number };
+  fallback?: boolean;
+  imgs?: { src: string | null; complete: boolean; naturalWidth: number }[];
+}
+
 function stubDom(
   elements: FakeEl[],
   present: readonly string[] = [],
-  buildId?: string
+  buildId?: string,
+  frames: FakeFrame[] = []
 ) {
+  const frameNodes = frames.map(f => ({
+    getBoundingClientRect: () => f.rect,
+    querySelector: () => (f.fallback ? {} : null),
+    querySelectorAll: () =>
+      (f.imgs ?? []).map(i => ({
+        getAttribute: () => i.src,
+        complete: i.complete,
+        naturalWidth: i.naturalWidth,
+      })),
+  }));
   const nodes = elements.map(el => ({
     tagName: 'SPAN',
     textContent: el.text,
@@ -51,7 +68,8 @@ function stubDom(
     },
   }));
   vi.stubGlobal('document', {
-    querySelectorAll: () => nodes,
+    querySelectorAll: (selector: string) =>
+      selector === '[data-artwork-frame]' ? frameNodes : nodes,
     querySelector: (selector: string) =>
       present.includes(selector) ? {} : null,
   });
@@ -120,7 +138,10 @@ describe('scanCaptureFacts', () => {
       { rect: { ...row, top: 40 }, fontSize: '10px', text: 'Meta' },
       { rect: { ...row, top: 900 }, fontSize: '8px', text: 'Outside the crop' },
     ]);
-    expect(scanCaptureFacts(args)).toEqual({ minTextPx: 10, truncated: [] });
+    expect(scanCaptureFacts(args)).toMatchObject({
+      minTextPx: 10,
+      truncated: [],
+    });
   });
 
   it('flags an ellipsized row whose content overflows (deliberate red)', () => {
@@ -188,6 +209,46 @@ describe('scanCaptureFacts', () => {
     };
     await expect(readCaptureFacts(page as never, 'shot', CLIP)).rejects.toThrow(
       'truncated'
+    );
+  });
+});
+
+describe('empty album art', () => {
+  const frame = { left: 20, top: 30, width: 40, height: 40 };
+  const good = { src: '/a.jpg', complete: true, naturalWidth: 300 };
+
+  it('passes real artwork and records its slot box', () => {
+    stubDom([], [], undefined, [{ rect: frame, imgs: [good] }]);
+    const facts = scanCaptureFacts(args);
+    expect(facts.emptyArt).toEqual([]);
+    expect(facts.artSlots).toEqual([{ x: 20, y: 30, w: 40, h: 40 }]);
+  });
+
+  it('flags the placeholder component, a missing src and a failed image', () => {
+    stubDom([], [], undefined, [
+      { rect: frame, fallback: true },
+      { rect: { ...frame, left: 80 }, imgs: [{ ...good, src: null }] },
+      { rect: { ...frame, left: 140 }, imgs: [{ ...good, naturalWidth: 0 }] },
+    ]);
+    expect(scanCaptureFacts(args).emptyArt).toEqual([
+      'artwork-slot@20,30 placeholder',
+      'artwork-slot@80,30 broken-image',
+      'artwork-slot@140,30 broken-image',
+    ]);
+  });
+
+  it('ignores slots outside the crop and fails the capture on empty art', async () => {
+    stubDom([], [], undefined, [
+      { rect: { ...frame, left: 900 }, fallback: true },
+    ]);
+    expect(scanCaptureFacts(args).emptyArt).toEqual([]);
+    stubDom([], [], undefined, [{ rect: frame, fallback: true }]);
+    const page = {
+      evaluate: async (fn: (a: typeof args) => unknown, a: typeof args) =>
+        fn(a),
+    };
+    await expect(readCaptureFacts(page as never, 'shot', CLIP)).rejects.toThrow(
+      'empty album art'
     );
   });
 });

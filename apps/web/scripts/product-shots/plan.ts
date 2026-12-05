@@ -68,6 +68,15 @@ export interface ShotCaptureFacts {
   readonly minTextPx: number | null;
   /** Always empty in a published entry: truncation fails the capture. */
   readonly truncated: readonly string[];
+  /** Always empty in a published entry: empty art fails the capture. */
+  readonly emptyArt: readonly string[];
+  /** Artwork slot boxes in CSS px relative to the crop (pixel check input). */
+  readonly artSlots: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly h: number;
+  }[];
 }
 
 /** Hero shots are captured at 3x, everything else at the 2x minimum. */

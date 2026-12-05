@@ -188,6 +188,8 @@ export async function renderShot(
         cssHeight: clip.height,
         minTextPx: facts.minTextPx,
         truncated: [],
+        emptyArt: [],
+        artSlots: facts.artSlots,
       },
     } satisfies ManifestEntry;
     for (const format of ['avif', 'webp']) {

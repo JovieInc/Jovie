@@ -10,6 +10,8 @@
  *                    exempt (the frame sets their ratio)
  *   text-size        smallest captured text >= 11 CSS px
  *   truncation       no truncated text inside the crop
+ *   empty-art        no artwork slot shows a placeholder, broken image or a
+ *                    uniform square (capture DOM facts, then pixel stddev < 3)
  *   edge-uniformity  each crop edge is flat: luma stddev <= 6 over a 4 device
  *                    px strip and no glyph-sized step (> 40 luma and back
  *                    within 8px) along it
@@ -99,6 +101,7 @@ export function entryViolations(id, entry, displayWidth) {
       ids.push(`text-size:${id}`);
     }
     if ((capture.truncated ?? []).length > 0) ids.push(`truncation:${id}`);
+    if ((capture.emptyArt ?? []).length > 0) ids.push(`empty-art:${id}`);
   }
   return ids;
 }
@@ -159,6 +162,39 @@ export function edgeViolations(data, width, height, channels) {
   return failing;
 }
 
+export const ART_UNIFORM_STDDEV_MAX = 3;
+
+/**
+ * Pixel fallback for empty album art: a slot whose luma barely varies is a
+ * blank or uniform square. Real artwork, even a dark one, has texture.
+ * `slot` is in CSS px relative to the crop; `dpr` maps it to pixels.
+ */
+export function uniformArtSlots(data, width, height, channels, slots, dpr) {
+  const bad = [];
+  for (const slot of slots) {
+    const x0 = Math.max(0, Math.round(slot.x * dpr));
+    const y0 = Math.max(0, Math.round(slot.y * dpr));
+    const x1 = Math.min(width, Math.round((slot.x + slot.w) * dpr));
+    const y1 = Math.min(height, Math.round((slot.y + slot.h) * dpr));
+    let n = 0;
+    let sum = 0;
+    let sumSq = 0;
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const i = (y * width + x) * channels;
+        const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        n += 1;
+        sum += l;
+        sumSq += l * l;
+      }
+    }
+    if (n === 0) continue;
+    const variance = Math.max(0, sumSq / n - (sum / n) ** 2);
+    if (Math.sqrt(variance) < ART_UNIFORM_STDDEV_MAX) bad.push(slot);
+  }
+  return bad;
+}
+
 export async function scanShots(repoRoot = REPO_ROOT) {
   const sharp = requireFromWeb('sharp');
   const manifest = JSON.parse(readFileSync(join(repoRoot, MANIFEST), 'utf8'));
@@ -190,6 +226,19 @@ export async function scanShots(repoRoot = REPO_ROOT) {
       info.channels
     )) {
       ids.push(`edge-uniformity:${side}:${id}`);
+    }
+    const slots = entry.capture?.artSlots ?? [];
+    if (
+      uniformArtSlots(
+        data,
+        info.width,
+        info.height,
+        info.channels,
+        slots,
+        entry.capture?.dpr ?? MIN_DPR
+      ).length > 0
+    ) {
+      ids.push(`empty-art:${id}`);
     }
   }
   ids.sort();

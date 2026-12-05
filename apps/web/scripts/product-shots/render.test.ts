@@ -46,7 +46,14 @@ function fakePage(
       if (fn === scanDevChrome)
         return scans.chrome ?? { hits: [], developmentBuild: false };
       if (fn === scanCaptureFacts)
-        return scans.facts ?? { minTextPx: 14, truncated: [] };
+        return (
+          scans.facts ?? {
+            minTextPx: 14,
+            truncated: [],
+            emptyArt: [],
+            artSlots: [],
+          }
+        );
       return { width: 100, height: 100 };
     }),
     addStyleTag: vi.fn(async () => undefined),
@@ -108,6 +115,8 @@ describe('product-shot renderer operational paths', () => {
         cssHeight: 8,
         minTextPx: 14,
         truncated: [],
+        emptyArt: [],
+        artSlots: [],
       },
       sourceHash: hashShotSources(root, spec.sources),
       sources: spec.sources,

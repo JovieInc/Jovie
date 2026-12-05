@@ -5,6 +5,7 @@ import {
   entryViolations,
   parseDisplayWidths,
   ratioFromId,
+  uniformArtSlots,
 } from './product-shots.mjs';
 
 const GOOD = {
@@ -108,5 +109,29 @@ describe('crop edge uniformity', () => {
       y < 4 ? ((x * 37) % 2 === 0 ? 0 : 30) : 8
     );
     assert.ok(edgeViolations(noisy, 64, 64, 3).includes('top'));
+  });
+});
+
+describe('empty album art', () => {
+  const slot = { x: 4, y: 4, w: 16, h: 16 };
+  const withArt = paint => image(48, 48, paint);
+
+  it('flags a captured placeholder fact (failing fixture)', () => {
+    const bad = {
+      ...GOOD,
+      capture: { ...GOOD.capture, emptyArt: ['artwork-slot@4,4 placeholder'] },
+    };
+    assert.deepEqual(entryViolations('home-work-list-2x1', bad, 1248), [
+      'empty-art:home-work-list-2x1',
+    ]);
+  });
+
+  it('flags a uniform square and passes textured art (pixel fallback)', () => {
+    const blank = withArt(() => 30);
+    assert.equal(uniformArtSlots(blank, 48, 48, 3, [slot], 2).length, 1);
+    const art = withArt((x, y) =>
+      x < 8 + 4 && y < 40 ? (x * 7 + y * 13) % 200 : 30
+    );
+    assert.equal(uniformArtSlots(art, 48, 48, 3, [slot], 1).length, 0);
   });
 });
