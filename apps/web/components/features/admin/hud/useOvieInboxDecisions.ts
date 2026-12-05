@@ -2,13 +2,8 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import type { TimActionsResponse } from '@/lib/hud/linear-actions';
-import {
-  type OvieInbox as Inbox,
-  inboxDecisionRequest,
-  type OvieInboxCase,
-  projectOvieInbox,
-} from '@/lib/ovie/inbox';
+import type { OvieInbox as Inbox, OvieInboxCase } from '@/lib/ovie/inbox';
+import { inboxDecisionRequest } from '@/lib/ovie/inbox-decision-request';
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
 
 export const OVIE_INBOX_QUERY_KEY = ['ovie', 'inbox'] as const;
@@ -16,29 +11,6 @@ export const OVIE_OPERATOR_INBOX_QUERY_KEY = [
   ...OVIE_INBOX_QUERY_KEY,
   'operator',
 ] as const;
-
-async function readOperatorAsks(signal: AbortSignal): Promise<Inbox> {
-  try {
-    const response = await fetch('/api/admin/hud/tim-actions', {
-      signal,
-      cache: 'no-store',
-    });
-    if (response.ok) {
-      const linear: TimActionsResponse = await response.json();
-      if (linear.observation === 'ok' || linear.observation === 'empty') {
-        return projectOvieInbox([], [], null, [], linear);
-      }
-    }
-  } catch {
-    signal.throwIfAborted();
-  }
-  return {
-    cases: [],
-    issues: [
-      'Linear requests could not be loaded. Retry to check this source.',
-    ],
-  };
-}
 
 export interface OvieInboxReceipt {
   readonly item: OvieInboxCase;
@@ -79,7 +51,11 @@ export function useOvieInboxDecisions({
     queryFn: async ({ signal }) => {
       const [response, operatorAsks] = await Promise.all([
         fetch('/api/ovie/inbox', { signal, cache: 'no-store' }),
-        includeLinear ? readOperatorAsks(signal) : undefined,
+        includeLinear
+          ? import('@/lib/ovie/read-operator-asks').then(module =>
+              module.readOperatorAsks(signal)
+            )
+          : undefined,
       ]);
       if (!response.ok)
         throw new Error(

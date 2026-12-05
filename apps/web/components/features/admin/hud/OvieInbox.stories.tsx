@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import type { TimActionsResponse } from '@/lib/hud/linear-actions';
 import { fixtureInventory } from '@/lib/ovie/certifications/fixtures';
 import type { OvieInbox as Inbox } from '@/lib/ovie/inbox';
-import { projectOvieInbox } from '@/lib/ovie/inbox';
+import { projectOvieInbox, projectSummerInbox } from '@/lib/ovie/inbox';
 import type { SummerCard } from '@/lib/ovie/summer-cards';
 import { OvieInbox } from './OvieInbox';
 import {
@@ -196,15 +196,20 @@ export const SummerContractCard: Story = {
 export const FullQueue: Story = {
   args: { showQueue: true, showHeading: false },
   decorators: withInbox(
-    {
-      cases: Array.from({ length: 6 }, (_, index) => ({
-        ...pending.cases[0]!,
-        id: `summer:triage-${index + 1}`,
-        title: `Triage held for issue ${index + 1}`,
-        decisionTarget: { kind: 'summer', id: `triage-${index + 1}` },
-      })),
-      issues: [],
-    },
+    projectSummerInbox(
+      Array.from({ length: 6 }, (_, index) =>
+        liveCard({
+          id: `triage-${index + 1}`,
+          idempotencyKey: `triage-${index + 1}`,
+          title: `Triage held for issue ${index + 1}`,
+          body: 'Summer held the issue for review.',
+          recommendation: 'Review the issue before rerunning triage.',
+          defaultIfSilent: null,
+          defaultDecision: 'none',
+          evidence: [],
+        })
+      )
+    ),
     {
       available: true,
       observation: 'ok',

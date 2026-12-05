@@ -33,6 +33,37 @@ describe('rendered visual evidence', () => {
     expect(result.failures).toContain('missing capture /surface-0::desktop');
   });
 
+  it('routes the Operator Inbox and its data sources to the seven-case story', () => {
+    const files = [
+      'app/app/(shell)/admin/inbox/page.tsx',
+      'components/features/admin/hud/OvieInbox.stories.tsx',
+      'components/features/admin/hud/OvieInbox.tsx',
+      'components/features/admin/hud/useOvieInboxDecisions.ts',
+      'lib/hud/linear-actions.ts',
+      'lib/ovie/discuss-decision.ts',
+      'lib/ovie/inbox-decision-request.ts',
+      'lib/ovie/inbox.server.ts',
+      'lib/ovie/inbox.ts',
+      'lib/ovie/read-operator-asks.ts',
+      'lib/ovie/summer-cards.server.ts',
+    ].map(file => `apps/web/${file}`);
+    const routing = routeChangedFiles(files);
+    expect(routing.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story',
+    ]);
+    expect(routing.missingCoverage).toBeUndefined();
+  });
+
+  it('captures the chat composer dock independently of the Inbox panel', () => {
+    const result = routeChangedFiles([
+      'apps/web/components/features/admin/hud/OvieComposerDock.tsx',
+    ]);
+    expect(result.routes).toEqual([
+      '/iframe.html?id=features-admin-hud-oviecomposerdock--pending&viewMode=story',
+    ]);
+    expect(result.missingCoverage).toBeUndefined();
+  });
+
   it('requires observed Storybook identity for changed components without an app route', () => {
     const routing = routeChangedFiles([
       'apps/web/components/features/home/HeroSpotifyResults.tsx',
