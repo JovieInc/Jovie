@@ -822,34 +822,8 @@ struct AppStateTests {
 
   @Test(NativeSessionStoreScope()) func signedInUserSetsObservabilityUserID() async throws {
     let observability = RecordingObservabilityProvider()
-    Observability.useProviderForTesting(observability)
-    defer { Observability.resetForTesting() }
-    let userID = "observability_user_123"
-
-    let repository = MockRepository(
-      nextResult: .success(
-        MeRepositoryResult(response: .previewReady, isStale: false)
-      )
-    )
-    let appState = AppState(
-      configuration: configuration,
-      launchMode: .live,
-      repository: repository,
-      brightnessManager: MockBrightnessController(),
-      captureProfileLoadCurrentness: { _ in .unmanaged() }
-    )
-    appState.didInitializeAuth = true
-
-    await appState.handleSignedInUserChange(userID)
-
-    #expect(observability.userIDs.filter { $0 == userID } == [userID])
-  }
-
-  @Test func signedOutTransitionClearsObservabilityUserID() async throws {
-    try await withNativeSessionTokenStoreTestIsolation { @MainActor in
-      let observability = RecordingObservabilityProvider()
-      Observability.useProviderForTesting(observability)
-      defer { Observability.resetForTesting() }
+    await Observability.withAsyncTestingProvider(observability) {
+      let userID = "observability_user_123"
 
       let repository = MockRepository(
         nextResult: .success(
@@ -865,10 +839,35 @@ struct AppStateTests {
       )
       appState.didInitializeAuth = true
 
-      await appState.handleSignedInUserChange("observability_user_123")
-      await appState.handleSignedInUserChange(nil)
+      await appState.handleSignedInUserChange(userID)
 
-      #expect(observability.clearUserCount == 1)
+      #expect(observability.userIDs.filter { $0 == userID } == [userID])
+    }
+  }
+
+  @Test func signedOutTransitionClearsObservabilityUserID() async throws {
+    try await withNativeSessionTokenStoreTestIsolation { @MainActor in
+      let observability = RecordingObservabilityProvider()
+      await Observability.withAsyncTestingProvider(observability) {
+        let repository = MockRepository(
+          nextResult: .success(
+            MeRepositoryResult(response: .previewReady, isStale: false)
+          )
+        )
+        let appState = AppState(
+          configuration: configuration,
+          launchMode: .live,
+          repository: repository,
+          brightnessManager: MockBrightnessController(),
+          captureProfileLoadCurrentness: { _ in .unmanaged() }
+        )
+        appState.didInitializeAuth = true
+
+        await appState.handleSignedInUserChange("observability_user_123")
+        await appState.handleSignedInUserChange(nil)
+
+        #expect(observability.clearUserCount == 1)
+      }
     }
   }
 
