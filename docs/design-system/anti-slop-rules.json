@@ -667,7 +667,7 @@
     {
       "id": "ASR-024",
       "title": "Approved casting-board people only",
-      "statement": "Person imagery shows only approved casting-board characters, real or generated: a real person needs an approved-people registry entry with consent and provenance; a generated character comes from the locked board in canon/virtual-models.json. Women only, adults only. Real people, celebrities and brands are mood only, never a recognisable likeness. The homepage stays people-free; cast characters go on editorial pages (ART_DIRECTION_BIBLE.md).",
+      "statement": "Person imagery shows only approved casting-board characters, real or generated: a real person needs an approved-people registry entry with consent and provenance; a generated character comes from the locked board in canon/virtual-models.json. Adults only. Real people, celebrities and brands are mood only, never a recognisable likeness. The homepage stays people-free; cast characters go on editorial pages (ART_DIRECTION_BIBLE.md).",
       "rationale": "Imagery of people implies real users or endorsement.",
       "source": {
         "by": "Tim White",
