@@ -55,8 +55,10 @@ export function scanDevChrome(args: ScanArgs): DevChromeScan {
   for (const selector of args.selectors) {
     if (document.querySelector(selector)) hits.push(selector);
   }
-  const data = (window as unknown as { __NEXT_DATA__?: { buildId?: string } })
-    .__NEXT_DATA__;
+  const data: { buildId?: string } | undefined = Reflect.get(
+    window,
+    '__NEXT_DATA__'
+  );
   return { hits, developmentBuild: data?.buildId === 'development' };
 }
 
@@ -109,8 +111,8 @@ export function scanCaptureFacts(args: ScanArgs): CaptureFacts {
     const clipsX =
       style.textOverflow === 'ellipsis' || style.overflowX !== 'visible';
     const lineClamp =
-      (style as unknown as Record<string, string>).webkitLineClamp ??
-      style.getPropertyValue('-webkit-line-clamp');
+      style.getPropertyValue('-webkit-line-clamp') ||
+      String(Reflect.get(style, 'webkitLineClamp') ?? '');
     const clamped = lineClamp !== '' && lineClamp !== 'none';
     if (
       (clipsX && node.scrollWidth > node.clientWidth + 1) ||
