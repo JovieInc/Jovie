@@ -18,6 +18,7 @@ import {
   presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
+import { PRODUCT_SHOTS_CAPTURE_ROUTE } from './pr-visual-product-shots-capture.mjs';
 import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
   LIBRARY_WORK_CAPTURE_ROUTE,
@@ -238,12 +239,7 @@ const EXACT_CAPTURE_ROUTES = [
     new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
     '/billing/success',
   ],
-  [
-    // Reads the product-shot manifest and sizes <ProductShot>; the shots render
-    // on the artist-profiles marketing page (see each spec's placements).
-    new Set(['apps/web/lib/screenshots/product-shots.ts']),
-    '/artist-profiles',
-  ],
+  PRODUCT_SHOTS_CAPTURE_ROUTE,
   [
     // The demo Work list renders in the releases showcase surface (the same
     // shell the hero capture route uses; /dev/hero-shell is development-only).

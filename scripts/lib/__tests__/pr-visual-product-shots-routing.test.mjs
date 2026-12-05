@@ -9,4 +9,12 @@ describe('product shot surface route', () => {
     expect(result.routes).toContain('/artist-profiles');
     expect(result).not.toHaveProperty('missingCoverage');
   });
+
+  it('captures the artist-profiles page when a reshoot changes the manifest', () => {
+    const result = routeChangedFiles([
+      'apps/web/lib/screenshots/product-shots.manifest.json',
+    ]);
+    expect(result.routes).toEqual(['/artist-profiles']);
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
 });
