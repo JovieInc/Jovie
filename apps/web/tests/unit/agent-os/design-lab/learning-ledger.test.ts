@@ -98,8 +98,11 @@ describe('Design Learning Ledger', () => {
       .trim()
       .split('\n')
       .map(line => DesignLearningEntrySchema.parse(JSON.parse(line)));
-    expect(rows).toHaveLength(1);
+    // Rows are append-only: founder notes land as `captured` rows from
+    // scripts/anti-slop/capture.mjs, so the count grows. Order and ids hold.
     expect(rows[0].ruleKey).toBe('logo-visible-bounds');
+    expect(new Set(rows.map(row => row.entryId)).size).toBe(rows.length);
+    expect(new Set(rows.map(row => row.contentHash)).size).toBe(rows.length);
   });
 
   it('allows explicit founder-global rules to reach enforced', () => {
