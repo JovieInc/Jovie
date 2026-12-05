@@ -41,3 +41,24 @@ describe('checkout success surface route', () => {
     expect(result).not.toHaveProperty('missingCoverage');
   });
 });
+
+describe('library, insights and decision card surface routes', () => {
+  it.each([
+    [
+      'apps/web/lib/rich-text/release-mention.ts',
+      '/demo/showcase/shell-library',
+    ],
+    [
+      'apps/web/components/features/dashboard/insights/InsightsPanel.tsx',
+      '/demo/showcase/analytics',
+    ],
+    [
+      'apps/web/components/features/admin/decision-card/DecisionCard.tsx',
+      '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story',
+    ],
+  ])('captures %s on %s', (file, route) => {
+    const result = routeChangedFiles([file]);
+    expect(result.routes).toContain(route);
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});

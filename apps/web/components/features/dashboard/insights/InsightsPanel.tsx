@@ -21,15 +21,21 @@ import {
   type InsightsEmptyCopy,
   type InsightsGenerateFailure,
 } from '@/lib/insights/empty-state-copy';
-import { useGenerateInsightsMutation, useInsightsQuery } from '@/lib/queries';
+import {
+  useDashboardAnalyticsQuery,
+  useGenerateInsightsMutation,
+  useInsightsQuery,
+} from '@/lib/queries';
 import { FetchError } from '@/lib/queries/fetch';
 import { getAccentCssVars } from '@/lib/ui/accent-palette';
+import type { DashboardAnalyticsResponse } from '@/types/analytics';
 import type {
   InsightCategory,
   InsightGenerateResponse,
   InsightResponse,
 } from '@/types/insights';
 import { InsightCard } from './InsightCard';
+import { hasInsightsOverviewData, InsightsOverview } from './InsightsOverview';
 
 interface PrioritySectionProps {
   readonly label: string;
@@ -266,6 +272,8 @@ export interface InsightsPanelViewProps {
   /** Status of the failed Generate press (429 cooldown, 403 plan gate). */
   readonly generateFailure?: InsightsGenerateFailure | null;
   readonly testId?: string;
+  /** Real analytics for the evidence column; omit to hide it. */
+  readonly analytics?: DashboardAnalyticsResponse | null;
 }
 
 export function InsightsPanelView({
@@ -281,6 +289,7 @@ export function InsightsPanelView({
   generateFailed = false,
   generateFailure = null,
   testId = 'dashboard-insights-workspace',
+  analytics = null,
 }: Readonly<InsightsPanelViewProps>) {
   const categoryLabel =
     selectedCategory === 'all'
@@ -299,6 +308,8 @@ export function InsightsPanelView({
     const low = insights.filter(i => i.priority === 'low');
     return { high, medium, low };
   }, [insights]);
+
+  const hasOverview = hasInsightsOverviewData(analytics);
 
   const toolbar = (
     <PageToolbar
@@ -339,18 +350,31 @@ export function InsightsPanelView({
   return (
     <PageShell toolbar={toolbar} data-testid={testId}>
       <div className='min-h-0 flex-1 overflow-y-auto overflow-x-hidden'>
-        <div className='flex min-h-full flex-col gap-4'>
-          <InsightsPanelContent
-            isLoading={isLoading}
-            error={error}
-            insights={insights}
-            grouped={grouped}
-            onGenerate={onGenerate}
-            onRetry={onRetry}
-            isGenerating={isGenerating}
-            emptyCopy={emptyCopy}
-            onShowAll={() => onCategoryChange('all')}
-          />
+        <div
+          className={
+            hasOverview
+              ? 'grid min-h-full gap-6 lg:grid-cols-3'
+              : 'flex min-h-full flex-col gap-4'
+          }
+        >
+          {hasOverview ? (
+            <div className='lg:col-span-1'>
+              <InsightsOverview analytics={analytics} insights={insights} />
+            </div>
+          ) : null}
+          <div className={hasOverview ? 'lg:col-span-2' : 'contents'}>
+            <InsightsPanelContent
+              isLoading={isLoading}
+              error={error}
+              insights={insights}
+              grouped={grouped}
+              onGenerate={onGenerate}
+              onRetry={onRetry}
+              isGenerating={isGenerating}
+              emptyCopy={emptyCopy}
+              onShowAll={() => onCategoryChange('all')}
+            />
+          </div>
         </div>
       </div>
     </PageShell>
@@ -399,10 +423,12 @@ export function InsightsPanel() {
   }, [generateFailed, dataUpdatedAt, submittedAt, resetGenerate]);
 
   const insights = useMemo(() => data?.insights ?? [], [data?.insights]);
+  const { data: analytics } = useDashboardAnalyticsQuery({ range: '30d' });
 
   return (
     <InsightsPanelView
       insights={insights}
+      analytics={analytics ?? null}
       isLoading={isLoading}
       error={error}
       selectedCategory={selectedCategory}

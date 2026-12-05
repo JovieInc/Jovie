@@ -26,6 +26,7 @@ import {
 import {
   DEMO_RELEASES_CAPTURE_FILES,
   WORK_IA_NAV_CAPTURE_FILES,
+  WORK_IA_SHOWCASE_CAPTURE_ROUTES,
 } from './pr-visual-work-ia-capture.mjs';
 
 const UI_FILE =
@@ -231,6 +232,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
+  ...WORK_IA_SHOWCASE_CAPTURE_ROUTES,
   [
     // The checkout success CTA label renders on the public success page.
     new Set(['apps/web/app/billing/success/checkout-success-state.ts']),

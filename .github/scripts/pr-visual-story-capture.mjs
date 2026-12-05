@@ -83,6 +83,7 @@ const inboxRoute =
 for (const file of [
   'app/app/(shell)/admin/inbox/page.tsx',
   'components/features/admin/hud/OvieInbox.stories.tsx',
+  'components/features/admin/decision-card/DecisionCard.tsx',
   'components/features/admin/hud/OvieInbox.tsx',
   'components/features/admin/hud/useOvieInboxDecisions.ts',
   'lib/hud/linear-actions.ts',

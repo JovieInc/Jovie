@@ -42,6 +42,28 @@ function mount(overrides: Partial<Parameters<typeof DecisionCard>[0]> = {}) {
 }
 
 describe('DecisionCard', () => {
+  it('keeps/passes with Right/Left on the card and moves with Up/Down', () => {
+    const onMove = vi.fn();
+    const { onApprove, onReject } = mount({ onMove });
+    const card = screen.getByTestId('decision-card');
+    fireEvent.keyDown(card, { key: 'ArrowRight' });
+    fireEvent.keyDown(card, { key: 'ArrowLeft' });
+    fireEvent.keyDown(card, { key: 'ArrowDown' });
+    fireEvent.keyDown(card, { key: 'ArrowUp' });
+    expect(onApprove).toHaveBeenCalledTimes(1);
+    expect(onReject).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenNthCalledWith(1, 1);
+    expect(onMove).toHaveBeenNthCalledWith(2, -1);
+  });
+
+  it('does not double-fire when an arrow key bubbles from a decision button', () => {
+    const { onApprove } = mount();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Approve' }), {
+      key: 'ArrowRight',
+    });
+    expect(onApprove).toHaveBeenCalledTimes(1);
+  });
+
   it('renders the decision hierarchy: decision, default and deadline, facts, evidence, actions', () => {
     mount();
     const card = screen.getByTestId('decision-card');

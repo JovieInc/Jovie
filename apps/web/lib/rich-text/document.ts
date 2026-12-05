@@ -12,6 +12,7 @@ const ALLOWED_NODE_TYPES = new Set([
   'codeBlock',
   'hardBreak',
   'horizontalRule',
+  'releaseMention',
 ]);
 const ALLOWED_MARK_TYPES = new Set([
   'bold',
@@ -73,6 +74,30 @@ export const richTextDocumentSchema = z
           message: 'Unsupported document node',
         });
         return;
+      }
+      if (node.type === 'releaseMention') {
+        const attrs = (node.attrs ?? {}) as Record<string, unknown>;
+        const art = attrs.artworkUrl;
+        const validArt =
+          art === undefined ||
+          art === null ||
+          (typeof art === 'string' &&
+            art.length <= 500 &&
+            (/^\/(?!\/)/u.test(art) || /^https:\/\//u.test(art)));
+        if (
+          typeof attrs.releaseId !== 'string' ||
+          attrs.releaseId.length === 0 ||
+          attrs.releaseId.length > 64 ||
+          typeof attrs.label !== 'string' ||
+          attrs.label.length === 0 ||
+          attrs.label.length > 200 ||
+          !validArt
+        ) {
+          context.addIssue({
+            code: 'custom',
+            message: 'Invalid release mention',
+          });
+        }
       }
       if (node.type === 'text' && typeof node.text !== 'string') {
         context.addIssue({
