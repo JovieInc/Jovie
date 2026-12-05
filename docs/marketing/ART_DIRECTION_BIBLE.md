@@ -23,7 +23,7 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 3. **Candid over posed:** every frame reads as caught mid-moment, never staged for the lens.
 4. **Cast:** women only, adults only, tall model proportions, from the approved board.
 5. **Skin:** natural, healthy red, real texture. Never desaturated, plastic or reshaped.
-6. **Outfits:** casual glam in greyscale. Never office-formal, cheesy, pantyhose, sheer tights or high-waisted pants.
+6. **Outfits:** casual glam in greyscale. Never office-formal, cheesy, pantyhose, sheer tights, or any rise above low.
 7. **Sets:** production-designed to the palette. Black ground. No cobblestones, no burnt grass.
 8. **Camera:** 85mm-class prime near wide open, one focal point, one motivated key light.
 9. **Tone:** bubbly and fun, sexy, or cool. Never dark or off-putting. Sexy stays subtle.
@@ -62,14 +62,16 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 ## 4. Outfits
 
 - Day: crop tops, tees, tanks, low-rise jeans in black, grey or charcoal.
+- Rise: every pant, jean, skirt or short is low-rise or ultra-low-rise
+  (Tim, Dec 5: "low rise and ultra low rise, all day").
 - Night: leather jacket, minimal black dress, boots.
 - Gym: matched athletic sets.
 - Details: choker, open collarbone, matte silver hardware, expensive basics.
 - Groups harmonize, never clash; the focal point comes from silhouette, not color.
 - Balance cute or pretty with sleek; suggestive and subtle.
 - Banned: any non-greyscale item, pantyhose or sheer tights, office-formal,
-  cheesy styling, visible logos, gold, red hats, high-waisted pants ever
-  (Tim, Dec 5; pants sit low). A collar or turtleneck is
+  cheesy styling, visible logos, gold, red hats, high-waisted or mid-rise
+  pants (Tim, Dec 5: "no high waisted pants ever"). A collar or turtleneck is
   banned unless the skin balance rule below pays for it.
 
 ### Skin balance (Tim, Dec 5)
