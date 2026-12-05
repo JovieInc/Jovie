@@ -10,12 +10,12 @@ import { SidebarCollapseButton } from '@/components/molecules/sidebar-collapse-b
 import { OPresenceProvider } from '@/components/organisms/o-presence/OPresenceProvider';
 import { SidebarProvider, useSidebar } from '@/components/organisms/sidebar';
 import { UnifiedSidebar } from '@/components/organisms/UnifiedSidebar';
-import { HeaderSearchField } from '@/components/shell/HeaderSearchField';
 import { RuntimeUpdateProvider } from '@/components/shell/RuntimeUpdateProvider';
 import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
 import { DashboardMobileTabs } from '@/features/dashboard/organisms/DashboardMobileTabs';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
+import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
@@ -135,7 +135,7 @@ function AuthShellInner({
           commandPaletteHeader={commandPaletteHeader}
           searchSurface={
             section === 'ov' || section === 'admin' ? null : (
-              <HeaderSearchField />
+              <HeaderSearchFieldLazy />
             )
           }
           mobileProfileSlot={

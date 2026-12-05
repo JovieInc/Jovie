@@ -149,9 +149,11 @@ function Shell({
 }
 
 describe('AuthShell', () => {
-  it('puts the one search field in the top bar for customer sections only', () => {
+  it('puts the one search field in the top bar for customer sections only', async () => {
     const { unmount } = render(<Shell />);
-    expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('header-search-field')
+    ).toBeInTheDocument();
     unmount();
     render(<Shell section='ov' />);
     expect(screen.queryByTestId('header-search-field')).toBeNull();
