@@ -271,6 +271,13 @@ The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the sh
 `DESIGN.md` is canonical for tokens. Long form with tables and rationale:
 [DETAILS.md, accent rotation rule](../../docs/design-system/DETAILS.md).
 
+**How this applies (founder, Dec 5 2026).** These are ship-time rules: an
+editorial lint on code and PR screenshots, not a creative constraint. "Don't
+block creative, but obviously you can't ship." Don't copy them into Pen briefs,
+art-direction prompts or generation loops. When one fails, fix it at its source
+(the token, the component or the Pen master) and rebuild the screen; never
+grade the finished output with filters, blends or overrides (ASR-058, FS-010).
+
 **Framing (founder, Nov 22 2026).** Be very Apple in our color approach. The
 picture is the iPod nano lineup, set at night:
 
