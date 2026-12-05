@@ -124,7 +124,6 @@ export function DecisionCard({
   onApprove,
   onReject,
   onRetry,
-  onMove,
 }: Readonly<{
   readonly view: DecisionCardView;
   readonly status: DecisionCardStatus;
@@ -135,8 +134,6 @@ export function DecisionCard({
   /** Absent: the source has no reject path, so no Reject control renders. */
   readonly onReject?: () => void;
   readonly onRetry?: () => void;
-  /** Arrow Up/Down move through the list (-1 previous, 1 next). */
-  readonly onMove?: (delta: -1 | 1) => void;
 }>) {
   const reducedMotion = useReducedMotion();
   const [offset, setOffset] = useState(0);
@@ -187,54 +184,6 @@ export function DecisionCard({
       card.removeEventListener('pointerup', up);
       card.removeEventListener('pointercancel', cancel);
     };
-  }, []);
-
-  /**
-   * Keep/Pass keys on the card: Right approves (keep), Left rejects (pass),
-   * Up/Down move through the list. Text fields keep their own arrows.
-   */
-  const onCardKey = (event: globalThis.KeyboardEvent) => {
-    const target = event.target;
-    if (
-      target instanceof Element &&
-      target.closest('input,textarea,select,[contenteditable="true"]')
-    )
-      return;
-    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-      return;
-    if (event.key === 'ArrowUp' && onMove) {
-      event.preventDefault();
-      onMove(-1);
-    } else if (event.key === 'ArrowDown' && onMove) {
-      event.preventDefault();
-      onMove(1);
-    } else if (
-      (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
-      target instanceof Element &&
-      target.closest('button')
-    ) {
-      // A decision button owns Left/Right (onDecisionKey): don't fire twice.
-      return;
-    } else if (event.key === 'ArrowRight' && actionable) {
-      event.preventDefault();
-      onApprove();
-    } else if (event.key === 'ArrowLeft' && actionable && onReject) {
-      event.preventDefault();
-      onReject();
-    }
-  };
-
-  const onCardKeyRef = useRef(onCardKey);
-  useEffect(() => {
-    onCardKeyRef.current = onCardKey;
-  });
-  useEffect(() => {
-    const card = cardRef.current;
-    if (!card) return;
-    const handler = (event: globalThis.KeyboardEvent) =>
-      onCardKeyRef.current(event);
-    card.addEventListener('keydown', handler);
-    return () => card.removeEventListener('keydown', handler);
   }, []);
 
   /** Arrow keys on either decision button: Right approves, Left rejects. */

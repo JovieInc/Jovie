@@ -70,18 +70,10 @@ export function OvieInbox({
   }
   // A requested case stays bound to the current source response. Never
   // substitute a different actionable card when it disappears or is stale.
-  const [cursor, setCursor] = useState(0);
-  const cases = query.data?.cases ?? [];
-  const safeCursor = Math.min(cursor, Math.max(cases.length - 1, 0));
   const item =
     caseId === undefined
-      ? cases[safeCursor]
-      : cases.find(entry => entry.id === caseId);
-  const moveCursor =
-    caseId === undefined && cases.length > 1
-      ? (delta: -1 | 1) =>
-          setCursor(Math.min(Math.max(safeCursor + delta, 0), cases.length - 1))
-      : undefined;
+      ? query.data?.cases[0]
+      : query.data?.cases.find(entry => entry.id === caseId);
   const notes = item ? (drafts[item.id] ?? '') : '';
   function setNotes(value: string) {
     if (item) setDrafts(current => ({ ...current, [item.id]: value }));
@@ -145,7 +137,6 @@ export function OvieInbox({
                   view={decisionCardView(item, now)}
                   status={cardStatus(item, failure)}
                   discussHref={discussDecisionHref(item.id)}
-                  onMove={moveCursor}
                   onApprove={() => void decideNow(item, 'approve')}
                   onReject={() => void decideNow(item, 'reject')}
                   onRetry={
