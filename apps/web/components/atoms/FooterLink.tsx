@@ -26,6 +26,18 @@ export const FooterLink = React.forwardRef<HTMLAnchorElement, FooterLinkProps>(
     },
     ref
   ) => {
+    const hasContent = React.Children.toArray(children).some(
+      child => typeof child !== 'string' || child.trim().length > 0
+    );
+    if (
+      !hasContent &&
+      !props['aria-label']?.trim() &&
+      !props['aria-labelledby']?.trim() &&
+      !props.title?.trim()
+    ) {
+      return null;
+    }
+
     const isExternal = external ?? /^https?:\/\//.test(href);
 
     // Enforce security: external links must use _blank and noopener noreferrer

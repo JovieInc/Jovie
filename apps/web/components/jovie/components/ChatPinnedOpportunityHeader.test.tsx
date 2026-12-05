@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OpportunityInboxCardViewModel } from '@/lib/connectors/opportunity-inbox-types';
-
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { ChatPinnedOpportunityHeader } from './ChatPinnedOpportunityHeader';
 
 const card: OpportunityInboxCardViewModel = {
@@ -38,14 +38,26 @@ describe('ChatPinnedOpportunityHeader', () => {
   });
 });
 
-describe('ChatPinnedOpportunityHeader PlainButton', () => {
+describe('ChatPinnedOpportunityHeader unpin control', () => {
   it('renders a type=button unpin control that fires onUnpin on userEvent.click', async () => {
     const user = userEvent.setup();
     const onUnpin = vi.fn();
     render(<ChatPinnedOpportunityHeader card={card} onUnpin={onUnpin} />);
-    const unpin = screen.getByTestId('chat-pinned-opportunity-unpin');
+    const unpin = screen.getByRole('button', { name: 'Unpin Opportunity' });
+    expect(unpin).toHaveAttribute(
+      'data-testid',
+      'chat-pinned-opportunity-unpin'
+    );
+    expect(unpin).toHaveClass('h-7', 'w-7');
     expect(unpin).toHaveAttribute('type', 'button');
     await user.click(unpin);
     expect(onUnpin).toHaveBeenCalledOnce();
+  });
+});
+
+describe('ChatPinnedOpportunityHeader muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<ChatPinnedOpportunityHeader card={card} onUnpin={vi.fn()} />);
+    expectTertiaryNotQuaternary();
   });
 });

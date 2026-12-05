@@ -20,16 +20,6 @@ const ADMIN_SETTINGS_FILES = [
   findSourceFile(
     resolve(
       process.cwd(),
-      'components/features/admin/OperationalControlPanel.tsx'
-    ),
-    resolve(
-      process.cwd(),
-      'apps/web/components/features/admin/OperationalControlPanel.tsx'
-    )
-  ),
-  findSourceFile(
-    resolve(
-      process.cwd(),
       'components/features/admin/WaitlistSettingsPanel.tsx'
     ),
     resolve(
@@ -115,27 +105,5 @@ describe('admin settings heading typography', () => {
     expect(COMBINED_SOURCE).not.toMatch(
       /(?:SettingsPanel|SettingsToggleRow|SettingsActionRow|SettingRow)[\s\S]{0,400}font-semibold/
     );
-  });
-
-  it('keeps operational controls on shared settings primitives', () => {
-    const operationalControls = readFileSync(
-      findSourceFile(
-        resolve(
-          process.cwd(),
-          'components/features/admin/OperationalControlPanel.tsx'
-        ),
-        resolve(
-          process.cwd(),
-          'apps/web/components/features/admin/OperationalControlPanel.tsx'
-        )
-      ),
-      'utf8'
-    );
-
-    expect(operationalControls).toContain('import { SettingsPanel }');
-    expect(operationalControls).toContain('<SettingsPanel');
-    // Waitlist/campaign defaults moved to People/Growth (JOV-4639)
-    expect(operationalControls).not.toContain('WaitlistSettingsPanel');
-    expect(operationalControls).not.toContain('CampaignSettingsPanel');
   });
 });

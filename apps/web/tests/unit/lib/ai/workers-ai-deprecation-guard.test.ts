@@ -13,68 +13,35 @@ import { WORKERS_AI_MODEL_MAP } from '@/lib/ai/workers-ai';
  * allowlist on Workers AI is on it, so the next catalog refresh is caught
  * in CI instead of in production.
  *
- * Ledger source (announced 2026-11-05, effective 2026-11-20):
- * https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/
+ * Ledger: `modelFamilies.retired` in ops/registry/capacity.json (the one
+ * model map; source, announced 2026-11-05, effective 2026-11-20:
+ * https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/).
  * When Cloudflare announces the next retirement wave, append the new ids
- * here with their retirement dates — do not remove old rows (history keeps
- * the guard honest for anything resurrected from an old branch).
+ * there with their retirement dates; do not remove old rows (history keeps
+ * the guard honest for anything resurrected from an old branch). The company
+ * model-pin guard fails any other file that names a ledger id.
  *
- * Known-deprecated ids still referenced outside the guarded surfaces, with
- * open successor decisions tracked in JOV-13150 (the changelog lists NO
- * per-model successor for any retired LLM):
- * - @cf/deepseek-ai/deepseek-v4-pro-0813 — the helpfulness eval's calibrated
- *   strong judge (apps/web/tests/eval/helpfulness/workers-ai.ts); breaks at
- *   the cutoff until a successor is picked and recalibrated (no v4.1 pro
- *   exists in the catalog as of 2026-11-19).
- * - @cf/zai-org/glm-5.2 — only ever referenced in routing.json's hermes note
- *   (follow-up voided by the retirement); live Hermes is gateway-only
- *   zai/glm-5.2, a different channel.
+ * Retirement decisions (JOV-13150):
+ * - The helpfulness eval's strong alias is disabled pending a calibrated
+ *   successor. DeepSeek V4 Pro's 2026-10-28 baseline was 9.7 MAE.
+ * - Hermes stays gateway-only on zai/glm-5.2.
  * - @cf/moonshotai/kimi-k2.6 — historical fixture row only
  *   (runner.ci.test.ts gbrain metric-page test), no live usage.
  */
-const DEPRECATED_WORKERS_AI_MODELS: ReadonlyArray<{
-  readonly id: string;
-  readonly retiredOn: string;
-}> = [
-  // LLMs, retired 2026-11-20:
-  {
-    id: '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b',
-    retiredOn: '2026-11-20',
-  },
-  { id: '@cf/nvidia/nemotron-3-120b-a12b', retiredOn: '2026-11-20' },
-  { id: '@cf/deepseek-ai/deepseek-v4-pro-0813', retiredOn: '2026-11-20' },
-  { id: '@cf/deepseek-ai/deepseek-v4-flash-0731', retiredOn: '2026-11-20' },
-  { id: '@cf/qwen/qwq-32b', retiredOn: '2026-11-20' },
-  { id: '@cf/qwen/qwen3-30b-a3b-fp8', retiredOn: '2026-11-20' },
-  { id: '@cf/moonshotai/kimi-k2.6', retiredOn: '2026-11-20' },
-  { id: '@cf/moonshotai/kimi-k2.7-code', retiredOn: '2026-11-20' },
-  { id: '@cf/zai-org/glm-5.2', retiredOn: '2026-11-20' },
-  { id: '@cf/zai-org/glm-5.3-flash', retiredOn: '2026-11-20' },
-  { id: '@cf/meta-llama/llama-2-7b-chat-hf-lora', retiredOn: '2026-11-20' },
-  { id: '@cf/google/gemma-2b-it-lora', retiredOn: '2026-11-20' },
-  { id: '@cf/google/gemma-7b-it-lora', retiredOn: '2026-11-20' },
-  { id: '@cf/meta/llama-3.1-8b-instruct-fp8', retiredOn: '2026-11-20' },
-  { id: '@cf/meta/llama-3.2-1b-instruct', retiredOn: '2026-11-20' },
-  { id: '@cf/meta/llama-3.2-3b-instruct', retiredOn: '2026-11-20' },
-  // Other models (tts/image/whisper/vision/embeddings), retired 2026-11-20:
-  { id: '@cf/myshell-ai/melotts', retiredOn: '2026-11-20' },
-  {
-    id: '@cf/stabilityai/stable-diffusion-xl-base-1.0',
-    retiredOn: '2026-11-20',
-  },
-  {
-    id: '@cf/runwayml/stable-diffusion-v1-5-inpainting',
-    retiredOn: '2026-11-20',
-  },
-  {
-    id: '@cf/bytedance/stable-diffusion-xl-lightning',
-    retiredOn: '2026-11-20',
-  },
-  { id: '@cf/lykon/dreamshaper-8-lcm', retiredOn: '2026-11-20' },
-  { id: '@cf/openai/whisper-tiny-en', retiredOn: '2026-11-20' },
-  { id: '@cf/llava-hf/llava-1.5-7b-hf', retiredOn: '2026-11-20' },
-  { id: '@cf/google/embeddinggemma-300m', retiredOn: '2026-11-20' },
-];
+const CAPACITY = JSON.parse(
+  readFileSync(
+    new URL('../../../../../../ops/registry/capacity.json', import.meta.url),
+    'utf8'
+  )
+) as {
+  modelFamilies: {
+    retired: ReadonlyArray<{ id: string; retiredOn: string }>;
+  };
+};
+
+const DEPRECATED_WORKERS_AI_MODELS = CAPACITY.modelFamilies.retired.filter(
+  entry => entry.id.startsWith('@cf/')
+);
 
 const DEPRECATED_IDS = new Map(
   DEPRECATED_WORKERS_AI_MODELS.map(entry => [entry.id, entry.retiredOn])
@@ -89,6 +56,11 @@ function expectNotRetired(modelId: string, surface: string): void {
 }
 
 describe('Workers AI deprecated-model guard (JOV-13141)', () => {
+  it('keeps the 2026-11-20 retirement wave in the ledger', () => {
+    expect(DEPRECATED_WORKERS_AI_MODELS.length).toBeGreaterThanOrEqual(24);
+    expect(DEPRECATED_IDS.get('@cf/zai-org/glm-5.3-flash')).toBe('2026-11-20');
+  });
+
   it('never maps a Gateway model to a retired Workers AI twin', () => {
     for (const [gatewayId, workersId] of Object.entries(WORKERS_AI_MODEL_MAP)) {
       expectNotRetired(

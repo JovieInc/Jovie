@@ -35,6 +35,26 @@ describe('public link observation', () => {
     );
   });
 
+  it.each(['https://ffm.to/northline', 'https://lnk.to/northline'])(
+    'requires music evidence beyond the source page %s',
+    url => {
+      const sourceOnly = qualifyObservedPublicLink(
+        page({ url, links: [url + '/?utm_source=profile'] })
+      );
+      expect(sourceOnly.disqualificationReason).toBe('no_music_presence');
+      expect(sourceOnly.sourceUrl).toBe(url);
+
+      const withMusic = qualifyObservedPublicLink(
+        page({
+          url,
+          links: ['https://open.spotify.com/artist/northlinefixture'],
+        })
+      );
+      expect(withMusic.outcome).toBe('qualified');
+      expect(withMusic.fitScore).toBe(25);
+    }
+  );
+
   it('qualifies a Feature.fm page that links Spotify', () => {
     const decision = qualifyObservedPublicLink(
       page({
@@ -209,6 +229,18 @@ describe('public link page parsers', () => {
       'https://open.spotify.com/artist/northlinefixture'
     );
     expect(JSON.stringify(observed)).not.toContain('15555550100');
+  });
+
+  it.each([
+    `<meta name="description" content="I'm an artist. Out now on Armada">`,
+    `<meta content='I said "hello". Out now on Armada' name='description'>`,
+  ])('preserves relationship evidence in the description %s', html => {
+    const observed = parseSmartLinkHtml(
+      html,
+      'https://lnk.to/northline',
+      OBSERVED_AT
+    );
+    expect(observed?.bio).toMatch(/Out now on Armada$/);
   });
 
   it('reads a smart-link title and https hrefs', () => {

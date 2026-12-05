@@ -9,6 +9,7 @@ import {
   defaultOpenGraphImages,
   defaultTwitterImages,
 } from '@/lib/seo/default-og-image';
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import type { ProfileData } from '@/lib/services/profile';
 import { getProfilesByUsernames } from '@/lib/services/profile';
 import { BlogCard } from '../../components/BlogCard';
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: CategoryPageProps) {
   const category = getCategoryBySlug(slug, allCategories);
 
   if (!category) {
-    return { title: 'Category' };
+    return NOT_FOUND_METADATA;
   }
 
   return {

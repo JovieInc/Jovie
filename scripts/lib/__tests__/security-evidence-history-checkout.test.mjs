@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -49,8 +57,8 @@ const git = (cwd, ...args) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   }).trim();
-/** @param {import('node:test').TestContext} t */
-function fixture(t) {
+/** @param {import('node:test').TestContext} t @param {{ withHelper?: boolean }} [options] */
+function fixture(t, { withHelper = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'security-history-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const seed = join(dir, 'seed');
@@ -113,6 +121,18 @@ function fixture(t) {
     git(work, 'fetch', '--quiet', '--no-tags', '--depth=1', 'origin', head);
     git(work, 'checkout', '--quiet', '--detach', 'FETCH_HEAD');
   }
+  // Execute the exact workflow command with the reviewed helper in its normal
+  // checkout location; the synthetic source commits do not contain CI files.
+  if (withHelper) {
+    mkdirSync(join(work, '.github/scripts'), { recursive: true });
+    copyFileSync(
+      resolve(
+        import.meta.dirname,
+        '../../../.github/scripts/security-source-history.sh'
+      ),
+      join(work, '.github/scripts/security-source-history.sh')
+    );
+  }
   return {
     dir,
     work,
@@ -137,6 +157,24 @@ function recover(f, overrides = {}) {
       ...overrides,
     },
     timeout: 15000,
+  });
+}
+/** @param {ReturnType<typeof fixture>} f */
+function makeObjectsLoose(f) {
+  // Fetch integrity verification may retain a pack despite unpackLimit. Make
+  // this fixture's objects independently removable before corrupting one.
+  git(f.work, 'repack', '-ad');
+  const directory = join(f.work, '.git/objects/pack');
+  const packs = readdirSync(directory).filter(file => file.endsWith('.pack'));
+  assert.equal(packs.length, 1);
+  const pack = readFileSync(join(directory, packs[0]));
+  rmSync(directory, { recursive: true });
+  mkdirSync(directory);
+  execFileSync('git', ['unpack-objects'], {
+    cwd: f.work,
+    env,
+    input: pack,
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
 }
 test('security checkout keeps full-blob head/base ancestry and removed-file objects without unrelated refs', t => {
@@ -196,9 +234,60 @@ test('prepared ancestry can be cloned locally and read offline through the full 
     'history-only blob required by scanners'
   );
 });
+test('an older source head without the helper retains its complete exact scanner range', t => {
+  const f = fixture(t, { withHelper: false });
+  const result = recover(f);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Legacy source checkout/);
+  assert.equal(git(f.work, 'rev-parse', 'HEAD'), f.head);
+  assert.equal(git(f.work, 'rev-parse', '--is-shallow-repository'), 'false');
+  const base = git(f.origin, 'merge-base', f.base, f.head);
+  assert.equal(git(f.work, 'merge-base', 'origin/main', 'HEAD'), base);
+  assert.equal(
+    git(f.work, 'rev-list', `${base}..HEAD`),
+    git(f.origin, 'rev-list', `${base}..${f.head}`)
+  );
+  assert.equal(
+    git(
+      f.work,
+      'log',
+      '--format=%H',
+      '--full-history',
+      '-m',
+      '-p',
+      `${base}..HEAD`
+    ),
+    git(
+      f.origin,
+      'log',
+      '--format=%H',
+      '--full-history',
+      '-m',
+      '-p',
+      `${base}..${f.head}`
+    )
+  );
+  git(f.work, 'rev-list', '--objects', '--missing=error', f.head, base);
+  assert.equal(
+    git(f.work, 'cat-file', 'blob', f.removedBlob),
+    'history-only blob required by scanners'
+  );
+});
+test('older-head fallback still rejects partial history and exact-head mismatch', async t => {
+  await t.test('partial clone', child => {
+    const f = fixture(child, { withHelper: false });
+    git(f.work, 'config', 'remote.origin.promisor', 'true');
+    assert.notEqual(recover(f).status, 0);
+  });
+  await t.test('wrong source head', child => {
+    const f = fixture(child, { withHelper: false });
+    assert.notEqual(recover(f, { SOURCE_HEAD_SHA: f.base }).status, 0);
+  });
+});
 test('missing history-only blob fails preparation even when the current tree is readable', t => {
   const f = fixture(t);
   assert.equal(recover(f).status, 0);
+  makeObjectsLoose(f);
   rmSync(
     join(
       f.work,
@@ -217,6 +306,7 @@ test('missing history-only blob fails preparation even when the current tree is 
 test('range-only blob completeness is insufficient for the scanner local clone', t => {
   const f = fixture(t);
   assert.equal(recover(f).status, 0);
+  makeObjectsLoose(f);
   // This blob predates base..HEAD, but upload-pack still needs it to serve
   // TruffleHog's unfiltered clone. A range-only proof would incorrectly pass.
   rmSync(
@@ -312,6 +402,16 @@ test('scanner policy, credentials boundary and original job deadline remain bloc
     (/** @type {any} */ s) => s.name === 'Scan the exact source diff'
   );
   assert.match(scan.run, /scan-secrets\.sh ci-pr "\$base_sha"/);
+  assert.doesNotMatch(scan.run, /git fetch/);
+  assert.match(
+    prepare.run,
+    /bash \.github\/scripts\/security-source-history\.sh/
+  );
+  assert.equal(
+    scan.env.SOURCE_HEAD_SHA,
+    '${{ github.event.pull_request.head.sha }}'
+  );
+  assert.equal(scan.env.TARGET_BASE_REF, '${{ github.base_ref }}');
   assert.equal(scan.env.RELEASE_DOWNLOAD_TOKEN, '${{ github.token }}');
   assert.ok(prepare && !prepare['continue-on-error']);
   assert.ok(security.steps.indexOf(prepare) < security.steps.indexOf(scan));

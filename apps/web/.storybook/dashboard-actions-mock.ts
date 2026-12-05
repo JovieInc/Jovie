@@ -52,11 +52,35 @@ export const updateCreatorProfile = async (..._args: unknown[]) =>
 export const updateSocialLinks = async (..._args: unknown[]) =>
   Promise.resolve();
 
+type PresenceActions =
+  typeof import('@/app/app/(shell)/dashboard/presence/actions');
+
+export const loadDspPresenceForProfile: PresenceActions['loadDspPresenceForProfile'] =
+  async () => ({ items: [], confirmedCount: 0, suggestedCount: 0 });
+
+export const addManualDspMatch: PresenceActions['addManualDspMatch'] =
+  async () => ({
+    success: false,
+    error: 'Presence mutations are unavailable in Storybook',
+  });
+
 export const updateAllowProfilePhotoDownloads = async (..._args: unknown[]) =>
   Promise.resolve();
 
 export const updateShowOldReleases = async (..._args: unknown[]) =>
   Promise.resolve();
+
+type ContactActions =
+  typeof import('@/app/app/(shell)/dashboard/contacts/actions');
+
+async function unavailableContactMutation(): Promise<never> {
+  throw new Error('Contact mutations are unavailable in Storybook');
+}
+
+export const saveContact: ContactActions['saveContact'] =
+  unavailableContactMutation;
+export const deleteContact: ContactActions['deleteContact'] =
+  unavailableContactMutation;
 
 export default {
   getDashboardDataEssential,

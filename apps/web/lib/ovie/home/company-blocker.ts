@@ -13,7 +13,6 @@
  */
 
 import { APP_ROUTES } from '@/constants/routes';
-import type { HomeLoopConstraint } from '@/lib/home-loop/contract';
 import {
   COMPANY_FUNNEL_STEPS,
   type CompanyFunnelStep,
@@ -23,6 +22,26 @@ import {
   type RevenueConeStep,
   type UnknownCause,
 } from '@/lib/ovie/company-state';
+
+export { homeConstraint } from './home-constraint';
+
+/**
+ * Acquisition-eligibility receipts that roll up into Home's
+ * `checkout_payment_entitlement` cone step (keep ordered with
+ * `buildCompanyState` in company-state.ts). Kept as plain ids — do not import
+ * `REVENUE_CONE_REQUIREMENTS` here; OvieHomeCanvas pulls this module into the
+ * admin shell and that catalog is too heavy for first-load JS.
+ */
+export const CHECKOUT_PAYMENT_REQUIREMENT_IDS = [
+  'selected_rail',
+  'offer_checkout',
+  'jov6258_preflight',
+  'handoff_correlation',
+  'payment_journey',
+  'payment_entitlement',
+  'reversal',
+  'commerce_canary',
+] as const;
 
 export const COMPANY_BLOCKER_SCHEMA = 'jovie.company-blocker/v1' as const;
 
@@ -46,36 +65,27 @@ export interface CompanyBlocker {
   readonly observedAt: string;
 }
 
-/**
- * `why` is what a failing step breaks. `unproven` is what an unmeasured or
- * out-of-date step leaves unconfirmed: unknown evidence is not a failure, so
- * it must not claim the product is broken (Tim, 2026-11-22: checkout read
- * "nobody can pay yet" while its own probes passed).
- */
+/** What an unmeasured or out-of-date certification leaves unconfirmed. */
 const CONE_COPY: Readonly<
   Record<
     Exclude<RevenueConeStep, 'public_profile'>,
-    { readonly name: string; readonly why: string; readonly unproven: string }
+    { readonly name: string; readonly unproven: string }
   >
 > = {
   homepage_entry: {
     name: 'The homepage entry',
-    why: "visitors can't be trusted to reach sign-up",
     unproven: "we can't confirm visitors reach sign-up",
   },
   onboarding_auth_claim: {
     name: 'Sign-up and claim',
-    why: "an artist can't take their profile yet",
     unproven: "we can't confirm an artist can take their profile",
   },
   checkout_payment_entitlement: {
     name: 'Checkout',
-    why: 'nobody can pay yet',
     unproven: "we can't confirm anyone can pay",
   },
   activation_dashboard: {
     name: 'First use after paying',
-    why: 'a new customer may not get what they paid for',
     unproven: "we can't confirm a new customer gets what they paid for",
   },
 };
@@ -99,7 +109,7 @@ function certificationText(
   }
   const copy = CONE_COPY[step];
   if (status === 'red')
-    return `${copy.name} fails certification, so ${copy.why}`;
+    return `The latest available certification report for ${copy.name.toLowerCase()} shows a failed check. See Certifications for details.`;
   if (metric.status === 'green')
     return `${copy.name}'s certification is out of date, so ${copy.unproven}`;
   return `${copy.name} isn't fully measured yet, so ${copy.unproven}`;
@@ -195,6 +205,58 @@ function funnelText(
   return { tone: 'bad', text: `No ${FUNNEL_COPY[step]} this week` };
 }
 
+/**
+ * First non-green checkout cone receipt in journey order. Missing ids count
+ * as gaps (same rule as company-state `requirementStatus`).
+ */
+export function firstCheckoutRequirementGap(
+  requirements:
+    | readonly {
+        readonly id: string;
+        readonly label: string;
+        readonly owner: string;
+        readonly nextAction: string;
+        readonly status: string;
+      }[]
+    | null
+    | undefined
+): {
+  readonly id: string;
+  readonly label: string;
+  readonly owner: string;
+  readonly nextAction: string;
+} | null {
+  if (!requirements) return null;
+  const byId = new Map(requirements.map(item => [item.id, item]));
+  for (const id of CHECKOUT_PAYMENT_REQUIREMENT_IDS) {
+    const observed = byId.get(id);
+    if (observed && observed.status === 'green') continue;
+    if (observed) {
+      return {
+        id: observed.id,
+        label: observed.label,
+        owner: observed.owner,
+        nextAction: observed.nextAction,
+      };
+    }
+    // Missing from the report entirely — same as company-state unknown.
+    return {
+      id,
+      label: `Checkout cone receipt "${id}" is missing`,
+      owner: 'acquisition-eligibility',
+      nextAction:
+        'Restore the missing checkout cone receipt, then open Certifications.',
+    };
+  }
+  return null;
+}
+
+function namedCheckoutNextAction(
+  gap: NonNullable<ReturnType<typeof firstCheckoutRequirementGap>>
+): string {
+  return `${gap.label}. ${gap.nextAction} Owner: ${gap.owner}. See Certifications.`;
+}
+
 export function companyBlocker(
   snapshot: Pick<
     CompanyStateSnapshot,
@@ -203,7 +265,12 @@ export function companyBlocker(
     | 'funnel'
     | 'generatedAt'
     | 'investigations'
-  >,
+  > & {
+    readonly sourcePayloads?: Pick<
+      CompanyStateSnapshot['sourcePayloads'],
+      'acquisitionEligibility'
+    >;
+  },
   now: Date
 ): CompanyBlocker | null {
   // A funnel step that was never instrumented (company-state hard-codes some
@@ -237,6 +304,28 @@ export function companyBlocker(
   if (kind === 'certification' && isConeStep(step)) {
     const metric = snapshot.certification[step];
     const status = effectiveCompanyMetricStatus(metric, now);
+    let nextAction = base.nextAction;
+    if (
+      step !== 'public_profile' &&
+      status === 'red' &&
+      investigation?.cause === 'product_failure'
+    ) {
+      nextAction = 'Review the failed check before assessing impact.';
+    } else if (
+      step === 'checkout_payment_entitlement' &&
+      status !== 'red' &&
+      (investigation?.cause === 'missing_instrumentation' ||
+        investigation?.cause === 'stale_evidence' ||
+        status === 'unknown' ||
+        metric.status === 'unknown')
+    ) {
+      // Name the first unknown/red checkout receipt instead of the generic
+      // "Ovie is adding the measurement" apology.
+      const gap = firstCheckoutRequirementGap(
+        snapshot.sourcePayloads?.acquisitionEligibility.requirements
+      );
+      if (gap) nextAction = namedCheckoutNextAction(gap);
+    }
     return {
       ...base,
       kind: 'certification',
@@ -244,6 +333,7 @@ export function companyBlocker(
       tone: status === 'red' ? 'bad' : 'warn',
       text: certificationText(step, metric, status),
       detailsHref: APP_ROUTES.ADMIN_CERTIFICATIONS,
+      nextAction,
     };
   }
   if (kind === 'funnel' && isFunnelStep(step)) {
@@ -256,17 +346,4 @@ export function companyBlocker(
     };
   }
   return null;
-}
-
-/** Home shows the revenue blocker; shipping health only when none is known. */
-export function homeConstraint(
-  revenue: CompanyBlocker | null,
-  shipping: HomeLoopConstraint | null
-): HomeLoopConstraint | null {
-  if (!revenue) return shipping;
-  return {
-    tone: revenue.tone,
-    text: revenue.text,
-    detailsHref: revenue.detailsHref,
-  };
 }

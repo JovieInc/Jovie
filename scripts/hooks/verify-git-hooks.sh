@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 # Cheap, fail-closed check that this worktree will run the tracked git hooks.
-# Agent bootstraps call this after the installer so a missing hook cannot be silent.
+# Agent bootstraps call this after installing hooks. --push verifies before running Git.
 set -euo pipefail
 
 EXPECTED_HOOKS_PATH=".husky"
+push=false
+if [[ "${1:-}" == --push ]]; then
+  push=true
+  shift
+  for arg in "$@"; do
+    [[ "$arg" != -- ]] || break
+    if [[ "$arg" == --no-v* && --no-verify == "$arg"* ]]; then
+      echo "[git-hooks] push refused: pre-push verification is required" >&2
+      exit 1
+    fi
+  done
+fi
 
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [[ -z "$root" ]]; then
@@ -26,7 +38,7 @@ for name in pre-commit pre-push; do
     fail=1
     continue
   fi
-  if [[ ! -x "$hook" ]]; then
+  if [[ ! -f "$hook" || ! -x "$hook" ]]; then
     echo "[git-hooks] verify failed: $hook is not executable" >&2
     fail=1
   fi
@@ -37,3 +49,7 @@ if [[ "$fail" -ne 0 ]]; then
 fi
 
 echo "[git-hooks] ok: core.hooksPath=${EXPECTED_HOOKS_PATH} and pre-commit + pre-push are executable" >&2
+
+if "$push"; then
+  exec git push "$@"
+fi

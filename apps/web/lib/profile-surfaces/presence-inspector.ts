@@ -72,7 +72,8 @@ export function derivePresenceInspector(
   const searchUnavailable =
     row.rowType === 'surface' &&
     !providerAvailable &&
-    (status.label === 'Connected' || status.label === 'Search Unavailable');
+    row.monitoringState !== 'locked' &&
+    (status.label === 'Connected' || status.label === 'Not Checked');
   const needsIdentityDecision =
     row.rowType === 'surface' &&
     (row.qualificationStatus === 'suggested' ||

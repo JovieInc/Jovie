@@ -124,7 +124,7 @@ export function ReleaseCalendar({
     <ContentSurfaceCard
       surface='table'
       data-testid='release-calendar'
-      className='overflow-x-auto p-0'
+      className='overflow-x-auto'
     >
       <LayoutGroup>
         <div className='flex min-w-max gap-3 p-4'>
@@ -151,10 +151,10 @@ export function ReleaseCalendar({
                   <div
                     key={tour.id}
                     data-testid={`release-tour-date-${tour.id}`}
-                    className='rounded border border-dashed border-rose-400/60 bg-rose-500/5 px-2 py-1 text-2xs text-rose-200'
+                    className='rounded border border-dashed border-(--color-border-default) px-2 py-1 text-2xs text-secondary-token'
                   >
                     <span className='font-semibold'>Tour</span> · {tour.city}
-                    <div className='text-3xs text-rose-300/80'>
+                    <div className='text-3xs text-tertiary-token'>
                       {formatShort(tour.date)}
                     </div>
                   </div>
@@ -186,7 +186,7 @@ export function ReleaseCalendar({
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}
                           data-testid={`release-calendar-moved-badge-${moment.slug}`}
-                          className='absolute -right-1 -top-2 rounded-full bg-fuchsia-500 px-2 py-0.5 text-3xs font-bold text-white dark:text-white shadow'
+                          className='absolute -right-1 -top-2 rounded-full border border-(--color-border-subtle) bg-surface-2 px-2 py-0.5 text-3xs font-semibold text-secondary-token'
                         >
                           Moved
                         </motion.span>

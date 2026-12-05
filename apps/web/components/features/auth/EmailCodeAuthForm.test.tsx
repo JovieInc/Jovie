@@ -9,8 +9,14 @@ import {
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  isPostAuthHardNavigationPending,
+  resetPostAuthHardNavigationForTests,
+} from '@/lib/auth/same-document-redirect';
 import { EmailCodeAuthForm } from './EmailCodeAuthForm';
 
+// ONB-74/76 chat email + send-code CTA coverage:
+// EmailCodeAuthForm.chat-cta.test.tsx
 // Better Auth client calls resolve with `{ data, error }` instead of
 // throwing. Regression coverage for the silent-failure bug where an error
 // result advanced the flow (send → code step with no OTP in flight; verify →
@@ -83,6 +89,7 @@ async function submitCode(code: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetPostAuthHardNavigationForTests();
   vi.stubGlobal('location', { assign: locationAssign } as unknown as Location);
 });
 
@@ -387,6 +394,25 @@ describe('EmailCodeAuthForm', () => {
     await submitCode('424242');
 
     await waitFor(() => expect(locationAssign).toHaveBeenCalledWith('/start'));
+    // JOV-16119: the entry guard yields to this mark, so sign-in navigates once.
+    expect(locationAssign).toHaveBeenCalledTimes(1);
+    expect(isPostAuthHardNavigationPending()).toBe(true);
+  });
+
+  it('skips hard-nav when already on redirectUrl (ONB-48 idle paint)', async () => {
+    vi.stubGlobal('location', {
+      assign: locationAssign,
+      href: 'https://jov.ie/start',
+    } as unknown as Location);
+    renderForm();
+    await reachCodeStep();
+    signInEmailOtp.mockResolvedValueOnce({ data: { user: {} }, error: null });
+    await submitCode('424242');
+    await waitFor(() => {
+      expect(signInEmailOtp).toHaveBeenCalled();
+      expect(locationAssign).not.toHaveBeenCalled();
+    });
+    expect(isPostAuthHardNavigationPending()).toBe(false);
   });
 });
 
@@ -404,6 +430,7 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
     expect(sendButton?.disabled).toBe(true);
   });
 
+  // ONB-94 primary-CTA marker coverage: EmailCodeAuthForm.chat-cta.test.tsx
   it('enables the send button once the client submit handler is attached', async () => {
     renderForm();
 
@@ -415,7 +442,7 @@ describe('EmailCodeAuthForm pre-hydration guard', () => {
   });
 });
 
-describe('EmailCodeAuthForm page alignment', () => {
+describe('EmailCodeAuthForm align prop', () => {
   async function reachCodeStepWithAlign(align: 'left' | 'center') {
     sendVerificationOtp.mockResolvedValueOnce({
       data: { success: true },
@@ -448,14 +475,14 @@ describe('EmailCodeAuthForm page alignment', () => {
     expect(address?.className).not.toContain('break-all');
   });
 
-  it('left-aligns the code step on full-page shells', async () => {
+  it('left-aligns the code step for compact onboarding overlay', async () => {
     const step = await reachCodeStepWithAlign('left');
     const intro = step?.querySelector('p');
     expect(intro?.className).toContain('text-left');
     expect(intro?.className).not.toContain('text-center');
   });
 
-  it('keeps overlay captures centered by default', async () => {
+  it('keeps page shells centered when align=center', async () => {
     const step = await reachCodeStepWithAlign('center');
     const intro = step?.querySelector('p');
     expect(intro?.className).toContain('text-center');
@@ -469,23 +496,5 @@ describe('EmailCodeAuthForm page alignment', () => {
     expect(shell?.className).toMatch(/\bh-8\b/);
     expect(shell?.className).toMatch(/\bw-7\b/);
     expect(shell?.className).not.toMatch(/\bh-12\b/);
-  });
-});
-
-describe('Pen sign-in polish (glm/auth-focal-polish)', () => {
-  it('renders the email CTA on the approved auth pill geometry with no restyled Button sizes', () => {
-    render(<EmailCodeAuthForm mode='sign-in' redirectUrl='/start' />);
-    const cta = screen.getByRole('button', { name: 'Send sign-in code' });
-    expect(cta).toHaveClass('w-full');
-    expect(cta.className).not.toMatch(/\bh-8\b/);
-    expect(cta.className).not.toMatch(/\bmin-h-8\b/);
-  });
-
-  it('draws Send sign-in code as the 28px Pen oaz9c pill inside its tap layer', () => {
-    render(<EmailCodeAuthForm mode='sign-in' redirectUrl='/start' />);
-    const cta = screen.getByRole('button', { name: 'Send sign-in code' });
-    expect(cta).toHaveClass('h-7');
-    expect(cta).toHaveClass('min-h-7');
-    expect(cta).not.toHaveClass('my-2');
   });
 });

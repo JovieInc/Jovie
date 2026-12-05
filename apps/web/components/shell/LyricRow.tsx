@@ -106,7 +106,7 @@ export const LyricRow = React.memo(function LyricRow({
     >
       <span
         aria-hidden='true'
-        className='shrink-0 text-quaternary-token/70 hover:text-secondary-token cursor-grab active:cursor-grabbing transition-colors duration-subtle ease-subtle'
+        className='shrink-0 text-tertiary-token/70 hover:text-secondary-token cursor-grab active:cursor-grabbing transition-colors duration-subtle ease-subtle'
         title={`Drag to reorder line ${index + 1}`}
       >
         <GripVertical className='h-3.5 w-3.5' strokeWidth={2.25} />
@@ -130,7 +130,7 @@ export const LyricRow = React.memo(function LyricRow({
         onChange={e => onChangeText(e.target.value)}
         onFocus={onFocus}
         className={cn(
-          'flex-1 min-w-0 bg-transparent outline-none text-mid font-display placeholder:text-quaternary-token/60',
+          'flex-1 min-w-0 bg-transparent outline-none text-mid font-display placeholder:text-tertiary-token/60',
           isActive ? 'text-primary-token' : 'text-secondary-token'
         )}
         placeholder='Lyric line'

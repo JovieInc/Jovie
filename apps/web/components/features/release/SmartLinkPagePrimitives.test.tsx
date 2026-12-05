@@ -57,6 +57,19 @@ describe('SmartLinkPoweredByFooter', () => {
     expect(href).toContain('utm_medium=footer');
   });
 
+  it('supports compact mobile spacing while keeping both utility links', () => {
+    render(<SmartLinkPoweredByFooter className='max-md:pb-3 max-md:pt-2' />);
+
+    expect(screen.getByRole('contentinfo')).toHaveClass(
+      'pt-10',
+      'pb-6',
+      'max-md:pt-2',
+      'max-md:pb-3'
+    );
+    expect(screen.getByRole('link', { name: 'Privacy' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Report' })).toBeVisible();
+  });
+
   it('keeps every dark footer link above AA on the real base tokens', () => {
     render(<SmartLinkPoweredByFooter />);
     const webRoot = resolve(import.meta.dirname, '../../..');

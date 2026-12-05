@@ -5,7 +5,10 @@ import {
   handleCronEvidencePost,
   jsonResponse,
 } from '@/lib/cron/evidence-route';
-import { surfaceCertifications } from '@/lib/ovie/certifications/prod-golden-path-carry';
+import {
+  goldenPathCertificate,
+  surfaceCertifications,
+} from '@/lib/ovie/certifications/prod-golden-path-carry';
 import {
   certifiedProdGoldenPathSurfaces,
   PROD_GOLDEN_PATH_RECEIPT_SCHEMA,
@@ -17,8 +20,10 @@ import {
   recordProdGoldenPathRun,
   recordQualityContractObservations,
 } from '@/lib/ovie/certifications/prod-golden-path-ledger';
+import { recordGoldenPathQualityExposureIfCertified } from '@/lib/ovie/certifications/quality-scoreboard-producer';
 import { postgresRecordBackend } from '@/lib/ovie/mcp/postgres-backend';
 import { logger } from '@/lib/utils/logger';
+import { isCertEvidence } from '../../../../../../../scripts/lib/prod-cert-evidence.mjs';
 
 /**
  * Machine write-back for the production golden-path certification run
@@ -38,6 +43,37 @@ const text = z.string().min(1).max(2_000);
 const iso = z.string().datetime({ offset: true });
 const status = z.enum(PROD_GOLDEN_PATH_STATUSES);
 const sha = z.string().regex(/^[0-9a-f]{40}$/u);
+const evidenceSchema = z
+  .object({
+    environment: z.enum(['production', 'preview', 'local']),
+    appSha: sha,
+    harnessSha: sha,
+    deploymentId: z.string().min(1).max(200).nullable(),
+    origin: z.string().url().max(500),
+  })
+  .strict()
+  .refine(isCertEvidence, 'invalid evidence identity');
+
+const checkSchema = z
+  .object({
+    id: text,
+    status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
+    startedAt: iso,
+    endedAt: iso,
+    summary: z.string().max(2_000),
+    evidence: evidenceSchema.nullish(),
+    failureClass: z
+      .enum([
+        'product',
+        'environment',
+        'provider',
+        'harness',
+        'evidence',
+        'unknown',
+      ])
+      .optional(),
+  })
+  .strict();
 
 const receiptSchema = z
   .object({
@@ -51,19 +87,12 @@ const receiptSchema = z
     runUrl: z.string().url().max(500).nullable(),
     screenIds: z.array(text).max(40),
     identity: z.enum(['anonymous', 'creator-ready', 'new-user']),
-    checks: z
-      .array(
-        z
-          .object({
-            id: text,
-            status: z.enum([...PROD_GOLDEN_PATH_STATUSES, 'skipped']),
-            startedAt: iso,
-            endedAt: iso,
-            summary: z.string().max(2_000),
-          })
-          .strict()
-      )
-      .max(40),
+    checks: z.array(checkSchema).max(40),
+    // The "looks good" lens (Pen checks): evidence only, never the verdict.
+    looks: z
+      .object({ status, checks: z.array(checkSchema).max(10) })
+      .strict()
+      .nullish(),
     blocker: z.string().max(2_000).nullable(),
     issueUrl: z.string().url().max(500).nullable(),
     observations: z
@@ -75,6 +104,7 @@ const receiptSchema = z
             value: z.number().finite(),
             unit: text,
             sampleSize: z.number().int().nonnegative(),
+            evidence: evidenceSchema.nullish(),
           })
           .strict()
       )
@@ -125,18 +155,27 @@ export async function POST(request: Request): Promise<NextResponse> {
     invalidLabel: 'invalid_receipts',
     handle: async data => {
       try {
+        const backend = postgresRecordBackend();
+        const recordedAt = new Date().toISOString();
         const result = await recordProdGoldenPathRun({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
         // JOV-9625 outcome rework: fold the run's quality-contract
         // observations into the observations ledger so the six contracts'
         // observed values are populated from evidence.
         await recordQualityContractObservations({
-          backend: postgresRecordBackend(),
+          backend,
           receipts: data.receipts as unknown as ProdGoldenPathReceipt[],
         });
-        return jsonResponse({ ok: true, ...result }, 200);
+        const ledger = await readProdGoldenPathLedger(backend);
+        const qualityScoreboard =
+          await recordGoldenPathQualityExposureIfCertified({
+            backend,
+            ledger,
+            recordedAt,
+          });
+        return jsonResponse({ ok: true, ...result, qualityScoreboard }, 200);
       } catch (error) {
         if (error instanceof ProdGoldenPathPersistenceError) {
           return jsonResponse(
@@ -174,6 +213,7 @@ export async function GET(request: Request): Promise<NextResponse> {
         schema: PROD_GOLDEN_PATH_CERTIFIED_SCHEMA,
         ledger: ledger ? 'present' : 'missing',
         certifiedSurfaces: certifiedProdGoldenPathSurfaces(ledger),
+        certificate: goldenPathCertificate(ledger),
         ...surfaceCertifications(ledger, PROD_GOLDEN_PATH_SURFACE_IDS),
         generatedAt: new Date().toISOString(),
       },

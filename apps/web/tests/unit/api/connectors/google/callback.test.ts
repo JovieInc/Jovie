@@ -686,6 +686,6 @@ describe('GET /api/connectors/google/callback', () => {
     expect(decryptPII(updates[0].set.encryptedAccessToken as string)).toBe(
       'ya29.super-secret-access-token'
     );
-    expect(updates[0].set.encryptedRefreshToken).toBeNull();
+    expect(updates[0].set).not.toHaveProperty('encryptedRefreshToken');
   }, 15_000);
 });

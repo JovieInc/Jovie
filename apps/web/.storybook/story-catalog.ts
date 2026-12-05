@@ -1,0 +1,23 @@
+// Literal paths so the live-cert build stays bounded and statically analyzable.
+export const LIVE_CERT_STORIES = [
+  '../../../packages/ui/atoms/badge.stories.tsx',
+  '../../../packages/ui/atoms/button.stories.tsx',
+  '../../../packages/ui/atoms/Card.stories.tsx',
+  '../../../packages/ui/atoms/switch.stories.tsx',
+] as const;
+
+export const FULL_CATALOG_STORIES = [
+  // Local story matrices not tied to one component directory (JOV-2156).
+  './stories/**/*.stories.@(js|jsx|ts|tsx|mdx)',
+  // Forwarding modules have no local CSF metadata. Index the release route's
+  // source stories in place of the component barrel.
+  '../components/**/!(ReleaseLandingPage).stories.@(js|jsx|ts|tsx|mdx)',
+  {
+    directory: '../app/r',
+    files: '[[]slug[]]/ReleaseLandingPage{,.states}.stories.tsx',
+  },
+  '../app/claim/ClaimArtistSearch.stories.tsx',
+  // packages/ui atoms — highest-reuse surface; must enter Storybook
+  // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
+  '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
+] as const;

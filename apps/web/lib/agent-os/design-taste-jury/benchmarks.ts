@@ -129,21 +129,9 @@ export const DESIGN_TASTE_SURFACE_BENCHMARKS: Record<
     'metrics',
     METRICS_REFERENCES
   ),
-  'dashboard-earnings': defineBenchmark(
-    'dashboard-earnings',
-    'Dashboard Earnings',
-    'metrics',
-    METRICS_REFERENCES
-  ),
   'settings-artist-profile': defineBenchmark(
     'settings-artist-profile',
     'Settings Artist Profile',
-    'product-ui',
-    PRODUCT_UI_REFERENCES
-  ),
-  'settings-links': defineBenchmark(
-    'settings-links',
-    'Settings Links',
     'product-ui',
     PRODUCT_UI_REFERENCES
   ),

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 // Drift T2.1: IconButton alias retirement — callsite migration coverage.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DrawerEditableTextField } from './DrawerEditableTextField';
 
@@ -138,5 +141,185 @@ describe('DrawerEditableTextField', () => {
       'data-slot',
       'plain-button'
     );
+  });
+});
+
+describe('DrawerEditableTextField control heights (JOV-12567)', () => {
+  it('sits on the 28px control and 44px bar contract', () => {
+    const source = readFileSync(
+      resolve(__dirname, './DrawerEditableTextField.tsx'),
+      'utf8'
+    );
+
+    expect(source).toContain("'h-7 w-full rounded-lg");
+    expect(source).toContain("'h-7 rounded-lg px-2.5 hover:bg-surface-0'");
+    expect(source).not.toContain("'h-8 w-full");
+    expect(source).not.toContain("'h-8 rounded-lg");
+  });
+});
+
+describe('DrawerEditableTextField multiline editing', () => {
+  it.each(['Control', 'Meta'])(
+    'keeps line breaks local until %s+Enter commits and restores focus',
+    async modifier => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <DrawerEditableTextField
+          label='Bio'
+          value='Original bio'
+          editable
+          multiline
+          maxLength={512}
+          onSave={onSave}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
+      const input = screen.getByRole('textbox', { name: 'Edit Bio' });
+      expect(input.tagName).toBe('TEXTAREA');
+      expect(input).toHaveFocus();
+      await user.clear(input);
+      await user.type(input, 'First line{Enter}Second line');
+      expect(input).toHaveValue('First line\nSecond line');
+      expect(onSave).not.toHaveBeenCalled();
+
+      await user.keyboard(`{${modifier}>}{Enter}{/${modifier}}`);
+      expect(onSave).toHaveBeenCalledExactlyOnceWith('First line\nSecond line');
+      expect(screen.getByRole('button', { name: /^Edit Bio:/ })).toHaveFocus();
+    }
+  );
+
+  it('commits on blur while preserving the next control focus', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <>
+        <DrawerEditableTextField
+          label='Bio'
+          value='Original bio'
+          editable
+          multiline
+          onSave={onSave}
+        />
+        <button type='button'>Next Field</button>
+      </>
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
+    const input = screen.getByRole('textbox', { name: 'Edit Bio' });
+    await user.clear(input);
+    await user.type(input, 'Updated bio');
+    await user.tab();
+
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('Updated bio');
+    expect(screen.getByRole('button', { name: 'Next Field' })).toHaveFocus();
+  });
+
+  it.each([false, true])(
+    'cancels without dismissing the rail and restores trigger focus (multiline=%s)',
+    async multiline => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const onDocumentKeyDown = vi.fn();
+      render(
+        <DrawerEditableTextField
+          label='Bio'
+          value='Original bio'
+          editable
+          multiline={multiline}
+          onSave={onSave}
+        />
+      );
+
+      await user.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
+      const input = screen.getByRole('textbox', { name: 'Edit Bio' });
+      await user.clear(input);
+      await user.type(input, 'Unsaved bio');
+      document.addEventListener('keydown', onDocumentKeyDown);
+      try {
+        await user.keyboard('{Escape}');
+        expect(onDocumentKeyDown).not.toHaveBeenCalled();
+      } finally {
+        document.removeEventListener('keydown', onDocumentKeyDown);
+      }
+
+      expect(onSave).not.toHaveBeenCalled();
+      const trigger = screen.getByRole('button', { name: /^Edit Bio:/ });
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveTextContent('Original bio');
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('textbox', { name: 'Edit Bio' })).toHaveValue(
+        'Original bio'
+      );
+    }
+  );
+
+  it.each([false, true])(
+    'enforces the native maximum length (multiline=%s)',
+    async multiline => {
+      const user = userEvent.setup();
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <DrawerEditableTextField
+          label='Name'
+          value=''
+          editable
+          multiline={multiline}
+          maxLength={4}
+          onSave={onSave}
+        />
+      );
+      await user.click(screen.getByRole('button', { name: /^Edit Name:/ }));
+      const input = screen.getByRole('textbox', { name: 'Edit Name' });
+      expect(input.tagName).toBe(multiline ? 'TEXTAREA' : 'INPUT');
+      await user.type(input, 'abcdef');
+      expect(input).toHaveValue('abcd');
+      await user.keyboard(
+        multiline ? '{Control>}{Enter}{/Control}' : '{Enter}'
+      );
+      expect(onSave).toHaveBeenCalledExactlyOnceWith('abcd');
+    }
+  );
+
+  it('does not submit an input-method composition', () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <DrawerEditableTextField
+        label='Bio'
+        value='Original bio'
+        editable
+        multiline
+        onSave={onSave}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Edit Bio:/ }));
+    const input = screen.getByRole('textbox', { name: 'Edit Bio' });
+    fireEvent.change(input, { target: { value: 'Draft' } });
+    fireEvent.keyDown(input, {
+      key: 'Enter',
+      ctrlKey: true,
+      isComposing: true,
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('Draft');
+  });
+
+  it('preserves multiline text and copy actions in read-only mode', async () => {
+    render(
+      <DrawerEditableTextField
+        label='Bio'
+        value={'First line\nSecond line'}
+        multiline
+      />
+    );
+    const value = screen.getByText('First line Second line');
+    expect(value.textContent).toBe('First line\nSecond line');
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^Edit Bio:/ })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy Bio' })).toBeEnabled();
   });
 });

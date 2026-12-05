@@ -31,7 +31,7 @@ vi.mock('@/lib/queries/useArtistSearchQuery', () => ({
   }),
 }));
 
-function renderHero(headline = 'Control how the world sees you.') {
+function renderHero(headline = 'Make your work easy to find.') {
   return render(
     <HomepageEditorialHero
       headingId='home-hero-heading'
@@ -55,7 +55,7 @@ describe('HomepageEditorialHero certificate', () => {
 
     const heading = screen.getByRole('heading', {
       level: 1,
-      name: 'Control how the world sees you.',
+      name: 'Make your work easy to find.',
     });
     expect(screen.getByTestId('marketing-section-hero')).toHaveAttribute(
       'aria-labelledby',
@@ -94,7 +94,7 @@ describe('HomepageEditorialHero certificate', () => {
 
   it('keeps a long headline as one accessible heading', async () => {
     const long =
-      'Control how the world sees you, from your first release to every page and fan after it.';
+      'Make your work easy to find, from your first release to every page and fan after it.';
     const { container } = renderHero(long);
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

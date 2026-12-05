@@ -1,9 +1,13 @@
+import { sql as drizzleSql } from 'drizzle-orm';
 import {
   boolean,
+  check,
+  foreignKey,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -69,6 +73,42 @@ export const creatorEmailQuotas = pgTable(
     ),
     monthlyResetIdx: index('creator_email_quotas_monthly_reset_idx').on(
       table.monthlyResetAt
+    ),
+  })
+);
+
+/**
+ * Fan release emails per artist per UTC calendar month (YYYY-MM). One row per
+ * artist-month: no reset job, a new month is a new row. `includedSent` only
+ * grows through a conditional upsert that stops at the plan cap, so it never
+ * exceeds it; each send refused at the cap adds one to `overageCount`, kept
+ * for later overage billing (no price exists yet). See
+ * lib/notifications/release-email-cap.ts.
+ */
+export const releaseEmailMonthlyUsage = pgTable(
+  'release_email_monthly_usage',
+  {
+    creatorProfileId: uuid('creator_profile_id').notNull(),
+    periodMonth: text('period_month').notNull(),
+    includedSent: integer('included_sent').default(0).notNull(),
+    overageCount: integer('overage_count').default(0).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  table => ({
+    pk: primaryKey({ columns: [table.creatorProfileId, table.periodMonth] }),
+    creatorFk: foreignKey({
+      name: 'release_email_monthly_usage_creator_fk',
+      columns: [table.creatorProfileId],
+      foreignColumns: [creatorProfiles.id],
+    }).onDelete('cascade'),
+    countsNonNegative: check(
+      'release_email_monthly_usage_counts_check',
+      drizzleSql`${table.includedSent} >= 0 AND ${table.overageCount} >= 0`
+    ),
+    periodFormat: check(
+      'release_email_monthly_usage_period_check',
+      drizzleSql`${table.periodMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`
     ),
   })
 );
@@ -214,6 +254,8 @@ export const selectEmailSendAttributionSchema =
 
 // Types
 export type CreatorEmailQuota = typeof creatorEmailQuotas.$inferSelect;
+export type ReleaseEmailMonthlyUsage =
+  typeof releaseEmailMonthlyUsage.$inferSelect;
 export type NewCreatorEmailQuota = typeof creatorEmailQuotas.$inferInsert;
 
 export type CreatorSendingReputation =

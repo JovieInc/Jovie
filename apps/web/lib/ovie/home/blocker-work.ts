@@ -10,9 +10,19 @@ import type { StoryFirstStageHighlight } from './story-first';
 
 const CHECKOUT_WORK =
   /checkout|billing|payment|stripe|pricing|entitlement|paywall/i;
-const ENTRY_WORK = /homepage|landing|entry/i;
+const ENTRY_WORK = /\b(?:homepage|landing|entry)\b/i;
 const ONBOARDING_WORK = /onboarding|sign.?up|sign.?in|\bauth|claim/i;
 const ACTIVATION_WORK = /activation|dashboard|first.?use/i;
+
+/**
+ * Prefer instrumentation / cert / cone owners over any checkout-regex title
+ * when the blocker is a measurement or certification gap. Match title words
+ * (not every JOV-* identifier) plus known cone/cert owner issue keys.
+ */
+const INSTRUMENTATION_OR_CERT_TITLE =
+  /instrument|certif|measur|eligib|canary|receipt|golden.?path|cone|preflight|prod-cert|bottleneck/i;
+const INSTRUMENTATION_OR_CERT_OWNER_ISSUE =
+  /\bJOV-(?:11623|6258|6439|7192|7362|7484|8215|8217|8219|8221)\b/i;
 
 /** Words a shipping row's title uses when it works on a blocker step. */
 const BLOCKER_WORK: Readonly<Record<CompanyBlocker['step'], RegExp>> = {
@@ -37,6 +47,15 @@ const BLOCKER_WORK: Readonly<Record<CompanyBlocker['step'], RegExp>> = {
   activated: ACTIVATION_WORK,
 };
 
+export interface MovingForBlockerOptions {
+  /**
+   * When true, prefer instrumentation/cert owner rows before the step's
+   * generic title regex (so "Clarify checkout recovery…" loses to a canary
+   * or JOV-11623 cert fix).
+   */
+  readonly preferInstrumentation?: boolean;
+}
+
 /**
  * The in-flight row that works on this blocker, in shipping order. The lead
  * shipping row is not "moving" a blocker it has nothing to do with (Tim,
@@ -45,12 +64,33 @@ const BLOCKER_WORK: Readonly<Record<CompanyBlocker['step'], RegExp>> = {
  */
 export function movingForBlocker(
   rows: readonly HomeLoopRow<OvieShipStage>[],
-  step: CompanyBlocker['step']
+  step: CompanyBlocker['step'],
+  options: MovingForBlockerOptions = {}
 ): StoryFirstStageHighlight | null {
   const pattern = BLOCKER_WORK[step];
-  const row = rows.find(
-    item => !item.complete && pattern.test(`${item.identifier} ${item.title}`)
-  );
+  const open = rows.filter(item => !item.complete);
+  const haystack = (item: HomeLoopRow<OvieShipStage>) =>
+    `${item.identifier} ${item.title}`;
+
+  const isInstrumentationOrCert = (item: HomeLoopRow<OvieShipStage>) =>
+    INSTRUMENTATION_OR_CERT_TITLE.test(item.title) ||
+    INSTRUMENTATION_OR_CERT_OWNER_ISSUE.test(haystack(item));
+
+  if (options.preferInstrumentation) {
+    const preferred =
+      open.find(
+        item => isInstrumentationOrCert(item) && pattern.test(haystack(item))
+      ) ?? open.find(item => isInstrumentationOrCert(item));
+    if (preferred) {
+      return {
+        identifier: preferred.identifier,
+        title: preferred.title,
+        href: preferred.url,
+      };
+    }
+  }
+
+  const row = open.find(item => pattern.test(haystack(item)));
   return row
     ? { identifier: row.identifier, title: row.title, href: row.url }
     : null;

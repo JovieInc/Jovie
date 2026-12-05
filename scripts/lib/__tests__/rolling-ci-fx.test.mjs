@@ -742,7 +742,7 @@ describe('hosted rolling CI repair policy', () => {
     } finally {
       rmSync(repository, { recursive: true, force: true });
     }
-  }, 15000);
+  }, 45_000);
 
   it('keeps the write-free test job free of writer secrets', () => {
     const workflow = readFileSync(

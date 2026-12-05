@@ -61,7 +61,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ownedHere } from './invariants/registry.mjs';
 import {
@@ -74,6 +74,12 @@ import {
   JOVIE_TEAM_ID,
   upsertLinearIssueByTitleFingerprint,
 } from './lib/linear-issue-intake.mjs';
+import {
+  isExcludedChurnPath,
+  listFiles,
+  posix,
+  readText,
+} from './lib/quality-gap-files.mjs';
 
 export const REPORT_SCHEMA = 'jovie.quality-gap-report/v1';
 export const HIGH_CONFIDENCE = 0.75;
@@ -99,15 +105,6 @@ export const DEFECT_LABELS = Object.freeze([
 
 const DEFAULT_ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SOURCE_EXT = new Set(['.ts', '.tsx', '.mjs', '.js']);
-const SKIP_DIRS = new Set([
-  'node_modules',
-  '.next',
-  'dist',
-  'coverage',
-  'generated',
-  'storybook-static',
-  '.turbo',
-]);
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const STORY_FILE = /\.stories\.[cm]?[jt]sx?$/;
 const NON_PUBLIC_ROUTE =
@@ -152,34 +149,6 @@ function proposal({
     detectionGap,
     refreshExisting,
   };
-}
-
-function posix(path) {
-  return path.split('\\').join('/');
-}
-
-function readText(repoRoot, rel) {
-  const abs = resolve(repoRoot, rel);
-  return existsSync(abs) ? readFileSync(abs, 'utf8') : '';
-}
-
-function walk(absDir, out, filter) {
-  if (!existsSync(absDir)) return;
-  for (const entry of readdirSync(absDir, { withFileTypes: true })) {
-    if (entry.name.startsWith('.') && entry.name !== '.storybook') continue;
-    const next = join(absDir, entry.name);
-    if (entry.isDirectory()) {
-      if (!SKIP_DIRS.has(entry.name)) walk(next, out, filter);
-    } else if (filter(entry.name)) {
-      out.push(next);
-    }
-  }
-}
-
-function listFiles(repoRoot, roots, filter) {
-  const out = [];
-  for (const root of roots) walk(resolve(repoRoot, root), out, filter);
-  return out.map(abs => posix(relative(repoRoot, abs))).sort();
 }
 
 const CODE_EXT = /\.(?:tsx?|mjs|cjs|jsx?)$/;
@@ -887,6 +856,7 @@ function exportsComponent(source) {
 export function collectComponentStateGaps(churn, repoRoot, testIndex) {
   const out = [];
   for (const [path, commits] of churn) {
+    if (isExcludedChurnPath(path)) continue;
     if (!/^(?:apps\/web\/components|packages\/ui\/atoms)\/.+\.tsx$/.test(path))
       continue;
     if (TEST_FILE.test(path) || STORY_FILE.test(path)) continue;
@@ -921,6 +891,7 @@ export function collectComponentStateGaps(churn, repoRoot, testIndex) {
 export function collectChangedCodeGaps(churn, repoRoot, testIndex) {
   const out = [];
   for (const [path, commits] of churn) {
+    if (isExcludedChurnPath(path)) continue;
     const isRoute = /^apps\/web\/app\/api\/.+\/route\.ts$/.test(path);
     const isLib = /^apps\/web\/lib\/.+\.tsx?$/.test(path);
     if (!isRoute && !isLib) continue;

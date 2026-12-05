@@ -87,6 +87,10 @@ describe('onboarding widget events', () => {
       'keep',
       'keep it',
       'keep this draft',
+      'keep this handle',
+      'keep this one',
+      'keep this handle and sign me up',
+      'sign me up and keep this handle',
       'lock it in',
       'I want to claim my profile',
     ]) {
@@ -97,6 +101,7 @@ describe('onboarding widget events', () => {
     expect(isHandleConfirmIntent('newname')).toBe(false);
     expect(isHandleConfirmIntent('@newname')).toBe(false);
     expect(isHandleConfirmIntent('what does a handle do here?')).toBe(false);
+    expect(isHandleConfirmIntent('keep exploring options')).toBe(false);
   });
 
   it('requires meaningful intake answers', () => {

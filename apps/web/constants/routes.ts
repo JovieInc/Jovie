@@ -178,6 +178,7 @@ export const APP_ROUTES = {
   // Marketing
   HOME: '/',
   ABOUT: '/about',
+  VALUES: '/values',
   AI: '/ai',
   ALTERNATIVES: '/alternatives',
   ARTIST_NOTIFICATIONS: '/artist-notifications',
@@ -283,6 +284,11 @@ export const APP_ROUTES = {
 } as const;
 
 export type AppRoute = (typeof APP_ROUTES)[keyof typeof APP_ROUTES];
+
+export const OVIE_METRIC_ANCHORS = {
+  shippingVelocity: 'shipping-velocity',
+  companyNow: 'company-now',
+} as const;
 
 /**
  * Where public CTAs send a new, anonymous visitor. There is one flow, not a

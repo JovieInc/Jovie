@@ -63,9 +63,10 @@ const PAGE_OWNS_FINAL_CTA_PATHS = new Set<string>([
   APP_ROUTES.AI,
   APP_ROUTES.PRICING,
   APP_ROUTES.PRODUCT,
-  // Renders its own MarketingFooterCta with route-specific copy — see
-  // isEditorialFooterCtaPath for the blog/changelog-release/engineering
-  // routes that own a different (email-signup) bottom-of-page CTA.
+  // The changelog ends on its archive; its subscribe column is the page's
+  // one call to action. See isEditorialFooterCtaPath for the
+  // blog/changelog-release/engineering routes that own a different
+  // (email-signup) bottom-of-page CTA.
   APP_ROUTES.CHANGELOG,
 ]);
 
@@ -97,8 +98,7 @@ function resolveFooterVariant(
   return variant === 'auto' ? autoVariant : variant;
 }
 
-const markLinkClassName =
-  'mf-logo-link -m-1.5 inline-flex rounded-full p-1.5 transition-opacity duration-subtle hover:opacity-75';
+const markLinkClassName = 'mf-logo-link -m-1.5 inline-flex rounded-full p-1.5';
 const footerLinkClassName =
   'mf-link inline-flex w-fit whitespace-nowrap rounded-md text-mid leading-[1.45] tracking-[-0.005em] transition-colors duration-subtle';
 const footerLegalLinkClassName =

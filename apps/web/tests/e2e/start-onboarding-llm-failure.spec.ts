@@ -40,9 +40,6 @@ test.describe('onboarding chat with the LLM down', () => {
 
   test.beforeEach(async ({ page }) => {
     page.setDefaultNavigationTimeout(180_000);
-    await page.addInitScript(() => {
-      localStorage.setItem('__dev_toolbar_hidden', '1');
-    });
     await injectLlmFailureHeader(page);
   });
 

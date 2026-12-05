@@ -1,11 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const firstBatchRoutes = [
-  'app/(marketing)/voice/page.tsx',
-  'app/(marketing)/ai/page.tsx',
-] as const;
+const firstBatchRoutes = ['app/(marketing)/ai/page.tsx'] as const;
 
 const CANONICAL_CONTAINER = "MarketingContainer width='page'";
 
@@ -78,34 +75,6 @@ describe('marketing first-batch grid contract', () => {
       // container inline — the shared body owns exactly one copy.
       expect(routeSource, route).not.toContain(CANONICAL_CONTAINER);
       expect(routeSource, route).toContain(`return <${delegateName} />;`);
-    }
-  });
-});
-
-describe('voice route shared-body relationship (JOV-4908)', () => {
-  const voiceRoute = 'app/(marketing)/voice/page.tsx';
-  const voiceSharedBody = 'components/organisms/VoicePageContent.tsx';
-
-  it('keeps exactly one canonical container across route and shared body', () => {
-    const routeSource = readSource(voiceRoute);
-    const sharedBodyExists = existsSync(
-      resolve(process.cwd(), voiceSharedBody)
-    );
-
-    if (sharedBodyExists) {
-      // Shared-body extraction contract (#15721): the route delegates to
-      // VoicePageContent and the shared body retains the canonical container.
-      expect(routeSource, voiceRoute).toContain(
-        "import { VoicePageContent } from '@/components/organisms/VoicePageContent';"
-      );
-      expect(routeSource, voiceRoute).toContain('return <VoicePageContent />;');
-      expect(routeSource, voiceRoute).not.toContain(CANONICAL_CONTAINER);
-      expect(readSource(voiceSharedBody), voiceSharedBody).toContain(
-        CANONICAL_CONTAINER
-      );
-    } else {
-      // Pre-extraction state: the route still owns its body inline.
-      expect(routeSource, voiceRoute).toContain(CANONICAL_CONTAINER);
     }
   });
 });

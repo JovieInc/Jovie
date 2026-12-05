@@ -7,18 +7,17 @@ const {
   mockCaptureError,
   mockFetchQuery,
   mockGetCachedAuth,
-  mockGetCurrentUserEntitlements,
   mockGetDashboardShellData,
   mockGetDehydratedState,
   mockGetQueryClient,
   mockGetTaskBoard,
   mockGetTasks,
   mockRedirect,
+  mockResolveTasksWorkspaceMountAccess,
 } = vi.hoisted(() => ({
   mockCaptureError: vi.fn(),
   mockFetchQuery: vi.fn(),
   mockGetCachedAuth: vi.fn(),
-  mockGetCurrentUserEntitlements: vi.fn(),
   mockGetDashboardShellData: vi.fn(),
   mockGetDehydratedState: vi.fn(),
   mockGetQueryClient: vi.fn(),
@@ -27,6 +26,7 @@ const {
   mockRedirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
   }),
+  mockResolveTasksWorkspaceMountAccess: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -37,8 +37,8 @@ vi.mock('@/lib/auth/cached', () => ({
   getCachedAuth: mockGetCachedAuth,
 }));
 
-vi.mock('@/lib/entitlements/server', () => ({
-  getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
+vi.mock('@/lib/entitlements/tasks-gate', () => ({
+  resolveTasksWorkspaceMountAccess: mockResolveTasksWorkspaceMountAccess,
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -90,9 +90,7 @@ describe('tasks page routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
-    mockGetCurrentUserEntitlements.mockResolvedValue({
-      canAccessTasksWorkspace: true,
-    });
+    mockResolveTasksWorkspaceMountAccess.mockResolvedValue(true);
     mockGetDashboardShellData.mockResolvedValue({
       dashboardLoadError: null,
       needsOnboarding: false,
@@ -126,9 +124,7 @@ describe('tasks page routes', () => {
   });
 
   it('renders the upgrade interstitial for users without task access', async () => {
-    mockGetCurrentUserEntitlements.mockResolvedValueOnce({
-      canAccessTasksWorkspace: false,
-    });
+    mockResolveTasksWorkspaceMountAccess.mockResolvedValueOnce(false);
 
     render(await TasksPage());
 
@@ -142,6 +138,7 @@ describe('tasks page routes', () => {
   it('prefetches only the default list before rendering the workspace', async () => {
     render(await TasksPage());
 
+    expect(mockResolveTasksWorkspaceMountAccess).toHaveBeenCalledTimes(1);
     expect(mockFetchQuery).toHaveBeenCalledTimes(1);
     expect(mockGetTasks).toHaveBeenCalledWith({ limit: 100 });
     expect(mockGetTaskBoard).not.toHaveBeenCalled();

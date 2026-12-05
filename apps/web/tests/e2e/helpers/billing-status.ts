@@ -51,25 +51,50 @@ export function parseBillingStatusPayload(input: {
 }
 
 /**
- * Fetch current billing status via the app's API on the page's current origin.
- *
- * Uses in-page `fetch` (same pattern as `createCheckoutSession`) so the request
- * stays on whatever host the browser actually authenticated against — usually
- * the public `jov.ie` alias after OTP — instead of Playwright `baseURL` which
- * stays pinned to the protected exact deployment URL during postdeploy.
+ * True when the page has actually navigated to an http(s) URL. A Playwright
+ * page that never navigated reports `about:blank`, where a relative in-page
+ * fetch has no origin to resolve against and throws
+ * `TypeError: Failed to parse URL` (JOV-8805).
+ */
+export function isNavigatedHttpPage(pageUrl: string): boolean {
+  return pageUrl.startsWith('http://') || pageUrl.startsWith('https://');
+}
+
+/**
+ * Fetch billing status through the browser context's shared cookie jar, which
+ * survives page navigation. Pin navigated requests to the authenticated page's
+ * origin instead of the configured baseURL (the latter may be a protected
+ * deployment while OTP signs the browser into the public alias).
+ * Before navigation, use baseURL and its existing automation bypass header.
  */
 export async function getBillingStatus(page: Page): Promise<BillingStatus> {
-  const response = await page.evaluate(async () => {
-    const res = await fetch('/api/billing/status', {
-      headers: { Accept: 'application/json' },
-      credentials: 'same-origin',
-    });
-    return {
-      ok: res.ok,
-      status: res.status,
-      contentType: res.headers.get('content-type') ?? '',
-      text: await res.text(),
-    };
+  const pageUrl = page.url();
+  const navigated = isNavigatedHttpPage(pageUrl);
+  const target = navigated
+    ? `${new URL(pageUrl).origin}/api/billing/status`
+    : '/api/billing/status';
+  const res = await page.request.get(target, {
+    headers: {
+      Accept: 'application/json',
+      ...(!navigated ? vercelProtectionBypassHeaders() : {}),
+    },
   });
-  return parseBillingStatusPayload(response);
+  return parseBillingStatusPayload({
+    ok: res.ok(),
+    status: res.status(),
+    contentType: res.headers()['content-type'] ?? '',
+    text: await res.text(),
+  });
+}
+
+/**
+ * Stripe webhook target for the page's state: a navigated page posts to its
+ * own origin (the public alias after OTP); an un-navigated synthetic page has
+ * none (`about:blank` parses to origin "null"), so use the relative path,
+ * which `page.request` resolves against the test `baseURL` (JOV-8805).
+ */
+export function stripeWebhookTarget(pageUrl: string): string {
+  return isNavigatedHttpPage(pageUrl)
+    ? `${new URL(pageUrl).origin}/api/stripe/webhooks`
+    : '/api/stripe/webhooks';
 }

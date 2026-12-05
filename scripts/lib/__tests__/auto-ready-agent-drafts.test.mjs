@@ -434,9 +434,9 @@ describe('Auto-Ready App-token workflow', () => {
   });
 
   it('keeps workflow recovery manual-only and never source-event driven', () => {
-    // Manual recovery plus completed source-check runs; no PR, schedule or
-    // ready_for_review wake can start a cascade.
+    // The clock dispatch and source-check completions run only the green-source job.
     expect(triggerNames(workflowTriggers(workflow))).toEqual([
+      'repository_dispatch',
       'workflow_dispatch',
       'workflow_run',
     ]);

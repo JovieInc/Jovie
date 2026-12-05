@@ -459,7 +459,6 @@ export function buildLibraryEntityActions({
   if (lifecycleAction) {
     actions.push(lifecycleAction);
   }
-
   return actions;
 }
 
@@ -495,5 +494,7 @@ function toContextMenuItem(action: LibraryEntityAction): ContextMenuItemType {
 export function libraryEntityActionsToContextMenuItems(
   actions: readonly LibraryEntityAction[]
 ): ContextMenuItemType[] {
-  return actions.map(toContextMenuItem);
+  const items = actions.map(toContextMenuItem);
+  if (actions.at(-1)?.destructive) items.splice(-1, 0, { type: 'separator' });
+  return items;
 }

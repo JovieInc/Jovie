@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { type FunnelView, funnelViewSchema } from '@/lib/analytics/funnel-view';
 import type {
   CountMeasurement,
   DurationMeasurement,
@@ -26,6 +27,8 @@ export const SUMMER_OPS_CARD_KINDS = [
   'ai-spend',
   'cohort',
   'generic',
+  'funnel',
+  'growth',
 ] as const;
 
 export type SummerOpsCardKind = (typeof SUMMER_OPS_CARD_KINDS)[number];
@@ -46,6 +49,43 @@ export const NOT_MEASURED_LABEL = 'Not measured' as const;
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
+/** Status of one metric, painted as a small dot (never as the value). */
+export const SUMMER_OPS_CARD_TONES = [
+  'good',
+  'warn',
+  'bad',
+  'neutral',
+] as const;
+export type SummerOpsCardTone = (typeof SUMMER_OPS_CARD_TONES)[number];
+
+/**
+ * Change against a named basis ("vs 30 days ago"). The producer formats the
+ * value; direction and polarity decide the color, so a fall in churn reads
+ * as good news. Omit the delta when either side is not measured.
+ */
+const deltaSchema = z
+  .object({
+    value: text(24),
+    direction: z.enum(['up', 'down', 'flat']),
+    polarity: z
+      .enum(['higher-is-better', 'lower-is-better', 'neutral'])
+      .default('higher-is-better'),
+    basis: text(80).optional(),
+  })
+  .strict();
+
+const factSchema = z
+  .object({
+    label: text(80),
+    value: text(160),
+    detail: text(200).optional(),
+    tone: z.enum(SUMMER_OPS_CARD_TONES).optional(),
+    was: text(80).optional(),
+    target: text(80).optional(),
+    delta: deltaSchema.optional(),
+  })
+  .strict();
+
 export const summerOpsCardSchema = z
   .object({
     schema: z.literal(SUMMER_OPS_CARD_SCHEMA),
@@ -55,18 +95,10 @@ export const summerOpsCardSchema = z
     state: z.enum(SUMMER_OPS_CARD_STATES),
     observedAt: z.iso.datetime({ offset: true }).nullable(),
     source: text(160).optional(),
-    facts: z
-      .array(
-        z
-          .object({
-            label: text(80),
-            value: text(160),
-            detail: text(200).optional(),
-          })
-          .strict()
-      )
-      .max(24)
-      .default([]),
+    funnel: funnelViewSchema.optional(),
+    /** The one number the card is about, set large above the facts. */
+    hero: factSchema.optional(),
+    facts: z.array(factSchema).max(24).default([]),
     series: z
       .object({
         label: text(80),
@@ -91,6 +123,60 @@ export const summerOpsCardSchema = z
 
 export type SummerOpsCard = z.infer<typeof summerOpsCardSchema>;
 export type SummerOpsCardFact = SummerOpsCard['facts'][number];
+export type SummerOpsCardDelta = NonNullable<SummerOpsCardFact['delta']>;
+
+/** Cards whose payload carries no measured numbers to show. */
+export function isOpsCardWithoutData(card: SummerOpsCard): boolean {
+  return (
+    card.state === 'unavailable' ||
+    card.state === 'unauthorized' ||
+    card.state === 'disconnected'
+  );
+}
+
+/** Facts other than the hero, so the hero number is never shown twice. */
+export function opsCardSupportingFacts(
+  card: SummerOpsCard
+): readonly SummerOpsCardFact[] {
+  const heroLabel = card.hero?.label;
+  return heroLabel
+    ? card.facts.filter(fact => fact.label !== heroLabel)
+    : card.facts;
+}
+
+function factText(fact: SummerOpsCardFact): string {
+  const extras = [
+    fact.delta
+      ? `${fact.delta.value}${fact.delta.basis ? ` ${fact.delta.basis}` : ''}`
+      : null,
+    fact.was ? `was ${fact.was}` : null,
+    fact.target ? `target ${fact.target}` : null,
+    fact.detail ?? null,
+  ].filter(Boolean);
+  return `${fact.label}: ${fact.value}${extras.length > 0 ? ` (${extras.join(', ')})` : ''}`;
+}
+
+export function buildFunnelOpsCard(
+  funnel: FunnelView,
+  state?: SummerOpsCardState
+): SummerOpsCard {
+  const hasCurrentStage = funnel.stages.some(
+    stage => stage.status !== 'unknown' && stage.status !== 'stale'
+  );
+  const hasStaleStage = funnel.stages.some(stage => stage.status === 'stale');
+  return {
+    schema: SUMMER_OPS_CARD_SCHEMA,
+    kind: 'funnel',
+    title: funnel.title,
+    state:
+      state ??
+      (hasCurrentStage ? 'fresh' : hasStaleStage ? 'stale' : 'unknown'),
+    observedAt: null,
+    funnel,
+    facts: [],
+    series: null,
+  };
+}
 
 export function isSummerOpsCard(value: unknown): value is SummerOpsCard {
   return summerOpsCardSchema.safeParse(value).success;
@@ -241,8 +327,19 @@ export function buildShippingOpsCard(
 export function renderOpsCardText(card: SummerOpsCard): string {
   const lines = [`${card.title} (${card.kind}, ${card.state})`];
   if (card.summary) lines.push(card.summary);
-  for (const fact of card.facts) {
-    lines.push(`${fact.label}: ${fact.value}`);
+  if (card.hero) lines.push(factText(card.hero));
+  for (const fact of opsCardSupportingFacts(card)) {
+    lines.push(factText(fact));
+  }
+  if (card.funnel) {
+    if (card.funnel.caption) lines.push(card.funnel.caption);
+    for (const stage of card.funnel.stages) {
+      const bottleneck =
+        stage.id === card.funnel.bottleneckId ? ' (bottleneck)' : '';
+      lines.push(
+        `${stage.label}: ${stage.count ?? stage.status}${stage.rate ? ` · ${stage.rate}` : ''}${bottleneck}`
+      );
+    }
   }
   if (card.series) {
     const points = card.series.points

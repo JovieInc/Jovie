@@ -19,6 +19,7 @@ import {
   expectPreviewMediaPainted,
   expectRequiredFieldsPainted,
 } from './helpers/preview-media-quality';
+import { readClaimPreviewEvidence } from './utils/claim-preview-evidence';
 import {
   certStep,
   certStepBlocked,
@@ -46,7 +47,7 @@ import {
  * the server answers any anonymous first touch on an artist whose Spotify id
  * already has a creator_profiles row with ownership_conflict:v1. Each run
  * probes creator_profiles read-only — the same predicate as
- * hasSpotifyProfileIdentityConflict — and uses the first pool candidate with
+ * getSpotifyProfileIdentityConflict — and uses the first pool candidate with
  * no bound row; if none is unclaimed the claim steps block with that exact
  * reason. No account, claim or profile is created; the anonymous session is
  * tagged synthetic (automation user agent + x-synthetic-monitoring).
@@ -147,6 +148,7 @@ test('anonymous /start reaches a real catalog preview on production', async ({
     return null;
   });
   if (!TEST_ARTIST) return;
+  const fixture = `fixture=${TEST_ARTIST.name} (${TEST_ARTIST.spotifyId})`;
 
   const token = mintPassageToken(Buffer.from(passageKey, 'base64url'), {
     sub: newProdcertUserEmail(runId()),
@@ -201,16 +203,24 @@ test('anonymous /start reaches a real catalog preview on production', async ({
       await expect(page.getByText("We couldn't start your chat")).toHaveCount(
         0
       );
-      return response.headers()['x-onboarding-fallback'] ?? 'llm';
+      const route = response.headers()['x-onboarding-fallback'] ?? 'llm';
+      const evidence = await response
+        .text()
+        .then(body => readClaimPreviewEvidence(body, TEST_ARTIST.spotifyId))
+        .catch(() => 'lookup=unreadable_response catalog_releases=unknown');
+      return { route, evidence };
     },
-    route => `/start first message accepted (${route.split(':')[0]})`
+    ({ route, evidence }) =>
+      `/start first message accepted (${route}). ${fixture} ${evidence}`
   );
 
   await certStep(
     'claim',
     'golden-path-preview-has-release',
     async () => {
-      expect(firstReply).toMatch(/^confirm_artist:/);
+      expect(firstReply.route, `${fixture} ${firstReply.evidence}`).toMatch(
+        /^confirm_artist:/
+      );
       await expect(
         page
           .getByText(TEST_ARTIST.name, { exact: true })
@@ -236,8 +246,8 @@ test('anonymous /start reaches a real catalog preview on production', async ({
             timeout: 60_000,
             message:
               expectedMinReleases > 0
-                ? 'preview showed no real release'
-                : 'preview did not report catalog release count',
+                ? `preview showed no real release; ${fixture} ${firstReply.evidence}`
+                : `preview did not report catalog release count; ${fixture} ${firstReply.evidence}`,
           }
         )
         .toBeGreaterThanOrEqual(expectedMinReleases);
@@ -270,7 +280,13 @@ test('anonymous /start reaches a real catalog preview on production', async ({
           peekStrip,
           'phone showed no peek strip for the draft profile'
         ).toBeVisible({ timeout: 15_000 });
-        await expect(peekStrip.getByText('Preview')).toBeVisible();
+        await expect(peekStrip).toHaveAttribute('role', 'status');
+        await expect(
+          peekStrip.getByText(TEST_ARTIST.name, { exact: true })
+        ).toBeVisible();
+        await expect(
+          peekStrip.getByText('Not published', { exact: true })
+        ).toBeVisible();
         await expectNoForcedCaps(page.locator('main'));
       } finally {
         if (desktopViewport) await page.setViewportSize(desktopViewport);

@@ -25,6 +25,6 @@ describe('GET /llms-full.txt', () => {
     );
     expect(body).toContain('**Free ($0)**');
     expect(body).toContain('https://jov.ie/api/v1/openapi.json');
-    expect(body).toContain('## When to use Jovie');
+    expect(body).toContain('### When to use Jovie');
   });
 });

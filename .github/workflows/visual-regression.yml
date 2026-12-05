@@ -68,7 +68,9 @@ permissions: {}
 # cancel each other's baseline runs. Main refresh and the schedule open the
 # shared baseline PR, so they keep the one global lane.
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && format('visual-regression-branch-{0}', github.ref) || 'visual-regression-baseline-refresh' }}
+  # An lfs_upload_glob dispatch only uploads objects, so it gets its own group
+  # and never cancels a baseline refresh that is running for another branch.
+  group: ${{ inputs.lfs_upload_glob != '' && format('visual-regression-lfs-upload-{0}', github.run_id) || github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && format('visual-regression-branch-{0}', github.ref) || 'visual-regression-baseline-refresh' }}
   cancel-in-progress: true
 
 jobs:
@@ -134,6 +136,13 @@ jobs:
           DATABASE_URL: ${{ env.DATABASE_URL }}
           NODE_ENV: test
 
+      # The product screenshot catalog is in Git LFS; sync-standalone-assets
+      # refuses to copy its pointers into the standalone public/ tree.
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
       - name: Build app (public routes)
         run: pnpm turbo build --filter=@jovie/web
         env:
@@ -202,10 +211,14 @@ jobs:
           - { suite: desktop-shell-certification, spec: desktop-shell-certification.spec.ts, server: app, update: 'true', persona: admin }
           # Admin surfaces (JOV-4062)
           - { suite: admin-visual-regression, spec: admin-visual-regression.spec.ts, server: app, update: 'true', persona: admin }
+          # Signed-in creator screens at 1512 and 1440 (JOV-12411 alignment pass)
+          - { suite: desktop-app-screens, spec: desktop-app-screens.spec.ts, server: app, update: 'true', persona: creator-ready }
           # Surface elevation matrix (JOV-2156) and chat history switcher,
           # Storybook iframe screenshots independent of the app server.
           - { suite: storybook-elevation, spec: storybook-elevation.spec.ts, server: storybook, update: 'true', persona: admin }
           - { suite: storybook-chat-history-switcher, spec: storybook-chat-history-switcher.spec.ts, server: storybook, update: 'true', persona: admin }
+          # Audience table: Linear-parity density, quiet status, no empty columns.
+          - { suite: storybook-audience-table, spec: storybook-audience-table.spec.ts, server: storybook, update: 'true', persona: admin }
     env:
       REFRESH_MODE: 'true'
       SNAPSHOT_DIR: apps/web/tests/e2e/__snapshots__
@@ -743,6 +756,12 @@ jobs:
           # Baselines are Git LFS files: the clean filter turns a refreshed
           # png into a pointer, so git status sees only real changes.
           git lfs install --local --skip-smudge --skip-repo
+          # The web build rewrites these tracked files on every run (build
+          # time and the profile prerender list). They are build output, not
+          # part of the approved refresh, so put them back before the check.
+          git checkout -- \
+            apps/web/lib/observability/build-deployed-at.generated.ts \
+            apps/web/lib/routing/generated/profile-mode-prerender-set.ts
           CHANGED=$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_DIR" | awk '{print $2}')
           echo "$CHANGED"
           if echo "$CHANGED" | grep -v -E '/homepage-[a-z0-9]+\.png$' | grep -q .; then

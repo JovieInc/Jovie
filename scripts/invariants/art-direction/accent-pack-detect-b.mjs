@@ -4,8 +4,10 @@ import {
   accentOf,
   colorFamilies,
   FAMILY_ACCENT,
+  hexFamily,
 } from './accent-pack-color.mjs';
 import {
+  CUSTOM_PROPERTY_SCAN_SKIP,
   DATA_VIZ_PATH,
   GREEN_RED_MIN_SET,
   STATUS_NAME,
@@ -281,11 +283,119 @@ function cssRules(text) {
 const CSS_SMALL =
   /dot|badge|pill|chip|swatch|bar|indicator|marker|track|fill|thumb|ring|glow|line|status|avatar|icon|tint|wash|halo|stroke|border|underline|edge/i;
 
-export function cssIds(text, file, { tokenSource }) {
+/**
+ * Hex literals assigned to custom properties outside the token sources
+ * (`--scrub-wave-0: #a78bfa`). A var() reference hides them from every other
+ * rule, so they are judged here: off the pack is off-pack-literal, and two or
+ * more accent families declared in one rule is multi-accent-item.
+ */
+export function customPropertyIds(text, file, allowedHex = []) {
+  const ids = new Set();
+  if (CUSTOM_PROPERTY_SCAN_SKIP.test(file)) return [];
+  const allowed = new Set(allowedHex.map(h => h.toLowerCase()));
+  for (const rule of cssRules(text)) {
+    const fams = new Set();
+    for (const m of rule.body.matchAll(/--([\w-]+)\s*:\s*([^;]+)/g)) {
+      // Status tokens (success, warning, error) carry meaning, not accent.
+      if (STATUS_NAME.test(m[1]) || /warn/i.test(m[1])) continue;
+      for (const h of m[2].matchAll(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g)) {
+        const t = h[0].toLowerCase();
+        const hex =
+          t.length === 4 ? `#${t[1]}${t[1]}${t[2]}${t[2]}${t[3]}${t[3]}` : t;
+        const fam = hexFamily(hex);
+        if (!fam) continue;
+        if (fam !== 'red' && fam !== 'green') fams.add(fam);
+        if (!allowed.has(hex)) ids.add(`off-pack-literal:${file}:${hex}`);
+      }
+    }
+    if (fams.size >= 2)
+      ids.add(
+        `multi-accent-item:${file}:${rule.selector.slice(0, 60)}:${[...fams].map(accentOf).sort().join('+')}`
+      );
+  }
+  return [...ids];
+}
+
+/**
+ * A full-strength accent stop: a named pack accent var or a pack hex, with no
+ * faint alpha and no color-mix. `--noir-ion-canvas`, `--noir-ion-shell` and
+ * the other noir-ion surfaces are neutrals, so only the accent names count.
+ */
+const ACCENT_VAR =
+  /var\(--(?:color-accent-(?:blue|green|orange|pink|purple|red|teal)|noir-ion-(?:aqua|flare|gold|ion|mint|orange|pulse|red|ultra))\)/;
+const FAINT_ALPHA =
+  /\balpha\b|\/\s*0?\.?(?:0\d?|1[0-2]?)\)|,\s*0?\.(?:0\d?|1[0-2]?)\)/;
+
+function isStrongAccent(stop, packHex) {
+  if (/color-mix/.test(stop) || FAINT_ALPHA.test(stop)) return false;
+  if (ACCENT_VAR.test(stop)) return true;
+  return [...stop.matchAll(/#[0-9a-fA-F]{6}\b/g)].some(m =>
+    packHex.has(m[0].toLowerCase())
+  );
+}
+
+/** Top-level comma-separated arguments of every `name(` call in `value`. */
+function callArgs(value, name) {
+  const calls = [];
+  for (const m of value.matchAll(name)) {
+    let depth = 0;
+    let arg = '';
+    const args = [];
+    for (let i = m.index + m[0].length; i < value.length; i++) {
+      const ch = value[i];
+      if (ch === '(') depth++;
+      if (ch === ')') {
+        if (depth === 0) break;
+        depth--;
+      }
+      if (ch === ',' && depth === 0) {
+        args.push(arg.trim());
+        arg = '';
+        continue;
+      }
+      arg += ch;
+    }
+    args.push(arg.trim());
+    calls.push(args);
+  }
+  return calls;
+}
+
+const FILL_GRADIENT = /(?:repeating-)?(?:linear|conic)-gradient\(/g;
+/** A 0-4px wide or tall box is a line or an edge, not a fill. */
+const THIN_BOX =
+  /(?:^|[;\s])(?:height|width|block-size|inline-size)\s*:\s*(?:0?\.\d+|[0-4])px\b/;
+
+/**
+ * (g) A linear or conic gradient with a full-strength accent stop paints the
+ * box it fills (`::before { background: linear-gradient(180deg,
+ * var(--color-accent-orange) 0%, transparent 100%) }`), even with one accent.
+ * A radial gradient centred on one accent is a glow, and a blurred or 0-4px
+ * box is a glow or an edge, and gradient-clipped text is not a box; those
+ * pass. A faint (alpha .12 or less) or color-mix stop is a tint, not paint.
+ */
+export function accentGradientFill(rule, backgrounds, allowedHex = []) {
+  if (
+    THIN_BOX.test(rule.body) ||
+    /filter\s*:\s*blur\(/.test(rule.body) ||
+    /background-clip\s*:\s*text/.test(rule.body)
+  ) {
+    return false;
+  }
+  const packHex = new Set(allowedHex.map(hex => hex.toLowerCase()));
+  return backgrounds.some(value =>
+    callArgs(value, FILL_GRADIENT).some(args =>
+      args.some(stop => isStrongAccent(stop, packHex))
+    )
+  );
+}
+
+export function cssIds(text, file, { tokenSource, allowedHex = [] }) {
   const ids = new Set();
   if (!tokenSource) {
     for (const id of offPackVarIds(text, file)) ids.add(id);
     for (const id of offPackTailwindIds(text, file)) ids.add(id);
+    for (const id of customPropertyIds(text, file, allowedHex)) ids.add(id);
   }
   for (const id of gradientIds([text], file)) ids.add(id);
   for (const rule of cssRules(text)) {
@@ -326,6 +436,8 @@ export function cssIds(text, file, { tokenSource }) {
         break;
       }
     }
+    if (accentGradientFill(rule, bg, allowedHex))
+      ids.add(`solid-accent-fill:${file}:${rule.selector.slice(0, 60)}`);
   }
   return [...ids];
 }
@@ -337,7 +449,7 @@ export function scanSource(source, file, options) {
   const ext = file.slice(file.lastIndexOf('.'));
   if (ext === '.css') {
     const text = source.replace(/\/\*[\s\S]*?\*\//g, '');
-    return cssIds(text, file, { tokenSource });
+    return cssIds(text, file, { tokenSource, allowedHex });
   }
   const toks = tokenize(source);
   const strings = strTokens(toks).map(t => t.v);

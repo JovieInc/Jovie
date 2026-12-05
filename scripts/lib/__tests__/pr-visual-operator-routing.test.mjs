@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
+describe('operator surface and brand routing', () => {
+  it('does not read "ops" inside "Desktop" as an operator surface', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/profile/ProfileDesktopSurface.tsx',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/demo/showcase/public-profile'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
+  it.each([
+    'apps/web/app/admin/page.tsx',
+    'apps/web/components/features/admin/AdminPanel.tsx',
+    'apps/web/components/features/dashboard/AdminTable.tsx',
+    'apps/web/components/features/dashboard/DevConsole.tsx',
+    'apps/web/components/features/dashboard/ops-board.tsx',
+    'apps/web/components/features/dashboard/ops/Board.tsx',
+  ])('keeps a real operator path unsupported: %s', file => {
+    const result = routeChangedFiles([file]);
+    expect(result.routes).toEqual([]);
+    expect(result.review_status).toBe('unavailable');
+    expect(result.missingCoverage).toEqual([
+      { file, reason: 'unsupported-surface' },
+    ]);
+  });
+
+  it('captures the public /brand page', () => {
+    expect(routeChangedFiles(['apps/web/app/brand/page.tsx'])).toEqual({
+      shouldReview: true,
+      routes: ['/brand'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+    expect(routeChangedFiles(['apps/web/app/brand/layout.tsx']).routes).toEqual(
+      ['/brand']
+    );
+  });
+});

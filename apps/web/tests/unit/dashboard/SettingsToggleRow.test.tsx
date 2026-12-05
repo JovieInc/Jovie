@@ -84,7 +84,7 @@ describe('SettingsToggleRow', () => {
     expect(heading).toHaveClass('text-(--color-text-disabled-token)');
     expect(
       screen.getByText('Increase contrast for text, borders, and surfaces.')
-    ).toHaveClass('text-quaternary-token');
+    ).toHaveClass('text-tertiary-token');
     expect(screen.getByTestId('row-icon').parentElement).toHaveClass(
       'text-(--color-text-disabled-token)'
     );

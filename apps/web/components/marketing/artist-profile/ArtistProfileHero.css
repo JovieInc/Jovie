@@ -3,7 +3,11 @@
 
 .ap-hero {
   --homepage-header-height: 56px;
-  --homepage-page-gutter: clamp(var(--space-5), 2.2vw, var(--space-8));
+  /* On the shared marketing column (MarketingChrome.css), like the header. */
+  --homepage-page-gutter: var(
+    --marketing-chrome-gutter,
+    clamp(var(--space-5), 2.2vw, var(--space-8))
+  );
   margin-top: calc(-1 * var(--public-shell-header-offset));
 }
 
@@ -35,10 +39,7 @@
 .ap-hero__stage-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(var(--system-b-app-frame-seam) 1px, transparent 1px),
-    linear-gradient(90deg, var(--system-b-app-frame-seam) 1px, transparent 1px);
-  background-size: 4rem 4rem;
+  /* No grid lines (Tim, 2026-11-29): the stage is plain surface. */
   mask-image: linear-gradient(to bottom, transparent, black 30%, black);
   opacity: 0.34;
 }
@@ -100,6 +101,13 @@
   .ap-hero--split .ap-hero__mode-switcher {
     width: min(20rem, 100%);
     margin: 0;
+  }
+}
+
+/* Stacked hero: the copy box sits on the same column as the header. */
+@media (max-width: 63.99rem) {
+  .ap-hero .homepage-poster-hero__copy {
+    width: calc(100% - var(--homepage-page-gutter) * 2);
   }
 }
 

@@ -1,10 +1,13 @@
+import { evidenceProblem } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 import {
+  goldenPathCertificate,
   isSurfaceCertifiedOn,
   ledgerServedSha,
 } from './prod-golden-path-carry';
 import {
   PROD_GOLDEN_PATH_SURFACE_IDS,
   PROD_GOLDEN_PATH_SURFACES,
+  type ProdGoldenPathCheck,
   type ProdGoldenPathLedger,
   type ProdGoldenPathReceipt,
   type ProdGoldenPathSurfaceId,
@@ -33,7 +36,7 @@ export type GoldenPathStatusSurface = {
   readonly blocker: string | null;
   readonly issueUrl: string | null;
 };
-/** The ten golden-path steps, in journey order. */
+/** Legacy journey summary; the required-case certificate is authoritative. */
 export const GOLDEN_PATH_STEPS = [
   'outreach',
   'claim-landing',
@@ -63,7 +66,9 @@ export type GoldenPathStep = {
 };
 export type GoldenPathStatus = {
   readonly schema: 'jovie.summer-golden-path-status/v1';
-  /** Steps from checks[] across the latest receipts: what "Golden path N/10" counts. */
+  readonly stepsContract: 'jovie.legacy-golden-path-steps/v1';
+  readonly stepsTotal: number;
+  /** Legacy N/10 summary; never a substitute for `certificate.certified`. */
   readonly steps: readonly GoldenPathStep[];
   readonly stepsPassed: number;
   readonly observedAt: string;
@@ -72,6 +77,8 @@ export type GoldenPathStatus = {
   readonly total: number;
   readonly certified: number;
   readonly surfaces: readonly GoldenPathStatusSurface[];
+  /** Authoritative required cases with the actual environment/build for each proof. */
+  readonly certificate: ReturnType<typeof goldenPathCertificate>;
 };
 
 export type ProdCertStepCheckSource = {
@@ -80,10 +87,9 @@ export type ProdCertStepCheckSource = {
 };
 
 /**
- * Authoritative mapping from `GOLDEN_PATH_STEPS` to the check IDs emitted by
- * `scripts/lib/prod-cert.mjs` + `scripts/lib/prod-cert-probes.mjs`. Steps with
- * no production-cert check (`outreach`, `hosted-test-checkout`, `paid-value`)
- * remain unmapped so they report `missing` rather than false-passing.
+ * Legacy summary mapping to emitted proof. Hosted payment and persisted paid
+ * activation use the original Checkout journey's canonical case checks.
+ * Outreach has no producer and remains missing without explicit evidence.
  */
 export const PROD_CERT_STEP_CHECKS: Readonly<
   Partial<Record<GoldenPathStepId, readonly ProdCertStepCheckSource[]>>
@@ -112,6 +118,28 @@ export const PROD_CERT_STEP_CHECKS: Readonly<
       ],
     },
   ],
+  'hosted-test-checkout': [
+    {
+      surface: 'checkout',
+      checkIds: [
+        'cone-checkout-payment-is-authority',
+        'cone-checkout-success-truthful',
+      ],
+    },
+  ],
+  'paid-value': [
+    {
+      surface: 'checkout',
+      checkIds: [
+        'cone-checkout-entitlement-agrees',
+        'paid-journey-reset-readback',
+      ],
+    },
+    {
+      surface: 'onboarding',
+      checkIds: ['cone-activation-visible-path', 'cone-activation-no-dead-end'],
+    },
+  ],
   'first-use': [
     {
       surface: 'onboarding',
@@ -132,14 +160,22 @@ const STEP_PRIORITY: Readonly<Record<GoldenPathStepStatus, number>> = {
 
 /** A passed check counts for the served release only (JOV-14402). */
 function checkToStepStatus(
-  checkStatus: string,
+  check: ProdGoldenPathCheck,
   receipt: ProdGoldenPathReceipt,
   servedSha: string | null
 ): GoldenPathStepStatus {
+  const checkStatus = check.status;
   if (checkStatus === 'skipped') return 'held';
   if (checkStatus === 'blocked') return 'blocked';
   if (checkStatus === 'passed') {
-    return receipt.sha === servedSha ? 'passed' : 'expired';
+    if (receipt.sha !== servedSha) return 'expired';
+    return evidenceProblem(check, receipt.surface, {
+      appSha: receipt.sha,
+      deploymentId: receipt.deploymentId,
+      carriedFrom: receipt.carriedFrom?.sha,
+    })
+      ? 'blocked'
+      : 'passed';
   }
   return 'failed';
 }
@@ -160,11 +196,15 @@ function projectStep(
   ledger: ProdGoldenPathLedger | null,
   servedSha: string | null
 ): GoldenPathStep {
+  const requiresCanonicalPaidProof =
+    id === 'hosted-test-checkout' || id === 'paid-value';
   for (const record of Object.values(ledger?.surfaces ?? {})) {
     const receipt = record.latest;
     const direct = receipt.checks.find(c => c.id === id);
-    if (!direct) continue;
-    const status = checkToStepStatus(direct.status, receipt, servedSha);
+    // Legacy paid markers cannot replace payment, activation, and reset proof.
+    if (!direct || (requiresCanonicalPaidProof && direct.status === 'passed'))
+      continue;
+    const status = checkToStepStatus(direct, receipt, servedSha);
     return {
       id,
       status,
@@ -191,11 +231,7 @@ function projectStep(
       let status: GoldenPathStepStatus = 'missing';
       if (check && receipt) {
         sawAnyMappedCheck = true;
-        status = checkToStepStatus(check.status, receipt, servedSha);
-      } else if (receipt?.carriedFrom && receipt.status === 'passed') {
-        // A carried receipt stands for every check of the pass it carries.
-        sawAnyMappedCheck = true;
-        status = checkToStepStatus('passed', receipt, servedSha);
+        status = checkToStepStatus(check, receipt, servedSha);
       } else if (receipt?.status === 'blocked') {
         sawAnyMappedCheck = true;
         status = 'blocked';
@@ -241,7 +277,9 @@ export function goldenPathStatus(
         receipt.status === 'passed'
           ? isSurfaceCertifiedOn(ledger?.surfaces[id], servedSha)
             ? 'certified'
-            : 'expired'
+            : receipt.sha === servedSha
+              ? 'blocked'
+              : 'expired'
           : receipt.status;
       return {
         id,
@@ -261,6 +299,8 @@ export function goldenPathStatus(
   const steps = GOLDEN_PATH_STEPS.map(id => projectStep(id, ledger, servedSha));
   return {
     schema: 'jovie.summer-golden-path-status/v1',
+    stepsContract: 'jovie.legacy-golden-path-steps/v1',
+    stepsTotal: GOLDEN_PATH_STEPS.length,
     steps,
     stepsPassed: steps.filter(s => s.status === 'passed').length,
     observedAt: now.toISOString(),
@@ -269,5 +309,6 @@ export function goldenPathStatus(
     total: surfaces.length,
     certified: surfaces.filter(s => s.status === 'certified').length,
     surfaces,
+    certificate: goldenPathCertificate(ledger),
   };
 }

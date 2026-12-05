@@ -1,4 +1,8 @@
-import { defineDynamic, defineInstructions } from 'eve/instructions';
+import {
+  type DynamicContext,
+  defineDynamic,
+  defineInstructions,
+} from 'eve/instructions';
 import { bindEvePilotIdentity } from '../select-identity';
 
 const CHANNEL_SOURCES = new Set(['imessage', 'telegram']);
@@ -20,12 +24,25 @@ export function channelIdentityInstructionsForAttributes(
   return instructions ? defineInstructions({ content: instructions }) : null;
 }
 
-export default defineDynamic({
-  events: {
-    'session.started'(_event, ctx) {
-      return channelIdentityInstructionsForAttributes(
-        ctx.session.auth.current?.attributes
-      );
-    },
-  },
-});
+/**
+ * Reads the caller's identity once per session, as the session started, so a
+ * later message can't move the session to another pack.
+ */
+export async function resolveChannelIdentityInstructions(
+  ctx: Pick<DynamicContext, 'memo' | 'session'>
+) {
+  const attributes = await ctx.memo(
+    ['channel-identity', ctx.session.id],
+    () => {
+      const current = ctx.session.auth.current?.attributes;
+      return {
+        source: typeof current?.source === 'string' ? current.source : null,
+        identity:
+          typeof current?.identity === 'string' ? current.identity : null,
+      };
+    }
+  );
+  return channelIdentityInstructionsForAttributes(attributes);
+}
+
+export default defineDynamic(resolveChannelIdentityInstructions);

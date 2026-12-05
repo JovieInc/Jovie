@@ -183,15 +183,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/admin/ReliabilityCard.tsx": [
       "ds-owner",
       "tokens",
@@ -1425,15 +1416,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/organisms/SidebarBottomNowPlayingBridge.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/organisms/SocialBar.tsx": [
       "ds-owner",
       "tokens",
@@ -1915,9 +1897,6 @@
       "loading": "Its loading state is next/dynamic's placeholder while the MetricsChart chunk downloads; it takes no prop and ends when the chunk resolves, so no static story can hold it. MetricsChartClient.test.tsx renders it through a mocked next/dynamic with an axe check.",
       "offline": "It never fetches: it forwards the server page's points to the lazily loaded MetricsChart, and the only network step is that bundled chunk."
     },
-    "apps/web/components/features/admin/OperationalControlPanel.tsx": {
-      "long-content": "It takes no props: every heading, description and toggle label is fixed copy in the source, so no caller or data text can overflow it."
-    },
     "apps/web/components/features/admin/OperatorBanner.tsx": {
       "permission-denied": "The banner has no permission check of its own: the admin and environment gate lives in OperatorBannerWrapper, which returns null for non-admins (its PermissionDeniedNonAdmin story and OperatorBannerWrapper.test.tsx). The detector matched role='alert'."
     },
@@ -1992,9 +1971,17 @@
       "partial": "Its one required provider is its only data and every DSP_PROVIDER_IDS entry has a registry name and colour (DspProviderIcon.test.tsx checks this); a provider without a dedicated logo falls back to SocialIcon, the NonStreamingProvider story.",
       "long-content": "Its only text is the provider's fixed registry name, never caller text; AllProviders shows every name, the longest included."
     },
+    "apps/web/components/features/dashboard/dashboard-nav/DashboardNav.tsx": {
+      "permission-denied": "The navigation renders routes for an already-authorized workspace. It owns no permission-denied action or data; the detector matched role='status' on the empty-history announcement."
+    },
     "apps/web/components/features/dashboard/dashboard-nav/InboxAttentionLink.tsx": {
       "offline": "InboxAttentionLink never fetches or mutates; it renders the pending count its owner passes, and with no connection that count stays unloaded, which the Partial story shows.",
       "permission-denied": "InboxAttentionLink links to the signed-in Inbox that every account can open and has no gated action; a viewer who cannot reach the dashboard never sees the app rail."
+    },
+    "apps/web/components/features/dashboard/dashboard-nav/SidebarChatAction.tsx": {
+      "long-content": "Its own label is the fixed word Chat; the recent-chats list is a caller-owned node, so long titles belong to that list's stories, not this row.",
+      "offline": "The row never fetches: Chat is a plain link to /app/chat and the recent-chats list arrives as a prop, so an offline navigation fails in the router, outside this row.",
+      "rtl-overflow": "The row is an icon plus the fixed word Chat with no caller text, so nothing in it can overflow in a right-to-left document."
     },
     "apps/web/components/features/dashboard/organisms/DashboardHeader.tsx": {
       "empty": "Every caller passes at least one breadcrumb: useAuthRouteConfig always builds one from the pathname and SettingsSection passes its title, so the header never renders without a title. It owns no collection; the detector matched the items-center class."
@@ -2008,6 +1995,14 @@
       "partial": "It takes no data. Its only optional props are showHeader, whose headerless variant is the NoHeader story, and a test id, so nothing can be partially present.",
       "long-content": "It renders no caller text: the column headers are fixed product copy and every cell is a skeleton bar. The detector matched its aria-label.",
       "offline": "The shell does no network work; it is what the route shows while its data loads, so going offline cannot change what it draws (the route's own error boundary owns failed loads)."
+    },
+    "apps/web/components/features/dashboard/organisms/contacts-table/ContactsTableSkeleton.tsx": {
+      "empty": "The shell draws a fixed toolbar and ContactsTable's own skeleton rows; it holds no data that could be empty. An empty contacts list is ContactsTable's own state once the chunk mounts.",
+      "long-content": "Its only visible text is the fixed Contacts and Audience tab labels and the fixed contacts column headers; no caller text reaches it. LoadingNarrow shows the table at phone width.",
+      "offline": "The shell paints while the table chunk loads and never fetches or submits; a chunk that fails to load throws to the route's error boundary, so connectivity cannot reach the shell itself."
+    },
+    "apps/web/components/features/dashboard/organisms/profile-contact-sidebar/SuggestedDspMatches.tsx": {
+      "offline": "SuggestedDspMatches fetch failure is the Error face (ErrorLoadFailed story and the query error branch): Retry calls refetch() whether the browser is offline or the API rejects. There is no separate offline shell."
     },
     "apps/web/components/features/dashboard/release-tasks/ReleaseTaskEmptyState.tsx": {
       "offline": "The empty state makes no request: generating the plan is the parent checklist's onSetUp, which owns the network call and its failure. The detector matched the isLoading prop, shown in LoadingGeneratingPlan.",
@@ -2050,6 +2045,9 @@
       "offline": "It fetches nothing; Continue is a client route link to the checkout page, which owns its own network states.",
       "permission-denied": "It has no gated mode: the onboarding chat shows it only to the person in that chat, and the checkout page decides access."
     },
+    "apps/web/components/features/onboarding/ChatProposeNextStepCard.tsx": {
+      "permission-denied": "The detector matched role='alert' on terminal claim-handoff copy (ONB-36). The card has no permission, role, or entitlement gate; identity-conflict is a claim ownership conflict shown as the same alert surface, covered by ChatProposeNextStepCard.test.tsx."
+    },
     "apps/web/components/features/onboarding/OnboardingSecurityCheckRecovery.tsx": {
       "empty": "OnboardingSecurityCheckRecovery always renders one fixed heading, one status line and the retry button, and never a collection; the detector matched the items-start and items-center classes."
     },
@@ -2089,8 +2087,17 @@
     "apps/web/components/features/profile/ClaimBanner.tsx": {
       "empty": "ClaimBanner renders no collection: it always shows one ownership message and at most one CTA; the detector matched the items-center class. The no-CTA variant is PartialNoClaimAction."
     },
+    "apps/web/components/features/profile/DesktopQrOverlay.tsx": {
+      "empty": "The overlay owns no collection; it draws one QR card or one reopen icon. The detector matched the items-center layout class. Hidden mode returns null.",
+      "error": "The only catch guards location.origin when reopening the card; failure logs and keeps the previous url, so there is no error face to draw."
+    },
     "apps/web/components/features/profile/DesktopQrOverlayClient.tsx": {
       "loading": "The wrapper renders null on the server and on first paint by design (JOV-2273, no CSR bailout), then shows the icon once matchMedia resolves in an effect, so there is no loading chrome to capture; DesktopQrOverlayClient.test.tsx asserts the empty server render."
+    },
+    "apps/web/components/features/profile/ProfileDrawerShell.tsx": {
+      "empty": "The shell owns no collection; it frames title, optional subtitle and children. The detector matched the items-center header grid. Closed presentations return null.",
+      "partial": "Optional subtitle, onBack, floating and anchorRef only change chrome; SecondaryWithSubtitle and DirectClose show the header variants. There is no half-loaded data face.",
+      "permission-denied": "A public drawer chrome with no gated action or permission input; navigationLevel only switches header controls. The detector matched role=dialog on the modal/embedded surfaces."
     },
     "apps/web/components/features/profile/ProfilePrimaryTabPanel.tsx": {
       "offline": "The panel fetches nothing itself: releases, tour dates and the catalog result arrive as props from the server-rendered profile, and a failed catalog read arrives as catalogLoadFailed (ErrorCatalogLoadFailed, whose Try Again reloads the page). The detector matched the word skeleton in the visitorAssignmentResolved doc comment, which LoadingAlertsAssignment shows."
@@ -2225,9 +2232,6 @@
       "partial": "Each chapter takes one complete copy object whose fields are all required strings (HeroCopy maps every key to string; chapter copy needs headline and body), defaulting to HOMEPAGE_EDITORIAL_COPY, so a chapter cannot render with part of its copy. The detector counted the optional copy and headingId props.",
       "permission-denied": "The homepage chapters are public marketing with no gated action; whether an invite is granted is decided after the request, outside this component. The detector matched role='img' on the product mockups and the word locked in a comment."
     },
-    "apps/web/components/homepage/HomepageProfilePhone.tsx": {
-      "permission-denied": "HomepageProfilePhone is a static marketing picture of the demo artist's profile with no gated action or permission input; the detector matched role='img'."
-    },
     "apps/web/components/homepage/HomepageSpecSections.tsx": {
       "empty": "HomepageSpecSections cannot receive an empty spec: the content-record schema requires one to twelve sections with the hero first (lib/content-records/marketing-page.ts), and the code default always has all four.",
       "permission-denied": "HomepageSpecSections renders the public homepage with no gated action or permission input; the detector matched 'locked headline', which is a copy rule, not access control."
@@ -2240,24 +2244,11 @@
       "long-content": "A decorative aria-hidden light field with no text (HomepageHeroLight.certificate.test.tsx asserts empty text content). The detector matched 'No text' in its doc comment.",
       "rtl-overflow": "A decorative aria-hidden light field with no text or directional layout to mirror."
     },
-    "apps/web/components/homepage/v3/Orbit.tsx": {
-      "empty": "Orbit is decorative, aria-hidden geometry: every call site passes a fixed, non-empty literal ring list (homepage chapters, specs moment, home layout footer), so there is no data-driven collection that could be empty."
-    },
-    "apps/web/components/homepage/v3/ProductUi.tsx": {
-      "loading": "ProductUi is a static HTML mirror of Jovie for Mac built from code constants in data/homepageProductUi.ts; it fetches nothing. The detector matched the image loading attribute (eager or lazy).",
-      "empty": "ProductUi's rows come from the code-owned HOMEPAGE_CATALOG and fixed sidebar and inspector lists, which are never empty; no runtime data reaches it.",
-      "partial": "ProductUi takes no data props: AppWindow and CatalogPlate take none and ReleaseInspector takes only an anchor id and an eager flag, so no data can be partially present.",
-      "long-content": "ProductUi has no runtime text input: every string is fixed marketing copy in data/homepageProductUi.ts, reviewed at the approved 1440 and 390 frames, so no caller or record can lengthen it.",
-      "offline": "ProductUi makes no request and holds no live data, so being offline changes nothing it renders; the detector matched the image loading attribute."
-    },
-    "apps/web/components/homepage/v3/SpecsChapter.tsx": {
-      "empty": "SpecsChapter's meter and sheet rows come from the DSP registry and code-owned HOMEPAGE_SPECS_COPY, which are never empty; the chapter takes no props.",
-      "partial": "SpecsChapter takes no props and has no copy slots; its cells are code-owned copy whose optional mono and derived fields are formatting flags, and derived facts read from code constants that are always present.",
-      "long-content": "SpecsChapter has no runtime text input: its headline, rows and captions are fixed copy in data/homepageProductUi.ts and its numbers derive from the DSP registry, so no caller or record can lengthen them."
-    },
-    "apps/web/components/homepage/v3/Surfaces.tsx": {
-      "empty": "ReleasePage lists the fixed RELEASE_PAGE_SERVICES and CommandPaletteCard lists the fixed palette rows from data/homepageProductUi.ts; neither list is data-driven, so neither can be empty.",
-      "partial": "ReleasePage and CommandPaletteCard take no props; Callout's optional side and className are placement and styling flags with defaults, and both palette row shapes (with and without a shortcut) render in CommandPalette, so nothing can be partially present."
+    "apps/web/components/homepage/v3/RealCapture.tsx": {
+      "empty": "RealCapture renders one image chosen by a typed id from the fixed HOMEPAGE_REAL_CAPTURES map; every id resolves through getMarketingExportImage, which throws for an unknown or unexported scenario, so there is no empty capture to render.",
+      "partial": "A capture's src, size and alt come together from the screenshot catalog and the map; the only optional props are sizes, priority, decorative and className, which are rendering flags, so no capture can be partially present.",
+      "long-content": "RealCapture renders no text: the alt text is fixed copy in the map and the pixels are a cropped image (object-fit cover), so no caller or record can lengthen what it lays out.",
+      "rtl-overflow": "RealCapture is one absolutely filled image with no text or directional layout; the capture's own chrome reads as captured, so there is nothing to mirror."
     },
     "apps/web/components/jovie/ChatHistorySwitcher.tsx": {
       "offline": "ChatHistorySwitcher only reads the chat list through useChatConversationsQuery and never submits; lost connectivity reaches it as the failed load, which the ErrorLoadingHistory story shows with its Retry row."
@@ -2270,6 +2261,10 @@
     },
     "apps/web/components/jovie/components/ChatArtifactErrorCard.tsx": {
       "offline": "The card never fetches: Try again only dispatches the jovie-chat-submit-prompt window event, and the chat that receives it owns the request and its network error (ErrorDisplay's NetworkOffline story). A tool that failed for lack of connectivity reaches the card as an ordinary error title and message, which ErrorRecoverableRetry shows."
+    },
+    "apps/web/components/jovie/components/ChatAvatarUploadCard.tsx": {
+      "empty": "ChatAvatarUploadCard is a single dropzone for one profile photo and owns no collection that could be empty. The detector matched the items-center layout classes on the dropzone and error rows.",
+      "offline": "Upload network failure is the Error face (ErrorUploadFailed story and the mutation onError path): useAvatarMutation paints the same retry chrome whether the browser is offline or the API rejects. There is no separate offline shell."
     },
     "apps/web/components/jovie/components/ChatDropZoneOverlay.tsx": {
       "permission-denied": "The drop overlay only mirrors an active file drag and has no gated action or permission input; upload limits are enforced by the attachment hook before files reach it, and the detector matched role='status' on the live region."
@@ -2285,6 +2280,11 @@
     "apps/web/components/jovie/components/ChatFeedbackControl.tsx": {
       "partial": "Every optional prop (turnId, conversationId, toolCallId, toolName, modelUsed, excerpt) is attribution sent with the vote and none is rendered, so a target with only messageId draws the same two thumbs as a full one.",
       "long-content": "The control draws two fixed-size icon buttons with fixed labels and tooltips. The only free text, excerpt, is never rendered; it is sliced to 500 characters and sent in the vote payload."
+    },
+    "apps/web/components/jovie/components/ChatInputLeadingSlot.tsx": {
+      "empty": "It has no data: it is the always-reserved 28 px box that leads the chat input, and it draws nothing at all outside a page composer.",
+      "loading": "The slot fetches nothing. It reads the host's reply-pending flag only to breathe the O once, and it draws the same box and mark whether a reply is pending or not.",
+      "offline": "Nothing is fetched here; a lost connection is the chat transport's state, which the chat page shows."
     },
     "apps/web/components/jovie/components/ChatLinkConfirmationCard.tsx": {
       "empty": "The card always confirms exactly one proposed link, which the tool call must supply (platform and URL are required). Its only .map draws the invisible status reservers that hold the row height, so there is no list that can be empty."
@@ -2331,6 +2331,10 @@
     "apps/web/components/jovie/components/SlashCommandMenu.tsx": {
       "error": "The menu has no error branch and submits nothing: a commit calls the composer's onSelectSkill, onSelectEntity or onSelectPrompt. The detector matched the word submit in the IME-composition comment of its key handler.",
       "permission-denied": "The menu draws no denied face: a skill the account cannot use (album art without the capability) is left out of the list, so there is nothing locked to show. The detector matched role='combobox' on the filter field."
+    },
+    "apps/web/components/jovie/components/TeleprompterShowcaseInterstitial.tsx": {
+      "empty": "The interstitial owns no collection; it draws one title, one script and fixed actions. The detector matched the items-center layout classes. Closed shows the null face.",
+      "permission-denied": "The showcase has no gated action or permission input; anyone who sees it can start recording or dismiss. The detector matched role='dialog' on the modal."
     },
     "apps/web/components/jovie/merch-tool-artifacts.tsx": {
       "error": "It never draws its own failure. The only submit signal is the jovie-chat-submit-prompt event it dispatches, and the chat that receives it owns the request and its errors. A failed tool event returns null so the shared failure card draws it. The detector matched submit in that event name.",
@@ -2393,6 +2397,13 @@
     "apps/web/components/molecules/FormStatus.tsx": {
       "permission-denied": "FormStatus shows the loading, error and success lines its owning form passes and gates nothing; the detector matched role='alert' on the error line."
     },
+    "apps/web/components/molecules/GenrePicker.tsx": {
+      "loading": "The picker never fetches; GENRE_TAXONOMY is a static constant and open only filters it. There is no loading chrome.",
+      "error": "Genre search is local string filter over a fixed taxonomy; there is no network or parse failure face.",
+      "partial": "Selected genres are complete strings from the taxonomy; maxGenres only caps adds. AtMaxGenres shows the cap chrome. There is no half-loaded data face.",
+      "offline": "No fetch or mutation; opening the list works offline. The detector matched Search/filter UI only.",
+      "permission-denied": "A public genre multiselect with no gated action or permission input; the detector matched role/button options."
+    },
     "apps/web/components/molecules/InfoBox.tsx": {
       "permission-denied": "InfoBox shows caller copy in a variant tone and has no account, role or gated action of its own. The detector matched role='alert' on the error variant (Error story)."
     },
@@ -2402,8 +2413,18 @@
       "offline": "LoadingSkeleton never fetches; its owner decides what replaces it when a request cannot be made, and the detector matched the word skeleton.",
       "permission-denied": "LoadingSkeleton has no gated action or permission input; the detector matched role='status' on its loading regions."
     },
+    "apps/web/components/molecules/LocationPicker.tsx": {
+      "loading": "The picker never fetches; POPULAR_CITIES is a static constant and open only filters it. There is no loading chrome.",
+      "error": "City search is a local string filter over a fixed list; there is no network or parse failure face.",
+      "partial": "A selected city is a complete string (catalog or free-text). There is no half-loaded data face.",
+      "offline": "No fetch or mutation; opening the list works offline. The detector matched Search/filter UI only.",
+      "permission-denied": "A public city picker with no gated action or permission input; the detector matched role/button options."
+    },
     "apps/web/components/molecules/MeasuredValue.tsx": {
       "empty": "MeasuredValue renders one reading and owns no collection; a missing reading is its unknown state (the Unknown and NeverSeen stories). The detector matched the items-center class on the unknown branch."
+    },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "permission-denied": "MobileNav only opens and closes the public navigation sheet. It has no permission input or gated action: the authenticated account slot is shown to any signed-in viewer by the parent, and the sheet never refuses a link. The state does not apply; the sheet's signed-out and signed-in faces are covered by the EmptyNavLinks, Partial and MarketingMenu stories."
     },
     "apps/web/components/molecules/ProfileNavButton.tsx": {
       "error": "The button has no error UI: its only catch blocks swallow a failed clipboard write or event dispatch by design (`// clipboard access may fail in certain contexts`), which ProfileNavButton.test.tsx asserts leaves the trigger usable.",
@@ -2597,8 +2618,11 @@
     "apps/web/components/organisms/SharedCommandPalette.tsx": {
       "permission-denied": "The palette renders caller-ranked sections and has no locked, gated or entitlement row; entitlement filtering happens before sections reach it. The detector matched role='option' and role='listbox'."
     },
-    "apps/web/components/organisms/SidebarBottomNowPlayingBridge.tsx": {
-      "error": "The bridge draws no error face: it reads only the active track's identity and isPlaying, and its catch absorbs a rejected toggleTrack, so a failed play leaves the same paused row with its Play control. SidebarBottomNowPlayingBridge.certificate.test.tsx covers the rejected toggle."
+    "apps/web/components/organisms/SkeletonLoaderO.tsx": {
+      "empty": "It holds no data: it is one 16 px mark and a fixed two-word note.",
+      "long-content": "The only text is the fixed 'Still loading' note, so no content can run long.",
+      "offline": "It fetches nothing; it is the placeholder a caller shows while its own load runs, and a lost connection leaves it as the same still O.",
+      "rtl-overflow": "The row is a flex item with logical gaps and the O is symmetric, so direction changes nothing it draws."
     },
     "apps/web/components/organisms/StandaloneProductPage.tsx": {
       "empty": "StandaloneProductPage is a layout shell that renders its required children in a main landmark; it owns no collection, and the detector matched the items-center class.",
@@ -2620,6 +2644,20 @@
     },
     "apps/web/components/organisms/desktop-update/DesktopUpdateControl.tsx": {
       "permission-denied": "Every desktop user may download, restart or retry an update; the control has no account, role or gated action. The detector matched role='status' on the polite announcement."
+    },
+    "apps/web/components/organisms/o-presence/OFloatingComposer.tsx": {
+      "loading": "The component itself loads lazily from the sidebar footer and renders nothing until the O is tapped; the shared ChatInput it wraps owns every loading state, and the plate has no data of its own to wait on.",
+      "error": "It never fetches: a send is a navigation to the main chat page, which owns send failures, so there is no error state here.",
+      "long-content": "A long draft is handled by the shared ChatInput's own autosize and scroll; the plate only sets a width and never clips it.",
+      "offline": "Nothing is fetched here. The draft is kept in memory and a send is a client navigation, so a lost connection changes nothing in the plate.",
+      "permission-denied": "The plate carries no gated action; it only collects text and hands it to the chat page, which enforces access.",
+      "rtl-overflow": "Layout uses inset-x and logical spacing only, and the text field is the shared ChatInput, which mirrors with the document direction."
+    },
+    "apps/web/components/organisms/o-presence/PageComposerHost.tsx": {
+      "long-content": "It renders no box of its own, only its children, so content length is the composer's concern.",
+      "rtl-overflow": "It adds no layout: it only registers the composer with the O store and passes its children through, so direction is the chat input's own.",
+      "loading": "It renders no box of its own; replyPending is only a flag passed down to the O, and the composer's loading state is the chat input's.",
+      "offline": "It makes no request; it registers the composer with the O store and passes a reply-pending flag through."
     },
     "apps/web/components/organisms/public-surface/PublicSurfaceStage.tsx": {
       "empty": "The stage holds no data: children is required and is the profile card itself. The detector matched the items-stretch and items-center layout classes.",
@@ -2755,15 +2793,23 @@
       "permission-denied": "An app update has no account, role or gated action: every signed-in or signed-out viewer gets the same pill and status line. The detector matched the sr-only role='status' line.",
       "rtl-overflow": "Its visible UI is RuntimeUpdatePill, pinned with the logical end-4 offset and a truncating label, so a right-to-left document moves it to the opposite corner without overflow; the status line is sr-only."
     },
+    "apps/web/components/shell/ScrubGradient.tsx": {
+      "empty": "The scrub bar owns no collection; cues are optional markers drawn as fixed SVG dots. The detector matched the items-center layout class. AwaitingMetadata shows the zero-duration face.",
+      "partial": "Optional cues, loopMode and loopSection only change overlays; ReadOnly omits the seek control and Default shows the full bar. There is no half-loaded data face."
+    },
+    "apps/web/components/shell/SidebarDock.tsx": {
+      "partial": "Every card renders from complete props its owner builds (the updater control, the changelog entry, the install prompt). The one partial input was a track with only a title, and audio no longer renders here: it lives in the sidebar O, whose own test covers a title with no artist."
+    },
     "apps/web/components/shell/SidebarInboxLink.tsx": {
       "offline": "The link never fetches: pending work arrives from the server as availability, and an unreadable status falls back to the plain Inbox bell (StatusUnavailable). Opening it is a normal navigation. The detector matched the pending flag."
     },
     "apps/web/components/shell/SidebarOPresence.tsx": {
+      "loading": "The one lazy part is the OStroke chunk, and its loading fallback is the same rest glyph the O draws everywhere else, so nothing shows or shifts while it loads; SidebarOPresence.test.tsx waits for the chunk before asserting the pose.",
+      "offline": "The O and its title button never fetch: playback and the updater are owned upstream and arrive as props, so a lost connection changes nothing here.",
       "empty": "The O is one link and a fixed status slot with no collection; the idle story is its empty face and the slot is always laid out. The detector matched the items-center layout classes.",
-      "partial": "It takes two booleans and a link and has no partially loaded data. Updating shows the one partial state it has.",
-      "long-content": "Every visible string is fixed copy ('Open Chat', 'Updating') and the slot truncates, so no caller text can grow; the box is asserted identical hidden and shown in SidebarOPresence.test.tsx.",
+      "partial": "It takes a few flags, a link and an optional player and has no partially loaded data; a title with no artist is the one partial player and is covered by its test. Updating shows the one partial state it has.",
       "permission-denied": "The link and the status carry no gated action or permission input; the detector matched role='status', which only announces updater work.",
-      "rtl-overflow": "Its only copy is the fixed English 'Updating' in a truncating flex slot that mirrors with the sidebar's direction; the row uses logical spacing and no left or right offsets."
+      "rtl-overflow": "Its copy is the fixed English 'Updating' and a track title, both in a truncating flex slot that mirrors with the sidebar's direction; the row uses logical spacing and no left or right offsets."
     },
     "apps/web/components/shell/Sparkline.tsx": {
       "error": "The chart takes points from its caller and never loads anything; the detector matched the var(--color-error-text) stroke token for the down trend.",
@@ -2931,6 +2977,12 @@
     "packages/ui/atoms/tooltip.tsx": {
       "empty": "TooltipContent only renders caller-supplied children and owns no data or collection; callers omit the Tooltip rather than open an empty one, and the detector matched the items-center utility class.",
       "partial": "Tooltip is a presentational overlay for caller content; its optional props (contentVariant, showArrow, testId, tone) are styling flags with defaults, so there is no partially-present data."
+    },
+    "packages/ui/brand/OStroke.tsx": {
+      "partial": "The mark takes a pose name and optional numbers, never partially loaded data; a missing label simply makes it decorative, which is its default.",
+      "long-content": "It draws one path in a fixed square and carries no text, so no caller content can grow it; the label, when given, is a screen-reader title only.",
+      "permission-denied": "A graphic has no account, role or gated action.",
+      "rtl-overflow": "It is a symmetric glyph with no text and no left or right offsets, so a right-to-left sidebar mirrors its box and nothing else."
     },
     "packages/ui/confirm-dialog.tsx": {
       "offline": "ConfirmDialog never fetches; it awaits the caller's onConfirm, so a request that fails offline surfaces as the ErrorState story's retry alert and connectivity is owned by the caller.",

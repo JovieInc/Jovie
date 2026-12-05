@@ -1,4 +1,7 @@
+import { certificationVerdict } from '../../../../../scripts/lib/prod-cert.mjs';
+import { surfaceEvidenceProblem } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 import type {
+  ProdGoldenPathCheck,
   ProdGoldenPathLedger,
   ProdGoldenPathReceipt,
   ProdGoldenPathSurfaceRecord,
@@ -22,6 +25,8 @@ export interface ProdGoldenPathPassRef {
 /** The newest pass a step holds; carried passes name their source. */
 export interface ProdGoldenPathLastPassed extends ProdGoldenPathPassRef {
   readonly carriedFrom?: ProdGoldenPathPassRef | null;
+  readonly checks?: readonly ProdGoldenPathCheck[];
+  readonly deploymentId?: string | null;
 }
 
 const SHA_RE = /^[0-9a-f]{40}$/u;
@@ -74,6 +79,8 @@ function effectiveLastPassed(
     endedAt: latest.endedAt,
     runUrl: latest.runUrl,
     carriedFrom: latest.carriedFrom ?? null,
+    checks: latest.checks,
+    deploymentId: latest.deploymentId,
   };
 }
 
@@ -92,6 +99,8 @@ export function nextLastPassed(
       endedAt: receipt.endedAt,
       runUrl: receipt.runUrl,
       carriedFrom: receipt.carriedFrom ?? null,
+      checks: receipt.checks,
+      deploymentId: receipt.deploymentId,
     };
   }
   if (receipt.status === 'failed') return null;
@@ -120,7 +129,16 @@ export function isSurfaceCertifiedOn(
   record: ProdGoldenPathSurfaceRecord | undefined,
   servedSha: string | null
 ): boolean {
-  return servedSha !== null && effectiveLastPassed(record)?.sha === servedSha;
+  const pass = effectiveLastPassed(record);
+  return (
+    servedSha !== null &&
+    pass?.sha === servedSha &&
+    !surfaceEvidenceProblem(pass.checks, record?.latest.surface ?? '', {
+      appSha: servedSha,
+      deploymentId: pass.deploymentId,
+      carriedFrom: pass.carriedFrom?.sha,
+    })
+  );
 }
 
 export interface ProdGoldenPathSurfaceCertification {
@@ -128,6 +146,11 @@ export interface ProdGoldenPathSurfaceCertification {
   readonly certifiedSha: string | null;
   readonly certified: boolean;
   readonly lastPassed: ProdGoldenPathLastPassed | null;
+  /** Small authoritative readback; screenshots stay in the persisted receipt. */
+  readonly latest: Pick<
+    ProdGoldenPathReceipt,
+    'sha' | 'status' | 'deploymentId' | 'checks' | 'carriedFrom'
+  > | null;
 }
 
 /** Per-surface certifications for the ledger GET (carry decisions read it). */
@@ -147,7 +170,24 @@ export function surfaceCertifications(
       certifiedSha: lastPassed?.sha ?? null,
       certified: isSurfaceCertifiedOn(record, servedSha),
       lastPassed,
+      latest: record
+        ? {
+            sha: record.latest.sha,
+            status: record.latest.status,
+            deploymentId: record.latest.deploymentId,
+            checks: record.latest.checks,
+            carriedFrom: record.latest.carriedFrom ?? null,
+          }
+        : null,
     };
   }
   return { servedSha, surfaces };
+}
+
+/** The same release verdict consumed by the runner, recovery gate and dashboard. */
+export function goldenPathCertificate(ledger: ProdGoldenPathLedger | null) {
+  return certificationVerdict(
+    Object.values(ledger?.surfaces ?? {}).map(record => record.latest),
+    { servedSha: ledgerServedSha(ledger) ?? '' }
+  );
 }

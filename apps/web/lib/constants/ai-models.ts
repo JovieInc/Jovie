@@ -93,6 +93,12 @@ export const CHAT_MODEL = 'zai/glm-5.3';
 export const CHAT_MODEL_LIGHT = 'zai/glm-5.3-flash';
 
 /**
+ * Reasoning effort for the user-facing chat stream (latency sensitive). The
+ * chat evals pass the same value so they score what artists actually get.
+ */
+export const CHAT_REASONING_EFFORT = 'low' as const;
+
+/**
  * Fallback chain for the 👎 model-rotation recovery loop (JOV-3362 / #11461).
  *
  * Index 0 is the default chat model. When a user thumbs-down a response, the

@@ -54,8 +54,8 @@ describe('WaitlistIntakeChat', () => {
     expect(alert.className).not.toMatch(/\bred-\d/);
   });
 
-  it('surfaces rate-limited intake responses from non-OK submissions', async () => {
-    fetchMock.mockResolvedValue(
+  it('keeps answers available for an explicit retry after a rate-limited submission', async () => {
+    fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
           success: false,
@@ -82,10 +82,31 @@ describe('WaitlistIntakeChat', () => {
       expect.objectContaining({ method: 'POST' })
     );
     expect(
-      await screen.findByRole('heading', { name: /too many attempts/i })
+      await screen.findByRole('heading', { name: 'Give it a moment' })
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/we couldn't save this/i)
+      screen.getByText(/Your answers are still on this device\./)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Your request could not be saved' })
     ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      screen.getByRole('textbox', {
+        name: 'What would make Jovie obviously useful for you this quarter?',
+      })
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const submittedPayload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(submittedPayload.waitlist.primarySocialUrl).toBe(
+      'https://instagram.com/artist'
+    );
+    expect(submittedPayload.metadata).toEqual({
+      requestedHandle: 'artist',
+      currentWorkflow: 'A new single rollout',
+      biggestBlocker: 'Keeping assets organized',
+      launchGoal: 'Launch with less manual follow-up',
+    });
   });
 });

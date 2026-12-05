@@ -97,6 +97,15 @@ for (const viewport of VIEWPORTS) {
     const screenBox = await readBox(screen);
     const stripBox = await readBox(strip);
     const ctaBox = await readBox(cta);
+    const name = phone.getByRole('link', { name: 'Test Artist' }).first();
+    const initialNameBox = await readBox(name);
+
+    // The pinned strip starts above the identity. On mobile, revealing the
+    // CTA scrolls the profile inside the phone while the strip stays pinned.
+    expect(
+      stripBox.y + stripBox.height,
+      `DSP strip reaches the profile identity at ${viewport.id} before scrolling`
+    ).toBeLessThanOrEqual(initialNameBox.y);
 
     if (viewport.id === 'desktop') {
       // As rendered in the golden-path keyframe: no scrolling, the whole
@@ -125,23 +134,22 @@ for (const viewport of VIEWPORTS) {
       await cta.scrollIntoViewIfNeeded();
     }
 
-    const visibleCta = intersects(await readBox(cta), screenBox);
+    const visibleScreen = await readBox(screen);
+    const visibleStrip = await readBox(strip);
+    const visibleCta = intersects(await readBox(cta), visibleScreen);
     expect(
       visibleCta.height,
       `Listen now is clipped inside the phone at ${viewport.id}`
     ).toBeGreaterThan(8);
     expect(
-      overlaps(visibleCta, stripBox),
-      `DSP strip overlaps Listen now at ${viewport.id}: cta=${JSON.stringify(visibleCta)} strip=${JSON.stringify(stripBox)} screen=${JSON.stringify(screenBox)}`
+      overlaps(visibleCta, visibleStrip),
+      `DSP strip overlaps Listen now at ${viewport.id}: cta=${JSON.stringify(visibleCta)} strip=${JSON.stringify(visibleStrip)} screen=${JSON.stringify(visibleScreen)}`
     ).toBe(false);
-    // The strip sits in the hero's top-left corner, above the profile
-    // identity, never in the CTA band.
-    const name = phone.getByRole('link', { name: 'Test Artist' }).first();
-    const nameBox = await readBox(name);
+    const visibleName = intersects(await readBox(name), visibleScreen);
     expect(
-      stripBox.y + stripBox.height,
-      `DSP strip reaches the profile identity at ${viewport.id}`
-    ).toBeLessThanOrEqual(nameBox.y);
+      overlaps(visibleName, visibleStrip),
+      `DSP strip overlaps the visible profile identity at ${viewport.id}`
+    ).toBe(false);
 
     await testInfo.attach(`preview-${viewport.width}x${viewport.height}.png`, {
       body: await page.screenshot(),

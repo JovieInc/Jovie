@@ -125,7 +125,11 @@ export function fakeProdCertFetch(): typeof fetch {
       new Response(body, { status, headers: { 'content-type': 'text/html' } });
     if (u.pathname === '/api/health/build-info') {
       return new Response(
-        JSON.stringify({ commitSha: SHA, deploymentId: 'dpl_1' })
+        JSON.stringify({
+          commitSha: SHA,
+          deploymentId: 'dpl_1',
+          environment: 'production',
+        })
       );
     }
     if (u.pathname === '/api/handle/check') {

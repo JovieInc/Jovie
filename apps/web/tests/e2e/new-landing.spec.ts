@@ -107,3 +107,50 @@ test.describe('/new landing page', () => {
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
   });
 });
+
+test.describe('homepage without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('serves substantive copy, sequential headings, and compact phone image candidates', async ({
+    page,
+  }) => {
+    const response = await page.goto(APP_ROUTES.HOME, {
+      waitUntil: 'domcontentloaded',
+    });
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()['content-type']).toContain('text/html');
+    await expect(page).toHaveTitle(
+      /Jovie.*Public Profiles.*Release Smart Links/
+    );
+
+    const content = page.locator('main');
+    await expect(content.getByRole('heading', { level: 1 })).toHaveText(
+      COPY.hero.headline
+    );
+    await expect(
+      content.getByRole('heading', { level: 2, name: COPY.claim.headline })
+    ).toBeVisible();
+
+    const headings = await content
+      .getByRole('heading')
+      .evaluateAll(nodes => nodes.map(node => Number(node.tagName.slice(1))));
+    expect(headings[0]).toBe(1);
+    expect(headings.filter(level => level === 2)).toHaveLength(3);
+    expect(
+      headings.slice(1).every((level, index) => level <= headings[index] + 1)
+    ).toBe(true);
+
+    const paragraphs = await content.locator('section p').allTextContents();
+    expect(
+      paragraphs.join(' ').replace(/\s+/g, ' ').trim().length
+    ).toBeGreaterThanOrEqual(500);
+
+    const phoneCaptures = content.locator(
+      'img[data-real-capture="profile"], img[data-real-capture="releasePage"]'
+    );
+    await expect(phoneCaptures).toHaveCount(3);
+    for (const image of await phoneCaptures.all()) {
+      await expect(image).toHaveAttribute('srcset', /\s1x, .+\s2x$/);
+    }
+  });
+});

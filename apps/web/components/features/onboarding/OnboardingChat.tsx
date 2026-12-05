@@ -6,7 +6,6 @@ import { useSourceFactsByMessage } from '@/components/jovie/source-evidence-cont
 
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type UIMessage } from 'ai';
-import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import {
   Suspense,
@@ -32,6 +31,7 @@ import {
   composeMessage,
   useChipTray,
 } from '@/components/jovie/hooks/useChipTray';
+import { pinTranscriptToLatest } from '@/components/jovie/hooks/useStickToBottom';
 import type { ChatError, MessagePart } from '@/components/jovie/types';
 import {
   extractErrorMetadata,
@@ -39,6 +39,12 @@ import {
   getPreferredErrorMessage,
 } from '@/components/jovie/utils';
 import { track } from '@/lib/analytics';
+import { dispatchOnboardingAuthCta } from '@/lib/auth/onboarding-auth-cta-bridge';
+import {
+  isOnboardingAuthStepVisible,
+  parseAuthStepCtaIntent,
+} from '@/lib/chat/onboarding-script/auth-cta-intent';
+import { parseEnrichmentStepCtaIntent } from '@/lib/chat/onboarding-script/enrichment-cta-intent';
 import {
   ONBOARDING_WIDGET_EVENTS,
   WIDGET_COMPLETION_ACTIONS,
@@ -46,12 +52,14 @@ import {
 } from '@/lib/chat/onboarding-script/widget-events';
 import { useAppFlag } from '@/lib/flags/client';
 import { ONBOARDING_FUNNEL_EVENTS } from '@/lib/onboarding/funnel-events';
+import { dispatchOnboardingEnrichmentCta } from '@/lib/onboarding/onboarding-enrichment-cta-bridge';
 import { parseSocialLinkInput } from '@/lib/onboarding/social-link-parse';
 import type { StartEntryHandoff } from '@/lib/onboarding/start-entry-handoff';
 import {
   buildStartEntryDraft,
   type StartEntryProfile,
 } from '@/lib/onboarding/start-entry-profile';
+import { formatArtistSelectionMessage } from '@/lib/onboarding/tool-artifact-format';
 import { cn } from '@/lib/utils';
 import {
   OnboardingChatEmptyIntro,
@@ -61,14 +69,6 @@ import {
 import { OnboardingMessageRecoveryRow } from './OnboardingMessageRecoveryRow';
 import { OnboardingProfilePeekStrip } from './OnboardingProfilePeekStrip';
 import { OnboardingSecurityCheckRecovery } from './OnboardingSecurityCheckRecovery';
-import {
-  OnboardingArtistConfirmedCard,
-  type OnboardingArtistSelection,
-  OnboardingHandleCheckCard,
-  OnboardingSocialLinkCard,
-  OnboardingSpotifyArtistPickerCard,
-  useArtistSelectionMessage,
-} from './OnboardingToolArtifacts';
 import type { OnboardingTurnstileStatus } from './OnboardingTurnstile';
 import { isOnboardingLocalAutomationBypassRuntime } from './onboardingAutomationBypass';
 import {
@@ -92,52 +92,19 @@ import {
   type ToolPart,
 } from './onboardingChatHelpers';
 import {
+  ChatMessage,
+  ChatProposeCheckoutCard,
+  ChatProposeNextStepCard,
+  OnboardingArtistConfirmedCard,
+  OnboardingHandleCheckCard,
+  OnboardingSocialLinkCard,
+  OnboardingSpotifyArtistPickerCard,
   preloadOnboardingConversationChunks,
   scheduleOnboardingConversationPreload,
-} from './onboardingConversationWarm';
+  ToolPartsRenderer,
+} from './onboardingConversationChunks';
 import type { OnboardingProfileBuilderState } from './onboardingProfileRailState';
-
-/**
- * /start LCP (JOV-9611): the empty state paints only the intro heading and the
- * composer. Everything that renders a conversation (markdown/streamdown message
- * bodies, tool UI, proposal cards) is split out of the entry bundle so the
- * first paint is not starved behind its evaluation on slow mobile CPUs. The
- * chunks warm on user intent, never on idle (JOV-12023) — see
- * onboardingConversationWarm.
- * Guard: tests/unit/onboarding/OnboardingChat.entry-bundle.test.ts
- */
-
-// Inline import() inside dynamic() keeps Next's loadable preload metadata; the
-// loaders above resolve to the same chunks for idle preloading. Message rows
-// reveal together inside OnboardingMessageList; tool cards reserve their slots
-// locally so a pending chunk never suspends up to the route-level fallback.
-function ReservedChatSlot({ minHeightClass }: { minHeightClass: string }) {
-  return <div aria-hidden='true' className={`w-full ${minHeightClass}`} />;
-}
-
-const ChatMessage = dynamic(() =>
-  import('@/components/jovie/components/ChatMessage').then(
-    mod => mod.ChatMessage
-  )
-);
-const ToolPartsRenderer = dynamic(
-  () => import('@/components/jovie/tool-ui').then(mod => mod.ToolPartsRenderer),
-  { loading: () => null }
-);
-const ChatProposeCheckoutCard = dynamic(
-  () =>
-    import('./ChatProposeCheckoutCard').then(
-      mod => mod.ChatProposeCheckoutCard
-    ),
-  { loading: () => <ReservedChatSlot minHeightClass='min-h-32' /> }
-);
-const ChatProposeNextStepCard = dynamic(
-  () =>
-    import('./ChatProposeNextStepCard').then(
-      mod => mod.ChatProposeNextStepCard
-    ),
-  { loading: () => <ReservedChatSlot minHeightClass='min-h-24' /> }
-);
+import type { OnboardingArtistSelection } from './onboardingToolArtifactTypes';
 
 const STARTER_VERIFICATION_INSTRUCTION = 'One quick check before we send';
 
@@ -156,7 +123,9 @@ interface OnboardingChatProps {
   readonly onBusyChange?: (busy: boolean) => void;
   /** ID for a homepage-captured starter prompt stored in localStorage. */
   readonly intentId?: string;
-  /** Turnstile token from the widget. Required on first message. */
+  /** Server-selected legacy challenge mode. */
+  readonly requiresTurnstile?: boolean;
+  /** Turnstile token from the legacy widget. */
   readonly turnstileToken: string | null;
   /** Current Turnstile widget state for first-message gating. */
   readonly turnstileStatus?: OnboardingTurnstileStatus;
@@ -833,6 +802,7 @@ export function OnboardingChat({
   onTurnstileRequired,
   starterHandoff,
   entryProfile = null,
+  requiresTurnstile: enableTurnstile = true,
   turnstilePanel,
   turnstilePanelVisible = false,
   turnstileHasSiteKey = false,
@@ -898,7 +868,6 @@ export function OnboardingChat({
   const [localAutomationBypass, setLocalAutomationBypass] = useState<
     boolean | null
   >(null);
-  const formatArtistSelectionMessage = useArtistSelectionMessage();
 
   const setComposerInput = useCallback((nextInput: string) => {
     latestInputRef.current = nextInput;
@@ -952,7 +921,7 @@ export function OnboardingChat({
           ...rollbackFailedUserTurn(current, failedMessage),
         ]);
       }
-      if (metadata.errorCode === 'TURNSTILE_REQUIRED') {
+      if (enableTurnstile && metadata.errorCode === 'TURNSTILE_REQUIRED') {
         setHasSentFirst(false);
         setVerificationRequested(true);
         onTurnstileRejected?.();
@@ -988,7 +957,9 @@ export function OnboardingChat({
   }, [chatError]);
 
   const requiresTurnstile =
-    process.env.NODE_ENV !== 'development' && localAutomationBypass !== true;
+    enableTurnstile &&
+    process.env.NODE_ENV !== 'development' &&
+    localAutomationBypass !== true;
   const isAwaitingFirstToken =
     localAutomationBypass !== null &&
     requiresTurnstile &&
@@ -1027,6 +998,31 @@ export function OnboardingChat({
         hasAutoSubmittedStarterPromptRef.current = true;
         return;
       }
+      // ONB-74/76: when Reserve/Claim AuthShell is visible, free-text that
+      // mirrors Email / Continue with Google|Apple / Send / Sign-in / Trouble
+      // (and honest save-spot) drives those CTAs instead of the LLM refuse /
+      // dishonest waitlist path. Unrelated chat still sends.
+      // ONB-78/80: Instagram / TikTok / Share Audience Size free-text opens
+      // optional chips instead of inventing Attach Account or follower Q&A.
+      if (!metadata) {
+        const authVisible = isOnboardingAuthStepVisible();
+        const authCta = parseAuthStepCtaIntent(text);
+        if (authCta && authVisible && dispatchOnboardingAuthCta(authCta)) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
+        const enrichmentCta = parseEnrichmentStepCtaIntent(text);
+        if (
+          enrichmentCta &&
+          authVisible &&
+          dispatchOnboardingEnrichmentCta(enrichmentCta)
+        ) {
+          chipTray.clear();
+          setComposerInput('');
+          return;
+        }
+      }
       // JOV-12023: the starter auto-send has no gesture, so submit warms too.
       preloadOnboardingConversationChunks();
       lastAttemptedMessageRef.current = text;
@@ -1063,6 +1059,12 @@ export function OnboardingChat({
     [submitText]
   );
 
+  const handleSuggestionSelect = (prompt: string) => {
+    // Verification resumes the send from the editable composer draft.
+    setComposerInput(prompt);
+    handleSubmit();
+  };
+
   const handleInputChange = useCallback(
     (nextInput: string) => {
       setComposerInput(nextInput);
@@ -1090,11 +1092,11 @@ export function OnboardingChat({
       // The Spotify id rides as message metadata (not visible text) so the
       // server — LLM tools and the deterministic fallback engine alike — can
       // confirm the exact artist without parsing the display name.
-      submitText(formatArtistSelectionMessage(artist), {
+      submitText(formatArtistSelectionMessage(artist.name), {
         spotifyArtistId: artist.id,
       });
     },
-    [formatArtistSelectionMessage, submitText]
+    [submitText]
   );
 
   const handleConfirmHandle = useCallback(
@@ -1264,6 +1266,7 @@ export function OnboardingChat({
   }, [messages, onConversationActivity, status]);
 
   const shouldReserveStarterVerification =
+    enableTurnstile &&
     hasInitialStarterPrompt &&
     messages.length === 0 &&
     !hasSentFirst &&
@@ -1336,14 +1339,13 @@ export function OnboardingChat({
     }
     scrollContainer.scrollTop = 0;
   }, [displayMessages.length, scrollContainerRef, shouldDockComposer, status]);
-  // Docking hands the transcript to stick-to-bottom while it is still at the
-  // top (the undocked thread is pinned up). Re-pin on dock and on every user
-  // turn so the active tool card scrolls above the composer (JOV-10131).
+  // Docking hands the transcript to stick-to-bottom; re-pin on dock and every
+  // user turn so the active tool card scrolls above the composer (JOV-10131).
   useLayoutEffect(() => {
     if (!shouldDockComposer || userTurnCount === 0) return;
     const scrollContainer = scrollContainerRef.current;
     if (!scrollContainer) return;
-    scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    pinTranscriptToLatest(scrollContainer);
     setStuckToBottom(true);
   }, [scrollContainerRef, setStuckToBottom, shouldDockComposer, userTurnCount]);
 
@@ -1377,10 +1379,7 @@ export function OnboardingChat({
   const peekState = profilePeekState ?? profileBuilderState;
   const onboardingComposerSurface = (
     <div className='mx-auto w-full max-w-[45rem]'>
-      <OnboardingProfilePeekStrip
-        state={peekState}
-        className='mb-2 lg:hidden'
-      />
+      <OnboardingProfilePeekStrip state={peekState} className='mb-2' />
       {isSecurityCheckRecovery || !flowStatus ? null : (
         <div ref={starterBannerWrapRef}>{flowStatus}</div>
       )}
@@ -1474,7 +1473,7 @@ export function OnboardingChat({
             selectedArtistId={profileBuilderState.artist?.id ?? null}
             shouldDockComposer={shouldDockComposer}
             pinThreadToTop={hasInitialStarterPrompt}
-            onSuggestionSelect={submitText}
+            onSuggestionSelect={handleSuggestionSelect}
           />
         </div>
       </section>

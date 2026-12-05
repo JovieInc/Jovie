@@ -1,20 +1,117 @@
 /**
  * Open-PR listing for the Summer no-stall sweep.
  *
- * One open-PR list query that asks for statusCheckRollup on 100 PRs at once times
- * out at GitHub's GraphQL gateway (504) and capped the sweep at 100 PRs. The
- * list call now carries only light fields with no 100 cap, and the rollup is
- * read per PR, only where the classifier needs it. A failed rollup read
- * leaves that PR without one, which the classifier treats as not green.
+ * Read bounded pages before classifying. GitHub gateway retries repeat only
+ * the failed page and share the run's request budget with per-PR rollup reads.
  */
 
 /** @typedef {(args: string[]) => any} GhJson */
 
-export const LIST_FIELDS =
-  'number,title,isDraft,author,headRefName,updatedAt,url,labels,mergeable,mergeStateStatus,autoMergeRequest,isCrossRepository,headRepository';
-export const LIST_LIMIT = 1000;
-/** Keeps the run inside its declared 8-call token budget (two list pages + six reads). */
+export const MAX_GITHUB_READS = 8;
 export const MAX_ROLLUP_READS = 6;
+export const GH_TRANSIENT_MAX_ATTEMPTS = 3;
+export const GH_TRANSIENT_BASE_DELAY_MS = 1500;
+
+const LIST_PAGE_SIZE = 50;
+const OPEN_PULLS_QUERY = `query($owner: String!, $repo: String!, $first: Int!, $cursor: String) {
+  repository(owner: $owner, name: $repo) {
+    pullRequests(states: OPEN, first: $first, after: $cursor, orderBy: { field: CREATED_AT, direction: DESC }) {
+      totalCount
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title isDraft headRefName updatedAt url mergeable mergeStateStatus isCrossRepository
+        labels(first: 50) { nodes { name } pageInfo { hasNextPage } }
+        autoMergeRequest { enabledAt }
+        headRepository { nameWithOwner }
+      }
+    }
+  }
+}`;
+
+export class IncompleteOpenPrInventoryError extends Error {
+  /** @param {string} reason @param {number} pagesRead @param {string} [httpStatus] */
+  constructor(reason, pagesRead, httpStatus) {
+    super(
+      `open PR inventory incomplete: ${reason} after ${pagesRead} complete pages`
+    );
+    this.reason = reason;
+    this.pagesRead = pagesRead;
+    this.httpStatus = httpStatus;
+    this.githubReads = 0;
+  }
+}
+
+/**
+ * @param {IncompleteOpenPrInventoryError} error
+ * @param {{ json: boolean, schema: string, nowMs?: number }} opts
+ */
+export function reportIncompleteOpenPrInventory(
+  error,
+  { json, schema, nowMs }
+) {
+  if (json) {
+    const receipt = {
+      schema,
+      observedAt: new Date(nowMs ?? Date.now()).toISOString(),
+      inventory: {
+        status: 'incomplete',
+        reason: error.reason,
+        pagesRead: error.pagesRead,
+        githubReads: error.githubReads,
+        httpStatus: error.httpStatus,
+      },
+      openCount: null,
+      applied: [],
+    };
+    process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+  } else {
+    process.stderr.write(`${error.message}\n`);
+  }
+  return 1;
+}
+
+const TRANSIENT_GH_ERROR_RE =
+  /\bHTTP 50[234]\b|\b50[234]\s+(?:Bad Gateway|Service Unavailable|Gateway Timeout)|Something went wrong while executing your query/i;
+
+/**
+ * @param {string} output
+ */
+export function isTransientGhError(output) {
+  return TRANSIENT_GH_ERROR_RE.test(String(output ?? ''));
+}
+
+function defaultSleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Run `gh ...` and parse JSON, retrying bounded transient 502/503/504 GraphQL
+ * gateway failures (JOV-15006) without retrying 4xx or client errors.
+ * @param {string[]} args
+ * @param {{ run: (cmd: string, args: string[], opts?: object) => { status: number | null, stdout?: string, stderr?: string }, maxAttempts?: number, baseDelayMs?: number, sleep?: (ms: number) => void }} opts
+ */
+export function runGhJsonWithRetry(args, opts) {
+  const maxAttempts = Math.max(
+    1,
+    Math.min(5, opts.maxAttempts ?? GH_TRANSIENT_MAX_ATTEMPTS)
+  );
+  const baseDelayMs = opts.baseDelayMs ?? GH_TRANSIENT_BASE_DELAY_MS;
+  const sleep = opts.sleep ?? defaultSleepSync;
+  for (let attempt = 1; ; attempt += 1) {
+    const done = opts.run('gh', args, {
+      encoding: 'utf8',
+      env: process.env,
+    });
+    if (done.status === 0) {
+      return JSON.parse(done.stdout || '[]');
+    }
+    const detail = done.stderr || done.stdout || '';
+    if (attempt >= maxAttempts || !isTransientGhError(detail)) {
+      throw new Error(`gh ${args.join(' ')} failed: ${detail.slice(0, 400)}`);
+    }
+    sleep(baseDelayMs * 2 ** (attempt - 1));
+  }
+}
 
 /**
  * The classifier only acts on checks for ready, conflict-free, same-repo PRs
@@ -35,21 +132,104 @@ export function needsRollup(pr, opts = {}) {
 }
 
 /**
+ * @param {GhJson} ghJson
+ * @param {{ repository?: string, remainingReads?: () => number }} opts
+ */
+function readOpenPrPages(ghJson, opts) {
+  const [owner, repo, extra] = (
+    opts.repository ??
+    process.env.GH_REPO ??
+    process.env.GITHUB_REPOSITORY ??
+    'JovieInc/Jovie'
+  ).split('/');
+  if (!owner || !repo || extra !== undefined) {
+    throw new IncompleteOpenPrInventoryError('invalid-repository', 0);
+  }
+  const prs = [];
+  const numbers = new Set();
+  const cursors = new Set();
+  let expectedCount;
+  let cursor;
+  let pagesRead = 0;
+  while (pagesRead < MAX_GITHUB_READS && (opts.remainingReads?.() ?? 1) > 0) {
+    const args = [
+      'api',
+      'graphql',
+      '-f',
+      `query=${OPEN_PULLS_QUERY}`,
+      '-f',
+      `owner=${owner}`,
+      '-f',
+      `repo=${repo}`,
+      '-F',
+      `first=${LIST_PAGE_SIZE}`,
+    ];
+    if (cursor) args.push('-f', `cursor=${cursor}`);
+    let result;
+    try {
+      result = ghJson(args);
+    } catch (error) {
+      const httpStatus = /\bHTTP (\d{3})\b/.exec(String(error))?.[1];
+      throw new IncompleteOpenPrInventoryError(
+        'page-read-failed',
+        pagesRead,
+        httpStatus
+      );
+    }
+    const page = result?.data?.repository?.pullRequests;
+    const next = page?.pageInfo?.endCursor;
+    const hasNext = page?.pageInfo?.hasNextPage;
+    if (
+      result?.errors?.length ||
+      !Array.isArray(page?.nodes) ||
+      !Number.isSafeInteger(page.totalCount) ||
+      page.totalCount < 0 ||
+      (expectedCount !== undefined && page.totalCount !== expectedCount) ||
+      typeof hasNext !== 'boolean' ||
+      (hasNext &&
+        (typeof next !== 'string' ||
+          !next ||
+          cursors.has(next) ||
+          !page.nodes.length))
+    ) {
+      throw new IncompleteOpenPrInventoryError('invalid-page', pagesRead);
+    }
+    expectedCount = page.totalCount;
+    for (const pr of page.nodes) {
+      const labels = pr?.labels?.nodes;
+      if (
+        !Number.isSafeInteger(pr?.number) ||
+        pr.number < 1 ||
+        numbers.has(pr.number) ||
+        !Array.isArray(labels) ||
+        labels.some(label => typeof label?.name !== 'string') ||
+        pr.labels.pageInfo?.hasNextPage !== false
+      ) {
+        throw new IncompleteOpenPrInventoryError('invalid-page', pagesRead);
+      }
+      numbers.add(pr.number);
+      prs.push({ ...pr, labels });
+    }
+    pagesRead += 1;
+    if (!hasNext) {
+      if (prs.length !== expectedCount) {
+        throw new IncompleteOpenPrInventoryError('invalid-page', pagesRead);
+      }
+      return { prs, pagesRead };
+    }
+    cursors.add(next);
+    cursor = next;
+  }
+  throw new IncompleteOpenPrInventoryError('read-budget-exhausted', pagesRead);
+}
+
+/**
  * @param {GhJson} ghJson the caller's gh wrapper (pr-no-stall.mjs owns the subprocess)
- * @param {{ idleHours?: number, nowMs?: number }} [opts]
- * @returns {{ prs: any[], rollupErrors: number, rollupSkipped: number }}
+ * @param {{ idleHours?: number, nowMs?: number, repository?: string, remainingReads?: () => number }} [opts]
+ * @returns {{ prs: any[], pagesRead: number, rollupErrors: number, rollupSkipped: number }}
  */
 export function listOpenPrs(ghJson, opts = {}) {
-  const prs = ghJson([
-    'pr',
-    'list',
-    '--state',
-    'open',
-    '--limit',
-    String(LIST_LIMIT),
-    '--json',
-    LIST_FIELDS,
-  ]);
+  const { prs, pagesRead } = readOpenPrPages(ghJson, opts);
   // lane-fix-red heads are the deadlock candidates, so they read first, oldest first.
   const red = pr =>
     (pr.labels ?? []).some(l => (l?.name ?? l) === 'lane-fix-red');
@@ -61,7 +241,11 @@ export function listOpenPrs(ghJson, opts = {}) {
         String(a.updatedAt ?? '').localeCompare(String(b.updatedAt ?? ''))
     );
   let rollupErrors = 0;
-  for (const pr of candidates.slice(0, MAX_ROLLUP_READS)) {
+  let rollupReads = 0;
+  const maxRollups = Math.min(MAX_ROLLUP_READS, MAX_GITHUB_READS - pagesRead);
+  for (const pr of candidates.slice(0, maxRollups)) {
+    if (opts.remainingReads?.() === 0) break;
+    rollupReads += 1;
     try {
       const view = ghJson([
         'pr',
@@ -77,7 +261,37 @@ export function listOpenPrs(ghJson, opts = {}) {
   }
   return {
     prs,
+    pagesRead,
     rollupErrors,
-    rollupSkipped: Math.max(0, candidates.length - MAX_ROLLUP_READS),
+    rollupSkipped: candidates.length - rollupReads,
   };
+}
+
+/**
+ * @param {Parameters<typeof runGhJsonWithRetry>[1]['run']} run
+ * @param {{ idleHours?: number, nowMs?: number, sleep?: (ms: number) => void }} opts
+ */
+export function readOpenPrInventory(run, { idleHours, nowMs, sleep }) {
+  let githubReads = 0;
+  const remainingReads = () => MAX_GITHUB_READS - githubReads;
+  try {
+    const listed = listOpenPrs(
+      args =>
+        runGhJsonWithRetry(args, {
+          maxAttempts: Math.min(GH_TRANSIENT_MAX_ATTEMPTS, remainingReads()),
+          sleep,
+          run: (command, argv, options) => {
+            githubReads += 1;
+            return run(command, argv, options);
+          },
+        }),
+      { idleHours, nowMs, remainingReads }
+    );
+    return { ...listed, githubReads };
+  } catch (error) {
+    if (error instanceof IncompleteOpenPrInventoryError) {
+      error.githubReads = githubReads;
+    }
+    throw error;
+  }
 }

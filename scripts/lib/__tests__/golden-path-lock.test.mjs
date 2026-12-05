@@ -65,6 +65,7 @@ describe('golden-path lock test files', () => {
       'lib/__tests__/golden-path-lock.test.mjs',
       'lib/__tests__/golden-path-prod-autofix-workflow-contract.test.mjs',
       'lib/__tests__/golden-path-source-scope.test.mjs',
+      'lib/__tests__/golden-path-source-scope-edges.test.mjs',
     ]);
   });
 });
@@ -1046,6 +1047,7 @@ describe('golden-path autofix executor contract (JOV-6827)', () => {
               data: {
                 issue: {
                   comments: {
+                    pageInfo: { hasNextPage: false },
                     nodes: state.linearComments.map((body, index) => ({
                       id: `c-${index}`,
                       body,
@@ -1207,6 +1209,7 @@ describe('golden-path autofix executor contract (JOV-6827)', () => {
             data: {
               issue: {
                 comments: {
+                  pageInfo: { hasNextPage: false },
                   nodes: state.linearComments.map((body, index) => ({
                     id: `c-${index}`,
                     body,

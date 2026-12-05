@@ -1,5 +1,11 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -115,12 +121,29 @@ describe('ContactDetailSidebar', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the empty selection message', async () => {
-    const { container } = renderSidebar(null);
+  it('keeps an empty contact rail dismissible without saving', async () => {
+    const user = userEvent.setup();
+    const { container, onClose, onSave } = renderSidebar(null);
     expect(
       screen.getByText('Select a contact to view details')
     ).toBeInTheDocument();
     await expectNoA11yViolations(container);
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('dismisses a populated rail with Escape while More actions is focused', () => {
+    const { onClose } = renderSidebar(contact);
+    const moreActions = screen.getByRole('button', { name: 'More actions' });
+    moreActions.focus();
+    expect(moreActions).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('announces saving and save errors', async () => {

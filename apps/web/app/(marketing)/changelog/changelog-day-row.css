@@ -141,7 +141,7 @@
 }
 
 .changelog-post__list li::marker {
-  color: var(--color-text-quaternary-token);
+  color: var(--color-text-tertiary-token);
 }
 
 .changelog-post__note {

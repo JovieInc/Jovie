@@ -115,7 +115,7 @@ async function persuasionStage(ctx: StageContext): Promise<StageResult> {
   const research = ctx.brief.persuasion;
   const { plan, failures } = buildPersuasionPlan({
     research,
-    asOf: ctx.brief.asOf,
+    asOf: ctx.providers.now().toISOString().slice(0, 10),
   });
   for (const failure of failures) {
     checks.check(failure.id, false, failure.message);

@@ -1,22 +1,25 @@
 # `@jovie/cli`
 
 Jovie for AI agents. One package is a CLI, an MCP server, and an agent skill.
-An agent can extract public creator data from a supported social URL or give a
+An agent can make a smart link for a song from an ISRC, UPC, or music URL,
+extract public creator data from a supported social URL or give a
 music artist a Jovie profile from Spotify, then hand the artist a claim link.
 No login or API key is required.
 
 ## Install
 
-Requires Node.js 24.21 or newer (tested on 24 and 26; Node 22.13+ also runs,
-without proxy support). Install an exact public release globally from npm:
+Requires Node.js 24.22.3 or newer (tested on 24 and 26; Node 22.13+ also runs;
+behind a proxy on Node 22.21+, set `NODE_USE_ENV_PROXY=1`). Install the latest
+public release globally from npm:
 
 ```sh
-npm install --global @jovie/cli@26.9.16
+npm install --global @jovie/cli
 jovie --help
 jovie --version
 ```
 
-Or run without installing: `npx -y @jovie/cli@26.9.16 --help`.
+Or run without installing: `npx -y @jovie/cli --help`. To pin an exact release,
+append `@<version>` using the version that `npm view @jovie/cli version` prints.
 
 Use `npm view @jovie/cli version` to confirm registry availability before an
 automated install. A repository build is not proof that npm has the package.
@@ -25,6 +28,7 @@ automated install. A repository build is not proof that npm has the package.
 
 | Command | Request |
 | --- | --- |
+| `link <query>` (alias `link create <query>`) | `POST /api/links` with `{ query, kind? }`; an ISRC, a UPC, or a Spotify, Apple Music, YouTube/YouTube Music, Tidal, Deezer, Amazon Music, SoundCloud, or Bandcamp URL. Prints the short link, then the claim link. `--kind track\|artist` narrows a name |
 | `music resolve <input>` | Read-only `resolve` tool on `/api/music/mcp`; artist names/URLs/MBIDs, track URLs/ISRCs, album URLs/UPCs, and artist/title searches |
 | `creator lookup <url-or-handle>` | `GET /api/agents/creator-lookup`; YouTube channel URL or `youtube:handle` for extraction; YouTube, Instagram, TikTok, or Linktree URL or `platform:handle` for existing Jovie profiles. See source limits below. |
 | `profile create <url>` | `POST /api/agents/profiles` with a Spotify artist URL |
@@ -37,6 +41,32 @@ automated install. A repository build is not proof that npm has the package.
 | `mcp` | Serve the commands above as MCP tools over stdio |
 | `init` | Install `jovie/SKILL.md` into each installed agent (Claude, Codex, OpenClaw, Hermes) |
 | `skill` | Print the skill |
+
+`link` makes one public Jovie smart link, or returns the existing one for
+the same recording. It needs no account, API key, or login. Line one of stdout
+is the short link alone (`jovie link <url> | head -1`); line two is the claim
+link, which the artist opens to take ownership. `--json` prints the server's
+result object as is. When an input matches several releases, nothing is
+created: the command prints a numbered list of candidates (name, artist, URL),
+tells you to re-run with the chosen URL, and exits `3`. It never prompts.
+Link errors print one line and exit with a stable code. Rate limits, the
+monthly limit, and outages say when to retry, from `Retry-After` when sent.
+
+| Exit | Meaning |
+| --- | --- |
+| `3` | Several matches; re-run with a candidate URL |
+| `10` | `RATE_LIMITED` |
+| `11` | `UNSUPPORTED_INPUT` |
+| `12` | `NOT_FOUND` |
+| `13` | `FEATURE_DISABLED` |
+| `14` | `BUDGET_EXHAUSTED` |
+| `15` | `LIMIT_REACHED` (this month's anonymous links are used) |
+| `16` | `UPSTREAM_FAILURE` |
+
+```sh
+jovie link https://open.spotify.com/track/<id>
+jovie link USRC17607839 --json
+```
 
 `profile create` returns the existing profile unchanged when one already holds
 that Spotify artist. Otherwise it creates an unclaimed profile. The response
@@ -76,6 +106,7 @@ imply support for extracting that Linktree page.
 the server's stable `apiCode` (for example `RATE_LIMITED` or
 `ARTIST_NOT_FOUND`). Successful commands
 exit `0`, request/response failures exit `1`, and invalid usage exits `2`.
+`link` adds `3` and `10`-`16` (above).
 
 `--help --json` returns `{ "content": "..." }`; `--version --json` returns `{ "version": "..." }`.
 
@@ -115,8 +146,13 @@ transport settings. Configure Node's proxy support in that application or pass
 { "mcpServers": { "jovie": { "command": "npx", "args": ["-y", "@jovie/cli", "mcp"] } } }
 ```
 
-Tools: `lookup_creator`, `create_profile`, `get_artist`, `get_artist_guide`, `get_openapi`,
-`get_docs`, `report_issue`, `report_feedback`. `server.json` describes the package for the MCP registry.
+Public tools: `make_link`, `resolve_music`, `lookup_creator`, `create_profile`, `get_artist`,
+`get_artist_guide`, `get_openapi`, `get_docs`, `claim_handle`,
+`answer_onboarding_question`, `get_qualification`, `build_profile`,
+`publish_profile`, `share_profile`, `start_upgrade`, `publish_view`,
+`report_issue`, `report_feedback`. Every tool carries a `title` and
+read-only/destructive hints. Fleet audit tools are listed only when
+`FLEET_AUDIT_READ_TOKEN` is set. `server.json` describes the package for the MCP registry.
 
 ### Repository agents
 
@@ -149,7 +185,7 @@ const artist = await fetchArtist('artist-username');
 ## Boundary
 
 Public commands send no credentials, cache nothing, and send no telemetry beyond a
-`jovie-cli/<version>` User-Agent. `profile create` and `report` are their only writes. Reports carry only the CLI
+`jovie-cli/<version>` User-Agent. `link`, `profile create` and `report` are their only writes. Reports carry only the CLI
 version, platform, runtime, and the fields you pass. `init`
 writes only `jovie/SKILL.md` into existing agent skill directories, or into
 `--dir`. Commands use Node 24 built-ins (`parseArgs`, `fetch`, `readline`) and

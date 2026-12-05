@@ -25,9 +25,9 @@ interface TokenizedTextProps {
   readonly content: string;
   readonly className?: string;
   /**
-   * Surface tone for entity chips. Forwarded to each `EntityChip` so chips
-   * blend with the bubble background (user bubble = onLight, dark transcript
-   * surfaces = onDark). Defaults to `onDark` for backwards compatibility.
+   * Surface tone for skill chips (user bubble = onLight, dark transcript
+   * surfaces = onDark). Entity chips inherit the surface's ink and need none.
+   * Defaults to `onDark` for backwards compatibility.
    */
   readonly tone?: EntityChipTone;
 }
@@ -43,7 +43,7 @@ interface TokenizedTextProps {
  * When an `EntityResolutionProvider` is mounted above, entity chips lift
  * thumbnail + meta out of the existing TanStack Query cache and render the
  * hover popover with rich preview. Outside the provider, chips hide stored
- * labels and degrade to a neutral unavailable reference (still surface-aware via `tone`).
+ * labels and degrade to a neutral unavailable reference.
  */
 export function TokenizedText({
   content,
@@ -81,7 +81,6 @@ export function TokenizedText({
               kind={token.kind}
               id={token.id}
               label={token.label}
-              tone={tone}
             />
           );
         }
@@ -127,20 +126,13 @@ interface TranscriptEntityChipProps {
   readonly kind: EntityKind;
   readonly id: string;
   readonly label: string;
-  readonly tone: EntityChipTone;
 }
 
-function TranscriptEntityChip({ kind, id, tone }: TranscriptEntityChipProps) {
+function TranscriptEntityChip({ kind, id }: TranscriptEntityChipProps) {
   const { ref: resolved } = useEntityResolution(kind, id);
   const label = resolved?.label ?? 'Unavailable reference';
   return (
-    <EntityChipPopover
-      kind={kind}
-      id={id}
-      label={label}
-      entity={resolved}
-      tone={tone}
-    >
+    <EntityChipPopover kind={kind} id={id} label={label} entity={resolved}>
       <EntityChip
         data={{
           kind,
@@ -149,7 +141,6 @@ function TranscriptEntityChip({ kind, id, tone }: TranscriptEntityChipProps) {
           thumbnail: resolved?.thumbnail,
         }}
         variant='transcript'
-        tone={tone}
       />
     </EntityChipPopover>
   );

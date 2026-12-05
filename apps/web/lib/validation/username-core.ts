@@ -79,6 +79,7 @@ export const RESERVED_USERNAMES = [
 
   // Legal/company pages
   'about', // also a profile mode route — see PROFILE_MODE_RESERVED_TOKENS
+  'values', // /values marketing hub — not claimable
   'contact', // also a profile mode route — see PROFILE_MODE_RESERVED_TOKENS
   'privacy',
   'terms',
