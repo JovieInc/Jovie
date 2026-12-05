@@ -45,12 +45,31 @@ const REGISTRY = 'docs/design-system/anti-slop-rules.json';
 const MAX_CALL_IMAGES = 6;
 const BIBLE_REF = /^bible-\d+(?:\.\d+)?$/u;
 
-/** The bible's rule sections (1–9), without the golden example and open conflicts. */
-export function bibleRules(root = REPO_ROOT) {
+/** Points at the full, private art direction bible, kept outside the repo. */
+export const PRIVATE_BIBLE_ENV = 'JOVIE_ART_DIRECTION_BIBLE';
+
+/**
+ * The bible's rule text. The full bible is private: read it from
+ * JOVIE_ART_DIRECTION_BIBLE when set (rule sections 1–9, without the golden
+ * example and open conflicts). Otherwise use the public file's rules, which
+ * keep only what touches the product and the page.
+ */
+export function bibleRules(root = REPO_ROOT, env = process.env) {
+  const privatePath = env[PRIVATE_BIBLE_ENV];
+  if (privatePath) {
+    const text = readFileSync(privatePath, 'utf8');
+    const start = text.indexOf('## 1.');
+    const end = text.indexOf('## 10.');
+    return text
+      .slice(start === -1 ? 0 : start, end === -1 ? undefined : end)
+      .trim();
+  }
   const text = readFileSync(join(root, BIBLE), 'utf8');
-  const start = text.indexOf('## 1.');
-  const end = text.indexOf('## 10.');
-  return text.slice(start, end === -1 ? undefined : end).trim();
+  const start = text.indexOf('## Public rules');
+  if (start === -1)
+    throw new Error(`${BIBLE} has no "## Public rules" section`);
+  const next = text.indexOf('\n## ', start + 1);
+  return text.slice(start, next === -1 ? undefined : next).trim();
 }
 
 export function asrRules(root = REPO_ROOT) {
