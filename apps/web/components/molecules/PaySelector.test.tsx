@@ -52,7 +52,10 @@ describe('PaySelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Custom Amount' }));
     const input = screen.getByLabelText('Custom Amount');
-    expect(input.closest("[data-component='composite-field']")).not.toBeNull();
+    expect(input.closest("[data-component='composite-field']")).toHaveAttribute(
+      'data-surface',
+      'field'
+    );
   });
 
   it('normalizes a custom amount to the USD contract precision', () => {

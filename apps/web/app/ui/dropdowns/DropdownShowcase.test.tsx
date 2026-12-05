@@ -10,6 +10,6 @@ describe('DropdownShowcase', () => {
       screen
         .getByLabelText('Search Menu Items')
         .closest("[data-component='composite-field']")
-    ).not.toBeNull();
+    ).toHaveAttribute('data-surface', 'field');
   });
 });

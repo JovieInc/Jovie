@@ -24,6 +24,6 @@ describe('PromoDownloadGate', () => {
       screen
         .getByLabelText('Email address')
         .closest("[data-component='composite-field']")
-    ).not.toBeNull();
+    ).toHaveAttribute('data-surface', 'field');
   });
 });

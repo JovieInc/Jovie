@@ -85,7 +85,7 @@ export function CmdKMainPlaneSearchInput({
 
 type CmdKSearchFieldProps = Omit<
   ComponentPropsWithRef<'input'>,
-  'type' | 'role' | 'placeholder' | 'className'
+  'type' | 'role' | 'className'
 >;
 
 /**
