@@ -39,9 +39,13 @@ export function admittedUserSql(userStatus: SQL): SQL {
 }
 
 /** SQL predicate: a profile owned by the user finished onboarding. */
-export function activatedUserSql(userId: SQL): SQL {
+export function activatedUserSql(userId: SQL, completedSince?: Date): SQL {
+  const window = completedSince
+    ? drizzleSql`AND cp.onboarding_completed_at >= ${completedSince.toISOString()}`
+    : drizzleSql``;
   return drizzleSql`EXISTS (
         SELECT 1 FROM creator_profiles cp
         WHERE cp.user_id = ${userId} AND cp.onboarding_completed_at IS NOT NULL
+          ${window}
       )`;
 }

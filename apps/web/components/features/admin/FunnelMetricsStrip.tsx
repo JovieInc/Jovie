@@ -21,8 +21,8 @@ interface FunnelMetricsStripProps {
   readonly metrics: AdminFunnelMetrics;
 }
 
-function formatRunway(months: number | null, stripeAvailable: boolean): string {
-  if (!stripeAvailable) return '—';
+function formatRunway(months: number | null, runwayAvailable: boolean): string {
+  if (!runwayAvailable) return '—';
   if (months === null) return 'Infinite';
   if (months === 0) return 'No balance';
   return `${months.toFixed(1)}mo`;
@@ -30,12 +30,13 @@ function formatRunway(months: number | null, stripeAvailable: boolean): string {
 
 function runwaySubtitle(
   months: number | null,
-  stripeAvailable: boolean,
+  runwayAvailable: boolean,
   mrrDisplay: string
 ): string {
-  if (!stripeAvailable) return 'Connect Stripe to calculate';
+  if (!runwayAvailable)
+    return 'Requires Stripe revenue and measured Mercury burn';
   if (months === null) return 'Revenue covers burn';
-  if (months === 0) return 'Add bank balance to calculate';
+  if (months === 0) return 'No cash available at the current burn rate';
   return `at ${mrrDisplay}/mo revenue`;
 }
 
@@ -103,10 +104,8 @@ export function FunnelMetricsStrip({
   metrics,
 }: Readonly<FunnelMetricsStripProps>) {
   const mrrDisplay = metrics.stripeAvailable ? formatUsd(metrics.mrrUsd) : '—';
-  const runwayDisplay = formatRunway(
-    metrics.runwayMonths,
-    metrics.stripeAvailable
-  );
+  const runwayAvailable = metrics.runwayAvailable ?? metrics.stripeAvailable;
+  const runwayDisplay = formatRunway(metrics.runwayMonths, runwayAvailable);
 
   return (
     <div className='space-y-4' data-testid='funnel-metrics-strip'>
@@ -138,7 +137,7 @@ export function FunnelMetricsStrip({
             value={runwayDisplay}
             subtitle={runwaySubtitle(
               metrics.runwayMonths,
-              metrics.stripeAvailable,
+              runwayAvailable,
               mrrDisplay
             )}
             icon={Gauge}

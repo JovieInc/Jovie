@@ -292,6 +292,8 @@ const deliveryMergesSchema = z.object({
   ),
   last7Days: countMeasurementSchema,
   prior7Days: countMeasurementSchema,
+  mergesPerDay7d: z.number().nonnegative().nullable().optional(),
+  wowGrowth: z.number().min(-1).nullable().optional(),
   recent: z
     .array(
       z.object({

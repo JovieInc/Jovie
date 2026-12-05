@@ -31,7 +31,6 @@ const callbacks = {
   onViewDetails: vi.fn(),
   onCopyEmail: vi.fn(),
   onCopyPhone: vi.fn(),
-  onSendNotification: vi.fn(),
   onExportVCard: vi.fn(),
   onBlock: vi.fn(),
 };
@@ -60,26 +59,50 @@ describe('buildAudienceActions', () => {
     );
   });
 
-  it('omits send notification for anonymous fans', () => {
-    const items = buildAudienceActions(
-      {
-        ...baseMember,
-        displayName: null,
-        email: null,
-        phone: null,
-        spotifyConnected: false,
-      },
-      callbacks
+  it('offers the existing contact actions without promising notifications or blocking', () => {
+    const sharedMember = { ...baseMember, phone: '+14155550123' };
+    const items = buildAudienceActions(sharedMember, callbacks);
+    expect(items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'copy-email', label: 'Copy Email' }),
+        expect.objectContaining({
+          id: 'copy-phone',
+          label: 'Copy Phone',
+          disabled: false,
+        }),
+        expect.objectContaining({
+          id: 'remove-member',
+          label: 'Remove Member',
+          destructive: true,
+        }),
+      ])
     );
-
     expect(items).not.toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'send-notification' }),
       ])
     );
+    const remove = items.find(
+      item => 'id' in item && item.id === 'remove-member'
+    );
+    if (!remove || !('onClick' in remove))
+      throw new Error('Missing remove action');
+    remove.onClick?.();
+    expect(callbacks.onBlock).toHaveBeenCalledWith(sharedMember);
   });
 
-  it('does not offer messaging for a member who has not shared with the artist', () => {
+  it('omits removal when the current surface cannot remove a member', () => {
+    const items = buildAudienceActions(baseMember, {
+      ...callbacks,
+      canBlock: false,
+    });
+    expect(items).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'remove-member' })])
+    );
+    expect(items.at(-1)).toMatchObject({ id: 'export-contact' });
+  });
+
+  it('keeps email and phone copying gated when a member has not shared with the artist', () => {
     const items = buildAudienceActions(
       {
         ...baseMember,
@@ -93,6 +116,7 @@ describe('buildAudienceActions', () => {
     expect(items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'copy-email', disabled: true }),
+        expect.objectContaining({ id: 'copy-phone', disabled: true }),
       ])
     );
     expect(items).not.toEqual(

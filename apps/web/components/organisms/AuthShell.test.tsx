@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
@@ -63,14 +64,17 @@ vi.mock('@/features/dashboard/organisms/DashboardHeader', () => ({
   DashboardHeader: ({
     breadcrumbs,
     sidebarTrigger,
+    searchSurface,
   }: {
     breadcrumbs: DashboardBreadcrumbItem[];
     sidebarTrigger?: ReactNode;
+    searchSurface?: ReactNode;
   }) => {
     mocks.headerRenders += 1;
     return (
       <header>
         {sidebarTrigger}
+        {searchSurface}
         <nav aria-label='Breadcrumb'>
           {breadcrumbs.map(crumb => (
             <span key={crumb.label}>{crumb.label}</span>
@@ -128,21 +132,33 @@ function Shell({
 }) {
   return (
     <TooltipProvider>
-      <AuthShell
-        section={section}
-        breadcrumbs={breadcrumbs}
-        sidebarDefaultOpen={sidebarDefaultOpen}
-        onSidebarOpenChange={onSidebarOpenChange}
-        framePlaceholder={framePlaceholder}
-        showMobileTabs
-      >
-        {children}
-      </AuthShell>
+      <HeaderActionsProvider>
+        <AuthShell
+          section={section}
+          breadcrumbs={breadcrumbs}
+          sidebarDefaultOpen={sidebarDefaultOpen}
+          onSidebarOpenChange={onSidebarOpenChange}
+          framePlaceholder={framePlaceholder}
+          showMobileTabs
+        >
+          {children}
+        </AuthShell>
+      </HeaderActionsProvider>
     </TooltipProvider>
   );
 }
 
 describe('AuthShell', () => {
+  it('puts the one search field in the top bar for customer sections only', async () => {
+    const { unmount } = render(<Shell />);
+    expect(
+      await screen.findByTestId('header-search-field')
+    ).toBeInTheDocument();
+    unmount();
+    render(<Shell section='ov' />);
+    expect(screen.queryByTestId('header-search-field')).toBeNull();
+  });
+
   it('keeps the live frame landmark off the streamed fallback and on the real shell (JOV-14936)', () => {
     const fallback = render(<Shell framePlaceholder />);
     expect(mocks.framePlaceholder).toBe(true);

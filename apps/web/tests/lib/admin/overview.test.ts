@@ -54,7 +54,10 @@ vi.mock('@/lib/admin/mercury-metrics', () => ({
   getAdminMercuryMetrics: mockGetAdminMercuryMetrics,
 }));
 
-import { getAdminOverviewMetrics } from '@/lib/admin/overview';
+import {
+  computeFinancialMetrics,
+  getAdminOverviewMetrics,
+} from '@/lib/admin/overview';
 
 function mockClaimedCountQuery(rows: Array<{ count: number }>) {
   const where = vi.fn().mockResolvedValue(rows);
@@ -80,6 +83,7 @@ describe('getAdminOverviewMetrics claimed creator count (JOV-7362)', () => {
     mockGetAdminMercuryMetrics.mockResolvedValue({
       balanceUsd: 1000,
       burnRateUsd: 200,
+      burnRateAvailable: true,
       isConfigured: true,
       isAvailable: true,
     });
@@ -123,5 +127,25 @@ describe('getAdminOverviewMetrics claimed creator count (JOV-7362)', () => {
       'Error fetching claimed creator count',
       expect.any(Error)
     );
+  });
+});
+
+describe('computeFinancialMetrics', () => {
+  it('projects cash runway and the time to profitability from measured net burn', () => {
+    expect(computeFinancialMetrics(100, 200, 1000, 10)).toMatchObject({
+      netBurn: 100,
+      runwayMonths: 10,
+      monthsToProfitability: 10,
+      isDefaultAlive: true,
+    });
+    expect(computeFinancialMetrics(100, 200, 0, 10)).toMatchObject({
+      runwayMonths: 0,
+      isDefaultAlive: false,
+    });
+    expect(computeFinancialMetrics(200, 200, 0, 0)).toMatchObject({
+      runwayMonths: null,
+      monthsToProfitability: null,
+      isDefaultAlive: true,
+    });
   });
 });

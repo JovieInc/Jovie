@@ -10,6 +10,8 @@ const common = [
   'tests/prompt-prefix-stability.test.ts',
   'package.json',
   'pnpm-lock.yaml',
+  'patches/@mapbox+node-pre-gyp@2.0.3.patch',
+  'patches/@vercel+container@8.2.2.patch',
   'tsconfig.json',
   '.gitignore',
   'agent/channels/photon.ts',

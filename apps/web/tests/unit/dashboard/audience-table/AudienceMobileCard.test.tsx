@@ -47,25 +47,31 @@ describe('AudienceMobileCard', () => {
     expect(screen.queryByText('hidden@example.com')).not.toBeInTheDocument();
   });
 
-  it('hides the message button for anonymous fans', () => {
-    render(
-      <AudienceMobileCard
-        member={{
-          ...baseMember,
-          displayName: null,
-          email: 'hidden@example.com',
-          emailVisibleToArtist: false,
-          phone: null,
-        }}
-        mode='members'
-        onTap={vi.fn()}
-      />
-    );
+  it.each([null, '+14155550123'])(
+    'hides contact copying when sharing is denied even with phone %s and an action handler',
+    phone => {
+      render(
+        <AudienceMobileCard
+          member={{
+            ...baseMember,
+            displayName: null,
+            email: 'hidden@example.com',
+            emailVisibleToArtist: false,
+            phone,
+          }}
+          mode='members'
+          onTap={vi.fn()}
+          onAction={vi.fn()}
+        />
+      );
 
-    expect(screen.queryByRole('button', { name: /message/i })).toBeNull();
-  });
+      expect(
+        screen.queryByRole('button', { name: /copy contact/i })
+      ).toBeNull();
+    }
+  );
 
-  it('keeps the primary row tap target active when the message button is disabled', () => {
+  it('keeps the primary row tap target active when no shared contact details are available', () => {
     const onTap = vi.fn();
     const member = {
       ...baseMember,

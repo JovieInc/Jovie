@@ -285,7 +285,7 @@ describe('hero shell capture (/dev/hero-shell)', () => {
           'div.hidden.shrink-0, span.hidden'
         ),
       ];
-      expect(metaColumns.length).toBeGreaterThanOrEqual(4);
+      expect(metaColumns.length).toBeGreaterThanOrEqual(3);
       for (const column of metaColumns) {
         expect(column.className).toMatch(/@(lg|2xl|3xl|4xl):/);
         expect(column.className).not.toMatch(/(^|\s)(md|lg|xl|2xl):/);

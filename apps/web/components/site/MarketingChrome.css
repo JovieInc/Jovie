@@ -18,6 +18,8 @@
 /* ── Page column: 96px margins and 1248px of content at 1440, centred
    beyond; 3rem margins below 1280px, 1rem below 768px. ── */
 
+/* A marketing page uses the same column at the document and shell levels. */
+body:has(.marketing-chrome),
 .marketing-chrome {
   /* container-width-allow: marketing-chrome-v3 the approved homepage v3 column (1248px content at 1440), shared by every marketing page */
   --marketing-chrome-content-max: 78rem;
@@ -28,6 +30,9 @@
     var(--marketing-chrome-margin),
     calc((100% - var(--marketing-chrome-content-max)) / 2)
   );
+}
+
+.marketing-chrome {
   /* Every section sized from the public width token (CSS min() columns and
      max-w-public-content) caps at the same column. */
   /* container-width-allow: marketing-chrome-v3 the public width token is the v3 column on marketing pages */
@@ -36,17 +41,20 @@
 }
 
 /* The bleed override still escapes the column. */
+body:has(.marketing-chrome) .public-container:not(.public-container--bleed),
 .marketing-chrome .public-container:not(.public-container--bleed) {
   width: calc(100% - 2 * var(--marketing-chrome-gutter));
 }
 
 @media (max-width: 79.9375rem) {
+  body:has(.marketing-chrome),
   .marketing-chrome {
     --marketing-chrome-margin: 3rem;
   }
 }
 
 @media (max-width: 47.9375rem) {
+  body:has(.marketing-chrome),
   .marketing-chrome {
     --marketing-chrome-margin: 1rem;
   }

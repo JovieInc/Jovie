@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentPropsWithoutRef, forwardRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +87,9 @@ describe('ShellReleaseRow audio affordance', () => {
 
     // ds-cert:credit-format: the release row never joins artist names
     // locally — "Vigel and Tim White", matching the release drawer.
-    expect(screen.getByText('Vigel and Tim White')).toBeInTheDocument();
+    expect(
+      screen.getByText('Vigel and Tim White · Single')
+    ).toBeInTheDocument();
   });
 
   it('opens the smart link without prefetching or selecting the row', async () => {
@@ -184,7 +186,10 @@ describe('ShellReleaseRow audio affordance', () => {
     expect(title).toHaveClass('truncate', 'min-w-0');
     expect(title).not.toHaveClass('inline-flex');
     expect(title.parentElement).toHaveClass('font-caption', 'leading-[1.2]');
-    expect(screen.getByText('Bahamas')).toHaveClass('text-2xs', 'shrink-9999');
+    expect(screen.getByText('Bahamas · Single')).toHaveClass(
+      'text-2xs',
+      'min-w-0'
+    );
   });
 
   it('keeps the title target at the 24px WCAG 2.5.8 floor in the dense row', () => {
@@ -384,62 +389,6 @@ describe('ShellReleaseRow audio affordance', () => {
   });
 });
 
-describe('ShellReleaseRow DSP interaction', () => {
-  it.each(['pointer', 'Enter', 'Space'] as const)(
-    'keeps %s activation on the DSP trigger separate from row selection',
-    async activation => {
-      const user = userEvent.setup();
-      const onSelect = vi.fn();
-      render(
-        <ul>
-          <ShellReleaseRow
-            release={fakeRelease({
-              id: 'r-dsp',
-              title: 'Distribution Details',
-            })}
-            isSelected={false}
-            onSelect={onSelect}
-          />
-        </ul>
-      );
-
-      const trigger = screen.getByRole('button', {
-        name: /^View DSP Distribution Details/i,
-      });
-      const row = screen.getByRole('listitem', {
-        name: 'Distribution Details',
-      });
-      const key = activation === 'Enter' ? '{Enter}' : ' ';
-
-      if (activation === 'pointer') {
-        await user.click(trigger);
-      } else {
-        act(() => trigger.focus());
-        await user.keyboard(key);
-      }
-
-      const details = screen.getByRole('dialog', {
-        name: 'DSP Distribution Details',
-      });
-      expect(details).toHaveFocus();
-      expect(onSelect).not.toHaveBeenCalled();
-
-      await user.click(screen.getByText('Spotify'));
-      act(() => details.focus());
-      await user.keyboard('{Enter} ');
-      expect(onSelect).not.toHaveBeenCalled();
-
-      if (activation === 'pointer') {
-        await user.click(row);
-      } else {
-        act(() => row.focus());
-        await user.keyboard(key);
-      }
-      expect(onSelect).toHaveBeenCalledTimes(1);
-    }
-  );
-});
-
 describe('ShellReleaseRow enrichment', () => {
   it('renders a release-type badge derived from real release data', () => {
     render(
@@ -455,7 +404,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByText('Album')).toBeInTheDocument();
+    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
+      'Bahamas · Album'
+    );
   });
 
   it('falls back to a Single badge for unmapped release types', () => {
@@ -473,7 +424,9 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
 
-    expect(screen.getByText('Single')).toBeInTheDocument();
+    expect(screen.getByTestId('shell-release-subtitle')).toHaveTextContent(
+      'Bahamas · Single'
+    );
   });
 
   it('omits the inline sync status and agent pulse when idle', () => {
@@ -575,7 +528,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
     expect(cell.textContent).toContain('12.4K');
-    expect(cell.textContent).toContain('/ wk');
+    expect(cell.textContent).toContain('/wk');
   });
 
   it('renders a placeholder when no weekly data exists', () => {
@@ -593,7 +546,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
 
     const cell = screen.getByTestId('shell-release-weekly-streams');
     expect(cell.textContent).toContain('—');
-    expect(cell.textContent).not.toContain('/ wk');
+    expect(cell.textContent).not.toContain('/wk');
   });
 
   it('treats a zero count as no data (quiet placeholder, not a noisy zero)', () => {
@@ -629,7 +582,7 @@ describe('ShellReleaseRow weekly streams metric', () => {
     const cell = container.querySelector(
       '[data-testid="shell-release-weekly-streams"]'
     );
-    expect(cell?.className).toContain('w-20');
+    expect(cell?.className).toContain('w-40');
   });
 
   it('prefetches the release track list on row intent without selecting', async () => {

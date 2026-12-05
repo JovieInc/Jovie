@@ -66,6 +66,28 @@ describe('Golden Path staging gate wiring', () => {
     });
   });
 
+  it('guards the anonymous shell without requiring a credential receipt or auth setup', () => {
+    const script = read('.github/scripts/run-staging-golden-path-walk.sh');
+    const signup = script.slice(
+      script.indexOf('if wants signup-shell;'),
+      script.indexOf('if wants claim-checkout;')
+    );
+    expect(signup).toContain('env -u PLAYWRIGHT_DYNAMIC_SECRETS_FILE');
+    expect(signup).toContain('-u PLAYWRIGHT_VERCEL_BYPASS_SECRET');
+    expect(signup).toContain('guard-playwright-artifacts.mjs');
+    expect(signup).toContain('--project=chromium --no-deps');
+    expect(signup).toContain('fail signup-shell');
+
+    const checkout = script.slice(script.indexOf('if wants claim-checkout;'));
+    expect(checkout).toContain('PLAYWRIGHT_DYNAMIC_SECRETS_FILE=');
+    expect(checkout).toContain('guard-playwright-artifacts.mjs');
+    const spec = read('apps/web/tests/e2e/canary-claim-checkout.spec.ts');
+    expect(spec).toContain('recordPlaywrightSensitiveValues([code])');
+    expect(spec).toContain(
+      'recordPlaywrightSensitiveValues([verificationCode])'
+    );
+  });
+
   it('keeps one staging walk: post-deploy walks its own same-build preview', () => {
     expect(postdeploy).not.toContain('run-staging-golden-path-walk.sh');
     expect(postdeploy).not.toMatch(/^\s+WALK_STEPS:/m);

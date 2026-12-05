@@ -26,8 +26,9 @@ const CASES = [
     lastStatus: 'Live',
   },
   {
-    id: 'short-row-root32',
-    story: 'dashboard-releases-shellreleaserow--dsp-scrollable-details',
+    id: 'short-release-header-root32',
+    story:
+      'organisms-releasesidebar-releasesidebarsections--dsp-scrollable-details',
     width: 1440,
     height: 360,
     root: 32,
@@ -109,6 +110,7 @@ for (const scenario of CASES) {
       await expect(owner).toBeVisible();
     }
 
+    await expect(trigger).toBeVisible();
     if (scenario.activation === 'pointer') await trigger.click();
     else {
       await trigger.focus();

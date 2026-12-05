@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import { PRO_PLAN_DISPLAY_NAME } from '@/lib/config/plan-prices';
 import { PRODCERT_CLAIM_CANARY_EMAIL } from '@/lib/synthetic/prodcert-identities';
+import { recordPlaywrightSensitiveValues } from '../helpers/vercel-preview';
 import {
   assertCanaryResetSurfaceReady,
   CanaryResetRateLimitedError,
@@ -65,11 +66,7 @@ recordCertCapabilities({
   ],
 });
 
-/**
- * Sign the fixed claim-walk canary up through the real production
- * email-code flow. Used once per environment, when the reset endpoint
- * reports the account missing; every later run just resets it.
- */
+/** Provision the missing claim canary once per environment via the real email-code flow. */
 async function provisionClaimCanary(page: Page): Promise<void> {
   await page.goto(APP_ROUTES.SIGNIN, { waitUntil: 'domcontentloaded' });
   const { submitButton } = await prepareProductionAuthEmailForm(
@@ -94,6 +91,7 @@ async function provisionClaimCanary(page: Page): Promise<void> {
     url => !url.pathname.startsWith(APP_ROUTES.SIGNIN),
     { timeout: 30_000 }
   );
+  recordPlaywrightSensitiveValues([code]);
   await codeInput.fill(code);
   await signedIn;
 }
@@ -219,6 +217,7 @@ test.describe('Canary synthetic webhook control (Stripe test mode)', () => {
         url => url.pathname.startsWith('/app'),
         { timeout: 30_000 }
       );
+      recordPlaywrightSensitiveValues([verificationCode]);
       await codeInput.fill(verificationCode);
       await authenticatedRedirect;
       await waitForProductionDashboardContent(page);

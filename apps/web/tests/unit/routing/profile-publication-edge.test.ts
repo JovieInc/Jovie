@@ -105,11 +105,7 @@ describe('profile publication gate decisions', () => {
 });
 
 describe('branded miss destination', () => {
-  // The rewrite target is the dedicated dynamic profile-miss route, which
-  // renders the branded boundary server-side. If it ever moved back onto
-  // the prerendered mode-render route, the miss would degrade into Next's
-  // flight-only __next_error__ shell again — this pin makes that loud.
-  it('rewrites the miss into the dynamic profile-miss route', () => {
+  it('rewrites the miss into the dedicated profile-miss route', () => {
     const source = readFileSync(
       resolve(
         import.meta.dirname,

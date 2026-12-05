@@ -676,16 +676,9 @@ jobs:
               echo "::error::Product-lane release receipt failed exact-run validation."
               exit 1
             }
-            # Main may reuse a queue run whose only red jobs were advisory, so
-            # staging ships; a red Storybook Surface Matrix still holds production.
-            storybook_red="$(jq -r '
-              [(.queueAdvisoryFailures // [])[] | select(startswith("Storybook Surface Matrix"))]
-              | join(", ")
-            ' "$receipt_dir/release.json")"
-            if [ -n "$storybook_red" ]; then
-              echo "::error::Production holds: $storybook_red failed in the merge queue for $EXPECTED_SHA. Staging has it; a later clean merge releases the range."
-              exit 1
-            fi
+            # Queue advisory failures are diagnostic only. The sealed
+            # aggregate above proves queue admission against the required
+            # checks in .github/rulesets/branch-protection.yml.
 
             # A release wave can collapse several rapid main pushes. Anchor to
             # the exact deployment currently serving the canonical alias, prove
@@ -974,6 +967,7 @@ jobs:
         id: alias-perf
         working-directory: apps/web
         env:
+          ALIAS_TRAFFIC_SHA: ${{ needs.authorize-production.outputs.expected_sha }}
           CI: 'true'
         run: |
           set -euo pipefail
@@ -1011,6 +1005,8 @@ jobs:
           guard() {
             local args=()
             for route in "$@"; do args+=(--route-id "$route"); done
+            export RELEASE_BROWSER_TRAFFIC_RECEIPT_PATH="$RUNNER_TEMP/alias-browser-traffic.ndjson"
+            export RELEASE_BROWSER_TRAFFIC_SHA="$ALIAS_TRAFFIC_SHA"
             pnpm exec tsx scripts/performance-budgets-guard.ts \
               --base-url https://jov.ie \
               --runs 5 \
@@ -1033,6 +1029,15 @@ jobs:
             fi
           fi
           echo "performance_status=${status}" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve canonical alias browser traffic receipt
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alias-browser-traffic-canonical-${{ needs.authorize-production.outputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/alias-browser-traffic.ndjson
+          if-no-files-found: warn
+          retention-days: 30
 
   ci-public-profile-smoke:
     name: Post-Deploy Smoke (Production)

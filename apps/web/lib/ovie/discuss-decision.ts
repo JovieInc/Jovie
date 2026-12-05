@@ -1,3 +1,4 @@
+import { APP_ROUTES } from '@/constants/routes';
 import type { OvieInboxCase } from './inbox';
 
 /**
@@ -6,6 +7,10 @@ import type { OvieInboxCase } from './inbox';
  * from free text in the URL, so a link cannot put words in the founder's mouth.
  */
 export const DISCUSS_DECISION_PARAM = 'discuss';
+
+export function discussDecisionHref(caseId: string): string {
+  return `${APP_ROUTES.ADMIN_CHAT}?${DISCUSS_DECISION_PARAM}=${encodeURIComponent(caseId)}`;
+}
 
 const CASE_ID = /^[a-z][a-z-]{1,31}:[\w.:-]{1,200}$/u;
 

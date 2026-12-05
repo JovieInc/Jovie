@@ -600,8 +600,8 @@ describe('ShellReleasesView', () => {
     ]);
     expect(screen.getByText('Lost in the Light')).toBeInTheDocument();
     expect(screen.getByText('Take Me Over')).toBeInTheDocument();
-    expect(screen.getByText('Bahamas')).toBeInTheDocument();
-    expect(screen.getByText('Other')).toBeInTheDocument();
+    expect(screen.getByText(/^Bahamas · /)).toBeInTheDocument();
+    expect(screen.getByText(/^Other · /)).toBeInTheDocument();
     // List rows own real per-cell controls and keep their list owner.
     const list = screen.getByRole('list', { name: 'Releases' });
     expect(

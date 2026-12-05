@@ -51,7 +51,7 @@ describe('committed render-mode baseline', () => {
     expect(judge(addReturn, baseline, snapshot()).ok).toBe(false);
   });
 
-  it('records the existing dynamic publication-gate miss destination', () => {
+  it('records the publication-gate miss destination as parameterized ISR', () => {
     const committed = JSON.parse(
       readFileSync(join(__dirname, 'route-render-modes.json'), 'utf8')
     );
@@ -63,6 +63,7 @@ describe('committed render-mode baseline', () => {
     const result = judge(
       build => {
         build.appPathRoutes[`${route}/page`] = route;
+        build.prerenderManifest.dynamicRoutes[route] = { fallback: null };
       },
       baseline,
       null
