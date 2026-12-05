@@ -189,7 +189,11 @@ describe('/l/[code] reader', () => {
         { name: 'Radiohead', handle: 'radiohead' },
         { name: 'Guest', handle: 'guest' },
       ],
-      claimBanner: { profileId: 'p1', username: 'radiohead' },
+      claimBanner: {
+        profileId: 'p1',
+        username: 'radiohead',
+        claimHref: '/l/abcd2345/claim',
+      },
     });
   });
 
