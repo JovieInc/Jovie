@@ -6,6 +6,7 @@ import { ContentSectionHeaderSkeleton } from '@/components/molecules/ContentSect
 import { ContentSurfaceCard } from '@/components/molecules/ContentSurfaceCard';
 import { formatPercent } from '@/lib/admin/format';
 import { getFounderFunnelData } from '@/lib/admin/founder-funnel';
+import type { FounderFunnelData } from '@/lib/admin/types';
 
 const FUNNEL_SKELETON_KEYS = [
   'onboarding_chats',
@@ -15,11 +16,16 @@ const FUNNEL_SKELETON_KEYS = [
   'paid',
 ] as const;
 
-export async function AdminConversionFunnelSection() {
-  const funnel = await getFounderFunnelData('all');
+export async function AdminConversionFunnelSection({
+  initialFunnel,
+}: Readonly<{ initialFunnel?: FounderFunnelData }> = {}) {
+  const funnel = initialFunnel ?? (await getFounderFunnelData('all'));
 
   return (
-    <ContentSurfaceCard className='overflow-hidden'>
+    <ContentSurfaceCard
+      className='overflow-hidden'
+      data-testid='admin-conversion-funnel'
+    >
       <ContentSectionHeader
         title='User conversion funnel'
         subtitle='All-time founder funnel'

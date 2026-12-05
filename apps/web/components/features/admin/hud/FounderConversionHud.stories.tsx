@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { expect, within } from 'storybook/test';
 import type { FounderFunnelData } from '@/lib/admin/types';
 import { shippingThroughputResponse } from '@/tests/fixtures/hud-shipping-throughput';
 import {
@@ -91,7 +92,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('5.0/day')
+    ).toBeVisible();
+  },
+};
 
 /** Loading: the skeleton shown before the HUD data resolves. */
 export const Loading: Story = {

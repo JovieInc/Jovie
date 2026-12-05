@@ -123,6 +123,10 @@ function renderMeasured(args: { readonly metrics: HudMetrics }) {
 export const Default: Story = {
   beforeEach: stubVelocity(answerWith(measured), 8.2),
   render: renderMeasured,
+  play: async ({ canvasElement }) => {
+    const velocity = within(canvasElement).getByTestId('hud-kpi-ship-velocity');
+    await expect(await within(velocity).findByText('8.2')).toBeVisible();
+  },
 };
 
 function renderUnseeded(args: { readonly metrics: HudMetrics }) {
