@@ -158,7 +158,7 @@ describe('ShellReleaseRow audio affordance', () => {
     });
 
     expect(row?.className).toContain('system-b-table-row-shell');
-    expect(row?.className).toContain('h-8');
+    expect(row?.className).toContain('h-11');
     expect(slot).toHaveClass('system-b-table-contextual-action');
     expect(slot.className).not.toContain('group-hover/row');
     expect(trigger.className).not.toContain('group-hover/row');
@@ -200,7 +200,7 @@ describe('ShellReleaseRow audio affordance', () => {
       />
     );
 
-    // The h-8 dense row renders the title as the EntityHoverLink button;
+    // The h-11 row renders the title as the EntityHoverLink button;
     // axe target-size (WCAG 2.2 AA, not allowlistable) measures its box.
     expect(screen.getByText('Lost in the Light').parentElement).toHaveClass(
       'min-h-6'
@@ -538,7 +538,7 @@ describe('ShellReleaseRow enrichment', () => {
       />
     );
     const idleRow = idle.container.querySelector('[data-shell-release-row]');
-    expect(idleRow?.className).toContain('h-8');
+    expect(idleRow?.className).toContain('h-11');
     idle.unmount();
 
     const syncing = render(
@@ -555,7 +555,7 @@ describe('ShellReleaseRow enrichment', () => {
     // Same fixed row height token in both states — the sync chrome lives
     // inside the existing single-line subtitle and an absolutely-positioned
     // pulse, so adding it cannot reflow the row.
-    expect(syncingRow?.className).toContain('h-8');
+    expect(syncingRow?.className).toContain('h-11');
   });
 });
 

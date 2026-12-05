@@ -470,7 +470,7 @@ export function ActionDial({
                   aria-setsize={count}
                   data-dial-offset={index - activeIndex}
                   data-preferred={preferredRow ? 'true' : undefined}
-                  className='absolute inset-x-3 flex h-12 min-h-12 items-center justify-center gap-2.5 rounded-full text-sm font-normal tracking-tight text-foreground will-change-transform'
+                  className='absolute inset-x-3 flex h-12 min-h-12 items-center justify-center rounded-full text-sm font-normal tracking-tight text-foreground will-change-transform'
                   style={{
                     top: ROW_ORIGIN_TOP_PX,
                     transform: `translate3d(0, ${layout.y}px, 0) scale(${layout.scale})`,
@@ -495,7 +495,7 @@ export function ActionDial({
                   {option.icon ? (
                     <span
                       className={cn(
-                        'shrink-0 [&_svg]:h-7 [&_svg]:w-7',
+                        'absolute inset-y-0 left-4 my-auto flex h-7 w-7 items-center [&_svg]:h-7 [&_svg]:w-7',
                         DIAL_ICON_OPTICAL_CLASS
                       )}
                       aria-hidden='true'
@@ -503,7 +503,14 @@ export function ActionDial({
                       {option.icon}
                     </span>
                   ) : null}
-                  <span className='min-w-0 truncate'>{option.label}</span>
+                  {/* The label is centred in the row; the icon is pinned left so
+                      the selected service name sits on the dial's centre line. */}
+                  <span
+                    data-dial-label=''
+                    className='min-w-0 truncate px-14 text-center'
+                  >
+                    {option.label}
+                  </span>
                 </div>
               );
             })}

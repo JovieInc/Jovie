@@ -177,3 +177,15 @@ describe('MusicServiceDial states', () => {
     await expectNoA11yViolations(container);
   });
 });
+
+describe('MusicServiceDial label centring', () => {
+  it('centres the service label in its row with the icon pinned aside', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const source = readFileSync(resolve(__dirname, './ActionDial.tsx'), 'utf8');
+    expect(source).toContain("data-dial-label=''");
+    expect(source).toContain("'min-w-0 truncate px-14 text-center'");
+    expect(source).toContain('absolute inset-y-0 left-4 my-auto');
+    expect(source).not.toContain('justify-center gap-2.5');
+  });
+});
