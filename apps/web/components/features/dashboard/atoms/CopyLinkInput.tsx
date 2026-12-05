@@ -128,7 +128,7 @@ export function CopyLinkInput({
           aria-label='URL To Copy'
           data-copied={isCopied ? 'true' : undefined}
           className={cn(
-            'min-w-0 flex-1 cursor-text self-stretch truncate',
+            'min-w-0 flex-1 cursor-text self-stretch',
             inputClassName
           )}
         />
