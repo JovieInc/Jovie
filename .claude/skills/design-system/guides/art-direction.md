@@ -44,4 +44,4 @@ Rubric (each item is pass or fail; a fail is fixed, or listed in `knownGaps` wit
 Use the `/design-canonical` output contract in the PR (design read, dials, before/after evidence, checklist, verification). Non-UI doc or skill change: state `UI evidence: not applicable`.
 
 ## Photo and video
-Editorial photos and video follow `docs/marketing/ART_DIRECTION_BIBLE.md` (only skin, sky and greyscale in frame; candid over posed; Fincher subtractive retouching; locked cast, wardrobe and sets).
+Editorial photos and video follow the private art direction (load it from the private design folder); the public rules are in `docs/marketing/ART_DIRECTION_BIBLE.md`.

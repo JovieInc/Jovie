@@ -478,9 +478,6 @@
     "scripts/lib/agent-branch-pattern.mjs": {
       "gh-subprocess": 2
     },
-    "scripts/lib/auto-ready-green-drafts.mjs": {
-      "gh-subprocess": 1
-    },
     "scripts/lib/credentials-live-reads.mjs": {
       "provider-host": 2
     },

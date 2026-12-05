@@ -6,6 +6,7 @@
   "entries": [
     ".agents",
     ".claude",
+    ".claude-plugin",
     ".coderabbit.yaml",
     ".codex",
     ".commitlintrc.json",

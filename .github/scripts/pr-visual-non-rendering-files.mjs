@@ -166,6 +166,29 @@ export const NON_RENDERING_FILES = new Set([
   // canvas wiring that only threads server-evaluated flags stays non-rendering;
   // StoryFirstCanvas / stories still own painted pixels.
   'apps/web/app/api/ovie/home/blocker/route.ts',
+  // HUD page: no deterministic capture route (see above). Removing the dev
+  // toolbar dropped its Developer Controls disclosure; the page only threads
+  // the dashboard into AdminPage, whose stories own the painted pixels.
+  'apps/web/app/hud/page.tsx',
+  // Ovie Home ready timing records an analytics sample; it emits no markup.
+  'apps/web/lib/ovie/home/home-ready-timing.ts',
+  // Local-dev session reset: a JSON route that clears cookies, no markup.
+  'apps/web/app/api/dev/clear-session/route.ts',
+  // The local dev toolbar and its admin toggle are unmounted and deleted. They
+  // only ever painted under `next dev`, never in a capture build, and leave no
+  // surface behind.
+  'apps/web/components/features/admin/OperationalControlPanel.stories.tsx',
+  'apps/web/components/features/admin/OperationalControlPanel.tsx',
+  'apps/web/components/features/dev/DevToolbar.stories.tsx',
+  'apps/web/components/features/dev/DevToolbar.tsx',
+  'apps/web/components/features/dev/DevToolbarGate.stories.tsx',
+  'apps/web/components/features/dev/DevToolbarGate.tsx',
+  'apps/web/components/features/dev/DevToolbarRows.states.stories.tsx',
+  'apps/web/components/features/dev/DevToolbarRows.stories.tsx',
+  'apps/web/components/features/dev/DevToolbarRows.tsx',
+  'apps/web/components/features/dev/FlagBadgeContext.states.stories.tsx',
+  'apps/web/components/features/dev/FlagBadgeContext.stories.tsx',
+  'apps/web/components/features/dev/FlagBadgeContext.tsx',
   'apps/web/components/features/admin/hud/OvieHomeCanvas.tsx',
   'apps/web/lib/ovie/home/blocker-work.ts',
   'apps/web/lib/ovie/home/company-blocker.ts',

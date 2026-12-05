@@ -1,6 +1,6 @@
 ---
 name: jovie
-description: Give a music artist a Jovie profile (link-in-bio page with their music, links, events, and merch) from their Spotify artist URL, and look up existing Jovie artist profiles. Use when a user or artist wants a link-in-bio / artist page / smart profile, or asks about an artist on Jovie.
+description: Extract public creator fields from supported social URLs, give a music artist a Jovie profile from Spotify, and look up existing Jovie artist profiles.
 ---
 
 # Jovie
@@ -8,6 +8,27 @@ description: Give a music artist a Jovie profile (link-in-bio page with their mu
 Jovie builds a public artist profile (jov.ie/<username>) from a Spotify
 artist URL. No account or API key is needed to create one. The artist later
 claims it by opening the claim URL and verifying ownership.
+
+## Look up a creator without creating a profile
+
+```sh
+npx -y @jovie/cli creator lookup https://www.youtube.com/@creator --json
+npx -y @jovie/cli creator lookup youtube:@creator --json   # platform:handle works too
+```
+
+Use a YouTube channel URL or `youtube:handle` for extraction.
+Instagram, TikTok, and Linktree profile URLs or `platform:handle` inputs only
+resolve an existing Jovie profile. When Jovie already has a public profile for
+that channel, the result is `{"exists":true,"username":...,"profileUrl":...}`
+and no source page is fetched.
+
+Only YouTube channels support extraction. An unmatched YouTube channel returns
+`{"exists":false,"displayName":...,"bio":...,"avatarUrl":...,"links":[...]}`.
+Unmatched Instagram, TikTok, and Linktree inputs fail with
+`SOURCE_UNSUPPORTED` because Jovie does not read those pages from its servers;
+ask for the creator's YouTube channel instead. Bandcamp and custom websites
+return `UNSUPPORTED_URL`. This command is read-only and never creates a Jovie
+profile.
 
 ## Create a profile for an artist
 
@@ -91,8 +112,8 @@ npx -y @jovie/cli onboarding publish --draft-id <id> --draft-token <token> --jso
 ## MCP
 
 The same tools are available as an MCP server: `npx -y @jovie/cli mcp`
-(stdio) and at `https://jov.ie/api/mcp` (HTTP). Tools: create_profile,
-get_artist, get_artist_guide, get_openapi,
+(stdio) and at `https://jov.ie/api/mcp` (HTTP). Tools: lookup_creator,
+create_profile, get_artist, get_artist_guide, get_openapi,
 get_docs, report_issue, report_feedback, claim_handle,
 answer_onboarding_question, get_qualification, build_profile, publish_profile,
 share_profile, start_upgrade.

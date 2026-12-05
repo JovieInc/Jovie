@@ -51,6 +51,7 @@ describe('product lane classifier', () => {
       'skills/jovie/SKILL.md',
       'skills/jovie/README.md',
       'skills/jovie/LICENSE',
+      '.claude-plugin/marketplace.json',
     ]);
     expect(receipt.selectedLanes).toEqual(['web']);
     expect(
@@ -61,6 +62,7 @@ describe('product lane classifier', () => {
       'skills/jovie/setup.sh',
       'skills/jovie/../private.md',
       'skills/jovie/SKILL.md.extra',
+      '.claude-plugin/other.json',
     ]) {
       expect(() => classifyProductLanes([path])).toThrow(
         ProductLaneClassificationError
