@@ -55,7 +55,9 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 - Candid over posed: she is caught walking, turning, laughing, leaving. No held
   stances, hand-on-hip, deliberate eye contact with camera, or lined-up group
   shots. If it looks posed, reject and reshoot.
-- Faces may be hidden by hair or motion.
+- Faces may be hidden by hair or motion. A face counts as hidden only when
+  1/8 of it or less shows; anything more reads as a shown face.
+- No side profiles (Tim, Dec 5: "ban on side prfile").
 - No tattoos. Jewelry is silver or gunmetal, never gold. At most one side-nostril
   stud, no septum.
 
