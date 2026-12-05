@@ -3,6 +3,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const stories = [
   [
+    'admin/CapabilityEvidenceMatrix.tsx',
+    'admin-capabilityevidencematrix--configured-unobserved',
+  ],
+  [
     'admin/hud/HudShipperPanels.tsx',
     'features-admin-hud-hudshipperpanels--partial',
   ],
@@ -15,6 +19,10 @@ const stories = [
     'features-admin-wiki-wikipagearticle-states--rtl-article',
   ],
   [
+    'alerts/AlertGrowthLanding.tsx',
+    'features-alerts-alertgrowthlanding--default',
+  ],
+  [
     'dashboard/dashboard-nav/CustomerNavMoreMenu.states.stories.tsx',
     'dashboard-nav-customernavmoremenu-states--rtl-trigger',
   ],
@@ -25,6 +33,10 @@ const stories = [
   [
     'dashboard/molecules/UniversalLinkInputPlatformSelector.tsx',
     'features-dashboard-molecules-universallinkinputplatformselector--rtl-open-menu',
+  ],
+  [
+    'dashboard/organisms/LiquidGlassMenu.states.stories.tsx',
+    'dashboard-organisms-liquidglassmenu-states--long-content-labels',
   ],
   [
     'dashboard/organisms/SettingsTouringSection.tsx',
@@ -66,12 +78,48 @@ const stories = [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
   ],
+  ['landing/VoiceDemoVisual.tsx', 'marketing-landing-voicedemovisual--playing'],
+  [
+    'library-share/LibraryShareAssetLayouts.tsx',
+    'features-libraryshare-libraryshareassetlayouts--empty',
+  ],
+  [
+    'library-share/LibraryShareDropSurface.states.stories.tsx',
+    'public-routes-librarysharedrop-states--expired',
+  ],
+  [
+    'library-share/LibraryShareDropSurface.tsx',
+    'public-routes-librarysharedrop-states--expired',
+  ],
+];
+// Route pages and fan-facing templates outside components/features, keyed by
+// repo path; their stories live in apps/web/.storybook/stories.
+const pageStories = [
+  [
+    'apps/web/app/app/(shell)/admin/chat-playground/ChatUiPlayground.tsx',
+    'internal-chatuiplayground--catalog',
+  ],
+  [
+    'apps/web/app/app/(shell)/dashboard/release-plan/page.tsx',
+    'pages-dashboard-release-plan--empty',
+  ],
+  [
+    'apps/web/lib/email/templates/release-day-notification.ts',
+    'pages-fan-notifications--release-day',
+  ],
+  [
+    'apps/web/lib/notifications/client.ts',
+    'pages-fan-notifications--subscribe-confirmation',
+  ],
 ];
 const storyRoutes = new Map(
-  stories.map(([file, id]) => [
-    `apps/web/components/features/${file}`,
-    `/iframe.html?id=${id}&viewMode=story`,
-  ])
+  [
+    ...stories.map(([file, id]) => [
+      `apps/web/components/features/${file}`,
+      id,
+    ]),
+    ...pageStories,
+  ].map(([file, id]) => [file, `/iframe.html?id=${id}&viewMode=story`])
 );
 
 export function storyCaptureRoute(file) {

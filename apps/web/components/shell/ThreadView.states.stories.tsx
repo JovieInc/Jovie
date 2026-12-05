@@ -52,7 +52,7 @@ export const LongContentTitle: Story = {
     thread: {
       id: 'thread-2',
       title:
-        'Plan the full rollout of the autumn release campaign across every platform, including lyric videos, canvases, pre-save pages and the press kit for the label',
+        'Plan the full launch of the autumn release campaign across every platform, including lyric videos, canvases, pre-save pages and the press kit for the label',
       status: 'running',
     },
   },

@@ -1006,7 +1006,7 @@ export const ARTIST_PROFILE_COPY: ArtistProfileLandingCopy = {
   reactivation: {
     headline: 'Notify them automatically.',
     subhead:
-      'When a new release drops or a nearby show is coming up, Jovie brings the right listeners back.',
+      'When a new release launches or a nearby show is coming up, Jovie brings the right listeners back.',
     workflow: {
       columns: ['Trigger', 'Audience', 'Message', 'Destination'],
       rows: [

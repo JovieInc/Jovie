@@ -29,7 +29,7 @@ export const LongContent: Story = {
     title:
       'A terminal call to action with an exceptionally long headline that has to wrap cleanly across several lines',
     body: 'One adaptive profile for every drop, every platform and every fan, with copy long enough to prove the body wraps without pushing the actions out of the section.',
-    secondaryLabel: 'Talk to the team about a custom rollout',
+    secondaryLabel: 'Talk to the team about a custom setup',
     secondaryHref: '/support',
   },
 };
