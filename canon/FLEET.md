@@ -93,6 +93,23 @@ WIP (dated 2026-08-17, **not current**): the old `1 sellability + 1 factory` sta
 
 The ~1000 teardown issues are a liability. Gem pulls only from Summer's admitted set. Exhaustive backlog classification already deferred most of them (Aug 9 RCA: 42 eligible, 904 deferred). Eligible is not admitted.
 
+### Reconcile a stalled portfolio delegation
+
+When a portfolio delegation alert reports Backlog past its 15-minute pickup
+SLO, read the linked Linear issue and its state history before acting. Use the
+delegation timestamp and the first subsequent transition to In Progress to
+measure pickup latency. Confirm the owner from the pickup receipt when
+available, and record the current state and assignee separately.
+
+- If the issue still needs pickup, route it through Gem admission or an
+  authorized direct owner. Confirm the handoff in Linear when the issue reaches
+  In Progress with an owner. Summer leaves the Todo transition to Gem admission.
+- If the issue already has an owner and has reached In Progress or a later
+  delivery state, reconcile the alert against that existing pickup. A late
+  pickup still missed the SLO. Keep the existing owner and linked PRs.
+- If the state, history, or owner cannot be verified, record the missing
+  evidence and leave execution acceptance unverified.
+
 Work admission and production promotion stay separate typed authorities (GREEN / AMBER / RED). Nothing authenticates as Tim to strip `queue-deferred` or jump the merge queue.
 
 ---
