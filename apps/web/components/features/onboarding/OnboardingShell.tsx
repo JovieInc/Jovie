@@ -66,6 +66,7 @@ export function OnboardingShell({
   intentId,
   sessionLabel,
   starterHandoff,
+  requiresTurnstile = true,
   turnstileTestMode = false,
   entryProfile,
   initialMessages = [],
@@ -149,7 +150,7 @@ export function OnboardingShell({
     []
   );
 
-  const turnstilePanel = (
+  const turnstilePanel = requiresTurnstile ? (
     <OnboardingTurnstile
       onToken={handleTurnstileToken}
       onStateChange={handleTurnstileStateChange}
@@ -158,7 +159,7 @@ export function OnboardingShell({
       resetSignal={turnstileResetSignal}
       testMode={turnstileTestMode}
     />
-  );
+  ) : null;
   const turnstileSiteKey = resolveOnboardingTurnstileSiteKey(
     getBrowserTurnstileHostname(),
     publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
@@ -235,7 +236,13 @@ export function OnboardingShell({
 
   return (
     <SidebarProvider defaultOpen={false}>
-      <OnboardingClaimHandoffProvider status={claimStatus}>
+      <OnboardingClaimHandoffProvider
+        status={
+          hasSavedWaitlistRequest && claimTrigger === 0
+            ? 'waitlist-saved'
+            : claimStatus
+        }
+      >
         <AppShellFrame
           sidebar={null}
           flushContent
@@ -274,7 +281,8 @@ export function OnboardingShell({
                   profilePeekState={railState}
                   starterHandoff={starterHandoff}
                   entryProfile={entryProfile}
-                  turnstileToken={failOpen.token}
+                  requiresTurnstile={requiresTurnstile}
+                  turnstileToken={requiresTurnstile ? failOpen.token : null}
                   turnstileStatus={failOpen.status}
                   turnstilePanel={turnstilePanel}
                   turnstilePanelVisible={turnstilePanelVisible}

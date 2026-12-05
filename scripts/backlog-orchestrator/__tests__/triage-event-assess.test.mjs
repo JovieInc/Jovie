@@ -1176,53 +1176,49 @@ test('a Summer provider-blocked escalation is named and counted without failing 
   assert.equal(urgentReceipt.blocked, 0);
 });
 
-test('a transient Summer 5xx is retried once and a repeated 5xx fails the row', async () => {
+test('Triage catch-up waits out a brief Summer 503 and reports persistent outages', async () => {
   const target = issue({ identifier: 'JOV-6500' });
-  let calls = 0;
-  const flaky = async () => {
-    calls += 1;
-    if (calls === 1) throw new Error('summer-triage-assessment-http-503');
-    return summer('urgent-investigation-required')();
+  const client = {
+    fetchTeamTriageIssues: async () => [target],
+    fetchIssue: async () => target,
   };
-  const recovered = await assessTriageSweep(
-    {
-      fetchTeamTriageIssues: async () => [target],
-      fetchIssue: async () => target,
+  let elapsed = 0;
+  const options = {
+    now: () => elapsed,
+    waitForRetry: async ms => {
+      elapsed += ms;
     },
-    flaky
-  );
+  };
+  const run = summer => assessTriageSweep(client, summer, options);
+  const deliveries = [];
+  const recovered = await run(async delivery => {
+    deliveries.push(delivery);
+    if (elapsed < 5_000) throw new Error('summer-triage-assessment-http-503');
+    return summer('stale-event')();
+  });
   assert.equal(recovered.failed, 0);
-  assert.equal(calls, 2);
+  assert.equal(recovered.blocked, 0);
+  assert.equal(recovered.results[0].disposition, 'stale-event');
+  assert.equal(elapsed, 5_000);
+  assert.equal(deliveries.length, 2);
+  assert.deepEqual(deliveries[0], deliveries[1]);
 
-  calls = 0;
-  const persistent = async () => {
-    calls += 1;
-    throw new Error('summer-triage-assessment-http-503');
-  };
-  const failing = await assessTriageSweep(
-    {
-      fetchTeamTriageIssues: async () => [target],
-      fetchIssue: async () => target,
-    },
-    persistent
-  );
-  assert.equal(failing.failed, 1);
-  assert.equal(failing.results[0].error, 'summer-triage-assessment-http-503');
-  assert.equal(calls, 2);
-
-  calls = 0;
-  const badRequest = async () => {
-    calls += 1;
-    throw new Error('summer-triage-assessment-http-400');
-  };
-  await assessTriageSweep(
-    {
-      fetchTeamTriageIssues: async () => [target],
-      fetchIssue: async () => target,
-    },
-    badRequest
-  );
-  assert.equal(calls, 1);
+  for (const [status, attempts, wait] of [
+    [503, 2, 5_000],
+    [400, 1, 0],
+  ]) {
+    let calls = 0;
+    elapsed = 0;
+    const message = `summer-triage-assessment-http-${status}`;
+    const result = await run(async () => {
+      calls += 1;
+      throw new Error(message);
+    });
+    assert.equal(result.failed, 1);
+    assert.equal(result.results[0].error, message);
+    assert.equal(calls, attempts);
+    assert.equal(elapsed, wait);
+  }
 });
 
 test('rejects untrusted or malformed repository dispatch before Linear access', () => {

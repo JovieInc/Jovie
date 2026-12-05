@@ -111,6 +111,7 @@ describe('1. a superseded run is skipped-superseded, never green', () => {
       'resolve-target',
       'auth-smoke',
       'preview-certification',
+      'preview-certification-controls',
     ]);
     expect(check.outputs.superseded).toBe(
       '${{ steps.served.outputs.superseded }}'

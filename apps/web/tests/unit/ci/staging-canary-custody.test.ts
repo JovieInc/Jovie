@@ -17,7 +17,7 @@ const source = readCiWorkflowShellSource(
   )
 );
 const workflow = parseYaml(source) as {
-  jobs: Record<string, { environment: string; steps: Step[] }>;
+  jobs: Record<string, { environment: string; needs: string[]; steps: Step[] }>;
 };
 const job = workflow.jobs['preview-certification']!;
 const step = (name: string) => job.steps.find(item => item.name === name)!;
@@ -25,9 +25,12 @@ const step = (name: string) => job.steps.find(item => item.name === name)!;
 describe('staging paid canary workflow custody', () => {
   it('binds OTP database resolution to existing staging custody before the guarded browser', () => {
     const walk = step(
-      'Prove fresh signup through original TEST checkout and paid work'
+      'Prove fresh signup and the assigned original TEST Checkout journey'
     );
     expect(job.environment).toBe('Preview – jovie');
+    expect(walk.run).toContain(
+      '--only-secrets=DATABASE_URL,CRON_SECRET --no-fallback'
+    );
     expect(walk.env?.STAGING_DOPPLER_TOKEN).toBe(
       '${{ secrets.DOPPLER_TOKEN_STG }}'
     );
@@ -56,13 +59,21 @@ describe('staging paid canary workflow custody', () => {
       'fetch-depth': 1,
       'persist-credentials': false,
     });
-    const resolvePreview = step('Resolve the authenticated same-build Preview');
-    expect(resolvePreview).toBeDefined();
-    expect(job.steps.indexOf(resolvePreview)).toBeLessThan(
-      job.steps.indexOf(
-        step('Prove fresh signup through original TEST checkout and paid work')
-      )
+    const target = workflow.jobs['preview-certification-target'];
+    const resolvePreview = target.steps.find(
+      item => item.name === 'Resolve the authenticated same-build Preview'
     );
+    expect(resolvePreview).toBeDefined();
+    expect(job.needs).toContain('preview-certification-target');
+    expect(job.needs).toContain('verify-staging-alias-for-checkout');
+    const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    expect(verifier?.needs).toEqual([
+      'resolve-target',
+      'preview-certification-target',
+    ]);
+    const controls = workflow.jobs['preview-certification-controls'];
+    expect(controls.needs).toEqual(job.needs);
+    expect(controls.steps).toEqual(job.steps);
   });
 
   it('keeps the production auth smoke checkout bound to the served build', () => {
@@ -78,5 +89,32 @@ describe('staging paid canary workflow custody', () => {
     expect(
       authSmoke.steps.some(item => item.run?.includes('run-staging-canary.ts'))
     ).toBe(false);
+  });
+  it('injects the independent production reference and verifies the exact runtime DB before deploying', () => {
+    const release = parseYaml(
+      readCiWorkflowShellSource(
+        resolve(
+          import.meta.dirname,
+          '../../../../../.github/workflows/production-release.yml'
+        )
+      )
+    ) as {
+      jobs: Record<string, { env?: Record<string, string>; steps: Step[] }>;
+    };
+    const deploy = release.jobs['deploy-staging'];
+    expect(deploy.env?.PROD_DATABASE_HOST).toBe(
+      '${{ vars.PROD_DATABASE_HOST }}'
+    );
+    const runtime = deploy.steps.find(
+      item => item.name === 'Deploy (staging preview, prebuilt)'
+    )?.run;
+    expect(runtime).toContain(
+      'JOVIE_ENV=staging pnpm --filter=@jovie/web exec tsx scripts/check-database-isolation.ts'
+    );
+    expect(runtime).toContain('--env PROD_DATABASE_HOST');
+    expect(runtime).toContain('--env DATABASE_URL');
+    expect(runtime?.indexOf('check-database-isolation.ts')).toBeLessThan(
+      runtime?.indexOf('vercel-prebuilt-deploy.sh') ?? -1
+    );
   });
 });

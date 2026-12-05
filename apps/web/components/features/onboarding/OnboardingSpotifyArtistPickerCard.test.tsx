@@ -32,19 +32,42 @@ describe('OnboardingSpotifyArtistPickerCard', () => {
     vi.clearAllMocks();
   });
 
-  it('keeps the typed query in a host-drawn field', async () => {
+  // ONB-66 / JOV-16243: colocated receipt; match honesty lives in unit tests.
+  it('announces a pending search and keeps focus through the empty result', async () => {
     const user = userEvent.setup();
-    const { container } = render(
+    const picker = (
       <OnboardingSpotifyArtistPickerCard
         state='output-available'
         output={{ action: 'open_artist_picker', query: null }}
         onSelectArtist={vi.fn()}
       />
     );
-    const input = screen.getByPlaceholderText('Search Spotify artists');
+    const { container, rerender } = render(picker);
+    const input = screen.getByRole('textbox', {
+      name: 'Search Spotify artists',
+    });
+    const status = screen.getByRole('status');
     expect(input).toHaveAttribute('data-host-drawn');
+    expect(status).toBeEmptyDOMElement();
+
     await user.type(input, 'Alex');
     expect(input).toHaveValue('Alex');
+    expect(status).toHaveTextContent('Searching Spotify');
+    expect(status.closest('[aria-busy="true"]')).toBeNull();
+
+    search.query = 'Alex';
+    rerender(
+      <OnboardingSpotifyArtistPickerCard
+        state='output-available'
+        output={{ action: 'open_artist_picker', query: null }}
+        onSelectArtist={vi.fn()}
+      />
+    );
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('Alex');
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
+    expect(screen.getByText(/No exact match yet/)).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
 

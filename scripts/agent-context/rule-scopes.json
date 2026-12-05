@@ -153,7 +153,7 @@
   {
     "file": ".claude/rules/pen.md",
     "paths": ["**/*.pen", "scripts/agent/pen*", "docs/design-system/**"],
-    "bodySha256": "c8ead93f857dfb686fe7398a57adf6f7837446cd7b0c1c2ec08c27cd325c1b1e"
+    "bodySha256": "68338448f639ab63bfaa0702f7183fe614a268b2ae45f687f1d6a799bfab6e40"
   },
   {
     "file": ".claude/rules/pr-stacking.md",
@@ -240,6 +240,6 @@
       "DESIGN.md",
       "docs/design-system/**"
     ],
-    "bodySha256": "ef53893570e35c0d64defe60929c347baea194fd0c31b22a3d9d6e5782ae1b85"
+    "bodySha256": "59432cac1ce65be551013121a6a00d088d9f393a5ceda427714001b1041edeec"
   }
 ]

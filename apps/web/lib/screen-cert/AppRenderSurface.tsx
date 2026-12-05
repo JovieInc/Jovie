@@ -4,6 +4,9 @@ import dynamic from 'next/dynamic';
 import type { AppRenderSurfaceId } from './app-render-surfaces';
 
 // Loaded on demand so the marketing render surfaces keep their route budget.
+const HomeSurveyRenderFixture = dynamic(() =>
+  import('./HomeSurveyRenderFixture').then(mod => mod.HomeSurveyRenderFixture)
+);
 const LibraryCatalogRenderFixture = dynamic(() =>
   import('./LibraryCatalogRenderFixture').then(
     mod => mod.LibraryCatalogRenderFixture
@@ -28,14 +31,22 @@ const PresenceProfilesRenderFixture = dynamic(() =>
     mod => mod.PresenceProfilesRenderFixture
   )
 );
+const SettingsConnectorsRenderFixture = dynamic(() =>
+  import('./SettingsConnectorsRenderFixture').then(
+    mod => mod.SettingsConnectorsRenderFixture
+  )
+);
 
 export function AppRenderSurface({
   surfaceId,
 }: Readonly<{ surfaceId: AppRenderSurfaceId }>) {
+  if (surfaceId === 'home-survey') return <HomeSurveyRenderFixture />;
   if (surfaceId === 'presence-connections')
     return <PresenceProfilesRenderFixture />;
   if (surfaceId === 'library-work') return <LibraryWorkRenderFixture />;
   if (surfaceId === 'library-catalog') return <LibraryCatalogRenderFixture />;
   if (surfaceId === 'metadata-agent') return <MetadataAgentRenderFixture />;
+  if (surfaceId === 'settings-connectors')
+    return <SettingsConnectorsRenderFixture />;
   return <ReferralLinkRenderFixture />;
 }

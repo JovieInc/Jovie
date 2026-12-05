@@ -4,6 +4,7 @@ import '@/styles/system-b-app.css';
 import type { UIMessage } from 'ai';
 import { OnboardingSessionBoundary } from '@/components/features/onboarding/OnboardingSessionBoundary';
 import { OnboardingShell } from '@/components/features/onboarding/OnboardingShell';
+import { WaitlistSpotifySearch } from '@/components/features/waitlist/WaitlistSpotifySearch';
 import { WaitlistSuccessView } from '@/components/features/waitlist/WaitlistSuccessView';
 import { JovieAuthValuesProvider } from '@/hooks/useJovieAuth';
 
@@ -11,6 +12,21 @@ export function OnboardingRenderFixture({
   surfaceId,
 }: Readonly<{ surfaceId: string }>) {
   const state = surfaceId.replace('onboarding-', '');
+  if (state === 'waitlist-artist-search') {
+    return (
+      <div className='mx-auto max-w-md px-4 py-10' data-testid={surfaceId}>
+        <WaitlistSpotifySearch
+          spotifyUrl=''
+          onUrlChange={() => undefined}
+          onArtistNameChange={() => undefined}
+          fieldErrors={{}}
+          isSubmitting={false}
+          isHydrating={false}
+          setInputRef={() => undefined}
+        />
+      </div>
+    );
+  }
   if (state === 'waitlist-reserved') {
     return (
       <div className='min-h-dvh' data-testid={surfaceId}>

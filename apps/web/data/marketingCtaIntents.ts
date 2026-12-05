@@ -11,6 +11,7 @@ import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 export type MarketingCtaIntentId =
   | 'claim-profile'
   | 'claim-profile-with-handle'
+  | 'create-smart-link'
   | 'see-live-profile';
 
 export interface MarketingCtaIntent {
@@ -23,6 +24,10 @@ export interface MarketingCtaIntent {
 }
 
 export const CLAIM_PROFILE_STARTER_PROMPT = 'I want to claim my profile.';
+
+/** Truthful Smart Links opener. Never implies a link already exists. */
+export const SMART_LINK_CREATE_STARTER_PROMPT =
+  'I want to make a Smart Link for my release';
 
 export function buildClaimProfileStarterPrompt(handle?: string): string {
   const trimmedHandle = handle?.trim().replace(/^@/, '') ?? '';
@@ -43,6 +48,14 @@ export function buildClaimProfileStartHref(handle?: string): string {
   return buildOpenClaimProfileStartHref(handle?.trim().replace(/^@/, '') ?? '');
 }
 
+export function buildSmartLinkCreateStartHref(source = 'smart-links'): string {
+  const params = new URLSearchParams({
+    starter_prompt: SMART_LINK_CREATE_STARTER_PROMPT,
+    source,
+  });
+  return `${APP_ROUTES.START}?${params.toString()}`;
+}
+
 // Every claim enters the /start qualify chat (Tim 2026-09-28, JOV-3379): the
 // chat admits or reserves, so no front door routes to /signup or /waitlist.
 // Always carry starter_prompt so landing on /start from / initiates the opener
@@ -55,8 +68,19 @@ const CLAIM_PROFILE_OPEN_SIGNUP_INTENT = {
   support: 'Free to start. No credit card.',
 } as const satisfies MarketingCtaIntent;
 
+// Smart Links product page CTAs (JOV-7663): one shared /start starter for the
+// header contract, hero, and footer. Bare intent=create is not a handoff.
+const SMART_LINK_CREATE_INTENT = {
+  id: 'create-smart-link',
+  label: 'Create a Smart Link',
+  href: buildSmartLinkCreateStartHref(),
+  eventName: 'landing_cta_create_smart_link',
+  support: '',
+} as const satisfies MarketingCtaIntent;
+
 export const MARKETING_CTA_INTENTS = {
   claimProfile: getClaimProfileIntent(),
+  createSmartLink: getSmartLinkCreateIntent(),
   seeLiveProfile: {
     id: 'see-live-profile',
     label: 'See a live profile',
@@ -67,7 +91,12 @@ export const MARKETING_CTA_INTENTS = {
 } as const satisfies Record<string, MarketingCtaIntent>;
 
 export type ClaimProfileCtaIntent = typeof CLAIM_PROFILE_OPEN_SIGNUP_INTENT;
+export type SmartLinkCreateCtaIntent = typeof SMART_LINK_CREATE_INTENT;
 
 export function getClaimProfileIntent(): ClaimProfileCtaIntent {
   return CLAIM_PROFILE_OPEN_SIGNUP_INTENT;
+}
+
+export function getSmartLinkCreateIntent(): SmartLinkCreateCtaIntent {
+  return SMART_LINK_CREATE_INTENT;
 }

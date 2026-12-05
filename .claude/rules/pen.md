@@ -19,6 +19,28 @@ or switch documents during a run. Do not spawn a second MCP. Recovery files,
 backups, source-backed read-only files, and side files are evidence-only until
 a separately approved reconciliation.
 
+## Canonical file (decision)
+
+Tim 2026-12-05: one canonical Pen file, `jovie-homepage-live.pen`
+(`$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/`), profile
+`jovie-canonical` (the `default_profile`). It supersedes `canonical.lib.pen` and
+`Jovie Marketing Workspace.pen`; their profiles
+(`jovie-founder-design-studio`, `jovie-landing-page-composer`) are
+`status: superseded`, stay on disk untouched as read-only evidence, and the
+write-path tools (`pen-live-canvas-persist`, `pen-save-receipt`,
+`pen-promotion-gate`) refuse them. Exactly one profile may be active
+(`pen-workspace-profiles.test.mjs`).
+
+## Before UI work: load the locked references
+
+Pen is the master design canvas (`DESIGN.md`). Before changing any UI, run
+`pnpm design:pen-refs` (resolves from your diff; or `--route` / `--surface`)
+and open every still it lists. Exit 2 means the route has no locked frame:
+propose a `PROPOSAL / …` frame and ask Tim to lock it; never invent the design
+in code. Exit 1 means a reference is broken. A result that does not match the
+locked stills fails (`pnpm design:pen-diff`; Pen Diff in CI). The production
+drift loop is [`PEN_MATCH_LOOP.md`](../../docs/design-system/PEN_MATCH_LOOP.md).
+
 ## Live-canvas attach
 
 If the target canvas is already open, attach with `pen interactive -a desktop`

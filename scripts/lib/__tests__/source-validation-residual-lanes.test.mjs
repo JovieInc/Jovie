@@ -15,6 +15,7 @@ import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { load } from 'js-yaml';
 import { webCiContractTestsCommand } from '../../ci-fast-lanes.mjs';
+import { assertAffTipPackLiveShapes } from './source-validation-aff-tip-pack.test-support.mjs';
 import {
   LEGACY_SOURCE_LANES,
   SOURCE_LANES,
@@ -92,10 +93,66 @@ test('the exact legacy six-lane baseline retains every command while current req
 
 test('workflows retain pinned runtimes and the complete actionlint invocation without workspace dependencies', () => {
   const steps = workflow.jobs.deterministic.steps;
+  const checkout = steps.find(
+    step =>
+      typeof step.uses === 'string' &&
+      step.uses.startsWith('actions/checkout@') &&
+      step.with?.ref === '${{ github.event.pull_request.head.sha }}'
+  );
+  assert.equal(
+    checkout.with.filter,
+    "${{ matrix.lane != 'control-contracts' && 'blob:none' || '' }}"
+  );
+  const fetch = steps.find(
+    step => step.name === 'Fetch head and base history only'
+  );
+  assert.equal(fetch.if, "matrix.lane != 'control-contracts'");
   const setup = steps.find(
     step => step.uses === './.github/actions/setup-node-pnpm'
   );
   assert.equal(setup.if, "matrix.lane != 'workflows'");
+  assert.equal(
+    setup.with?.save_package_cache,
+    "${{ matrix.lane == 'control-contracts' && 'false' || 'true' }}"
+  );
+  assert.equal(
+    setup.with?.skip_browser_download,
+    "${{ matrix.lane == 'control-contracts' && 'true' || 'false' }}"
+  );
+  const controlFetch = steps.find(
+    step => step.name === 'Fetch control tip and base history after restore'
+  );
+  assert.equal(controlFetch.if, "matrix.lane == 'control-contracts'");
+  // CI-106: control pins event base.sha (Aff pattern); other lanes still
+  // tip-fetch refs/heads/$BASE_REF before setup.
+  assert.equal(
+    controlFetch.env?.BASE_SHA,
+    '${{ github.event.pull_request.base.sha }}'
+  );
+  assert.ok(
+    controlFetch.run.includes('"+$BASE_SHA:refs/remotes/origin/$BASE_REF"'),
+    'control post-restore pins BASE_SHA'
+  );
+  assert.ok(
+    fetch.run.includes(
+      '"+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"'
+    ),
+    'non-control pre-setup still tip-fetches branch heads'
+  );
+  assert.ok(
+    steps.indexOf(checkout) < steps.indexOf(fetch) &&
+      steps.indexOf(fetch) < steps.indexOf(setup) &&
+      steps.indexOf(setup) < steps.indexOf(controlFetch),
+    'control skips pre-setup unshallow; restore runs; then history fetch'
+  );
+  const deterministic = steps.find(
+    step => step.name === 'Run deterministic source contract'
+  );
+  assert.match(
+    deterministic.run,
+    /if \[\[ "\$lane" == control-contracts \]\]; then[\s\S]*?test "\$\(git rev-parse "origin\/\$\{\{ github\.base_ref \}\}"\)" = "\$\{\{ github\.event\.pull_request\.base\.sha \}\}"[\s\S]*?else\n\s+git fetch --no-tags origin "\$\{\{ github\.base_ref \}\}"/
+  );
+  assertAffTipPackLiveShapes(workflow.jobs.unit.steps);
   const prime = steps.find(
     step => step.name === 'Prime workflow download runtime'
   );

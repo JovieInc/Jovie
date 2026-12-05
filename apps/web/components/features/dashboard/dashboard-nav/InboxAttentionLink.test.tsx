@@ -29,9 +29,10 @@ describe('InboxAttentionLink', () => {
     expect(link).toHaveAttribute('data-prefetch', 'false');
     expect(link).toHaveAttribute('data-inbox-attention', 'available');
     expect(link).toHaveAttribute('data-navigation-item-id', 'home');
-    expect(
-      screen.getByRole('status', { name: '140 pending items' })
-    ).toHaveTextContent('99');
+    const badge = screen.getByRole('status', { name: '140 pending items' });
+    expect(badge).toHaveTextContent('99');
+    expect(link).not.toContainElement(badge);
+    expect(link).toHaveAccessibleName('Home');
   });
 
   it('draws the pending count neutral, never as a filled accent pill', () => {

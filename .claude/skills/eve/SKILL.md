@@ -26,7 +26,7 @@ describe APIs newer than the installed release.
 A `defineDynamic` function runs before every model call, not once per turn.
 Wrap every network request, database query, API call, and sandbox read inside
 it in `ctx.memo(key, fn)`, or that work repeats on every model call. See
-`node_modules/eve/docs/dynamic-configuration/index.md`.
+`node_modules/eve/docs/guides/dynamic-capabilities/index.md`.
 
 ## Install
 

@@ -2,6 +2,7 @@
 
 // @coverage-via apps/web/tests/components/features/onboarding/ChatProposeNextStepCard.test.tsx
 import { Button, Input } from '@jovie/ui';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { AuthShell } from '@/features/auth';
@@ -23,6 +24,7 @@ import {
   type SocialPlatformNote,
   signedInHandoffCopy,
 } from './chatProposeNextStepCardModel';
+import { usePostKeepEnrichmentCtaBridge } from './usePostKeepEnrichmentCtaBridge';
 
 /**
  * Renders the `proposeNextStep` tool result inside the onboarding chat
@@ -149,6 +151,18 @@ function PostKeepEnrichmentChips() {
     setOpenPanel(null);
   };
 
+  usePostKeepEnrichmentCtaBridge(
+    { savedPlatform, savedSocialUrl },
+    {
+      setSavedPlatform,
+      setSavedSocialUrl,
+      setSavedBand,
+      setUrlDraft,
+      setUrlInvalidHint,
+      setOpenPanel,
+    }
+  );
+
   const socialChipLabel = savedSocialUrl
     ? 'Instagram / TikTok Link Noted'
     : savedPlatform
@@ -157,13 +171,15 @@ function PostKeepEnrichmentChips() {
 
   return (
     <div
-      className='mt-4 border-t border-subtle/60 pt-3'
+      // ONB-70 densify preserved; one scale step more air so Optional does
+      // not collapse into Reserve (chips stay above AuthShell — ONB-30).
+      className='border-t border-subtle/40 pt-3 pb-1'
       data-testid='onboarding-post-keep-enrichment'
     >
       <p className='text-2xs leading-5 text-tertiary-token'>
         Optional — does not change signup
       </p>
-      <div className='mt-2 flex flex-wrap gap-2'>
+      <div className='mt-2 flex flex-wrap gap-x-3 gap-y-2'>
         <Button
           type='button'
           variant='ghost'
@@ -335,14 +351,19 @@ export function ChatProposeNextStepCard({
   }, [kind, payload.decision.score]);
 
   useEffect(() => {
-    if (kind === 'waitlist' && isSignedIn && !saveStartedTrackedRef.current) {
+    if (
+      kind === 'waitlist' &&
+      isSignedIn &&
+      claimHandoffStatus !== 'waitlist-saved' &&
+      !saveStartedTrackedRef.current
+    ) {
       saveStartedTrackedRef.current = true;
       track(ONBOARDING_FUNNEL_EVENTS.WAITLIST_SAVE_STARTED, {
         score: payload.decision.score,
         surface: 'start_chat',
       });
     }
-  }, [isSignedIn, kind, payload.decision.score]);
+  }, [claimHandoffStatus, isSignedIn, kind, payload.decision.score]);
 
   // Memoise the auth surface so the inline form looks at home on the
   // dark onboarding canvas. AuthShell's `compact` mode renders the
@@ -365,6 +386,11 @@ export function ChatProposeNextStepCard({
           >
             {signedInHandoffCopy('waitlist', claimHandoffStatus)}
           </p>
+          {claimHandoffStatus === 'waitlist-saved' ? (
+            <Button asChild variant='ghost' size='sm'>
+              <Link href={APP_ROUTES.WAITLIST}>View Waitlist Receipt</Link>
+            </Button>
+          ) : null}
         </div>
       );
     }
@@ -383,7 +409,7 @@ export function ChatProposeNextStepCard({
 
     return (
       <div className='min-h-72 space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-        <p className='mb-3 text-mid leading-7 text-primary-token'>
+        <p className='text-pretty text-sm leading-6 text-secondary-token'>
           Save your spot. Add a verified email to save this request and reserve
           your name and profile. You are not on the list until the confirmation
           appears.
@@ -438,7 +464,7 @@ export function ChatProposeNextStepCard({
 
   return (
     <div className='space-y-3 px-1 py-1' data-onboarding-auth-anchor>
-      <p className='mb-3 text-mid leading-7 text-primary-token'>
+      <p className='text-pretty text-sm leading-6 text-secondary-token'>
         {`You're in. Add an email to save your profile and this conversation.`}
       </p>
       {/*

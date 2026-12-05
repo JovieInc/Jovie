@@ -1,9 +1,9 @@
+import type { ClaimHandoffStatus } from '@/hooks/useOnboardingClaimHandoff';
 import type { AudienceBand } from '@/lib/chat/tools/onboarding-signals';
 import {
   isAllowedEnrichmentSocialUrl,
   readPostKeepEnrichmentNotes,
 } from '@/lib/onboarding/post-keep-enrichment-notes';
-import type { ClaimStatus } from './useOnboardingClaim';
 
 export type EnrichmentPanel = 'social' | 'audience' | null;
 export type SocialPlatformNote = 'instagram' | 'tiktok';
@@ -54,8 +54,11 @@ export function initialEnrichmentChipState(): {
 /** ONB-36/38/40/44/46: signed-in Keep copy must track claim handoff, not forever-promise. */
 export function signedInHandoffCopy(
   kind: 'waitlist' | 'instant_access',
-  status: ClaimStatus
+  status: ClaimHandoffStatus
 ): string {
+  if (status === 'waitlist-saved') {
+    return 'Your handle is reserved. Your profile is saved as a draft.';
+  }
   if (status === 'error') {
     return "We couldn't save your request. Refresh this page to try again.";
   }
@@ -91,6 +94,6 @@ export function signedInHandoffCopy(
 }
 
 /** Alert when claim handoff is terminal (ONB-36). */
-export function isTerminalClaimHandoff(status: ClaimStatus): boolean {
+export function isTerminalClaimHandoff(status: ClaimHandoffStatus): boolean {
   return status === 'error' || status === 'identity-conflict';
 }

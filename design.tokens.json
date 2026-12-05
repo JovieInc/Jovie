@@ -295,6 +295,10 @@
     "5xl": {
       "$value": "48px",
       "$type": "dimension"
+    },
+    "display": {
+      "$value": "80px",
+      "$type": "dimension"
     }
   },
   "radius": {
@@ -380,6 +384,22 @@
     },
     "rowContent.dense": {
       "$value": "24px",
+      "$type": "dimension"
+    },
+    "row.compact": {
+      "$value": "40px",
+      "$type": "dimension"
+    },
+    "rowContent.compact": {
+      "$value": "32px",
+      "$type": "dimension"
+    },
+    "row.list": {
+      "$value": "44px",
+      "$type": "dimension"
+    },
+    "rowContent.list": {
+      "$value": "36px",
       "$type": "dimension"
     }
   }

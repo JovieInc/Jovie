@@ -1,6 +1,11 @@
 {
   "gates": {
     "apps/web/app/r/[slug]/ReleaseLandingPage.tsx": [
+      "ds-owner",
+      "tokens",
+      "states",
+      "tests",
+      "a11y",
       "frontend-rules",
       "forced-caps"
     ]

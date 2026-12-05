@@ -38,10 +38,11 @@ const meta = {
     layout: 'centered',
   },
   decorators: [
-    Story => (
+    (Story, { parameters }) => (
       <ul
         aria-label='Releases'
-        className='w-full max-w-4xl bg-surface-0 p-3 text-primary-token'
+        // Fullscreen DSP stories need the same query container as the releases view.
+        className={`w-full max-w-4xl bg-surface-0 p-3 text-primary-token ${parameters.layout === 'fullscreen' ? '@container' : ''}`}
       >
         <Story />
       </ul>
@@ -78,7 +79,7 @@ export const DspDetails: Story = {
       getComputedStyle(document.documentElement).fontSize
     );
 
-    await expect(rowHeight).toBe(rootFontSize * 2);
+    await expect(rowHeight).toBe(rootFontSize * 2.75);
 
     for (const activation of ['pointer', 'Enter', 'Space']) {
       if (activation === 'pointer') await userEvent.click(trigger);

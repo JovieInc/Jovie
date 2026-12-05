@@ -56,6 +56,12 @@ vi.mock('@/constants/domains', () => ({
   getProfileUrl: (handle: string) => `https://jov.ie/${handle}`,
 }));
 
+vi.mock('@/lib/screen-cert/app-shell-fixture-gate', () => ({
+  isScreenCertAppShellFixtureProfile: (profileId: string) =>
+    profileId === '00000000-0000-4000-8000-000000000102',
+}));
+
+import { SCREEN_CERT_LINKS_FIXTURE } from '@/app/app/(shell)/links/_lib/screen-cert-fixture';
 import { loadLinksWorkspaceData } from '@/app/app/(shell)/links/links-data';
 
 function resolvedQuery<T>(value: T) {
@@ -238,5 +244,19 @@ describe('loadLinksWorkspaceData', () => {
       expect.any(Error),
       { route: '/app/links', profileId: 'profile-1' }
     );
+  });
+
+  it('serves the screen-cert fixture for the reserved profile without hitting the DB', async () => {
+    const { rows, loadFailed } = await loadLinksWorkspaceData({
+      ...input,
+      profileId: '00000000-0000-4000-8000-000000000102',
+    });
+
+    expect(loadFailed).toBe(false);
+    expect(rows.map(row => row.id)).toEqual(
+      SCREEN_CERT_LINKS_FIXTURE.map(row => row.id)
+    );
+    expect(dbSelectMock).not.toHaveBeenCalled();
+    expect(loadReleaseMatrixMock).not.toHaveBeenCalled();
   });
 });

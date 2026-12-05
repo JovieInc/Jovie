@@ -27,6 +27,17 @@ describe('onboarding source render fixtures', () => {
     ).toHaveTextContent('Alex Rivers');
   });
 
+  it('renders the retained waitlist artist search with an empty query', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingRenderFixture surfaceId='onboarding-waitlist-artist-search' />
+      </QueryClientProvider>
+    );
+    expect(
+      screen.getByRole('combobox', { name: 'Search Spotify artists' })
+    ).toHaveValue('');
+  });
+
   it('renders the server-confirmed address only in the reserved fixture', () => {
     render(
       <OnboardingRenderFixture surfaceId='onboarding-waitlist-reserved' />

@@ -43,6 +43,7 @@ import { formatStreams } from '@/lib/format-streams';
 import { prefetchReleaseTracks } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 import { releaseStatusToShell, releaseToDspItems } from './release-adapters';
+import { SHELL_RELEASE_ART_SLOT_PX } from './shell-release-row-tokens';
 
 export type ShellRowLockReason = 'scheduled' | 'cap' | null;
 
@@ -149,11 +150,15 @@ const ArtworkCell = memo(function ArtworkCell({
   const hasPreview = Boolean(previewUrl);
 
   return (
-    <div className='relative shrink-0'>
+    // One fixed square slot shared by art, fallback and icons: no layout shift.
+    <div
+      data-shell-release-art-slot=''
+      className='relative grid h-8 w-8 shrink-0 place-items-center'
+    >
       <ArtworkThumb
         src={release.artworkUrl ?? ''}
         title={release.title}
-        size={20}
+        size={SHELL_RELEASE_ART_SLOT_PX}
       />
       {isSyncing ? <AgentPulse className='rounded-sm' /> : null}
       {hasPreview ? (
@@ -270,7 +275,7 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
 
   return (
     <div
-      className='hidden w-20 shrink-0 justify-end xl:inline-flex'
+      className='hidden w-20 shrink-0 justify-end @4xl:inline-flex'
       title={
         hasData
           ? `${weeklyStreams.toLocaleString()} smart-link clicks this week`
@@ -408,10 +413,10 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
       chrome='shell'
-      density='dense'
+      density='standard'
       isSelected={isSelected}
       interactive
-      className='group/row flex h-8 items-center gap-2 overflow-hidden px-3'
+      className='group/row flex h-11 items-center gap-3 overflow-hidden px-3'
     >
       <ArtworkCell release={release} isSyncing={syncLabel !== null} />
 
@@ -456,21 +461,21 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         </div>
       </div>
 
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
+      <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
         <StatusBadge status={status} />
       </div>
 
       {dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-start lg:inline-flex'>
+        <div className='hidden w-28 shrink-0 justify-start @2xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (
-        <span className='hidden w-28 shrink-0 lg:block' aria-hidden='true' />
+        <span className='hidden w-28 shrink-0 @2xl:block' aria-hidden='true' />
       )}
 
       <WeeklyStreamsCell weeklyStreams={release.weeklyStreams} />
 
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
+      <div className='hidden w-24 shrink-0 justify-start @3xl:inline-flex'>
         <DspAvatarStack dsps={dspItems} maxVisible={3} />
       </div>
 

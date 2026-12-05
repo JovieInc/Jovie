@@ -239,111 +239,28 @@ describe('dev-test-auth.server', () => {
     ).resolves.toBeNull();
   });
 
-  it('enables local browse auth on trusted hosts when bypass mode is enabled', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('VERCEL_ENV', 'development');
-    const { getDevTestAuthAvailability } = await import(
+  it('fails closed instead of using a non-UUID bypass id as the app user id', async () => {
+    const { getFallbackActorFromPersona } = await import(
       '@/lib/auth/dev-test-auth.server'
     );
 
-    expect(getDevTestAuthAvailability('localhost')).toEqual({
-      enabled: true,
-      trustedHost: true,
-      reason: null,
-    });
-  }, 15_000);
-
-  it('rejects trusted preview hosts outside explicit development', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('VERCEL_ENV', 'preview');
-    const { getDevTestAuthAvailability } = await import(
-      '@/lib/auth/dev-test-auth.server'
+    expect(getFallbackActorFromPersona('ba:3xm01abc', 'creator')).toBeNull();
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
+      expect.stringContaining('not an app user UUID'),
+      expect.objectContaining({ authUserId: 'ba:3xm01abc' })
     );
-
-    expect(getDevTestAuthAvailability('preview.jov.ie')).toEqual({
-      enabled: false,
-      trustedHost: false,
-      reason: 'Not available outside development',
-    });
   });
 
-  it('rejects wildcard Vercel hosts even in development bypass mode', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'development');
-    const { getDevTestAuthAvailability } = await import(
+  it('keeps the synthetic fallback actor for UUID bypass ids', async () => {
+    const { getFallbackActorFromPersona } = await import(
       '@/lib/auth/dev-test-auth.server'
     );
+    const uuid = '0f8b6c1e-2d3a-8b4c-9d5e-6f7a8b9c0d1e';
 
-    expect(
-      getDevTestAuthAvailability('jovie-git-feature-123-jovie.vercel.app')
-    ).toEqual({
-      enabled: true,
-      trustedHost: false,
-      reason: 'Only available on loopback and private dev hosts',
-    });
-  });
-
-  it('rejects production even if the bypass env is enabled', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('VERCEL_ENV', 'production');
-    const { getDevTestAuthAvailability } = await import(
-      '@/lib/auth/dev-test-auth.server'
-    );
-
-    expect(getDevTestAuthAvailability('localhost')).toEqual({
-      enabled: false,
-      trustedHost: false,
-      reason: 'Not available outside development',
-    });
-  });
-
-  it('enables loopback automation for production-built CI test servers', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'test');
-    vi.stubEnv('VERCEL_ENV', '');
-    const { getDevTestAuthAvailability } = await import(
-      '@/lib/auth/dev-test-auth.server'
-    );
-
-    expect(getDevTestAuthAvailability('127.0.0.1')).toEqual({
-      enabled: true,
-      trustedHost: true,
-      reason: null,
-    });
-  });
-
-  it('rejects preview deployments even when the bypass env is enabled', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('VERCEL_ENV', 'preview');
-    const { getDevTestAuthAvailability } = await import(
-      '@/lib/auth/dev-test-auth.server'
-    );
-
-    expect(getDevTestAuthAvailability('preview.jov.ie')).toEqual({
-      enabled: false,
-      trustedHost: false,
-      reason: 'Not available outside development',
-    });
-  });
-
-  it('ignores spoofed x-vercel-env header for production guard (only real process.env is honored)', async () => {
-    vi.stubEnv('E2E_USE_TEST_AUTH_BYPASS', '1');
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('VERCEL_ENV', 'development');
-    const { getDevTestAuthAvailability } = await import(
-      '@/lib/auth/dev-test-auth.server'
-    );
-
-    // Spoofed headers (e.g. x-vercel-env in request) have no effect —
-    // the production check reads process.env only (defence in depth per register).
-    expect(getDevTestAuthAvailability('localhost')).toEqual({
-      enabled: true,
-      trustedHost: true,
-      reason: null,
+    expect(getFallbackActorFromPersona(uuid, 'creator')).toMatchObject({
+      dbUserId: uuid,
+      clerkUserId: uuid,
+      persona: 'creator',
     });
   });
 

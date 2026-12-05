@@ -93,6 +93,7 @@
     {"id": "workflow:merge-queue-ruleset-verify", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/merge-queue-ruleset-verify.yml"},
     {"id": "workflow:mutation-diff", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/mutation-diff.yml"},
     {"id": "workflow:neon-scheduled-cleanup", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/neon-scheduled-cleanup.yml"},
+    {"id": "workflow:staging-profile-mirror", "kind": "workflow", "owner": "symphony-release", "status": "active", "ref": ".github/workflows/staging-profile-mirror.yml"},
     {"id": "workflow:next-build-cache-warm", "kind": "workflow", "owner": "gem-hostops", "status": "active", "ref": ".github/workflows/next-build-cache-warm.yml"},
     {"id": "workflow:nightly-testing-agent", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/nightly-testing-agent.yml"},
     {"id": "workflow:nightly-tests", "kind": "workflow", "owner": "gem-ci-repair", "status": "active", "ref": ".github/workflows/nightly-tests.yml"},

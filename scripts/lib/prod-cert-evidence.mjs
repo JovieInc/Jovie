@@ -14,6 +14,7 @@ const PREVIEW_BROWSER_CHECKS = new Set([
   'fresh-user-onboarding-first-value',
   'fresh-user-checkout-entry',
   'checkout-entry-renders',
+  'checkout-controls-reset-readback',
   'profile-edit-save-readback',
   'profile-links-save-readback',
 ]);
@@ -162,6 +163,41 @@ export function qualifyCheck(
           ? { failureClass: check.failureClass ?? 'unknown' }
           : {}),
       };
+}
+
+/**
+ * New Preview proof is provisional until producer integrity succeeds.
+ * The post-deploy Preview jobs publish `producer_integrity=success` when the
+ * harness finished recording the steps file after a completed journey attempt,
+ * even if Playwright exits non-zero for a later product/provider failure.
+ * That keeps observed claim passes from being masked as harness blocks.
+ */
+export function qualifyCollectedCheck(
+  /** @type {any} */ check,
+  /** @type {string} */ surface,
+  /** @type {EvidenceTarget} */ target,
+  /** @type {string} */ previewJobStatus
+) {
+  const qualified = qualifyCheck(check, surface, target);
+  if (
+    qualified.status !== 'passed' ||
+    qualified.evidence?.environment !== 'preview' ||
+    previewJobStatus === 'success'
+  )
+    return qualified;
+  const status = ['failure', 'cancelled', 'skipped'].includes(previewJobStatus)
+    ? previewJobStatus
+    : 'unknown';
+  return {
+    ...qualified,
+    status: 'blocked',
+    failureClass: 'harness',
+    summary:
+      `Preview producer job ${status}; observed passed: ${qualified.summary ?? ''}`.slice(
+        0,
+        1500
+      ),
+  };
 }
 
 /** Original checks, without the bookkeeping marker on a carried receipt. */

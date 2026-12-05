@@ -29,6 +29,10 @@ concurrency:
 jobs:
   synthetic-test:
     name: Production Synthetic Tests
+    outputs:
+      test_status: ${{ steps.test-results.outputs.test_status }}
+      flaky_tests: ${{ steps.test-results.outputs.flaky_tests }}
+      recovery_identity: ${{ steps.scheduled-deep-proof.outputs.recovery_identity }}
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 */6 * * *' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -305,7 +309,11 @@ jobs:
           fi
 
       - name: File or resolve the synthetic Linear issue
-        if: ${{ always() }}
+        if: >-
+          always() &&
+          (steps.test-results.outputs.test_status != 'passed' ||
+          steps.test-results.outputs.flaky_tests != '0' ||
+          github.run_attempt != 1)
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
@@ -376,6 +384,21 @@ jobs:
         run: |
           echo "::warning title=Onboarding robot skipped::synthetic-robot-auth-unavailable: deferred while JOV-8809 is open."
           exit 0
+
+      - name: Read the previous scheduled deep result
+        id: scheduled-deep-proof
+        if: >-
+          github.event.schedule == '17 */6 * * *' &&
+          steps.test-results.outputs.test_status == 'passed' &&
+          steps.test-results.outputs.flaky_tests == '0'
+        env:
+          TEST_STATUS: ${{ steps.test-results.outputs.test_status }}
+          FLAKY_TESTS: ${{ steps.test-results.outputs.flaky_tests }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          node --input-type=module -e 'import { writeScheduledSyntheticRecoveryProof }
+          from "./scripts/synthetic-monitoring-intake.mjs";
+          await writeScheduledSyntheticRecoveryProof();'
 
   web-ai-health:
     name: Web AI Health (Daily)
@@ -728,8 +751,8 @@ jobs:
           REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
         run: node scripts/docs-deploy-intake.mjs
 
-  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
-  # workflow's repair issue and the next green resolves it.
+  # Red main runs report failure. Closing the shared remediation issue needs
+  # two consecutive scheduled deep passes (JOV-16027).
   report-outcome:
     name: Report outcome
     needs: [synthetic-test, web-ai-health, limiter-store-health, billing-health-public, billing-sync-stale, dogfood-truth, docs-deploy-jovie]
@@ -749,8 +772,44 @@ jobs:
             packages/api-client
             scripts/lib
             scripts/remediation-signal-intake.mjs
-      - uses: ./.github/actions/report-outcome
+            scripts/synthetic-monitoring-intake.mjs
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          results: ${{ toJSON(needs) }}
+          node-version-file: .nvmrc
+      - name: Resolve the verified synthetic recovery
+        id: scheduled-deep-recovery
+        if: >-
+          github.event_name == 'schedule' &&
+          github.event.schedule == '17 */6 * * *' &&
+          needs.synthetic-test.result == 'success'
+        env:
+          TEST_STATUS: ${{ needs.synthetic-test.outputs.test_status }}
+          FLAKY_TESTS: ${{ needs.synthetic-test.outputs.flaky_tests }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
+          SYNTHETIC_SCHEDULE_PROOF: ${{ needs.synthetic-test.outputs.recovery_identity }}
+        run: node scripts/synthetic-monitoring-intake.mjs
+      - name: Bind scheduled synthetic evidence to the workflow outcome
+        id: workflow-evidence
+        if: ${{ !cancelled() }}
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          SCHEDULED_RECOVERY: ${{ steps.scheduled-deep-recovery.outputs.recovery_qualified }}
+        run: |
+          set -euo pipefail
+          results="$(jq -c --arg recovery "$SCHEDULED_RECOVERY" '
+            if $recovery == "true" then .
+            else with_entries(
+              if .value.result == "success" then .value.outputs.remediation_qualified = "false"
+              else . end
+            ) end
+          ' <<< "$RESULTS")"
+          printf 'results=%s\n' "$results" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/report-outcome
+        if: ${{ always() && steps.workflow-evidence.outcome == 'success' }}
+        with:
+          results: ${{ steps.workflow-evidence.outputs.results }}
           linear-api-key: ${{ secrets.LINEAR_API_KEY }}
           intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          setup-node: 'false'

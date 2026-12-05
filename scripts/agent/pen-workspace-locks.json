@@ -1,6 +1,21 @@
 {
   "schema": "pen-workspace-locks/v1",
   "profiles": {
+    "jovie-canonical": {
+      "status": "active",
+      "decided_by": "Tim 2026-12-05: one canonical Pen file; supersedes canonical.lib.pen + Jovie Marketing Workspace.pen",
+      "canonical_path": "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen",
+      "read_only_paths": [
+        "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen",
+        "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Marketing Workspace.pen"
+      ],
+      "native_semantic_manifest_authority": {
+        "status": "unavailable",
+        "expected_source_path": "$HOME/Documents/Codex/2026-12-02/ope/work/Jovie-profile-current/jovie-homepage-live.pen",
+        "node_ids": [],
+        "root_ids": []
+      }
+    },
     "jovie-founder-design-studio": {
       "canonical_path": "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen",
       "read_only_paths": [
@@ -11,7 +26,10 @@
         "expected_source_path": "/Users/timwhite/Documents/Jovie/Jovie Marketing Workspace/Jovie Design Studio — canonical.lib.pen",
         "node_ids": [],
         "root_ids": []
-      }
+      },
+      "status": "superseded",
+      "superseded_by": "jovie-canonical",
+      "superseded_at": "2026-12-05"
     },
     "jovie-landing-page-composer": {
       "canonical_path": "$HOME/Documents/Jovie/Jovie Marketing Workspace/Jovie Marketing Workspace.pen",
@@ -23,7 +41,11 @@
         "expected_source_path": "/Users/timwhite/Documents/Jovie/Jovie Marketing Workspace/Jovie Marketing Workspace.pen",
         "node_ids": [],
         "root_ids": []
-      }
+      },
+      "status": "superseded",
+      "superseded_by": "jovie-canonical",
+      "superseded_at": "2026-12-05"
     }
-  }
+  },
+  "default_profile": "jovie-canonical"
 }

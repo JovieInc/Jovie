@@ -115,21 +115,31 @@ function workflowRunFrom(payload) {
   return payload?.workflow_run ?? payload ?? {};
 }
 
+function sanitizeSubject(raw) {
+  return String(raw ?? '')
+    .replace(/[\p{Cc}`$<>;\\|]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 199)
+    .trim();
+}
+
 function subjectList(jobs = []) {
   const subjects = [];
   for (const job of jobs) {
     if (job?.conclusion !== 'failure' && job?.conclusion !== 'timed_out')
       continue;
-    if (typeof job.name === 'string' && job.name.trim())
-      subjects.push(`job:${job.name.trim()}`);
+    const jobName = sanitizeSubject(job.name);
+    if (jobName) subjects.push(sanitizeSubject(`job:${jobName}`));
     for (const step of job.steps ?? []) {
       if (step?.conclusion !== 'failure' && step?.conclusion !== 'timed_out')
         continue;
-      if (typeof step.name === 'string' && step.name.trim())
-        subjects.push(`step:${job.name}::${step.name.trim()}`);
+      const stepName = sanitizeSubject(step.name);
+      if (stepName)
+        subjects.push(sanitizeSubject(`step:${jobName}::${stepName}`));
     }
   }
-  return [...new Set(subjects)];
+  return [...new Set(subjects.filter(Boolean))];
 }
 
 function onlyPrReadyFailed(subjects) {

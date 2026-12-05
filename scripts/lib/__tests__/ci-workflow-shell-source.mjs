@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const CI_SHELL_STEP =
-  /^(?<indent> {8})run: (?<anchor>&[\w-]+ )?exec bash (?:--noprofile --norc -eo pipefail|-e) "\$GITHUB_WORKSPACE\/(?<script>\.github\/scripts\/ci\/[\w-]+\.sh)"$/gm;
+  /^(?<indent> {8})run: (?<anchor>&[\w-]+ )?exec bash (?:--noprofile --norc -eo pipefail|-e) "\$GITHUB_WORKSPACE\/(?<script>\.github\/scripts\/(?:ci\/)?[\w-]+\.sh)"$/gm;
 
 /**
  * Give existing shell and fixture assertions the behavior they exercised

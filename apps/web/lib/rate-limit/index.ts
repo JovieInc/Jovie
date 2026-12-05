@@ -118,6 +118,8 @@ export {
   releaseRefreshPlanAwareLimiter,
   riderPublicAccessLimiter,
   riderUnlockLimiter,
+  smartLinkCreateGlobalLimiter,
+  smartLinkCreateLimiter,
   spotifyClaimLimiter,
   spotifyPublicSearchLimiter,
   spotifyRefreshLimiter,

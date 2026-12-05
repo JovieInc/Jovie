@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { getTasks } from '@/app/app/(shell)/dashboard/tasks/task-actions';
-import { loadTourDates } from '@/app/app/(shell)/dashboard/tour-dates/actions';
-import { loadReleaseMatrix } from '@/lib/releases/release-matrix-loader';
+import { loadTourDatesForActiveProfile } from '@/app/app/(shell)/dashboard/tour-dates/actions';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
+import { loadReleaseMatrixForProfile } from '@/lib/releases/release-matrix-loader';
 import { DEFAULT_TASK_WORKSPACE_FILTERS } from '@/lib/tasks/query-defaults';
 import type { DashboardContact } from '@/types/contacts';
 import { FREQUENT_CACHE } from './cache-strategies';
@@ -23,7 +24,7 @@ export function prefetchForRoute(
   queryClient: QueryClient,
   profileId: string | undefined
 ): void {
-  if (!profileId) return;
+  if (!profileId || profileId === E2E_DASHBOARD_PROFILE_ID) return;
 
   const { staleTime } = FREQUENT_CACHE;
 
@@ -32,7 +33,7 @@ export function prefetchForRoute(
     case 'releases':
       queryClient.prefetchQuery({
         queryKey: queryKeys.releases.matrix(profileId),
-        queryFn: () => loadReleaseMatrix(profileId),
+        queryFn: () => loadReleaseMatrixForProfile({ profileId }),
         staleTime,
       });
       break;
@@ -51,14 +52,14 @@ export function prefetchForRoute(
       queryClient.prefetchQuery({
         queryKey: queryKeys.events.list(profileId),
         queryFn: async () => {
-          const dates = await loadTourDates(profileId);
+          const dates = await loadTourDatesForActiveProfile(profileId);
           return dates.map(tourDateToEventRecord);
         },
         staleTime,
       });
       queryClient.prefetchQuery({
         queryKey: queryKeys.releases.matrix(profileId),
-        queryFn: () => loadReleaseMatrix(profileId),
+        queryFn: () => loadReleaseMatrixForProfile({ profileId }),
         staleTime,
       });
       break;
@@ -107,11 +108,13 @@ export function prefetchChatEntityPanelData(
   queryClient: QueryClient,
   profileId: string
 ): void {
+  if (profileId === E2E_DASHBOARD_PROFILE_ID) return;
+
   const { staleTime } = FREQUENT_CACHE;
 
   queryClient.prefetchQuery({
     queryKey: queryKeys.releases.matrix(profileId),
-    queryFn: () => loadReleaseMatrix(profileId),
+    queryFn: () => loadReleaseMatrixForProfile({ profileId }),
     staleTime,
   });
   queryClient.prefetchQuery({
@@ -126,7 +129,7 @@ export function prefetchChatEntityPanelData(
   queryClient.prefetchQuery({
     queryKey: queryKeys.events.list(profileId),
     queryFn: async () => {
-      const dates = await loadTourDates(profileId);
+      const dates = await loadTourDatesForActiveProfile(profileId);
       return dates.map(tourDateToEventRecord);
     },
     staleTime,

@@ -38,6 +38,23 @@ describe('nightly workflow residuals (JOV-8095)', () => {
     ).toBeLessThan(deterministic.indexOf('- name: Run unit suite'));
   });
 
+  it('audits the optional Storybook MCP dependency without changing the Knip command', () => {
+    const workflow = readFileSync(
+      resolve(repoRoot, '.github/workflows/nightly-tests.yml'),
+      'utf8'
+    );
+    const knip = getJobBlock(workflow, 'knip');
+
+    expect(knip).toContain(
+      [
+        '- name: Run Knip',
+        '        env:',
+        "          JOVIE_STORYBOOK_MCP: '1'",
+        '        run: pnpm knip',
+      ].join('\n')
+    );
+  });
+
   it('gives the full unit suite timeout headroom above the measured 60m ceiling', () => {
     const workflow = readFileSync(
       resolve(repoRoot, '.github/workflows/nightly-tests.yml'),

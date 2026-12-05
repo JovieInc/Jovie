@@ -19,6 +19,92 @@ function id(value: string | { id: string } | null | undefined): string | null {
   return typeof value === 'string' ? value : (value?.id ?? null);
 }
 
+const PROVIDER_READ_OPTIONS = { timeout: 5000, maxNetworkRetries: 0 };
+
+async function readCheckoutAttempts(
+  stripe: Stripe,
+  session: Stripe.Checkout.Session,
+  customerId: string
+) {
+  const attempts = await stripe.paymentIntents.list(
+    { customer: customerId, created: { gte: session.created }, limit: 10 },
+    PROVIDER_READ_OPTIONS
+  );
+  return attempts.data.filter(
+    attempt =>
+      attempt.livemode === false &&
+      id(attempt.customer) === customerId &&
+      attempt.created >= session.created &&
+      attempt.amount === session.amount_total &&
+      attempt.currency === session.currency
+  );
+}
+
+/** Read the decline for the original run's customer after its Checkout opened. */
+export async function readOriginalCheckoutDecline(
+  stripe: Stripe,
+  session: Stripe.Checkout.Session
+): Promise<boolean> {
+  const customerId = id(session.customer);
+  if (
+    session.livemode !== false ||
+    !session.id.startsWith('cs_test_') ||
+    session.mode !== 'subscription' ||
+    session.status !== 'open' ||
+    !customerId
+  ) {
+    throw new Error(
+      'Decline readback requires the original TEST Checkout customer'
+    );
+  }
+  const attempts = await readCheckoutAttempts(stripe, session, customerId);
+  return attempts.some(
+    attempt =>
+      attempt.status === 'requires_payment_method' &&
+      attempt.last_payment_error?.code === 'card_declined'
+  );
+}
+
+/** Capture provider state before owned cleanup when hosted Checkout fails to return. */
+export async function readOriginalCheckoutPaymentProgress(
+  stripe: Stripe,
+  expected: ExpectedCheckout
+) {
+  const session = await stripe.checkout.sessions.retrieve(
+    expected.sessionId,
+    {},
+    PROVIDER_READ_OPTIONS
+  );
+  if (
+    !session.id.startsWith('cs_test_') ||
+    session.id !== expected.sessionId ||
+    session.livemode !== false ||
+    session.mode !== 'subscription' ||
+    id(session.customer) !== expected.customerId ||
+    session.metadata?.clerk_user_id !== expected.appUserId ||
+    session.metadata?.run_id !== expected.runId
+  ) {
+    throw new Error('Original TEST Checkout diagnostic ownership mismatch');
+  }
+  const attempts = await readCheckoutAttempts(
+    stripe,
+    session,
+    expected.customerId
+  ).catch(() => null);
+  return {
+    session: session.status,
+    payment: session.payment_status,
+    attempts: attempts?.length ?? null,
+    needsAction:
+      attempts?.some(attempt => attempt.status === 'requires_action') ?? null,
+    needsPaymentMethod:
+      attempts?.some(attempt => attempt.status === 'requires_payment_method') ??
+      null,
+    succeeded:
+      attempts?.some(attempt => attempt.status === 'succeeded') ?? null,
+  };
+}
+
 /** A paid fixture subscription is not proof that its original Checkout completed. */
 export function assertOriginalCheckoutProof(
   proof: OriginalCheckoutProof,
@@ -106,7 +192,7 @@ export async function readOriginalCheckoutProof(
   stripe: Stripe,
   expected: ExpectedCheckout
 ): Promise<OriginalCheckoutProof> {
-  const request = { timeout: 5000, maxNetworkRetries: 0 };
+  const request = PROVIDER_READ_OPTIONS;
   const session = await stripe.checkout.sessions.retrieve(
     expected.sessionId,
     {},

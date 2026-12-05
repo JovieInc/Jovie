@@ -871,7 +871,7 @@ jobs:
 
   ci-risk-classifier:
     # Dependency-free so fork PRs classify without waiting on a trusted job or
-    # secret. On main, only an unproven exact SHA executes the fallback lane.
+    # secret. Every current main push needs its own production risk receipt.
     if: >-
       always() &&
       (
@@ -882,8 +882,7 @@ jobs:
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
           needs.main-queue-provenance.result == 'success' &&
-          needs.main-queue-provenance.outputs.is_current == 'true' &&
-          needs.main-queue-provenance.outputs.queue_proven != 'true'
+          needs.main-queue-provenance.outputs.is_current == 'true'
         )
       )
     name: CI Risk Classifier
@@ -1005,11 +1004,12 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload CI risk artifact
-        continue-on-error: true
+        continue-on-error: ${{ github.event_name != 'push' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-risk-classification-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-harness/ci-risk-classification.json
+          if-no-files-found: error
           retention-days: 7
 
   ci-env-example-guard:
@@ -2808,6 +2808,8 @@ jobs:
         shell: bash
         env: *base-fetch-start-env
         run: *base-fetch-start
+      # Workspace restore is required: UpdateTest and mesh proofs assert
+      # apps/desktop/node_modules (MG 46546853291 shard a/d failed without it).
       - uses: ./.github/actions/setup-node-pnpm
         if: needs.ci-path-changes.outputs.skip_structural != 'true'
         with:
@@ -8149,9 +8151,12 @@ jobs:
             # A queue-proven main SHA must not duplicate web unit/build/fallback
             # work. Apple lanes are intentionally absent from the merge queue
             # (hosted macOS pool), so path-selected ios/mac evidence runs here.
+            if [ "$RISK_RESULT" != "success" ]; then
+              echo "::error::Queue-proven main CI Risk Classifier did not publish its receipt ($RISK_RESULT)."
+              exit 1
+            fi
             for lane in \
               "Path Changes:$PATH_RESULT" \
-              "CI Risk Classifier:$RISK_RESULT" \
               "ci-fast:$FAST_RESULT" \
               "Secret Scan:$SECRET_RESULT" \
               "Migration Guard:$MIGRATION_RESULT" \

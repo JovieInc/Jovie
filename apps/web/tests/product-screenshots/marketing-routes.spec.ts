@@ -21,6 +21,11 @@ import {
 } from './helpers';
 import { resolveScreenshotSourceGitSha } from './source-provenance';
 
+const MOBILE_CODE_EXAMPLES: Readonly<Record<string, RegExp>> = {
+  '/developers': /RateLimit-Policy: "public-artist"/,
+  '/cli': /import \{ fetchArtist \}/,
+};
+
 const sourceGitSha = resolveScreenshotSourceGitSha();
 
 test.describe('Exact marketing route screenshots', () => {
@@ -75,6 +80,18 @@ test.describe('Exact marketing route screenshots', () => {
         await hideTransientUI(page);
         await assertNoDevOverlays(page);
         await assertRegisteredQualityChecks(page, coverageEntry);
+        const codeExample = MOBILE_CODE_EXAMPLES[target.url];
+        if (viewport === 'mobile' && codeExample) {
+          const codeBlock = page
+            .locator('pre')
+            .filter({ hasText: codeExample });
+          expect(
+            await codeBlock.evaluate(
+              block => block.scrollWidth <= block.clientWidth
+            ),
+            `${target.url} code sample fits without horizontal scrolling`
+          ).toBe(true);
+        }
         await prepareImagesForScreenshot(page);
 
         const screenshotPath = testInfo.outputPath('marketing-route.png');

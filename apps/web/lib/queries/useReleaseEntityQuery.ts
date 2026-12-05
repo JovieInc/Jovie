@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { queryKeys, STANDARD_NO_REMOUNT_CACHE } from '@/lib/queries';
-import { loadReleaseEntity } from '@/lib/releases/release-matrix-loader';
+import { loadReleaseEntityForProfile } from '@/lib/releases/release-matrix-loader';
 
 interface CachedMatrixRelease {
   release: ReleaseViewModel;
@@ -52,7 +52,7 @@ export function useReleaseEntityQuery(profileId: string, releaseId: string) {
   const query = useQuery({
     queryKey: queryKeys.releases.detail(profileId, releaseId),
     // eslint-disable-next-line @jovie/require-abort-signal -- server action, signal not passable
-    queryFn: () => loadReleaseEntity({ profileId, releaseId }),
+    queryFn: () => loadReleaseEntityForProfile({ profileId, releaseId }),
     ...STANDARD_NO_REMOUNT_CACHE,
     initialData: cached?.release,
     // Forward the matrix query's own dataUpdatedAt so STANDARD_NO_REMOUNT_CACHE's

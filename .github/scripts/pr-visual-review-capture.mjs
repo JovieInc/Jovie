@@ -1,28 +1,36 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
-  assertNotFoundSurface,
+  assertCaptureSurface,
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
-import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
+import {
+  installOnboardingCapture,
+  ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
+} from './pr-visual-capture-onboarding.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
 } from './pr-visual-capture-shell.mjs';
-import { ONBOARDING_ENTRY_CAPTURE_ROUTE } from './pr-visual-capture-surfaces.mjs';
+import {
+  NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
+  ONBOARDING_ENTRY_CAPTURE_ROUTE,
+} from './pr-visual-capture-surfaces.mjs';
+import { preparePeopleCapture } from './pr-visual-people-capture.mjs';
 import {
   blockingCaptureRuntimeFailures,
   buildCaptureArtifactPaths,
   CRITICAL_JOURNEY_CAPTURE_SCHEMA,
   MAX_CAPTURE_WORKERS,
   prepareContactsCapture,
+  prepareLinksCapture,
   resolveCaptureJourneyId,
   resolveCaptureWorkerCount,
   runCapturePool,
@@ -30,6 +38,12 @@ import {
   summarizeScriptedCaptures,
   validateCaptureManifest,
 } from './pr-visual-review.mjs';
+import {
+  assertCapturedStory,
+  captureStoryId,
+  startCaptureStorybook,
+  watchCaptureStory,
+} from './pr-visual-story-capture.mjs';
 
 const baseUrl = process.env.BASE_URL ?? 'http://127.0.0.1:3100';
 const routes = JSON.parse(process.env.PR_VISUAL_ROUTES ?? '[]');
@@ -40,7 +54,6 @@ const exactHead = (() => {
   if (isExactSha(process.env.PR_VISUAL_HEAD_SHA)) {
     return process.env.PR_VISUAL_HEAD_SHA;
   }
-
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (eventPath) {
     try {
@@ -99,7 +112,26 @@ const targets = routes.flatMap(route =>
 );
 let failureCount = 0;
 let captures;
+let storybook;
 try {
+  storybook = await startCaptureStorybook(routes);
+  if (storybook) {
+    const warmup = await browser.newPage();
+    try {
+      await warmup.goto(`${storybook.origin}/iframe.html`, {
+        timeout: 180_000,
+      });
+      await warmup.waitForFunction(
+        () => globalThis.__STORYBOOK_PREVIEW__,
+        null,
+        {
+          timeout: 180_000,
+        }
+      );
+    } finally {
+      await warmup.close();
+    }
+  }
   captures = await runCapturePool(targets, workers, async (target, index) => {
     const { route, viewportName, viewport } = target;
     const sessionId = `context-${String(index + 1).padStart(2, '0')}`;
@@ -110,6 +142,7 @@ try {
     });
     const tracePath = artifactPath.replace(/\.png$/, '.trace.zip');
     const journeyId = resolveCaptureJourneyId(route);
+    const storyId = captureStoryId(route);
     const actions = [];
     const runtimeFailures = [];
     const observed = {
@@ -164,6 +197,7 @@ try {
       tracingStarted = true;
       page = await context.newPage();
       await installOnboardingCapture(page, route);
+      if (storyId) await watchCaptureStory(page, storyId);
       page.on('console', message => {
         if (
           message.type() === 'error' &&
@@ -190,8 +224,12 @@ try {
             url: response.url(),
           });
       });
-      const url = new URL(route, baseUrl).toString();
-      if (route.startsWith('/app/')) {
+      const expected = new URL(route, storyId ? storybook.origin : baseUrl);
+      const url = expected.toString();
+      const requiresFixtureAuth =
+        route.startsWith('/app/') ||
+        route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
+      if (requiresFixtureAuth) {
         actions.push('bootstrap-creator-ready-session');
         const authEntryUrl = new URL(
           `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
@@ -209,7 +247,6 @@ try {
         if (!location)
           throw new Error('Test-auth 303 did not include a redirect location.');
         const destination = new URL(location, baseUrl);
-        const expected = new URL(url);
         if (destination.origin !== expected.origin)
           throw new Error('Test-auth redirected outside capture origin.');
         if (destination.pathname !== expected.pathname)
@@ -218,18 +255,24 @@ try {
           );
       }
       actions.push(`navigate:${route}`);
+      const publicWaitUntil = storyId ? 'domcontentloaded' : 'networkidle';
       const response = await page.goto(url, {
-        waitUntil: route.startsWith('/app/')
-          ? 'domcontentloaded'
-          : 'networkidle',
+        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : publicWaitUntil,
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
-      if (route.startsWith('/app/')) {
-        const expected = new URL(url);
+      if (storyId) {
+        await assertCapturedStory(page, storyId, CAPTURE_TIMEOUT_MS);
+        if (page.url() !== url)
+          throw new Error(`Story capture redirected to ${page.url()}`);
+        observed.storyId = storyId;
+        actions.push('assert-story-rendered');
+        result.assertion.expectedOutcome = `Storybook renders ${storyId} without errors.`;
+      }
+      if (requiresFixtureAuth) {
         const final = new URL(observed.finalUrl);
         if (
           final.origin !== expected.origin ||
@@ -259,6 +302,14 @@ try {
         result.assertion.expectedOutcome =
           'The signup chat intro and composer render on /start.';
       }
+      if (route === NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE) {
+        actions.push('assert-native-sign-in-fallback');
+        await page
+          .getByRole('heading', { name: 'Sign-in did not complete' })
+          .waitFor({ state: 'visible', timeout: CAPTURE_TIMEOUT_MS });
+        result.assertion.expectedOutcome =
+          'The native completion page shows sign-in recovery when opened without the Mac bridge.';
+      }
       await waitForAuthenticatedShell(page, route);
       if (route === '/app/contacts') {
         observed.requiredState = 'contacts-selected-detail';
@@ -266,6 +317,13 @@ try {
         Object.assign(observed, await prepareContactsCapture(page));
         result.assertion.expectedOutcome =
           'Populated Contacts table and selected contact detail rail render together.';
+      }
+      if (route === '/app/links') {
+        observed.requiredState = 'links-inspector-tabs';
+        actions.push('await-populated-links-and-open-inspector');
+        Object.assign(observed, await prepareLinksCapture(page));
+        result.assertion.expectedOutcome =
+          'Populated Links table and selected link inspector tabs (Page / Destinations / Where To Share) render together.';
       }
       const launchState = await prepareLaunchCapture(page, route);
       if (launchState) {
@@ -275,15 +333,25 @@ try {
         });
         result.assertion.expectedOutcome = `Actual source presentation: ${launchState.state}. No mutation or runtime execution is certified.`;
       }
+      const peopleState = await preparePeopleCapture(page, route, {
+        viewport: viewportName,
+        timeout: CAPTURE_TIMEOUT_MS,
+      });
+      if (peopleState) {
+        actions.push('assert-primary-people-presentation');
+        Object.assign(observed, peopleState, {
+          requiredState: peopleState.state,
+        });
+        result.assertion.expectedOutcome =
+          'Actual populated or loading people rows render at 44px on desktop; Audience mobile retains its card presentation.';
+      }
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      if (isNotFoundCaptureRoute(route)) {
-        await assertNotFoundSurface(page);
+      if (!storyId) await assertCaptureSurface(page, route, pageText);
+      if (isNotFoundCaptureRoute(route))
         result.assertion.expectedOutcome =
           'An unknown path renders the not-found page with HTTP 404.';
-      } else if (!pageText || /\b404\b|content not found/i.test(pageText))
-        throw new Error('Captured route did not render a meaningful surface');
       await assertAuthenticatedShell(page, route);
       if (
         route.startsWith('/app/') &&
@@ -335,6 +403,7 @@ try {
     return result;
   });
 } finally {
+  storybook?.stop();
   await browser.close();
 }
 const summary = summarizeScriptedCaptures(captures);
@@ -394,73 +463,4 @@ if (validationFailures.length > 0) {
   process.exitCode = 1;
 }
 
-/**
- * The unprivileged pull_request workflow (read-only token, no secrets) runs
- * this checked-out script from the exact PR head. Keep the
- * public footer interaction proof here so it shares this job's exact build and
- * production server rather than creating a second browser lane.
- */
-async function runFooterInteractionProof() {
-  if (!routes.includes('/')) return;
-  // The footer theme control ships only when theme switching is enabled at
-  // build time (#18820 forces dark by default); the Playwright dev-server
-  // suite keeps covering it with the flag on.
-  if (!isThemeSwitchingBuild(process.env)) return;
-
-  const child = spawn(
-    'pnpm',
-    [
-      '--filter',
-      '@jovie/web',
-      'exec',
-      'playwright',
-      'test',
-      'tests/e2e/marketing-footer-controls.spec.ts',
-      '--config=playwright.config.ts',
-      '--project=chromium',
-      '--reporter=line',
-    ],
-    {
-      cwd: process.cwd(),
-      env: {
-        ...process.env,
-        BASE_URL: baseUrl,
-        E2E_SKIP_WEB_SERVER: '1',
-        E2E_SKIP_SEED: '1',
-        E2E_SKIP_WARMUP: '1',
-        PR_VISUAL_OUT: outDir,
-        PR_VISUAL_HEAD_SHA: exactHead ?? '',
-      },
-      stdio: 'inherit',
-    }
-  );
-
-  const result = await new Promise((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', (code, signal) => resolve({ code, signal }));
-  });
-
-  if (result.code === 0) return;
-
-  const failure = {
-    route: '/',
-    exactHead,
-    code: result.code,
-    signal: result.signal,
-    status: 'failed',
-  };
-  await writeFile(
-    join(outDir, 'footer-interaction-failure.json'),
-    JSON.stringify(failure, null, 2)
-  );
-  throw new Error(
-    `Footer interaction proof failed (code=${result.code ?? 'null'}, signal=${result.signal ?? 'null'})`
-  );
-}
-
-await runFooterInteractionProof();
-
-function isThemeSwitchingBuild(env) {
-  const flag = env.NEXT_PUBLIC_FEATURE_THEME_SWITCHING;
-  return flag === '1' || flag === 'true';
-}
+await runFooterInteractionProof({ routes, baseUrl, outDir, exactHead });

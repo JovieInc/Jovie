@@ -38,11 +38,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Visitor: Story = {
+  args: { requiresTurnstile: false },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByTestId('onboarding-start-step-rail')
     ).toBeVisible();
+    await expect(
+      canvas.getByRole('textbox', { name: /chat message input/i })
+    ).toBeVisible();
+    await expect(
+      canvas.queryByText('One quick check before we send')
+    ).toBeNull();
     await userEvent.click(
       canvas.getByRole('button', { name: 'Onboarding options' })
     );

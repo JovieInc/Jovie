@@ -14,14 +14,16 @@
  *   figma-variables.snapshot.json         committed by agents via the Figma MCP;
  *                                         CI compares it to this export
  *
- * The exported color palette is the semantic set only. Its list comes from
- * apps/web/design/ziawi-color-sot.json (5 elevations, 6 accents) plus the text
- * and border roles below. Aliases, brand-accent synonyms and feature colors
- * stay internal and are never exported.
+ * The color palette is the semantic set only (ZiaWI elevations and accents
+ * plus the text and border roles below); aliases and feature colors stay internal.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  buildMarketingWith,
+  marketingMismatches,
+} from './design-token-marketing.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const CSS_PATH = join(REPO_ROOT, 'apps/web/styles/design-system.css');
@@ -287,7 +289,6 @@ export function buildColors(ziawi = readJson(ZIAWI_PATH), css) {
   return out;
 }
 
-/** The CSS and ZiaWI must agree on elevations and accents. */
 export function ziawiMismatches(ziawi, colors) {
   /** @type {string[]} */
   const problems = [];
@@ -309,6 +310,9 @@ export function ziawiMismatches(ziawi, colors) {
   }
   return problems;
 }
+
+export const buildMarketing = (ziawi = readJson(ZIAWI_PATH), css) =>
+  buildMarketingWith(ziawi, loadModeVars(css).dark, { resolveVar, colorToHex });
 
 /** Dimension tokens (px) from the code export, same in both modes. */
 export function loadDimensions(tokens = readJson(TOKENS_PATH)) {
@@ -338,7 +342,6 @@ export function resolveDimension(value, tokens = readJson(TOKENS_PATH)) {
   return resolveDimension(target.$value, tokens);
 }
 
-/** Nest `a.b.c` into DTCG groups. */
 function setPath(root, dotted, leaf) {
   const parts = dotted.split('.');
   let node = root;
@@ -366,6 +369,11 @@ export function buildAll() {
     }
     for (const [name, value] of Object.entries(dims)) {
       setPath(doc, name, { $type: 'dimension', $value: value });
+    }
+    for (const [name, { type, value }] of Object.entries(
+      buildMarketing(ziawi)
+    )) {
+      setPath(doc, name, { $type: type, $value: value });
     }
     files[FILE_FOR_MODE[mode]] = `${JSON.stringify(doc, null, 2)}\n`;
   }
@@ -454,7 +462,8 @@ function main() {
   const colors = buildColors(ziawi);
   errors.push(
     ...paletteProblems(Object.keys(colors.light), approvedPalette(ziawi)),
-    ...ziawiMismatches(ziawi, colors)
+    ...ziawiMismatches(ziawi, colors),
+    ...marketingMismatches(ziawi, buildMarketing(ziawi))
   );
   for (const [path, text] of Object.entries(outputs)) {
     if (!existsSync(path) || readFileSync(path, 'utf8') !== text) {

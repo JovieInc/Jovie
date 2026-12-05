@@ -136,6 +136,7 @@ import type {
 import { IdentityConfirmationSection } from './IdentityConfirmationSection';
 import { PresenceIdentityPhoto } from './PresenceIdentityPhoto';
 import { PresenceLockAffordance } from './PresenceLockAffordance';
+import { PresencePhotoSyncRail } from './PresencePhotoSyncRail';
 import { usePresenceRemoval } from './usePresenceRemoval';
 
 const AddConnectionRail = dynamic(() =>
@@ -1058,6 +1059,7 @@ function ProfilesWorkspaceContent({
     [data?.rows, sourceIdentityQueries]
   );
   const [isAddConnectionOpen, setIsAddConnectionOpen] = useState(false);
+  const [photoSyncRowId, setPhotoSyncRowId] = useState<string | null>(null);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [pendingCandidate, setPendingCandidate] =
     useState<ConnectionIntakeCandidate | null>(null);
@@ -1126,6 +1128,7 @@ function ProfilesWorkspaceContent({
     if (!reviewRow) return;
     setPendingCandidate(null);
     setIsAddConnectionOpen(false);
+    setPhotoSyncRowId(null);
     setShowSuggestions(false);
     setSelected(reviewRow);
   }, [identityReviewRows, selected?.id, setSelected]);
@@ -1142,6 +1145,7 @@ function ProfilesWorkspaceContent({
     setSelected(null);
     setPendingCandidate(null);
     setIsAddConnectionOpen(false);
+    setPhotoSyncRowId(null);
   }, [setSelected]);
   const {
     request: requestRemoval,
@@ -1321,12 +1325,14 @@ function ProfilesWorkspaceContent({
   const handleAddConnection = useCallback(() => {
     setSelected(null);
     setPendingCandidate(null);
+    setPhotoSyncRowId(null);
     setIsAddConnectionOpen(true);
   }, [setSelected]);
   const editJovieProfile = useCallback(
     (row: ProfileWorkspaceRow) => {
       if (editableArtist?.id === data?.profileId && editableArtist) {
         setIsAddConnectionOpen(false);
+        setPhotoSyncRowId(null);
         setPendingCandidate(null);
         setSelected(row);
       } else {
@@ -1352,6 +1358,17 @@ function ProfilesWorkspaceContent({
     },
     [data, founderChatMode, router, toggleFounderDoor]
   );
+  const openFixPhoto = useCallback(
+    (row: ProfileWorkspaceRow) => {
+      if (row.rowType !== 'surface') return;
+      setIsAddConnectionOpen(false);
+      setPendingCandidate(null);
+      setShowSuggestions(false);
+      setPhotoSyncRowId(row.id);
+      setSelected(row);
+    },
+    [setSelected]
+  );
   const getContextMenuItems = useCallback(
     (row: ProfileWorkspaceRow): ContextMenuItemType[] => {
       if (row.id.startsWith('preview:')) return [];
@@ -1376,7 +1393,10 @@ function ProfilesWorkspaceContent({
             );
           }
         },
-        onViewDetails: setSelected,
+        onViewDetails: connection => {
+          setPhotoSyncRowId(null);
+          setSelected(connection);
+        },
         onOpen: connection => {
           if (connection.url.startsWith('http')) {
             globalThis.open(connection.url, '_blank', 'noopener,noreferrer');
@@ -1388,9 +1408,11 @@ function ProfilesWorkspaceContent({
           row.rowType === 'surface' && row.kind !== 'jovie'
             ? fixExternalProfile
             : undefined,
+        onFixPhoto: openFixPhoto,
         onPrimaryAction: connection => {
           const action = getConnectionPrimaryAction(connection);
           if (action === 'review' && connection.rowType === 'surface') {
+            setPhotoSyncRowId(null);
             setSelected(connection);
             return;
           }
@@ -1408,6 +1430,7 @@ function ProfilesWorkspaceContent({
       data,
       editJovieProfile,
       fixExternalProfile,
+      openFixPhoto,
       router,
       setSelected,
       founderChatMode,
@@ -1629,6 +1652,14 @@ function ProfilesWorkspaceContent({
   const refetchSelectedSource = selectedSourceQuery?.refetch;
   const suggestedCount = connectionSuggestionsQuery.data?.length ?? null;
   const suggestionsLoading = connectionSuggestionsQuery.isLoading;
+  const photoSyncRow = useMemo(() => {
+    if (!photoSyncRowId) return null;
+    const candidate =
+      selected?.id === photoSyncRowId
+        ? selected
+        : rows.find(row => row.id === photoSyncRowId);
+    return candidate?.rowType === 'surface' ? candidate : null;
+  }, [photoSyncRowId, rows, selected]);
   const rightPanel = useMemo(() => {
     if (!data) return null;
     if (isAddConnectionOpen) {
@@ -1652,6 +1683,27 @@ function ProfilesWorkspaceContent({
             setIsAddConnectionOpen(false);
           }}
           onReviewSuggestions={openSuggestedReview}
+        />
+      );
+    }
+    if (photoSyncRow) {
+      return (
+        <PresencePhotoSyncRail
+          data={data}
+          row={photoSyncRow}
+          platformPhoto={
+            selectedSourceIdentity?.status === 'available'
+              ? selectedSourceIdentity.photo
+              : (photoSyncRow.identityPhoto ?? null)
+          }
+          refreshingObservation={selectedSourceLoading}
+          onRefreshObservation={async () => {
+            await refetchSelectedSource?.();
+          }}
+          onClose={() => {
+            setPhotoSyncRowId(null);
+            setSelected(null);
+          }}
         />
       );
     }
@@ -1691,6 +1743,7 @@ function ProfilesWorkspaceContent({
     handleIdentityDecision,
     isAddConnectionOpen,
     openSuggestedReview,
+    photoSyncRow,
     refetchSelectedSource,
     router.refresh,
     selected,
@@ -1810,8 +1863,9 @@ function ProfilesWorkspaceContent({
         getRowId={row => row.id}
         onRowClick={row => {
           // A menu's closing click must not open an inspector above confirmation.
-          if (!row.id.startsWith('preview:') && !hasRemovalIntent())
-            setSelected(row);
+          if (row.id.startsWith('preview:') || hasRemovalIntent()) return;
+          setPhotoSyncRowId(null);
+          setSelected(row);
         }}
         onRowContextMenu={(row, event) => {
           if (row.id.startsWith('preview:')) {

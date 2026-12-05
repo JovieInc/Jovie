@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   hasAppFixtureCaptureState,
   prepareAppFixtureCapture,
@@ -8,9 +8,18 @@ import { hasLaunchCaptureState } from '../../../.github/scripts/pr-visual-captur
 const LIBRARY = '/renders/surfaces/library-catalog';
 const METADATA = '/renders/surfaces/metadata-agent';
 const REFERRAL = '/renders/surfaces/referral-link';
+const CONNECTORS = '/renders/surfaces/settings-connectors';
 const WORK = '/renders/surfaces/library-work';
+const FOUNDER = '/renders/surfaces/founder-funnel';
+const FOUNDER_DESCRIPTION =
+  'Accounts created during the fixture window. Inspect underlying entities.';
 
-function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
+function pageFixture({
+  missing = '',
+  present = [],
+  clicks = [],
+  description = FOUNDER_DESCRIPTION,
+} = {}) {
   const locator = path => ({
     filter: () => locator(path),
     first: () => locator(path),
@@ -18,6 +27,9 @@ function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
     getByRole: (role, options) =>
       locator(`${path}/${role}:${String(options?.name ?? '')}`),
     getByText: text => locator(`${path}/${String(text)}`),
+    and: () => locator(path),
+    evaluate: async () => description,
+    scrollIntoViewIfNeeded: async () => {},
     waitFor: async () => {
       if (missing && path.includes(missing))
         throw new Error(`Missing ${missing}`);
@@ -32,6 +44,25 @@ function pageFixture({ missing = '', present = [], clicks = [] } = {}) {
 }
 
 describe('app render fixture producers', () => {
+  it('requires the Founder Funnel drill-down and its measured description', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), FOUNDER);
+    expect(observed).toEqual({
+      state: 'founder-funnel-loaded',
+      description: FOUNDER_DESCRIPTION,
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(FOUNDER, observed)).toBe(true);
+    expect(
+      hasLaunchCaptureState(FOUNDER, { ...observed, description: null })
+    ).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ missing: '42' }), FOUNDER)
+    ).rejects.toThrow('Missing 42');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ description: null }), FOUNDER)
+    ).rejects.toThrow('Founder Funnel drill-down has no fixture description');
+  });
+
   it('requires every library fixture row and no dataless column', async () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), LIBRARY);
     expect(observed).toEqual({
@@ -88,6 +119,33 @@ describe('app render fixture producers', () => {
     ).rejects.toThrow('promised a payout');
   });
 
+  it('requires setup-unavailable Spotify without Connect and a usable YouTube Connect', async () => {
+    const observed = await prepareAppFixtureCapture(pageFixture(), CONNECTORS);
+    expect(observed).toEqual({
+      state: 'settings-connectors-setup-truth',
+      presentationOnly: true,
+    });
+    expect(hasLaunchCaptureState(CONNECTORS, observed)).toBe(true);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'connector-setup-notice' }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('Missing connector-setup-notice');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['Connect Spotify'] }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('Setup-unavailable Spotify still offered Connect');
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ present: ['coming soon'] }),
+        CONNECTORS
+      )
+    ).rejects.toThrow('coming-soon dead-end copy');
+  });
+
   it('requires every Work row and the opened Files inspector', async () => {
     const clicks = [];
     const observed = await prepareAppFixtureCapture(
@@ -133,5 +191,179 @@ describe('app render fixture producers', () => {
     expect(hasAppFixtureCaptureState(LIBRARY, undefined)).toBe(false);
     expect(hasLaunchCaptureState(METADATA, { state: 'other' })).toBe(false);
     expect(hasAppFixtureCaptureState('/app/chat', undefined)).toBe(true);
+  });
+});
+
+const HOME_SURVEY_ROUTE = '/renders/surfaces/home-survey';
+
+function homeSurveyPageFixture({
+  reachable = true,
+  completes = true,
+  fixtureTop = 0,
+  keyboardReaches = true,
+} = {}) {
+  const submit = vi.fn();
+  let scrollTop = 0;
+  let activeElement = null;
+  const rect = (x, y, width, height) => ({
+    x,
+    y,
+    width,
+    height,
+    top: y,
+    bottom: y + height,
+    left: x,
+    right: x + width,
+  });
+  const button = {
+    getBoundingClientRect: () => rect(40, 460 - scrollTop, 120, 32),
+    contains: target => target === button,
+  };
+  const textarea = {
+    matches: selector =>
+      selector === '[data-testid="pmf-survey-card"] textarea',
+  };
+  const scroll = { getBoundingClientRect: () => rect(0, 48, 615, 303) };
+  const navigation = { getBoundingClientRect: () => rect(0, 351, 615, 56) };
+  const elements = {
+    '[data-testid="pmf-survey-submit"]': button,
+    '[data-testid="opportunity-inbox-scroll"]': scroll,
+    '[data-testid="app-shell-mobile-bottom-surface"]': navigation,
+  };
+  const locator = id => ({
+    waitFor: async () => {
+      if (id === 'Thanks for answering' && !completes)
+        throw new Error('Survey did not complete');
+    },
+    click: async () => {
+      if (id === 'Send answer') submit();
+      if (id === 'Very Disappointed') activeElement = null;
+    },
+    boundingBox: async () => {
+      if (id === 'home-survey-render-fixture')
+        return rect(0, fixtureTop, 615, 407);
+      if (id === 'opportunity-inbox-scroll')
+        return scroll.getBoundingClientRect();
+      if (id === 'app-shell-mobile-bottom-surface')
+        return navigation.getBoundingClientRect();
+      if (id === 'Send answer') return button.getBoundingClientRect();
+      throw new Error(`Unmeasured locator: ${id}`);
+    },
+    hover: async () => {},
+    scrollIntoViewIfNeeded: async () => {},
+  });
+  return {
+    getByTestId: locator,
+    getByRole: (_, options) => locator(options.name),
+    getByText: locator,
+    viewportSize: () => ({ width: 390, height: 844 }),
+    setViewportSize: vi.fn(),
+    mouse: {
+      wheel: vi.fn(async (_, delta) => {
+        scrollTop += delta;
+      }),
+    },
+    keyboard: {
+      press: vi.fn(async key => {
+        if (key === 'Tab' && keyboardReaches) {
+          activeElement = activeElement === textarea ? button : textarea;
+        }
+        if (key === 'Enter' && activeElement === button) submit();
+      }),
+    },
+    waitForFunction: async (predicate, argument) => {
+      vi.stubGlobal('innerWidth', 615);
+      vi.stubGlobal('innerHeight', 407);
+      vi.stubGlobal('document', {
+        activeElement,
+        querySelector: selector => elements[selector] ?? null,
+        elementFromPoint: () => (reachable ? button : null),
+      });
+      try {
+        if (!predicate(argument))
+          throw new Error('Action or focus is unreachable');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+    reload: vi.fn(),
+    submit,
+  };
+}
+
+describe('Home survey capture evidence', () => {
+  it('requires both short-viewport reachability and the completed UI state', async () => {
+    const page = homeSurveyPageFixture();
+    const evidence = await prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE);
+    expect(hasAppFixtureCaptureState(HOME_SURVEY_ROUTE, evidence)).toBe(true);
+    expect(page.setViewportSize).toHaveBeenNthCalledWith(1, {
+      width: 615,
+      height: 407,
+    });
+    expect(page.setViewportSize).toHaveBeenLastCalledWith({
+      width: 390,
+      height: 844,
+    });
+    expect(page.submit).toHaveBeenCalledOnce();
+    expect(page.mouse.wheel).toHaveBeenCalledExactlyOnceWith(0, 149);
+    expect(page.keyboard.press.mock.calls).toEqual([
+      ['Tab'],
+      ['Tab'],
+      ['Enter'],
+    ]);
+    expect(evidence.keyboardCompletedPresentation).toBe(true);
+  });
+
+  it('rejects a fixture shifted outside the app viewport before interaction', async () => {
+    const page = homeSurveyPageFixture({ fixtureTop: 72 });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('fixture must fill the app viewport');
+    expect(page.mouse.wheel).not.toHaveBeenCalled();
+    expect(page.submit).not.toHaveBeenCalled();
+  });
+
+  it('requires native Tab navigation to the optional field and submit', async () => {
+    const page = homeSurveyPageFixture({ keyboardReaches: false });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('Action or focus is unreachable');
+    expect(page.submit).not.toHaveBeenCalled();
+  });
+
+  it('cannot certify a visible but clipped action', async () => {
+    const page = homeSurveyPageFixture({ reachable: false });
+    await expect(
+      prepareAppFixtureCapture(page, HOME_SURVEY_ROUTE)
+    ).rejects.toThrow('Action or focus is unreachable');
+    expect(page.submit).not.toHaveBeenCalled();
+  });
+
+  it('cannot certify a submission that never completed', async () => {
+    await expect(
+      prepareAppFixtureCapture(
+        homeSurveyPageFixture({ completes: false }),
+        HOME_SURVEY_ROUTE
+      )
+    ).rejects.toThrow('Survey did not complete');
+  });
+
+  it.each([
+    undefined,
+    { state: 'home-survey-scroll-ready' },
+    {
+      state: 'home-survey-scroll-ready',
+      testedViewport: { width: 390, height: 844 },
+      completedPresentation: true,
+      presentationOnly: true,
+    },
+    {
+      state: 'home-survey-scroll-ready',
+      testedViewport: { width: 615, height: 407 },
+      completedPresentation: true,
+      presentationOnly: true,
+    },
+  ])('rejects incomplete or wrong-viewport proof', evidence => {
+    expect(hasAppFixtureCaptureState(HOME_SURVEY_ROUTE, evidence)).toBe(false);
   });
 });

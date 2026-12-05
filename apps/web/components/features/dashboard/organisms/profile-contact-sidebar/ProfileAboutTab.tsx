@@ -1,6 +1,12 @@
 'use client';
 
-import { Badge, Button } from '@jovie/ui';
+import {
+  Badge,
+  Button,
+  HostDrawnInput,
+  HostDrawnTextarea,
+  PlainButton,
+} from '@jovie/ui';
 import {
   Calendar,
   Check,
@@ -29,6 +35,7 @@ import { LocationPicker } from '@/components/molecules/LocationPicker';
 import { LINEAR_SURFACE } from '@/components/tokens/linear-surface';
 import { cn } from '@/lib/utils';
 import type { PressPhoto } from '@/types/press-photos';
+import './ProfileAboutTab.surface.css';
 
 const MAX_PRESS_PHOTOS = 6;
 
@@ -36,24 +43,6 @@ function DetailLabel({ children }: { readonly children: string }) {
   return (
     <span className='text-2xs font-medium text-tertiary-token'>{children}</span>
   );
-}
-
-interface ProfileAboutTabProps {
-  readonly bio: string | null;
-  readonly genres: string[] | null;
-  readonly location: string | null;
-  readonly hometown: string | null;
-  readonly activeSinceYear: number | null;
-  readonly allowPhotoDownloads: boolean;
-  readonly showOldReleases: boolean;
-  readonly pressPhotos?: readonly PressPhoto[];
-  readonly onBioChange?: (bio: string) => void;
-  readonly onLocationChange?: (location: string | null) => void;
-  readonly onHometownChange?: (hometown: string | null) => void;
-  readonly onGenresChange?: (genres: string[]) => void;
-  readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
-  readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
-  readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
 }
 
 /** Inline-editable textarea for bio (click-to-edit pattern). */
@@ -100,7 +89,7 @@ function EditableBio({
         variant='ghost'
         size='sm'
         type='button'
-        aria-label='Edit Bio'
+        aria-label={value ? `Edit Bio: ${value}` : 'Click to add a bio...'}
         onClick={() => {
           setDraft(value ?? '');
           setEditing(true);
@@ -119,18 +108,20 @@ function EditableBio({
   }
 
   return (
-    <textarea
-      ref={textareaRef}
-      aria-label='Bio'
-      value={draft}
-      onChange={e => setDraft(e.target.value)}
-      onBlur={handleSave}
-      onKeyDown={handleKeyDown}
-      maxLength={512}
-      rows={4}
-      className='w-full resize-none rounded-lg border border-(--app-shell-frame-seam) bg-surface-0 px-3 py-2.5 text-xs leading-relaxed text-secondary-token placeholder:text-tertiary-token outline-none focus:border-interactive'
-      placeholder='Write your bio...'
-    />
+    <div className='profile-about-bio-field'>
+      <HostDrawnTextarea
+        ref={textareaRef}
+        aria-label='Bio'
+        value={draft}
+        onChange={e => setDraft(e.target.value)}
+        onBlur={handleSave}
+        onKeyDown={handleKeyDown}
+        maxLength={512}
+        rows={4}
+        className='w-full resize-none'
+        placeholder='Write your bio...'
+      />
+    </div>
   );
 }
 
@@ -202,6 +193,24 @@ function LocationField({
   }
 
   return null;
+}
+
+interface ProfileAboutTabProps {
+  readonly bio: string | null;
+  readonly genres: string[] | null;
+  readonly location: string | null;
+  readonly hometown: string | null;
+  readonly activeSinceYear: number | null;
+  readonly allowPhotoDownloads: boolean;
+  readonly showOldReleases: boolean;
+  readonly pressPhotos?: readonly PressPhoto[];
+  readonly onBioChange?: (bio: string) => void;
+  readonly onLocationChange?: (location: string | null) => void;
+  readonly onHometownChange?: (hometown: string | null) => void;
+  readonly onGenresChange?: (genres: string[]) => void;
+  readonly onPressPhotoUpload?: (file: File) => Promise<PressPhoto>;
+  readonly onPressPhotoDelete?: (photoId: string) => Promise<void>;
+  readonly onPressPhotoApprove?: (photoId: string) => Promise<void>;
 }
 
 function PressPhotosSection({
@@ -328,7 +337,6 @@ function PressPhotosSection({
         </div>
       </div>
 
-      {/* First-import banner */}
       {draftPhotos.length > 0 && !bannerDismissed && (
         <div className='relative rounded-lg border border-(--app-shell-frame-seam) bg-surface-1 px-3 py-2'>
           <Button
@@ -360,7 +368,6 @@ function PressPhotosSection({
         </div>
       )}
 
-      {/* Drafts section (awaiting approval) */}
       {draftPhotos.length > 0 && (
         <div className='space-y-1.5'>
           <p className='text-3xs font-medium text-tertiary-token'>
@@ -379,17 +386,14 @@ function PressPhotosSection({
                   sizes='(max-width: 768px) 45vw, 160px'
                   className='object-cover opacity-60 saturate-50'
                 />
-                {/* DSP source badge */}
                 {photo.sourcePlatform && (
-                  <span className='absolute top-2 left-2 rounded-full bg-black/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-white dark:text-white'>
+                  <span className='absolute top-2 left-2 rounded-full bg-ink-on-media/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-on-media'>
                     {photo.sourcePlatform.replace('_', ' ')}
                   </span>
                 )}
-                {/* Hidden label */}
-                <span className='absolute bottom-8 left-0 right-0 text-center text-3xs font-medium text-white dark:text-white drop-shadow-sm'>
+                <span className='absolute bottom-8 left-0 right-0 text-center text-3xs font-medium text-on-media drop-shadow-sm'>
                   Hidden until approved
                 </span>
-                {/* Delete button */}
                 {onDelete && (
                   <Button
                     variant='ghost'
@@ -397,7 +401,7 @@ function PressPhotosSection({
                     type='button'
                     onClick={() => handleDelete(photo.id)}
                     disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white dark:text-white transition hover:bg-black/70 disabled:cursor-wait disabled:opacity-70'
+                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
                     aria-label='Delete Imported Photo'
                   >
                     {deletingPhotoId === photo.id ? (
@@ -407,7 +411,6 @@ function PressPhotosSection({
                     )}
                   </Button>
                 )}
-                {/* Approve button */}
                 {onApprove && (
                   <Button
                     variant='ghost'
@@ -415,7 +418,7 @@ function PressPhotosSection({
                     type='button'
                     onClick={() => handleApprove(photo.id)}
                     disabled={approvingPhotoId === photo.id}
-                    className='absolute right-2 bottom-2 left-2 flex items-center justify-center gap-1 rounded-lg bg-white/90 py-1 text-2xs font-medium text-black dark:text-white transition hover:bg-white disabled:cursor-wait disabled:opacity-70'
+                    className='absolute right-2 bottom-2 left-2 flex items-center justify-center gap-1 rounded-lg bg-on-media/90 py-1 text-2xs font-medium text-ink-on-media transition hover:bg-on-media disabled:cursor-wait disabled:opacity-70'
                     aria-label='Approve Press Photo For Public Profile'
                   >
                     {approvingPhotoId === photo.id ? (
@@ -434,7 +437,6 @@ function PressPhotosSection({
         </div>
       )}
 
-      {/* Other status section */}
       {otherStatusPhotos.length > 0 && (
         <div className='space-y-1.5'>
           <p className='text-3xs font-medium text-tertiary-token'>
@@ -453,7 +455,7 @@ function PressPhotosSection({
                   sizes='(max-width: 768px) 45vw, 160px'
                   className='object-cover'
                 />
-                <span className='absolute top-2 left-2 rounded-full bg-black/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-white dark:text-white'>
+                <span className='absolute top-2 left-2 rounded-full bg-ink-on-media/55 px-1.5 py-0.5 text-3xs font-medium capitalize text-on-media'>
                   {photo.status}
                 </span>
                 {onDelete && (
@@ -463,7 +465,7 @@ function PressPhotosSection({
                     type='button'
                     onClick={() => handleDelete(photo.id)}
                     disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white dark:text-white transition hover:bg-black/70 disabled:cursor-wait disabled:opacity-70'
+                    className='absolute top-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
                     aria-label='Delete Imported Photo'
                   >
                     {deletingPhotoId === photo.id ? (
@@ -506,7 +508,7 @@ function PressPhotosSection({
                     type='button'
                     onClick={() => handleDelete(photo.id)}
                     disabled={deletingPhotoId === photo.id}
-                    className='absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white dark:text-white transition hover:bg-black/70 disabled:cursor-wait disabled:opacity-70'
+                    className='absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-full border border-on-media/15 bg-ink-on-media/55 text-on-media transition hover:bg-ink-on-media/70 disabled:cursor-wait disabled:opacity-70'
                     aria-label='Delete Press Photo'
                   >
                     {deletingPhotoId === photo.id ? (
@@ -519,16 +521,12 @@ function PressPhotosSection({
               </div>
             ))}
           </div>
-          <button
+          <PlainButton
             type='button'
             onClick={() => fileInputRef.current?.click()}
             disabled={!canUpload || isUploading}
-            className={cn(
-              'relative flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--app-shell-frame-seam) bg-surface-0 px-3 text-center transition-colors',
-              canUpload
-                ? 'hover:border-default hover:bg-surface-1'
-                : 'cursor-not-allowed opacity-60'
-            )}
+            data-uploading={isUploading ? '' : undefined}
+            className='profile-about-add-photo relative flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--app-shell-frame-seam) bg-surface-0 px-3 text-center'
           >
             {isUploading && previewUrl ? (
               <>
@@ -536,8 +534,8 @@ function PressPhotosSection({
                   className='absolute inset-0 bg-cover bg-center opacity-70'
                   style={{ backgroundImage: `url(${previewUrl})` }}
                 />
-                <div className='absolute inset-0 bg-black/35' />
-                <div className='relative z-10 flex flex-col items-center gap-1 text-white dark:text-white'>
+                <div className='absolute inset-0 bg-ink-on-media/35' />
+                <div className='relative z-10 flex flex-col items-center gap-1 text-on-media'>
                   <LoaderCircle className='h-4 w-4 animate-spin' />
                   <span className='text-2xs font-medium'>
                     Uploading {uploadProgress}%
@@ -559,7 +557,7 @@ function PressPhotosSection({
                 </div>
               </>
             )}
-          </button>
+          </PlainButton>
         </div>
       )}
 
@@ -581,11 +579,13 @@ function PressPhotosSection({
 
       {uploadError && <p className='text-2xs text-error'>{uploadError}</p>}
 
-      <input
+      <HostDrawnInput
         ref={fileInputRef}
         type='file'
         accept='image/*,.heic,.heif'
-        className='sr-only'
+        visuallyHidden
+        tabIndex={-1}
+        aria-label='Choose Press Photo File'
         onChange={event => {
           handleSelectFile(event);
         }}
@@ -618,9 +618,7 @@ export function ProfileAboutTab({
 
   return (
     <div className='space-y-4'>
-      {/* Consolidated detail card: Bio + Location/Hometown + Genres */}
       <div className={cn(LINEAR_SURFACE.drawerCard, 'space-y-3 p-3')}>
-        {/* Bio */}
         <div className='space-y-1.5'>
           <DetailLabel>Bio</DetailLabel>
           {onBioChange && <EditableBio value={bio} onChange={onBioChange} />}
@@ -636,7 +634,6 @@ export function ProfileAboutTab({
           )}
         </div>
 
-        {/* Location + Hometown side-by-side */}
         {(hasMetadata || editable) && (
           <div className='space-y-2'>
             <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-2'>
@@ -677,7 +674,6 @@ export function ProfileAboutTab({
           </div>
         )}
 
-        {/* Genres */}
         <div className='space-y-1.5'>
           <DetailLabel>Genres</DetailLabel>
           {hasGenres && (

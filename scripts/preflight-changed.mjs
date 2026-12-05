@@ -37,13 +37,21 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
  * first-push pass-rate measurement (see scripts/lib/ci-rounds.mjs).
  */
 import { spawn, spawnSync } from './lib/child-process.mjs';
-import { baseRefCandidates, resolveBaseRef } from './lib/git-base-ref.mjs';
+import {
+  baseRefCandidates,
+  changedFiles,
+  gitOutput as git,
+  resolveBaseRef,
+} from './lib/git-base-ref.mjs';
 import {
   companionChecklist,
   explainShipGate,
+  guardScanCache,
+  guardScanScript,
   lintPrBody,
   PR_BODY_SKELETON,
   parseMergeConflicts,
+  readGuardScanCache,
 } from './lib/preflight-changed.mjs';
 import {
   failureSummaryLines,
@@ -62,7 +70,7 @@ import {
   verdictLine,
 } from './lib/preflight-scope.mjs';
 
-export { baseRefCandidates, resolveBaseRef };
+export { baseRefCandidates, changedFiles, resolveBaseRef };
 
 import { dateChecks } from './lib/preflight-date-checks.mjs';
 import { checkPrerequisites } from './lib/preflight-prerequisites.mjs';
@@ -334,50 +342,6 @@ export function sh(cmd, { cwd, env, timeoutMs = 600_000 }) {
   });
 }
 
-const git = (cwd, args) => {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
-  return r.status === 0 ? r.stdout.trim() : '';
-};
-
-/** Changed files vs the merge-base, including uncommitted and untracked.
- *  `base` must be a ref that resolves to a commit (see resolveBaseRef). */
-export function changedFiles(cwd, base) {
-  const mb =
-    git(cwd, ['merge-base', base, 'HEAD']) || git(cwd, ['rev-parse', base]);
-  if (!mb) return { mergeBase: '', files: [] };
-  /** @type {{filename:string, previous_filename:string|undefined, status:string, patch:string}[]} */
-  const rows = git(cwd, ['diff', '--name-status', '-M', mb])
-    .split('\n')
-    .filter(Boolean)
-    .map(row => {
-      const [code, from, to] = row.split('\t');
-      return {
-        filename: to ?? from,
-        previous_filename: to ? from : undefined,
-        status: code.startsWith('A')
-          ? 'added'
-          : code.startsWith('D')
-            ? 'removed'
-            : code.startsWith('R')
-              ? 'renamed'
-              : 'modified',
-        patch: '',
-      };
-    });
-  const seen = new Set(rows.map(r => r.filename));
-  for (const f of git(cwd, ['ls-files', '--others', '--exclude-standard'])
-    .split('\n')
-    .filter(Boolean))
-    if (!seen.has(f))
-      rows.push({
-        filename: f,
-        previous_filename: undefined,
-        status: 'added',
-        patch: '',
-      });
-  return { mergeBase: mb, files: rows };
-}
-
 /** Run changed invariant contracts locally even when the full suite is deferred. */
 export function invariantTestFiles(files, repo) {
   const tests = new Set();
@@ -456,7 +420,8 @@ export async function privateDataCheck(cwd, env, mergeBase) {
       : path.join(homedir(), '.cache');
   const cache = path.join(cacheRoot, 'jovie-preflight');
   mkdirSync(cache, { recursive: true });
-  const file = path.join(cache, `private-data-${m[2]}.py`);
+  // Earlier keys can contain the base-fetch block instead of a scanner.
+  const file = path.join(cache, `private-data-scan-v2-${m[2]}.py`);
   if (!existsSync(file)) {
     const r = ghClient(cwd, [
       'api',
@@ -467,19 +432,28 @@ export async function privateDataCheck(cwd, env, mergeBase) {
     if (r.status !== 0)
       return { skip: 'could not fetch the pinned guard (gh)' };
     const yaml = Buffer.from(r.stdout.trim(), 'base64').toString('utf8');
-    const py = yaml.match(/python3 - <<'PY'\n([\s\S]*?)\n\s*PY\n/);
-    if (!py) return { skip: 'guard script not found in pinned workflow' };
-    const lines = py[1].split('\n');
-    const indent = lines[0].match(/^\s*/)[0].length;
+    let picked;
+    try {
+      picked = guardScanScript(yamlLoad(yaml));
+    } catch {
+      return {
+        code: 1,
+        out: 'private-data-guard: invalid pinned workflow YAML',
+        ms: 0,
+      };
+    }
+    if (picked.fail) return { code: 1, out: picked.fail, ms: 0 };
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(file, lines.map(l => l.slice(indent)).join('\n'));
+    writeFileSync(file, guardScanCache(picked.script, m[2]));
   }
+  const cached = readGuardScanCache(readFileSync(file, 'utf8'), m[2]);
+  if (cached.fail) return { code: 1, out: cached.fail, ms: 0 };
   const w = job.with ?? {};
   const head = git(cwd, ['rev-parse', 'HEAD']);
   const tmp = path.join(tmpdir(), `pdg-${process.pid}`);
   // Include uncommitted work: scan base..working tree via a temp commit-free diff
   // is not possible for the guard, so it scans committed history; commit first.
-  const run = await sh(`python3 ${JSON.stringify(file)}`, {
+  const run = await sh(`python3 '${file.replaceAll("'", "'\\''")}'`, {
     cwd,
     env: {
       ...env,
@@ -996,7 +970,11 @@ export async function main({
   }
   if (args.json)
     log(
-      JSON.stringify({ red: red.map(r => r.id), body: body.errors, companion })
+      JSON.stringify({
+        red: red.map(r => r.id),
+        body: body.errors,
+        companion,
+      })
     );
   return total ? 1 : 0;
 }

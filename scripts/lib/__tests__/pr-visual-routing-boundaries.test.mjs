@@ -63,7 +63,9 @@ test('signup entry changes require the actual /start surface', () => {
 
 // Exact unsupported inputs from PR26973, run45972255704. These implement
 // SQL/authorization/tool calls and data contracts, not rendered components.
-const TASK_SERVER_REGRESSION = [
+const SERVER_ONLY_REGRESSION = [
+  'apps/web/app/api/onboarding/welcome-chat/route.ts', // JOV-16282
+  'apps/web/lib/youtube-library/classify.ts', // PR27328
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.test.ts',
   'apps/web/app/app/(shell)/dashboard/tasks/task-actions.ts',
   'apps/web/lib/chat/tool-schemas.ts',
@@ -78,8 +80,8 @@ const TASK_SERVER_REGRESSION = [
   'apps/web/lib/tasks/types.ts',
 ];
 
-test('server-only task changes do not request unrelated or nonexistent screenshots', () => {
-  assert.deepEqual(routeChangedFiles(TASK_SERVER_REGRESSION), {
+test('server-only changes do not request unrelated or nonexistent screenshots', () => {
+  assert.deepEqual(routeChangedFiles(SERVER_ONLY_REGRESSION), {
     shouldReview: false,
     routes: [],
     reason: 'no-ui-change',
@@ -197,6 +199,7 @@ test('known data modules do not create a blanket library or neighboring-file exe
     'apps/web/lib/tasks/types.tsx',
     'apps/web/lib/chat/system-prompt.tsx',
     'apps/web/lib/db/client/connection-widget.tsx',
+    'apps/web/lib/youtube-library/VideoPreview.tsx',
     'apps/web/app/api/unmapped/route.ts',
   ]) {
     assert.deepEqual(routeChangedFiles([file]).missingCoverage, [
@@ -241,11 +244,14 @@ test('the golden-path evidence ingest route is not a rendered surface', () => {
 
 test('certificate data modules do not exempt Ovie UI or unknown neighbors', () => {
   const files = [
+    'golden-path-funnel',
     'golden-path-status',
-    'prod-golden-path-carry',
     'prod-golden-path-ledger',
     'prod-golden-path-projection',
+    'prod-golden-path-carry',
+    'quality-scoreboard-producer',
   ].map(name => `apps/web/lib/ovie/certifications/${name}.ts`);
+  files.push('apps/web/lib/ovie/home/company-tiles.ts');
   assert.deepEqual(routeChangedFiles(files), {
     shouldReview: false,
     routes: [],
@@ -256,6 +262,8 @@ test('certificate data modules do not exempt Ovie UI or unknown neighbors', () =
     'apps/web/lib/ovie/company-history/shipping-chart.tsx',
     'apps/web/lib/ovie/certifications/golden-path-status.tsx',
     'apps/web/lib/ovie/certifications/unknown-presentation.ts',
+    'apps/web/lib/ovie/home/company-tiles.tsx',
+    'apps/web/lib/ovie/home/unknown-presentation.ts',
   ]) {
     const routed = routeChangedFiles([...files, file]);
     assert.equal(routed.shouldReview, true, file);
@@ -273,7 +281,7 @@ test('non-rendering inputs cannot hide unsupported admin or native surfaces', ()
     'apps/macos/Jovie/ContactsView.swift',
   ];
   const actual = routeChangedFiles([
-    ...TASK_SERVER_REGRESSION,
+    ...SERVER_ONLY_REGRESSION,
     ...unsupported,
     'apps/web/app/(home)/page.tsx',
   ]);
@@ -467,4 +475,23 @@ test('other content-record files stay unsupported surfaces', () => {
       },
     ]
   );
+});
+
+test('runtime database proof modules do not exempt nearby presentation', () => {
+  const files = [
+    'apps/web/app/api/health/db/route.ts',
+    'apps/web/lib/startup/db-host-guard.ts',
+    'apps/web/lib/startup/database-isolation-proof.ts',
+  ];
+  assert.equal(routeChangedFiles(files).reason, 'no-ui-change');
+  for (const file of [
+    'apps/web/lib/startup/database-status.tsx',
+    'apps/web/lib/startup/unknown-presentation.ts',
+  ]) {
+    const result = routeChangedFiles([...files, file]);
+    assert.equal(result.shouldReview, true);
+    assert.deepEqual(result.missingCoverage, [
+      { file, reason: 'unsupported-surface' },
+    ]);
+  }
 });
