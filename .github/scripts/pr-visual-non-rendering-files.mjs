@@ -449,4 +449,11 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/smart-link-mvp/principal.ts',
   'apps/web/lib/smart-link-mvp/resolve.ts',
   'apps/web/lib/smart-link-mvp/store.ts',
+  // Shared works (JOV-16690): Drizzle tables, the pure access policy and the
+  // server-side identity/grant store. Nothing renders them until the releases
+  // table reads shared works (JOV-16691); the lib/works PGlite evals prove them.
+  'apps/web/lib/db/schema/work-access.ts',
+  'apps/web/lib/works/collaboration-policy.ts',
+  'apps/web/lib/works/shared-works.server.ts',
+  'apps/web/lib/works/work-identity.server.ts',
 ]);
