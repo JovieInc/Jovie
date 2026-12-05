@@ -132,34 +132,28 @@ function Shell({
 }) {
   return (
     <TooltipProvider>
-      <AuthShell
-        section={section}
-        breadcrumbs={breadcrumbs}
-        sidebarDefaultOpen={sidebarDefaultOpen}
-        onSidebarOpenChange={onSidebarOpenChange}
-        framePlaceholder={framePlaceholder}
-        showMobileTabs
-      >
-        {children}
-      </AuthShell>
+      <HeaderActionsProvider>
+        <AuthShell
+          section={section}
+          breadcrumbs={breadcrumbs}
+          sidebarDefaultOpen={sidebarDefaultOpen}
+          onSidebarOpenChange={onSidebarOpenChange}
+          framePlaceholder={framePlaceholder}
+          showMobileTabs
+        >
+          {children}
+        </AuthShell>
+      </HeaderActionsProvider>
     </TooltipProvider>
   );
 }
 
 describe('AuthShell', () => {
   it('puts the one search field in the top bar for customer sections only', () => {
-    const { unmount } = render(
-      <HeaderActionsProvider>
-        <Shell />
-      </HeaderActionsProvider>
-    );
+    const { unmount } = render(<Shell />);
     expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
     unmount();
-    render(
-      <HeaderActionsProvider>
-        <Shell section='ov' />
-      </HeaderActionsProvider>
-    );
+    render(<Shell section='ov' />);
     expect(screen.queryByTestId('header-search-field')).toBeNull();
   });
 

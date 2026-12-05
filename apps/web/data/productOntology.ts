@@ -11,7 +11,7 @@ export const PRODUCT_PROJECTION_LOCALES = ['en'] as const;
  */
 export const CREATOR_ROOT_LABELS = [
   'Home',
-  'Identity',
+  'Profile',
   'Work',
   'Audience',
 ] as const;
