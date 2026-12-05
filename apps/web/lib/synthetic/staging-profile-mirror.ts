@@ -54,6 +54,8 @@ export const CHILD_TABLES: readonly string[] = Object.freeze([
   'track_artists',
   'recording_artists',
   'tour_dates',
+  // A release is public only with an approved, visible library status.
+  'library_asset_approval_statuses',
 ]);
 
 /**
@@ -65,6 +67,17 @@ export const PARENT_TABLES: ReadonlySet<string> = new Set([
   'users',
   'artists',
   'providers',
+]);
+
+/**
+ * Unique catalog ids that staging may already hold under its own row id
+ * (fixtures, crawls). A mirrored row matching one maps onto staging's row.
+ */
+export const ARTIST_NATURAL_KEYS: readonly string[] = Object.freeze([
+  'spotify_id',
+  'apple_music_id',
+  'musicbrainz_id',
+  'deezer_id',
 ]);
 
 /**
