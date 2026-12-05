@@ -66,6 +66,8 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
   // Cohort promotion evidence is validated by cron and readiness tooling.
   'apps/web/lib/onboarding/promotion-gate.ts',
+  // JOV-13165: the MCP OAuth issuer signs and verifies credentials without rendering markup.
+  'apps/web/lib/ovie/mcp/oauth.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
