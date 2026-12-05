@@ -210,7 +210,10 @@ describe('classification helpers', () => {
     );
     const brandNote = 'Jovie not JOVIE not jovie. hard rule';
     assert.equal(matchRule(reg, brandNote)?.id, 'ASR-036');
-    reg.rules = reg.rules.filter(rule => rule.id !== 'ASR-036');
+    // ASR-056 records this exact note as its source quote, so drop both owners.
+    reg.rules = reg.rules.filter(
+      rule => rule.id !== 'ASR-036' && rule.id !== 'ASR-056'
+    );
     assert.equal(matchRule(reg, brandNote), null);
     assert.equal(
       matchRule(reg, 'no grid lines ever. no literal shit')?.id,
