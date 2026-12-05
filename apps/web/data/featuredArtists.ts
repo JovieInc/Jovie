@@ -271,15 +271,27 @@ export function featuredArtistCertificationFailures(
 }
 
 /**
- * The artist a featured slot shows: the best-ranked certified opt-in, or the
- * demo artist when none is certified.
+ * Selects among certified opt-ins using a stable, opaque visitor key. Callers
+ * without a visitor key get the best-ranked artist for the static homepage.
  */
 export function selectFeaturedArtist<Fallback extends FeaturedArtistProfile>(
   optIns: readonly FeaturedArtistOptIn[],
-  fallback: Fallback
+  fallback: Fallback,
+  visitorKey?: string
 ): FeaturedArtistProfile {
   const certified = optIns
     .filter(record => featuredArtistCertificationFailures(record).length === 0)
     .sort((a, b) => a.rank - b.rank);
-  return certified[0]?.artist ?? fallback;
+
+  if (!visitorKey || certified.length < 2) {
+    return certified[0]?.artist ?? fallback;
+  }
+
+  // FNV-1a gives the same bucket in every runtime for the same visitor key.
+  let hash = 2166136261;
+  for (let index = 0; index < visitorKey.length; index++) {
+    hash = Math.imul(hash ^ visitorKey.charCodeAt(index), 16777619);
+  }
+  const bucket = (hash >>> 0) % certified.length;
+  return certified[bucket]?.artist ?? fallback;
 }
