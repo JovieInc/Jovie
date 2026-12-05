@@ -1693,6 +1693,37 @@
         ],
         "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
       }
+    },
+    {
+      "id": "ASR-058",
+      "title": "Reshoot, don't grade",
+      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail.",
+      "rationale": "Grading the finished output in the other direction hides the gap between the system and the screen, and the next screen drifts the same way.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the DS sync thread",
+        "quote": "just grade the thing in the other direction rather than go reshoot it. with the correct production design"
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source."
+      }
     }
   ],
   "judges": [
