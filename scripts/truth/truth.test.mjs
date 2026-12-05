@@ -17,43 +17,79 @@ import {
   validateTruth,
 } from './registry.mjs';
 
-const truth = loadTruth(new URL('../../canon/truth.jsonl', import.meta.url));
+const truth = loadTruth();
 const clone = t => structuredClone(t);
 
 test('the truth file is valid and covers every section', () => {
   assert.deepEqual(validateTruth(truth), []);
   for (const section of Object.keys(truth.header.sections))
-    assert.ok(truth.entries.some(e => e.section === section), `no line in ${section}`);
+    assert.ok(
+      truth.entries.some(e => e.section === section),
+      `no line in ${section}`
+    );
 });
 
 test('TRUTH.md is rendered from truth.jsonl', () => {
-  const md = readFileSync(new URL('../../canon/TRUTH.md', import.meta.url), 'utf8');
+  const md = readFileSync(
+    new URL('../../canon/TRUTH.md', import.meta.url),
+    'utf8'
+  );
   assert.equal(md, renderTruth(truth));
 });
 
 test('a founder line cannot change without newer founder words', () => {
   const head = clone(truth);
   head.entries[0].statement = 'Jovie is a tool for everyone.';
-  assert.match(compareToBase(truth, head).join('\n'), /without newer founder words/);
-  head.entries[0].words.push({ text: 'new words', verbatim: true, date: '2099-01-01', where: 'call' });
+  assert.match(
+    compareToBase(truth, head).join('\n'),
+    /without newer founder words/
+  );
+  head.entries[0].words.push({
+    text: 'new words',
+    verbatim: true,
+    date: '2099-01-01',
+    where: 'call',
+  });
   assert.deepEqual(compareToBase(truth, head), []);
 });
 
 test('a founder line cannot be removed or turned into signal', () => {
   const removed = clone(truth);
   removed.entries.shift();
-  assert.match(compareToBase(truth, removed).join('\n'), /founder line removed/);
+  assert.match(
+    compareToBase(truth, removed).join('\n'),
+    /founder line removed/
+  );
   const flipped = clone(truth);
   Object.assign(flipped.entries[0], { origin: 'signal', kind: 'floor' });
-  assert.match(compareToBase(truth, flipped).join('\n'), /cannot become signal/);
+  assert.match(
+    compareToBase(truth, flipped).join('\n'),
+    /cannot become signal/
+  );
 });
 
 test('signal may only add a floor to a never-section, with evidence', () => {
   const ok = clone(truth);
-  ok.entries.push({ id: 'wont.broken-links', section: 'wont', statement: 'Never ship a smart link that 404s.', origin: 'signal', kind: 'floor', evidence: { source: 'link monitor', date: '2026-12-05' }, status: 'live' });
+  ok.entries.push({
+    id: 'wont.broken-links',
+    section: 'wont',
+    statement: 'Never ship a smart link that 404s.',
+    origin: 'signal',
+    kind: 'floor',
+    evidence: { source: 'link monitor', date: '2026-12-05' },
+    status: 'live',
+  });
   assert.deepEqual(validateTruth(ok), []);
   const bad = clone(truth);
-  bad.entries.push({ id: 'identity.median', section: 'identity', statement: 'Jovie is a generic creator suite.', origin: 'signal', kind: 'floor', evidence: { source: 'survey', date: '2026-12-05' }, status: 'live' });
+  bad.entries.push({
+    id: 'identity.median',
+    section: 'identity',
+    statement: 'Jovie is a generic creator suite.',
+    origin: 'signal',
+    kind: 'floor',
+    evidence: { source: 'survey', date: '2026-12-05' },
+    status: 'live',
+  });
   assert.match(validateTruth(bad).join('\n'), /signal floors live only in/);
 });
 
@@ -62,18 +98,26 @@ test('parseTruth reports the bad line', () => {
 });
 
 test('quotes are harvested from founder lines with their date', () => {
-  const files = { 'a.md': 'EVENT: Tim White, 2026-10-29:\n"never ship a fake button" he said.\nplain "not a quote from him" line' };
+  const files = {
+    'a.md':
+      'EVENT: Tim White, 2026-10-29:\n"never ship a fake button" he said.\nplain "not a quote from him" line',
+  };
   const quotes = harvestQuotes(Object.keys(files), f => files[f]);
   assert.equal(quotes[0].text, 'never ship a fake button');
   assert.equal(quotes[0].date, '2026-10-29');
 });
 
-test('model output parses from the CLI envelope or bare text', () => {
-  assert.deepEqual(parseModelOutput(JSON.stringify({ result: 'here: [{"a":1}]' })), [{ a: 1 }]);
+test('model output parses from the schema object, a bare array or chatty text', () => {
+  assert.deepEqual(parseModelOutput('{"findings":[{"a":1}]}'), [{ a: 1 }]);
+  assert.deepEqual(parseModelOutput('[{"a":1}]'), [{ a: 1 }]);
+  assert.deepEqual(parseModelOutput('here: [{"a":1}] done'), [{ a: 1 }]);
   assert.deepEqual(parseModelOutput('nothing'), []);
 });
 
-const cases = readFileSync(new URL('./evals/cases.jsonl', import.meta.url), 'utf8')
+const cases = readFileSync(
+  new URL('./evals/cases.jsonl', import.meta.url),
+  'utf8'
+)
   .split('\n')
   .filter(Boolean)
   .map(l => JSON.parse(l));
@@ -94,31 +138,78 @@ for (const c of cases) {
 
 test('a finding Tim rejected is never suggested again', () => {
   const f = cases.find(c => c.expect === 'route:codex').finding;
-  const { ranked, dropped } = validateFindings([f], corpus, { rejected: new Set([fingerprint(f)]) });
+  const { ranked, dropped } = validateFindings([f], corpus, {
+    rejected: new Set([fingerprint(f)]),
+  });
   assert.equal(ranked.length, 0);
   assert.ok(dropped[0].why.includes('Tim already rejected this'));
 });
 
-test('a Claude launch dreams with the new model; other launches with newest Opus', async () => {
-  const { frontierLaunches, pickModel } = await import('./dream.mjs');
-  const cap = latest => ({ modelFamilies: { families: { 'anthropic:opus': { latest: latest.opus }, 'openai:sol': { latest: latest.sol }, 'zai:glm': { latest: latest.glm } } } });
-  const before = cap({ opus: 'claude-opus-5.5', sol: 'gpt-6.1-sol', glm: 'glm-5.3' });
+test('a frontier launch triggers a dream; a non-frontier bump does not', async () => {
+  const { frontierLaunches } = await import('./dream.mjs');
+  const cap = latest => ({
+    modelFamilies: {
+      families: {
+        'anthropic:opus': { latest: latest.opus },
+        'openai:sol': { latest: latest.sol },
+        'zai:glm': { latest: latest.glm },
+      },
+    },
+  });
+  const before = cap({
+    opus: 'claude-opus-5.5',
+    sol: 'gpt-6.1-sol',
+    glm: 'glm-5.3',
+  });
   assert.deepEqual(frontierLaunches(before, before), []);
-  const glmOnly = cap({ opus: 'claude-opus-5.5', sol: 'gpt-6.1-sol', glm: 'glm-5.4' });
+  const glmOnly = cap({
+    opus: 'claude-opus-5.5',
+    sol: 'gpt-6.1-sol',
+    glm: 'glm-5.4',
+  });
   assert.deepEqual(frontierLaunches(before, glmOnly), []);
-  const opus = cap({ opus: 'claude-opus-6', sol: 'gpt-6.1-sol', glm: 'glm-5.3' });
-  assert.equal(pickModel(frontierLaunches(before, opus), opus), 'claude-opus-6');
-  const sol = cap({ opus: 'claude-opus-5.5', sol: 'gpt-6.2-sol', glm: 'glm-5.3' });
-  assert.equal(frontierLaunches(before, sol).length, 1);
-  assert.equal(pickModel(frontierLaunches(before, sol), sol), 'claude-opus-5-5');
+  const opus = cap({
+    opus: 'claude-opus-6',
+    sol: 'gpt-6.1-sol',
+    glm: 'glm-5.3',
+  });
+  assert.deepEqual(frontierLaunches(before, opus), [
+    { family: 'anthropic:opus', from: 'claude-opus-5.5', to: 'claude-opus-6' },
+  ]);
+});
+
+test('the dream calls the sanctioned relay route with a strict schema', async () => {
+  const { dream, parseModelOutput, ROUTE_ID } = await import('./dream.mjs');
+  const { routeFor } = await import('../output-quality/judge-core.mjs');
+  const route = routeFor(ROUTE_ID);
+  assert.ok(route.model);
+  let seen;
+  const text = await dream('prompt', {
+    model: route.model,
+    call: async args => {
+      seen = args;
+      return { text: JSON.stringify({ findings: [{ title: 'x' }] }) };
+    },
+  });
+  assert.equal(seen.model, route.model);
+  assert.equal(seen.schema.required[0], 'findings');
+  assert.deepEqual(parseModelOutput(text), [{ title: 'x' }]);
 });
 
 test('the founder-line ratchet holds against the base branch', t => {
   let base;
   try {
     const ref = process.env.TRUTH_BASE_REF || 'origin/main';
-    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    base = parseTruth(execFileSync('git', ['show', `${sha}:canon/truth.jsonl`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    base = parseTruth(
+      execFileSync('git', ['show', `${sha}:canon/truth.jsonl`], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+    );
   } catch {
     t.skip('no truth file on the base branch yet');
     return;

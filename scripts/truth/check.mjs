@@ -20,8 +20,16 @@ const errors = validateTruth(truth);
 function baseTruth() {
   const ref = process.env.TRUTH_BASE_REF || 'origin/main';
   try {
-    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return parseTruth(execFileSync('git', ['show', `${sha}:${TRUTH_PATH}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    return parseTruth(
+      execFileSync('git', ['show', `${sha}:${TRUTH_PATH}`], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+    );
   } catch {
     return null; // first landing, or no base available locally
   }
@@ -38,7 +46,9 @@ else {
     current = readFileSync(RENDER_PATH, 'utf8');
   } catch {}
   if (current !== rendered)
-    errors.push(`${RENDER_PATH} is stale: run node scripts/truth/check.mjs --write`);
+    errors.push(
+      `${RENDER_PATH} is stale: run node scripts/truth/check.mjs --write`
+    );
 }
 
 if (errors.length) {

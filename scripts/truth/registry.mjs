@@ -40,29 +40,39 @@ export function validateTruth({ header, entries }) {
   const seen = new Set();
   for (const e of entries) {
     const at = e?.id ?? '(no id)';
-    if (!ID.test(e?.id ?? '')) errors.push(`${at}: id must look like section.slug`);
+    if (!ID.test(e?.id ?? ''))
+      errors.push(`${at}: id must look like section.slug`);
     if (seen.has(e.id)) errors.push(`${at}: duplicate id`);
     seen.add(e.id);
-    if (!(e.section in sections)) errors.push(`${at}: unknown section ${e.section}`);
+    if (!(e.section in sections))
+      errors.push(`${at}: unknown section ${e.section}`);
     else if (!e.id?.startsWith(`${e.section}.`))
       errors.push(`${at}: id must start with its section`);
     if (typeof e.statement !== 'string' || e.statement.length < 10)
       errors.push(`${at}: statement missing`);
-    if (!STATUSES.has(e.status)) errors.push(`${at}: status must be live, open or retired`);
-    if (e.detail && typeof e.detail !== 'string') errors.push(`${at}: detail must be a path`);
+    if (!STATUSES.has(e.status))
+      errors.push(`${at}: status must be live, open or retired`);
+    if (e.detail && typeof e.detail !== 'string')
+      errors.push(`${at}: detail must be a path`);
     if (e.origin === 'founder') {
       if (!Array.isArray(e.words) || !e.words.length)
         errors.push(`${at}: founder line needs Tim's words`);
       for (const w of e.words ?? []) {
-        if (typeof w.text !== 'string' || !w.text.trim()) errors.push(`${at}: empty words`);
-        if (!DATE.test(w.date ?? '')) errors.push(`${at}: words need a YYYY-MM-DD date`);
-        if (typeof w.verbatim !== 'boolean') errors.push(`${at}: words need verbatim true|false`);
-        if (typeof w.where !== 'string' || !w.where) errors.push(`${at}: words need where`);
+        if (typeof w.text !== 'string' || !w.text.trim())
+          errors.push(`${at}: empty words`);
+        if (!DATE.test(w.date ?? ''))
+          errors.push(`${at}: words need a YYYY-MM-DD date`);
+        if (typeof w.verbatim !== 'boolean')
+          errors.push(`${at}: words need verbatim true|false`);
+        if (typeof w.where !== 'string' || !w.where)
+          errors.push(`${at}: words need where`);
       }
     } else if (e.origin === 'signal') {
       if (e.kind !== 'floor') errors.push(`${at}: signal may only add a floor`);
       if (!floors.has(e.section))
-        errors.push(`${at}: signal floors live only in ${[...floors].join(', ')}`);
+        errors.push(
+          `${at}: signal floors live only in ${[...floors].join(', ')}`
+        );
       if (!e.evidence?.source || !DATE.test(e.evidence?.date ?? ''))
         errors.push(`${at}: signal floor needs evidence {source, date}`);
     } else {
@@ -80,7 +90,9 @@ export function compareToBase(base, head) {
     const h = headById.get(b.id);
     if (b.origin !== 'founder') continue;
     if (!h) {
-      errors.push(`${b.id}: founder line removed; retire it with newer founder words instead`);
+      errors.push(
+        `${b.id}: founder line removed; retire it with newer founder words instead`
+      );
       continue;
     }
     if (h.origin !== 'founder') {
@@ -91,7 +103,8 @@ export function compareToBase(base, head) {
       h.statement !== b.statement ||
       h.section !== b.section ||
       h.status !== b.status ||
-      JSON.stringify(h.words.slice(0, b.words.length)) !== JSON.stringify(b.words);
+      JSON.stringify(h.words.slice(0, b.words.length)) !==
+        JSON.stringify(b.words);
     if (changed && !(latest(h.words) > latest(b.words)))
       errors.push(
         `${b.id}: founder line changed without newer founder words (add a words item dated after ${latest(b.words)})`
@@ -114,17 +127,24 @@ export function renderTruth({ header, entries }) {
     '',
     '- This is the entry point. Every agent reads it before any other canon.',
     '- A doc that holds detail (DESIGN, POSITIONING, PRODUCT, FLEET, ENGINEERING, VOICE) links the line it expands and never restates it.',
-    '- Ops `01-canon/` and ci `canon/COMPANY.md` point here for what Jovie is, does and won\'t do, and keep only their own deltas.',
-    '- A change to a founder line needs Tim\'s newer words, dated. Signal can only add a floor to a never-section. CI enforces both.',
+    "- Ops `01-canon/` and ci `canon/COMPANY.md` point here for what Jovie is, does and won't do, and keep only their own deltas.",
+    "- A change to a founder line needs Tim's newer words, dated. Signal can only add a floor to a never-section. CI enforces both.",
     '- The dream pass (`scripts/truth/dream.mjs`) re-reads this file whenever a frontier model launches and on a weekly bucket, and files what was said but never shipped.',
     '',
   ];
   for (const [key, title] of Object.entries(header.sections)) {
-    const rows = entries.filter(e => e.section === key && e.status !== 'retired');
+    const rows = entries.filter(
+      e => e.section === key && e.status !== 'retired'
+    );
     if (!rows.length) continue;
     out.push(`## ${title}`, '');
     for (const e of rows) {
-      const tag = e.status === 'open' ? ' **(open: Tim\'s call)**' : e.origin === 'signal' ? ' *(signal floor)*' : '';
+      const tag =
+        e.status === 'open'
+          ? " **(open: Tim's call)**"
+          : e.origin === 'signal'
+            ? ' *(signal floor)*'
+            : '';
       out.push(`- **${esc(e.statement)}**${tag}`);
       if (e.origin === 'founder')
         for (const w of e.words) {

@@ -53,12 +53,12 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "you should just be asking me like all the time... would you buy" — 2026-12-05, founder chat (project memory)
 - **Rights checks on everything. Jovie works under layered constraints: platform rules, the people in the frame, and every other variable. In vlog or collab mode you invite a collaborator by tapping phones; once they accept, everything you both shoot that day lands in a shared library, and posting asks them to sign off unless a talent release already covers it. Jovie eventually handles the releases too.**
   - "the rights thing is a part of our is a part of our system too, and I would check that right. We have rights checks um, on everything" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
-  - "Jovi has multiple levels of constraints. There's platform constraints, and then there's constraints on people, and then there's like all variables" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
-  - "you request your collaborator join vlog mode with you by tapping phones, and if they accept, now all the content that you guys shoot in vlog in collab mode for that day gets into your shared library. And then when you guys go to post, it asks for an approval so that, that they can sign off on it, unless you've done like a, a talent release or something. And Jovi should eventually handle all that too" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+  - "Jovie has multiple levels of constraints. There's platform constraints, and then there's constraints on people, and then there's like all variables" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+  - "you request your collaborator join vlog mode with you by tapping phones, and if they accept, now all the content that you guys shoot in vlog in collab mode for that day gets into your shared library. And then when you guys go to post, it asks for an approval so that, that they can sign off on it, unless you've done like a, a talent release or something. And Jovie should eventually handle all that too" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
 - **At release Jovie lists the faces in a video with and without approvals. An unapproved face is swapped for a synthetic person, or removed if that is the better creative call, or its owner gets a one-click digital talent release: accept to be in it, and with no answer in three days the video goes live without you. Jovie holds and replaces that scene until approval, and if they accept later, future renders use the approved version.**
   - "here's three faces we have approvals on. We don't have approvals on these faces. And then it should automatically face swap them with fake people. with AI so that it's clean. Or remove them entirely if that's a better creative direction" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
   - "if you want to be in it like just click this button to accept if i don't hear from you in three days the video goes live w- without you in it and we'll just edit you out" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
-  - "they got a one fucking click thing they can go to to sign a fucking, you know, a talent release digitally. And now you've got approval and boom, that gets greenlit. Otherwise, Jovi just holds it and then f- replaces that scene. And then in the future, if they accept future versions that reference that, would render with now the approved thing" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
+  - "they got a one fucking click thing they can go to to sign a fucking, you know, a talent release digitally. And now you've got approval and boom, that gets greenlit. Otherwise, Jovie just holds it and then f- replaces that scene. And then in the future, if they accept future versions that reference that, would render with now the approved thing" — 2026-12-05, founder call, Dec 5 12:59 PT (project memory)
 
 ## What we won't do
 
@@ -189,20 +189,20 @@ Everything true about Jovie in one place: what we are, what we will and won't do
   - "I know that needs work" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **Default alive in life (financial freedom) comes first, and fast; once you're there, Jovie maximizes your value to the world while you stay in flow.**
   - "with a prerequisite being you have to be default alive first" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
-  - "how does Jovi let you stay in flow while maximizing your value to the world" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
+  - "how does Jovie let you stay in flow while maximizing your value to the world" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **In the end Jovie works like an autonomous record label, entertainment and media company: talent hands over their persona and Jovie finds the paths to the most income and the most devoted following, possibly for a share of income. The ethos is YC for creators, not a literal accelerator.**
-  - "Jovi's almost like an autonomous like fucking record label, entertainment industry, and media company" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
+  - "Jovie's almost like an autonomous like fucking record label, entertainment industry, and media company" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "give us 7% of everything you make and we'll make sure that everything you make you know has 100x the impact" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
   - "i don't literally want to start an accelerator" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **Success test: a creator stays more valuable even after they stop using Jovie, like $5K a month becoming $10K a month and staying there.**
-  - "you can command $10,000 a month even if you stop using Jovi" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
+  - "you can command $10,000 a month even if you stop using Jovie" — 2026-12-05, founder call, Dec 5 12:52 PT (project memory)
 - **Interface disappears: you talk to Jovie in full-duplex voice or images anywhere at home, it pulls up a review surface on any nearby screen, and everything runs through binary review decisions until well-defined constraints mean you do nothing.**
-  - "the perfect interface is I can talk to Jovi over full duplex voice or images" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
+  - "the perfect interface is I can talk to Jovie over full duplex voice or images" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
   - "everything should just work from a simple review service with binary decisions" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
   - "eventually I shouldn't have to do anything" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
 - **In 18 months you live your life like a normal person and Jovie builds the daily vlog anyway: from a friend's photo, a selfie, your location, your outfit library and likeness, a world model of the place and your approved cast, it shoots the day like a TV show, with a preview on your phone before you get home. Room scans and world models replace establishing shots and set-up.**
   - "anywhere you go in life, you should be able to go experience it like a normal person" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
-  - "before you even get home, Jovi's already got a preview of the daily vlog on your phone" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
+  - "before you even get home, Jovie's already got a preview of the daily vlog on your phone" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
   - "where I imagine this in 18 months, to be real" — 2026-12-05, founder call, Dec 5 12:56 PT (project memory)
 - **A billion-dollar company run by five people and a fleet of agents.**
   - "The goal is to scale to a billion-dollar business with 5 employees." — 2026-03-01, Ops 01-canon/05-core-values.md

@@ -2,8 +2,9 @@ name: Truth Dream Pass
 
 # Tim, 2026-12-05: everything true about the company in one place
 # (canon/truth.jsonl), "constantly being dreamed over... especially when models
-# come out". This re-reads the truth and Tim's dated words with the newest
-# model and files what he said but we never shipped: correctness work as Codex
+# come out". This re-reads the truth and Tim's dated words on the sanctioned
+# Workers AI route (routing.json caller dev.evals; never a subscription CLI,
+# JOV-10091) and files what he said but we never shipped: correctness work as Codex
 # issues, taste/spend/outbound as one ranked list for Tim. Event driven, no new
 # clock: it runs on pushes to main that touch canon, product docs or the model
 # registry. It dreams right away when a frontier model launches (a family's
@@ -35,13 +36,12 @@ permissions:
 jobs:
   gate:
     name: Dream due
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       due: ${{ steps.due.outputs.due }}
       bucket: ${{ steps.bucket.outputs.bucket }}
       reason: ${{ steps.launch.outputs.reason }}
-      model: ${{ steps.launch.outputs.model }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,7 +88,7 @@ jobs:
     name: Dream over the company truth
     needs: gate
     if: needs.gate.outputs.due == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,18 +100,18 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.nvmrc'
-      - name: Install Claude Code
-        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.329
       - name: Dream
         env:
-          # Claude Code on the paid subscription, never a metered API key
-          # (Tim, 2026-11-10).
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          WORKERS_AI_TOKEN: ${{ secrets.GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          DREAM_MODEL: ${{ needs.gate.outputs.model }}
           DREAM_REASON: ${{ github.event_name == 'workflow_dispatch' && 'manual' || needs.gate.outputs.reason }}
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
+          # A missing credential is a visible failure, never a silent skip.
+          if [ -z "${WORKERS_AI_TOKEN:-}" ]; then
+            echo "::error::GOLDEN_PATH_REVIEW_WORKERS_AI_TOKEN missing; the dream pass did not run."
+            exit 1
+          fi
           if [ "$DRY" = true ]; then node scripts/truth/dream.mjs --dry-run; else node scripts/truth/dream.mjs; fi
       - name: Mark this week dreamed
         run: mkdir -p .dream-marker && date -u +%FT%TZ > .dream-marker/ran
