@@ -20,8 +20,8 @@ const errors = validateTruth(truth);
 function baseTruth() {
   const ref = process.env.TRUTH_BASE_REF || 'origin/main';
   try {
-    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8' }).trim();
-    return parseTruth(execFileSync('git', ['show', `${sha}:${TRUTH_PATH}`], { encoding: 'utf8' }));
+    const sha = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return parseTruth(execFileSync('git', ['show', `${sha}:${TRUTH_PATH}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   } catch {
     return null; // first landing, or no base available locally
   }
