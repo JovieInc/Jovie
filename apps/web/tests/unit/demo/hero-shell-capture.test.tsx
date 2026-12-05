@@ -209,6 +209,24 @@ describe('hero shell capture (/dev/hero-shell)', () => {
   );
 
   it(
+    'has real artwork for every row, so no placeholder glyph can render',
+    async () => {
+      const { existsSync, statSync } = await import('node:fs');
+      const { resolve } = await import('node:path');
+      for (const release of HERO_SHELL_RELEASES) {
+        const art = release.artworkUrl ?? '';
+        expect(art, `${release.title} needs artwork`).toMatch(
+          /^\/img\/releases\//
+        );
+        const file = resolve(__dirname, '../../../public', art.slice(1));
+        expect(existsSync(file), `${art} exists`).toBe(true);
+        expect(statSync(file).size, `${art} is not empty`).toBeGreaterThan(100);
+      }
+    },
+    HERO_TIMEOUT_MS
+  );
+
+  it(
     'seeds the full discography with the first release open in the rail',
     async () => {
       renderHero();
@@ -217,7 +235,7 @@ describe('hero shell capture (/dev/hero-shell)', () => {
       for (const release of HERO_SHELL_RELEASES) {
         expect(rowFor(release.id)).toBeTruthy();
       }
-      expect(HERO_SHELL_RELEASES.length).toBeGreaterThanOrEqual(15);
+      expect(HERO_SHELL_RELEASES.length).toBeGreaterThanOrEqual(12);
       expect(
         new Set(HERO_SHELL_RELEASES.map(release => release.releaseType))
       ).toEqual(new Set(['single', 'music_video']));

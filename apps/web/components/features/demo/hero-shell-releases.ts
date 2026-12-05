@@ -41,10 +41,12 @@ interface CatalogEntry {
   readonly artworkUrl?: string;
   readonly weeklyStreams: number;
   readonly durationMs: number;
+  readonly artistNames?: readonly string[];
 }
 
-// Real public singles (MusicBrainz), newest first. Durations and weekly
-// numbers are demo placeholders. Seaside Heights is deliberately absent
+// Real public singles (MusicBrainz, artwork from the DSP cover), newest first.
+// Releases with no real artwork are left out of the capture. Durations and
+// weekly numbers are demo placeholders. Seaside Heights is deliberately absent
 // (private catalog rating: never used in marketing).
 const CATALOG: readonly CatalogEntry[] = [
   {
@@ -91,20 +93,16 @@ const CATALOG: readonly CatalogEntry[] = [
     slug: 'wheels-up',
     title: 'Wheels Up',
     releaseDate: '2018-04-27',
+    artworkUrl: `${ART}/wheels-up.webp`,
+    artistNames: ['Lynx', 'Tim White'],
     weeklyStreams: 38,
     durationMs: 207000,
-  },
-  {
-    slug: 'the-sound',
-    title: 'The Sound',
-    releaseDate: '2018-03-20',
-    weeklyStreams: 16,
-    durationMs: 192000,
   },
   {
     slug: 'love-dont-let-me-down',
     title: "Love Don't Let Me Down",
     releaseDate: '2018-01-12',
+    artworkUrl: `${ART}/love-dont-let-me-down.webp`,
     weeklyStreams: 14,
     durationMs: 205000,
   },
@@ -112,20 +110,16 @@ const CATALOG: readonly CatalogEntry[] = [
     slug: 'songs-about-you',
     title: 'Songs About You',
     releaseDate: '2017-06-16',
+    artworkUrl: `${ART}/songs-about-you.webp`,
     weeklyStreams: 9,
     durationMs: 198000,
-  },
-  {
-    slug: 'sober',
-    title: 'Sober',
-    releaseDate: '2016-10-07',
-    weeklyStreams: 7,
-    durationMs: 211000,
   },
   {
     slug: 'revival',
     title: 'Revival',
     releaseDate: '2016-09-12',
+    artworkUrl: `${ART}/revival.webp`,
+    artistNames: ['Tom Fall', 'Tim White'],
     weeklyStreams: 6,
     durationMs: 214000,
   },
@@ -133,6 +127,7 @@ const CATALOG: readonly CatalogEntry[] = [
     slug: 'save-the-night',
     title: 'Save the Night',
     releaseDate: '2015-08-18',
+    artworkUrl: `${ART}/save-the-night.webp`,
     weeklyStreams: 5,
     durationMs: 203000,
   },
@@ -144,7 +139,7 @@ function catalogRelease(entry: CatalogEntry): ReleaseViewModel {
     profileId: PROFILE_ID,
     id: `tim-${entry.slug}`,
     title: entry.title,
-    artistNames: ['Tim White'],
+    artistNames: [...(entry.artistNames ?? ['Tim White'])],
     releaseDate: entry.releaseDate,
     status: 'released',
     artworkUrl: entry.artworkUrl,
