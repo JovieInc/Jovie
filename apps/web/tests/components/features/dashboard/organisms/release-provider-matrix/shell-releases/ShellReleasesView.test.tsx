@@ -1133,7 +1133,7 @@ describe('ShellReleasesView seam', () => {
     const source = readFileSync(
       resolve(
         __dirname,
-        '../../../../../../../components/features/dashboard/organisms/release-provider-matrix/shell-releases/ReleasesListContent.tsx'
+        '../../../../../../../components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleasesView.tsx'
       ),
       'utf8'
     );

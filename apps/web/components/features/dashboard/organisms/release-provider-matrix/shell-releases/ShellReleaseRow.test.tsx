@@ -136,15 +136,10 @@ describe('ShellReleaseRow', () => {
 
 describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
   it('keeps 28px circle actions, 14px glyphs and an ellipsised title', () => {
-    const rowSource = readFileSync(
+    const source = readFileSync(
       resolve(__dirname, './ShellReleaseRow.tsx'),
       'utf8'
     );
-    const cellsSource = readFileSync(
-      resolve(__dirname, './ShellReleaseRowCells.tsx'),
-      'utf8'
-    );
-    const source = `${rowSource}\n${cellsSource}`;
 
     expect(source).toContain(
       "'shrink-0 h-7 w-7 rounded-full grid place-items-center"

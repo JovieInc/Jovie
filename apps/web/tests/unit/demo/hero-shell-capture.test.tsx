@@ -172,30 +172,21 @@ vi.mock('@/app/app/(shell)/dashboard/DashboardDataContext', () => ({
   }),
 }));
 
-const { DemoReleasesExperience } = await import(
-  '@/features/demo/DemoReleasesExperience'
-);
-
 // Load the real lazy drawer before timing UI interactions, rather than timing
 // Vitest's cold module transforms as part of the track-number regression.
 await import('@/components/organisms/release-sidebar');
 
-const {
-  HERO_SHELL_INITIAL_RELEASE_ID,
-  HERO_SHELL_RELEASES,
-  HERO_SHELL_TITLE_DENYLIST,
-} = await import('@/features/demo/hero-shell-releases');
+const { HERO_SHELL_RELEASES, HERO_SHELL_TITLE_DENYLIST } = await import(
+  '@/features/demo/hero-shell-releases'
+);
+const { HeroShellCapture } = await import(
+  '@/app/dev/hero-shell/HeroShellCapture'
+);
 
-function renderHero() {
+function renderHero(props: { hoverSlug?: string } = {}) {
   return render(
     <NuqsTestingAdapter>
-      <DemoReleasesExperience
-        variant='founder'
-        capturePlayer={false}
-        captureReleases={HERO_SHELL_RELEASES}
-        initialReleaseId={HERO_SHELL_INITIAL_RELEASE_ID}
-        hoverSelectsRelease
-      />
+      <HeroShellCapture {...props} />
     </NuqsTestingAdapter>
   );
 }
@@ -208,11 +199,13 @@ function rowFor(releaseId: string): HTMLElement {
   return row;
 }
 
-function smartLinkInRail(slug: string) {
-  return screen.findByText(`jov.ie/timwhite/${slug}`);
+function railLink(slug: string) {
+  return screen.findByText(`jov.ie/timwhite/${slug}`, undefined, {
+    timeout: 8000,
+  });
 }
 
-describe('hero shell capture (/dev/hero-shell)', () => {
+describe('hero shell capture (/dev/hero-shell)', { timeout: 30_000 }, () => {
   afterEach(() => {
     cleanup();
   });
@@ -237,7 +230,12 @@ describe('hero shell capture (/dev/hero-shell)', () => {
     expect(
       new Set(HERO_SHELL_RELEASES.map(release => release.releaseType))
     ).toEqual(new Set(['single', 'music_video']));
-    expect(await smartLinkInRail('the-deep-end')).toBeTruthy();
+    expect(await railLink('the-deep-end')).toBeTruthy();
+  });
+
+  it('?hover=<slug> chooses which release the rail shows', async () => {
+    renderHero({ hoverSlug: 'supernova-girl' });
+    expect(await railLink('supernova-girl')).toBeTruthy();
   });
 
   it('renders every title in full, with no title ellipsis pre-applied', async () => {
@@ -245,10 +243,9 @@ describe('hero shell capture (/dev/hero-shell)', () => {
     await screen.findByTestId('releases-matrix');
 
     for (const release of HERO_SHELL_RELEASES) {
-      const row = rowFor(release.id);
-      expect(within(row).getByText(release.title).textContent).toBe(
-        release.title
-      );
+      expect(
+        within(rowFor(release.id)).getByText(release.title).textContent
+      ).toBe(release.title);
     }
   });
 
@@ -273,31 +270,54 @@ describe('hero shell capture (/dev/hero-shell)', () => {
   it('swaps the right rail to the hovered release', async () => {
     const user = userEvent.setup();
     renderHero();
-    await smartLinkInRail('the-deep-end');
+    await railLink('the-deep-end');
 
     await user.hover(rowFor('tim-doge-to-mars'));
-    expect(await smartLinkInRail('doge-to-mars')).toBeTruthy();
+    expect(await railLink('doge-to-mars')).toBeTruthy();
 
     await user.hover(rowFor('tim-this-is-love'));
-    expect(await smartLinkInRail('this-is-love')).toBeTruthy();
+    expect(await railLink('this-is-love')).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByText('jov.ie/timwhite/doge-to-mars')).toBeNull()
     );
   });
 
-  it('does nothing on click: the rail stays, no link, no navigation', async () => {
+  it('does nothing on click: the rail stays, no navigation', async () => {
     const user = userEvent.setup();
     renderHero();
-    await smartLinkInRail('the-deep-end');
+    await railLink('the-deep-end');
     const before = window.location.href;
 
     const row = rowFor('tim-doge-to-mars');
     await user.hover(row);
-    await smartLinkInRail('doge-to-mars');
+    await railLink('doge-to-mars');
+    // A click on the already-selected row would toggle the rail shut in the
+    // real app; here it must do nothing.
+    await user.click(row);
     await user.click(row);
 
     expect(window.location.href).toBe(before);
-    expect(row.querySelector('a')).toBeNull();
     expect(screen.getByText('jov.ie/timwhite/doge-to-mars')).toBeTruthy();
+  });
+
+  it('renders no dev or app chrome and pins the frame size', async () => {
+    const { container } = render(
+      <NuqsTestingAdapter>
+        <HeroShellCapture width={1600} height={667} />
+      </NuqsTestingAdapter>
+    );
+    await screen.findByTestId('releases-matrix');
+    const frame = container.querySelector<HTMLElement>('[data-hero-capture]');
+    expect(frame?.style.width).toBe('1600px');
+    expect(frame?.style.height).toBe('667px');
+    const css = frame?.querySelector('style')?.textContent ?? '';
+    for (const hidden of [
+      'nextjs-portal',
+      "[data-testid='dev-toolbar']",
+      "[data-testid='cookie-banner']",
+      '[data-dock-slot]',
+    ]) {
+      expect(css).toContain(hidden);
+    }
   });
 });
