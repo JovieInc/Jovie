@@ -9,8 +9,31 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
 });
-afterEach(() => vi.resetModules());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
 describe('Sentry runtime instrumentation', () => {
+  it.each(['vercel-preview', 'vercel-production', undefined])(
+    'uses the build environment %s for browser, Node and Edge events',
+    async environment => {
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('NEXT_PUBLIC_SENTRY_ENVIRONMENT', environment);
+      const { getBaseClientConfig } = await import('@/lib/sentry/config');
+      await import('../../../../sentry.server.config');
+      await import('../../../../sentry.edge.config');
+
+      const expectedEnvironment = environment ?? 'development';
+      expect(getBaseClientConfig().environment).toBe(expectedEnvironment);
+      expect(sdk.init).toHaveBeenCalledTimes(2);
+      const runtimeOptions = expect.objectContaining({
+        environment: expectedEnvironment,
+      });
+      expect(sdk.init).toHaveBeenNthCalledWith(1, runtimeOptions);
+      expect(sdk.init).toHaveBeenNthCalledWith(2, runtimeOptions);
+    }
+  );
+
   it('does not install the unsupported Vercel AI integration on Edge', async () => {
     await import('../../../../sentry.edge.config');
     expect(sdk.init).toHaveBeenCalledOnce();

@@ -7039,6 +7039,7 @@ jobs:
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
           COREPACK_ENABLE_STRICT: 0
+          NEXT_PUBLIC_SENTRY_ENVIRONMENT: preview
           SKIP_SKILLS_CATALOG_SYNC: '1'
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

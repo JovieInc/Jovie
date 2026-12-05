@@ -78,20 +78,13 @@ import { isRedisQuotaFailure } from '@/lib/utils/errors';
 type SentryEvent = Sentry.ErrorEvent;
 type SentryEventHint = Sentry.EventHint;
 
-/**
- * Environment detection utilities.
- *
- * These constants are evaluated at build time and can be used for
- * conditional configuration across both SDK variants.
- *
- * @remarks
- * In the lazy loading architecture, environment detection helps determine:
- * - Sample rates (higher in development for complete visibility)
- * - Debug logging (enabled in development only)
- * - Feature flags for testing
- */
+// NODE_ENV controls SDK diagnostics and sampling. The deployment environment
+// is assigned independently because preview builds also compile in production mode.
 export const isProduction = process.env.NODE_ENV === 'production';
 export const isDevelopment = process.env.NODE_ENV === 'development';
+
+const sentryEnvironment =
+  process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || 'development';
 
 /**
  * Sentry DSN (Data Source Name) configuration.
@@ -583,6 +576,7 @@ export function createBeforeSendHook(
 export interface BaseSentryClientConfig extends WorktreeSentryOptions {
   dsn: string | undefined;
   release: string | undefined;
+  environment: string;
   tracesSampleRate: number;
   dataCollection: NonNullable<
     Parameters<typeof Sentry.init>[0]
@@ -637,6 +631,7 @@ export function getBaseClientConfig(): BaseSentryClientConfig {
     ...getWorktreeSentryOptions(),
     dsn: SENTRY_DSN_CLIENT,
     release: SENTRY_RELEASE,
+    environment: sentryEnvironment,
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Preserve the v10 sendDefaultPii:false boundary; v11 defaults collect more.
     dataCollection: {
@@ -679,6 +674,7 @@ export function getBaseClientConfig(): BaseSentryClientConfig {
 export interface BaseSentryServerConfig extends WorktreeSentryOptions {
   dsn: string | undefined;
   release: string | undefined;
+  environment: string;
   tracesSampleRate: number;
   dataCollection: NonNullable<
     Parameters<typeof Sentry.init>[0]
@@ -712,6 +708,7 @@ export function getBaseServerConfig(): BaseSentryServerConfig {
     ...getWorktreeSentryOptions(),
     dsn: SENTRY_DSN_SERVER,
     release: SENTRY_RELEASE,
+    environment: sentryEnvironment,
     tracesSampleRate: TRACES_SAMPLE_RATE,
     // Retain server debugging context and keep prompts/model replies private.
     dataCollection: {
