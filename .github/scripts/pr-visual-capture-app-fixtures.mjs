@@ -15,6 +15,9 @@ import { LIBRARY_WORK_CAPTURE_ROUTE } from './pr-visual-work-capture.mjs';
 
 const visible = locator => locator.filter({ visible: true }).first();
 const LIBRARY_FIXTURE_TITLES = ['Take Me Over', 'Night Drive', 'Summer Lights'];
+const LIBRARY_TRACK_TITLE = 'Take Me Over (Extended Mix)';
+const LIBRARY_TRACK_MODES = ['table', 'stack'];
+const LIBRARY_SHELL_RELEASE_TITLE = 'All This Noise EP';
 // Columns with no production source (signed-in audit DE-04) must never return.
 const DATALESS_LIBRARY_COLUMNS = /^(?:BPM|Key|Energy|Rating)$/;
 const DEAD_END_COPY = /unavailable|not available|coming soon/i;
@@ -50,6 +53,132 @@ async function prepareFounderFunnelCapture(page, timeout) {
   };
 }
 
+async function requireLibraryTrackViewport(page, fixture, timeout) {
+  const documentOverflow = await page.evaluate(
+    () =>
+      Math.max(
+        document.documentElement.scrollWidth,
+        document.body.scrollWidth
+      ) - document.documentElement.clientWidth
+  );
+  if (documentOverflow > 1)
+    throw new Error('Library catalog overflowed the document viewport');
+  const viewport = fixture.getByRole('region', {
+    name: 'Release track table',
+    exact: true,
+  });
+  await viewport.waitFor({ state: 'visible', timeout });
+  const initial = await viewport.evaluate(element => ({
+    left: element.scrollLeft,
+    range: element.scrollWidth - element.clientWidth,
+    overflow: getComputedStyle(element).overflowX,
+  }));
+  if (!['auto', 'scroll'].includes(initial.overflow))
+    throw new Error(
+      'Library track table is not a usable horizontal scroll region'
+    );
+  const focused = await page.evaluateHandle(() => document.activeElement);
+  try {
+    if (initial.range > 1) {
+      await viewport.evaluate(element => {
+        element.scrollLeft = 0;
+      });
+      // The real copy control is already in the native Tab order. Do not
+      // invent a widget role or a separate focus stop for its scroll owner.
+      const keyboardTarget = viewport.getByRole('button', {
+        name: /^Copy Title:/,
+      });
+      await keyboardTarget.focus();
+      await keyboardTarget.press('ArrowRight');
+      try {
+        await page.waitForFunction(
+          () =>
+            document.querySelector('[data-testid="catalog-track-viewport"]')
+              ?.scrollLeft > 0,
+          undefined,
+          { timeout }
+        );
+      } catch (cause) {
+        throw new Error('Library track table cannot scroll by keyboard', {
+          cause,
+        });
+      }
+      // Reach the native keyboard endpoint before testing the wheel independently.
+      await keyboardTarget.press('ArrowLeft');
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="catalog-track-viewport"]')
+            ?.scrollLeft === 0,
+        undefined,
+        { timeout }
+      );
+      await viewport.hover();
+      await page.mouse.wheel(initial.range, 0);
+      try {
+        await page.waitForFunction(
+          () => {
+            const element = document.querySelector(
+              '[data-testid="catalog-track-viewport"]'
+            );
+            return (
+              element &&
+              element.scrollWidth - element.clientWidth - element.scrollLeft <=
+                1
+            );
+          },
+          undefined,
+          { timeout }
+        );
+      } catch (cause) {
+        throw new Error('Library track table cannot reach its horizontal end', {
+          cause,
+        });
+      }
+    }
+    const endCell = visible(
+      viewport.getByText('USABC2600001', { exact: true })
+    );
+    await endCell.waitFor({ state: 'visible', timeout });
+    const bounds = await endCell.evaluate(element => {
+      const region = element.closest('[data-testid="catalog-track-viewport"]');
+      if (!region) return null;
+      const cell = element.getBoundingClientRect();
+      const frame = region.getBoundingClientRect();
+      return {
+        left: cell.left,
+        right: cell.right,
+        width: cell.width,
+        textFits: element.scrollWidth <= element.clientWidth + 1,
+        start: frame.left + region.clientLeft,
+        end: frame.left + region.clientLeft + region.clientWidth,
+      };
+    });
+    if (
+      !bounds ||
+      bounds.width <= 0 ||
+      !bounds.textFits ||
+      bounds.left < bounds.start - 1 ||
+      bounds.right > bounds.end + 1
+    )
+      throw new Error(
+        `Library track table clipped its final metadata cell: ${JSON.stringify(bounds)}`
+      );
+  } finally {
+    await viewport.evaluate((element, left) => {
+      element.scrollTo({ left, behavior: 'instant' });
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && element.contains(active))
+        active.blur();
+    }, initial.left);
+    await focused.evaluate(element => {
+      if (element instanceof HTMLElement)
+        element.focus({ preventScroll: true });
+    });
+    await focused.dispose();
+  }
+  return { documentOverflow, horizontalEndReachable: true };
+}
+
 /** Actual catalog columns with explicit fixture rows; no request or write. */
 async function prepareLibraryCatalog(page, timeout) {
   const fixture = visible(page.getByTestId('library-catalog-render-fixture'));
@@ -67,9 +196,36 @@ async function prepareLibraryCatalog(page, timeout) {
     throw new Error('Library catalog offered a column with no data source');
   if (await fixture.getByText(DEAD_END_COPY).count())
     throw new Error('Library catalog rendered dead-end copy');
+  const release = visible(fixture.getByTestId('catalog-shell-release'));
+  await visible(
+    release.getByRole('listitem', { name: LIBRARY_SHELL_RELEASE_TITLE })
+  ).waitFor({ state: 'visible', timeout });
+  for (const mode of LIBRARY_TRACK_MODES) {
+    const track = visible(fixture.getByTestId(`catalog-track-${mode}`));
+    await track.waitFor({ state: 'visible', timeout });
+    await visible(
+      track.getByText(LIBRARY_TRACK_TITLE, { exact: true })
+    ).waitFor({
+      state: 'visible',
+      timeout,
+    });
+    await visible(track.getByText('3:34', { exact: true })).waitFor({
+      state: 'visible',
+      timeout,
+    });
+  }
+  const tableViewport = await requireLibraryTrackViewport(
+    page,
+    fixture,
+    timeout
+  );
   return {
     state: 'library-catalog-row-states',
     rows: LIBRARY_FIXTURE_TITLES,
+    trackTitle: LIBRARY_TRACK_TITLE,
+    trackModes: LIBRARY_TRACK_MODES,
+    shellReleaseTitle: LIBRARY_SHELL_RELEASE_TITLE,
+    tableViewport,
     presentationOnly: true,
   };
 }
@@ -273,6 +429,13 @@ export function hasAppFixtureCaptureState(route, observed) {
     return (
       observed?.state === 'library-catalog-row-states' &&
       LIBRARY_FIXTURE_TITLES.every(title => observed.rows?.includes(title)) &&
+      observed.trackTitle === LIBRARY_TRACK_TITLE &&
+      LIBRARY_TRACK_MODES.every(mode => observed.trackModes?.includes(mode)) &&
+      observed.shellReleaseTitle === LIBRARY_SHELL_RELEASE_TITLE &&
+      Number.isFinite(observed.tableViewport?.documentOverflow) &&
+      observed.tableViewport.documentOverflow >= 0 &&
+      observed.tableViewport.documentOverflow <= 1 &&
+      observed.tableViewport.horizontalEndReachable === true &&
       observed.presentationOnly === true
     );
   if (route === LIBRARY_WORK_CAPTURE_ROUTE)

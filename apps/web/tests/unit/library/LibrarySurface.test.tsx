@@ -1048,7 +1048,7 @@ describe('LibrarySurface', () => {
       const actions = within(
         screen.getByTestId('library-row-actions-release-1')
       );
-      await user.click(actions.getByRole('button', { name: 'More actions' }));
+      await user.click(actions.getByRole('button', { name: /^Actions for / }));
       if (changedProfile === true) applyCacheScope({ profileId: 'profile-2' });
       await user.click(screen.getByRole('menuitem', { name: 'Ask Jovie' }));
       expect(consumePendingChatPrompt()).toBeNull();
@@ -1087,7 +1087,7 @@ describe('LibrarySurface', () => {
     );
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
     fireEvent.click(
       await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
@@ -1104,7 +1104,7 @@ describe('LibrarySurface', () => {
       );
     });
 
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.hover(screen.getByRole('menuitem', { name: 'Visibility' }));
     expect(
       await screen.findByRole('menuitem', { name: 'Hidden from Profile' })
@@ -1127,7 +1127,7 @@ describe('LibrarySurface', () => {
     );
 
     const actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1152,7 +1152,7 @@ describe('LibrarySurface', () => {
     );
 
     let actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1173,7 +1173,7 @@ describe('LibrarySurface', () => {
     );
     await user.keyboard('{Escape}');
     actions = within(screen.getByTestId('library-row-actions-release-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.click(screen.getByRole('menuitem', { name: 'Restore' }));
 
     await waitFor(() => {
@@ -1207,7 +1207,7 @@ describe('LibrarySurface', () => {
     let actions = within(
       screen.getByTestId('library-row-actions-merch-card-1')
     );
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.click(screen.getByRole('menuitem', { name: 'Archive' }));
 
     await waitFor(() => {
@@ -1226,7 +1226,7 @@ describe('LibrarySurface', () => {
     );
     await user.keyboard('{Escape}');
     actions = within(screen.getByTestId('library-row-actions-merch-card-1'));
-    await user.click(actions.getByRole('button', { name: 'More actions' }));
+    await user.click(actions.getByRole('button', { name: /^Actions for / }));
     await user.click(screen.getByRole('menuitem', { name: 'Restore' }));
 
     await waitFor(() => {
@@ -1856,11 +1856,13 @@ describe('LibrarySurface', () => {
 
     const row = screen.getByTestId('library-catalog-row-release-1');
     // The artist column shows the whole value on one line instead of
-    // truncating it.
-    const artistCell = within(row).getByTitle(longBilling);
-    expect(artistCell.textContent).toBe(longBilling);
-    expect(artistCell.className).toContain('whitespace-nowrap');
-    expect(artistCell.className).not.toContain('truncate');
+    // truncating it. Pasteable cells use Button; typography lives on the
+    // inner span (Button itself stays no-restyle).
+    const artistControl = within(row).getByTitle(longBilling);
+    expect(artistControl.textContent).toBe(longBilling);
+    const artistLabel = within(artistControl).getByText(longBilling);
+    expect(artistLabel.className).toContain('whitespace-nowrap');
+    expect(artistLabel.className).not.toContain('truncate');
     // EP is the data label, never title-cased to "Ep".
     expect(within(row).getByTitle('EP').textContent).toBe('EP');
   });

@@ -3675,6 +3675,9 @@ jobs:
                   tests/e2e/storybook-onboarding-dsp-strip-clearance.spec.ts \
                   tests/e2e/storybook-onboarding-recovery.spec.ts \
                   tests/e2e/storybook-task-row-geometry.spec.ts \
+                  tests/e2e/storybook-app-table-row-alignment.spec.ts \
+                  tests/e2e/storybook-library-density.spec.ts \
+                  tests/e2e/storybook-library-catalog-scroll.spec.ts \
                   tests/e2e/storybook-desktop-update-modal.spec.ts \
                   tests/e2e/storybook-desktop-update-control.spec.ts \
                   tests/e2e/storybook-dsp-details.spec.ts \

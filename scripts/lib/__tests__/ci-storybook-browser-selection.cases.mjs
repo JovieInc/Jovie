@@ -84,6 +84,51 @@ export function defineStorybookBrowserSelectionTests(jobBlock) {
     expect(failure.status).toBe(37);
   });
 
+  it('gates table geometry on affected pull requests and on the combined head', () => {
+    const workflow = readFileSync(
+      resolve(REPO_ROOT, '.github/workflows/source-validation.yml'),
+      'utf8'
+    );
+    const step = workflow
+      .split('      - name: Verify app table row geometry\n')[1]
+      ?.split('      - name:')[0];
+    expect(step).toBeTruthy();
+    const command = step.split('run: |\n')[1];
+    const stubs = `git() {
+      case "$1" in
+        rev-parse) echo head ;;
+        merge-base) echo base ;;
+        diff) echo "$CHANGED_PATH" ;;
+        *) return 1 ;;
+      esac
+    }
+    node() { printf '%s\\n' "$*"; return "$PROOF_EXIT"; }
+    `;
+    const spec = 'tests/e2e/storybook-app-table-row-alignment.spec.ts';
+    for (const [path, status] of [
+      ['apps/web/components/organisms/table/atoms/AppTableCellContent.tsx', 37],
+      ['apps/web/tests/e2e/helpers/assert-row-alignment.ts', 37],
+      ['apps/web/components/features/library/library-catalog-columns.tsx', 37],
+      ['apps/web/components/shell/Unrelated.tsx', 0],
+    ]) {
+      const result = spawnSync('bash', ['-c', stubs + command], {
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          CHANGED_PATH: String(path),
+          EXPECTED_HEAD: 'head',
+          BASE_BRANCH: 'main',
+          PROOF_EXIT: '37',
+        },
+      });
+      expect(result.status, result.stderr).toBe(status);
+      expect(result.stdout.includes(spec)).toBe(status === 37);
+    }
+    expect(
+      jobBlock('ci-storybook-surfaces', 'ci-cross-product-integration')
+    ).toContain(spec);
+  });
+
   it('selects smart-link reachability for the shell and runs its maintained browser proof', () => {
     const remaining = jobBlock(
       'ci-fast-remaining-shards',

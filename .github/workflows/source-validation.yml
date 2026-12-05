@@ -403,6 +403,31 @@ jobs:
           fi
           node .github/scripts/guard-playwright-artifacts.mjs --run -- \
             pnpm --filter @jovie/web exec playwright test --config=playwright.config.storybook.ts tests/e2e/storybook-onboarding-recovery.spec.ts --output=.cache/onboarding-recovery-results --project=chromium --reporter=line
+      - name: Verify app table row geometry
+        if: (matrix.lane == 'components') && (steps.reuse.outputs.reuse != 'true')
+        shell: bash
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          PLAYWRIGHT_ARTIFACT_ALLOW_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_PUBLIC_IMAGES: 'true'
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_ARTIFACT_PATHS: apps/web/.cache/app-table-row-results
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          base_sha="$(git merge-base "origin/$BASE_BRANCH" HEAD)"
+          changed_files="$(git diff --name-only "$base_sha" HEAD)"
+          geometry_paths='^apps/web/(components/organisms/table/|components/features/(library/|dashboard/organisms/release-provider-matrix/)|app/app/\(shell\)/library/|lib/screen-cert/LibraryCatalogRenderFixture\.tsx|\.storybook/|styles/|app/globals\.css|tests/e2e/(helpers/assert-row-alignment\.ts|storybook-(app-table-row-alignment|library-(density|catalog-scroll))\.spec\.ts))'
+          if ! grep -qE "$geometry_paths|^\.github/workflows/source-validation\.yml$" <<< "$changed_files"; then
+            exit 0
+          fi
+          node .github/scripts/guard-playwright-artifacts.mjs --run -- \
+            pnpm --filter @jovie/web exec playwright test --config=playwright.config.storybook.ts \
+              tests/e2e/storybook-app-table-row-alignment.spec.ts \
+              tests/e2e/storybook-library-density.spec.ts \
+              tests/e2e/storybook-library-catalog-scroll.spec.ts \
+              --output=.cache/app-table-row-results --project=chromium --workers=1 --retries=0 --reporter=line
       - name: Validate customer changelog decision from trusted base
         if: matrix.lane == 'types'
         shell: bash

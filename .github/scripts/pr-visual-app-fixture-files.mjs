@@ -10,6 +10,14 @@ export const HOME_SURVEY_CAPTURE_FILES = new Set([
   'apps/web/lib/screen-cert/HomeSurveyRenderFixture.tsx',
 ]);
 export const LIBRARY_CATALOG_CAPTURE_FILES = new Set([
+  'apps/web/components/organisms/table/atoms/AppTableCellContent.tsx',
+  'apps/web/components/organisms/table/atoms/AppTableCellContent.stories.tsx',
+  'apps/web/components/organisms/table/atoms/app-table-row.ts',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.stories.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/components/TrackRow.states.stories.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.tsx',
+  'apps/web/components/features/dashboard/organisms/release-provider-matrix/shell-releases/ShellReleaseRow.stories.tsx',
   'apps/web/components/features/library/library-catalog-columns.tsx',
   'apps/web/lib/screen-cert/LibraryCatalogRenderFixture.tsx',
 ]);
