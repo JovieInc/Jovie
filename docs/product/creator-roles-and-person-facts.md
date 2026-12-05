@@ -30,7 +30,8 @@ people care, consider birthdays, and make the desktop profile an SEO entity page
    JSON-LD speak the Knowledge Graph's language.
 3. **One field registry in code** owns every field: key, roles that show it,
    schema.org mapping, value kind, canonical unit, validation, default
-   visibility per role. Owner: `apps/web/lib/profile/person-facts/registry.ts`,
+   visibility per role. Owner: a new `person-facts` registry module under `apps/web/lib/profile/`
+   (slice 1 creates it),
    registered as a domain in `canon/sources-of-truth.json`. UI, JSON-LD,
    llms.txt, MCP and API read it; nothing restates it.
 4. **Storage is canonical metric.** Lengths in millimetres (integer), mass in
