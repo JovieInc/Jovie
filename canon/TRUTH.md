@@ -100,7 +100,7 @@ Everything true about Jovie in one place: what we are, what we will and won't do
 - **Concise copy wins: H1 and H2 at most two lines, H3 three, eyebrows one.**
   - "concise copy wins" — 2026-11-28, founder chat (project memory)
   - detail: [docs/writing/SURFACE_COVERAGE.md](../docs/writing/SURFACE_COVERAGE.md)
-- **Always "Jovie", never JOVIE or jovie; say launch, never rollout or drop.**
+- **Write the name as "Jovie": capital J, the rest lowercase, never all caps; say launch, never rollout or drop.**
   - "use the word launch not rollout or drop" — 2026-12-05, founder chat (project memory)
   - detail: [canon/VOICE.md](../canon/VOICE.md)
 - **When a frame fails the taste lint, fix it at the source and rebuild: reshoot, don't grade.**

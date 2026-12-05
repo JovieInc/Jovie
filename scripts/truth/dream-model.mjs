@@ -110,7 +110,13 @@ export function repoMap() {
   }
 }
 
-export async function dream(prompt, { model, call = callRelay } = {}) {
+/**
+ * @typedef {{ model: string, content: string, schema: object, schemaName?: string, timeoutMs?: number }} RelayArgs
+ * @param {string} prompt
+ * @param {{ model: string, call?: (args: RelayArgs) => Promise<{ text: string }> }} options
+ * @returns {Promise<string>}
+ */
+export async function dream(prompt, { model, call = callRelay }) {
   const { text } = await call({
     model,
     content: prompt,
