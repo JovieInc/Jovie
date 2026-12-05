@@ -23,7 +23,7 @@ as a reference fixture until an owner confirms deletion.
 | --- | --- | --- | --- |
 | `/exp/shell-v1` | Reference fixture | Many primitives extracted to `components/shell`; still owns the integrated shell composition, mock data, and unextracted route-level behavior. | Do not delete until shell composition, mock fixtures, and migration parity checks are represented elsewhere. |
 | `/exp/library-v1` | Blocked | Exports `generateAssets`, `emptyFilters`, `LeftRail`, `Grid`, `Table`, `Drawer`, `StatusBar`, and related types used by `shell-v1`. | Cannot delete while `shell-v1` imports from it. If this graduates, move exported pieces to feature/shell-owned modules first. |
-| `/exp/right-rail-shotgun` | Reference fixture | Design comparison for right-rail drawer strategy; overlaps with extracted `DrawerHero`, `DrawerTabStrip`, `DspAvatarStack`, `RowWaveform`, and metadata primitives. | Delete only after selected drawer strategy is documented in the production drawer/sidebar component owner. |
+| `/exp/right-rail-shotgun` | Reference fixture | Design comparison for right-rail drawer strategy; overlaps with extracted `DrawerHero`, `DrawerTabStrip`, `DspStatusBadgeStack`, `RowWaveform`, and metadata primitives. | Delete only after selected drawer strategy is documented in the production drawer/sidebar component owner. |
 | `/exp/page-builder` | Utility fixture | Registry-driven landing-page composition preview. | Keep while marketing section registry work is active. It is noindex and Suspense-wrapped for static prerender safety. |
 | `/exp/component-checker` | Utility fixture | Single-section registry preview for landing components. | Keep while component QA/design review uses it. It is noindex and Suspense-wrapped for static prerender safety. |
 | `/exp/dev-overlay` | Utility fixture | Carbon/accent/radius playground. | Delete when token decisions no longer require this manual preview. No production imports found. |
@@ -36,7 +36,7 @@ notable extracted groups are:
 - Foundation: `Tooltip`, `IconBtn`, `ShellDropdown`, `SidebarNavItem`,
   `SidebarThreadsSection`, `EntityPopover`.
 - Drawer/release metadata: `DrawerHero`, `DrawerTabStrip`, `StatusBadge`,
-  `DspAvatarStack`, `RowWaveform`, `CuesPanel`, `PerformanceCard`,
+  `DspStatusBadgeStack`, `RowWaveform`, `CuesPanel`, `PerformanceCard`,
   `InlineEditRow`, `SmartLinkRow`.
 - Player/lyrics: `AudioBar`, `LoopBtn`, `ScrubGradient`, `SidebarNowPlaying`,
   `SidebarBottomNowPlaying`, `MobilePlayerCard`, `TabletPlayerCard`,
