@@ -63,7 +63,7 @@ function production(): Data {
       { id: 'r1', creator_profile_id: 'p1', artist_id: 'a1' },
       { id: 'r2', creator_profile_id: 'p1', artist_id: 'a-missing' },
     ],
-    artists: [{ id: 'a1' }],
+    artists: [{ id: 'a1', spotify_id: 'sp-1' }],
     tour_dates: [{ id: 't1', creator_profile_id: 'p1', venue_id: 'v1' }],
   };
 }
@@ -71,6 +71,7 @@ function production(): Data {
 interface FakeOptions {
   stagingProfiles?: { id: string; username_normalized: string }[];
   stagingUsers?: { id: string; email: string }[];
+  stagingArtists?: { id: string; spotify_id: string }[];
   rejectRow?: (table: string, row: MirrorRow) => boolean;
 }
 
@@ -99,6 +100,14 @@ function fakeDatabase(data: Data, options: FakeOptions = {}) {
       }
       if (text.includes('from creator_profiles where username_normalized')) {
         return options.stagingProfiles ?? [];
+      }
+      const natural = text.match(/as v from "(\w+)" where "(\w+)"::text/);
+      if (natural) {
+        const [, table, column] = natural;
+        const wanted = new Set(params[0] as string[]);
+        return (table === 'artists' ? (options.stagingArtists ?? []) : [])
+          .filter(row => wanted.has(String(row[column as 'spotify_id'])))
+          .map(row => ({ id: row.id, v: row[column as 'spotify_id'] }));
       }
       if (text.includes('from users where lower(email)')) {
         return options.stagingUsers ?? [];
@@ -159,6 +168,7 @@ describe('staging profile mirror import', () => {
         { id: 'staging-qa', username_normalized: 'authqaprod' },
       ],
       stagingUsers: [{ id: 'staging-u1', email: 'tim@example.com' }],
+      stagingArtists: [{ id: 'staging-a1', spotify_id: 'sp-1' }],
     });
     const readPublished = vi.fn(async () => true);
     const receipt = await applySnapshot(
@@ -171,6 +181,7 @@ describe('staging profile mirror import', () => {
       mode: 'import',
       skippedHandles: ['authqaprod'],
       usersMapped: 1,
+      artistsMapped: 1,
       converged: true,
       notServed: [],
     });
@@ -178,6 +189,13 @@ describe('staging profile mirror import', () => {
       expect.objectContaining({ id: 'p1', user_id: 'staging-u1' }),
     ]);
     expect(staging.written.social_links?.map(row => row.id)).toEqual(['s1']);
+    // Credits point at the artist staging already holds for that Spotify id.
+    expect(staging.written.artists).toEqual([
+      { id: 'staging-a1', spotify_id: 'sp-1' },
+    ]);
+    expect(
+      staging.written.discog_releases?.find(row => row.id === 'r1')?.artist_id
+    ).toBe('staging-a1');
     // Parents are written before the rows that point at them.
     const order = staging.statements
       .map(text => text.match(/^insert into "(\w+)"/)?.[1])

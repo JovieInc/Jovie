@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { neon } from '@neondatabase/serverless';
 import { readProfilePublished } from '@/lib/profile/publication-read';
 import {
+  ARTIST_NATURAL_KEYS,
   buildUpsertSql,
   CHILD_TABLES,
   columnValues,
@@ -223,6 +224,33 @@ async function insertableColumns(
   return new Set(rows.map(row => row.column_name));
 }
 
+/** Maps mirrored row ids onto staging rows that share a unique column value. */
+async function matchStagingRows(
+  sql: Sql,
+  table: string,
+  rows: readonly MirrorRow[],
+  columns: readonly string[]
+): Promise<Map<string, string>> {
+  const mapping = new Map<string, string>();
+  for (const column of columns) {
+    const values = columnValues(rows, column);
+    if (values.length === 0) continue;
+    const matches = await query<{ id: string; v: string }>(
+      sql,
+      `select id::text as id, ${quoteIdent(column)}::text as v from ${quoteIdent(table)} where ${quoteIdent(column)}::text = any($1::text[])`,
+      [values]
+    );
+    for (const row of rows) {
+      const id = valueKey(row.id);
+      const value = valueKey(row[column]);
+      if (id === null || value === null || mapping.has(id)) continue;
+      const match = matches.find(candidate => candidate.v === value);
+      if (match && match.id !== id) mapping.set(id, match.id);
+    }
+  }
+  return mapping;
+}
+
 function tableOrder(
   tables: Record<string, MirrorTable>,
   foreignKeys: readonly ForeignKey[]
@@ -322,6 +350,17 @@ export async function applySnapshot(
   }
   tables = remapReferences(tables, foreignKeys, 'users', 'id', userMap);
 
+  // An artist staging already holds under a unique catalog id (Spotify,
+  // Apple Music, MusicBrainz, Deezer) maps onto staging's row, so credits
+  // point at it instead of colliding with it.
+  const artistMap = await matchStagingRows(
+    sql,
+    'artists',
+    tables.artists?.rows ?? [],
+    ARTIST_NATURAL_KEYS
+  );
+  tables = remapReferences(tables, foreignKeys, 'artists', 'id', artistMap);
+
   const order = tableOrder(tables, foreignKeys);
   const pending = new Map<string, MirrorRow[]>(
     order.map(table => [table, [...(tables[table]?.rows ?? [])]])
@@ -396,6 +435,7 @@ export async function applySnapshot(
     mode: 'import',
     skippedHandles,
     usersMapped: userMap.size,
+    artistsMapped: artistMap.size,
     written,
     failed,
     rootRowsFailed: failedKeys.size,
