@@ -215,7 +215,7 @@ test('glow bloom alpha never exceeds the 0.25 cap', () => {
     m['glow.bloom-alpha-default'].value <= m['glow.bloom-alpha-max'].value
   );
   for (const r of ziawi.marketingAccents.roles) {
-    const hex = m[`glow.${r}.bloom`].value;
+    const hex = String(m[`glow.${r}.bloom`].value);
     assert.equal(hex.length, 9, `${r} bloom carries alpha`);
     assert.ok(Number.parseInt(hex.slice(7), 16) / 255 <= 0.25 + 0.005, r);
   }
