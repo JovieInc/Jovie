@@ -190,10 +190,11 @@ const DASHBOARD_NAV_FILE =
 // The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
+  'apps/web/components/features/dashboard/dashboard-nav/config.ts',
   'apps/web/components/features/dashboard/dashboard-nav/types.ts',
 ]);
 const DASHBOARD_NAV_ROW_FILE =
-  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*\.tsx$/;
+  /^apps\/web\/components\/features\/dashboard\/dashboard-nav\/[A-Z][\w-]*(?:\.(?:states\.)?stories)?\.tsx$/;
 // These client dependencies affect states the empty-shell producer cannot
 // prove. Select the real route, but retain an explicit missing-state failure
 // until a stateful producer exists; a generic screenshot must not clear it.
@@ -237,6 +238,9 @@ const EXACT_CAPTURE_ROUTES = [
     // shell the hero capture route uses; /dev/hero-shell is development-only).
     new Set([
       'apps/web/components/features/demo/DemoReleasesExperience.tsx',
+      'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
+      'apps/web/lib/db/queries/analytics.ts',
+      'apps/web/lib/discography/types.ts',
       'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',
       'apps/web/components/features/demo/mock-release-data.ts',
       'apps/web/components/features/demo/hero-shell-releases.ts',
