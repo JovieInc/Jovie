@@ -436,4 +436,29 @@ describe('Ovie Inbox', () => {
       expect.stringContaining('discuss=summer%3Aone')
     );
   });
+
+  it('moves through the inbox with Up and Down on the decision card', async () => {
+    const second: OvieInboxCase = {
+      ...item,
+      id: 'summer:two',
+      title: 'Second decision',
+      source: { system: 'summer', id: 'two', revision: null },
+      decisionTarget: { kind: 'summer', id: 'two' },
+    };
+    mount(response([item, second]));
+    const first = await screen.findByTestId('decision-card-discuss');
+    expect(first).toHaveAttribute(
+      'href',
+      expect.stringContaining('discuss=summer%3Aone')
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Approve' }), {
+      key: 'ArrowDown',
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('decision-card-discuss')).toHaveAttribute(
+        'href',
+        expect.stringContaining('discuss=summer%3Atwo')
+      )
+    );
+  });
 });
