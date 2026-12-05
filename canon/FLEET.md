@@ -95,6 +95,19 @@ The ~1000 teardown issues are a liability. Gem pulls only from Summer's admitted
 
 Work admission and production promotion stay separate typed authorities (GREEN / AMBER / RED). Nothing authenticates as Tim to strip `queue-deferred` or jump the merge queue.
 
+### Stalled portfolio delegation
+
+When an `improvement-portfolio-slo` alert reports
+`gem-backlog-state-unobserved`, open the delegated Linear issue and check its
+current state, assignee, and state history. If it is still unowned in Backlog,
+use an authorized direct pickup that records an assignee and an In Progress
+receipt, or route it through Gem admission. Summer does not promote it to Todo.
+
+If the issue has since moved to Todo and gained an assignee, preserve that
+assignment and leave pickup to the existing owner. Verify the alert's
+15-minute SLO against the timestamp of an In Progress transition with an owner.
+A current Todo state or a late transition cannot establish timely acceptance.
+
 ---
 
 ## Commitment closure
