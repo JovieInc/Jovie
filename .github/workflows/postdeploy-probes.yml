@@ -846,10 +846,48 @@ jobs:
           STRIPE_PRICE_ARTIST_VISIBILITY_PRO_MONTHLY: price_1USkjzASl9B9udHvEYkZLYZp
         run: node scripts/lib/prod-cert-preview-target.mjs
 
-  preview-certification:
-    name: Golden Path (Same-Build Isolated Preview, paid)
+  # Checkout's Stripe TEST route has a fixed staging URL. Both certification
+  # tracks require its exact Preview to already be bound by the Staging Controller.
+  # A newer staged descendant skips Checkout without certifying either build.
+  verify-staging-alias-for-checkout:
+    name: Verify staging.jov.ie serves the same-build Checkout Preview
+    outputs:
+      verified: ${{ steps.staging-alias.outputs.verified }}
     needs: [resolve-target, preview-certification-target]
     if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .nvmrc
+            .github/actions/prime-node-toolcache
+            scripts/lib/verify-staging-alias-for-cert.mjs
+            packages/api-client
+          sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Verify exact staging Preview build-info for Checkout
+        id: staging-alias
+        # github-token-budget: 1 calls/run - compare a mismatched staging Preview to the expected release.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}
+          EXPECTED_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
+        run: node scripts/lib/verify-staging-alias-for-cert.mjs
+
+  preview-certification:
+    name: Golden Path (Same-Build Isolated Preview, paid)
+    needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.verify-staging-alias-for-checkout.outputs.verified == 'true' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     # The canonical journey has one 15-minute deadline and zero retries.
@@ -860,6 +898,10 @@ jobs:
       actions: read
     outputs:
       cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+      # Product/provider failure still fails this job. Integrity is whether the
+      # harness finished recording check-level evidence so observed passes are
+      # not masked behind the job result (JOV-9854 claim cones).
+      producer_integrity: ${{ steps.producer-integrity.outputs.status }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       GOLDEN_PATH_CHECKOUT_TRACK: paid
@@ -930,6 +972,24 @@ jobs:
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test tests/e2e/golden-path.spec.ts \
                     --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Record Preview producer integrity
+        id: producer-integrity
+        if: ${{ always() }}
+        env:
+          JOURNEY_OUTCOME: ${{ steps.preview-journey.outcome }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          set -euo pipefail
+          # Checkout/product failures fail the job, but recorded claim/onboarding
+          # passes must still qualify. Integrity = harness finished writing the
+          # steps file after a completed journey attempt (JOV-9854 / JOV-11623).
+          if { [ "$JOURNEY_OUTCOME" = "success" ] || [ "$JOURNEY_OUTCOME" = "failure" ]; } && [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          elif [ "$JOURNEY_OUTCOME" = "cancelled" ] || [ "$JOURNEY_OUTCOME" = "skipped" ]; then
+            echo "status=$JOURNEY_OUTCOME" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check same-build Preview certification steps
         id: check-cert-steps
         if: ${{ always() }}
@@ -961,8 +1021,8 @@ jobs:
 
   preview-certification-controls:
     name: Golden Path (Same-Build Isolated Preview, controls)
-    needs: [resolve-target, preview-certification-target]
-    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
+    needs: [resolve-target, preview-certification-target, verify-staging-alias-for-checkout]
+    if: ${{ always() && needs.resolve-target.result == 'success' && needs.preview-certification-target.result == 'success' && needs.verify-staging-alias-for-checkout.result == 'success' && needs.verify-staging-alias-for-checkout.outputs.verified == 'true' && needs.resolve-target.outputs.should_certify == 'true' && needs.resolve-target.outputs.cert_all_current != 'true' }}
     environment: Preview – jovie
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -971,6 +1031,10 @@ jobs:
       actions: read
     outputs:
       cert_steps_uploaded: ${{ steps.upload-cert-steps.outcome == 'success' }}
+      # Product/provider failure still fails this job. Integrity is whether the
+      # harness finished recording check-level evidence so observed passes are
+      # not masked behind the job result (JOV-9854 claim cones).
+      producer_integrity: ${{ steps.producer-integrity.outputs.status }}
     env:
       PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
       GOLDEN_PATH_CHECKOUT_TRACK: controls
@@ -1041,6 +1105,24 @@ jobs:
                 node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- \
                   pnpm exec playwright test tests/e2e/golden-path.spec.ts \
                     --project=chromium --reporter=line --workers=1 --retries=0
+      - name: Record Preview producer integrity
+        id: producer-integrity
+        if: ${{ always() }}
+        env:
+          JOURNEY_OUTCOME: ${{ steps.preview-journey.outcome }}
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/prod-cert-preview-steps.jsonl
+        run: |
+          set -euo pipefail
+          # Checkout/product failures fail the job, but recorded claim/onboarding
+          # passes must still qualify. Integrity = harness finished writing the
+          # steps file after a completed journey attempt (JOV-9854 / JOV-11623).
+          if { [ "$JOURNEY_OUTCOME" = "success" ] || [ "$JOURNEY_OUTCOME" = "failure" ]; } && [ -s "$PROD_CERT_STEPS_FILE" ]; then
+            echo "status=success" >> "$GITHUB_OUTPUT"
+          elif [ "$JOURNEY_OUTCOME" = "cancelled" ] || [ "$JOURNEY_OUTCOME" = "skipped" ]; then
+            echo "status=$JOURNEY_OUTCOME" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=failure" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check same-build Preview certification steps
         id: check-cert-steps
         if: ${{ always() }}
@@ -1530,8 +1612,8 @@ jobs:
         env:
           PROD_CERT_PEN_DIFF_RECEIPT: ${{ runner.temp }}/pen-golden-path/receipt.json
           AUTH_SMOKE_STATUS: ${{ needs.auth-smoke.outputs.auth_smoke_status || (needs.auth-smoke.result == 'success' && 'passed') || 'failed' }}
-          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.result }}
-          PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.result }}
+          PROD_CERT_PREVIEW_JOB_STATUS: ${{ needs.preview-certification.outputs.producer_integrity || needs.preview-certification.result }}
+          PROD_CERT_PREVIEW_CONTROLS_JOB_STATUS: ${{ needs.preview-certification-controls.outputs.producer_integrity || needs.preview-certification-controls.result }}
           PROD_CERT_PINNED_PREVIEW_DEPLOYMENT_ID: ${{ needs.preview-certification-target.outputs.deployment_id }}
           PROD_CERT_PINNED_PREVIEW_ORIGIN: ${{ needs.preview-certification-target.outputs.origin }}
           EXPECTED_COMMIT_SHA: ${{ needs.resolve-target.outputs.commit_sha }}

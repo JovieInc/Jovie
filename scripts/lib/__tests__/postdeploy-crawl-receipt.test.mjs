@@ -158,8 +158,18 @@ it('reuses existing source-CI fixture qualification without publishing productio
       )
     ).toBe(true);
     const selected = selectScriptContracts([changed]);
-    expect(selected.full).toBe(true);
-    expect(selected.node).toEqual(expect.arrayContaining(fixtures));
+    // Toolchain (workflow) still forces full catalogs; scripts/product-crawl
+    // sources use Aff dependency selection and must still hit crawl.test.mjs
+    // (JOV-16231). Fixture suites keep qualifying when their modules change.
+    if (changed.startsWith('.github/')) {
+      expect(selected.full).toBe(true);
+      expect(selected.node).toEqual(expect.arrayContaining(fixtures));
+    } else {
+      expect(selected.full).toBe(false);
+      expect(selected.node).toEqual(
+        expect.arrayContaining(['scripts/product-crawl/crawl.test.mjs'])
+      );
+    }
   }
   const batches = scriptContractNodeArgs(fixtures);
   expect(batches).toEqual([['--test', ...fixtures]]);

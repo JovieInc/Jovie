@@ -3456,5 +3456,10 @@
       "frontend-rules",
       "forced-caps"
     ]
+  },
+  "waivers": {
+    "apps/web/components/organisms/HeaderNav.tsx": {
+      "permission-denied": "HeaderNav renders links and auth entry points; authorization belongs to the destination. The role attribute switches the navigation landmark while the mobile menu is open, as covered by HeaderNav.test.tsx."
+    }
   }
 }

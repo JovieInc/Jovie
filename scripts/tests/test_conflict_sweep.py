@@ -1,9 +1,11 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lanes"))
 import conflict_sweep as sweep  # noqa: E402
@@ -137,7 +139,6 @@ class RepairEndToEndTest(unittest.TestCase):
     """A real repo: main and a PR each add a test path to the same packed line."""
 
     def setUp(self):
-        import os
         self._environ = dict(os.environ)
         os.environ.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
                            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
@@ -165,7 +166,6 @@ class RepairEndToEndTest(unittest.TestCase):
                    "isDraft": False, "isCrossRepository": False, "baseRefName": "main", "labels": []}
 
     def tearDown(self):
-        import os
         os.environ.clear()
         os.environ.update(self._environ)
         self.tmp.cleanup()
@@ -229,6 +229,89 @@ class RepairEndToEndTest(unittest.TestCase):
         self.assertEqual(_git(self.repo, "show", f"{commit}:routes.mjs") + "\n",
                          body.replace("  return out;", block("main") + block("head") + "  return out;"))
         self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", commit).split()[1:], [head, main])
+
+    def _lockfile_conflict(self, *, source_conflict=False):
+        lockfile = self.repo / "pnpm-lock.yaml"
+        manifest = self.repo / "package.json"
+        source = self.repo / "lanes.mjs"
+        _git(self.repo, "checkout", "-q", "main")
+        lockfile.write_text("base lockfile\n")
+        manifest.write_text('{"packageManager":"pnpm@9.15.9"}\n')
+        _git(self.repo, "add", ".")
+        _git(self.repo, "commit", "-qm", "base lockfile")
+        _git(self.repo, "checkout", "-qb", "deps")
+        lockfile.write_text("head lockfile\n")
+        manifest.write_text('{"packageManager":"pnpm@9.15.9","dependencies":{"dep":"2.0.0"}}\n')
+        if source_conflict:
+            source.write_text(source.read_text().replace("main.test.mjs", "head-deps.test.mjs"))
+        _git(self.repo, "commit", "-qam", "head updates a dependency")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "push", "-q", "origin", "deps")
+        _git(self.repo, "checkout", "-q", "main")
+        lockfile.write_text("main lockfile\n")
+        if source_conflict:
+            source.write_text(source.read_text().replace("main.test.mjs", "main-deps.test.mjs"))
+        _git(self.repo, "commit", "-qam", "main updates the lockfile")
+        _git(self.repo, "push", "-q", "origin", "main")
+        _git(self.repo, "fetch", "-q", "origin")
+        return {**self.pr, "headRefName": "deps", "headRefOid": head}
+
+    def _stub_pnpm(self):
+        pnpm = Path(self.tmp.name) / "pnpm"
+        pnpm.write_text(f"#!{sys.executable}\n" + """
+import json
+import os
+import sys
+from pathlib import Path
+if sys.argv[1:] == ["--version"]:
+    print("9.15.9")
+    raise SystemExit(0)
+assert sys.argv[1] == "install"
+assert {"--lockfile-only", "--ignore-scripts", "--ignore-pnpmfile"} <= set(sys.argv)
+assert "GH_TOKEN" not in os.environ
+assert not Path("lanes.mjs").exists()
+lockfile = Path("pnpm-lock.yaml")
+assert lockfile.read_text() == "main lockfile\\n"
+dependency = json.loads(Path("package.json").read_text())["dependencies"]["dep"]
+lockfile.write_text(f"regenerated dep@{dependency}\\n")
+""")
+        pnpm.chmod(0o755)
+        return pnpm
+
+    def test_tree_only_regenerates_lockfile_from_merged_manifest_and_pushes(self):
+        pr = self._lockfile_conflict()
+        pnpm = self._stub_pnpm()
+        with patch.dict(os.environ, {"PATH": f"{pnpm.parent}:{os.environ['PATH']}", "GH_TOKEN": "fixture"}):
+            result = sweep.repair(self.repo, pr, sys.stderr, push=True, ladder=False)
+        self.assertEqual((result["result"], result.get("class"), result.get("pushed")),
+                         ("resolved", "lockfile-regen", True))
+        expected = Path(self.tmp.name) / "expected"
+        expected.mkdir()
+        (expected / "pnpm-lock.yaml").write_text("main lockfile\n")
+        (expected / "package.json").write_text(_git(self.repo, "show", f"{pr['headRefOid']}:package.json"))
+        subprocess.run([str(pnpm), "install", "--lockfile-only", "--ignore-scripts", "--ignore-pnpmfile"],
+                       cwd=expected, env={}, check=True)
+        tip = _git(self.repo, "ls-remote", str(self.origin), "deps").split()[0]
+        self.assertEqual(_git(self.repo, "show", f"{tip}:pnpm-lock.yaml") + "\n",
+                         (expected / "pnpm-lock.yaml").read_text())
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", tip).split()[1:],
+                         [pr["headRefOid"], _git(self.repo, "rev-parse", "origin/main")])
+
+    def test_lockfile_and_source_conflicts_stay_unresolved(self):
+        pr = self._lockfile_conflict(source_conflict=True)
+        result = sweep.repair(self.repo, pr, sys.stderr, push=True)
+        self.assertEqual(result["result"], "unresolved")
+        self.assertCountEqual(result["files"], ["lanes.mjs", "pnpm-lock.yaml"])
+        self.assertEqual(_git(self.repo, "ls-remote", str(self.origin), "deps").split()[0], pr["headRefOid"])
+
+    def test_failed_lockfile_regeneration_leaves_branch_unchanged(self):
+        pr = self._lockfile_conflict()
+        pnpm = self._stub_pnpm()
+        pnpm.write_text(pnpm.read_text().replace('dependency =', 'raise SystemExit(1)\ndependency ='))
+        with patch.dict(os.environ, {"PATH": f"{pnpm.parent}:{os.environ['PATH']}"}):
+            result = sweep.repair(self.repo, pr, sys.stderr, push=True, ladder=False)
+        self.assertEqual((result["result"], result.get("reason")), ("unresolved", "lockfile-regen-failed"))
+        self.assertEqual(_git(self.repo, "ls-remote", str(self.origin), "deps").split()[0], pr["headRefOid"])
 
     def test_main_reports_rows_and_receipt(self):
         prs = Path(self.tmp.name) / "prs.json"

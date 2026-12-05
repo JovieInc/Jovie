@@ -8,14 +8,15 @@ import { LISTING } from '@/lib/agent-distribution/listing';
 import { buildBreadcrumbSchema } from '@/lib/constants/schemas';
 import { documentTitle } from '@/lib/seo/document-title';
 
+const PAGE_TITLE = 'Jovie MCP connector for agents';
 const PAGE_URL = `${BASE_URL}${APP_ROUTES.DEVELOPERS_AGENTS}`;
 
 export const metadata: Metadata = {
-  title: documentTitle(LISTING.docsPage.title),
+  title: documentTitle(PAGE_TITLE),
   description: LISTING.oneLiner,
   alternates: { canonical: PAGE_URL },
   openGraph: {
-    title: LISTING.docsPage.title,
+    title: PAGE_TITLE,
     description: LISTING.oneLiner,
     url: PAGE_URL,
     type: 'article',

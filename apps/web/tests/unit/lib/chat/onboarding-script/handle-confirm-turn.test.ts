@@ -154,7 +154,14 @@ describe('resolveAwaitingHandleConfirm', () => {
 
 describe('decideFallbackTurn free-text handle keep', () => {
   it('advances past handle to auth on claim / sign me up / keep', async () => {
-    for (const text of ['claim', 'sign me up', 'confirm handle', 'keep']) {
+    for (const text of [
+      'claim',
+      'sign me up',
+      'confirm handle',
+      'keep',
+      'keep this handle',
+      'keep this handle and sign me up',
+    ]) {
       const messages = [
         ...baseThroughArtist(),
         assistant('Claiming @testartist.', [HANDLE_CHECKED]),

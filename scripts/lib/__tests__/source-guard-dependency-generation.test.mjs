@@ -35,6 +35,14 @@ test('merged guards follow exact-head tests on all eight required workers', () =
     prepare > unit,
     'merged qualification must follow exact-head unit tests in their runner'
   );
+  const guardWarm = steps.findIndex(
+    step => step.name === 'Setup Playwright warm path after units'
+  );
+  assert.ok(guardWarm >= 0, 'Aff/guard-unit must keep a Chromium warm path');
+  assert.ok(
+    guardWarm > unit && guardWarm < prepare,
+    'Aff Chromium warm must follow jsdom units and precede the merged-guard transaction'
+  );
   assert.equal(
     workflow.jobs.deterministic.steps.some(
       step => step.id === 'source_guard_merge'
@@ -69,8 +77,10 @@ test('metadata reuse skips every guard worker and separate parity role', () => {
   const names = [
     'Checkout exact source head for unit and merged guard proofs',
     'Fetch head and base history only',
+    'Fetch Aff tip and base history after restore',
     'Setup Node.js and pnpm',
     'Setup Playwright warm path',
+    'Setup Playwright warm path after units',
     'Prepare merged source guard generation',
     guardName,
   ];
@@ -95,10 +105,13 @@ test('metadata reuse skips every guard worker and separate parity role', () => {
                 },
               };
               for (const name of names) {
-                const step = steps.find(item => item.name === name);
-                assert.ok(step, name);
+                const matches = steps.filter(item => item.name === name);
+                assert.ok(matches.length > 0, name);
+                const enabled = matches.some(step =>
+                  expression(step.if, context)
+                );
                 assert.equal(
-                  expression(step.if, context),
+                  enabled,
                   unitStepEnabledOnReuse({
                     name,
                     row,

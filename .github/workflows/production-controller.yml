@@ -364,7 +364,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ fromJSON(needs.release-source.outputs.ci).head_sha }}
+          # Blobless partial clone: full commit graph for lineage/risk, no
+          # historical blobs. Same pattern as ci.yml; this job never git-shows
+          # historical file contents (git show -s, path lists, working tree).
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Bind scoped fleet admission to the release lineage
         env:
@@ -839,7 +843,11 @@ jobs:
                 .alias == "staging.jov.ie" and
                 .environment == "preview" and
                 .exactIdentity == "passed" and
-                .routeSmoke == "passed"
+                .routeSmoke == "passed" and
+                .goldenPath.sha == $sha and
+                (.goldenPath.decision == "pass" or
+                  (.goldenPath.decision == "bypass" and
+                    (.goldenPath.repairIssue | type == "string" and test("^JOV-[1-9][0-9]*$"))))
               ' "$staging_receipt_dir/staging-deployment-receipt.json" >/dev/null || {
                 echo "::error::Exact staging receipt is missing or ambiguous. Next: rerun Staging Controller for $staging_receipt_sha. Proof: artifact $staging_artifact_id."
                 exit 1
@@ -1737,7 +1745,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          # Blobless partial clone: git log / merge-base plus the current
+          # CHANGELOG.md working tree. Historical blobs are lazy-fetched.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
@@ -1884,7 +1895,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          # Blobless partial clone: git log --first-parent over the
+          # publication..live range plus the current CHANGELOG.md tree.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - name: Prime Node toolcache (no GitHub API manifest call)
         if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}

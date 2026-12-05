@@ -4,6 +4,7 @@ import {
   CircleDollarSign,
   ExternalLink,
   Eye,
+  ImageIcon,
   Link2,
   MessageCircle,
   Pencil,
@@ -12,6 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type { ContextMenuItemType } from '@/components/organisms/table';
+import { canOfferPresencePhotoSync } from '@/lib/profile-surfaces/presence-photo-sync';
 import type { ConnectionPrimaryAction } from '@/lib/profile-surfaces/workspace';
 import type { ProfileWorkspaceRow } from './data';
 
@@ -24,6 +26,8 @@ export interface BuildConnectionActionsCallbacks {
   readonly onEditProfile?: (row: ProfileWorkspaceRow) => void;
   /** Present only when the row has a fixable issue (never a dead end). */
   readonly onFix?: (row: ProfileWorkspaceRow) => void;
+  /** Confirmed rows only: opens the Fix photo rail ready to Apply. */
+  readonly onFixPhoto?: (row: ProfileWorkspaceRow) => void;
 }
 
 const PRIMARY_ACTION_COPY: Record<
@@ -112,6 +116,16 @@ export function buildConnectionActions(
       label: 'Fix With Jovie',
       icon: <Wrench className='h-3.5 w-3.5' aria-hidden />,
       onClick: () => onFix(row),
+    });
+  }
+
+  if (callbacks.onFixPhoto && canOfferPresencePhotoSync(row)) {
+    const { onFixPhoto } = callbacks;
+    items.push({
+      id: 'connection-fix-photo',
+      label: 'Fix Photo',
+      icon: <ImageIcon className='h-3.5 w-3.5' aria-hidden />,
+      onClick: () => onFixPhoto(row),
     });
   }
 

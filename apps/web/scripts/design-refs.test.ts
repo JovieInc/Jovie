@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { activeDirectionFor } from '@/lib/agent-os/design-reference-corpus/refs-context';
 import {
@@ -304,6 +304,62 @@ describe('design-refs scout', () => {
 });
 
 describe('design-refs intake', () => {
+  it('plans all six surfaces without invoking the browser or writing the corpus', async () => {
+    cpSync(join(CANON, 'intake-config.json'), join(dir, 'intake-config.json'));
+    const before = loadCorpus(dir);
+    const captureUrl = vi.fn(deps.captureUrl);
+
+    expect(
+      await runDesignRefs(['intake', '--dry'], { ...deps, captureUrl })
+    ).toBe(0);
+
+    expect(captureUrl).not.toHaveBeenCalled();
+    expect(lines.filter(line => line.startsWith('plan '))).toHaveLength(7);
+    expect(loadCorpus(dir)).toEqual(before);
+  });
+
+  it('attempts both viewports and saves hash-addressed captures even when coverage is incomplete', async () => {
+    cpSync(join(CANON, 'intake-config.json'), join(dir, 'intake-config.json'));
+    const captureUrl = vi.fn(deps.captureUrl);
+
+    expect(
+      await runDesignRefs(['intake', '--surface', 'homepage', '--limit', '1'], {
+        ...deps,
+        captureUrl,
+      })
+    ).toBe(1);
+
+    expect(
+      captureUrl.mock.calls.map(([, viewport]) => viewport?.width)
+    ).toEqual([1440, 390]);
+    const references = Object.values(loadCorpus(dir).references);
+    expect(references).toHaveLength(2);
+    for (const { reference } of references) {
+      const media = reference.media;
+      expect(media?.file).toBe(`${media?.sha256.slice('sha256:'.length)}.jpg`);
+      expect(existsSync(join(deps.cacheDir, media?.file ?? 'missing'))).toBe(
+        true
+      );
+    }
+    expect(lines).toContain('coverage homepage: 2/8 below minimum');
+
+    const path = join(
+      deps.cacheDir,
+      references[0].reference.media?.file ?? 'missing'
+    );
+    const original = readFileSync(path);
+    writeFileSync(path, 'corrupted capture');
+
+    expect(
+      await runDesignRefs(
+        ['intake', '--surface', 'homepage', '--limit', '1'],
+        deps
+      )
+    ).toBe(1);
+    expect(readFileSync(path)).toEqual(original);
+    expect(Object.values(loadCorpus(dir).references)).toHaveLength(2);
+  });
+
   it('dry scheduled intake skips without capture when scheduler is gated', async () => {
     const prev = process.env.DESIGN_REFS_SCHEDULED_ENABLED;
     delete process.env.DESIGN_REFS_SCHEDULED_ENABLED;

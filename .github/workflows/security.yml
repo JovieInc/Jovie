@@ -35,6 +35,7 @@ jobs:
     # self-hosted workspaces can retain shallow/promisor state that survives
     # checkout cleanup and makes intermediate PR commits unreadable.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       security-events: write
@@ -229,6 +230,7 @@ jobs:
     # TruffleHog clones the checkout internally, so it must start from a clean
     # hosted object store rather than a reused partial-clone workspace.
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -323,6 +325,7 @@ jobs:
   trivy:
     name: Trivy Vulnerability Scanning
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Heavy full-tree scan stays off the PR path (post-merge on main + nightly).
     # Only the fast diff-scoped secret scans (gitleaks/trufflehog) gate PRs.
     if: github.event_name != 'pull_request'
@@ -422,6 +425,7 @@ jobs:
   commit-signature-check:
     name: Commit Signature Verification
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Run on every push to main so unsigned agent-authored merges are surfaced immediately.
     # This is observability only — blocking unsigned commits requires enabling
     # "Require signed commits" in branch protection settings (human/admin action).
@@ -514,6 +518,7 @@ jobs:
     # PRs or the queue. Configure GitHub Actions policy in Evaluate mode before enforcement.
     continue-on-error: true
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:

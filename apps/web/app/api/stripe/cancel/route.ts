@@ -62,12 +62,11 @@ export async function POST() {
     const cancelledSubscription =
       await cancelSubscription(stripeSubscriptionId);
 
-    // Stripe SDK types for `current_period_end` vary by API version; read it
-    // defensively so we can surface the cancel-on date to the client.
-    const rawPeriodEnd = Reflect.get(
-      cancelledSubscription,
-      'current_period_end'
-    );
+    // Since Stripe API 2025-03-31 (and 2026-08-26.dahlia), billing period
+    // timestamps live on subscription items rather than top-level fields.
+    const rawPeriodEnd =
+      Reflect.get(cancelledSubscription, 'current_period_end') ??
+      cancelledSubscription.items?.data?.[0]?.current_period_end;
     const cancelAtSeconds =
       typeof cancelledSubscription.cancel_at === 'number'
         ? cancelledSubscription.cancel_at

@@ -27,6 +27,20 @@ const SOURCE_ROUTES = new Map([
     `${ROOT}contacts-table/ContactsTable.states.stories.tsx`,
     [CONTACTS_CAPTURE_ROUTE],
   ],
+  // Populated Contact/Audience detail rails share /app/contacts capture
+  // (contacts tab opens ContactDetailSidebar; audience tab hosts this rail).
+  [
+    `${ROOT}audience-member-sidebar/AudienceMemberSidebar.tsx`,
+    [CONTACTS_CAPTURE_ROUTE],
+  ],
+  [
+    `${ROOT}audience-member-sidebar/AudienceMemberSidebar.stories.tsx`,
+    [CONTACTS_CAPTURE_ROUTE],
+  ],
+  [
+    `${ROOT}audience-member-sidebar/AudienceMemberSidebar.states.stories.tsx`,
+    [CONTACTS_CAPTURE_ROUTE],
+  ],
   [`${ROOT}contacts-table/ContactsTableSkeleton.tsx`, [contactsSkeleton]],
   [
     `${ROOT}contacts-table/ContactsTableSkeleton.stories.tsx`,

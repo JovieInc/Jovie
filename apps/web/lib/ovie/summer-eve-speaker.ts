@@ -225,14 +225,17 @@ export function createEveSummerSpeaker(
         } catch {
           // A missing cache is explicit context, never a reason to fan out.
         }
-        // A prior event pins the chain; history must stay empty then
-        // (history_already_migrated). Retired native sessions still need a
-        // bounded continuationHistory (or history under canonicalTailRecovery)
-        // before Summer will admit a rollover.
+        // One transcript copy. A pinned predecessor sends continuationHistory
+        // and keeps migration history empty. A live turn or canonical tail
+        // recovery sends history only. Both arrays duplicate the body and can
+        // exceed Summer's 32 KiB whole-request cap.
         const migrationHistory = input.previousEveEventId
           ? []
           : boundedMigrationHistory(input.history);
-        const continuationHistory = boundedMigrationHistory(input.history);
+        const continuationHistory =
+          input.previousEveEventId && !input.canonicalTailRecovery
+            ? boundedMigrationHistory(input.history)
+            : [];
         const rawBody = JSON.stringify({
           eventId,
           conversationId: 'summer-session-current',

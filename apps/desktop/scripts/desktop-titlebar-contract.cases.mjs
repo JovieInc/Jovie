@@ -27,7 +27,6 @@ test('hosted web app has an early Electron runtime marker before first paint', a
   assert.match(runtimeInit, /params\.get\('runtime'\) === 'electron'/);
   assert.match(runtimeInit, /JovieDesktop\\\//);
   assert.match(runtimeInit, /root\.dataset\.desktopRuntime = 'electron'/);
-  assert.match(runtimeInit, /root\.dataset\.devChromeDisabled = '1'/);
   assert.match(
     globalsCss,
     /--electron-titlebar-height: var\(--chrome-title-row-height\);/

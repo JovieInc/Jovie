@@ -68,7 +68,7 @@ describe('bounded PR visual review contract', () => {
     ).toEqual(['/app/chat']);
   });
 
-  it('does not send API, server, or onboarding chat files to /app/chat', () => {
+  it('captures the onboarding handler without sending server chat files to /app/chat', () => {
     expect(
       routeChangedFiles([
         'apps/web/app/api/chat/route.ts',
@@ -81,7 +81,12 @@ describe('bounded PR visual review contract', () => {
       ])
     ).toMatchObject({
       shouldReview: true,
-      routes: ['/'],
+      routes: [
+        '/',
+        '/renders/onboarding/picker',
+        '/renders/onboarding/recovery',
+        '/renders/onboarding/waitlist-reserved',
+      ],
       reason: 'ui-change',
       review_status: 'unavailable',
     });
@@ -124,7 +129,7 @@ describe('bounded PR visual review contract', () => {
       'Test-auth 303 did not include a redirect location.'
     );
     expect(capture).toContain('Test-auth handoff ended at');
-    expect(capture).toContain("waitUntil: route.startsWith('/app/')");
+    expect(capture).toContain('waitUntil: requiresFixtureAuth');
     expect(capture).toContain("'domcontentloaded'");
     expect(capture).toContain('waitForAuthenticatedShell');
     expect(capture).toContain('assertAuthenticatedShell(page, route)');
@@ -856,19 +861,5 @@ describe('trusted Sonar remediation contracts', () => {
         capacity: { ...sonarReceiptInput.capacity, openAgentPrs: null },
       })
     ).toThrow('valid capacity evidence');
-  });
-});
-
-describe('footer interaction proof follows the theme switching flag', () => {
-  it('runs the footer theme-control proof only for theme-switching builds', () => {
-    const capture = readFileSync(
-      '.github/scripts/pr-visual-review-capture.mjs',
-      'utf8'
-    );
-    expect(capture).toContain(
-      'if (!isThemeSwitchingBuild(process.env)) return;'
-    );
-    expect(capture).toContain("return flag === '1' || flag === 'true';");
-    expect(capture).toContain('NEXT_PUBLIC_FEATURE_THEME_SWITCHING');
   });
 });

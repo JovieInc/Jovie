@@ -250,6 +250,28 @@ export const SERVER_ANALYTICS_EVENTS = {
     category: 'funnel',
     properties: ['checkoutSessionId', 'plan', 'source'],
   },
+  /**
+   * Onboarding checkout surface rendered (JOV company-state billing funnel).
+   * Durable twin of the client `onboarding_checkout_shown` gtag event so Home
+   * can count checkout views without depending on client transport.
+   */
+  onboarding_checkout_shown: {
+    category: 'billing',
+    properties: ['profileId', 'plan', 'source'],
+    source: { property: 'profileId', type: 'creator_profile' },
+  },
+  trial_started: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_expired: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
+  trial_converted: {
+    category: 'billing',
+    properties: ['trial_id'],
+  },
   payment_succeeded: {
     category: 'billing',
     properties: ['stripeEventId', 'billingReason', 'checkoutSessionId'],

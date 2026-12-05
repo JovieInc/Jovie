@@ -224,7 +224,11 @@ describe('validation sync: deployment', () => {
   it.each([
     ['an unavailable version endpoint', null, /version HTTP 503/],
     ['a non-commit build id', { buildId: 'dev' }, /not a commit/],
-    ['an unresolvable build id', { buildId: 'abcdef1' }, /GitHub HTTP 404/],
+    [
+      'an ambiguous build id',
+      { buildId: 'abcdef1' },
+      /did not resolve to one commit/,
+    ],
   ])(
     'treats %s as unknown deployment without moving',
     async (_name, version, detail) => {
@@ -232,9 +236,13 @@ describe('validation sync: deployment', () => {
         failVersion: version === null,
       });
       world.issues['JOV-1'].state = 'Validating';
-      const patched = intercept(fetchImpl, async url =>
-        version && url === 'https://jov.ie/api/version' ? json(version) : null
-      );
+      const patched = intercept(fetchImpl, async url => {
+        if (version && url === 'https://jov.ie/api/version')
+          return json(version);
+        if (new URL(url).pathname === '/search/commits')
+          return json({ incomplete_results: false, total_count: 2 });
+        return null;
+      });
       await evaluate(world, patched);
       expect(world.updates).toEqual([]);
       expect(world.issues['JOV-1'].comments[0].body).toMatch(detail);

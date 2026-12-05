@@ -211,14 +211,14 @@ describe('OnboardingCheckoutClient', () => {
     expect(screen.getByRole('radio', { name: /annual/i })).toBeChecked();
   });
 
-  it('starts checkout with the selected annual price id and onboarding return target', async () => {
+  it('starts annual checkout from a draft and requests the verified Stripe receipt', async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ url: 'https://checkout.stripe.com/session_123' }),
     });
 
-    render(<OnboardingCheckoutClient {...defaultProps} />);
+    render(<OnboardingCheckoutClient {...defaultProps} profileLive={false} />);
 
     await user.click(screen.getByRole('radio', { name: /annual/i }));
     await user.click(
@@ -236,6 +236,7 @@ describe('OnboardingCheckoutClient', () => {
             humanConfirmed: true,
             returnTo: '/app/chat?from=onboarding&panel=profile',
             source: 'onboarding',
+            showBillingReceipt: true,
           }),
         })
       );

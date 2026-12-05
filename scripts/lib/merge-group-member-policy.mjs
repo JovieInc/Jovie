@@ -56,14 +56,7 @@ export class MergeGroupPolicyRateLimitError extends MergeGroupPolicyEvidenceErro
   }
 }
 
-/**
- * The exemption evidence (labels, author, body) could not be read while the
- * locally measured diff is over the standard cap, so a size exemption cannot
- * be confirmed. Deferred with a distinct budget-unavailable label, never a
- * size-cap verdict (run 39927237081 ejected big-pr #22711 on an exhausted
- * installation budget). The cap itself never moves and no oversize PR passes:
- * the required check stays red until the quota resets and the read succeeds.
- */
+/** Current member policy is unreadable. Defer rather than attributing a source failure. */
 export class MergeGroupPolicyBudgetUnavailableError extends MergeGroupPolicyRateLimitError {
   constructor(message) {
     super(message);
@@ -682,7 +675,13 @@ export async function githubRequest(
   } = {}
 ) {
   const cacheable =
-    method === 'GET' && body === undefined && typeof cacheScope === 'string';
+    method === 'GET' &&
+    body === undefined &&
+    typeof cacheScope === 'string' &&
+    // Cache only content addressed by full Git SHAs, never mutable PR metadata.
+    /^\/repos\/[^/]+\/[^/]+\/(?:git\/(?:trees|commits)\/[a-f0-9]{40}|compare\/[a-f0-9]{40}\.\.\.[a-f0-9]{40})(?:\?|$)/.test(
+      path
+    );
   const key = cacheable ? cacheKey(cacheScope, path) : null;
   if (key && memoryCache.has(key)) return memoryCache.get(key);
   if (key) {
@@ -918,25 +917,6 @@ function trackedFromEvidence(tracked) {
     return null;
   }
   return { bytes: tracked.bytes, files: tracked.files };
-}
-
-function syntheticRateLimitedPull(member, headSha) {
-  // No labels, so big-pr / codemod / integration-train cannot bypass the cap.
-  // Only reached when the locally measured diff fits the standard cap; the
-  // over-cap case defers as budget-unavailable instead (runPolicy above).
-  return {
-    number: member.number,
-    state: 'open',
-    base: { ref: 'main' },
-    head: {
-      sha: headSha,
-      ref: 'gh-readonly-queue',
-      repo: { fork: false },
-    },
-    labels: [],
-    user: { login: 'github-merge-queue' },
-    body: '',
-  };
 }
 
 function logTrackedPayload(payload, log) {
@@ -1176,40 +1156,10 @@ export async function runPolicy({
     );
   } catch (error) {
     if (!(error instanceof MergeGroupPolicyRateLimitError)) throw error;
-    if (!Array.isArray(local?.files)) {
-      log(
-        `::notice::PR Size Guard refused a GitHub rate limit with no local diff: ${error.message}`
-      );
-      throw error;
-    }
-    // A substituted pull carries no labels, author, or body, so every size
-    // exemption (big-pr, codemod, integration-train, dependabot) is
-    // unreadable. While the measured diff still fits the standard cap the
-    // verdict is identical whatever that evidence says, so the cap is kept.
-    // Over the cap, a size-cap FAIL would eject an exempted PR on missing
-    // evidence (run 39927237081 ejected big-pr #22711 on an exhausted
-    // installation budget) — fail as a distinct budget-unavailable deferral
-    // instead. No cap moves and no oversize PR passes: the required check
-    // stays red until the quota resets and the pull read succeeds. Note the
-    // hold labels on a synthetic pull are equally unreadable in this
-    // fallback; that gap predates this change and is unchanged here.
-    if (members.length !== 1) {
-      throw new MergeGroupPolicyBudgetUnavailableError(
-        `PR Size Guard budget-unavailable: the pull read was rate-limited (${error.message}) and the local range diff cannot be attributed to ${members.length} members, so size exemptions cannot be confirmed — deferring instead of a size-cap verdict`
-      );
-    }
-    const measured = countSizeGuardFiles(local.files);
-    const { maxLines, maxFiles } = standardSizeCaps(env);
-    if (measured.lines > maxLines || measured.files > maxFiles) {
-      throw new MergeGroupPolicyBudgetUnavailableError(
-        `PR Size Guard budget-unavailable: the pull read was rate-limited (${error.message}) while the locally measured diff is ${measured.lines}/${maxLines} lines and ${measured.files}/${maxFiles} files over the standard cap, so a size exemption cannot be confirmed — deferring instead of a size-cap verdict`
-      );
-    }
-    log(
-      `::notice::PR Size Guard kept the size cap on the local diff after a GitHub rate limit: ${error.message}`
-    );
-    pullRequests = members.map(member =>
-      syntheticRateLimitedPull(member, headSha)
+    // A local tree proves bytes, not live holds, draft state, or fork identity.
+    // Keep quota exhaustion retryable, but never turn unreadable policy into PASS.
+    throw new MergeGroupPolicyBudgetUnavailableError(
+      `PR Size Guard budget-unavailable: current member policy is unreadable (${error.message}); retry after quota recovery`
     );
   }
   // GitHub's compare returns at most 300 files; a full page may be truncated.

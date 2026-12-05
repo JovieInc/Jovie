@@ -1548,9 +1548,10 @@ body:has(.home-viewport)::-webkit-scrollbar {
 
 .home-viewport
   [data-presentation="homepage-embedded"]
-  [data-testid="site-logo"] {
-  height: var(--space-5);
-  width: auto;
+  [data-brand-mark-size="28"]
+  svg {
+  height: 1.75rem;
+  width: 1.75rem;
 }
 
 .home-viewport .homepage-header-nav-group {

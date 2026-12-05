@@ -189,7 +189,6 @@ test('desktop builder can parse Electron macOS property lists', () => {
   );
   const appBuilderRequire = createRequire(appBuilderPackage);
   const plist = appBuilderRequire('plist');
-
   const parsed = plist.parse(
     '<?xml version="1.0" encoding="UTF-8"?>' +
       '<plist version="1.0"><dict>' +
@@ -2805,21 +2804,21 @@ exec ${JSON.stringify(realGit)} "$@"
     desktopWorkflow,
     'Create deterministic desktop release stamp PR'
   );
-  const fnStart = stampBody.indexOf('stamp_lineage_is_current() {');
-  const fnEnd = stampBody.indexOf('stamp_lineage_is_current || exit 0');
+  const fnStart = stampBody.indexOf('resolve_stamp_base() {');
+  const fnEnd = stampBody.indexOf('resolve_stamp_base >/dev/null || exit 0');
   assert.ok(fnStart >= 0 && fnEnd > fnStart);
   const stamp = `set -euo pipefail\n${stampBody.slice(
     fnStart,
     fnEnd
-  )}\nif stamp_lineage_is_current; then echo stamp; else echo skip; fi\n`;
+  )}\nresolve_stamp_base || echo skip\n`;
   const stampEnv = { MOCK_COMPARE_JSON: ahead, RELEASE_SHA: releaseSha };
-  assert.equal(run(stamp, stampEnv).stdout.trim().split('\n').at(-1), 'stamp');
+  assert.equal(run(stamp, stampEnv).stdout.trim(), mainSha);
   const alreadyStamped = run(stamp, {
     ...stampEnv,
     MOCK_MAIN_VERSION: '26.9.16',
   });
   assert.equal(alreadyStamped.stdout.trim().split('\n').at(-1), 'skip');
-  assert.match(alreadyStamped.stdout, /already carries desktop release state/);
+  assert.match(alreadyStamped.stderr, /already carries desktop release state/);
   const divergedStamp = run(stamp, {
     ...stampEnv,
     MOCK_COMPARE_JSON: diverged,

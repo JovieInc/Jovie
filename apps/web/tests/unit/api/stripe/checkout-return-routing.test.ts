@@ -162,4 +162,34 @@ describe('In-app checkout return routing', () => {
       /\/app$/
     );
   });
+
+  it('shows a verified receipt after checkout from an unpublished onboarding profile', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_draft',
+      url: 'https://checkout.stripe.com/pay/cs_draft',
+    });
+
+    const request = new NextRequest('http://localhost/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        priceId: 'price_123',
+        source: 'onboarding',
+        humanConfirmed: true,
+        showBillingReceipt: true,
+      }),
+    });
+
+    expect((await POST(request)).status).toBe(200);
+    expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successUrl: expect.stringContaining(
+          '/billing/success?session_id={CHECKOUT_SESSION_ID}'
+        ),
+        cancelUrl: expect.stringContaining('upgrade=cancel'),
+        idempotencyKey: expect.stringContaining(':onboarding-receipt:'),
+      })
+    );
+  });
 });

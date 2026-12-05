@@ -41,9 +41,7 @@ describe('agent-facing site copy positioning (JOV-7638 follow-up)', () => {
     expect(body).toContain(
       'AI-assistant capabilities are in limited testing with enrolled access'
     );
-    expect(body).toContain(
-      '[Release smart links](https://jov.ie/{username}/{slug})'
-    );
+    expect(body).toContain('https://jov.ie/{username}/{slug}');
     expect(body).toContain('GET https://jov.ie/api/v1/{username}');
     expect(body).toContain('https://jov.ie/api/mcp/{username}');
   });
@@ -58,17 +56,11 @@ describe('agent-facing site copy positioning (JOV-7638 follow-up)', () => {
     expect(body).toContain(
       'Route the audience to the correct streaming platform for a specific release via a smart link at https://jov.ie/{username}/{slug}'
     );
+    expect(body).toContain('https://jov.ie/api/v1/{username}');
+    expect(body).toContain('https://jov.ie/api/mcp/{username}');
+    expect(body).toContain('https://jov.ie/{username}/llms.txt');
     expect(body).toContain(
-      '[Public profile API](https://jov.ie/api/v1/{username})'
-    );
-    expect(body).toContain(
-      '[Per-profile MCP](https://jov.ie/api/mcp/{username})'
-    );
-    expect(body).toContain(
-      '[Per-profile llms.txt](https://jov.ie/{username}/llms.txt)'
-    );
-    expect(body).toContain(
-      'the public profile API and anonymous MCP tools are read-only'
+      'The public profile API and anonymous MCP tools are read-only'
     );
   });
 

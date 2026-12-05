@@ -2,9 +2,7 @@ import type { Metadata } from 'next';
 import { forbidden, redirect, unauthorized } from 'next/navigation';
 import { HudDashboardClient } from '@/app/app/(shell)/admin/ops/HudDashboardClient';
 import { HudFullscreenControl } from '@/components/features/admin/hud/HudFullscreenControl';
-import { HudNoiseDisclosure } from '@/components/features/admin/hud/HudNoiseDisclosure';
 import { AdminPage } from '@/components/features/admin/layout/AdminPage';
-import { OperationalControlPanel } from '@/components/features/admin/OperationalControlPanel';
 import { BASE_URL } from '@/constants/domains';
 import { APP_ROUTES } from '@/constants/routes';
 import { getFounderFunnelData } from '@/lib/admin/founder-funnel';
@@ -106,9 +104,6 @@ export default async function HudPage({
       actions={<HudFullscreenControl />}
     >
       {dashboard}
-      <HudNoiseDisclosure id='developer-controls' label='Developer Controls'>
-        <OperationalControlPanel />
-      </HudNoiseDisclosure>
     </AdminPage>
   );
 }

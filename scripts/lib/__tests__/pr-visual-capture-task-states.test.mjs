@@ -139,6 +139,13 @@ test('cache changes use the populated task producer without recording UI', () =>
   }
 });
 
+test('tasks workspace mount gate routes to /app/tasks capture', () => {
+  assert.deepEqual(
+    routeChangedFiles(['apps/web/lib/entitlements/tasks-gate.ts']).routes,
+    [TASKS_CAPTURE_ROUTE]
+  );
+});
+
 test('recording server Host and hook inputs do not require later take or task fixtures', () => {
   for (const file of [
     'apps/web/components/features/teleprompter-studio/TeleprompterStudioHost.tsx',

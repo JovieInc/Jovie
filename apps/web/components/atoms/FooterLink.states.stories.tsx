@@ -18,7 +18,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Empty: a link with no label yet keeps its hit area. */
+/** Empty: a link without a name is omitted. */
 export const EmptyLabel: Story = { args: { children: null } };
 
 /** Partial: only the required href and label, every option left at its default. */

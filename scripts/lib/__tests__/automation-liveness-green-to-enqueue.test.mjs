@@ -5,10 +5,16 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { runLiveness as runLivenessImpl } from '../../automation-liveness.mjs';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  observeGreenToEnqueue,
+  runLiveness as runLivenessImpl,
+} from '../../automation-liveness.mjs';
 import { livenessDecisions, loadRegistry } from '../automation-registry.mjs';
-import { QUEUE_REMOVAL_REENROLL_MAX } from '../green-enqueue-admission.mjs';
+import {
+  QUEUE_REMOVAL_REENROLL_MAX,
+  queueRemovalHold,
+} from '../green-enqueue-admission.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const registry = loadRegistry(repoRoot);
@@ -278,4 +284,206 @@ describe('queue-removal holds (JOV-8788)', () => {
     expect(inline).not.toBeNull();
     expect(Number(inline[1])).toBe(QUEUE_REMOVAL_REENROLL_MAX);
   });
+});
+
+describe('green-to-enqueue bounded roster reads', () => {
+  const receipt = registry.entries.find(
+    entry => entry.id === 'github:jovie:green-to-enqueue'
+  ).receipt;
+  const bot = { __typename: 'Bot', login: 'automation[bot]' };
+  const person = { __typename: 'User', login: 'fixture-reviewer' };
+  const labelPage = (names, hasNextPage = false) => ({
+    nodes: names.map(name => ({ name })),
+    pageInfo: { hasNextPage },
+  });
+  const item = (number, overrides = {}) => ({
+    id: `PR_fixture_${number}`,
+    number,
+    state: 'OPEN',
+    isDraft: false,
+    isInMergeQueue: false,
+    mergeStateStatus: 'CLEAN',
+    baseRefName: 'main',
+    headRefOid: String(number).repeat(40),
+    updatedAt: iso(5),
+    labels: labelPage([]),
+    commits: { nodes: [{ commit: { committedDate: iso(20) } }] },
+    timelineItems: { nodes: [] },
+    ...overrides,
+  });
+  const removals = (...nodes) => ({ timelineItems: { nodes } });
+  const removal = (ago, actor = bot) => ({ createdAt: iso(ago), actor });
+  const regularLabels = Array.from(
+    { length: 8 },
+    (_, index) => `label-${index}`
+  );
+  const json = body => new Response(JSON.stringify(body), { status: 200 });
+  const roster = nodes =>
+    json({ data: { repository: { pullRequests: { nodes } } } });
+  const overflow = nodes => json({ data: { nodes } });
+  const observe = fetchImpl =>
+    observeGreenToEnqueue(receipt, { fetchImpl, token: 'test', nowMs: NOW });
+  const untilAbort = signal =>
+    signal.aborted
+      ? Promise.reject(signal.reason)
+      : new Promise((_resolve, reject) =>
+          signal.addEventListener('abort', () => reject(signal.reason), {
+            once: true,
+          })
+        );
+
+  it('certifies held and draft heads within the existing deadline when a deep roster read would time out', async () => {
+    const fetchImpl = vi.fn(async (_url, init) => {
+      const { query } = JSON.parse(init.body);
+      if (/labels\(first:100\)|timelineItems\(last:100/.test(query))
+        return untilAbort(init.signal);
+      expect(query).toContain('labels(first:8)');
+      expect(query).toContain('timelineItems(last:3,');
+      return roster([
+        item(1, { labels: labelPage(['lane-fix-red']) }),
+        item(2, { isDraft: true }),
+        item(3, removals(removal(30), removal(12, person))),
+      ]);
+    });
+    expect(await observe(fetchImpl)).toMatchObject({
+      ok: true,
+      reason:
+        'ready-green-unqueued=0[];draft-green=1[#2];defect-held=0[];label-held=1[#1];removal-held=1[#3]',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  const truncated = (number, overrides = {}) =>
+    item(number, { labels: labelPage(regularLabels, true), ...overrides });
+
+  it('hydrates candidate label pages in one pinned batch and catches holds past the preview', async () => {
+    const fetchImpl = vi.fn(async (_url, init) => {
+      const { query, variables } = JSON.parse(init.body);
+      if (query.includes('GreenEnqueueRoster'))
+        return roster([
+          truncated(1),
+          truncated(2),
+          truncated(3, { isDraft: true }),
+          truncated(4, { isInMergeQueue: true }),
+        ]);
+      expect(query).toContain('labels(first:100)');
+      expect(variables).toEqual({ ids: ['PR_fixture_1', 'PR_fixture_2'] });
+      return overflow([
+        item(2, { labels: labelPage([...regularLabels, 'QUEUE-POISON']) }),
+        item(1, { labels: labelPage([...regularLabels, 'lane-fix-red']) }),
+      ]);
+    });
+    const observed = await observe(fetchImpl);
+    expect(observed).toMatchObject({ ok: true });
+    expect(observed.reason).toContain('label-held=2[#1,#2]');
+    expect(observed.reason).toContain('draft-green=1[#3]');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['empty or inaccessible node', null],
+    ['changed SHA', item(1, { headRefOid: '9'.repeat(40) })],
+    ['changed readiness', item(1, { isDraft: true })],
+    ['changed update timestamp', item(1, { updatedAt: iso(1) })],
+    ['incomplete 100-label read', truncated(1)],
+    ['malformed label node', item(1, { labels: labelPage([null]) })],
+  ])('keeps an unreadable overflow red: %s', async (_case, node) => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(roster([truncated(1)]))
+      .mockResolvedValueOnce(overflow([node]));
+    expect(await observe(fetchImpl)).toEqual({
+      ok: false,
+      reason: 'green-enqueue-labels-unreadable',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects partial GraphQL overflow data with errors', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(roster([truncated(1)]))
+      .mockResolvedValueOnce(
+        json({ errors: [{ type: 'FORBIDDEN' }], data: { nodes: [item(1)] } })
+      );
+    expect(await observe(fetchImpl)).toEqual({
+      ok: false,
+      reason: 'green-enqueue-unreadable',
+    });
+  });
+
+  it('defers an explicitly quota-limited overflow read', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(roster([truncated(1)]))
+      .mockResolvedValueOnce(json({ errors: [{ type: 'RATE_LIMITED' }] }));
+    expect(await observe(fetchImpl)).toMatchObject({
+      ok: false,
+      reason: 'github-quota-deferred',
+      quotaEvidence: { status: 200, credentialLeg: 'authenticated' },
+    });
+  });
+
+  it('expires roster and overflow under one ten-second platform deadline', async () => {
+    const nativeTimeout = AbortSignal.timeout;
+    const deadline = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockImplementation(() => nativeTimeout(30));
+    try {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(roster([truncated(1)]))
+        .mockImplementationOnce((_url, init) => untilAbort(init.signal));
+      expect(await observe(fetchImpl)).toEqual({
+        ok: false,
+        reason: 'green-enqueue-timeout',
+      });
+      expect(deadline).toHaveBeenCalledExactlyOnceWith(10_000);
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      const signal = fetchImpl.mock.calls[0][1].signal;
+      expect(fetchImpl.mock.calls[1][1].signal).toBe(signal);
+      expect(signal.reason.name).toBe('TimeoutError');
+    } finally {
+      deadline.mockRestore();
+    }
+  });
+
+  it.each([
+    ['AbortError', 'green-enqueue-timeout'],
+    ['TimeoutError', 'green-enqueue-timeout'],
+    ['TypeError', 'green-enqueue-transport'],
+  ])('classifies a client-side %s', async (name, reason) => {
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValue(new DOMException('fixture', name));
+    expect(await observe(fetchImpl)).toEqual({ ok: false, reason });
+  });
+
+  it.each([
+    [
+      'older human removal superseded by a bot',
+      [removal(15, person), removal(10)],
+      false,
+    ],
+    [
+      'newest human removal on the current head',
+      [removal(30), removal(10, person)],
+      true,
+    ],
+    [
+      'third removal on the current head',
+      [removal(18), removal(13), removal(9)],
+      true,
+    ],
+    [
+      'third historical removal on a different head',
+      [removal(30), removal(13), removal(9)],
+      false,
+    ],
+  ])(
+    'preserves chronology with the latest removal window: %s',
+    (_case, events, held) => {
+      expect(queueRemovalHold(item(1, removals(...events)))).toBe(held);
+    }
+  );
 });

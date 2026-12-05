@@ -100,7 +100,10 @@ test "$RESULTS" = 'success,success,success,success,success,success,success,succe
   delete unit.needs;
   delete unit.env;
   for (const step of unit.steps) {
-    if (step.name === FETCH_HEAD) {
+    if (
+      step.name === FETCH_HEAD ||
+      step.name === 'Fetch Aff tip and base history after restore'
+    ) {
       assert.equal(step.env.BASE_SHA, '${{ needs.source-base.outputs.sha }}');
       delete step.env.BASE_SHA;
       assert.equal(

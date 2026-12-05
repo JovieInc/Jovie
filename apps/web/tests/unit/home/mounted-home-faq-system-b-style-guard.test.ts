@@ -104,13 +104,13 @@ describe('mounted homepage FAQ System B source contract', () => {
       }
     });
 
-    // The base-layer focus rule loses to transition-opacity. Require the
-    // actual mounted trigger to emit its own focus override, not merely name
-    // a valid-looking utility or rely on the global rule still being present.
+    // Require the actual mounted trigger to emit its own focus override, not
+    // merely name a valid-looking utility or rely on the global rule. The idle
+    // trigger carries no opacity transition: hover is not decorative motion.
     expect(focusProperties, output.toString()).toEqual([
       'box-shadow,border-color',
     ]);
-    expect(idleProperties).toEqual(['opacity']);
+    expect(idleProperties).toEqual([]);
     expect(durations).toEqual(['var(--transition-duration-subtle)']);
     expect(themes.join('\n')).toContain(
       '--transition-duration-subtle: var(--duration-subtle)'

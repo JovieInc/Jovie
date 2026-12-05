@@ -19,6 +19,7 @@ import {
 import { closedPipeListener, isClosedPipeError } from './closed-pipe.js';
 import { COMMANDS, type CommandSpec, findCommand } from './commands.js';
 import { installSkill } from './init.js';
+import { CliOutcome, LINK_HELP, LinkRequestError, linkAlias } from './link.js';
 import { serveMcp } from './mcp.js';
 import {
   MESH_BOOLEAN_FLAG_NAMES,
@@ -131,7 +132,7 @@ function usage(
   const row = (command: CommandSpec) =>
     line(
       [
-        ...command.path,
+        ...(command.alias ? [command.alias] : command.path),
         ...(command.arg ? [`<${command.arg.name}>`] : []),
         ...(command.flags ?? [])
           .filter(flag => flag.required)
@@ -154,8 +155,8 @@ function usage(
     : '';
   return `Usage: jovie <command> [options]
 
-Jovie for agents: extract public creator data, create artist profiles from
-Spotify, and read public artist data.
+Jovie for agents: make music smart links, extract public creator data, create
+artist profiles from Spotify, and read public artist data.
 No login or API key is needed for public commands. Every command supports --json.
 
 Commands:
@@ -178,7 +179,7 @@ Options:
 Environment:
 ${showFleet || showOperator ? '  FLEET_AUDIT_READ_TOKEN  Read token for jovie audit (FLEET_AUDIT_URL overrides jovie-fleet-audit worker)\n' : ''}  JOVIE_TIMEOUT_MS       Request deadline in ms, retries included (default 30000)
 
-Examples:
+${LINK_HELP}
   jovie creator lookup https://www.youtube.com/@creator --json
   jovie creator lookup youtube:@creator --json
   jovie profile create https://open.spotify.com/artist/<id> --json
@@ -346,7 +347,7 @@ function parseCliArgs(argv: readonly string[]): {
       json: values.json,
       version: values.version,
     },
-    positionals: parsed.positionals,
+    positionals: linkAlias(parsed.positionals),
   };
 }
 
@@ -544,6 +545,7 @@ export async function runCli(
 
   try {
     const result = await execute(positionals, values, dependencies);
+    if (result instanceof CliOutcome) return result.write(stdout, stderr);
     if (typeof result === 'string') {
       if (values.json) {
         writeLine(stdout, JSON.stringify({ content: result }));
@@ -579,6 +581,7 @@ export async function runCli(
     }
     if (values.debug) writeLine(stderr, debugDetail(error));
     if (internalInvocation) return 3;
+    if (error instanceof LinkRequestError) return error.exitCode;
     return error instanceof UsageError || error instanceof JovieInputError
       ? 2
       : 1;

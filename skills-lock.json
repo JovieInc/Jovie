@@ -76,7 +76,7 @@
       "source": "vercel/eve",
       "sourceType": "github",
       "skillPath": "skills/eve/SKILL.md",
-      "computedHash": "77caf5ce788e75500a8b792cca441f60b705d26a0903a929c0b728e93c070776"
+      "computedHash": "0697c25f7d9caf8d52b88f8739759443342ba7e60fd830bf48d34375688b8497"
     },
     "last30days": {
       "source": "mvanhorn/last30days-skill",

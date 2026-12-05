@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
+import { normalizeStories } from 'storybook/internal/common';
 import { describe, expect, it } from 'vitest';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
+import { FULL_CATALOG_STORIES } from '../../.storybook/story-catalog';
 import { BlogAuthorPage } from './BlogAuthorPage';
 import blogAuthorMeta, {
   BLOG_AUTHOR_STORY_RECEIPT,
@@ -14,10 +16,8 @@ const readWebSource = (path: string) =>
 const routeSource = readWebSource(
   'app/(marketing)/blog/authors/[username]/page.tsx'
 );
-const storySource = readWebSource(
-  'components/organisms/BlogAuthorPage.stories.tsx'
-);
-const storybookMainSource = readWebSource('.storybook/main.ts');
+const storyPath = 'components/organisms/BlogAuthorPage.stories.tsx';
+const storySource = readWebSource(storyPath);
 
 describe('BlogAuthorPage', () => {
   it('preserves the shipped author layout and article count grammar', () => {
@@ -68,9 +68,15 @@ describe('BlogAuthorPage', () => {
   });
 
   it('binds the discovered story to the exact source and checked-in identity', () => {
-    expect(storybookMainSource).toContain(
-      "'../components/**/*.stories.@(js|jsx|ts|tsx|mdx)'"
-    );
+    const catalog = normalizeStories([...FULL_CATALOG_STORIES], {
+      workingDir: process.cwd(),
+      configDir: resolve(process.cwd(), '.storybook'),
+    });
+    expect(
+      catalog.some(({ importPathMatcher }) =>
+        importPathMatcher.test(`./${storyPath}`)
+      )
+    ).toBe(true);
     expect(storySource).toContain('component: BlogAuthorPage');
     expect(storySource).toContain(
       "from '@/app/(marketing)/blog/components/BlogAuthorCard'"

@@ -252,24 +252,6 @@
       "frontend-rules",
       "forced-caps"
     ],
-    "apps/web/components/features/dev/DevToolbarGate.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
-    "apps/web/components/features/dev/FlagBadgeContext.tsx": [
-      "ds-owner",
-      "tokens",
-      "states",
-      "tests",
-      "a11y",
-      "frontend-rules",
-      "forced-caps"
-    ],
     "apps/web/components/features/developers/AgentConnectorDocs.tsx": [
       "ds-owner",
       "tokens",
@@ -319,9 +301,6 @@
     "apps/web/components/features/demo/DemoVideoPage.tsx": {
       "empty": "The page takes no data and draws fixed copy; with the demo video flag off it renders null (covered in DemoVideoPage.test.tsx). The detector matched the items-center class.",
       "long-content": "Takes no props: the headline and both calls to action are fixed copy."
-    },
-    "apps/web/components/features/dev/FlagBadgeContext.tsx": {
-      "error": "The provider renders no UI of its own; a blocked storage read falls back to badges off (covered in FlagBadgeContext.test.tsx), so there is no error view."
     }
   }
 }

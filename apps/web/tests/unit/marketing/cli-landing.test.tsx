@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import CliPage from '@/app/(marketing)/cli/page';
 import {
   CLI_DOCUMENTED_COMMANDS,
   CLI_FAQ_ITEMS,
@@ -87,6 +88,21 @@ describe('CLI landing page', () => {
     for (const item of CLI_FAQ_ITEMS) {
       expect(screen.getByText(item.question)).toBeVisible();
     }
+  });
+
+  it('offers a stable link target for the published JavaScript client example', () => {
+    render(<CliPage />);
+
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'JavaScript client' })
+    ).toHaveAttribute('id', 'javascript-client');
+    expect(screen.getByText(/npm install @jovie\/cli/)).toBeVisible();
+    expect(
+      screen.getByText(/import \{ fetchArtist \} from '@jovie\/cli'/)
+    ).toBeVisible();
+    expect(readWebSource('../../packages/jovie-cli/src/index.ts')).toContain(
+      'fetchArtist'
+    );
   });
 
   it('docks the hero on the matte page background with no photo', () => {

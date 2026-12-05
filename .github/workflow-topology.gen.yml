@@ -168,6 +168,7 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
+      - repository_dispatch
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:green-source
@@ -183,7 +184,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:synthetic-canary-catchup
-    jobCount: 5
+    jobCount: 6
   - name: Buyer Eval Gate
     path: .github/workflows/buyer-eval-gate.yml
     active: true
@@ -1200,7 +1201,7 @@ nodes:
       - workflow_dispatch
       - workflow_run
     terminalReceipt: job:notify-failure
-    jobCount: 14
+    jobCount: 15
   - name: PR Conflict Handler
     path: .github/workflows/pr-conflict-handler.yml
     active: false
@@ -1402,7 +1403,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 15
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true
@@ -1704,9 +1705,22 @@ nodes:
       - Controller Quota Replay
       - Production Controller
       - Production Release
+      - Staging profile mirror
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:staging-result
+    jobCount: 3
+  - name: Staging profile mirror
+    path: .github/workflows/staging-profile-mirror.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:report-outcome
     jobCount: 3
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
@@ -1827,7 +1841,7 @@ nodes:
       - repository_dispatch
       - workflow_dispatch
     terminalReceipt: job:report-outcome
-    jobCount: 2
+    jobCount: 3
   - name: Test Flakiness Report
     path: .github/workflows/test-flakiness-report.yml
     active: true
@@ -2147,6 +2161,9 @@ edges:
   - from: Staging Controller
     to: Production Release
     type: workflow_call
+  - from: Staging Controller
+    to: Staging profile mirror
+    type: workflow_run
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

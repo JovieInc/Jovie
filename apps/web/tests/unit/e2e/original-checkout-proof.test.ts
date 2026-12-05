@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   assertOriginalCheckoutProof,
   readOriginalCheckoutDecline,
+  readOriginalCheckoutPaymentProgress,
   readOriginalCheckoutProof,
 } from '../../e2e/helpers/original-checkout-proof';
 
@@ -238,4 +239,79 @@ describe('original hosted Checkout decline', () => {
       );
     }
   );
+});
+
+describe('original hosted Checkout timeout diagnostics', () => {
+  it('reports payment status and only matching attempts for the original run', async () => {
+    const session = { ...proof().session, created: 100 };
+    const attempt = {
+      livemode: false,
+      customer: expected.customerId,
+      created: 101,
+      amount: session.amount_total,
+      currency: session.currency,
+    };
+    const retrieve = vi.fn().mockResolvedValue(session);
+    const list = vi.fn().mockResolvedValue({
+      data: [
+        { ...attempt, status: 'succeeded' },
+        { ...attempt, customer: 'cus_other', status: 'requires_action' },
+        { ...attempt, amount: 600, status: 'requires_payment_method' },
+      ],
+    });
+    const stripe = {
+      checkout: { sessions: { retrieve } },
+      paymentIntents: { list },
+    } as unknown as Stripe;
+    await expect(
+      readOriginalCheckoutPaymentProgress(stripe, expected)
+    ).resolves.toEqual({
+      session: 'complete',
+      payment: 'paid',
+      attempts: 1,
+      needsAction: false,
+      needsPaymentMethod: false,
+      succeeded: true,
+    });
+    expect(list).toHaveBeenCalledWith(
+      { customer: expected.customerId, created: { gte: 100 }, limit: 10 },
+      { timeout: 5000, maxNetworkRetries: 0 }
+    );
+  });
+
+  it('stops before reading payment attempts when the Session belongs to another run', async () => {
+    const session = proof().session;
+    session.metadata = { ...session.metadata, run_id: 'other-run' };
+    const list = vi.fn();
+    const stripe = {
+      checkout: { sessions: { retrieve: vi.fn().mockResolvedValue(session) } },
+      paymentIntents: { list },
+    } as unknown as Stripe;
+    await expect(
+      readOriginalCheckoutPaymentProgress(stripe, expected)
+    ).rejects.toThrow(/ownership mismatch/);
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it('preserves Session state if the payment attempt lookup is unavailable', async () => {
+    const session = {
+      ...proof().session,
+      status: 'open',
+      payment_status: 'unpaid',
+    };
+    const stripe = {
+      checkout: { sessions: { retrieve: vi.fn().mockResolvedValue(session) } },
+      paymentIntents: { list: vi.fn().mockRejectedValue(new Error('timeout')) },
+    } as unknown as Stripe;
+    await expect(
+      readOriginalCheckoutPaymentProgress(stripe, expected)
+    ).resolves.toEqual({
+      session: 'open',
+      payment: 'unpaid',
+      attempts: null,
+      needsAction: null,
+      needsPaymentMethod: null,
+      succeeded: null,
+    });
+  });
 });

@@ -65,6 +65,31 @@ test('remaining lane inputs select the remaining twin', () => {
     selectMqParityScope(['scripts/ci-fast-lanes.mjs']).remaining,
     true
   );
+  assert.equal(
+    selectMqParityScope(['scripts/invariants/pen-token-parity.mjs']).remaining,
+    true
+  );
+  assert.equal(
+    selectMqParityScope(['scripts/pen-review/foo.test.mjs']).remaining,
+    true
+  );
+});
+
+test('scripts-only non-design paths skip Aff remaining (stories-scripts owns scripts-typecheck)', () => {
+  assert.equal(
+    selectMqParityScope(['scripts/lib/script-contract-affected.mjs']).remaining,
+    false
+  );
+  assert.equal(
+    selectMqParityScope([
+      'scripts/lib/__tests__/script-contract-affected.test.mjs',
+    ]).remaining,
+    false
+  );
+  assert.equal(
+    selectMqParityScope(['scripts/typecheck-scripts.mjs']).remaining,
+    false
+  );
 });
 
 test('source-validation wires typecheck and remaining twins onto Affected Unit Tests', () => {
@@ -99,6 +124,11 @@ test('source-validation wires typecheck and remaining twins onto Affected Unit T
   assert.equal(
     remaining.env.CI_FAST_LANE_BASE,
     '${{ needs.source-base.outputs.sha }}'
+  );
+  assert.equal(
+    steps.some(step => step.name === 'Run scripts typecheck twin'),
+    false,
+    'Aff contracts scripts-typecheck twin must stay off (stories-scripts covers it)'
   );
   const exclusions = parseSkipLaneIds(remaining.env.CI_FAST_SKIP_LANE_IDS);
   assert.deepEqual([...exclusions], ['source-guards']);

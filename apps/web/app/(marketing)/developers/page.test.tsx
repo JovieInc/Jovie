@@ -16,11 +16,17 @@ describe('DevelopersPage', () => {
     render(<DevelopersPage />);
 
     expect(
-      screen.getByRole('heading', { name: 'Public profile data, in the open.' })
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Jovie API for public profiles',
+      })
     ).toBeInTheDocument();
     expect(
-      screen.getByText('curl https://jov.ie/api/v1/{username}')
+      screen.getByText('curl -i https://jov.ie/api/v1/tim')
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open the example profile JSON' })
+    ).toHaveAttribute('href', 'https://jov.ie/api/v1/tim');
     expect(
       screen.getByRole('link', { name: 'Read the OpenAPI contract' })
     ).toHaveAttribute('href', '/openapi.json');
@@ -43,7 +49,7 @@ describe('DevelopersPage', () => {
       )
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/does not add a write API, credentials/i)
+      screen.getByText(/without an API key, OAuth token, or developer account/i)
     ).toBeInTheDocument();
   });
 
@@ -60,6 +66,27 @@ describe('DevelopersPage', () => {
     ).toHaveAttribute('href', '/api-versioning');
   });
 
+  it('exposes direct auth, rate limit, hosted MCP, and SDK discovery', () => {
+    render(<DevelopersPage />);
+
+    expect(
+      screen.getByRole('heading', { name: 'API Authentication', level: 3 })
+    ).toHaveAttribute('id', 'api-authentication');
+    expect(
+      screen.getByRole('heading', { name: 'Rate Limits', level: 3 })
+    ).toHaveAttribute('id', 'rate-limits');
+    expect(
+      screen.getByText(/RateLimit-Policy: "public-artist";q=100;w=60/)
+    ).toHaveTextContent('RateLimit: "public-artist";a=99;w=57');
+    expect(screen.getByText('Retry-After')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Jovie Agent Connector' })
+    ).toHaveAttribute('href', '/developers/agents');
+    expect(
+      screen.getByRole('link', { name: 'Jovie JavaScript SDK' })
+    ).toHaveAttribute('href', '/cli#javascript-client');
+  });
+
   it('renders an agent quickstart that only names verified public jobs', () => {
     render(<DevelopersPage />);
 
@@ -70,7 +97,7 @@ describe('DevelopersPage', () => {
       screen.getByText(/Start from the same profile endpoint/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/anonymous and read-only; owner-only tools/i)
+      screen.getByText(/anonymous and read-only. Owner-only tools/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '/cli' })).toHaveAttribute(
       'href',
@@ -88,13 +115,13 @@ describe('developer guide contract vs llms guidance (JOV-6265)', () => {
     const guidance = await getLlmsTxt().text();
 
     expect(guidance).toContain(
-      'the public profile API and anonymous MCP tools are read-only'
+      'The public profile API and anonymous MCP tools are read-only'
     );
     // The HTML guide must agree with the machine guidance: neither surface
     // may claim a capability the other denies.
     const pageSource = readWebSource('app/(marketing)/developers/page.tsx');
-    expect(pageSource).toContain('does not add a');
-    expect(pageSource).toContain('write API');
+    expect(pageSource).toContain('This API is anonymous');
+    expect(pageSource).toContain('and read-only.');
     expect(pageSource).not.toMatch(/public write API|write endpoint/i);
   });
 

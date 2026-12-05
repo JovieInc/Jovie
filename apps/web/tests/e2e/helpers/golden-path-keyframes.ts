@@ -428,8 +428,6 @@ export async function captureKeyframe(
     animations: 'disabled',
     caret: 'hide',
     fullPage: false,
-    // The dev toolbar is CI chrome, not product; reviewers must not judge it.
-    style: '[data-testid="dev-toolbar"]{display:none!important}',
   });
   const homeAfter =
     id === 'home'

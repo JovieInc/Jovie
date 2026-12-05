@@ -146,6 +146,38 @@ describe('EntitySidebarShell', () => {
     fireEvent.keyDown(screen.getByTestId('right-drawer'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('keeps Escape dismissal when minimal chrome is hidden and More actions holds focus', () => {
+    const onClose = vi.fn();
+    render(
+      <EntitySidebarShell
+        isOpen
+        ariaLabel='Contact details'
+        headerMode='minimal'
+        hideMinimalHeaderBar
+        onClose={onClose}
+        entityHeader={
+          <div>
+            <button type='button' aria-label='More actions'>
+              More actions
+            </button>
+          </div>
+        }
+      >
+        <div>Inspector content</div>
+      </EntitySidebarShell>
+    );
+
+    const moreActions = screen.getByRole('button', { name: 'More actions' });
+    moreActions.focus();
+    expect(moreActions).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: 'Close' })
+    ).not.toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByTestId('right-drawer'), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });
 
 describe('EntitySidebarShell control heights (JOV-12567)', () => {

@@ -36,9 +36,53 @@ describe('WrappedSocialLink', () => {
     );
 
     expect(wrap.mutate).not.toHaveBeenCalled();
-    expect(await screen.findByRole('link')).toHaveAttribute('href', '/listen');
-    expect(screen.getByText('Listen now')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: /^Listen now\b/i })
+    ).toHaveAttribute('href', '/listen');
     await expectNoA11yViolations(container);
+  });
+
+  it.each(['pending', 'wrapped'] as const)(
+    'keeps the caller’s visible label in the accessible name when %s',
+    async state => {
+      wrap.isPending = state === 'pending';
+      if (state === 'wrapped') {
+        wrap.mutate.mockImplementation((_input, options) =>
+          options.onSuccess({
+            kind: 'normal',
+            shortId: 'abc',
+            titleAlias: 'My IG',
+          })
+        );
+      }
+      render(
+        <WrappedSocialLink
+          href='https://instagram.com/jovie'
+          platform='instagram'
+        >
+          <span>Hear the set</span>
+        </WrappedSocialLink>
+      );
+
+      expect(
+        await screen.findByRole('link', { name: /^Hear the set\b/i })
+      ).toHaveAttribute(
+        'href',
+        state === 'pending' ? 'https://instagram.com/jovie' : '/go/abc'
+      );
+    }
+  );
+
+  it('keeps an automatic accessible name when custom content is icon-only', () => {
+    render(
+      <WrappedSocialLink href='/listen' platform='website'>
+        <svg aria-hidden='true' />
+      </WrappedSocialLink>
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'website link' })
+    ).toBeInTheDocument();
   });
 
   it('wraps an external link and routes normal links through /go', async () => {

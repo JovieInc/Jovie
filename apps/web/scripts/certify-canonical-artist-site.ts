@@ -9,6 +9,7 @@ import {
 } from '@/lib/acquisition/canonical-artist-site-certification';
 import {
   canonicalJourneyChecks,
+  canonicalNavigationCheck,
   type M2Receipt,
   readJson,
   reportCanonicalCertificate,
@@ -340,16 +341,15 @@ export function certifyCanonicalArtistSite(
   const waitlistEvidence = [`${options.runUrl}#waitlist-admission`];
   const profileAndJourney = [...profileEvidence, ...goldenEvidence];
   const navigationPassed = options.navigationStatus === 'success';
-  const navigationOk = navigationPassed && profilePassed;
+  const navigation = canonicalNavigationCheck(
+    navigationPassed && profilePassed,
+    profileHealthy && profileReport !== null,
+    revisionDeferral && navigationPassed ? revisionDetail : undefined
+  );
   const navigationEvidence = [
     ...profileEvidence,
     `${options.runUrl}#canonical-navigation`,
   ];
-  const navigationDetail = navigationOk
-    ? 'Live mobile and desktop Events → Home → 15-second wait → reload and Back/Forward passed on the observed profile revision.'
-    : revisionDeferral && navigationPassed
-      ? revisionDetail
-      : 'Live mobile/desktop profile navigation failed, was skipped, or lacks bound profile evidence.';
   const identityOk = profilePassed && claimOk;
   const hierarchyOk = profilePassed && goldenPassed;
   const releaseOk = referenceReleasePassed && goldenPassed;
@@ -378,10 +378,10 @@ export function certifyCanonicalArtistSite(
     ),
     row(
       'profile_modes',
-      navigationOk,
-      navigationDetail,
+      navigation.passed,
+      navigation.detail,
       navigationEvidence,
-      'canonical-artist-site-refresh-back-retry'
+      navigation.defectRef
     ),
     row(
       'release_smart_link',
@@ -417,12 +417,12 @@ export function certifyCanonicalArtistSite(
     ),
     row(
       'refresh_back_retry',
-      claimOk && navigationOk,
+      claimOk && navigation.passed,
       revisionDeferral && claimOk && navigationPassed
         ? revisionDetail
-        : `${claimText} ${navigationDetail}`,
+        : `${claimText} ${navigation.detail}`,
       [...claimAndJourney, ...navigationEvidence],
-      'canonical-artist-site-refresh-back-retry'
+      navigation.defectRef
     ),
     row(
       'free_state_value',

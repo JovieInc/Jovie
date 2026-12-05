@@ -10,7 +10,7 @@ import {
 } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
-  routerReplace: vi.fn(),
+  replaceDocument: vi.fn(),
   completeDesktopNativeAuth: vi.fn(),
   getDesktopPasskeyState: vi.fn(),
   setDesktopPasskeyState: vi.fn(),
@@ -18,7 +18,6 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: hoisted.routerReplace }),
   useSearchParams: () => new URLSearchParams('client=electron&state=s1'),
 }));
 
@@ -56,12 +55,14 @@ beforeAll(async () => {
 
 describe('native-complete Touch ID offer', () => {
   afterEach(() => {
-    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
   beforeEach(() => {
     vi.clearAllMocks();
-    window.history.pushState({}, '', '/auth/native-complete?client=electron');
+    vi.stubGlobal('location', {
+      href: 'https://staging.jov.ie/auth/native-complete?client=electron',
+      replace: hoisted.replaceDocument,
+    });
     hoisted.completeDesktopNativeAuth.mockResolvedValue({
       returnTo: '/app/chat',
     });
@@ -75,10 +76,10 @@ describe('native-complete Touch ID offer', () => {
       { available: true, enrolled: true, dismissed: false },
       { available: true, enrolled: false, dismissed: true },
     ]) {
-      hoisted.routerReplace.mockClear();
+      hoisted.replaceDocument.mockClear();
       hoisted.getDesktopPasskeyState.mockResolvedValueOnce(state);
       await renderPage();
-      expect(hoisted.routerReplace).toHaveBeenCalledWith('/app/chat');
+      expect(hoisted.replaceDocument).toHaveBeenCalledWith('/app/chat');
     }
   });
 
@@ -93,7 +94,7 @@ describe('native-complete Touch ID offer', () => {
     expect(
       screen.getByRole('heading', { name: 'Sign In With Touch ID Next Time?' })
     ).toBeVisible();
-    expect(hoisted.routerReplace).not.toHaveBeenCalled();
+    expect(hoisted.replaceDocument).not.toHaveBeenCalled();
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Turn On Touch ID' }));
@@ -104,7 +105,7 @@ describe('native-complete Touch ID offer', () => {
       authenticatorAttachment: 'platform',
     });
     expect(hoisted.setDesktopPasskeyState).toHaveBeenCalledWith('enrolled');
-    expect(hoisted.routerReplace).toHaveBeenCalledWith('/app/chat');
+    expect(hoisted.replaceDocument).toHaveBeenCalledWith('/app/chat');
   });
 
   it('keeps the browser path when enrollment fails, and Not Now remembers the choice', async () => {
@@ -133,10 +134,10 @@ describe('native-complete Touch ID offer', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
     });
     expect(hoisted.setDesktopPasskeyState).toHaveBeenCalledWith('dismissed');
-    expect(hoisted.routerReplace).toHaveBeenCalledWith('/app/chat');
+    expect(hoisted.replaceDocument).toHaveBeenCalledWith('/app/chat');
   });
 
-  it('opens the workspace and keeps the hard-navigation fallback while dismissal persistence is pending', async () => {
+  it('loads a fresh workspace immediately while dismissal persistence is pending', async () => {
     hoisted.getDesktopPasskeyState.mockResolvedValueOnce({
       available: true,
       enrolled: false,
@@ -144,21 +145,11 @@ describe('native-complete Touch ID offer', () => {
     });
     hoisted.setDesktopPasskeyState.mockReturnValueOnce(new Promise(() => {}));
     await renderPage();
-    vi.useFakeTimers();
-    const assign = vi.fn();
-    vi.stubGlobal('location', {
-      pathname: '/auth/native-complete',
-      assign,
-    });
-
     fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
 
     expect(hoisted.setDesktopPasskeyState).toHaveBeenCalledWith('dismissed');
-    expect(hoisted.routerReplace).toHaveBeenCalledWith('/app/chat');
+    expect(hoisted.replaceDocument).toHaveBeenCalledWith('/app/chat');
     expect(hoisted.addPasskey).not.toHaveBeenCalled();
-    expect(assign).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(500));
-    expect(assign).toHaveBeenCalledWith('/app/chat');
   });
 
   it.each(['success', 'failure', 'rejection'])(
@@ -183,7 +174,7 @@ describe('native-complete Touch ID offer', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Not Now' }));
       });
       expect(hoisted.setDesktopPasskeyState).toHaveBeenCalledWith('dismissed');
-      expect(hoisted.routerReplace).toHaveBeenCalledWith('/app/chat');
+      expect(hoisted.replaceDocument).toHaveBeenCalledWith('/app/chat');
       expect(hoisted.addPasskey).not.toHaveBeenCalled();
     }
   );

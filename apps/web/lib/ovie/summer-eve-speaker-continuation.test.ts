@@ -97,6 +97,45 @@ describe('Eve Summer continuationHistory and admission.code', () => {
     expect(posted).not.toHaveProperty('canonicalTailRecovery');
   });
 
+  it('keeps one transcript copy inside the 32 KiB whole request', async () => {
+    const text = 'x'.repeat(18 * 1024);
+    const history = [{ role: 'user' as const, text }];
+    await collect({ ...input, history });
+    const posted = JSON.parse(String(fetchShadow.mock.calls[0]?.[1]?.body)) as {
+      history: { text: string }[];
+    };
+    const encoded = new TextEncoder().encode(JSON.stringify(posted)).byteLength;
+    const historyBytes = new TextEncoder().encode(
+      JSON.stringify(posted.history)
+    ).byteLength;
+    expect(posted.history).toEqual(history);
+    expect(posted).not.toHaveProperty('continuationHistory');
+    expect(posted).not.toHaveProperty('canonicalTailRecovery');
+    expect(encoded).toBeLessThanOrEqual(32 * 1024);
+    expect(encoded + historyBytes).toBeGreaterThan(32 * 1024);
+
+    fetchShadow.mockReset();
+    fetchShadow
+      .mockResolvedValueOnce(
+        eveResponse({ ok: true, accepted: { eventId } }, { status: 202 })
+      )
+      .mockResolvedValueOnce(eveResponse({ ok: true, result }));
+    await collect({
+      ...input,
+      canonicalTailRecovery: true,
+      history,
+    });
+    const recovered = JSON.parse(
+      String(fetchShadow.mock.calls[0]?.[1]?.body)
+    ) as Record<string, unknown>;
+    expect(recovered.history).toEqual(history);
+    expect(recovered.canonicalTailRecovery).toBe(true);
+    expect(recovered).not.toHaveProperty('continuationHistory');
+    expect(
+      new TextEncoder().encode(JSON.stringify(recovered)).byteLength
+    ).toBeLessThanOrEqual(32 * 1024);
+  });
+
   it('bounds continuationHistory to Eve ingress limits', async () => {
     await collect({
       ...input,

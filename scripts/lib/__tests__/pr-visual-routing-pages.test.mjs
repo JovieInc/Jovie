@@ -6,6 +6,51 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs stay in pr-visual-routing-boundaries.test.mjs.
 
+test('public agent discovery captures the rendered API guides only', () => {
+  const machineOnly = [
+    'apps/web/app/llms-full.txt/route.ts',
+    'apps/web/app/llms.txt/route.ts',
+    'apps/web/lib/agent/site-llms-guidance.ts',
+    'apps/web/lib/rate-limit/utils.ts',
+  ];
+  assert.deepEqual(routeChangedFiles(machineOnly), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const contract = 'apps/web/lib/api/v1/contract.ts';
+  assert.deepEqual(routeChangedFiles([...machineOnly, contract]), {
+    shouldReview: true,
+    routes: ['/api-versioning', '/developers'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  });
+
+  const unknown = 'apps/web/lib/rate-limit/RateLimitNotice.tsx';
+  assert.deepEqual(
+    routeChangedFiles([...machineOnly, unknown]).missingCoverage,
+    [{ file: unknown, reason: 'unsupported-surface' }]
+  );
+});
+
+test('release state banners capture the signed-in releases page', () => {
+  const banner =
+    'apps/web/components/features/dashboard/organisms/release-provider-matrix/ReleaseStateBanners';
+  const expected = {
+    shouldReview: true,
+    routes: ['/app/dashboard/releases'],
+    reason: 'ui-change',
+    review_status: 'advisory',
+  };
+  assert.deepEqual(
+    routeChangedFiles([`${banner}.tsx`, `${banner}.test.tsx`]),
+    expected
+  );
+  assert.deepEqual(routeChangedFiles([`${banner}.stories.tsx`]), expected);
+});
+
 test('the shared toolbar search captures the real Work toolbar', () => {
   assert.deepEqual(
     routeChangedFiles([
@@ -165,6 +210,10 @@ test('the marketing-page content record captures the public home', () => {
 test('released smartlink components capture the reserved release fixture', () => {
   const files = [
     'apps/web/app/r/[slug]/ReleaseLandingPage.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.states.stories.tsx',
+    'apps/web/app/r/[slug]/ReleaseLandingPage.surface.css',
+    'apps/web/components/organisms/ReleaseLandingPage.stories.tsx',
     'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
   ];
   for (const input of [...files.map(file => [file]), files]) {
@@ -174,5 +223,29 @@ test('released smartlink components capture the reserved release fixture', () =>
       reason: 'ui-change',
       review_status: 'advisory',
     });
+  }
+});
+
+test('background catalog reads require the loaded authenticated chat capture', () => {
+  for (const file of [
+    'apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts',
+    'apps/web/lib/queries/prefetch-dashboard.ts',
+    'apps/web/lib/queries/useEventsQuery.ts',
+    'apps/web/lib/queries/useReleaseEntityQuery.ts',
+    'apps/web/lib/queries/useReleasesQuery.ts',
+    'apps/web/lib/releases/release-matrix-loader.ts',
+    'apps/web/lib/tour-dates/active-profile.ts',
+    'apps/web/lib/tour-dates/queries.ts',
+  ]) {
+    assert.deepEqual(
+      routeChangedFiles([file]),
+      {
+        shouldReview: true,
+        routes: ['/app/chat'],
+        reason: 'ui-change',
+        review_status: 'advisory',
+      },
+      file
+    );
   }
 });

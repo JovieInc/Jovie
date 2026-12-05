@@ -33,6 +33,7 @@ import {
   keychainItemExists,
   LOOP_DIR,
   loadLoopConfig,
+  pausedRefusal,
   redactBody,
   resolveRepoTokens,
   validateLoopConfig,
@@ -41,6 +42,11 @@ import {
 
 const LOCK = join(LOOP_DIR, 'claude-lock.json');
 const DEPLOYMENT_LOCK = join(LOOP_DIR, 'deployment-lock.json');
+function refuseIfPaused(action) {
+  const refusal = pausedRefusal(loadLoopConfig(), action);
+  if (refusal) throw new Error(refusal);
+}
+
 const APPLY_FILES = ['agent.md', 'environment.yaml', 'memory_store-runs.yaml'];
 
 function ant(args, { input, inherit = false } = {}) {
@@ -119,6 +125,7 @@ const commands = {
     if (!loggedIn || !token) process.exitCode = 1;
   },
   create() {
+    refuseIfPaused('create');
     const cfg = validate();
     if (existsSync(DEPLOYMENT_LOCK))
       throw new Error(`deployment exists: ${deploymentId()}`);
@@ -164,6 +171,7 @@ const commands = {
     );
   },
   run() {
+    refuseIfPaused('run');
     const run = antJson([
       'beta:deployments',
       'run',
@@ -178,6 +186,7 @@ const commands = {
     });
   },
   unpause() {
+    refuseIfPaused('unpause');
     ant(['beta:deployments', 'unpause', '--deployment-id', deploymentId()], {
       inherit: true,
     });

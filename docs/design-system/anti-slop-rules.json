@@ -3,6 +3,8 @@
   "note": "Canonical anti-slop rule registry. Skills and docs cite ids (ASR-nnn); they do not copy the statement. Run: node scripts/anti-slop/run.mjs validate",
   "statusValues": ["enforced", "shadow", "in-review", "planned"],
   "kindValues": ["static", "vision", "human", "static+vision", "human+vision"],
+  "tierValues": ["principle", "guardrail", "lint", "invariant"],
+  "tierNote": "Tier is how the rule is enforced today: principle = taste guidance agents read (human), guardrail = agent prompt or judge constraint (vision, human+vision), lint = static source check, invariant = rendered browser check (static kinds whose check is a Playwright spec). scripts/anti-slop/lib.mjs keeps tier consistent with kind.",
   "scopeValues": [
     "marketing",
     "app",
@@ -25,6 +27,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -51,6 +54,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -77,6 +81,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -103,6 +108,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -129,6 +135,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -155,6 +162,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -181,6 +189,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -207,6 +216,7 @@
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -233,6 +243,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -249,16 +260,37 @@
     },
     {
       "id": "ASR-010",
-      "title": "One accent per surface",
-      "statement": "Marketing surfaces use one accent role.",
+      "title": "One accent per section",
+      "statement": "A marketing section uses one accent role, on one subtle focal point, or one accent per item for a set of like items (rotating in pack order); otherwise no color. Photos count as color and are harmonized to the palette.",
       "rationale": "Marketing art direction must read expensive and consistent.",
       "source": {
         "by": "Tim White",
         "date": "2026-10-18",
-        "ref": "MKT-D (art direction)"
+        "ref": "MKT-D (art direction)",
+        "quotes": [
+          {
+            "quote": "color should be used on one focal point in a section when it really adds something and subtly. or whent here s a uch of something like 5 progess bars each a differnt color. else prefer none, photos count as color and should be harmonized to the pallette.",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQ1SVErDMMmCnLdJhXPBvagQ",
+            "by": "Tim White"
+          },
+          {
+            "quote": "we should be very apple in our color agnostic approach",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "but on other pages that should be blue or purple",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -271,7 +303,12 @@
             "commandIncludes": "art-direction/run.mjs"
           }
         ]
-      }
+      },
+      "recipe": [
+        "Pick the one element in the section that earns color; give it the accent as an edge, ring, dot, underline or glow (.12 tint at most).",
+        "For a set of like items (a data series, feature grid, carousel), give each item exactly one accent in pack order: ion, ultra, pulse, orange, mint, red.",
+        "Everything else stays neutral; grade photos toward the palette rather than letting them add a new hue."
+      ]
     },
     {
       "id": "ASR-011",
@@ -285,6 +322,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -311,6 +349,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -337,6 +376,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "enforced",
@@ -365,6 +405,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -387,10 +428,19 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-22",
-        "ref": "MKT-D18"
+        "ref": "MKT-D18",
+        "quotes": [
+          {
+            "quote": "if I go to click on the customers page, it uses it, the header completely changes, the boxed width of the hero completely changes",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -417,6 +467,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -443,6 +494,7 @@
       },
       "scope": ["marketing", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -469,6 +521,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -495,6 +548,7 @@
       },
       "scope": ["copy", "marketing", "app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -517,10 +571,25 @@
       "source": {
         "by": "Tim White",
         "date": "2026-04-11",
-        "ref": "design-canonical principle 4, DETAILS.md"
+        "ref": "design-canonical principle 4, DETAILS.md",
+        "quotes": [
+          {
+            "quote": "the homepage direciton is right but the design is nonexistent",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "make it less ai slop more premium artidrected lighting",
+            "date": "2026-11-12",
+            "ref": "Tim, design feedback 2026-11-12",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing", "app", "artifact"],
       "severity": "block",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "vision",
         "status": "shadow",
@@ -547,6 +616,7 @@
       },
       "scope": ["marketing", "app"],
       "severity": "block",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -566,6 +636,7 @@
       },
       "scope": ["app", "marketing"],
       "severity": "warn",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -585,6 +656,7 @@
       },
       "scope": ["marketing", "artifact", "pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
@@ -594,8 +666,8 @@
     },
     {
       "id": "ASR-024",
-      "title": "Approved people only",
-      "statement": "No person imagery on any surface unless the person is in the approved-people registry with consent and provenance (today: Tim White only).",
+      "title": "Approved casting-board people only",
+      "statement": "Person imagery shows only approved casting-board characters, real or generated: a real person needs an approved-people registry entry with consent and provenance; a generated character comes from the locked board in canon/virtual-models.json. Adults only. Real people, celebrities and brands are mood only, never a recognisable likeness. The homepage stays people-free; cast characters go on editorial pages (ART_DIRECTION_BIBLE.md).",
       "rationale": "Imagery of people implies real users or endorsement.",
       "source": {
         "by": "Tim White",
@@ -604,6 +676,7 @@
       },
       "scope": ["marketing", "app", "artifact", "pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "in-review",
@@ -623,6 +696,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -642,6 +716,7 @@
       },
       "scope": ["marketing", "app", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static+vision",
         "status": "planned",
@@ -661,6 +736,7 @@
       },
       "scope": ["marketing", "copy", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -680,6 +756,7 @@
       },
       "scope": ["marketing", "app", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "in-review",
@@ -695,10 +772,31 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-25",
-        "ref": "feedback_optical_grid_alignment"
+        "ref": "feedback_optical_grid_alignment",
+        "quotes": [
+          {
+            "quote": "We have very explicit rules about every page being on grid and shit, and every page is not currently on grid.",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          },
+          {
+            "quote": "user menu kb icons too big. data on bottom much smaller and subtler please.",
+            "date": "2026-11-15",
+            "ref": "Tim, design feedback 2026-11-15",
+            "by": "Tim White"
+          },
+          {
+            "quote": "systemaitizing the spacing grid etc will do wonders",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app", "marketing", "native"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -725,6 +823,7 @@
       },
       "scope": ["pen"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -755,6 +854,7 @@
       },
       "scope": ["app", "admin"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "human+vision",
         "status": "planned",
@@ -774,6 +874,7 @@
       },
       "scope": ["artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "planned",
@@ -793,6 +894,7 @@
       },
       "scope": ["marketing", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -822,6 +924,7 @@
       },
       "scope": ["copy"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "vision",
         "status": "shadow",
@@ -843,10 +946,19 @@
       "source": {
         "by": "Tim White",
         "date": "2026-08-01",
-        "ref": ".claude/rules/ui.md"
+        "ref": ".claude/rules/ui.md",
+        "quotes": [
+          {
+            "quote": "it says setup complete on the home screen. Which like, why would you tell me that the setup is complete? If it's complete, just don't show the setup at all.",
+            "date": "2026-11-28",
+            "ref": "Tim, design feedback 2026-11-28",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app", "marketing"],
       "severity": "warn",
+      "tier": "principle",
       "enforcement": {
         "kind": "human",
         "status": "planned",
@@ -866,6 +978,7 @@
       },
       "scope": ["marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -895,6 +1008,7 @@
       },
       "scope": ["app", "copy"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -921,10 +1035,25 @@
       "source": {
         "by": "Tim White",
         "date": "2026-11-21",
-        "ref": "make sure accent colors are used corectly in dashbaords"
+        "ref": "make sure accent colors are used corectly in dashbaords",
+        "quotes": [
+          {
+            "quote": "greys and black and white dominate. no singluar color should have heavier weight. only use green and red after exhausting blue purple pink because green and red mean sucess and fail",
+            "date": "2026-11-22",
+            "ref": "Tim, design feedback 2026-11-22",
+            "by": "Tim White"
+          },
+          {
+            "quote": "make sure accent colors are used corectly in dashbaords",
+            "date": "2026-11-21",
+            "ref": "Tim, design feedback 2026-11-21",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -953,10 +1082,25 @@
       "source": {
         "by": "Tim White",
         "date": "2026-10-26",
-        "ref": "Tim: we need a gate for misspelling Jovie"
+        "ref": "Tim: we need a gate for misspelling Jovie",
+        "quotes": [
+          {
+            "quote": "Jovie not JOVIE not jovie. hard rule",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQHNnbqXm1f7dUZkAY4Sq5bn",
+            "by": "Tim White"
+          },
+          {
+            "quote": "jovie should be logo only here until you hover then it opens the wordmark.",
+            "date": "2026-11-14",
+            "ref": "Tim, design feedback 2026-11-14",
+            "by": "Tim White"
+          }
+        ]
       },
       "scope": ["marketing", "app", "copy", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -988,6 +1132,7 @@
       },
       "scope": ["app"],
       "severity": "warn",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1034,6 +1179,7 @@
       },
       "scope": ["app"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1078,6 +1224,7 @@
       },
       "scope": ["app", "admin"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1112,6 +1259,7 @@
       },
       "scope": ["app"],
       "severity": "warn",
+      "tier": "guardrail",
       "enforcement": {
         "kind": "human+vision",
         "status": "shadow",
@@ -1135,6 +1283,7 @@
       },
       "scope": ["app", "artifact"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "shadow",
@@ -1158,6 +1307,7 @@
       },
       "scope": ["app", "admin", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -1193,6 +1343,7 @@
       },
       "scope": ["app", "admin", "marketing"],
       "severity": "block",
+      "tier": "lint",
       "enforcement": {
         "kind": "static",
         "status": "enforced",
@@ -1210,6 +1361,442 @@
           }
         ],
         "coverageNote": "Scans docs/, canon/, .claude/rules/ and root markdown, except CHANGELOG.md history. Backticked paths resolve from the repo root or apps/web; links resolve from the doc. Run --write after fixing references to lower the baseline."
+      }
+    },
+    {
+      "id": "ASR-049",
+      "title": "No grid lines on marketing",
+      "statement": "Marketing surfaces draw no grid, blueprint, frame-guide or tiled hairline patterns as decoration.",
+      "rationale": "Literal grids read as template filler; the brand is quiet black and grey with light, not drawn structure.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
+        "quote": "no grid lines ever. no literal shit",
+        "quotes": [
+          {
+            "quote": "no grid lines ever",
+            "date": "2026-11-29",
+            "ref": "apps/web/components/homepage/hero-light/HomepageHeroLight.css",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
+        "evidence": ["scripts/invariants/art-direction/no-grid-lines.test.mjs"],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "no-grid-lines.test.mjs"
+          }
+        ],
+        "coverageNote": "CSS under the homepage, marketing and site component roots and the (home)/(marketing) route groups. Runs on any PR that touches those roots, including CSS-only changes, and in merge groups through the full web unit suite."
+      }
+    },
+    {
+      "id": "ASR-050",
+      "title": "Homepage heading line limits",
+      "statement": "On the homepage, H1 and H2 render in at most 2 lines, H3 in at most 3, and eyebrows in 1, measured on rendered line boxes at every screenshot viewport.",
+      "rationale": "Concise copy wins; a type or width change that adds a line fails the same as longer copy.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "apps/web/tests/e2e/utils/heading-line-limits.ts",
+        "quote": "homepage h1 and h2 should be restirceted to 2 lines. h3 3 lines. eyebrwos if we use em 1 line"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "invariant",
+      "enforcement": {
+        "kind": "static",
+        "status": "shadow",
+        "check": "apps/web/tests/e2e/marketing-headings-visual.spec.ts (rendered line boxes via tests/e2e/utils/heading-line-limits.ts)",
+        "evidence": [
+          "apps/web/tests/e2e/marketing-headings-visual.spec.ts",
+          "apps/web/tests/e2e/utils/heading-line-limits.ts"
+        ],
+        "coverageNote": "Rendered check exists; no PR lane is proven to run it yet, so it stays shadow until wired (design-rules slice 2)."
+      }
+    },
+    {
+      "id": "ASR-051",
+      "title": "Decorative lines fade at both ends",
+      "statement": "A decorative separator or edge light on marketing rises out of black and falls back into it at both ends; no rule runs hard edge to edge.",
+      "rationale": "Smooth and subtle always: lines are light in the dark, never drawn structure.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-28",
+        "ref": "apps/web/components/homepage/v3/stage.css (--hv3-fade-rule); apps/web/components/homepage/v3/cinema.css",
+        "quote": "fade to the abuss and the little dot ... smooth suble always",
+        "quotes": [
+          {
+            "quote": "fade to the abuss... smooth suble always",
+            "date": "2026-11-29",
+            "ref": "apps/web/components/homepage/v3/cinema.css",
+            "by": "Tim White"
+          },
+          {
+            "quote": "smooth suble always",
+            "date": "2026-11-29",
+            "ref": "apps/web/app/(home)/home.css",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "principle",
+      "enforcement": {
+        "kind": "human",
+        "status": "planned",
+        "check": "planned static: full-width border-top/border-bottom separators on marketing sections must use the shared fade rule token"
+      }
+    },
+    {
+      "id": "ASR-052",
+      "title": "Truthful product screenshots on marketing",
+      "statement": "Marketing shows real captures of the product from the screenshot catalog, never a drawn or generated replica of the interface.",
+      "rationale": "A made-up interface on a marketing page is a false claim about the product.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-11-29",
+        "ref": "apps/web/components/homepage/v3/RealCapture.tsx",
+        "quote": "lets make sure the maketing pages has truthful screenshots please. the one yo showed me has a mde up interface",
+        "quotes": [
+          {
+            "quote": "homepage her should be abstract with desktop prodcut shot ... think touch of modern",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          },
+          {
+            "quote": "our ui is good so showing it off is good",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          },
+          {
+            "quote": "i wanna see the app shell come together now and feed the real hero",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/truthful-product-visuals.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "tests/unit/marketing/truthful-product-visuals.test.ts"
+          }
+        ],
+        "coverageNote": "Generated imagery is separately covered by ASR-013."
+      }
+    },
+    {
+      "id": "ASR-053",
+      "title": "Cinematic marketing",
+      "statement": "Homepage and marketing read as cinematic, subtle but felt: dim light, wide cinema frames, matte charcoal luxury that still feels high tech, minimalist and clean.",
+      "rationale": "Tim's positive direction for the look, so agents have a recipe to build toward and not only bans to avoid.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-04",
+        "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQHXwLEMD3V9vfGP1JLMHkwp",
+        "quote": "the whoel theme should aheva cinematic vibe subtle but felt. like light dim and 2:1 and 2:40:1 aspects and 16:9 as a fallback.",
+        "quotes": [
+          {
+            "quote": "preium expensive matte and charcolae luxury vibes but high tech andblleding edge",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQ48XSEXqtM99FkkBCtiRfeu",
+            "by": "Tim White"
+          },
+          {
+            "quote": "preium but minimalist clean",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQV6hVMEuMnnGqUaLuso82dj",
+            "by": "Tim White"
+          },
+          {
+            "quote": "push on the image sections and the flow between secitons for more frame.io cinematic quality and depth",
+            "date": "2026-11-08",
+            "ref": "apps/web/components/homepage/v3/cinema.css",
+            "by": "Tim White"
+          },
+          {
+            "quote": "cienmatic feel thorughpout",
+            "date": "2026-12-04",
+            "ref": "design channel cmsg_01KSnMb2psvcs6xBe5qf4hjQAcXYVY82fNK2jU5omHXQqc",
+            "by": "Tim White"
+          },
+          {
+            "quote": "dim the lights when not looking at it ... cinematic vibe subtle but felt ... 2:1 and 2:40:1 aspects and 16:9 as a fallback",
+            "date": "2026-12-04",
+            "ref": "Tim, design feedback 2026-12-04",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "principle",
+      "recipe": [
+        "Frame hero and feature media at 2.40:1 or 2:1; fall back to 16:9 only where the content needs the height.",
+        "Keep light dim: matte charcoal surfaces, one soft light source per frame, and let edges fall off into black.",
+        "Dim the header when it is not in focus; it comes up on hover or focus.",
+        "Color follows ASR-010: one subtle focal accent per section, or one per item in a set; otherwise none.",
+        "Let image sections flow into each other with depth (frame.io), instead of boxed cards stacked on a flat page.",
+        "Separator lines and edge lights fade at both ends (ASR-051); no grid lines (ASR-049).",
+        "Benchmark against the product pages of frame.io, Linear, Vercel, Apple, Profound and grok.com before calling a section done."
+      ],
+      "enforcement": {
+        "kind": "human",
+        "status": "planned",
+        "check": "planned vision: the marketing critic scores each section against this recipe; static parts (frame aspect ratios, header dim state) become their own rules once they have a check"
+      }
+    },
+    {
+      "id": "ASR-054",
+      "title": "Marketing colour is light on one focal point",
+      "statement": "Marketing colour is light only (edge, dot, glow, never a large fill), with one focal point per section; a set of like items may each carry an accent, and sibling cards must not take different hues from a per-item accent map.",
+      "rationale": "Restraint is the brand; colour that appears everywhere stops meaning anything.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "scripts/design/pen-marketing-lint.js",
+        "quote": "color should be used on one focal point in a section when it really adds something and subtly. or when there is a bunch of something like 5 progress bars each a different color. else prefer none"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Chromatic fill utilities and raw fills are zero-tolerance; per-item accent maps are a shrink-only baseline (per-item-accent.baseline.json). Pen frames are checked by scripts/design/pen-marketing-lint.js. Photo grading is not linted; album and release art are exempt."
+      }
+    },
+    {
+      "id": "ASR-055",
+      "title": "Marketing copy is short and never repeats",
+      "statement": "Marketing H1 and H2 stay within 72 characters, eyebrows within 28, and no headline repeats across copy records or in a closing section.",
+      "rationale": "Concise copy wins, and a repeated line reads as filler.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-copy-guards.ts",
+        "quote": "Tim: never repeat"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Character budgets are a conservative proxy for ASR-050 rendered line limits. Two repeats are grandfathered in the test."
+      }
+    },
+    {
+      "id": "ASR-056",
+      "title": "Brand name renders exactly Jovie",
+      "statement": "The product name is exactly Jovie in user-visible marketing text: never JOVIE (including via uppercase transform), never standalone jovie. CLI commands, packages, domains, schema ids and env vars are exempt.",
+      "rationale": "One casing is the brand; ASR-036 covers misspellings.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "Jovie not JOVIE not jovie. hard rule"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Scans marketing roots and data/*Copy.ts only; emails and metadata are not yet scanned. Shrink-only baseline brand-casing.baseline.json."
+      }
+    },
+    {
+      "id": "ASR-057",
+      "title": "Marketing media uses cinematic aspects",
+      "statement": "Declared marketing media aspects are 2:1, 2.40:1 or 16:9 (plus or minus 2%); frameless fade bands are exempt.",
+      "rationale": "A cinematic frame is part of the north star.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "2:1 and 2:40:1 aspects and 16:9 as a fallback"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
+      }
+    },
+    {
+      "id": "ASR-058",
+      "title": "Reshoot, don't grade",
+      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail.",
+      "rationale": "Grading the finished output in the other direction hides the gap between the system and the screen, and the next screen drifts the same way.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the DS sync thread",
+        "quote": "just grade the thing in the other direction rather than go reshoot it. with the correct production design"
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source."
+      }
+    },
+    {
+      "id": "ASR-059",
+      "title": "Editorial cards are full-bleed 2.40:1 frames",
+      "statement": "An editorial card on a marketing page is 2.40:1 with fully rounded corners, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "full bleed cards, you know? There's no no borders, really, just frame",
+        "quotes": [
+          {
+            "quote": "make it a 240 to 1 editorial card, round the corners full",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "some pages can lean more into one, some pages can lean more into the other",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, all corners rounded, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-060",
+      "title": "Every viewport is one shot with one lens",
+      "statement": "Compose each rendered viewport as a director of photography would frame one shot: background media, overlaid media and type judged together. Type sits on a plane that could be planar-tracked into the background, with focus matching that plane's depth; secondary elements live in the soft planes; the whole chain (background, overlays, CSS blur, grain, grade) shares one lens, one depth of field and one light. This covers every rendered layer (Three.js scenes, shaders, images, Lottie, video): each joins the shot through luminance masks, matched vignetting, depth of field and grade, never pasted on. The lens is spherical by default; anamorphic traits are an explored look on a frame or two and a taste call, never a default. Mixed lensing fails the frame check, and rack focus pulls between these planes.",
+      "rationale": "Tim's bar for marketing frames: a Fincher DP such as Jeff Cronenweth would call it a perfectly framed shot.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, cmsg_01AgKv1abQyxVAdD8PvqKyxs7QwzTZboz29SXafYQnZe5a",
+        "quote": "think about them as a DP ... Jeff Cronworth or something would look at and be like, \"Yes, that is a fucking perfectly framed shot\"",
+        "quotes": [
+          {
+            "quote": "put up, you know, a tracking point floating in the sky as a plane, right? Focus on that plane, and then lay my CSS on that plane, and then it would the focus would line up",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "the whole chain has to match lensing",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05 (speech-to-text: cleansing)",
+            "by": "Tim White"
+          },
+          {
+            "quote": "if you're doing, like, Three.js stuff or shaders or, you know, images or Lottie animations and stuff, pull that in. Use, you know, luminance masks and stuff like that, the, like the vignetting",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "planned: viewport-frame check (JOV-16592) adds a DP judge on the rendered frame and measurable cases (type blur matches its plane's blur within tolerance, one grain and blur radius family per frame, rack focus lands on the plane that holds the focal copy); taste rubric for the rest"
       }
     }
   ],
