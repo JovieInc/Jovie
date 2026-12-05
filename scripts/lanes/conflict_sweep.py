@@ -14,14 +14,20 @@ same-repository PR:
    first); a hunk that only touches comments takes main; any other hunk goes to the
    lane text resolvers (quoted lists, packed test paths). Every hunk must resolve and
    the file must still parse (json, compile(), node --check), or the PR is left alone.
-2. The lane worktree ladder (&& chains, identifier lists, node:test blocks,
-   contained-by-main edits) for what is left, inside a time budget. The hosted run
-   passes --tree-only: the ladder needs a full checkout, and the lane host runs it
-   for every PR left labeled `lane-fix-conflict`.
+2. Inside a time budget, for what is left: when the root pnpm-lock.yaml is the only
+   conflicted file, take main's lockfile and run the pinned pnpm with
+   `install --lockfile-only` over the merged manifests (hosted runs too; a failure
+   leaves the PR with reason lockfile-regen-failed). Otherwise the lane worktree ladder
+   (&& chains, identifier lists, node:test blocks, contained-by-main edits). The
+   hosted run passes --tree-only: the ladder needs a full checkout, and the lane host
+   runs it for every PR left labeled `lane-fix-conflict`.
 
 Safety:
 - Resolver code comes from trusted main and PR code never runs: git only (no hooks,
-  no pnpm, no regenerators), and the syntax checks only parse.
+  no regenerators), and the syntax checks only parse. The one exception, the lockfile
+  regen, runs the version-pinned pnpm with --ignore-scripts and --ignore-pnpmfile in a
+  temp dir holding only manifests, workspace, patches and main's lockfile, with no
+  tokens in its environment, and only when .npmrc and .pnpmfile.cjs match main's.
 - No union for generated state, migrations or manifests (NO_UNION_PATHS), or when
   both sides add the same line.
 - The push is a plain fast-forward of the PR branch (never forced), and a live lane
@@ -283,6 +289,13 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str) -> tuple[st
             return None
         resolved[path] = (listed[0], out[0])
         used |= out[1]
+    sha = _commit_merge(repo, tree, resolved, head, main_sha,
+                        f"{message}\n\nConflict sweep (no model): {', '.join(sorted(used))} in {', '.join(files)}")
+    return (sha, sorted(used)) if sha else None
+
+
+def _commit_merge(repo: Path, tree: str, resolved: dict, head: str, main_sha: str, message: str) -> str | None:
+    """A merge commit (parents head, main): the merge-tree output with each conflicted path replaced."""
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
         if git_only(["git", "read-tree", tree], cwd=repo, env=env).returncode:
@@ -295,11 +308,98 @@ def resolve_tree(repo: Path, head: str, main_sha: str, message: str) -> tuple[st
                                            cwd=repo, env=env).returncode:
                 return None
         new_tree = git_only(["git", "write-tree"], cwd=repo, env=env).stdout.strip()
-    commit = git_only(["git", "commit-tree", new_tree, "-p", head, "-p", main_sha, "-m",
-                       f"{message}\n\nConflict sweep (no model): {', '.join(sorted(used))} in {', '.join(files)}"],
-                      cwd=repo)
+    commit = git_only(["git", "commit-tree", new_tree, "-p", head, "-p", main_sha, "-m", message], cwd=repo)
     sha = commit.stdout.strip()
-    return (sha, sorted(used)) if commit.returncode == 0 and sha else None
+    return sha if commit.returncode == 0 and sha else None
+
+
+# Generated files with a known regenerate step. Only the root pnpm lockfile qualifies today:
+# `pnpm install --lockfile-only` is the repo's own way to write it. A conflict that touches
+# anything else (source, migrations, Drizzle snapshots, other generated files) never comes here.
+LOCKFILE = "pnpm-lock.yaml"
+# What a lockfile-only install reads: the workspace, every manifest, settings and patches.
+_LOCKFILE_INPUTS = re.compile(r"^(?:pnpm-workspace\.yaml|\.npmrc|(?:[^/]+/)*package\.json|patches/.+)$")
+# Files that steer the registry or run code inside pnpm: a PR's copy must match main's.
+_LOCKFILE_TRUSTED = (".npmrc", ".pnpmfile.cjs")
+# pnpm sees only these variables: no tokens, no NODE_OPTIONS.
+_PNPM_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "PNPM_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")
+LOCKFILE_TIMEOUT = 240
+
+
+def _blob_at(repo: Path, spec: str) -> bytes | None:
+    out = subprocess.run(["git", "cat-file", "blob", spec], cwd=repo, capture_output=True, check=False)
+    return out.stdout if out.returncode == 0 else None
+
+
+def regenerate_lockfile(repo: Path, tree: str, main_sha: str) -> tuple[str | None, str]:
+    """(new lockfile, "") from main's lockfile plus the merged manifests, or (None, why not)."""
+    for path in _LOCKFILE_TRUSTED:
+        if _blob_at(repo, f"{tree}:{path}") != _blob_at(repo, f"{main_sha}:{path}"):
+            return None, f"{path} differs from main"
+    inputs = {}
+    for line in git_only(["git", "ls-tree", "-r", "--full-tree", tree], cwd=repo).stdout.splitlines():
+        meta, _, path = line.partition("\t")
+        mode, kind, sha = meta.split()
+        if kind == "blob" and mode in ("100644", "100755") and _LOCKFILE_INPUTS.match(path):
+            inputs[path] = sha
+    # A blobless clone fetches each missing blob on first read: ask for them all in one round trip.
+    git_only(["git", "fetch", "-q", "--no-tags", "--no-write-fetch-head", "origin", *sorted(set(inputs.values()))],
+             cwd=repo)
+    try:
+        pin = json.loads(_blob_at(repo, f"{tree}:package.json") or b"{}").get("packageManager", "")
+    except ValueError:
+        pin = ""
+    if not pin.startswith("pnpm@"):
+        return None, "no pnpm pin in package.json"
+    version = pin[len("pnpm@"):].split("+")[0]
+    main_lock = _blob_at(repo, f"{main_sha}:{LOCKFILE}")
+    if main_lock is None:
+        return None, "main has no lockfile"
+    pnpm = os.environ.get("CONFLICT_SWEEP_PNPM", "pnpm")
+    env = {key: os.environ[key] for key in _PNPM_ENV if key in os.environ}
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for path, sha in inputs.items():
+            data = _blob_at(repo, sha)
+            if data is None:
+                return None, f"unreadable {path}"
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_bytes(data)
+        (root / LOCKFILE).write_bytes(main_lock)
+        try:
+            found = subprocess.run([pnpm, "--version"], cwd=root, env=env, text=True, capture_output=True,
+                                   check=False, timeout=60).stdout.strip()
+            if found != version:
+                return None, f"pnpm {found or 'missing'} is not the pinned {version}"
+            out = subprocess.run([pnpm, "install", "--lockfile-only", "--ignore-scripts", "--ignore-pnpmfile",
+                                  "--no-frozen-lockfile"], cwd=root, env=env, text=True, capture_output=True,
+                                 check=False, timeout=LOCKFILE_TIMEOUT)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            return None, f"pnpm: {type(error).__name__}"
+        if out.returncode:
+            return None, f"pnpm exited {out.returncode}"
+        text = (root / LOCKFILE).read_text(encoding="utf-8")
+    if re.search(r"^(<<<<<<<|=======|>>>>>>>)", text, re.M):
+        return None, "markers left in lockfile"
+    return text, ""
+
+
+def resolve_lockfile(repo: Path, head: str, main_sha: str, message: str) -> tuple[str | None, str]:
+    """A merge commit whose only conflict, the root lockfile, is regenerated; else (None, why not)."""
+    merged = tree_merge(repo, head, main_sha)
+    if merged is None or merged[1] != [LOCKFILE]:
+        return None, "not a lockfile-only conflict"
+    tree = merged[0]
+    listed = git_only(["git", "ls-tree", tree, "--", LOCKFILE], cwd=repo).stdout.split()
+    if len(listed) < 4 or listed[1] != "blob":
+        return None, "lockfile deleted on one side"
+    text, why = regenerate_lockfile(repo, tree, main_sha)
+    if text is None:
+        return None, why
+    sha = _commit_merge(repo, tree, {LOCKFILE: (listed[0], text)}, head, main_sha,
+                        f"{message}\n\nConflict sweep (no model): {LOCKFILE} regenerated from main's copy "
+                        "with pnpm install --lockfile-only")
+    return (sha, "") if sha else (None, "commit failed")
 
 
 
@@ -361,8 +461,9 @@ def _deliver(cwd: Path, pr: dict, commit: str, cls: str, files: list[str], *, pu
     return {**row, "result": "resolved" if pushed else "push-rejected", "pushed": pushed}
 
 
-def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, ladder: bool = True) -> dict:
-    """Tree tier first (no checkout, about a second); the worktree ladder only when asked."""
+def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, ladder: bool = True,
+           regen: bool = True) -> dict:
+    """Tree tier first (no checkout, about a second); then a lockfile regen or the worktree ladder when asked."""
     number, branch, sha = pr["number"], pr["headRefName"], pr["headRefOid"]
     files = conflicted_files(repo, sha)
     if files is None:
@@ -373,6 +474,16 @@ def repair(repo: Path, pr: dict, log, *, push: bool, claimed=lambda _pr: False, 
     tree = resolve_tree(repo, sha, main_sha, f"Merge origin/main into {branch}")
     if tree is not None:
         return _deliver(repo, pr, tree[0], "tree:" + "+".join(tree[1]), files, push=push, claimed=claimed)
+    if files == [LOCKFILE]:
+        # The ladder has nothing for a lockfile; regenerating it needs the network, so pass 1 skips it.
+        if not regen:
+            return {"pr": number, "result": "unresolved", "files": files}
+        commit, why = resolve_lockfile(repo, sha, main_sha, f"Merge origin/main into {branch}")
+        if commit is None:
+            log.write(f"pr {number}: lockfile regen failed: {why}\n")
+            return {"pr": number, "result": "unresolved", "files": files,
+                    "reason": "lockfile-regen-failed", "detail": why}
+        return _deliver(repo, pr, commit, "regen:" + LOCKFILE, files, push=push, claimed=claimed)
     if not ladder:
         return {"pr": number, "result": "unresolved", "files": files}
     worktree = repo.parent / f"conflict-sweep-{number}"
@@ -427,17 +538,20 @@ def main(argv=None) -> int:
         return row
 
     # Pass 1: the tree tier on every conflicting PR (no checkout), so one slow PR never starves the rest.
-    first = [note(repair(args.repo, pr, sys.stderr, push=args.push, claimed=claimed, ladder=False)) for pr in prs]
+    first = [note(repair(args.repo, pr, sys.stderr, push=args.push, claimed=claimed, ladder=False, regen=False))
+             for pr in prs]
     results = [row for row in first if row["result"] != "clean"]
-    # Pass 2: the lane ladder (needs a worktree) on what is left, newest first, inside the budget.
+    # Pass 2, newest first, inside the budget: lockfile-only conflicts are regenerated (no
+    # worktree, so hosted runs too); the lane ladder (needs a worktree) takes the rest.
     by_number = {pr["number"]: pr for pr in prs}
     for index, row in enumerate(results):
-        if row["result"] != "unresolved" or args.tree_only:
+        if row["result"] != "unresolved" or (args.tree_only and row.get("files") != [LOCKFILE]):
             continue
         if time.monotonic() - started > args.budget_seconds:
             results[index] = {**row, "result": "deferred"}
             continue
-        results[index] = note(repair(args.repo, by_number[row["pr"]], sys.stderr, push=args.push, claimed=claimed))
+        results[index] = note(repair(args.repo, by_number[row["pr"]], sys.stderr, push=args.push, claimed=claimed,
+                                     ladder=not args.tree_only))
     for row in results:
         print(json.dumps(row, sort_keys=True))
     if args.receipt:

@@ -239,5 +239,141 @@ class RepairEndToEndTest(unittest.TestCase):
         self.assertEqual([(r["pr"], r["result"]) for r in rows], [(7, "resolved")])
 
 
+FAKE_PNPM = r"""
+import json, pathlib, sys
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("9.15.9")
+    sys.exit(0)
+if "fail" in pathlib.Path("pnpm-workspace.yaml").read_text():
+    sys.exit(1)
+assert {"install", "--lockfile-only", "--ignore-scripts", "--ignore-pnpmfile", "--no-frozen-lockfile"} <= set(args)
+assert "<<<<<<<" not in pathlib.Path("pnpm-lock.yaml").read_text()
+deps = {}
+for manifest in sorted(pathlib.Path(".").rglob("package.json")):
+    deps.update(json.loads(manifest.read_text()).get("dependencies", {}))
+pathlib.Path("pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n" + "".join(f"{k}: {v}\n" for k, v in sorted(deps.items())))
+"""
+
+
+class LockfileRegenTest(unittest.TestCase):
+    """main and a PR each add a dependency; only pnpm-lock.yaml conflicts."""
+
+    def setUp(self):
+        import os
+        self._environ = dict(os.environ)
+        os.environ.update({"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        fake = root / "bin" / "pnpm"
+        fake.parent.mkdir()
+        fake.write_text(f"#!{sys.executable}\n{FAKE_PNPM}")
+        fake.chmod(0o755)
+        os.environ["CONFLICT_SWEEP_PNPM"] = str(fake)
+        self.origin, self.repo = root / "origin.git", root / "repo"
+        _git(root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        _git(root, "clone", "-q", str(self.origin), str(self.repo))
+        self._write({"package.json": {"packageManager": "pnpm@9.15.9", "dependencies": {"a": "1"}},
+                     "apps/x/package.json": {"name": "x"}},
+                    lock="a: 1\n", extra={"pnpm-workspace.yaml": "packages:\n  - 'apps/*'\n", ".npmrc": "engine-strict=false\n"})
+        _git(self.repo, "add", ".")
+        _git(self.repo, "commit", "-qm", "base")
+        _git(self.repo, "push", "-q", "origin", "HEAD:main")
+        _git(self.repo, "checkout", "-qb", "feature")
+        self._write({"apps/x/package.json": {"name": "x", "dependencies": {"b": "2"}}}, lock="a: 1\nb: 2\n")
+        _git(self.repo, "commit", "-qam", "head adds b")
+        _git(self.repo, "push", "-q", "origin", "feature")
+        self.head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "-q", "main")
+        self._write({"package.json": {"packageManager": "pnpm@9.15.9", "dependencies": {"a": "1", "c": "3"}}},
+                    lock="a: 1\nc: 3\n")
+        _git(self.repo, "commit", "-qam", "main adds c")
+        _git(self.repo, "push", "-q", "origin", "HEAD:main")
+        _git(self.repo, "fetch", "-q", "origin")
+        self.pr = {"number": 9, "headRefName": "feature", "headRefOid": self.head,
+                   "isDraft": False, "isCrossRepository": False, "baseRefName": "main", "labels": []}
+
+    def tearDown(self):
+        import os
+        os.environ.clear()
+        os.environ.update(self._environ)
+        self.tmp.cleanup()
+
+    def _write(self, manifests, lock, extra=None):
+        for path, data in {**{k: json.dumps(v) + "\n" for k, v in manifests.items()}, **(extra or {}),
+                           "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" + lock}.items():
+            (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / path).write_text(data)
+
+    def _remote_head(self):
+        return _git(self.repo, "ls-remote", str(self.origin), "feature").split()[0]
+
+    def _commit_on(self, branch, path, text):
+        _git(self.repo, "checkout", "-q", branch)
+        (self.repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(text)
+        _git(self.repo, "add", ".")
+        _git(self.repo, "commit", "-qm", f"{branch} edits {path}")
+
+    def test_lockfile_only_conflict_is_regenerated_and_pushed(self):
+        self.assertEqual(sweep.conflicted_files(self.repo, self.head), ["pnpm-lock.yaml"])
+        skipped = sweep.repair(self.repo, self.pr, sys.stderr, push=True, regen=False)
+        self.assertEqual(skipped["result"], "unresolved")
+        done = sweep.repair(self.repo, self.pr, sys.stderr, push=True, ladder=False)
+        self.assertEqual((done["result"], done["class"], done["pushed"]), ("resolved", "regen:pnpm-lock.yaml", True))
+        _git(self.repo, "fetch", "-q", "origin")
+        tip = _git(self.repo, "rev-parse", "origin/feature")
+        self.assertEqual(_git(self.repo, "rev-list", "--parents", "-n1", tip).split()[1:],
+                         [self.head, _git(self.repo, "rev-parse", "origin/main")])
+        self.assertEqual(_git(self.repo, "show", f"{tip}:pnpm-lock.yaml"), "lockfileVersion: '9.0'\na: 1\nb: 2\nc: 3")
+        self.assertEqual(sweep.conflicted_files(self.repo, tip), [])
+
+    def test_hosted_tree_only_run_regenerates_the_lockfile(self):
+        prs = Path(self.tmp.name) / "prs.json"
+        receipt = Path(self.tmp.name) / "receipt.json"
+        prs.write_text(json.dumps([self.pr]))
+        self.assertEqual(sweep.main(["--repo", str(self.repo), "--prs", str(prs), "--tree-only",
+                                     "--receipt", str(receipt)]), 0)
+        rows = json.loads(receipt.read_text())
+        self.assertEqual([(r["pr"], r["result"], r["class"]) for r in rows], [(9, "resolved", "regen:pnpm-lock.yaml")])
+
+    def test_lockfile_plus_source_conflict_stays_unresolved(self):
+        self._commit_on("main", "src/a.ts", "export const a = 'main';\n")
+        _git(self.repo, "push", "-q", "origin", "HEAD:main")
+        self._commit_on("feature", "src/a.ts", "export const a = 'head';\n")
+        _git(self.repo, "push", "-q", "origin", "feature")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "fetch", "-q", "origin")
+        result = sweep.repair(self.repo, {**self.pr, "headRefOid": head}, sys.stderr, push=True, ladder=False)
+        self.assertEqual(result["result"], "unresolved")
+        self.assertNotIn("reason", result)
+        self.assertEqual(self._remote_head(), head)
+
+    def test_failed_regen_leaves_the_branch_with_a_reason(self):
+        self._commit_on("main", "pnpm-workspace.yaml", "packages:\n  - 'apps/*'\n# fail\n")
+        _git(self.repo, "push", "-q", "origin", "HEAD:main")
+        _git(self.repo, "fetch", "-q", "origin")
+        result = sweep.repair(self.repo, self.pr, sys.stderr, push=True, ladder=False)
+        self.assertEqual((result["result"], result["reason"]), ("unresolved", "lockfile-regen-failed"))
+        self.assertEqual(self._remote_head(), self.head)
+
+    def test_pr_that_changes_npmrc_is_not_regenerated(self):
+        self._commit_on("feature", ".npmrc", "registry=https://example.invalid/\n")
+        _git(self.repo, "push", "-q", "origin", "feature")
+        head = _git(self.repo, "rev-parse", "HEAD")
+        result = sweep.repair(self.repo, {**self.pr, "headRefOid": head}, sys.stderr, push=True, ladder=False)
+        self.assertEqual((result["result"], result["detail"]), ("unresolved", ".npmrc differs from main"))
+        self.assertEqual(self._remote_head(), head)
+
+    def test_wrong_pnpm_version_is_refused(self):
+        import os
+        Path(os.environ["CONFLICT_SWEEP_PNPM"]).write_text(f"#!{sys.executable}\nprint('8.0.0')\n")
+        result = sweep.repair(self.repo, self.pr, sys.stderr, push=True, ladder=False)
+        self.assertEqual(result["reason"], "lockfile-regen-failed")
+        self.assertIn("not the pinned 9.15.9", result["detail"])
+        self.assertEqual(self._remote_head(), self.head)
+
+
 if __name__ == "__main__":
     unittest.main()
