@@ -262,6 +262,24 @@ test('each draft with a .pen gets a picture of its frame alone', async () => {
   );
 });
 
+test('a run that drafted one frame unpacks flat and still gets a render job', () => {
+  // download-artifact unpacks a pattern that matches one artifact straight
+  // into the target folder, so the draft has no pen-draft-<frame> folder
+  // (publish runs 47549476486, 47551124103 and 47553786652 planned nothing).
+  const dir = mkdtempSync(join(tmpdir(), 'pen-draft-picture-flat-'));
+  writeFileSync(
+    join(dir, 'chat-pitch-cards.pen'),
+    JSON.stringify(draftDoc('chat-pitch-cards', 'cards-node'))
+  );
+  writeFileSync(join(dir, 'chat-pitch-cards.png'), 'the whole canvas');
+  writeFileSync(join(dir, 'receipt.json'), '{}');
+  // Never a draft: the canonical copy, a render's own copy, a bad name.
+  writeFileSync(join(dir, 'canonical.pen'), '{}');
+  writeFileSync(join(dir, 'chat-pitch-cards.draft.pen'), '{}');
+  writeFileSync(join(dir, 'Not A Frame.pen'), '{}');
+  assert.deepEqual(planFrames(dir), ['chat-pitch-cards']);
+});
+
 test('a render that fails says so in the sidecar, and the others still render', async () => {
   const dir = artifacts({
     'pen-draft-claim': {
