@@ -491,6 +491,7 @@ Exact exceptions in `scripts/invariants/copy-leak/config.json` require reasons.
 - All user-facing text must follow `DESIGN.md` casing rules.
 - **Title Case** for labels, headings, buttons, badges, column headers, nav items.
 - **Sentence case** for body text, descriptions, tooltips, toasts.
+- **Marketing surfaces** use sentence case for headlines, section headings and CTA labels (`docs/design-system/DETAILS.md` casing table, `docs/marketing/AGENT_GUIDE.md`). The Title Case lines above are for app UI.
 - Never lowercase the first word of a visible label or heading.
 - Use `capitalizeFirst()` from `apps/web/lib/utils/string-utils.ts` for dynamic data from the database.
 
