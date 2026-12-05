@@ -159,6 +159,8 @@ interface ReleasesListContentProps {
   readonly onSync: () => void;
   readonly onSelect: (release: ReleaseViewModel) => void;
   readonly onClearFilters: () => void;
+  /** Hero capture: rows only hover-select; every other row control is inert. */
+  readonly staticCapture?: boolean;
   /** Ref forwarded to the listbox element for keyboard-nav focus scoping. */
   readonly listboxRef?: RefObject<HTMLUListElement | null>;
 }
@@ -181,6 +183,7 @@ function ReleasesListContent({
   onSync,
   onSelect,
   onClearFilters,
+  staticCapture = false,
   listboxRef,
 }: ReleasesListContentProps) {
   if (showEmptyState) {
@@ -301,12 +304,16 @@ function ReleasesListContent({
       // and role queries. The Radix context-menu trigger's global
       // aria-haspopup on the row's implicit listitem is legal aria.
       aria-label='Releases'
-      className='py-1.5 space-y-px'
+      // `@container` lets rows decide which meta columns fit from the list's
+      // own width (the right rail narrows it) instead of the viewport.
+      className={cn('@container', 'py-1.5 space-y-px')}
     >
       {visibleReleases.map(r => (
         <TableContextMenu
           key={r.id}
-          items={contextMenuItemsByReleaseId.get(r.id)}
+          items={
+            staticCapture ? undefined : contextMenuItemsByReleaseId.get(r.id)
+          }
         >
           {/* The row IS the li host: Radix ContextMenu.Trigger asChild
               injects its ref/onContextMenu/global aria onto the row's own
@@ -316,7 +323,10 @@ function ReleasesListContent({
             release={r}
             isSelected={r.id === selectedReleaseId}
             onSelect={() => onSelect(r)}
-            actionMenuItems={actionMenusByReleaseId.get(r.id)}
+            actionMenuItems={
+              staticCapture ? undefined : actionMenusByReleaseId.get(r.id)
+            }
+            staticCapture={staticCapture}
             smartLinkLockReason={
               isSmartLinkLocked(r.id) ? getSmartLinkLockReason(r.id) : null
             }
@@ -344,6 +354,14 @@ export interface ShellReleasesViewProps {
   readonly initialTotalCount?: number;
   /** Swaps live mutations and entitlements for deterministic demo fixtures. */
   readonly experienceAdapter?: ReleaseExperienceAdapter;
+  /** Opens this release's right rail on first render (hero capture). */
+  readonly initialReleaseId?: string;
+  /**
+   * Hero capture: pointer hover (and keyboard focus) on a row swaps the right
+   * rail to that release. Rows do nothing else: no click toggle, no links, no
+   * menus, no previews.
+   */
+  readonly hoverSelectsRelease?: boolean;
 }
 
 /**
@@ -366,6 +384,8 @@ export function ShellReleasesView({
   initialImporting = false,
   initialTotalCount = 0,
   experienceAdapter,
+  initialReleaseId,
+  hoverSelectsRelease = false,
 }: ShellReleasesViewProps) {
   const experienceMode = experienceAdapter?.mode ?? 'live';
   const router = useRouter();
@@ -433,6 +453,16 @@ export function ShellReleasesView({
     providerConfig,
     primaryProviders,
   });
+
+  // Hero capture: open the seeded release's rail once, on mount. The editor
+  // is a toggle, so the one-shot ref keeps a re-render from closing it.
+  const seededInitialReleaseRef = useRef(false);
+  useEffect(() => {
+    if (!initialReleaseId || seededInitialReleaseRef.current) return;
+    seededInitialReleaseRef.current = true;
+    const initial = releaseRows.find(r => r.id === initialReleaseId);
+    if (initial) openEditor(initial);
+  }, [initialReleaseId, openEditor, releaseRows]);
 
   useEffect(() => {
     if (shouldOpenSpotifyConnect) {
@@ -515,6 +545,14 @@ export function ShellReleasesView({
       openEditor(release);
     },
     [openEditor]
+  );
+
+  /** Hero capture: hover/focus selects without ever toggling the rail shut. */
+  const handleHoverSelect = useCallback(
+    (release: ReleaseViewModel) => {
+      if (editingRelease?.id !== release.id) openEditor(release);
+    },
+    [editingRelease?.id, openEditor]
   );
 
   const selectedReleaseIndex = useMemo(() => {
@@ -1042,7 +1080,10 @@ export function ShellReleasesView({
                 onConnectSpotify={() => setSpotifySearchOpen(true)}
                 onNewRelease={handleNewRelease}
                 onSync={syncAction}
-                onSelect={handleSelect}
+                onSelect={
+                  hoverSelectsRelease ? handleHoverSelect : handleSelect
+                }
+                staticCapture={hoverSelectsRelease}
                 onClearFilters={handleClearFilters}
                 listboxRef={listboxRef}
               />
