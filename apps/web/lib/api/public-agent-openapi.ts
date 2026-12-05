@@ -9,6 +9,10 @@ import {
   GOLDEN_PATH_OPENAPI_SCHEMAS,
 } from './golden-path-openapi';
 import { MUSIC_RPC_OPENAPI_SCHEMAS } from './music-rpc-openapi';
+import {
+  SMART_LINK_OPENAPI_PATHS,
+  SMART_LINK_OPENAPI_SCHEMAS,
+} from './smart-link-openapi';
 import type {
   JsonSchema,
   OpenApiOperation,
@@ -149,6 +153,7 @@ export const PUBLIC_AGENT_PATHS: Readonly<
   Record<string, Partial<Record<'get' | 'post', OpenApiOperation>>>
 > = {
   ...GOLDEN_PATH_OPENAPI_PATHS,
+  ...SMART_LINK_OPENAPI_PATHS,
   '/api/agents/creator-lookup': {
     get: {
       operationId: 'lookupCreator',
@@ -513,4 +518,5 @@ export const PUBLIC_AGENT_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
   }) as JsonSchema,
   MusicResolveOutput: z.toJSONSchema(musicResolveOutputSchema) as JsonSchema,
   ...GOLDEN_PATH_OPENAPI_SCHEMAS,
+  ...SMART_LINK_OPENAPI_SCHEMAS,
 };

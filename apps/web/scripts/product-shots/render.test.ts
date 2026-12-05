@@ -14,6 +14,7 @@ import type { Page } from '@playwright/test';
 import sharp, { type OutputInfo, type Sharp } from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProductShotSpec } from '../../lib/screenshots/product-shots';
+import { scanCaptureFacts, scanDevChrome } from './capture-facts';
 import { PRODUCT_SHOT_MAX_BYTES } from './plan';
 import { cropBox, renderShot } from './render';
 import { hashShotSources } from './source-hash.mjs';
@@ -23,7 +24,11 @@ vi.mock('node:fs', async importOriginal => {
   return { ...actual, renameSync: vi.fn(actual.renameSync) };
 });
 
-function fakePage(png: Buffer, size = 8) {
+function fakePage(
+  png: Buffer,
+  size = 8,
+  scans: { chrome?: unknown; facts?: unknown } = {}
+) {
   const locator = {
     first: () => locator,
     waitFor: vi.fn(async () => undefined),
@@ -37,7 +42,20 @@ function fakePage(png: Buffer, size = 8) {
   const page = {
     goto: vi.fn(async () => undefined),
     locator: vi.fn(() => locator),
-    evaluate: vi.fn(async () => ({ width: 100, height: 100 })),
+    evaluate: vi.fn(async (fn?: unknown) => {
+      if (fn === scanDevChrome)
+        return scans.chrome ?? { hits: [], developmentBuild: false };
+      if (fn === scanCaptureFacts)
+        return (
+          scans.facts ?? {
+            minTextPx: 14,
+            truncated: [],
+            emptyArt: [],
+            artSlots: [],
+          }
+        );
+      return { width: 100, height: 100 };
+    }),
     addStyleTag: vi.fn(async () => undefined),
     screenshot: vi.fn(async () => png),
     clock: { setFixedTime: vi.fn(async () => undefined) },
@@ -54,7 +72,7 @@ const spec: ProductShotSpec = {
   theme: 'dark',
   waitFor: 'main',
   crop: ['main'],
-  displayWidth: 4,
+  displayWidth: 8,
   frame: 'bare',
   sources: ['source.ts'],
   placements: ['/product'],
@@ -66,7 +84,7 @@ describe('product-shot renderer operational paths', () => {
     writeFileSync(join(root, 'source.ts'), 'fixture source\n');
     const outDir = join(root, 'output');
     const png = await sharp({
-      create: { width: 8, height: 8, channels: 3, background: '#334455' },
+      create: { width: 16, height: 16, channels: 3, background: '#334455' },
     })
       .png()
       .toBuffer();
@@ -89,16 +107,86 @@ describe('product-shot renderer operational paths', () => {
       })
     );
     expect(result).toMatchObject({
-      width: 8,
-      height: 8,
+      width: 16,
+      height: 16,
+      capture: {
+        dpr: 2,
+        cssWidth: 8,
+        cssHeight: 8,
+        minTextPx: 14,
+        truncated: [],
+        emptyArt: [],
+        artSlots: [],
+      },
       sourceHash: hashShotSources(root, spec.sources),
       sources: spec.sources,
     });
     for (const ext of ['avif', 'webp'] as const) {
       const file = readFileSync(join(outDir, spec.id + '.' + ext));
       expect(file.length).toBe(result.bytes[ext]);
-      expect((await sharp(file).metadata()).width).toBe(8);
+      expect((await sharp(file).metadata()).width).toBe(16);
     }
+  });
+
+  it('fails the capture instead of resampling a crop wider than displayWidth', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'shot-resample-'));
+    writeFileSync(join(root, 'source.ts'), 'fixture source\n');
+    const png = await sharp({
+      create: { width: 16, height: 16, channels: 3, background: '#334455' },
+    })
+      .png()
+      .toBuffer();
+    const { page } = fakePage(png);
+    const outDir = join(root, 'output');
+    await expect(
+      renderShot(
+        page as unknown as Page,
+        'http://localhost:3000',
+        { ...spec, displayWidth: 4 },
+        { outDir, repoRoot: root }
+      )
+    ).rejects.toThrow('would resample');
+    expect(existsSync(outDir)).toBe(false);
+  });
+
+  it('fails when the screenshot is not exactly crop x DPR', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'shot-dpr-'));
+    writeFileSync(join(root, 'source.ts'), 'fixture source\n');
+    const png = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: '#334455' },
+    })
+      .png()
+      .toBuffer();
+    const { page } = fakePage(png);
+    await expect(
+      renderShot(page as unknown as Page, 'http://localhost:3000', spec, {
+        outDir: join(root, 'output'),
+        repoRoot: root,
+      })
+    ).rejects.toThrow('at 2x is 16x16');
+  });
+
+  it('refuses to shoot a page that carries dev chrome, before any screenshot', async () => {
+    const { page } = fakePage(Buffer.from('unused'), 8, {
+      chrome: {
+        hits: ['[data-nextjs-build-indicator]'],
+        developmentBuild: false,
+      },
+    });
+    await expect(
+      renderShot(page as unknown as Page, 'http://localhost:3000', spec)
+    ).rejects.toThrow('dev chrome');
+    expect(page.screenshot).not.toHaveBeenCalled();
+  });
+
+  it('refuses to shoot truncated text', async () => {
+    const { page } = fakePage(Buffer.from('unused'), 8, {
+      facts: { minTextPx: 14, truncated: ['span: Cut off'] },
+    });
+    await expect(
+      renderShot(page as unknown as Page, 'http://localhost:3000', spec)
+    ).rejects.toThrow('truncated');
+    expect(page.screenshot).not.toHaveBeenCalled();
   });
 
   it('propagates navigation failure before taking or writing an image', async () => {
@@ -150,7 +238,7 @@ describe('product-shot renderer operational paths', () => {
       const metadata = resolve('lib/screenshots/product-shots.manifest.json');
       const beforeMetadata = readFileSync(metadata);
       const png = await sharp({
-        create: { width: 8, height: 8, channels: 3, background: '#334455' },
+        create: { width: 16, height: 16, channels: 3, background: '#334455' },
       })
         .png()
         .toBuffer();

@@ -2423,6 +2423,9 @@
     "apps/web/components/molecules/MeasuredValue.tsx": {
       "empty": "MeasuredValue renders one reading and owns no collection; a missing reading is its unknown state (the Unknown and NeverSeen stories). The detector matched the items-center class on the unknown branch."
     },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "permission-denied": "MobileNav only opens and closes the public navigation sheet. It has no permission input or gated action: the authenticated account slot is shown to any signed-in viewer by the parent, and the sheet never refuses a link. The state does not apply; the sheet's signed-out and signed-in faces are covered by the EmptyNavLinks, Partial and MarketingMenu stories."
+    },
     "apps/web/components/molecules/ProfileNavButton.tsx": {
       "error": "The button has no error UI: its only catch blocks swallow a failed clipboard write or event dispatch by design (`// clipboard access may fail in certain contexts`), which ProfileNavButton.test.tsx asserts leaves the trigger usable.",
       "partial": "Its only optional props are className and loading, and each variant (logo menu, back link) always renders whole; the menu items that depend on sign-in and viewport width are asserted in ProfileNavButton.test.tsx.",

@@ -21,6 +21,7 @@ import {
   matchesProtectedFileIdentity,
   PEN_SAVE_RECEIPT_SCHEMA,
 } from './pen-save-receipt-lib.mjs';
+import { assertWritableProfile } from './pen-workspace-profiles.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PROFILE_PATH = join(HERE, 'pen-workspace-locks.json');
@@ -101,6 +102,7 @@ function resolveProfile(profileName) {
       `Unknown Pen workspace profile: ${profileName || '<missing>'}`
     );
   const expandHome = path => path.replace(/^\$HOME(?=\/)/, homedir());
+  assertWritableProfile(profileName, profile);
   const canonicalPath = expandHome(profile.canonical_path);
   return {
     canonicalPath,

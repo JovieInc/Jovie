@@ -1569,6 +1569,130 @@
         "status": "planned",
         "check": "planned vision: the marketing critic scores each section against this recipe; static parts (frame aspect ratios, header dim state) become their own rules once they have a check"
       }
+    },
+    {
+      "id": "ASR-054",
+      "title": "Marketing colour is light on one focal point",
+      "statement": "Marketing colour is light only (edge, dot, glow, never a large fill), with one focal point per section; a set of like items may each carry an accent, and sibling cards must not take different hues from a per-item accent map.",
+      "rationale": "Restraint is the brand; colour that appears everywhere stops meaning anything.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "scripts/design/pen-marketing-lint.js",
+        "quote": "color should be used on one focal point in a section when it really adds something and subtly. or when there is a bunch of something like 5 progress bars each a different color. else prefer none"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Chromatic fill utilities and raw fills are zero-tolerance; per-item accent maps are a shrink-only baseline (per-item-accent.baseline.json). Pen frames are checked by scripts/design/pen-marketing-lint.js. Photo grading is not linted; album and release art are exempt."
+      }
+    },
+    {
+      "id": "ASR-055",
+      "title": "Marketing copy is short and never repeats",
+      "statement": "Marketing H1 and H2 stay within 72 characters, eyebrows within 28, and no headline repeats across copy records or in a closing section.",
+      "rationale": "Concise copy wins, and a repeated line reads as filler.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-copy-guards.ts",
+        "quote": "Tim: never repeat"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Character budgets are a conservative proxy for ASR-050 rendered line limits. Two repeats are grandfathered in the test."
+      }
+    },
+    {
+      "id": "ASR-056",
+      "title": "Brand name renders exactly Jovie",
+      "statement": "The product name is exactly Jovie in user-visible marketing text: never JOVIE (including via uppercase transform), never standalone jovie. CLI commands, packages, domains, schema ids and env vars are exempt.",
+      "rationale": "One casing is the brand; ASR-036 covers misspellings.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "Jovie not JOVIE not jovie. hard rule"
+      },
+      "scope": ["marketing", "copy"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Scans marketing roots and data/*Copy.ts only; emails and metadata are not yet scanned. Shrink-only baseline brand-casing.baseline.json."
+      }
+    },
+    {
+      "id": "ASR-057",
+      "title": "Marketing media uses cinematic aspects",
+      "statement": "Declared marketing media aspects are 2:1, 2.40:1 or 16:9 (plus or minus 2%); frameless fade bands are exempt.",
+      "rationale": "A cinematic frame is part of the north star.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "apps/web/tests/unit/marketing/design-rules-guards.ts",
+        "quote": "2:1 and 2:40:1 aspects and 16:9 as a fallback"
+      },
+      "scope": ["marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "apps/web/tests/unit/marketing/design-rules-guards.test.ts",
+        "evidence": [
+          "apps/web/tests/unit/marketing/design-rules-guards.test.ts"
+        ],
+        "wiredIn": [
+          {
+            "file": "scripts/ci-fast-lanes.mjs",
+            "token": "id: 'marketing-rounded-media'",
+            "commandIncludes": "design-rules-guards.test.ts"
+          }
+        ],
+        "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
+      }
     }
   ],
   "judges": [

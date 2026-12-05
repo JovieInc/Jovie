@@ -159,7 +159,7 @@ export function MobileNav({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePublicPathname();
   const isAuthed = useIsAuthenticated();
   const { isSignedIn: clerkSignedIn } = useAuthSafe();
@@ -174,6 +174,11 @@ export function MobileNav({
     [onOpenChange]
   );
   const close = useCallback(() => changeOpen(false), [changeOpen]);
+  // Scrim dismissal returns focus to the toggle, as Escape does.
+  const closeAndReturnFocus = useCallback(() => {
+    close();
+    toggleRef.current?.focus();
+  }, [close]);
 
   // Close menu on route changes
   useEffect(() => {
@@ -297,15 +302,17 @@ export function MobileNav({
                 'transition-opacity duration-cinematic ease-cinematic',
                 'opacity-100 pointer-events-auto'
               )}
-              onClick={close}
+              onClick={closeAndReturnFocus}
               aria-hidden='true'
               style={OVERLAY_STYLE}
             />
 
             {/* Navigation panel */}
-            <nav
+            <div
               ref={panelRef}
               id='mobile-nav-panel'
+              role='dialog'
+              aria-modal='true'
               className={cn(
                 'fixed inset-x-0 bottom-0 z-[100]',
                 'rounded-t-3xl',
@@ -321,7 +328,10 @@ export function MobileNav({
               </div>
 
               {/* Nav links */}
-              <div className='flex flex-col gap-1 px-4 pt-1'>
+              <nav
+                aria-label='Mobile Navigation Links'
+                className='flex flex-col gap-1 px-4 pt-1'
+              >
                 {groups?.map(group => {
                   const [first, second] = group.links;
                   if (!first) return null;
@@ -356,7 +366,7 @@ export function MobileNav({
                     publicCtaLabel={publicCtaLabel}
                   />
                 </div>
-              </div>
+              </nav>
 
               {/* User section (authenticated) */}
               {showAuthenticatedAction && authenticatedUserSlot ? (
@@ -373,7 +383,7 @@ export function MobileNav({
                   {authenticatedUserSlot}
                 </div>
               ) : null}
-            </nav>
+            </div>
           </>,
           portalTarget
         )}

@@ -16,7 +16,10 @@ import {
 } from '@/lib/discography/queries';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { buildProviderLabels } from '@/lib/discography/view-models';
-import { requireOwnedReleaseProfile } from './owned-profile';
+import {
+  findOwnedReleaseProfile,
+  requireOwnedReleaseProfile,
+} from './owned-profile';
 import type { ReleaseProfileContext } from './release-types';
 import { mapReleaseToViewModel } from './release-view-models';
 
@@ -224,7 +227,8 @@ export async function loadReleaseEntityForProfile(params: {
 export async function loadReleaseMatrixForProfile(
   profile: Pick<ReleaseProfileContext, 'profileId'>
 ): Promise<ReleaseViewModel[]> {
-  const owned = await requireOwnedReleaseProfile(profile.profileId);
+  const owned = await findOwnedReleaseProfile(profile.profileId);
+  if (!owned) return [];
 
   const cached = await unstable_cache(
     () => fetchReleaseMatrixCore(owned.profileId),

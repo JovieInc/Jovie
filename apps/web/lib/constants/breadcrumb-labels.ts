@@ -44,6 +44,9 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   feedback: 'Feedback',
   'visibility-audit': 'Visibility Audit',
 
+  // Dev-only hero capture (/dev/hero-shell) reads as the Work surface.
+  'hero-shell': 'Work',
+
   // Root routes. `/app` is Home: the header bell is its shell entry when the
   // rail drops the Home row, so header, tab title and bell agree (T0.2).
   app: 'Home',

@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { getTasks } from '@/app/app/(shell)/dashboard/tasks/task-actions';
 import { loadTourDatesForActiveProfile } from '@/app/app/(shell)/dashboard/tour-dates/actions';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { loadReleaseMatrixForProfile } from '@/lib/releases/release-matrix-loader';
 import { DEFAULT_TASK_WORKSPACE_FILTERS } from '@/lib/tasks/query-defaults';
 import type { DashboardContact } from '@/types/contacts';
@@ -23,7 +24,7 @@ export function prefetchForRoute(
   queryClient: QueryClient,
   profileId: string | undefined
 ): void {
-  if (!profileId) return;
+  if (!profileId || profileId === E2E_DASHBOARD_PROFILE_ID) return;
 
   const { staleTime } = FREQUENT_CACHE;
 
@@ -107,6 +108,8 @@ export function prefetchChatEntityPanelData(
   queryClient: QueryClient,
   profileId: string
 ): void {
+  if (profileId === E2E_DASHBOARD_PROFILE_ID) return;
+
   const { staleTime } = FREQUENT_CACHE;
 
   queryClient.prefetchQuery({

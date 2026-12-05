@@ -1024,7 +1024,7 @@ export function ShellReleasesView({
             onAppleMusicMatchStatusChange={handleMatchStatusChange}
           />
 
-          <div className='flex-1 min-h-0 overflow-y-auto'>
+          <div className='@container flex-1 min-h-0 overflow-y-auto'>
             {!shouldGateListPaint && (
               <ReleasesListContent
                 showEmptyState={showEmptyState}
