@@ -25,6 +25,7 @@ import {
 } from '@/components/shell/SidebarThreadsSection';
 import { useChatThreadContextMenu } from '@/components/shell/useChatThreadContextMenu';
 import { APP_ROUTES, isDemoRoutePath } from '@/constants/routes';
+import { withTasksCount } from '@/lib/app-shell/withTasksCount';
 import { requestNewChat } from '@/lib/chat/new-chat-intent';
 import { isChatThreadSurfacePath } from '@/lib/chat/sync-chat-thread-url';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-bridge';
@@ -54,7 +55,7 @@ import {
   isNavigationItemActive,
   isNavigationItemHighlighted,
 } from './navigation-state';
-import { withTasksCount } from './TasksNavCount';
+
 import type { DashboardNavProps, NavItem } from './types';
 import { usePendingNavigation } from './use-pending-navigation';
 

@@ -22,6 +22,7 @@ describe('dashboard nav surface route', () => {
     'apps/web/components/features/dashboard/dashboard-nav/config.ts',
     'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
     'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
+    'apps/web/lib/app-shell/withTasksCount.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/NavSectionLabel.stories.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/TasksNavCount.states.stories.tsx',
   ])('captures the loaded shell for %s', file => {

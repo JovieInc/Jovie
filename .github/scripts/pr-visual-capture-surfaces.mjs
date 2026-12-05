@@ -193,6 +193,7 @@ const DASHBOARD_NAV_FILES = new Set([
   'apps/web/components/features/dashboard/dashboard-nav/config.ts',
   'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
   'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
+  'apps/web/lib/app-shell/withTasksCount.tsx',
   'apps/web/components/features/dashboard/dashboard-nav/types.ts',
 ]);
 const DASHBOARD_NAV_ROW_FILE =
