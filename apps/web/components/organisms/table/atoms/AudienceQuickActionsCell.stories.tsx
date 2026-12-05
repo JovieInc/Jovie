@@ -31,7 +31,9 @@ export const Default: Story = {
       canvas.getByRole('button', { name: 'Export Contact' })
     );
     await expect(args.onExport).toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole('button', { name: 'Block Member' }));
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove Member' })
+    );
     await expect(args.onBlock).toHaveBeenCalled();
   },
 };

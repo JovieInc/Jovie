@@ -36,8 +36,8 @@ interface UseSettingsProfileReturn {
   setFormData: React.Dispatch<React.SetStateAction<ProfileFormData>>;
   profileSaveStatus: ProfileSaveStatus;
   setProfileSaveStatus: React.Dispatch<React.SetStateAction<ProfileSaveStatus>>;
+  /** Upload and persist the photo before reporting completion to the uploader. */
   handleAvatarUpload: (file: File) => Promise<string>;
-  handleAvatarUpdate: (imageUrl: string) => Promise<void>;
   /** Trigger debounced profile save */
   saveProfile: (data: ProfileUpdateData) => void;
   /** Flush pending save immediately */
@@ -287,29 +287,19 @@ export function useSettingsProfile({
 
   const handleAvatarUpload = useCallback(
     async (file: File) => {
-      // Use TanStack Query mutation for upload
-      return uploadAvatarMutation(file);
-    },
-    [uploadAvatarMutation]
-  );
+      const imageUrl = await uploadAvatarMutation(file);
+      const response = await updateProfileMutation({
+        profileId: artist.id,
+        updates: { avatarUrl: imageUrl },
+      });
+      const savedImageUrl = response.profile?.avatarUrl ?? imageUrl;
 
-  const handleAvatarUpdate = useCallback(
-    async (imageUrl: string) => {
-      const previousImage = artist.image_url;
-
-      try {
-        // Use TanStack Query mutation for profile update
-        const response = await updateProfileMutation({
-          profileId: artist.id,
-          updates: {
-            avatarUrl: imageUrl,
-          },
-        });
-
+      // An upload started for another profile must not replace the active one.
+      if (artistRef.current.id === artist.id) {
         if (onArtistUpdate) {
           onArtistUpdate({
-            ...artist,
-            image_url: response.profile?.avatarUrl ?? imageUrl,
+            ...artistRef.current,
+            image_url: savedImageUrl,
           });
         }
 
@@ -319,22 +309,20 @@ export function useSettingsProfile({
 
         // Refresh server-side data so the avatar persists across navigations
         onRefresh();
-      } catch (error) {
-        if (onArtistUpdate) {
-          onArtistUpdate({
-            ...artist,
-            image_url: previousImage,
-          });
-        }
-
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : 'Failed to update profile photo';
-        notifications.error(message);
       }
+
+      // Rejections propagate to the uploader, which restores the old preview
+      // and reports the error once instead of showing a false success state.
+      return savedImageUrl;
     },
-    [artist, notifications, onArtistUpdate, onRefresh, updateProfileMutation]
+    [
+      artist.id,
+      notifications,
+      onArtistUpdate,
+      onRefresh,
+      updateProfileMutation,
+      uploadAvatarMutation,
+    ]
   );
 
   const saveProfile = useCallback(
@@ -404,7 +392,6 @@ export function useSettingsProfile({
     profileSaveStatus: { ...profileSaveStatus, saving: isSaving },
     setProfileSaveStatus,
     handleAvatarUpload,
-    handleAvatarUpdate,
     saveProfile,
     flushSave,
     cancelSave,

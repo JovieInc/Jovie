@@ -5,11 +5,6 @@ import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { PressPhoto } from '@/types/press-photos';
 import { ProfileAboutTab } from './ProfileAboutTab';
 
-vi.mock('@/app/app/(shell)/dashboard/actions/creator-profile', () => ({
-  updateAllowProfilePhotoDownloads: vi.fn(),
-  updateShowOldReleases: vi.fn(),
-}));
-
 vi.mock('@/components/hooks/useAvatarUpload', () => ({
   useAvatarUpload: ({
     onError,
@@ -124,6 +119,23 @@ describe('ProfileAboutTab (colocated cert)', () => {
         <ProfileAboutTab {...baseProps} onBioChange={vi.fn()} />
       </div>
     );
+    await expectNoA11yViolations(container);
+  });
+
+  it('renders an unpublished portrait without approval instructions when approval is unavailable', async () => {
+    const { container } = render(
+      <ProfileAboutTab
+        {...baseProps}
+        pressPhotos={[{ ...failedPhoto, status: 'draft' }]}
+      />
+    );
+
+    const image = screen.getByRole('img', { name: 'failed.jpg' });
+    expect(image.closest('figure')).toContainElement(
+      screen.getByText('Hidden from public profile')
+    );
+    expect(screen.queryByRole('button', { name: /approve/i })).toBeNull();
+    expect(screen.queryByText(/approve the ones you want/i)).toBeNull();
     await expectNoA11yViolations(container);
   });
 

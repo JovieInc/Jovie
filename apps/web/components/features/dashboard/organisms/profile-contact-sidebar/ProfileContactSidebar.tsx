@@ -10,6 +10,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  updateAllowProfilePhotoDownloads,
+  updateShowOldReleases,
+} from '@/app/app/(shell)/dashboard/actions/creator-profile';
 import { useDashboardData } from '@/app/app/(shell)/dashboard/DashboardDataContext';
 import {
   type PreviewPanelData,
@@ -1297,6 +1301,10 @@ export function ProfileContactSidebar({
             activeSinceYear={activeSinceYear}
             allowPhotoDownloads={allowPhotoDownloads}
             showOldReleases={showOldReleases}
+            settingsActions={{
+              onAllowPhotoDownloadsChange: updateAllowProfilePhotoDownloads,
+              onShowOldReleasesChange: updateShowOldReleases,
+            }}
             pressPhotos={pressPhotos}
             onBioChange={handleBioChange}
             onLocationChange={handleLocationChange}
