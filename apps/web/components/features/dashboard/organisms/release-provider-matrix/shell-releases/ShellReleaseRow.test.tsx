@@ -157,3 +157,27 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
     expect(source).not.toContain('translate-x-px');
   });
 });
+
+describe('ShellReleaseRow title priority', () => {
+  it('hides meta columns by list container width so the title keeps its room', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, releaseDate: '2024-05-10' }}
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+    const row = screen.getByRole('listitem', { name: release.title });
+    const metaColumns = [
+      ...row.querySelectorAll<HTMLElement>('div.hidden.shrink-0'),
+    ];
+    expect(
+      metaColumns.map(column => column.className.match(/@\w+:/)?.[0])
+    ).toEqual(['@lg:', '@2xl:', '@4xl:', '@3xl:']);
+    for (const column of metaColumns) {
+      expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
+    }
+  });
+});
