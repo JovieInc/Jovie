@@ -102,7 +102,7 @@ function shellFixture(mobile = false, beforeWait = () => {}) {
     count: async () => resolve().length,
     waitFor: async ({ state, timeout }) => {
       assert.equal(state, 'visible');
-      beforeWait(elements);
+      beforeWait();
       const found = resolve().filter(isVisible);
       waits.push({ ids: found.map(element => element.id), timeout });
       assert.ok(found.length > 0, 'Missing visible shell marker');
@@ -294,8 +294,8 @@ test('a loaded chat greeting stays required at either viewport and final asserti
 
 test('final chat validation waits for the greeting to remount after a mobile refresh', async () => {
   const greetingMarker = 'chat-empty-state-greeting-text';
-  const fixture = shellFixture(true, elements => {
-    elements.get('greeting').attrs['data-testid'] = greetingMarker;
+  const fixture = shellFixture(true, () => {
+    fixture.elements.get('greeting').attrs['data-testid'] = greetingMarker;
   });
   await waitForAuthenticatedShell(fixture.page, '/app/chat');
   fixture.elements.get('greeting').attrs['data-testid'] =
