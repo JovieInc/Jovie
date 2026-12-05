@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { classifyDependabotEventPayload } from '../../dependabot-update-policy.mjs';
 
 const major = 'version-update:semver-major';
@@ -23,13 +23,16 @@ function classify(event = labelEvent, updateType = major, previousMajor = 0) {
       {
         updateType,
         prevVersion: `${previousMajor}.5.5`,
-        newVersion: `${previousMajor}.7.2`,
+        newVersion:
+          updateType === major
+            ? `${previousMajor + 1}.0.0`
+            : `${previousMajor}.7.2`,
       },
     ]),
   });
 }
 
-describe('Dependabot compat-check intake', () => {
+export function registerCompatCheckTests() {
   it.each([major, minor])('recognizes the label event for %s', updateType => {
     expect(classify(labelEvent, updateType)).toMatchObject({
       decision: 'compat-check',
@@ -61,6 +64,15 @@ describe('Dependabot compat-check intake', () => {
     );
   });
 
+  it('holds pre-1.0 minors on synchronization', () => {
+    expect(
+      classify({ ...labelEvent, action: 'synchronize' }, minor)
+    ).toMatchObject({
+      decision: 'noop',
+      reason: 'pre-1x-minor-requires-review',
+    });
+  });
+
   it('keeps stable minors on the safe-update path', () => {
     expect(classify(labelEvent, minor, 1).decision).toBe('queue');
   });
@@ -75,4 +87,4 @@ describe('Dependabot compat-check intake', () => {
       reason: 'minor-version-evidence-unavailable',
     });
   });
-});
+}
