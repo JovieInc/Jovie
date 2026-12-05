@@ -1,4 +1,3 @@
-// @coverage-via apps/web/tests/unit/dev/DevToolbar.test.tsx
 'use client';
 
 import { Button, Switch } from '@jovie/ui';
