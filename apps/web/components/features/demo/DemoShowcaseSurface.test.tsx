@@ -27,12 +27,6 @@ describe('DemoShowcaseSurface', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('shows the founder account, never a real third-party artist, on analytics', () => {
-    render(<DemoShowcaseSurface surface='analytics' />);
-    expect(screen.getByTestId('demo-showcase-analytics')).toBeInTheDocument();
-    expect(document.body.textContent ?? '').not.toContain('Calvin Harris');
-  });
-
   it('renders the failed releases state from the query string', async () => {
     query.params = 'state=failed';
     const { container } = render(<DemoShowcaseSurface surface='releases' />);

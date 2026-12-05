@@ -40,10 +40,7 @@ import {
   DEMO_INSIGHTS,
   DEMO_PROFILE_SOCIAL_LINKS,
 } from './demo-surface-fixtures';
-import {
-  DEMO_DASHBOARD_DATA,
-  FOUNDER_DEMO_DASHBOARD_DATA,
-} from './mock-dashboard-data';
+import { DEMO_DASHBOARD_DATA } from './mock-dashboard-data';
 import {
   DEMO_RELEASE_SIDEBAR_FIXTURES,
   DEMO_RELEASE_VIEW_MODELS,
@@ -204,8 +201,7 @@ export function DemoShowcaseSurface({
   switch (surface) {
     case 'analytics':
       return (
-        // Founder persona: demos only ever show Tim White or fictional artists.
-        <DemoAuthShell dashboardData={FOUNDER_DEMO_DASHBOARD_DATA}>
+        <DemoAuthShell>
           <InsightsPanelView
             insights={demoInsights}
             isLoading={false}
