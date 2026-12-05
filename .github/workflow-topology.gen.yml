@@ -1720,8 +1720,8 @@ nodes:
     triggeringStateTransition:
       - workflow_dispatch
       - workflow_run
-    terminalReceipt: job:mirror
-    jobCount: 2
+    terminalReceipt: job:report-outcome
+    jobCount: 3
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
     active: true
