@@ -66,6 +66,7 @@ import {
   ShippingVelocityChart,
 } from './HudNoiseSections';
 import { HudStatusPill } from './HudStatusPill';
+import { formatDeploymentTime, formatUpdatedTime } from './hud-format';
 import { useHudMetricsQuery } from './useHudMetricsQuery';
 
 type HermesDispatchKind =
@@ -75,27 +76,6 @@ type HermesDispatchKind =
   | 'qa'
   | 'investigation'
   | 'support_draft';
-
-function formatUpdatedTime(value: string): string {
-  return new Date(value).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  });
-}
-
-function formatDeploymentTime(value: string): string {
-  return new Date(value).toLocaleString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'UTC',
-    timeZoneName: 'short',
-  });
-}
 
 function getDeploymentDetail(deployments: HudMetrics['deployments']): string {
   if (deployments.current?.branch) {

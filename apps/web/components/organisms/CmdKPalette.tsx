@@ -13,15 +13,8 @@
  *     `onAdditionalSelect`
  */
 
-import {
-  Button,
-  CompositeField,
-  Dialog,
-  DialogContent,
-  HostDrawnInput,
-} from '@jovie/ui';
+import { Button, Dialog, DialogContent } from '@jovie/ui';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import {
   type ReactNode,
@@ -56,7 +49,10 @@ import {
   releaseRowToEntityRef,
 } from '../jovie/components/entity-mappers';
 import { pickerItemKey } from '../jovie/components/picker-rows';
-import { CmdKMainPlaneSearchInput } from './CmdKMainPlaneSearchInput';
+import {
+  CmdKMainPlaneSearchInput,
+  CmdKSearchField,
+} from './CmdKMainPlaneSearchInput';
 import {
   applyPaletteDefaultLimits,
   buildRegistrySections,
@@ -455,41 +451,20 @@ export function CmdKPalette({
     return () => globalThis.removeEventListener('keydown', onKeyDown);
   }, [flatItems, generatedListId, handleKeyboardCommand, open]);
 
-  // One field frame around the icon, the text control and the Esc hint, so
-  // keyboard focus rings the whole field and follows its radius. The dialog
-  // header draws the surface, so the frame paints no fill of its own.
   const dialogInput = (
-    <div className='flex min-w-0 flex-1 items-center text-sm text-primary-token'>
-      <CompositeField shape='md' size='sm' surface='none' className='w-full'>
-        <Search
-          className='size-4 shrink-0 text-tertiary-token'
-          aria-hidden='true'
-        />
-        <HostDrawnInput
-          ref={inputRef}
-          id={`${generatedListId}-input`}
-          type='search'
-          value={query}
-          onChange={e => {
-            setQuery(e.target.value);
-            setSelectedIndex(0);
-          }}
-          placeholder='Search Jovie or run a command…'
-          className='min-w-0 flex-1 appearance-none'
-          aria-label='Command Palette Search'
-          role='combobox'
-          aria-autocomplete='list'
-          aria-controls={generatedListId}
-          aria-activedescendant={activeRowId ?? undefined}
-          aria-describedby={paletteDescriptionId}
-          aria-expanded
-          data-testid='command-palette-header-input'
-        />
-        <span className='hidden shrink-0 text-2xs font-medium text-quaternary-token sm:inline'>
-          Esc
-        </span>
-      </CompositeField>
-    </div>
+    <CmdKSearchField
+      ref={inputRef}
+      id={`${generatedListId}-input`}
+      value={query}
+      onChange={e => {
+        setQuery(e.target.value);
+        setSelectedIndex(0);
+      }}
+      aria-controls={generatedListId}
+      aria-activedescendant={activeRowId ?? undefined}
+      aria-describedby={paletteDescriptionId}
+      aria-expanded
+    />
   );
 
   useEffect(() => {

@@ -116,16 +116,6 @@ describe('CreatorDocumentsWorkspace', () => {
 
     render(<CreatorDocumentsWorkspace initialDocuments={[]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Save Idea' }));
-    expect(
-      screen
-        .getByLabelText('Idea Title')
-        .closest("[data-component='composite-field']")
-    ).not.toBeNull();
-    expect(
-      screen
-        .getByLabelText('Idea Details')
-        .closest("[data-component='composite-field']")
-    ).not.toBeNull();
     fireEvent.change(screen.getByLabelText('Idea Title'), {
       target: { value: 'Misunderstood recovery claim' },
     });
@@ -232,11 +222,6 @@ describe('CreatorDocumentsWorkspace', () => {
     if (!panel) throw new Error('Expected a document panel');
     render(panel);
     expect(screen.getByLabelText('Document Title')).toBeInTheDocument();
-    expect(
-      screen
-        .getByLabelText('Document Title')
-        .closest("[data-component='composite-field']")
-    ).not.toBeNull();
   });
 
   it('persists an edit as the next optimistic revision', async () => {

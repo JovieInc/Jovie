@@ -9,3 +9,20 @@ export type CreatorDocumentsWorkspaceProps = Readonly<{
   onUnsavedDraftChange?: (hasDraft: boolean) => void;
   onDiscardDraftsReady?: (discard: (() => void) | null) => void;
 }>;
+
+export const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
+export const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
+
+export type EditorStatus =
+  | 'idle'
+  | 'saving'
+  | 'saved'
+  | 'claim-saved'
+  | 'reviewed'
+  | 'approved'
+  | 'evidence-incomplete'
+  | 'claim-ineligible'
+  | 'conflict'
+  | 'error';
+
+export type IdeaStatus = 'idle' | 'saving' | 'error';

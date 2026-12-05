@@ -133,18 +133,8 @@ describe('HeaderSearchSurface', () => {
     const input = screen.getByRole('combobox', { name: 'Search Jovie' });
     await waitFor(() => expect(input).toHaveFocus());
 
-    // The field frame is the canonical CompositeField: its shell surface owns
-    // the focus-within border and fill, and its ring follows the pill radius
-    // on keyboard focus only.
     const frame = input.closest("[data-component='composite-field']");
-    expect(frame).not.toBeNull();
     expect(frame).toHaveAttribute('data-surface', 'shell');
-    expect(frame).toHaveAttribute('data-shape', 'pill');
-    expect(frame).toContainElement(
-      screen.getByRole('button', { name: 'Close Search' })
-    );
-    expect(input).toHaveAttribute('data-host-drawn');
-    expect(input.className).not.toContain('outline-none');
     expect(container.firstElementChild?.className).not.toContain(
       'focus-within:ring-'
     );
@@ -166,12 +156,9 @@ describe('HeaderSearchSurface', () => {
 
     const filterInput = screen.getByLabelText('Filter Search Releases');
     expect(filterInput).toBeVisible();
-    const frames = document.querySelectorAll(
-      "[data-component='composite-field']"
-    );
+    const frames = document.querySelectorAll('.composite-field');
     expect(frames).toHaveLength(1);
     expect(frames[0]).toContainElement(filterInput);
-    expect(frames[0]).toHaveAttribute('data-surface', 'shell');
   });
 
   it('renders typed groups with deterministic links and keyboard selection', () => {

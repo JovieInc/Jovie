@@ -19,22 +19,13 @@ import { useRegisterRightPanel } from '@/hooks/useRegisterRightPanel';
 import type { CreatorDocumentListItem } from '@/lib/creator-documents/types';
 import { richTextDocumentSchema } from '@/lib/rich-text/document';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
-import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
-
-const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
-const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';
-
-type EditorStatus =
-  | 'idle'
-  | 'saving'
-  | 'saved'
-  | 'claim-saved'
-  | 'reviewed'
-  | 'approved'
-  | 'evidence-incomplete'
-  | 'claim-ineligible'
-  | 'conflict'
-  | 'error';
+import {
+  type CreatorDocumentsWorkspaceProps,
+  DOCUMENT_DRAFT_KEY_PREFIX,
+  type EditorStatus,
+  IDEA_DRAFT_KEY_PREFIX,
+  type IdeaStatus,
+} from './creator-documents-workspace-props';
 
 function DocumentEditor({
   document,
@@ -639,10 +630,15 @@ export function CreatorDocumentsWorkspace({
   const [showCapture, setShowCapture] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [ideaStatus, setIdeaStatus] = useState<'idle' | 'saving' | 'error'>(
-    'idle'
-  );
+  const [ideaStatus, setIdeaStatus] = useState<IdeaStatus>('idle');
   const ideaIdempotencyKey = useRef<string | null>(null);
+  const editIdea = (set: (value: string) => void) => (value: string) => {
+    if (ideaStatus === 'error') {
+      ideaIdempotencyKey.current = null;
+      setIdeaStatus('idle');
+    }
+    set(value);
+  };
   const ideaDraftKey = `${IDEA_DRAFT_KEY_PREFIX}${creatorProfileId}`;
   const ideaDraftRestoredRef = useRef(false);
   const [hasDocumentDraft, setHasDocumentDraft] = useState(false);
@@ -907,13 +903,7 @@ export function CreatorDocumentsWorkspace({
                   aria-label='Idea Title'
                   value={title}
                   disabled={ideaStatus === 'saving'}
-                  onChange={event => {
-                    if (ideaStatus === 'error') {
-                      ideaIdempotencyKey.current = null;
-                      setIdeaStatus('idle');
-                    }
-                    setTitle(event.target.value);
-                  }}
+                  onChange={event => editIdea(setTitle)(event.target.value)}
                   placeholder='What is the idea?'
                   className='min-w-0 flex-1'
                 />
@@ -925,13 +915,7 @@ export function CreatorDocumentsWorkspace({
                   aria-label='Idea Details'
                   value={body}
                   disabled={ideaStatus === 'saving'}
-                  onChange={event => {
-                    if (ideaStatus === 'error') {
-                      ideaIdempotencyKey.current = null;
-                      setIdeaStatus('idle');
-                    }
-                    setBody(event.target.value);
-                  }}
+                  onChange={event => editIdea(setBody)(event.target.value)}
                   placeholder='Dump the thought here. Research comes later.'
                   rows={5}
                   className='w-full resize-y'

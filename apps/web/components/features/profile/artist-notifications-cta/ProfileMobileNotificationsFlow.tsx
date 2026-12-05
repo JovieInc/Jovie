@@ -348,17 +348,8 @@ function InlineCaptureField({
 }>) {
   return (
     <div className='space-y-3'>
-      {/* One canonical field: the icon (or country picker) and the input sit
-          inside CompositeField, whose frame draws the radius-following focus
-          ring around all of it. Never a ring on the bare input (Tim,
-          2026-12-05). Type and colour live on the host, per HostDrawnInput. */}
       <div className='text-base font-medium tracking-[-0.005em] text-primary-token'>
-        <CompositeField
-          shape='pill'
-          size='md'
-          surface='field'
-          className='w-full'
-        >
+        <CompositeField shape='pill' size='md' surface='field'>
           {channel === 'sms' ? (
             <CountrySelector
               country={country}
@@ -367,10 +358,7 @@ function InlineCaptureField({
               onSelect={onCountrySelect}
             />
           ) : (
-            <Mail
-              className='size-4.5 shrink-0 text-tertiary-token'
-              aria-hidden='true'
-            />
+            <Mail className='size-4.5 shrink-0 text-tertiary-token' />
           )}
           <HostDrawnInput
             data-testid='mobile-email-input'
