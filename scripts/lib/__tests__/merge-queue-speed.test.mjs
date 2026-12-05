@@ -121,7 +121,7 @@ describe('merge-queue speed', () => {
       merges: 1,
       mergesPerHour: 0.04,
       groupSuccessRate: 0.667,
-      mergeGroupCiSeconds: { n: 2, p50: 720 },
+      mergeGroupCiSeconds: { n: 2, p50: 600 },
       prCiSeconds: { n: 1, p50: 360 },
       queueWaitSeconds: { n: 1, p50: 1800 },
       mergeGroupRunnerMinutesPerMerge: 30,
@@ -131,7 +131,7 @@ describe('merge-queue speed', () => {
       mergesPerHour: 0.04,
       groupSuccessRate: 0.667,
       groupSuccessRate2h: 1,
-      mergeGroupP50Seconds: 720,
+      mergeGroupP50Seconds: 600,
       queueWaitP50Seconds: 1800,
       generatedAt: summary.generatedAt,
     });
