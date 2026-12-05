@@ -22,12 +22,16 @@ export const GET = defineRoute(
       const { profile, user } = await getSessionContext({
         requireProfile: true,
       });
-      await requireCreatorDocumentAccess({
-        userId: user.id,
-        profileId: profile!.id,
-      });
+      const profileId = profile?.id;
+      if (!profileId) {
+        return NextResponse.json(
+          { error: 'Profile required' },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+      await requireCreatorDocumentAccess({ userId: user.id, profileId });
       const { id } = await params;
-      const revisions = await listCreatorDocumentRevisions(profile!.id, id);
+      const revisions = await listCreatorDocumentRevisions(profileId, id);
       return NextResponse.json({ revisions }, { headers: NO_STORE_HEADERS });
     } catch (error) {
       await captureError('Private creator document revisions failed', error, {
