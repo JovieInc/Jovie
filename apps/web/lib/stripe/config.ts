@@ -14,7 +14,6 @@
 import 'server-only';
 
 import { ARTIST_VISIBILITY_OFFER, toCents } from '@/lib/config/plan-prices';
-import { PRICING } from '@/lib/config/pricing';
 import { publicEnv } from '@/lib/env-public';
 import { env } from '@/lib/env-server';
 import { HARDCODED_LEGACY_PRICES } from './legacy-prices';
@@ -87,39 +86,39 @@ const buildLegacyPriceMappings = (): Record<string, PriceMapping> => {
 
     {
       priceId: priceIds.proMonthly || '',
-      plan: PRICING.pro.monthly.entitlementPlan,
+      plan: 'pro',
       amount: 3900,
       currency: 'usd',
       legacy: true,
-      interval: PRICING.pro.monthly.interval,
-      description: PRICING.pro.monthly.label,
+      interval: 'month',
+      description: 'Pro Monthly (legacy)',
     },
     {
       priceId: priceIds.proAnnual || priceIds.proYearly || '',
-      plan: PRICING.pro.annual.entitlementPlan,
-      amount: PRICING.pro.annual.amount,
+      plan: 'pro',
+      amount: 37500,
       currency: 'usd',
       legacy: true,
-      interval: PRICING.pro.annual.interval,
-      description: PRICING.pro.annual.label,
+      interval: 'year',
+      description: 'Pro Annual (legacy)',
     },
     {
       priceId: priceIds.maxMonthly || priceIds.growthMonthly || '',
-      plan: PRICING.max.monthly.entitlementPlan,
-      amount: PRICING.max.monthly.amount,
+      plan: 'max',
+      amount: 14900,
       currency: 'usd',
       legacy: true,
-      interval: PRICING.max.monthly.interval,
-      description: PRICING.max.monthly.label,
+      interval: 'month',
+      description: 'Max Monthly',
     },
     {
       priceId: priceIds.maxYearly || priceIds.growthYearly || '',
-      plan: PRICING.max.annual.entitlementPlan,
-      amount: PRICING.max.annual.amount,
+      plan: 'max',
+      amount: 143000,
       currency: 'usd',
       legacy: true,
-      interval: PRICING.max.annual.interval,
-      description: PRICING.max.annual.label,
+      interval: 'year',
+      description: 'Max Annual',
     },
   ];
 
@@ -161,8 +160,8 @@ const LEGACY_PRICE_MAPPINGS: Record<string, PriceMapping> =
 
 /** All price IDs for webhook/plan lookup (active + legacy). */
 export const PRICE_MAPPINGS: Record<string, PriceMapping> = {
-  ...ACTIVE_PRICE_MAPPINGS,
   ...LEGACY_PRICE_MAPPINGS,
+  ...ACTIVE_PRICE_MAPPINGS,
 };
 
 /**

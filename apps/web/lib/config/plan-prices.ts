@@ -9,7 +9,7 @@
 
 import { SUPPORT_EMAIL } from '@/constants/domains';
 
-/** Current public offer. Legacy annual/Max prices below only resolve existing plans. */
+/** Current public offer. */
 export const ARTIST_VISIBILITY_OFFER = {
   free: {
     displayName: 'Free',
@@ -57,15 +57,8 @@ export const PRO_PLAN_DISPLAY_NAME = ARTIST_VISIBILITY_OFFER.pro.displayName;
 export const PLAN_PRICES = {
   pro: {
     monthly: ARTIST_VISIBILITY_OFFER.pro.monthlyUsd,
-    yearly: 375,
-  },
-  max: {
-    monthly: 149,
-    yearly: 1430,
   },
 } as const;
-
-export type PaidPlanTier = keyof typeof PLAN_PRICES;
 
 /** Convert a dollar amount to cents for Stripe. Uses Math.round for float safety. */
 export function toCents(dollars: number): number {

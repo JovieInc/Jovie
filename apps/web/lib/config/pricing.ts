@@ -13,34 +13,6 @@ export const PRICING = {
       billingTier: 'pro',
       interval: 'month',
     },
-    annual: {
-      priceId: getStripePriceIds().proAnnual || getStripePriceIds().proYearly,
-      amount: toCents(PLAN_PRICES.pro.yearly),
-      label: `${ARTIST_VISIBILITY_OFFER.pro.displayName} Annual`,
-      entitlementPlan: 'pro',
-      billingTier: 'pro',
-      interval: 'year',
-    },
-  },
-  max: {
-    monthly: {
-      priceId:
-        getStripePriceIds().maxMonthly || getStripePriceIds().growthMonthly,
-      amount: toCents(PLAN_PRICES.max.monthly),
-      label: 'Max Monthly',
-      entitlementPlan: 'max',
-      billingTier: 'max',
-      interval: 'month',
-    },
-    annual: {
-      priceId:
-        getStripePriceIds().maxYearly || getStripePriceIds().growthYearly,
-      amount: toCents(PLAN_PRICES.max.yearly),
-      label: 'Max Annual',
-      entitlementPlan: 'max',
-      billingTier: 'max',
-      interval: 'year',
-    },
   },
 } as const;
 
