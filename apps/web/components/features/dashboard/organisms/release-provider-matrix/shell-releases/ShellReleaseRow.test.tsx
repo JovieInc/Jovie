@@ -147,11 +147,11 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
     expect(source).toMatch(/<Clock\s+className='h-3\.5 w-3\.5'/);
     expect(source).toContain("<Lock className='h-3.5 w-3.5'");
     expect(source).toContain("<ExternalLink className='h-3.5 w-3.5'");
+    expect(source).not.toContain('DspAvatarStack');
     expect(source).toContain('<PlayIcon');
     expect(source).toContain(
       "<span className='min-w-0 truncate'>{release.title}</span>"
     );
-    expect(source).toContain("'min-w-0 shrink-9999'");
     expect(source).not.toContain('h-7 w-7 rounded-md');
     expect(source).not.toContain("className='h-3 w-3'");
     expect(source).not.toContain('translate-x-px');
@@ -175,7 +175,7 @@ describe('ShellReleaseRow title priority', () => {
     ];
     expect(
       metaColumns.map(column => column.className.match(/@\w+:/)?.[0])
-    ).toEqual(['@lg:', '@2xl:', '@4xl:', '@3xl:']);
+    ).toEqual(['@lg:', '@2xl:', '@3xl:']);
     for (const column of metaColumns) {
       expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
     }

@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ShippingVelocityResponse } from '@/app/api/admin/hud/shipping-velocity/route';
 import type { FounderFunnelData } from '@/lib/admin/types';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import {
@@ -30,17 +29,10 @@ const funnel: FounderFunnelData = {
   ],
 };
 
-const velocity: ShippingVelocityResponse = {
-  data: Array.from({ length: 7 }, (_, index) => ({
-    date: `2026-10-0${index + 1}`,
-    merged: 2,
-    opened: 3,
-    closed: 0,
-  })),
-  range: '30d',
-  cachedAt: '2026-10-08T12:00:00Z',
-  observation: 'fresh',
-};
+const { shipping } = vi.hoisted(() => ({ shipping: vi.fn() }));
+vi.mock('./useHudShippingStateQuery', () => ({
+  useHudShippingStateQuery: shipping,
+}));
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
@@ -55,10 +47,9 @@ afterEach(() => {
 
 describe('FounderConversionHud', () => {
   it('shows MRR and merges per day once velocity loads, keyboard reachable', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JSON.stringify(velocity)))
-    );
+    shipping.mockReturnValue({
+      view: { delivery: { merges: { mergesPerDay7d: 2 } } },
+    });
     const user = userEvent.setup();
     const { container } = render(
       <FounderConversionHud mrrUsd={5200} initialFunnel={funnel} />,
@@ -77,10 +68,7 @@ describe('FounderConversionHud', () => {
   });
 
   it('falls back to dashes when MRR is unavailable and velocity is offline', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('nope', { status: 503 }))
-    );
+    shipping.mockReturnValue({ view: { delivery: { merges: {} } } });
     const user = userEvent.setup();
     const { container } = render(
       <FounderConversionHud mrrUsd={null} initialFunnel={funnel} />,

@@ -48,6 +48,7 @@ describe('app render fixture producers', () => {
     const observed = await prepareAppFixtureCapture(pageFixture(), FOUNDER);
     expect(observed).toEqual({
       state: 'founder-funnel-loaded',
+      adminActivation: 17,
       description: FOUNDER_DESCRIPTION,
       presentationOnly: true,
     });
@@ -55,6 +56,12 @@ describe('app render fixture producers', () => {
     expect(
       hasLaunchCaptureState(FOUNDER, { ...observed, description: null })
     ).toBe(false);
+    await expect(
+      prepareAppFixtureCapture(
+        pageFixture({ missing: 'Onboarding complete' }),
+        FOUNDER
+      )
+    ).rejects.toThrow('Missing Onboarding complete');
     await expect(
       prepareAppFixtureCapture(pageFixture({ missing: '42' }), FOUNDER)
     ).rejects.toThrow('Missing 42');

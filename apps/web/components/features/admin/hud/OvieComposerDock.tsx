@@ -9,8 +9,8 @@ import {
   decisionCardThumbnail,
   decisionCardView,
 } from '@/lib/ovie/decision-card-view';
+import { discussDecisionHref } from '@/lib/ovie/discuss-decision';
 import type { OvieInboxCase } from '@/lib/ovie/inbox';
-import { discussDecisionHref } from './OvieInbox';
 import {
   isSwipeDecision,
   useOvieInboxDecisions,

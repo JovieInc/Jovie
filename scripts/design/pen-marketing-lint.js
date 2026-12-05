@@ -8,7 +8,9 @@
 // or use a non-blue/purple hue off the homepage; more than one chromatic focal point per section (chromatic
 // fills/strokes/shader accents and image fills not under a node named graded/graphite; 3+ chromatic siblings of one
 // parent count as one set); spacing (gap/padding) off the 0,4,8,12,16,24,32,48,64,96,128,160 scale; desktop content edge != 96; section frame gaps not 128/160 (+-2); full-bleed background nodes overlapping another section's content; sibling rounded cards (3+) with unequal sizes or unequal horizontal/vertical gaps; brand casing ("Jovie" only: no JOVIE, no standalone jovie, no uppercase transform;
-// mono/code text and CLI/URL tokens are exempt). Node names only identify headers, graded images and the homepage.
+// mono/code text and CLI/URL tokens are exempt); fake 3D controls (buttons, toggles, tabs, chips, badges 20-72px tall
+// with a linear-gradient fill, inner shadow, glass blur or highlight/bevel layer; an outer separation shadow is fine).
+// Node names only identify headers, graded images and the homepage.
 // pen.dev `execute` provides Get and Print as globals; ROOT is set as `globalThis.ROOT = ...` before pasting.
 const { ROOT: penRoot = [], Get: penGet, Print: penPrint } = globalThis;
 const lum = h => {
@@ -121,6 +123,45 @@ let section = 'root',
           rootW,
         });
       if (d === 1) section = `${page}/${n.name || n.id}`;
+      // Flat controls (Tim 2026-12-05): buttons, toggles, tabs, chips and badges never fake 3D.
+      // No linear-gradient fills, inner shadows, glass blur or highlight/bevel layers; an outer
+      // shadow for separation is fine. Nodes named as a "don't"/"banned" example are exempt.
+      if (
+        n.type === 'frame' &&
+        b &&
+        b.height >= 20 &&
+        b.height <= 72 &&
+        b.width <= 520 &&
+        !/\b(don'?t|never|banned)\b/i.test(n.name || '')
+      ) {
+        const kids = n.children || [],
+          control =
+            /(button|btn|cta|action|toggle|switch|segment|tab|chip|badge|pill)/i.test(
+              n.name || ''
+            ) || kids.some(k => k && k.type === 'text'),
+          fx = [].concat(n.effect || []).filter(Boolean),
+          depth3d = [
+            []
+              .concat(n.fill || [])
+              .some(
+                x =>
+                  x &&
+                  typeof x === 'object' &&
+                  x.type === 'gradient' &&
+                  x.gradientType !== 'radial'
+              ) && 'gradient fill',
+            fx.some(e => e.type === 'shadow' && e.shadowType === 'inner') &&
+              'inner shadow',
+            fx.some(e => e.type === 'background_blur') && 'glass blur',
+            kids.some(k =>
+              /(highlight|sheen|gloss|bevel|shine)/i.test((k && k.name) || '')
+            ) && 'highlight layer',
+          ].filter(Boolean);
+        if (control && depth3d.length)
+          bad(
+            `fake 3D control (${depth3d.join(', ')}): flat fills only, shadow just for separation`
+          );
+      }
       if (n.type === 'text') {
         const fs = n.fontSize || 0,
           lines = Math.round(b.height / (fs * (n.lineHeight || 1.2)));

@@ -458,7 +458,6 @@
   "tests/unit/admin/admin-releases.test.ts",
   "tests/unit/admin/canonical-assets.test.ts",
   "tests/unit/admin/canonical-contacts.test.ts",
-  "tests/unit/admin/conversion-funnel.test.ts",
   "tests/unit/admin/customer-creators.test.ts",
   "tests/unit/admin/founder-funnel.test.ts",
   "tests/unit/admin/hud-reliability-mercury.test.ts",

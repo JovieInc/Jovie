@@ -34,6 +34,29 @@ describe('ArtistProfileModeSwitcher', () => {
     }
   );
 
+  it('puts the compact phone and its controls in the reserved layout on the server', () => {
+    const server = document.createElement('div');
+    server.innerHTML = renderToString(
+      <ArtistProfileModeSwitcher
+        adaptive={ARTIST_PROFILE_COPY.adaptive}
+        showIntroHeading={false}
+      />
+    );
+
+    const layout = server.querySelector('.ap-mode-switcher--compact');
+    const sizer = layout?.querySelector(
+      ':scope > .ap-mode-switcher__preview-sizer'
+    );
+    expect(sizer).toHaveClass('mobile-web-screen');
+    expect(sizer).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      layout?.querySelector(':scope > .ap-mode-switcher__phone--compact')
+    ).toBeInstanceOf(HTMLElement);
+    expect(
+      layout?.querySelector(':scope > .ap-mode-switcher__copy--compact')
+    ).toBeInstanceOf(HTMLElement);
+  });
+
   it.each([true, false])(
     'preserves the requested hydrated transition (intro=%s)',
     async showIntroHeading => {

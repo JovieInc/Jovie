@@ -11,7 +11,8 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/admin/stripe-metrics', () => ({
+vi.mock('@/lib/admin/stripe-metrics', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/admin/stripe-metrics')>()),
   getAdminStripeOverviewMetrics: hoisted.stripeMetrics,
 }));
 vi.mock('@/lib/admin/mercury-metrics', () => ({
@@ -65,9 +66,15 @@ describe('getSummerRevenue', () => {
   });
 
   it('reports Jovie Stripe MRR and passes the LYB record through', async () => {
-    hoisted.dbResults.push([]); // internal stripe customer ids
+    hoisted.lybMrr.mockResolvedValue({
+      ...lybRecord,
+      state: 'fresh',
+      mrrCents: 2250,
+    });
     hoisted.stripeMetrics.mockResolvedValue({
       mrrUsd: 120,
+      arrUsd: 1440,
+      mrrWowPct: 20,
       activeSubscribers: 3,
       excludedInternalSubscribers: 1,
       excludedInternalMrrUsd: 199,
@@ -79,6 +86,8 @@ describe('getSummerRevenue', () => {
       jovie: {
         metricScope: 'customer_only',
         mrrUsd: 120,
+        arrUsd: 1440,
+        mrrWowPct: 20,
         activeSubscriptions: 3,
         excludedInternal: 1,
         excludedInternalMrrUsd: 199,
@@ -87,7 +96,8 @@ describe('getSummerRevenue', () => {
         syntheticHealth: { mrrUsd: 199, activeSubscriptions: 1 },
         source: 'stripe',
       },
-      lyb: lybRecord,
+      lyb: { ...lybRecord, state: 'fresh', mrrCents: 2250 },
+      companyMrrUsd: 142.5,
       cash: { status: 'unavailable', reason: 'mercury_not_configured' },
     });
   });
@@ -192,10 +202,10 @@ describe('getSummerCohort', () => {
       purpose: 'activation_diagnosis',
     };
     hoisted.founderAccounts.mockResolvedValue(cohort);
-    await expect(getSummerCohort('accounts_created', 10)).resolves.toEqual(
+    await expect(getSummerCohort('accounts_created', 10, NOW)).resolves.toEqual(
       cohort
     );
-    expect(hoisted.founderAccounts).toHaveBeenCalledExactlyOnceWith(10);
+    expect(hoisted.founderAccounts).toHaveBeenCalledExactlyOnceWith(10, NOW);
     expect(hoisted.sessionsList).not.toHaveBeenCalled();
     expect(hoisted.dbResults).toEqual([]);
   });

@@ -11,7 +11,7 @@ export const PRODUCT_PROJECTION_LOCALES = ['en'] as const;
  */
 export const CREATOR_ROOT_LABELS = [
   'Home',
-  'Identity',
+  'Profile',
   'Work',
   'Audience',
 ] as const;
@@ -28,8 +28,8 @@ export type TopLevelProductConcept =
  */
 export const PRODUCT_ONTOLOGY = {
   identity: {
-    label: 'Identity',
-    previousLabels: ['Presence', 'Profiles'],
+    label: 'Profile',
+    previousLabels: ['Presence', 'Profiles', 'Identity'],
     screenIds: ['web.presence'],
     definition: 'Who you are and how you are represented.',
     canonicalRoute: APP_ROUTES.PRESENCE,

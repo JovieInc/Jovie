@@ -81,9 +81,8 @@ export const HOMEPAGE_EDITORIAL_COPY = {
         body: 'Cover, title and credits up top, the way the release looks everywhere else.',
       },
       services: {
-        title: 'Every service, one tap.',
-        body: (listen: number) =>
-          `Listen links for every service the release is on, from ${listen} supported streaming services.`,
+        title: 'Streaming links in one place.',
+        body: 'Each release page shows the streaming links available for that release.',
       },
       catalog: {
         title: 'Made from your catalog.',

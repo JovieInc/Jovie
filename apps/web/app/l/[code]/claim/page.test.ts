@@ -5,6 +5,16 @@ const mocks = vi.hoisted(() => ({
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND');
   }),
+  after: vi.fn(),
+  loadProfiles: vi.fn(async () => new Map()),
+}));
+
+vi.mock('@jovie/ui', () => ({
+  Button: (props: { children: unknown }) => props.children,
+}));
+vi.mock('@/lib/smart-link-mvp/artist-credits.server', () => ({
+  loadCreditProfiles: mocks.loadProfiles,
+  scheduleSmartLinkArtistCredits: mocks.after,
 }));
 
 vi.mock('server-only', () => ({}));
@@ -13,7 +23,7 @@ vi.mock('next/link', () => ({
   default: (props: { href: string; children: unknown }) => props,
 }));
 vi.mock('@/lib/smart-link-mvp/store', () => ({
-  findSmartLinkByCode: mocks.find,
+  findSmartLinkPageByCode: mocks.find,
 }));
 
 describe('/l/[code]/claim', () => {
@@ -22,8 +32,12 @@ describe('/l/[code]/claim', () => {
     mocks.find.mockResolvedValue({
       code: 'abcd2345',
       title: 'Creep',
+      artistName: 'Radiohead',
       providers: [],
+      artistCredits: null,
+      artistCreditsCheckedAt: null,
     });
+    mocks.loadProfiles.mockResolvedValue(new Map());
   });
 
   it('404s when the code is invalid or missing', async () => {
@@ -48,5 +62,46 @@ describe('/l/[code]/claim', () => {
       title: 'Claim this Jovie link',
       robots: { index: false, follow: false },
     });
+  });
+
+  it('sends each credited artist to their own verified claim route', async () => {
+    mocks.find.mockResolvedValue({
+      code: 'abcd2345',
+      title: 'Creep',
+      artistName: 'Radiohead',
+      providers: [],
+      artistCredits: [
+        { name: 'Radiohead', spotifyId: '4Z8W4fKeB5YxbusRsdQVPb' },
+        { name: 'Guest', spotifyId: '1Xyo4u8uXC1ZmMpatF05PJ' },
+      ],
+      artistCreditsCheckedAt: new Date(),
+    });
+    mocks.loadProfiles.mockResolvedValue(
+      new Map([
+        [
+          '4Z8W4fKeB5YxbusRsdQVPb',
+          { profileId: 'p1', handle: 'radiohead', isClaimed: false },
+        ],
+        [
+          '1Xyo4u8uXC1ZmMpatF05PJ',
+          { profileId: 'p2', handle: 'guest', isClaimed: true },
+        ],
+      ])
+    );
+    const page = await import('./page');
+    const rendered = (await page.default({
+      params: Promise.resolve({ code: 'abcd2345' }),
+    })) as { props: Record<string, unknown> };
+    expect(rendered.props.rows).toEqual([
+      {
+        name: 'Radiohead',
+        profile: { profileId: 'p1', handle: 'radiohead', isClaimed: false },
+      },
+      {
+        name: 'Guest',
+        profile: { profileId: 'p2', handle: 'guest', isClaimed: true },
+      },
+    ]);
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });

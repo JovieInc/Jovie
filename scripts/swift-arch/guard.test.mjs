@@ -113,6 +113,26 @@ test('hoisted static formatters pass; per-call formatters and regexes fail', () 
   );
 });
 
+test('catches ISO 8601 formatter allocation through explicit init and spaced calls', () => {
+  const source = [
+    '@MainActor enum Timestamps {',
+    '  static let shared = Foundation.ISO8601DateFormatter.init()',
+    '  static func encode(_ date: Date) -> String {',
+    '    let formatter = Foundation.ISO8601DateFormatter.init()',
+    '    let anotherFormatter = ISO8601DateFormatter( )',
+    '    return date.ISO8601Format()',
+    '  }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    scanSwiftSource(source).map(finding => [finding.rule, finding.line]),
+    [
+      ['per-call-formatter-or-regex', 4],
+      ['per-call-formatter-or-regex', 5],
+    ]
+  );
+});
+
 test('ignores comments, string literals and #if DEBUG blocks', () => {
   const source = [
     '@MainActor final class A {',

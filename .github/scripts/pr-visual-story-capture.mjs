@@ -3,6 +3,31 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const stories = [
   [
+    'admin/FunnelMetricsStrip.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/FunnelMetricsStrip.states.stories.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/hud/FounderConversionHud.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  [
+    'admin/hud/FounderConversionHud.stories.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
+  [
+    'admin/hud/HudKpiSubgrid.stories.tsx',
+    'features-admin-hud-hudkpisubgrid--default',
+  ],
+  [
+    'admin/hud/OvieComposerDock.tsx',
+    'features-admin-hud-oviecomposerdock--pending',
+  ],
+  [
     'admin/hud/HudShipperPanels.tsx',
     'features-admin-hud-hudshipperpanels--partial',
   ],
@@ -73,6 +98,73 @@ const storyRoutes = new Map(
     `/iframe.html?id=${id}&viewMode=story`,
   ])
 );
+
+const companyOverviewRoute =
+  '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
+for (const file of [
+  'components/features/admin/hud/OvieCeoOverview.stories.tsx',
+  'lib/ovie/company-operations.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
+}
+
+const inboxRoute =
+  '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';
+for (const file of [
+  'app/app/(shell)/admin/inbox/page.tsx',
+  'components/features/admin/hud/OvieInbox.stories.tsx',
+  'components/features/admin/hud/OvieInbox.tsx',
+  'components/features/admin/hud/useOvieInboxDecisions.ts',
+  'lib/hud/linear-actions.ts',
+  'lib/ovie/discuss-decision.ts',
+  'lib/ovie/inbox-decision-request.ts',
+  'lib/ovie/inbox.server.ts',
+  'lib/ovie/inbox.ts',
+  'lib/ovie/read-operator-asks.ts',
+  'lib/ovie/summer-cards.server.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, inboxRoute);
+}
+
+// Reuse the exact stories that paint the audience actions and share states.
+const audienceAndLibraryStories = [
+  [
+    'dashboard/organisms/dashboard-audience-table/audience-actions',
+    'dashboard-audience-audienceactions--contact-actions',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell--messageable',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell.states',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell-states--long-content-display-name',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel',
+    'features-library-libraryassetsharepanel--private-actions',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel.states',
+    'features-library-libraryassetsharepanel-states--error-link-unavailable',
+  ],
+  [
+    'library-asset-share/LibraryAssetShareSurface',
+    'public-routes-libraryassetprivateshare--web-194-private-release',
+  ],
+  [
+    'library-share/LibraryShareDropCreator',
+    'library-librarysharedropcreator--link-ready',
+  ],
+];
+
+for (const [file, id] of audienceAndLibraryStories) {
+  const route = `/iframe.html?id=${id}&viewMode=story`;
+  storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
+  if (!file.endsWith('.states')) {
+    storyRoutes.set(`apps/web/components/features/${file}.tsx`, route);
+  }
+}
 
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);

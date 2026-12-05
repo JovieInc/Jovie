@@ -1,10 +1,11 @@
 'use client';
 
-import { Download, ShieldBan } from 'lucide-react';
+import { Download, UserMinus } from 'lucide-react';
 import { TableRowActionBar } from '../molecules/TableRowActionBar';
 
 export interface AudienceQuickActionsCellProps {
   readonly onExport: () => void;
+  /** Legacy callback name for removing a member from the audience. */
   readonly onBlock: () => void;
   readonly className?: string;
 }
@@ -31,9 +32,9 @@ export function AudienceQuickActionsCell({
           onClick: onExport,
         },
         {
-          id: 'block',
-          label: 'Block Member',
-          icon: ShieldBan,
+          id: 'remove',
+          label: 'Remove Member',
+          icon: UserMinus,
           priority: 20,
           placement: 'primary',
           variant: 'destructive',

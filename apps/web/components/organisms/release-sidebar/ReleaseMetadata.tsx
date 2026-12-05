@@ -26,21 +26,15 @@ import type { Release } from './types';
 
 const CANVAS_STATUS_CONFIG: Record<
   CanvasStatus,
-  { label: string; className: string; displayLabel?: string }
+  {
+    label: string;
+    tone: 'success' | 'info' | 'neutral';
+    displayLabel?: string;
+  }
 > = {
-  uploaded: {
-    label: 'Has Video',
-    className: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  },
-  generated: {
-    label: 'Ready To Upload',
-    className: 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  },
-  not_set: {
-    label: 'No Video',
-    displayLabel: 'Has Video',
-    className: 'border-subtle bg-surface-1 text-secondary-token',
-  },
+  uploaded: { label: 'Has Video', tone: 'success' },
+  generated: { label: 'Ready To Upload', tone: 'info' },
+  not_set: { label: 'No Video', displayLabel: 'Has Video', tone: 'neutral' },
 };
 
 const CANVAS_STATUS_OPTIONS: CanvasStatus[] = ['uploaded', 'not_set'];
@@ -60,8 +54,6 @@ const METADATA_ROW_CLASSNAME = 'rounded-none px-0 py-1 first:pt-0 last:pb-0';
 const METADATA_STACK_CLASSNAME = 'space-y-0.5';
 const METADATA_DISPLAY_VALUE_CLASSNAME =
   'text-2xs font-book leading-4 text-primary-token';
-const METADATA_INPUT_CLASSNAME =
-  'h-7 rounded-lg border-subtle bg-surface-0 px-2.5 text-2xs font-book text-primary-token shadow-none';
 
 function PopularityScore({ value }: { readonly value: number }) {
   const clamped = Math.max(0, Math.min(100, value));
@@ -78,10 +70,7 @@ function ReleaseTypeBadges({ release }: { readonly release: Release }) {
     <div className='flex flex-wrap items-center gap-1.5'>
       <TypeBadge label={typeStyle.label} className={METADATA_BADGE_CLASSNAME} />
       {release.isExplicit && (
-        <Badge
-          size='sm'
-          className='h-5 rounded-full border border-transparent bg-red-500/10 px-2 text-3xs font-caption tracking-normal text-red-600 shadow-none dark:text-red-300'
-        >
+        <Badge size='sm' tone='error'>
           E
         </Badge>
       )}
@@ -197,123 +186,120 @@ export function ReleaseMetadata({
             align='start'
           />
 
-          <DrawerPropertyRow
-            {...METADATA_ROW_PROPS}
-            className={METADATA_ROW_CLASSNAME}
-            labelClassName={METADATA_LABEL_CLASSNAME}
-            label='ISRC'
-            value={
-              <DrawerEditableTextField
-                label='ISRC'
-                value={release.primaryIsrc}
-                editable={canEditPrimaryIsrc}
-                placeholder='Add ISRC'
-                emptyLabel='—'
-                monospace
-                density='inline'
-                normalizeValue={nextValue => {
-                  const trimmed = nextValue.trim();
-                  return trimmed
-                    ? trimmed.replaceAll(/[^a-zA-Z0-9]/g, '').toUpperCase()
-                    : null;
-                }}
-                onSave={
-                  onSavePrimaryIsrc
-                    ? nextValue => onSavePrimaryIsrc(release.id, nextValue)
-                    : undefined
-                }
-                copyValue={release.primaryIsrc ?? null}
-                displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
-                emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
-                inputClassName={cn(
-                  METADATA_INPUT_CLASSNAME,
-                  'font-mono tracking-normal'
-                )}
-              />
-            }
-          />
+          {release.primaryIsrc || canEditPrimaryIsrc ? (
+            <DrawerPropertyRow
+              {...METADATA_ROW_PROPS}
+              className={METADATA_ROW_CLASSNAME}
+              labelClassName={METADATA_LABEL_CLASSNAME}
+              label='ISRC'
+              value={
+                <DrawerEditableTextField
+                  label='ISRC'
+                  value={release.primaryIsrc}
+                  editable={canEditPrimaryIsrc}
+                  placeholder='Add ISRC'
+                  emptyLabel='—'
+                  monospace
+                  density='inline'
+                  normalizeValue={nextValue => {
+                    const trimmed = nextValue.trim();
+                    return trimmed
+                      ? trimmed.replaceAll(/[^a-zA-Z0-9]/g, '').toUpperCase()
+                      : null;
+                  }}
+                  onSave={
+                    onSavePrimaryIsrc
+                      ? nextValue => onSavePrimaryIsrc(release.id, nextValue)
+                      : undefined
+                  }
+                  copyValue={release.primaryIsrc ?? null}
+                  displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
+                  emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
+                />
+              }
+            />
+          ) : null}
 
-          <DrawerPropertyRow
-            {...METADATA_ROW_PROPS}
-            className={METADATA_ROW_CLASSNAME}
-            labelClassName={METADATA_LABEL_CLASSNAME}
-            label='UPC'
-            value={
-              <DrawerEditableTextField
-                label='UPC'
-                value={release.upc}
-                editable={canEditMetadata}
-                placeholder='Add UPC'
-                emptyLabel='—'
-                monospace
-                density='inline'
-                normalizeValue={nextValue => {
-                  const trimmed = nextValue.trim();
-                  return trimmed || null;
-                }}
-                onSave={
-                  onSaveMetadata
-                    ? async upc => {
-                        metadataDraftRef.current = {
-                          ...metadataDraftRef.current,
-                          upc,
-                        };
-                        await onSaveMetadata(
-                          release.id,
-                          metadataDraftRef.current
-                        );
-                      }
-                    : undefined
-                }
-                copyValue={release.upc ?? null}
-                displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
-                emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
-                inputClassName={cn(
-                  METADATA_INPUT_CLASSNAME,
-                  'font-mono tracking-normal'
-                )}
-              />
-            }
-          />
+          {release.upc || canEditMetadata ? (
+            <DrawerPropertyRow
+              {...METADATA_ROW_PROPS}
+              className={METADATA_ROW_CLASSNAME}
+              labelClassName={METADATA_LABEL_CLASSNAME}
+              label='UPC'
+              value={
+                <DrawerEditableTextField
+                  label='UPC'
+                  value={release.upc}
+                  editable={canEditMetadata}
+                  placeholder='Add UPC'
+                  emptyLabel='—'
+                  monospace
+                  density='inline'
+                  normalizeValue={nextValue => {
+                    const trimmed = nextValue.trim();
+                    return trimmed || null;
+                  }}
+                  onSave={
+                    onSaveMetadata
+                      ? async upc => {
+                          metadataDraftRef.current = {
+                            ...metadataDraftRef.current,
+                            upc,
+                          };
+                          await onSaveMetadata(
+                            release.id,
+                            metadataDraftRef.current
+                          );
+                        }
+                      : undefined
+                  }
+                  copyValue={release.upc ?? null}
+                  displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
+                  emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
+                />
+              }
+            />
+          ) : null}
 
-          <DrawerPropertyRow
-            {...METADATA_ROW_PROPS}
-            className={METADATA_ROW_CLASSNAME}
-            labelClassName={METADATA_LABEL_CLASSNAME}
-            label='Label'
-            value={
-              <DrawerEditableTextField
-                label='Label'
-                value={release.label}
-                editable={canEditMetadata}
-                placeholder='Add label'
-                emptyLabel='Unknown'
-                density='inline'
-                normalizeValue={nextValue => {
-                  const trimmed = nextValue.trim();
-                  return trimmed || null;
-                }}
-                onSave={
-                  onSaveMetadata
-                    ? async label => {
-                        metadataDraftRef.current = {
-                          ...metadataDraftRef.current,
-                          label,
-                        };
-                        await onSaveMetadata(
-                          release.id,
-                          metadataDraftRef.current
-                        );
-                      }
-                    : undefined
-                }
-                copyValue={release.label ?? null}
-                displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
-                emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
-                inputClassName={METADATA_INPUT_CLASSNAME}
-              />
-            }
-          />
+          {release.label || canEditMetadata ? (
+            <DrawerPropertyRow
+              {...METADATA_ROW_PROPS}
+              className={METADATA_ROW_CLASSNAME}
+              labelClassName={METADATA_LABEL_CLASSNAME}
+              label='Label'
+              value={
+                <DrawerEditableTextField
+                  label='Label'
+                  value={release.label}
+                  editable={canEditMetadata}
+                  placeholder='Add label'
+                  emptyLabel='Unknown'
+                  density='inline'
+                  normalizeValue={nextValue => {
+                    const trimmed = nextValue.trim();
+                    return trimmed || null;
+                  }}
+                  onSave={
+                    onSaveMetadata
+                      ? async label => {
+                          metadataDraftRef.current = {
+                            ...metadataDraftRef.current,
+                            label,
+                          };
+                          await onSaveMetadata(
+                            release.id,
+                            metadataDraftRef.current
+                          );
+                        }
+                      : undefined
+                  }
+                  copyValue={release.label ?? null}
+                  displayClassName={METADATA_DISPLAY_VALUE_CLASSNAME}
+                  emptyClassName={METADATA_MUTED_TEXT_CLASSNAME}
+                />
+              }
+            />
+          ) : null}
           {release.copyrightLine && (
             <DrawerPropertyRow
               {...METADATA_ROW_PROPS}
@@ -379,11 +365,7 @@ export function ReleaseMetadata({
               onCanvasStatusChange ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <DrawerButton
-                      tone='secondary'
-                      size='sm'
-                      className='-mx-0.5 h-5.5 gap-1 rounded-full border-subtle bg-surface-0 px-2 text-3xs font-caption leading-none text-secondary-token shadow-none hover:bg-surface-0'
-                    >
+                    <DrawerButton tone='secondary' size='sm'>
                       <span>{canvasStatusDisplayLabel}</span>
                       <ChevronDown
                         size={12}
@@ -400,13 +382,9 @@ export function ReleaseMetadata({
                         <DropdownMenuItem
                           key={status}
                           onClick={() => onCanvasStatusChange(status)}
-                          className={cn(isActive && 'font-medium')}
                         >
                           <span className='flex w-full items-center gap-2'>
-                            <Badge
-                              variant='secondary'
-                              className={`${METADATA_BADGE_CLASSNAME} ${config.className}`}
-                            >
+                            <Badge size='sm' tone={config.tone}>
                               {config.label}
                             </Badge>
                             {isActive && (
@@ -423,10 +401,7 @@ export function ReleaseMetadata({
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Badge
-                  variant='secondary'
-                  className={`${METADATA_BADGE_CLASSNAME} ${canvasStatusConfig.className}`}
-                >
+                <Badge size='sm' tone={canvasStatusConfig.tone}>
                   {canvasStatusDisplayLabel}
                 </Badge>
               )
@@ -456,26 +431,28 @@ export function ReleaseMetadata({
             />
           )}
 
-          <DrawerPropertyRow
-            {...METADATA_ROW_PROPS}
-            className={METADATA_ROW_CLASSNAME}
-            labelClassName={METADATA_LABEL_CLASSNAME}
-            valueClassName={METADATA_VALUE_CLASSNAME}
-            label='Released'
-            value={
-              release.releaseDate ? (
-                <span className={METADATA_TEXT_CLASSNAME}>
-                  {new Date(release.releaseDate).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </span>
-              ) : (
-                <MetadataFallbackValue>Unknown</MetadataFallbackValue>
-              )
-            }
-          />
+          {release.releaseDate ? (
+            <DrawerPropertyRow
+              {...METADATA_ROW_PROPS}
+              className={METADATA_ROW_CLASSNAME}
+              labelClassName={METADATA_LABEL_CLASSNAME}
+              valueClassName={METADATA_VALUE_CLASSNAME}
+              label='Released'
+              value={
+                release.releaseDate ? (
+                  <span className={METADATA_TEXT_CLASSNAME}>
+                    {new Date(release.releaseDate).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}
+                  </span>
+                ) : (
+                  <MetadataFallbackValue>Unknown</MetadataFallbackValue>
+                )
+              }
+            />
+          ) : null}
           {release.genres && release.genres.length > 0 && (
             <DrawerPropertyRow
               {...METADATA_ROW_PROPS}
@@ -485,11 +462,7 @@ export function ReleaseMetadata({
               value={
                 <div className='flex flex-wrap gap-1'>
                   {release.genres.slice(0, 3).map(genre => (
-                    <Badge
-                      key={genre}
-                      variant='secondary'
-                      className='rounded-full border border-subtle bg-surface-0 px-2 py-0 text-3xs font-caption tracking-normal text-secondary-token shadow-none'
-                    >
+                    <Badge key={genre} size='sm' tone='neutral'>
                       {genre}
                     </Badge>
                   ))}

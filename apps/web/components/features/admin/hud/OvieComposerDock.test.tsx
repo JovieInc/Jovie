@@ -69,6 +69,13 @@ describe('OvieComposerDock', () => {
     expect(screen.getByTestId('ovie-composer-dock-reject')).toBeEnabled();
   });
 
+  it('links Discuss to the active Inbox case in Ovie chat', async () => {
+    mount([makeCase('release:1')], () => json({ ok: true }));
+    expect(
+      await screen.findByRole('link', { name: 'Discuss' })
+    ).toHaveAttribute('href', '/app/ov/chat?discuss=summer%3Arelease%3A1');
+  });
+
   it('says plainly what Approve and Reject each do', async () => {
     mount([makeCase('one')], () => json({ ok: true }));
     expect(

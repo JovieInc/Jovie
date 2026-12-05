@@ -32,7 +32,7 @@ const member: AudienceMember = {
 const LONG_NAME =
   'Alexandria Montgomery-Fitzgerald of the Extremely Long Fan Club Name';
 
-/** State coverage for the audience row message action. */
+/** State coverage for the audience row copy contact action. */
 const meta = {
   title:
     'Dashboard/Organisms/DashboardAudienceTable/Cells/AudienceActionCell States',
@@ -78,7 +78,7 @@ export const LongContentDisplayName: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: `Message ${LONG_NAME}` })
+      canvas.getByRole('button', { name: `Copy contact for ${LONG_NAME}` })
     ).toBeVisible();
   },
 };
@@ -98,7 +98,7 @@ export const RtlDocument: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole('button', { name: 'Message سارة المعجبة' })
+      canvas.getByRole('button', { name: 'Copy contact for سارة المعجبة' })
     ).toBeVisible();
   },
 };

@@ -42,9 +42,20 @@ async function prepareFounderFunnelCapture(page, timeout) {
   });
   if (description !== FOUNDER_FUNNEL_DESCRIPTION)
     throw new Error('Founder Funnel drill-down has no fixture description');
+  const admin = fixture.getByTestId('admin-conversion-funnel');
+  await admin
+    .getByRole('heading', { name: 'User conversion funnel' })
+    .waitFor({ state: 'visible', timeout });
+  await admin
+    .getByText('Onboarding complete', { exact: true })
+    .waitFor({ state: 'visible', timeout });
+  await admin
+    .getByText('17', { exact: true })
+    .waitFor({ state: 'visible', timeout });
   await fixture.scrollIntoViewIfNeeded();
   return {
     state: 'founder-funnel-loaded',
+    adminActivation: 17,
     description,
     presentationOnly: true,
   };
@@ -264,6 +275,7 @@ export function hasAppFixtureCaptureState(route, observed) {
   if (route === FOUNDER_FUNNEL_CAPTURE_ROUTE)
     return (
       observed?.state === 'founder-funnel-loaded' &&
+      observed.adminActivation === 17 &&
       observed.description === FOUNDER_FUNNEL_DESCRIPTION &&
       observed.presentationOnly === true
     );

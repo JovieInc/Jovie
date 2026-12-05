@@ -113,7 +113,7 @@ export const RULES = Object.freeze([
     id: 'per-call-formatter-or-regex',
     scope: 'any',
     pattern:
-      /\b(?:DateFormatter|NumberFormatter|ISO8601DateFormatter|RelativeDateTimeFormatter|DateComponentsFormatter|MeasurementFormatter|ByteCountFormatter)\(\)|\bNSRegularExpression\(/,
+      /\b(?:DateFormatter|NumberFormatter|RelativeDateTimeFormatter|DateComponentsFormatter|MeasurementFormatter|ByteCountFormatter)\(\)|\bISO8601DateFormatter(?:\.init)?\s*\(\s*\)|\bNSRegularExpression\(/,
     fix: 'Formatters and regexes are expensive to build. Hoist to a `static let` (or use FormatStyle: `.formatted(...)`) instead of allocating per call or per render.',
   },
   {

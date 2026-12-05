@@ -7,6 +7,7 @@ import { runAtomicDbOperation } from '@/lib/db/legacy-transaction';
 import { discogRecordings } from '@/lib/db/schema/content';
 import { creatorProfiles } from '@/lib/db/schema/profiles';
 import {
+  type SmartLinkArtistCreditRow,
   type SmartLinkProviderRow,
   smartLinks,
 } from '@/lib/db/schema/smart-links';
@@ -208,6 +209,28 @@ export async function findSmartLinkByCode(
     .where(eq(smartLinks.code, code))
     .limit(1);
   return row ? stored(row) : null;
+}
+
+/** A link with its artist credits, for the public link and claim pages. */
+export interface SmartLinkPageRecord extends StoredLink {
+  readonly artistCredits: readonly SmartLinkArtistCreditRow[] | null;
+  readonly artistCreditsCheckedAt: Date | null;
+}
+
+export async function findSmartLinkPageByCode(
+  code: string
+): Promise<SmartLinkPageRecord | null> {
+  const [row] = await db
+    .select()
+    .from(smartLinks)
+    .where(eq(smartLinks.code, code))
+    .limit(1);
+  if (!row) return null;
+  return {
+    ...stored(row),
+    artistCredits: row.artistCredits ?? null,
+    artistCreditsCheckedAt: row.artistCreditsCheckedAt ?? null,
+  };
 }
 
 export async function recordSmartLinkClick(code: string): Promise<void> {
