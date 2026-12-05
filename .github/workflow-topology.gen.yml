@@ -1403,7 +1403,7 @@ nodes:
     triggeringStateTransition:
       - workflow_call
     terminalReceipt: job:release-result
-    jobCount: 15
+    jobCount: 17
   - name: Public App Certification
     path: .github/workflows/public-app-certification.yml
     active: true
@@ -1705,9 +1705,22 @@ nodes:
       - Controller Quota Replay
       - Production Controller
       - Production Release
+      - Staging profile mirror
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:staging-result
+    jobCount: 3
+  - name: Staging profile mirror
+    path: .github/workflows/staging-profile-mirror.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - workflow_dispatch
+      - workflow_run
+    terminalReceipt: job:report-outcome
     jobCount: 3
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
@@ -2148,6 +2161,9 @@ edges:
   - from: Staging Controller
     to: Production Release
     type: workflow_call
+  - from: Staging Controller
+    to: Staging profile mirror
+    type: workflow_run
   - from: CI
     to: Test Flakiness Report
     type: workflow_run

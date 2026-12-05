@@ -11,6 +11,7 @@ const meta = {
     Story => (
       <div className='group w-56 bg-sidebar text-primary-token'>
         <Story />
+        <div id='o-composer' />
       </div>
     ),
   ],

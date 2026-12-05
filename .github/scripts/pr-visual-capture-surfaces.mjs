@@ -18,6 +18,7 @@ import {
   presenceCaptureRoutes,
   profileCaptureRoute,
 } from './pr-visual-presence-route.mjs';
+import { storyCaptureRoute } from './pr-visual-story-capture.mjs';
 import {
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
@@ -356,6 +357,11 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
+    const story = storyCaptureRoute(file);
+    if (story) {
+      routes.add(story);
+      continue;
+    }
     const onboarding = onboardingCaptureRoutes(file);
     if (onboarding) {
       for (const route of onboarding) routes.add(route);

@@ -1693,6 +1693,111 @@
         ],
         "coverageNote": "Declared CSS and Tailwind aspects only; next/image width and height are not scanned. Existing 31 aspects are a shrink-only baseline (cinematic-aspect.baseline.json)."
       }
+    },
+    {
+      "id": "ASR-058",
+      "title": "Reshoot, don't grade",
+      "statement": "A colour or taste note found at ship time is fixed at its source (the DS token, the component or the Pen frame) and the screen is rebuilt from it. Colour filters, colour blends and !important or Tailwind ! colour overrides on finished UI fail.",
+      "rationale": "Grading the finished output in the other direction hides the gap between the system and the screen, and the next screen drifts the same way.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "call, relayed to the DS sync thread",
+        "quote": "just grade the thing in the other direction rather than go reshoot it. with the correct production design"
+      },
+      "scope": ["app", "marketing"],
+      "severity": "block",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static",
+        "status": "enforced",
+        "check": "scripts/design-frontend-skill-check.mjs#FS-010",
+        "evidence": [
+          "scripts/design-frontend-skill-check.mjs",
+          "scripts/design-frontend-skill-check.test.mjs"
+        ],
+        "wiredIn": [
+          {
+            "file": ".github/workflows/source-validation.yml",
+            "token": "design-frontend-skill-check.mjs"
+          }
+        ],
+        "coverageNote": "Diff mode only, like FS-007; the 36 existing filter and blend uses are not re-checked. saturate is exempt as a glass material property, and custom-property (token) definitions are exempt because the token is the source."
+      }
+    },
+    {
+      "id": "ASR-059",
+      "title": "Editorial cards are full-bleed 2.40:1 frames",
+      "statement": "An editorial card on a marketing page is 2.40:1 with fully rounded corners, and its photo or video fills the card edge to edge: no border, stroke, padding, mat or inner frame. Each marketing page declares the visual language it leans into: precision, cinematic or mixed.",
+      "rationale": "Tim's through line: pages move between precision product and cinematic lifestyle, and the cinematic frame is the card itself, Apple style.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, 2026-12-05",
+        "quote": "full bleed cards, you know? There's no no borders, really, just frame",
+        "quotes": [
+          {
+            "quote": "make it a 240 to 1 editorial card, round the corners full",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "some pages can lean more into one, some pages can lean more into the other",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "lint",
+      "enforcement": {
+        "kind": "static+vision",
+        "status": "planned",
+        "check": "planned: rendered card check (aspect 2.40 plus or minus 2%, all corners rounded, image box equals card box, no border or padding) beside ASR-057 in design-rules-guards, plus a vision judge that the render matches the page's declared language; seeded eval cases"
+      }
+    },
+    {
+      "id": "ASR-060",
+      "title": "Every viewport is one shot with one lens",
+      "statement": "Compose each rendered viewport as a director of photography would frame one shot: background media, overlaid media and type judged together. Type sits on a plane that could be planar-tracked into the background, with focus matching that plane's depth; secondary elements live in the soft planes; the whole chain (background, overlays, CSS blur, grain, grade) shares one lens, one depth of field and one light. This covers every rendered layer (Three.js scenes, shaders, images, Lottie, video): each joins the shot through luminance masks, matched vignetting, depth of field and grade, never pasted on. The lens is spherical by default; anamorphic traits are an explored look on a frame or two and a taste call, never a default. Mixed lensing fails the frame check, and rack focus pulls between these planes.",
+      "rationale": "Tim's bar for marketing frames: a Fincher DP such as Jeff Cronenweth would call it a perfectly framed shot.",
+      "source": {
+        "by": "Tim White",
+        "date": "2026-12-05",
+        "ref": "Tim, call relayed to the About and brand thread, cmsg_01AgKv1abQyxVAdD8PvqKyxs7QwzTZboz29SXafYQnZe5a",
+        "quote": "think about them as a DP ... Jeff Cronworth or something would look at and be like, \"Yes, that is a fucking perfectly framed shot\"",
+        "quotes": [
+          {
+            "quote": "put up, you know, a tracking point floating in the sky as a plane, right? Focus on that plane, and then lay my CSS on that plane, and then it would the focus would line up",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          },
+          {
+            "quote": "the whole chain has to match lensing",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05 (speech-to-text: cleansing)",
+            "by": "Tim White"
+          },
+          {
+            "quote": "if you're doing, like, Three.js stuff or shaders or, you know, images or Lottie animations and stuff, pull that in. Use, you know, luminance masks and stuff like that, the, like the vignetting",
+            "date": "2026-12-05",
+            "ref": "Tim, call 2026-12-05",
+            "by": "Tim White"
+          }
+        ]
+      },
+      "scope": ["marketing", "pen"],
+      "severity": "warn",
+      "tier": "guardrail",
+      "enforcement": {
+        "kind": "human+vision",
+        "status": "planned",
+        "check": "planned: viewport-frame check (JOV-16592) adds a DP judge on the rendered frame and measurable cases (type blur matches its plane's blur within tolerance, one grain and blur radius family per frame, rack focus lands on the plane that holds the focal copy); taste rubric for the rest"
+      }
     }
   ],
   "judges": [

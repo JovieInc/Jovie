@@ -50,6 +50,9 @@ on:
       staging_state:
         description: Terminal state of the staging generation.
         value: ${{ jobs.staging-deployment-receipt.outputs.staging_refresh_outcome }}
+      staging_gate_decision:
+        description: Golden Path staging gate verdict for this SHA (pass, bypass, superseded, blocked).
+        value: ${{ jobs.staging-golden-path-gate.outputs.decision }}
       staging_deployment_id:
         description: Exact immutable staging deployment ID.
         value: ${{ jobs.staging-deployment-receipt.outputs.deployment_id }}
@@ -1819,10 +1822,136 @@ jobs:
           path: apps/web/.next/cache
           key: ${{ steps.production-next-cache-restore.outputs.cache-primary-key }}
 
-  staging-deployment-receipt:
-    name: Preserve exact staging deployment receipt
+  # Golden Path gate (founder rule, 2026-11-28): production promotion of a SHA
+  # is blocked unless the Golden Path walk passed on staging.jov.ie serving
+  # exactly that SHA. No flag, no shadow mode.
+  staging-golden-path-walk:
+    name: Golden Path walk on staging (exact SHA)
     needs: [deploy-staging, alias-staging]
     if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' }}
+    # Stripe TEST keys live on Preview - jovie (same custody as the post-deploy
+    # canary walk and claim-checkout-dogfood).
+    environment: Preview – jovie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      PLAYWRIGHT_ARTIFACT_REQUIRE_PRODUCER_STAGE: 'true'
+    outputs:
+      state: ${{ steps.record.outputs.state }}
+      failing_step: ${{ steps.record.outputs.failing_step }}
+      observed_sha: ${{ steps.record.outputs.observed_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Setup Playwright (Chromium)
+        uses: ./.github/actions/setup-playwright
+      - name: Derive the canary passage key
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: |
+          set -euo pipefail
+          doppler run --project jovie-web --config prd \
+            --only-secrets=CRON_SECRET --no-fallback -- \
+            env -u DOPPLER_TOKEN node scripts/synthetic-passage-key.mjs
+      - name: Walk homepage, signup and paid Stripe TEST checkout on staging
+        id: walk
+        env:
+          WALK_STEPS: surface,signup-shell,claim-checkout
+          WALK_EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
+          PROD_CERT_STEPS_FILE: ${{ runner.temp }}/golden-path-cert-steps.jsonl
+          PLAYWRIGHT_ARTIFACT_ALLOW_MARKDOWN: 'true'
+          PLAYWRIGHT_VERCEL_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+        run: exec bash --noprofile --norc -eo pipefail "$GITHUB_WORKSPACE/.github/scripts/run-staging-golden-path-walk.sh"
+      - name: Record walk outcome
+        id: record
+        if: ${{ always() }}
+        env:
+          WALK_RESULT_FILE: ${{ runner.temp }}/golden-path-walk.json
+        run: |
+          set -euo pipefail
+          # No result file means the walk job broke before it could report;
+          # the gate treats that as a failed walk.
+          if [ -s "$WALK_RESULT_FILE" ] && jq -e '.schema == "jovie.golden-path-walk/v1"' "$WALK_RESULT_FILE" >/dev/null; then
+            {
+              echo "state=$(jq -r '.state' "$WALK_RESULT_FILE")"
+              echo "failing_step=$(jq -r '.failingStep' "$WALK_RESULT_FILE")"
+              echo "observed_sha=$(jq -r '.observedSha' "$WALK_RESULT_FILE")"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "state=failed"
+              echo "failing_step=walk-job-infrastructure"
+              echo "observed_sha="
+            } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload walk result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: staging-golden-path-walk-${{ inputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/golden-path-walk.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Decides pass | superseded | bypass | blocked, keeps the one deduped Linear
+  # repair issue honest, and records the audit trail. Red only when blocked.
+  staging-golden-path-gate:
+    name: Golden Path staging gate
+    needs: [staging-golden-path-walk]
+    if: ${{ always() && inputs.release_mode == 'staging' && (needs.staging-golden-path-walk.result == 'success' || needs.staging-golden-path-walk.result == 'failure') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      decision: ${{ steps.gate.outputs.decision }}
+      reason: ${{ steps.gate.outputs.reason }}
+      failing_step: ${{ steps.gate.outputs.failing_step }}
+      repair_issue: ${{ steps.gate.outputs.repair_issue }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.expected_sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Decide the Golden Path gate
+        id: gate
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WALK_STATE: ${{ needs.staging-golden-path-walk.outputs.state }}
+          WALK_FAILING_STEP: ${{ needs.staging-golden-path-walk.outputs.failing_step }}
+          WALK_OBSERVED_SHA: ${{ needs.staging-golden-path-walk.outputs.observed_sha }}
+          WALK_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          GATE_OUT_DIR: ${{ runner.temp }}/golden-path-gate
+        run: node scripts/golden-path-staging-gate.mjs
+      - name: Upload gate decision and bypass audit
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: golden-path-gate-${{ inputs.expected_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/golden-path-gate/golden-path-gate.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  staging-deployment-receipt:
+    name: Preserve exact staging deployment receipt
+    needs: [deploy-staging, alias-staging, staging-golden-path-gate]
+    # No receipt unless the Golden Path walk passed on this exact SHA, or a
+    # valid audited repair bypass applied (scripts/lib/golden-path-staging-gate.mjs).
+    if: ${{ always() && inputs.release_mode == 'staging' && needs.deploy-staging.result == 'success' && needs.alias-staging.result == 'success' && needs.alias-staging.outputs.is_current == 'true' && needs.staging-golden-path-gate.result == 'success' && (needs.staging-golden-path-gate.outputs.decision == 'pass' || needs.staging-golden-path-gate.outputs.decision == 'bypass') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -2045,11 +2174,19 @@ jobs:
           SOURCE_CI_COMPLETED_AT: ${{ github.event.workflow_run.updated_at }}
           SOURCE_CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           SOURCE_CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          GOLDEN_PATH_DECISION: ${{ needs.staging-golden-path-gate.outputs.decision }}
+          GOLDEN_PATH_FAILING_STEP: ${{ needs.staging-golden-path-gate.outputs.failing_step }}
+          GOLDEN_PATH_REPAIR_ISSUE: ${{ needs.staging-golden-path-gate.outputs.repair_issue }}
+          GOLDEN_PATH_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         shell: bash
         run: |
           set -euo pipefail
           current_main="$(bash "$GITHUB_WORKSPACE/.github/scripts/resolve-main-sha.sh" "$GITHUB_REPOSITORY")"
           [[ "$current_main" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "${GOLDEN_PATH_DECISION:-}" == pass || "${GOLDEN_PATH_DECISION:-}" == bypass ]] || {
+            echo "::error::No staging receipt without a passing Golden Path gate (decision: ${GOLDEN_PATH_DECISION:-none})."
+            exit 1
+          }
           latency_seconds=$(( $(date -u +%s) - $(date -u -d "$SOURCE_CI_COMPLETED_AT" +%s) ))
           slo_state=within_target
           [ "$latency_seconds" -le 180 ] || slo_state=over_target
@@ -2070,6 +2207,10 @@ jobs:
             --arg sloState "$slo_state" \
             --argjson latencySeconds "$latency_seconds" \
             --arg observedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg goldenDecision "${GOLDEN_PATH_DECISION:-}" \
+            --arg goldenFailingStep "${GOLDEN_PATH_FAILING_STEP:-}" \
+            --arg goldenRepairIssue "${GOLDEN_PATH_REPAIR_ISSUE:-}" \
+            --arg goldenRunUrl "${GOLDEN_PATH_RUN_URL:-}" \
             '{
               schema: $schema,
               state: $state,
@@ -2090,6 +2231,13 @@ jobs:
               exactIdentity: "passed",
               routeSmoke: "passed",
               privacy: "robots-block-all-and-http-noindex",
+              goldenPath: {
+                sha: $sha,
+                decision: $goldenDecision,
+                failingStep: $goldenFailingStep,
+                repairIssue: $goldenRepairIssue,
+                runUrl: $goldenRunUrl
+              },
               observedAt: $observedAt
             }' > "$RUNNER_TEMP/staging-deployment-receipt.json"
           {
