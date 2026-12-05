@@ -7407,6 +7407,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/dev/hero-shell/page.tsx",
+      "kind": "page",
+      "route": "/dev/hero-shell",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/dev/root-not-found-probe/page.tsx",
       "kind": "page",
       "route": "/dev/root-not-found-probe",

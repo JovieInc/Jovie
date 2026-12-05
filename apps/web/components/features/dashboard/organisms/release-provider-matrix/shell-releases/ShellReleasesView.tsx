@@ -301,7 +301,7 @@ function ReleasesListContent({
       // and role queries. The Radix context-menu trigger's global
       // aria-haspopup on the row's implicit listitem is legal aria.
       aria-label='Releases'
-      className={cn('@container', 'py-1.5 space-y-px')}
+      className='py-1.5 space-y-px'
     >
       {visibleReleases.map(r => (
         <TableContextMenu
@@ -1024,7 +1024,7 @@ export function ShellReleasesView({
             onAppleMusicMatchStatusChange={handleMatchStatusChange}
           />
 
-          <div className='flex-1 min-h-0 overflow-y-auto'>
+          <div className='@container flex-1 min-h-0 overflow-y-auto'>
             {!shouldGateListPaint && (
               <ReleasesListContent
                 showEmptyState={showEmptyState}

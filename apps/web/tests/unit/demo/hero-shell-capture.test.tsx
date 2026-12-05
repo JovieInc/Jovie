@@ -51,25 +51,6 @@ vi.mock('next/navigation', async importOriginal => {
   };
 });
 
-const runDemoAction = vi.fn(() => Promise.resolve());
-
-vi.mock('@/features/demo/demo-actions', () => ({
-  runDemoAction,
-}));
-
-// Mock next/image for test environment
-vi.mock('next/image', () => ({
-  default: (props: Record<string, unknown>) => {
-    const {
-      priority: _priority,
-      fetchPriority: _fp,
-      unoptimized: _unoptimized,
-      ...rest
-    } = props;
-    return <img alt='' {...rest} />;
-  },
-}));
-
 // ─── Drizzle cycle prevention ────────────────────────────────────────────────
 // The worktree installs its own copy of drizzle-orm under a different real-path
 // than the monorepo root copy. When Node v22+ resolves the module graph it sees
@@ -205,119 +186,159 @@ function railLink(slug: string) {
   });
 }
 
-describe('hero shell capture (/dev/hero-shell)', { timeout: 30_000 }, () => {
+const HERO_TIMEOUT_MS = 30_000;
+
+describe('hero shell capture (/dev/hero-shell)', () => {
   afterEach(() => {
     cleanup();
-  });
+  }, HERO_TIMEOUT_MS);
 
-  it('never includes a private/never-push title (denylist)', () => {
-    const haystack = JSON.stringify(HERO_SHELL_RELEASES).toLowerCase();
-    for (const denied of HERO_SHELL_TITLE_DENYLIST) {
-      expect(haystack).not.toContain(denied.toLowerCase());
-      expect(haystack).not.toContain(denied.toLowerCase().replaceAll(' ', '-'));
-    }
-    expect(HERO_SHELL_TITLE_DENYLIST).toContain('Seaside Heights');
-  });
+  it(
+    'never includes a private/never-push title (denylist)',
+    () => {
+      const haystack = JSON.stringify(HERO_SHELL_RELEASES).toLowerCase();
+      for (const denied of HERO_SHELL_TITLE_DENYLIST) {
+        expect(haystack).not.toContain(denied.toLowerCase());
+        expect(haystack).not.toContain(
+          denied.toLowerCase().replaceAll(' ', '-')
+        );
+      }
+      expect(HERO_SHELL_TITLE_DENYLIST).toContain('Seaside Heights');
+    },
+    HERO_TIMEOUT_MS
+  );
 
-  it('seeds the full discography with the first release open in the rail', async () => {
-    renderHero();
-    await screen.findByTestId('releases-matrix');
+  it(
+    'seeds the full discography with the first release open in the rail',
+    async () => {
+      renderHero();
+      await screen.findByTestId('releases-matrix');
 
-    for (const release of HERO_SHELL_RELEASES) {
-      expect(rowFor(release.id)).toBeTruthy();
-    }
-    expect(HERO_SHELL_RELEASES.length).toBeGreaterThanOrEqual(15);
-    expect(
-      new Set(HERO_SHELL_RELEASES.map(release => release.releaseType))
-    ).toEqual(new Set(['single', 'music_video']));
-    expect(await railLink('the-deep-end')).toBeTruthy();
-  });
-
-  it('?hover=<slug> chooses which release the rail shows', async () => {
-    renderHero({ hoverSlug: 'supernova-girl' });
-    expect(await railLink('supernova-girl')).toBeTruthy();
-  });
-
-  it('renders every title in full, with no title ellipsis pre-applied', async () => {
-    renderHero();
-    await screen.findByTestId('releases-matrix');
-
-    for (const release of HERO_SHELL_RELEASES) {
+      for (const release of HERO_SHELL_RELEASES) {
+        expect(rowFor(release.id)).toBeTruthy();
+      }
+      expect(HERO_SHELL_RELEASES.length).toBeGreaterThanOrEqual(15);
       expect(
-        within(rowFor(release.id)).getByText(release.title).textContent
-      ).toBe(release.title);
-    }
-  });
+        new Set(HERO_SHELL_RELEASES.map(release => release.releaseType))
+      ).toEqual(new Set(['single', 'music_video']));
+      expect(await railLink('the-deep-end')).toBeTruthy();
+    },
+    HERO_TIMEOUT_MS
+  );
 
-  it('gives the title column priority: meta columns hide by list width, never by viewport', async () => {
-    renderHero();
-    await screen.findByTestId('releases-matrix');
+  it(
+    '?hover=<slug> chooses which release the rail shows',
+    async () => {
+      renderHero({ hoverSlug: 'supernova-girl' });
+      expect((await railLink('supernova-girl')).textContent).toBe(
+        'jov.ie/timwhite/supernova-girl'
+      );
+    },
+    HERO_TIMEOUT_MS
+  );
 
-    const list = document.querySelector('ul[aria-label="Releases"]');
-    expect(list?.className).toContain('@container');
+  it(
+    'renders every title in full, with no title ellipsis pre-applied',
+    async () => {
+      renderHero();
+      await screen.findByTestId('releases-matrix');
 
-    const row = rowFor(HERO_SHELL_RELEASES[0].id);
-    const metaColumns = [
-      ...row.querySelectorAll<HTMLElement>('div.hidden.shrink-0, span.hidden'),
-    ];
-    expect(metaColumns.length).toBeGreaterThanOrEqual(4);
-    for (const column of metaColumns) {
-      expect(column.className).toMatch(/@(lg|2xl|3xl|4xl):/);
-      expect(column.className).not.toMatch(/(^|\s)(md|lg|xl|2xl):/);
-    }
-  });
+      for (const release of HERO_SHELL_RELEASES) {
+        expect(
+          within(rowFor(release.id)).getByText(release.title).textContent
+        ).toBe(release.title);
+      }
+    },
+    HERO_TIMEOUT_MS
+  );
 
-  it('swaps the right rail to the hovered release', async () => {
-    const user = userEvent.setup();
-    renderHero();
-    await railLink('the-deep-end');
+  it(
+    'gives the title column priority: meta columns hide by list width, never by viewport',
+    async () => {
+      renderHero();
+      await screen.findByTestId('releases-matrix');
 
-    await user.hover(rowFor('tim-doge-to-mars'));
-    expect(await railLink('doge-to-mars')).toBeTruthy();
+      const list = document.querySelector('ul[aria-label="Releases"]');
+      expect(list?.closest('[class*="@container"]')).not.toBeNull();
 
-    await user.hover(rowFor('tim-this-is-love'));
-    expect(await railLink('this-is-love')).toBeTruthy();
-    await waitFor(() =>
-      expect(screen.queryByText('jov.ie/timwhite/doge-to-mars')).toBeNull()
-    );
-  });
+      const row = rowFor(HERO_SHELL_RELEASES[0].id);
+      const metaColumns = [
+        ...row.querySelectorAll<HTMLElement>(
+          'div.hidden.shrink-0, span.hidden'
+        ),
+      ];
+      expect(metaColumns.length).toBeGreaterThanOrEqual(4);
+      for (const column of metaColumns) {
+        expect(column.className).toMatch(/@(lg|2xl|3xl|4xl):/);
+        expect(column.className).not.toMatch(/(^|\s)(md|lg|xl|2xl):/);
+      }
+    },
+    HERO_TIMEOUT_MS
+  );
 
-  it('does nothing on click: the rail stays, no navigation', async () => {
-    const user = userEvent.setup();
-    renderHero();
-    await railLink('the-deep-end');
-    const before = window.location.href;
+  it(
+    'swaps the right rail to the hovered release',
+    async () => {
+      const user = userEvent.setup();
+      renderHero();
+      await railLink('the-deep-end');
 
-    const row = rowFor('tim-doge-to-mars');
-    await user.hover(row);
-    await railLink('doge-to-mars');
-    // A click on the already-selected row would toggle the rail shut in the
-    // real app; here it must do nothing.
-    await user.click(row);
-    await user.click(row);
+      await user.hover(rowFor('tim-doge-to-mars'));
+      expect(await railLink('doge-to-mars')).toBeTruthy();
 
-    expect(window.location.href).toBe(before);
-    expect(screen.getByText('jov.ie/timwhite/doge-to-mars')).toBeTruthy();
-  });
+      await user.hover(rowFor('tim-this-is-love'));
+      expect(await railLink('this-is-love')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.queryByText('jov.ie/timwhite/doge-to-mars')).toBeNull()
+      );
+    },
+    HERO_TIMEOUT_MS
+  );
 
-  it('renders no dev or app chrome and pins the frame size', async () => {
-    const { container } = render(
-      <NuqsTestingAdapter>
-        <HeroShellCapture width={1600} height={667} />
-      </NuqsTestingAdapter>
-    );
-    await screen.findByTestId('releases-matrix');
-    const frame = container.querySelector<HTMLElement>('[data-hero-capture]');
-    expect(frame?.style.width).toBe('1600px');
-    expect(frame?.style.height).toBe('667px');
-    const css = frame?.querySelector('style')?.textContent ?? '';
-    for (const hidden of [
-      'nextjs-portal',
-      "[data-testid='dev-toolbar']",
-      "[data-testid='cookie-banner']",
-      '[data-dock-slot]',
-    ]) {
-      expect(css).toContain(hidden);
-    }
-  });
+  it(
+    'does nothing on click: the rail stays, no navigation',
+    async () => {
+      const user = userEvent.setup();
+      renderHero();
+      await railLink('the-deep-end');
+      const before = window.location.href;
+
+      const row = rowFor('tim-doge-to-mars');
+      await user.hover(row);
+      await railLink('doge-to-mars');
+      // A click on the already-selected row would toggle the rail shut in the
+      // real app; here it must do nothing.
+      await user.click(row);
+      await user.click(row);
+
+      expect(window.location.href).toBe(before);
+      expect(screen.getByText('jov.ie/timwhite/doge-to-mars')).toBeTruthy();
+    },
+    HERO_TIMEOUT_MS
+  );
+
+  it(
+    'renders no dev or app chrome and pins the frame size',
+    async () => {
+      const { container } = render(
+        <NuqsTestingAdapter>
+          <HeroShellCapture width={1600} height={667} />
+        </NuqsTestingAdapter>
+      );
+      await screen.findByTestId('releases-matrix');
+      const frame = container.querySelector<HTMLElement>('[data-hero-capture]');
+      expect(frame?.style.width).toBe('1600px');
+      expect(frame?.style.height).toBe('667px');
+      const css = frame?.querySelector('style')?.textContent ?? '';
+      for (const hidden of [
+        'nextjs-portal',
+        "[data-testid='dev-toolbar']",
+        "[data-testid='cookie-banner']",
+        '[data-dock-slot]',
+      ]) {
+        expect(css).toContain(hidden);
+      }
+    },
+    HERO_TIMEOUT_MS
+  );
 });

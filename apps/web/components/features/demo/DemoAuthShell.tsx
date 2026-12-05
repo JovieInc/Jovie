@@ -127,7 +127,7 @@ export function DemoAuthShell({
     ? FOUNDER_DEMO_DASHBOARD_DATA
     : (dashboardData ?? DEMO_DASHBOARD_DATA);
   const queryReleases = captureActive
-    ? (releasesForQuery ?? FOUNDER_DEMO_RELEASE_VIEW_MODELS)
+    ? FOUNDER_DEMO_RELEASE_VIEW_MODELS
     : (releasesForQuery ?? DEMO_RELEASE_VIEW_MODELS);
   const profileId = data.selectedProfile?.id ?? '';
   const profile = data.selectedProfile;
