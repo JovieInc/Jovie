@@ -11,7 +11,10 @@ import {
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
-import { installOnboardingCapture } from './pr-visual-capture-onboarding.mjs';
+import {
+  installOnboardingCapture,
+  ONBOARDING_CHECKOUT_CAPTURE_ROUTE,
+} from './pr-visual-capture-onboarding.mjs';
 import {
   assertAuthenticatedShell,
   waitForAuthenticatedShell,
@@ -45,7 +48,6 @@ const exactHead = (() => {
   if (isExactSha(process.env.PR_VISUAL_HEAD_SHA)) {
     return process.env.PR_VISUAL_HEAD_SHA;
   }
-
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (eventPath) {
     try {
@@ -195,8 +197,12 @@ try {
             url: response.url(),
           });
       });
-      const url = new URL(route, baseUrl).toString();
-      if (route.startsWith('/app/')) {
+      const expected = new URL(route, baseUrl);
+      const url = expected.toString();
+      const requiresFixtureAuth =
+        route.startsWith('/app/') ||
+        route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
+      if (requiresFixtureAuth) {
         actions.push('bootstrap-creator-ready-session');
         const authEntryUrl = new URL(
           `/api/dev/test-auth/enter?persona=creator-ready&redirect=${encodeURIComponent(route)}`,
@@ -214,7 +220,6 @@ try {
         if (!location)
           throw new Error('Test-auth 303 did not include a redirect location.');
         const destination = new URL(location, baseUrl);
-        const expected = new URL(url);
         if (destination.origin !== expected.origin)
           throw new Error('Test-auth redirected outside capture origin.');
         if (destination.pathname !== expected.pathname)
@@ -224,17 +229,14 @@ try {
       }
       actions.push(`navigate:${route}`);
       const response = await page.goto(url, {
-        waitUntil: route.startsWith('/app/')
-          ? 'domcontentloaded'
-          : 'networkidle',
+        waitUntil: requiresFixtureAuth ? 'domcontentloaded' : 'networkidle',
         timeout: CAPTURE_TIMEOUT_MS,
       });
       observed.statusCode = response?.status() ?? null;
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
-      if (route.startsWith('/app/')) {
-        const expected = new URL(url);
+      if (requiresFixtureAuth) {
         const final = new URL(observed.finalUrl);
         if (
           final.origin !== expected.origin ||

@@ -4,13 +4,19 @@ export const ONBOARDING_CAPTURE_ROUTES = [
   'waitlist-reserved',
 ].map(state => `/renders/onboarding/${state}`);
 
+export const ONBOARDING_CHECKOUT_CAPTURE_ROUTE = '/onboarding/checkout';
+const CHECKOUT_CLIENT_FILE =
+  'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx';
+
 const WAITLIST_SEARCH_ROUTE = '/renders/onboarding/waitlist-artist-search';
 const WAITLIST_SEARCH_FILE =
   /^apps\/web\/components\/features\/waitlist\/WaitlistSpotifySearch(?:\.stories)?\.tsx$/;
 
 function isOnboardingCaptureRoute(route) {
   return (
-    route === WAITLIST_SEARCH_ROUTE || ONBOARDING_CAPTURE_ROUTES.includes(route)
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE ||
+    route === WAITLIST_SEARCH_ROUTE ||
+    ONBOARDING_CAPTURE_ROUTES.includes(route)
   );
 }
 
@@ -50,6 +56,7 @@ const DEPENDENCIES = new Set([
 
 /** Runtime dependencies map to rendered outcomes; unit tests certify their execution. */
 export function onboardingCaptureRoutes(file) {
+  if (file === CHECKOUT_CLIENT_FILE) return [ONBOARDING_CHECKOUT_CAPTURE_ROUTE];
   if (WAITLIST_SEARCH_FILE.test(file)) return [WAITLIST_SEARCH_ROUTE];
   const component =
     /^apps\/web\/components\/features\/(?:onboarding|waitlist)\/([^/]+?)(?:\.stories)?\.tsx?$/.exec(
@@ -67,7 +74,11 @@ export function onboardingCaptureRoutes(file) {
 }
 
 export async function installOnboardingCapture(page, route) {
-  if (!isOnboardingCaptureRoute(route)) return;
+  if (
+    !isOnboardingCaptureRoute(route) ||
+    route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE
+  )
+    return;
   await page.route('**/api/auth/get-session*', request =>
     request.fulfill({
       json: {
@@ -116,8 +127,16 @@ export async function installOnboardingCapture(page, route) {
 export async function prepareOnboardingCapture(page, route, timeout = 30_000) {
   if (!isOnboardingCaptureRoute(route)) return null;
   const state = `onboarding-${route.split('/').at(-1)}`;
-  await page.getByTestId(state).waitFor({ state: 'visible', timeout });
   const visible = locator => locator.waitFor({ state: 'visible', timeout });
+  if (route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE) {
+    const offer = page.getByTestId('onboarding-checkout-offer-card');
+    await visible(offer);
+    await visible(
+      page.getByRole('button', { name: 'Upgrade to Artist Presence' })
+    );
+    return { state, presentationOnly: true };
+  }
+  await visible(page.getByTestId(state));
   if (route === WAITLIST_SEARCH_ROUTE) {
     const field = page.getByRole('combobox', {
       name: 'Search Spotify artists',

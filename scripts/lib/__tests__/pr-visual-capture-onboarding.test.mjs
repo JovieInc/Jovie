@@ -55,6 +55,23 @@ test('captures the native completion route for Mac sign-in changes', () => {
   assert.equal(result.missingCoverage, undefined);
 });
 
+test('captures the actual onboarding checkout offer and requires rendered state proof', () => {
+  const route = '/onboarding/checkout';
+  const result = routeChangedFiles([
+    'apps/web/app/onboarding/checkout/OnboardingCheckoutClient.tsx',
+  ]);
+  assert.deepEqual(result.routes, [route]);
+  assert.equal(result.missingCoverage, undefined);
+  assert.equal(hasOnboardingCaptureState(route, undefined), false);
+  assert.equal(
+    hasOnboardingCaptureState(route, {
+      state: 'onboarding-checkout',
+      presentationOnly: true,
+    }),
+    true
+  );
+});
+
 test('the combined onboarding diff fits twelve captures and preserves existing routes', () => {
   const result = routeChangedFiles([
     'apps/web/components/features/onboarding/OnboardingShell.tsx',
