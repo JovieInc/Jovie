@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const header = vi.hoisted(() => ({
   isCommandPaletteOpen: false,
@@ -15,7 +16,8 @@ const { HeaderSearchField } = await import('./HeaderSearchField');
 
 describe('HeaderSearchField', () => {
   it('opens the command palette from the top-bar field, advertising Meta+K', async () => {
-    render(<HeaderSearchField />);
+    const { container } = render(<HeaderSearchField />);
+    await expectNoA11yViolations(container);
     const field = screen.getByRole('button', { name: 'Search Jovie' });
     expect(field).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
     await userEvent.click(field);

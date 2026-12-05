@@ -255,7 +255,7 @@ const SmartLinkCell = memo(function SmartLinkCell({
       data-shell-release-open-link=''
       title={`Open smart link · ${smartLinkPath}`}
       aria-label={`Open smart link for ${release.title}`}
-      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-[color,background-color,opacity] duration-subtle ease-subtle'
+      className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 hover:text-primary-token hover:bg-surface-2/70 transition-colors duration-subtle ease-subtle'
     >
       <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
     </Link>
@@ -293,7 +293,7 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
             {formatStreams(weeklyStreams)}
             <span className='text-2xs text-quaternary-token'>/wk</span>
           </span>
-          <span className='inline-flex w-[60px] justify-end'>
+          <span className='inline-flex w-15 justify-end'>
             <ReleaseClicksSparkline series={series} />
           </span>
         </>

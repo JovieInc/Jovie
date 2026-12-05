@@ -54,7 +54,7 @@ const SIDEBAR_PRIMARY_CHROME =
 // the same compact geometry.
 // The active row carries the only soft glow in the rail (dimmed sidebar).
 const SIDEBAR_ACTIVE_CHROME =
-  'bg-sidebar-accent-active text-primary-token font-medium shadow-[0_0_20px_color-mix(in_oklab,var(--color-accent-blue)_14%,transparent)]';
+  'bg-sidebar-accent-active text-primary-token font-medium shadow-(--sidebar-active-glow)';
 
 // Dimmed until hover: labels rest at the tertiary tier and rise on hover.
 const SIDEBAR_INACTIVE_CHROME =

@@ -53,8 +53,6 @@ vi.mock('@/lib/discography/queries', () => ({
 }));
 vi.mock('@/lib/db/queries/analytics', () => ({
   getWeeklyReleaseClickCounts: mocks.getWeeklyReleaseClickCounts,
-}));
-vi.mock('@/lib/db/queries/release-click-series', () => ({
   getWeeklyReleaseClickSeries: vi.fn().mockResolvedValue(new Map()),
 }));
 vi.mock('@/lib/discography/view-models', () => ({

@@ -8,8 +8,10 @@ import { APP_ROUTES } from '@/constants/routes';
 import { buildAppShellSignInUrl } from '@/lib/auth/build-app-shell-signin-url';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { CACHE_TTL, createReleasesTag } from '@/lib/cache/tags';
-import { getWeeklyReleaseClickCounts } from '@/lib/db/queries/analytics';
-import { getWeeklyReleaseClickSeries } from '@/lib/db/queries/release-click-series';
+import {
+  getWeeklyReleaseClickCounts,
+  getWeeklyReleaseClickSeries,
+} from '@/lib/db/queries/analytics';
 import type { ReleaseWithProviders } from '@/lib/discography/queries';
 import {
   getReleaseForProfileById,

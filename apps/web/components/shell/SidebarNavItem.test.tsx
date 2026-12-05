@@ -13,7 +13,7 @@ describe('SidebarNavItem active chrome', () => {
 
     expect(row).toContain('text-primary-token');
     // The active row carries the only soft glow in the dimmed rail.
-    expect(row).toContain('color-mix(in_oklab,var(--color-accent-blue)_14%');
+    expect(row).toContain('shadow-(--sidebar-active-glow)');
     expect(row).not.toContain('inset_2px_0');
     expect(row).not.toContain('before:');
     expect(row).not.toContain('after:');

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import type { AppShellSection } from '@/types/app-shell';
 import type { DashboardBreadcrumbItem } from '@/types/dashboard';
@@ -17,9 +18,6 @@ const mocks = vi.hoisted(() => ({
   framePlaceholder: false,
 }));
 
-vi.mock('@/components/shell/HeaderSearchField', () => ({
-  HeaderSearchField: () => <span data-testid='header-search-field' />,
-}));
 vi.mock('@/hooks/useBreakpoint', () => ({
   useBreakpointDown: () => false,
 }));
@@ -150,10 +148,18 @@ function Shell({
 
 describe('AuthShell', () => {
   it('puts the one search field in the top bar for customer sections only', () => {
-    const { unmount } = render(<Shell />);
+    const { unmount } = render(
+      <HeaderActionsProvider>
+        <Shell />
+      </HeaderActionsProvider>
+    );
     expect(screen.getByTestId('header-search-field')).toBeInTheDocument();
     unmount();
-    render(<Shell section='ov' />);
+    render(
+      <HeaderActionsProvider>
+        <Shell section='ov' />
+      </HeaderActionsProvider>
+    );
     expect(screen.queryByTestId('header-search-field')).toBeNull();
   });
 

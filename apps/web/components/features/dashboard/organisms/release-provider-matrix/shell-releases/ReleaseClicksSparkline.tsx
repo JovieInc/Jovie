@@ -1,8 +1,8 @@
 import { memo } from 'react';
 
-const WIDTH = 60;
-const HEIGHT = 16;
-const PAD = 1.5;
+const width = 60;
+const height = 16;
+const pad = 1.5;
 
 /**
  * Real 7-day click series as a 60x16 line. Ion accent stroke, no fill. Renders
@@ -16,8 +16,8 @@ export const ReleaseClicksSparkline = memo(function ReleaseClicksSparkline({
 }) {
   if (!series || series.length < 2 || !series.some(v => v > 0)) return null;
   const max = Math.max(...series);
-  const x = (i: number) => PAD + (i * (WIDTH - PAD * 2)) / (series.length - 1);
-  const y = (v: number) => HEIGHT - PAD - (v / max) * (HEIGHT - PAD * 2);
+  const x = (i: number) => pad + (i * (width - pad * 2)) / (series.length - 1);
+  const y = (v: number) => height - pad - (v / max) * (height - pad * 2);
   const d = series
     .map(
       (v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`
@@ -25,9 +25,9 @@ export const ReleaseClicksSparkline = memo(function ReleaseClicksSparkline({
     .join(' ');
   return (
     <svg
-      width={WIDTH}
-      height={HEIGHT}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
       aria-hidden='true'
       data-testid='shell-release-sparkline'
       className='shrink-0'

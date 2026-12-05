@@ -255,7 +255,7 @@ function MusicAiCommandPreview() {
 function LyricsViewPreview() {
   return (
     <StudioFrame className='flex flex-col'>
-      <div className='min-h-[420px] flex-1'>
+      <div className='min-h-105 flex-1'>
         <LyricsView
           track={{ title: 'Lost in the Light', artist: 'Sora Vale' }}
           durationSec={214}

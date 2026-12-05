@@ -855,3 +855,5 @@ export async function hasUnownedAudienceRelationship(
   `);
   return result.rows[0]?.invalid !== '0';
 }
+
+export { getWeeklyReleaseClickSeries } from './release-click-series';

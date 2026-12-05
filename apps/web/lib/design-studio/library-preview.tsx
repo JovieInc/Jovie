@@ -28,9 +28,7 @@ export function LibraryViewPreview() {
     <StudioFrame className='p-4'>
       <div className='mb-4 flex items-center justify-between gap-3'>
         <div>
-          <p className='text-[18px] font-semibold tracking-[-0.01em]'>
-            Library
-          </p>
+          <p className='text-lg font-semibold tracking-tight'>Library</p>
           <p className='mt-1 text-xs text-white/50'>
             Release-native assets, sorted for launch work.
           </p>

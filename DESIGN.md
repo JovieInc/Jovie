@@ -255,8 +255,7 @@ Read [the component patterns reference](docs/design-system/DETAILS.md#component-
 
 Founder lock 2026-09-12, Pen `OqZTF`: combined search/inbox/new-chat bar;
 Today/Earlier history; footer. JOV-7305 defines the shared Home, Work,
-Audience, Profile root (`canonicalSidebarNavigation`, places only; Tasks sits
-under Follow-up). Links are contextual
+Audience, Profile root (`canonicalSidebarNavigation`). Links are contextual
 representations, not a top-level area. Mobile derives from the same ordered set.
 Homepage `t1x8T` locked. Founder lock 2026-09-25 brought it to Linear-scale
 density (28px rows, neutral non-ion selected state). Read

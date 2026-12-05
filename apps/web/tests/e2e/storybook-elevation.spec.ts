@@ -770,9 +770,9 @@ test.describe('sidebar attention and Settings header', () => {
       for (const [name, href] of [
         ['Work', '/app/library'],
         ['Audience', '/app/contacts?tab=audience'],
-        // JOV-7733 retired the Identity rollout gate, so it is part of the
-        // default-flags navigation.
-        ['Identity', '/app/presence'],
+        // Profile (formerly Identity, 2026-12-05) is part of the default-flags
+        // navigation.
+        ['Profile', '/app/presence'],
       ]) {
         const destination = page.getByRole('link', { name, exact: true });
         await expect(destination).toBeVisible();
