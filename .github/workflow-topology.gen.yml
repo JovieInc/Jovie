@@ -1709,6 +1709,18 @@ nodes:
       - workflow_run
     terminalReceipt: job:staging-result
     jobCount: 3
+  - name: Staging profile mirror
+    path: .github/workflows/staging-profile-mirror.yml
+    active: true
+    category: release-orchestration
+    authoritativeProducer: Production Controller
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - schedule
+      - workflow_dispatch
+    terminalReceipt: job:mirror
+    jobCount: 1
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
     active: true

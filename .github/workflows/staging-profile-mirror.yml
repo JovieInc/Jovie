@@ -1,0 +1,62 @@
+name: Staging profile mirror
+
+# Tim, 2026-12-05: staging should carry "just me and some test users".
+# Staging runs on its own schema-only Neon branch (JOV-9959), so real
+# profiles like /tim 404 there. Every night this copies only the allowlisted
+# profiles (apps/web/lib/synthetic/staging-profile-mirror.ts) from production
+# into staging. Export reads production with SELECTs only; import writes the
+# isolated staging branch behind the staging DB host guard. Each step holds
+# one DATABASE_URL, the snapshot stays in $RUNNER_TEMP and is deleted, and
+# the run summary carries row counts only.
+on:
+  schedule:
+    - cron: '17 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-profile-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: Mirror allowlisted profiles into staging
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: Staging – jovie
+      url: https://staging.jov.ie
+    env:
+      # Hostname-only comparison value scoped to the Staging environment.
+      PROD_DATABASE_HOST: ${{ vars.PROD_DATABASE_HOST }}
+      SNAPSHOT: ${{ runner.temp }}/staging-profile-mirror.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Export allowlisted profiles (production, read-only)
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+        run: >-
+          doppler run --project jovie-web --config prd
+          --only-secrets=DATABASE_URL --no-fallback --
+          env -u DOPPLER_TOKEN NODE_OPTIONS=--conditions=react-server
+          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts export --out "$SNAPSHOT"
+          | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Import into isolated staging
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_STG }}
+        run: >-
+          doppler run --project jovie-web --config stg
+          --only-secrets=DATABASE_URL --no-fallback --
+          env -u DOPPLER_TOKEN JOVIE_ENV=staging NODE_OPTIONS=--conditions=react-server
+          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts import --in "$SNAPSHOT"
+          | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Delete snapshot
+        if: always()
+        run: rm -f "$SNAPSHOT"
