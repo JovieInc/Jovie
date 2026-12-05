@@ -1343,11 +1343,13 @@ nodes:
     allowedConsumers:
       - Automation Liveness
     triggeringStateTransition:
+      - push
       - repository_dispatch
       - schedule
       - workflow_dispatch
-    terminalReceipt: job:preserve-incident
-    jobCount: 5
+      - workflow_run
+    terminalReceipt: job:observe-drift
+    jobCount: 6
   - name: Production Controller Health
     path: .github/workflows/production-controller-health.yml
     active: true
@@ -1376,6 +1378,7 @@ nodes:
       - Lane Fix Relay
       - Linear Sync on Merge
       - Post-Deploy Probes
+      - Production Continuity Guard
       - Production Release
     triggeringStateTransition:
       - workflow_run
@@ -1703,6 +1706,7 @@ nodes:
     allowedConsumers:
       - Claim Checkout Dogfood
       - Controller Quota Replay
+      - Production Continuity Guard
       - Production Controller
       - Production Release
       - Staging profile mirror
@@ -2130,6 +2134,12 @@ edges:
     type: workflow_run
   - from: Production Controller
     to: Post-Deploy Probes
+    type: workflow_run
+  - from: Staging Controller
+    to: Production Continuity Guard
+    type: workflow_run
+  - from: Production Controller
+    to: Production Continuity Guard
     type: workflow_run
   - from: Staging Controller
     to: Production Controller
