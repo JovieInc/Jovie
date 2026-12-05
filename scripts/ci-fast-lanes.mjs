@@ -461,11 +461,12 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     // Growth loop registry + experiment ledger (Tim 2026-10-26): malformed
     // entries, outbound/paid loops without Tim approval and duplicate sources fail.
+    // Growth tactic registry (Tim 2026-12-05) rides the same lane.
     id: 'growth-registry',
     command:
-      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs',
+      'pnpm exec vitest --root scripts --config vitest.config.mts run lib/__tests__/growth-registry.test.mjs lib/__tests__/growth-tactics.test.mjs',
     inputs:
-      /^(?:canon\/growth-(?:loops|experiments)\.jsonl|scripts\/lib\/(?:growth-registry\.mjs|__tests__\/growth-registry\.test\.mjs))$/u,
+      /^(?:canon\/growth-(?:loops|experiments|tactics)\.jsonl|canon\/growth-tactic-sources\.json|docs\/growth\/TACTICS\.md|scripts\/growth-tactics\.mjs|scripts\/lib\/(?:growth-(?:registry|tactics)\.mjs|__tests__\/growth-(?:registry|tactics)\.test\.mjs))$/u,
     prOnly: false,
   }),
   Object.freeze({
