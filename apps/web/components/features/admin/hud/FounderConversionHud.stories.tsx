@@ -1,14 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import type { ShippingVelocityResponse } from '@/app/api/admin/hud/shipping-velocity/route';
 import type { FounderFunnelData } from '@/lib/admin/types';
+import { shippingThroughputResponse } from '@/tests/fixtures/hud-shipping-throughput';
 import {
   FounderConversionHud,
   FounderConversionHudSkeleton,
 } from './FounderConversionHud';
-
-const VELOCITY_KEY = ['hud', 'kpi', 'shipping-velocity', '30d'];
 
 const funnel: FounderFunnelData = {
   timeRange: '30d',
@@ -45,24 +43,29 @@ const emptyFunnel: FounderFunnelData = {
   stages: [],
 };
 
-const velocity: ShippingVelocityResponse = {
-  data: Array.from({ length: 7 }, (_, index) => ({
-    date: `2026-10-0${index + 1}`,
-    merged: index + 2,
-    opened: index + 3,
-    closed: 0,
-  })),
-  range: '30d',
-  cachedAt: '2026-10-08T12:00:00Z',
-  observation: 'fresh',
-};
+function stubShipping(mergesPerDay: number | null) {
+  return () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async (input, options) => {
+      const url = new URL(String(input), globalThis.location.href);
+      if (url.pathname === '/api/hud/shipping-state') {
+        return mergesPerDay === null
+          ? new Response(null, { status: 503 })
+          : shippingThroughputResponse(mergesPerDay, null);
+      }
+      return originalFetch(input, options);
+    };
+    return () => {
+      globalThis.fetch = originalFetch;
+    };
+  };
+}
 
-function withClient(data: ShippingVelocityResponse | null) {
+function withClient() {
   function QueryDecorator({ children }: { children: ReactNode }) {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
-    if (data) client.setQueryData(VELOCITY_KEY, data);
     return (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -81,7 +84,8 @@ const meta = {
   component: FounderConversionHud,
   parameters: { layout: 'padded' },
   args: { mrrUsd: 5200, initialFunnel: funnel },
-  decorators: [withClient(velocity)],
+  decorators: [withClient()],
+  beforeEach: stubShipping(5),
 } satisfies Meta<typeof FounderConversionHud>;
 
 export default meta;
@@ -97,12 +101,12 @@ export const Loading: Story = {
 /** Empty: no MRR and no funnel stages yet. */
 export const Empty: Story = {
   args: { mrrUsd: null, initialFunnel: emptyFunnel },
-  decorators: [withClient(null)],
+  beforeEach: stubShipping(null),
 };
 
 /** Offline: velocity cannot be fetched, so it falls back to a dash. */
 export const Offline: Story = {
-  decorators: [withClient(null)],
+  beforeEach: stubShipping(null),
 };
 
 /** Long content: a large MRR and a very long stage label. */
