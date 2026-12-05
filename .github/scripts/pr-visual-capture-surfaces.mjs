@@ -228,6 +228,11 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
+    // The checkout success CTA label renders on the public success page.
+    new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
+    '/billing/success',
+  ],
+  [
     // Reads the product-shot manifest and sizes <ProductShot>; the shots render
     // on the artist-profiles marketing page (see each spec's placements).
     new Set(['apps/web/lib/screenshots/product-shots.ts']),

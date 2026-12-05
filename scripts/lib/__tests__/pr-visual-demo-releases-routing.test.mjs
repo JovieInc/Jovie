@@ -28,3 +28,13 @@ describe('dashboard nav surface route', () => {
     expect(result).not.toHaveProperty('missingCoverage');
   });
 });
+
+describe('checkout success surface route', () => {
+  it('captures the billing success page for its state module', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/billing/success/checkout-success-state.ts',
+    ]);
+    expect(result.routes).toContain('/billing/success');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
