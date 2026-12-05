@@ -526,13 +526,13 @@ export const SOURCE_GUARDS = Object.freeze([
     // Art-direction ratchets (one accent, hue, plates, surface media, hero
     // scroll, shadow vision judges). prOnly: merge groups run the same
     // checks via web unit tests. Any component diff runs it (empty affordance).
-    // The glob wires every art-direction unit test, including ones added later.
+    // The glob wires every art-direction and taste-critic unit test, incl. later ones.
     // Every public route group is an input (container width scans them all).
     id: 'art-direction',
     command:
-      'node scripts/invariants/art-direction/run.mjs && node --test scripts/invariants/art-direction/*.test.mjs',
+      'node scripts/invariants/art-direction/run.mjs && node --test scripts/invariants/art-direction/*.test.mjs scripts/vision/taste-*.test.mjs',
     inputs:
-      /^(?:apps\/web\/app\/\([^/()]+\)\/|apps\/web\/components\/|apps\/web\/public\/assets\/generated\/|docs\/design-system\/taste-labels\/|apps\/web\/styles\/design-system\.css$|apps\/web\/data\/marketing\/imageColorPolicy\.ts$|design\.tokens\.json$|docs\/design-system\/motion-effects\.json$|apps\/web\/styles\/|packages\/ui\/|scripts\/invariants\/art-direction\/)/u,
+      /^(?:scripts\/vision\/taste-|docs\/marketing\/ART_DIRECTION_BIBLE\.md$|apps\/web\/app\/\([^/()]+\)\/|apps\/web\/components\/|apps\/web\/public\/assets\/generated\/|docs\/design-system\/taste-labels\/|apps\/web\/styles\/design-system\.css$|apps\/web\/data\/marketing\/imageColorPolicy\.ts$|design\.tokens\.json$|docs\/design-system\/motion-effects\.json$|apps\/web\/styles\/|packages\/ui\/|scripts\/invariants\/art-direction\/)/u,
     prOnly: true,
   }),
   Object.freeze({
