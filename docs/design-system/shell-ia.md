@@ -75,6 +75,31 @@ content (`navigationDivergenceReason: 'operator-capabilities'`).
 - **Canvas.** `AppShellContentPanel` (or the `PageShell` adapter). The shell owns
   the canvas tone; cards sit on it as `bg-surface-1`; wells are `bg-surface-0`.
 
+## Media deck and playback
+
+Tim White, 2026-12-05 (voice): media is a big part of Jovie, so it looks
+gorgeous everywhere and the content is the focus. The bar is a dailies review
+room, a pro review and pick system. Frames: Pen brief
+[`media-deck`](./pen-briefs/media-deck.md).
+
+- **The deck sits under the canvas**, where a video editor puts its timeline,
+  and shows only the top controls for the work at hand: the music player for a
+  track, stem lanes for multitrack, a filmstrip with pick and reject for photo
+  culling, a shot strip with timecode for video review. It is contextual and
+  collapses away, because Jovie does most of that work; it is never a
+  permanent timeline (consistent with `docs/product/creative-workspace.md`).
+- **Collapsed, playback lives in the O.** The sidebar mini player is the
+  bottom-left Jovie O (`SidebarOPresence`, JOV-6545), faded while idle. It plays
+  and pauses, and it opens full-duplex voice. This is the same circle,
+  composer and voice grammar above, not a second presence.
+- **Playback persists.** Audio and video keep playing across navigation. A
+  playing video collapses into a rounded-corner tile in the sidebar.
+- **Lights down.** Full-screen media drops all chrome except the picture and a
+  minimal transport to near black. This is a content state, not an animated
+  background, so rule 4 above still holds.
+- **One motion each way.** Expand, collapse, lights down and the video tile use
+  the existing rail and O motion tokens; nothing shifts layout.
+
 ## Sub-navigation (one treatment)
 
 In-page views are flat text segments with no rail plate. The active segment
