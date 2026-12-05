@@ -728,7 +728,7 @@ export function ProfileDesktopSurface({
                     }
                     className='flex items-center gap-3 rounded-2xl bg-white/[0.025] px-3 py-2 transition-colors duration-subtle hover:bg-white/[0.04]'
                   >
-                    <div className='relative h-11 w-11 overflow-hidden rounded-xl'>
+                    <div className='relative h-11 w-11 shrink-0 overflow-hidden rounded-xl'>
                       <ImageWithFallback
                         src={release.artworkUrl}
                         alt={release.title}
@@ -739,7 +739,7 @@ export function ProfileDesktopSurface({
                       />
                     </div>
                     <div className='min-w-0'>
-                      <p className='truncate text-base font-medium tracking-[-0.03em] text-white dark:text-white'>
+                      <p className='wrap-anywhere text-base font-medium tracking-[-0.03em] text-white dark:text-white'>
                         {release.title}
                       </p>
                       <p className='truncate text-app text-white/44'>
