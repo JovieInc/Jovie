@@ -293,6 +293,7 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/stripe/customer-sync.ts',
   'apps/web/lib/stripe/customer-sync/billing-info.ts',
   'apps/web/lib/stripe/customer-sync/index.ts',
+  'apps/web/lib/stripe/customer-sync/queries.ts',
   'apps/web/lib/stripe/customer-sync/types.ts',
   'apps/web/lib/stripe/customer-sync/update-status.ts',
   'apps/web/lib/stripe/webhooks/base-handler.ts',
