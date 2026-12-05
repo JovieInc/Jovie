@@ -22,6 +22,9 @@ export const NON_RENDERING_FILES = new Set([
   'apps/web/lib/ovie/company-history/metric-sources.server.ts',
   'apps/web/lib/ovie/shipping-state/client.ts',
   'apps/web/lib/ovie/shipping-state/contract.ts',
+  // JOV-16658: approval inbox contract: types, dedupe hash and APNs payloads;
+  // no markup. contract.test.ts proves it; inbox UIs capture separately.
+  'apps/web/lib/approvals/contract.ts',
   'apps/web/lib/ovie/shipping-state/live.ts',
   'apps/web/lib/ovie/summer-company.server.ts',
   'apps/web/lib/ovie/summer-founder-cohort.server.ts',
