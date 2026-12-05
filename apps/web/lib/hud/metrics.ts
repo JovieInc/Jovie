@@ -1,7 +1,10 @@
 import 'server-only';
 
 import { getAdminMercuryMetrics } from '@/lib/admin/mercury-metrics';
-import { getAdminReliabilitySummary } from '@/lib/admin/overview';
+import {
+  computeFinancialMetrics,
+  getAdminReliabilitySummary,
+} from '@/lib/admin/overview';
 import { getAdminSentryMetrics } from '@/lib/admin/sentry-metrics';
 import { getAdminStripeOverviewMetrics } from '@/lib/admin/stripe-metrics';
 import { checkDbHealth } from '@/lib/db';
@@ -72,30 +75,6 @@ interface FinancialStatus {
 }
 
 /**
- * Determines the default status detail message based on financial metrics.
- */
-function getDefaultStatusDetail(
-  netBurn: number,
-  monthsToProfitability: number | null,
-  runwayMonths: number | null,
-  isDefaultAlive: boolean
-): string {
-  if (netBurn <= 0) {
-    return 'Measured revenue covers measured spend at the current run rate.';
-  }
-  if (monthsToProfitability == null) {
-    return 'Revenue growth is not yet outpacing burn at the current trajectory.';
-  }
-  if (runwayMonths == null) {
-    return 'Runway is currently unlimited based on cash flow.';
-  }
-  if (isDefaultAlive) {
-    return `Runway covers roughly ${monthsToProfitability.toFixed(1)} months to profitability.`;
-  }
-  return 'At the current growth rate, runway ends before profitability.';
-}
-
-/**
  * Gets the service availability status string for a service.
  */
 function getServiceStatus(
@@ -148,31 +127,12 @@ function calculateFinancialStatus(
     };
   }
 
-  const monthlyRevenue = stripeMetrics.mrrUsd;
-  const monthlyExpense = mercuryMetrics.burnRateUsd;
-  const netBurn = monthlyExpense - monthlyRevenue;
-  const runwayMonths = netBurn > 0 ? mercuryMetrics.balanceUsd / netBurn : null;
-
-  const revenueGrowth30d = stripeMetrics.mrrGrowth30dUsd;
-  const monthsToProfitability =
-    netBurn > 0 && revenueGrowth30d > 0 ? netBurn / revenueGrowth30d : null;
-
-  const isDefaultAlive =
-    netBurn <= 0 ||
-    (monthsToProfitability != null &&
-      runwayMonths != null &&
-      monthsToProfitability <= runwayMonths);
-
-  return {
-    runwayMonths,
-    isDefaultAlive,
-    defaultStatusDetail: getDefaultStatusDetail(
-      netBurn,
-      monthsToProfitability,
-      runwayMonths,
-      isDefaultAlive
-    ),
-  };
+  return computeFinancialMetrics(
+    stripeMetrics.mrrUsd,
+    mercuryMetrics.burnRateUsd,
+    mercuryMetrics.balanceUsd,
+    stripeMetrics.mrrGrowth30dUsd
+  );
 }
 
 export function buildDegradedHudMetrics(
@@ -420,6 +380,9 @@ async function fetchHudMetrics(mode: HudAccessMode): Promise<HudMetrics> {
     branding,
     overview: {
       mrrUsd: stripeMetrics.mrrUsd,
+      weeklyRecurringRunRateUsd: stripeMetrics.weeklyRecurringRunRateUsd,
+      mrrWowPct: stripeMetrics.mrrWowPct,
+      mrrWowDeltaUsd: stripeMetrics.mrrWowDeltaUsd,
       activeSubscribers: stripeMetrics.activeSubscribers,
       balanceUsd: mercuryMetrics.isAvailable ? mercuryMetrics.balanceUsd : 0,
       burnRateUsd: mercuryMetrics.isAvailable ? mercuryMetrics.burnRateUsd : 0,

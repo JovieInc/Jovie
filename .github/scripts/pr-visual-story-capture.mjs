@@ -3,6 +3,27 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const stories = [
   [
+    'admin/FunnelMetricsStrip.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/FunnelMetricsStrip.states.stories.tsx',
+    'features-admin-funnelmetricsstrip-states--partial-mercury-unavailable',
+  ],
+  [
+    'admin/hud/FounderConversionHud.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  [
+    'admin/hud/FounderConversionHud.stories.tsx',
+    'admin-hud-founderconversionhud--default',
+  ],
+  ['admin/hud/HudKpiSubgrid.tsx', 'features-admin-hud-hudkpisubgrid--default'],
+  [
+    'admin/hud/HudKpiSubgrid.stories.tsx',
+    'features-admin-hud-hudkpisubgrid--default',
+  ],
+  [
     'admin/hud/OvieComposerDock.tsx',
     'features-admin-hud-oviecomposerdock--pending',
   ],
@@ -77,6 +98,15 @@ const storyRoutes = new Map(
     `/iframe.html?id=${id}&viewMode=story`,
   ])
 );
+
+const companyOverviewRoute =
+  '/iframe.html?id=features-admin-hud-ovieceooverview--default&viewMode=story';
+for (const file of [
+  'components/features/admin/hud/OvieCeoOverview.stories.tsx',
+  'lib/ovie/company-operations.ts',
+]) {
+  storyRoutes.set(`apps/web/${file}`, companyOverviewRoute);
+}
 
 const inboxRoute =
   '/iframe.html?id=features-admin-hud-ovieinbox--full-queue&viewMode=story';

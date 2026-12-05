@@ -10,6 +10,13 @@ import { isInternalOrTestAccountEmail } from '@/lib/utils/email';
 
 export interface AdminStripeOverviewMetrics {
   mrrUsd: number;
+  arrUsd?: number;
+  mrrWowPct?: number | null;
+  mrrWowDeltaUsd?: number;
+  mrrMomGrowth?: number | null;
+  weeklyRecurringRunRateUsd?: number;
+  monthlyRevenuePerCustomer?: number | null;
+  ltvUsd?: number | null;
   activeSubscribers: number;
   mrrUsd30dAgo: number;
   mrrGrowth30dUsd: number;
@@ -248,8 +255,31 @@ function netMonthlyCents(sub: Stripe.Subscription): number {
 function buildSuccessResponse(
   accumulator: SubscriptionMetricsAccumulator
 ): AdminStripeOverviewMetrics {
+  const mrrUsd = accumulator.mrrCents / 100;
+  const arrUsd = mrrUsd * 12;
+  const mrrWowDeltaCents = accumulator.mrrCents - accumulator.weekAgoMrrCents;
+  const monthlyRevenuePerCustomer =
+    accumulator.activeSubscribers > 0
+      ? mrrUsd / accumulator.activeSubscribers
+      : null;
   return {
-    mrrUsd: accumulator.mrrCents / 100,
+    mrrUsd,
+    arrUsd,
+    mrrWowDeltaUsd: mrrWowDeltaCents / 100,
+    mrrWowPct:
+      accumulator.weekAgoMrrCents > 0
+        ? (100 * mrrWowDeltaCents) / accumulator.weekAgoMrrCents
+        : null,
+    mrrMomGrowth:
+      accumulator.pastMrrCents > 0
+        ? accumulator.mrrCents / accumulator.pastMrrCents - 1
+        : null,
+    weeklyRecurringRunRateUsd: arrUsd / 52,
+    monthlyRevenuePerCustomer,
+    ltvUsd:
+      monthlyRevenuePerCustomer === null
+        ? null
+        : monthlyRevenuePerCustomer * 12,
     activeSubscribers: accumulator.activeSubscribers,
     mrrUsd30dAgo: accumulator.pastMrrCents / 100,
     mrrGrowth30dUsd: (accumulator.mrrCents - accumulator.pastMrrCents) / 100,
@@ -261,6 +291,16 @@ function buildSuccessResponse(
     excludedInternalMrrUsd: accumulator.excludedInternalMrrCents / 100,
     observedAtIso: new Date().toISOString(),
   };
+}
+
+/** Company MRR combines the measured Jovie and LogYourBody product reads. */
+export function computeCompanyMrrUsd(
+  jovieMrrUsd: number | null,
+  lybMrrCents: number | null
+): number | null {
+  return jovieMrrUsd === null || lybMrrCents === null
+    ? null
+    : jovieMrrUsd + lybMrrCents / 100;
 }
 
 // Build error response for unconfigured state

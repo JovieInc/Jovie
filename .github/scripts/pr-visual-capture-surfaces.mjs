@@ -171,6 +171,8 @@ const FOUNDER_FUNNEL_CAPTURE_FILES = new Set([
   'apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx',
   'apps/web/components/features/admin/hud/FounderFunnelBand.tsx',
   'apps/web/lib/screen-cert/FounderFunnelRenderFixture.tsx',
+  'apps/web/lib/screen-cert/founder-funnel-data.ts',
+  'apps/web/app/app/(shell)/admin/_components/AdminConversionFunnelSection.tsx',
 ]);
 const RECORDING_TAKES_CAPTURE_FILES = new Set([
   'apps/web/app/(marketing)/renders/surfaces/task-recording-takes/page.tsx',

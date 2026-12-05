@@ -14,6 +14,7 @@ function buildMetrics(
       balanceUsd: 100_000,
       burnRateUsd: 30_000,
       runwayMonths: 4,
+      weeklyRecurringRunRateUsd: 1200,
       defaultStatus: 'alive',
       defaultStatusDetail: 'Runway covers the profitability horizon.',
       financialDataAvailable: true,
@@ -90,7 +91,11 @@ describe('deriveOvieCompanyOverview', () => {
 
   it('measures week-over-week MRR net of churn from the Stripe baseline', () => {
     const growth = deriveOvieCompanyOverview(
-      buildMetrics({ weekAgo: { mrrUsd: 5000, activeSubscribers: 40 } }),
+      buildMetrics({
+        mrrWowPct: 4,
+        mrrWowDeltaUsd: 200,
+        weekAgo: { mrrUsd: 5000, activeSubscribers: 40 },
+      }),
       NOW
     ).metrics[1];
     expect(growth).toMatchObject({
@@ -101,7 +106,11 @@ describe('deriveOvieCompanyOverview', () => {
     expect(growth.detail).toContain('+2 WoW');
 
     const decline = deriveOvieCompanyOverview(
-      buildMetrics({ weekAgo: { mrrUsd: 5400, activeSubscribers: 44 } }),
+      buildMetrics({
+        mrrWowPct: -3.7037,
+        mrrWowDeltaUsd: -200,
+        weekAgo: { mrrUsd: 5400, activeSubscribers: 44 },
+      }),
       NOW
     ).metrics[1];
     expect(decline.value).toBe('-$200 MRR (-3.7%)');
@@ -110,6 +119,7 @@ describe('deriveOvieCompanyOverview', () => {
     const single = deriveOvieCompanyOverview(
       buildMetrics({
         activeSubscribers: 1,
+        mrrWowDeltaUsd: 0,
         weekAgo: { mrrUsd: 5200, activeSubscribers: 1 },
       }),
       NOW
@@ -120,6 +130,7 @@ describe('deriveOvieCompanyOverview', () => {
       buildMetrics({
         mrrUsd: 0,
         activeSubscribers: 0,
+        mrrWowDeltaUsd: 0,
         weekAgo: { mrrUsd: 0, activeSubscribers: 0 },
       }),
       NOW
