@@ -113,7 +113,11 @@ describe('Golden Path staging gate wiring', () => {
     expect(stagingController).toContain(
       'GOLDEN_PATH_DECISION: "${{ needs.staging-release.outputs.staging_gate_decision }}"'
     );
-    expect(stagingController).toContain('"$GOLDEN_PATH_DECISION" = blocked');
-    expect(stagingController).toContain('"$GOLDEN_PATH_DECISION" = superseded');
+    expect(stagingController).toContain(
+      '"${GOLDEN_PATH_DECISION:-}" = blocked'
+    );
+    expect(stagingController).toContain(
+      '"${GOLDEN_PATH_DECISION:-}" = superseded'
+    );
   });
 });
