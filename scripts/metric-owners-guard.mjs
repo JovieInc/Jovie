@@ -2,7 +2,7 @@
 /**
  * node scripts/metric-owners-guard.mjs [--check]        fail on a new metric recomputation
  * node scripts/metric-owners-guard.mjs --write-baseline lower the baseline to today's counts (never raises it)
- * node scripts/metric-owners-guard.mjs --write-baseline --allow-grow   record today's counts as they are
+ * node scripts/metric-owners-guard.mjs --base-ref REF   also reject baseline growth relative to REF
  *
  * Every company metric has ONE computing module, declared in canon/metrics.json
  * (JOV-16610). This ratchet scans tracked source files and counts, per file:
@@ -317,6 +317,21 @@ function gitRoot() {
   return top.status === 0 ? top.stdout.trim() : process.cwd();
 }
 
+function readBaseBaseline(root, ref, baselineRel) {
+  const revision = `${ref}:${baselineRel}`;
+  const result = spawnSync('git', ['show', '--end-of-options', revision], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0)
+    throw new InputError(`cannot read baseline at ${revision}`);
+  try {
+    return parseBaseline(JSON.parse(result.stdout));
+  } catch (error) {
+    throw new InputError(`${revision}: ${error.message}`);
+  }
+}
+
 function trackedFiles(cwd) {
   const out = spawnSync('git', ['ls-files', '-z'], {
     cwd,
@@ -359,7 +374,8 @@ export function main(argv = process.argv.slice(2), io = {}) {
   const exists = rel => existsSync(join(root, rel));
   const valueOf = flag =>
     argv.includes(flag) ? argv[argv.indexOf(flag) + 1] : undefined;
-  if (!valueOf('--registry') && !exists(REGISTRY_PATH)) {
+  const baseRef = valueOf('--base-ref');
+  if (!baseRef && !valueOf('--registry') && !exists(REGISTRY_PATH)) {
     log('metric-owners-guard: not adopted on this checkout; skipped');
     return 0;
   }
@@ -381,6 +397,19 @@ export function main(argv = process.argv.slice(2), io = {}) {
     const baseline = existsSync(baselineFile)
       ? parseBaseline(readJson(baselineFile, baselineRel))
       : {};
+    if (argv.includes('--base-ref')) {
+      if (!baseRef) throw new InputError('--base-ref requires a Git ref');
+      const baseBaseline = readBaseBaseline(root, baseRef, baselineRel);
+      const growth = violations(baseline, baseBaseline);
+      if (growth.length) {
+        error(`metric-owners-guard: ${baselineRel} may only shrink:`);
+        for (const { file, rule, found, allowed } of growth)
+          error(
+            `  ${file} ${rule}: ${found} found, ${allowed} allowed by ${baseRef}`
+          );
+        return 1;
+      }
+    }
     const read =
       io.read ??
       (file => {
@@ -395,7 +424,7 @@ export function main(argv = process.argv.slice(2), io = {}) {
 
     if (argv.includes('--write-baseline')) {
       const write = io.write ?? ((path, text) => writeFileSync(path, text));
-      if (bad.length && !argv.includes('--allow-grow')) {
+      if (bad.length) {
         error(
           `metric-owners-guard: refusing to grow ${baselineRel} (shrink-only) by ${bad.length} entr${bad.length === 1 ? 'y' : 'ies'}:`
         );
@@ -403,12 +432,10 @@ export function main(argv = process.argv.slice(2), io = {}) {
           error(
             `  ${v.file} ${v.rule}: ${v.found} found, ${v.allowed} allowed`
           );
-        error('Fix the offenders, or pass --allow-grow for a reviewed reset.');
+        error('Fix the offenders before updating the baseline.');
         return 1;
       }
-      const next = argv.includes('--allow-grow')
-        ? counts
-        : tighten(counts, baseline);
+      const next = tighten(counts, baseline);
       write(baselineFile, serializeBaseline(next));
       const total = Object.values(next).reduce(
         (sum, r) => sum + Object.values(r).reduce((a, b) => a + b, 0),
@@ -449,5 +476,11 @@ export function main(argv = process.argv.slice(2), io = {}) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href)
-  process.exit(main());
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const argv = process.argv.slice(2);
+  const baseRef =
+    process.env.SOURCE_GUARD_TRUSTED_REF ||
+    (process.env.GITHUB_BASE_REF && `origin/${process.env.GITHUB_BASE_REF}`);
+  if (baseRef && !argv.includes('--base-ref')) argv.push('--base-ref', baseRef);
+  process.exit(main(argv));
+}
