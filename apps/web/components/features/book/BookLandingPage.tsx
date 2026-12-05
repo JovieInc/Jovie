@@ -248,7 +248,7 @@ export function BookLandingPage({
             )}
           </p>
           {metaLine ? (
-            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-white/40'>
+            <p className='mt-1 text-xs font-book leading-4 tabular-nums text-white/60'>
               {metaLine}
             </p>
           ) : null}

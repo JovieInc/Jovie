@@ -89,7 +89,7 @@ function EditableBio({
         variant='ghost'
         size='sm'
         type='button'
-        aria-label='Edit Bio'
+        aria-label={value ? `Edit Bio: ${value}` : 'Click to add a bio...'}
         onClick={() => {
           setDraft(value ?? '');
           setEditing(true);
@@ -526,7 +526,6 @@ function PressPhotosSection({
             onClick={() => fileInputRef.current?.click()}
             disabled={!canUpload || isUploading}
             data-uploading={isUploading ? '' : undefined}
-            aria-label='Add Press Photo'
             className='profile-about-add-photo relative flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--app-shell-frame-seam) bg-surface-0 px-3 text-center'
           >
             {isUploading && previewUrl ? (

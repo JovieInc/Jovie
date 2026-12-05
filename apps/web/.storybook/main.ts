@@ -219,6 +219,10 @@ const config: StorybookConfig = {
           replacement: require.resolve('./library-actions-mock.ts'),
         },
         {
+          find: '@/app/app/(shell)/dashboard/tasks/task-actions',
+          replacement: require.resolve('./dashboard-workspace-actions-mock.ts'),
+        },
+        {
           find: '@/app/app/(shell)/dashboard/contacts/actions',
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },

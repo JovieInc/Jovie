@@ -66,6 +66,7 @@ export function SidebarChatAction({
             ref={link}
             href={APP_ROUTES.CHAT}
             prefetch={false}
+            aria-label='Chat'
             aria-current={current ? 'page' : undefined}
             aria-busy={pending || undefined}
             aria-expanded={recentChats ? shown : undefined}

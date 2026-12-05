@@ -177,14 +177,16 @@ describe('ProfileAboutTab', () => {
   });
 
   describe('bio editing', () => {
-    it('provides stable explicit labels before and during editing', async () => {
+    it('includes the visible bio in the edit button name and labels the input', async () => {
       const user = userEvent.setup();
 
       render(
         <ProfileAboutTab {...baseProps} bio='Old bio' onBioChange={vi.fn()} />
       );
 
-      await user.click(screen.getByRole('button', { name: 'Edit Bio' }));
+      await user.click(
+        screen.getByRole('button', { name: 'Edit Bio: Old bio' })
+      );
 
       expect(screen.getByRole('textbox', { name: 'Bio' })).toBeInTheDocument();
     });
