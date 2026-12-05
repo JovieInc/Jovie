@@ -59,7 +59,7 @@ describe('DesktopUpdateProvider certificate', () => {
     await expectNoA11yViolations(container);
   });
 
-  it('opens the available-update dialog axe-clean and Later records the version', async () => {
+  it('opens requested update details axe-clean and Later returns to work', async () => {
     const user = userEvent.setup();
     const { emit } = installBridge({ state: 'idle' });
     const { baseElement } = render(
@@ -69,8 +69,11 @@ describe('DesktopUpdateProvider certificate', () => {
     );
 
     act(() => emit(available('26.11.14')));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Update menu item' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Jovie 26.11.14 Is Available');
+    expect(dialog).toHaveTextContent('Update Available');
+    expect(screen.getByTitle('26.11.14')).toBeInTheDocument();
     await expectNoA11yViolations(baseElement);
 
     await user.click(screen.getByRole('button', { name: 'Later' }));
@@ -78,9 +81,8 @@ describe('DesktopUpdateProvider certificate', () => {
       () => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
       { timeout: 3000 }
     );
-    expect(
-      window.sessionStorage.getItem('jovie:desktop-update:dismissed')
-    ).toBe('26.11.14');
+    act(() => emit(available('26.11.15')));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     // axe over the whole dialog document is slow when the machine is busy.
   }, 15_000);
 
@@ -94,6 +96,7 @@ describe('DesktopUpdateProvider certificate', () => {
     );
 
     act(() => emit(available('26.11.15')));
+    await user.click(screen.getByRole('button', { name: 'Update menu item' }));
     await screen.findByRole('dialog');
     await user.click(screen.getByRole('button', { name: 'Download' }));
 

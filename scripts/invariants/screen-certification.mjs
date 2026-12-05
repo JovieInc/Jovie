@@ -75,6 +75,7 @@ export const SCREEN_MARKETING_ROUTES = Object.freeze({
   'web.marketing-smart-links': '/smart-links',
   'web.marketing-launch': '/launch',
   'web.marketing-about': '/about',
+  'web.marketing-values': '/values',
   'web.marketing-support': '/support',
   'web.marketing-integrations': '/integrations',
   'web.developers': '/developers',

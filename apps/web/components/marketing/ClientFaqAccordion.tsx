@@ -3,7 +3,7 @@
 
 import { PlainButton } from '@jovie/ui';
 import { Minus, Plus } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
 
@@ -25,6 +25,19 @@ export function ClientFaqAccordion({
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  // Deep link: `#faq-<n>` (1-based) opens that item, on load and on hash change.
+  useEffect(() => {
+    const openFromHash = () => {
+      const match = /^#faq-(\d+)$/.exec(window.location.hash);
+      if (!match) return;
+      const index = Number(match[1]) - 1;
+      if (index >= 0 && index < items.length) setOpenIndex(index);
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+    return () => window.removeEventListener('hashchange', openFromHash);
+  }, [items.length]);
+
   const focusTrigger = (index: number) => {
     triggerRefs.current[index]?.focus();
   };
@@ -39,6 +52,7 @@ export function ClientFaqAccordion({
         return (
           <div
             key={item.question}
+            id={`faq-${index + 1}`}
             className='faq-accordion__item border-b border-border-primary last:border-b-0'
           >
             <PlainButton
@@ -49,7 +63,7 @@ export function ClientFaqAccordion({
               type='button'
               aria-expanded={isOpen}
               aria-controls={panelId}
-              className='faq-accordion__trigger focus-ring-themed flex w-full items-start justify-between gap-6 rounded-md py-6 text-left text-lg font-semibold leading-snug tracking-[-0.018em] text-primary-token transition-opacity duration-subtle hover:opacity-90 focus-visible:transition-[box-shadow,border-color]'
+              className='faq-accordion__trigger focus-ring-themed flex w-full items-start justify-between gap-6 rounded-md py-6 text-left text-lg font-semibold leading-snug tracking-[-0.018em] text-primary-token duration-subtle focus-visible:transition-[box-shadow,border-color]'
               onClick={() => {
                 const nextIndex = isOpen ? null : index;
                 setOpenIndex(nextIndex);

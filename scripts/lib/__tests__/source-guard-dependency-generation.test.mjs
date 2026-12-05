@@ -14,8 +14,10 @@ import {
 import {
   fixture,
   guardName,
+  proveAllGuardWorkers,
   restored,
   transaction,
+  unitStepEnabledOnReuse,
 } from './source-guard-dependency-generation.test-support.mjs';
 
 const { load } = createRequire(import.meta.url)('js-yaml');
@@ -23,7 +25,7 @@ const workflow = load(
   readFileSync('.github/workflows/source-validation.yml', 'utf8')
 );
 
-test('merged guards occupy only the existing fourth unit shard after exact-head tests', () => {
+test('merged guards follow exact-head tests on all eight required workers', () => {
   const steps = workflow.jobs.unit.steps;
   const prepare = steps.findIndex(step => step.id === 'source_guard_merge');
   const unit = steps.findIndex(
@@ -33,6 +35,14 @@ test('merged guards occupy only the existing fourth unit shard after exact-head 
     prepare > unit,
     'merged qualification must follow exact-head unit tests in their runner'
   );
+  const guardWarm = steps.findIndex(
+    step => step.name === 'Setup Playwright warm path after units'
+  );
+  assert.ok(guardWarm >= 0, 'Aff/guard-unit must keep a Chromium warm path');
+  assert.ok(
+    guardWarm > unit && guardWarm < prepare,
+    'Aff Chromium warm must follow jsdom units and precede the merged-guard transaction'
+  );
   assert.equal(
     workflow.jobs.deterministic.steps.some(
       step => step.id === 'source_guard_merge'
@@ -40,116 +50,110 @@ test('merged guards occupy only the existing fourth unit shard after exact-head 
     false
   );
   assert.equal(workflow.jobs.unit.permissions['pull-requests'], 'read');
-  assert.deepEqual(workflow.jobs.unit.strategy.matrix.shard, [
-    '1/4',
-    '2/4',
-    '3/4',
-    '4/4',
-  ]);
+  assert.deepEqual(
+    workflow.jobs.unit.strategy.matrix.shard,
+    Array.from({ length: 8 }, (_, index) => `${index + 1}/8`)
+  );
   for (const step of steps.slice(prepare)) {
-    assert.match(step.if, /matrix\.shard == '4\/4'/, step.name);
+    assert.match(step.if, /matrix\.role == 'guard-unit'/, step.name);
   }
   assert.equal(
     steps[prepare].if,
-    "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
   );
   assert.equal(
     steps.find(
       step =>
         step.name === 'Validate disk-read source contracts from trusted base'
     ).if,
-    "matrix.shard == '4/4' && steps.reuse.outputs.reuse != 'true'"
+    "matrix.role == 'guard-unit' && steps.reuse.outputs.reuse != 'true'"
   );
   assert.ok(workflow.jobs.ready.needs.includes('unit'));
+  assert.ok([workflow.jobs.unit.needs].flat().includes('source-base'));
 });
 
-/** @param {{ name: string, shard: string, reuse: string, web: string, typecheck: string, remaining: string }} input */
-function unitStepEnabledOnReuse({
-  name,
-  shard,
-  reuse,
-  web,
-  typecheck,
-  remaining,
-}) {
-  if (reuse === 'true') return false;
-  if (name === guardName || name === 'Prepare merged source guard generation')
-    return shard === '4/4';
-  if (name === 'Setup Node.js and pnpm')
-    return (
-      shard === '4/4' ||
-      web === 'true' ||
-      typecheck === 'true' ||
-      remaining === 'true'
-    );
-  if (name === 'Setup Playwright warm path')
-    return shard === '4/4' || web === 'true';
-  return true;
-}
-
-test('metadata reuse skips every unit shard including merged guards on 4/4', () => {
+test('metadata reuse skips every guard worker and separate parity role', () => {
   const steps = workflow.jobs.unit.steps;
   const names = [
     'Checkout exact source head for unit and merged guard proofs',
     'Fetch head and base history only',
+    'Fetch Aff tip and base history after restore',
     'Setup Node.js and pnpm',
     'Setup Playwright warm path',
+    'Setup Playwright warm path after units',
     'Prepare merged source guard generation',
     guardName,
   ];
-  for (const shard of workflow.jobs.unit.strategy.matrix.shard) {
+  const matrix = workflow.jobs.unit.strategy.matrix;
+  const rows = [
+    ...matrix.shard.map(shard => ({ shard, role: 'guard-unit' })),
+    ...matrix.include,
+  ];
+  for (const row of rows) {
+    const { shard, role } = row;
     for (const reuse of ['true', 'false']) {
       for (const web of ['true', 'false']) {
         for (const typecheck of ['true', 'false']) {
           for (const remaining of ['true', 'false']) {
-            const context = {
-              matrix: { shard },
-              steps: {
-                reuse: { outputs: { reuse } },
-                scope: { outputs: { web, ui: 'false', ovie: 'false' } },
-                'mq-parity': { outputs: { typecheck, remaining } },
-              },
-            };
-            for (const name of names) {
-              const step = steps.find(item => item.name === name);
-              assert.ok(step, name);
+            for (const ci of ['true', 'false']) {
+              const context = {
+                matrix: row,
+                steps: {
+                  reuse: { outputs: { reuse } },
+                  scope: { outputs: { web, ci, ui: 'false', ovie: 'false' } },
+                  'mq-parity': { outputs: { typecheck, remaining } },
+                },
+              };
+              for (const name of names) {
+                const matches = steps.filter(item => item.name === name);
+                assert.ok(matches.length > 0, name);
+                const enabled = matches.some(step =>
+                  expression(step.if, context)
+                );
+                assert.equal(
+                  enabled,
+                  unitStepEnabledOnReuse({
+                    name,
+                    row,
+                    reuse,
+                    ci,
+                    web,
+                    typecheck,
+                    remaining,
+                  }),
+                  `${name}: ${shard}/${reuse}/${web}/${typecheck}/${remaining}`
+                );
+              }
+              const unit = steps.find(
+                item =>
+                  item.name ===
+                  'Run web unit tests related to the exact PR diff'
+              );
               assert.equal(
-                expression(step.if, context),
-                unitStepEnabledOnReuse({
-                  name,
-                  shard,
-                  reuse,
-                  web,
-                  typecheck,
-                  remaining,
-                }),
-                `${name}: ${shard}/${reuse}/${web}/${typecheck}/${remaining}`
+                expression(unit.if, context),
+                reuse !== 'true' && web === 'true' && role === 'guard-unit'
+              );
+              const twin = steps.find(
+                item => item.name === 'Run typecheck lane parity'
+              );
+              assert.equal(
+                expression(twin.if, context),
+                reuse !== 'true' &&
+                  typecheck === 'true' &&
+                  row.parity_group === 'typecheck',
+                `typecheck twin: ${shard}/${reuse}/${typecheck}`
+              );
+              const remainingTwin = steps.find(
+                item => item.name === 'Run remaining lane parity'
+              );
+              assert.equal(
+                expression(remainingTwin.if, context),
+                reuse !== 'true' &&
+                  remaining === 'true' &&
+                  row.parity_group === 'remaining',
+                `remaining twin: ${shard}/${reuse}/${remaining}`
               );
             }
-            const unit = steps.find(
-              item =>
-                item.name === 'Run web unit tests related to the exact PR diff'
-            );
-            assert.equal(
-              expression(unit.if, context),
-              reuse !== 'true' && web === 'true'
-            );
-            const twin = steps.find(
-              item => item.name === 'Run typecheck lane parity'
-            );
-            assert.equal(
-              expression(twin.if, context),
-              reuse !== 'true' && typecheck === 'true' && shard === '2/4',
-              `typecheck twin: ${shard}/${reuse}/${typecheck}`
-            );
-            const remainingTwin = steps.find(
-              item => item.name === 'Run remaining lane parity'
-            );
-            assert.equal(
-              expression(remainingTwin.if, context),
-              reuse !== 'true' && remaining === 'true' && shard === '1/4',
-              `remaining twin: ${shard}/${reuse}/${remaining}`
-            );
           }
         }
       }
@@ -157,10 +161,15 @@ test('metadata reuse skips every unit shard including merged guards on 4/4', () 
   }
 });
 
-test('other unit shards never mutate the checkout or execute merged guards', t => {
-  for (const shard of ['1/4', '2/4', '3/4']) {
+test(
+  'all guard workers bind the same base and restore their source generation',
+  proveAllGuardWorkers
+);
+
+test('parity-only workers never mutate the checkout or execute merged guards', t => {
+  for (const row of workflow.jobs.unit.strategy.matrix.include) {
     const f = fixture(t, write => write('pnpm-lock.yaml', 'changed lock\n'));
-    const result = transaction(f, { shard });
+    const result = transaction(f, row);
     assert.equal(result.failed, false, result.text);
     assert.equal(f.guards().length, 0);
     assert.deepEqual(

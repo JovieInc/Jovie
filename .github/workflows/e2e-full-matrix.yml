@@ -43,6 +43,13 @@ jobs:
 
       - uses: ./.github/actions/setup-node-pnpm
 
+      # The product screenshot catalog is in Git LFS; sync-standalone-assets
+      # refuses to copy its pointers into the standalone public/ tree.
+      - name: Pull product screenshots (Git LFS)
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'true'
       - name: Build production-mode standalone server
         run: pnpm turbo build --filter=@jovie/web
         env:
@@ -84,10 +91,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.event.inputs.test_filter != ''))
     environment: Preview – jovie
     runs-on: ubuntu-24.04
-    # Shard 1 was cancelled at 60 minutes. The auth modal waited on homepage
-    # controls that the conversion lock removed, and the serial contrast
-    # inventory never started. Locators now match the live entry points;
-    # this limit lets the remaining shard finish.
+    # Reserve time outside the test command for setup, diagnostics and cleanup.
     timeout-minutes: 120
     env:
       E2E_FULL_MATRIX: '1'
@@ -268,6 +272,7 @@ jobs:
       - name: Run E2E tests (${{ matrix.browser }})
         if: ${{ matrix.shard == 1 || github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '' }}
         id: e2e-matrix
+        timeout-minutes: 108
         run: |
           set -o pipefail
           cd apps/web
@@ -275,8 +280,11 @@ jobs:
           # Do not pass --reporter=*: playwright.config.ts already uses line +
           # JSON so flaky retry passes land in test-results/results.json for the
           # flakiness report on green runs (JOV-12621).
+          # Give Playwright 100 minutes to finish and write reports. If it
+          # stalls during startup or shutdown, stop its process group after
+          # 102 minutes while the artifact guard can still finish scanning.
           if [ -n "${{ github.event.inputs.test_filter }}" ]; then
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test "${{ github.event.inputs.test_filter }}" --project=${{ matrix.browser }} 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 "${{ github.event.inputs.test_filter }}" --project=${{ matrix.browser }} 2>&1 | tee "$log"
           else
             # The nightly-tagged chaos lane remains owned by nightly-tests.yml.
             # @red is the intentional Sentry failure lane. The OAuth suite is a
@@ -288,7 +296,7 @@ jobs:
             # signup open (see FEATURE_PUBLIC_SIGNUP_CLOSED below), so the
             # closed-signup handoff test is inverted here; canary-health-gate
             # still runs it against the deployed origin.
-            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- pnpm playwright test --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
+            node "$GITHUB_WORKSPACE/.github/scripts/guard-playwright-artifacts.mjs" --run -- timeout --verbose --signal=KILL 102m pnpm playwright test --global-timeout=6000000 --ignore-snapshots --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4 --grep-invert "@red|candidate-bound Better Auth OAuth runtime|Authenticated prod chat turn|signup lands on the live waitlist role form while public signup is closed" 2>&1 | tee "$log"
           fi
         env:
           BASE_URL: ${{ (github.event_name == 'repository_dispatch' || github.event.inputs.test_filter == '') && 'http://127.0.0.1:3100' || '' }}

@@ -406,3 +406,36 @@ describe('combine safety', () => {
     );
   });
 });
+
+describe('(a) custom-property colours (audit CLR-01)', () => {
+  const WAVE = `.scrub-gradient-wave {
+  --scrub-wave-0: #a78bfa;
+  --scrub-wave-35: #c084fc;
+  --scrub-wave-60: #f472b6;
+  --scrub-wave-100: #60a5fa;
+}`;
+  it('flags off-pack hexes hidden behind custom properties', () => {
+    const ids = run(WAVE, 'apps/web/components/shell/ScrubGradient.wave.css');
+    assert.ok(
+      ids.includes(
+        'off-pack-literal:apps/web/components/shell/ScrubGradient.wave.css:#a78bfa'
+      ),
+      ids.join('\n')
+    );
+    assert.ok(has(ids, 'multi-accent-item'), ids.join('\n'));
+  });
+  it('passes neutral token references and status tokens', () => {
+    const ids = run(
+      `.wave { --wave-a: var(--color-text-secondary-token); --x-success: #2f9e44; --x-warning: #ff9800; }`,
+      'apps/web/components/shell/Wave.css'
+    );
+    assert.deepEqual(ids, []);
+  });
+  it('accepts a pack hex in a custom property', () => {
+    const ids = run(
+      `.wave { --wave-a: #11afff; }`,
+      'apps/web/components/shell/Wave.css'
+    );
+    assert.deepEqual(ids, []);
+  });
+});

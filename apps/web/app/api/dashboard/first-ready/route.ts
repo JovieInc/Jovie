@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/nextjs';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { defineRoute } from '@/lib/api/route-pipeline';
@@ -27,6 +28,44 @@ const sampleSchema = z
   })
   .strict();
 
+const PHASE_METRICS = {
+  duration: 'durationMs',
+  server: 'serverMs',
+  document: 'documentMs',
+  boot: 'bootMs',
+  settle: 'settleMs',
+} as const;
+
+/**
+ * The same sample as a Sentry distribution, so p50 and p95 per cohort read
+ * from Sentry without production database access (JOV-14411). Values and the
+ * cohort only, never an identifier. Telemetry never fails the beacon.
+ */
+function recordFirstDashboardDistribution(
+  sample: z.infer<typeof sampleSchema>,
+  cohort: string
+) {
+  try {
+    const attributes = {
+      cohort,
+      outcome: sample.outcome,
+      new_account: sample.newAccount,
+    };
+    for (const [phase, key] of Object.entries(PHASE_METRICS)) {
+      Sentry.metrics?.distribution(
+        `first_dashboard_ready.${phase}`,
+        sample[key],
+        {
+          unit: 'millisecond',
+          attributes,
+        }
+      );
+    }
+  } catch {
+    // The stored event is the record; a metrics failure drops only the copy.
+  }
+}
+
 const accepted = (headers: Readonly<Record<string, string>>) =>
   new NextResponse(null, { status: 204, headers });
 
@@ -51,6 +90,9 @@ export const POST = defineRoute(
   },
   async ({ body, responseHeaders }) => {
     const user = await getCachedCurrentUser().catch(() => null);
+    const cohort = getAccountMetricCohort(
+      user?.primaryEmailAddress?.emailAddress
+    );
     await trackServerEvent('first_dashboard_ready', {
       duration_ms: body.durationMs,
       server_ms: body.serverMs,
@@ -59,8 +101,9 @@ export const POST = defineRoute(
       settle_ms: body.settleMs,
       outcome: body.outcome,
       new_account: body.newAccount,
-      cohort: getAccountMetricCohort(user?.primaryEmailAddress?.emailAddress),
+      cohort,
     });
+    recordFirstDashboardDistribution(body, cohort);
     return accepted(responseHeaders);
   }
 );

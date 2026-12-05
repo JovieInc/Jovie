@@ -7,7 +7,6 @@ import {
   captureWarning,
   logFallback,
 } from '@/lib/error-tracking';
-import { recordCommission } from '@/lib/referrals/service';
 import { trackServerEvent } from '@/lib/server-analytics';
 import { stripe } from '@/lib/stripe/client';
 import { updateUserBillingStatus } from '@/lib/stripe/customer-sync';
@@ -22,9 +21,12 @@ import { BaseSubscriptionHandler } from '../base-handler';
 import {
   canCompleteIdempotentPostEffects,
   canRecordInvoiceKeyedCommission,
+  recordInvoicePaymentEffects,
 } from '../post-activation';
 import {
   isStripeReconciliationRequiredError,
+  isStripeResourceMissing,
+  ownerNotFoundError,
   StripeReconciliationRequiredError,
 } from '../reconciliation';
 import type {
@@ -92,38 +94,6 @@ export class PaymentHandler extends BaseSubscriptionHandler {
   }
 
   /**
-   * Record referral commission for a successful payment, if applicable.
-   * Failures are logged but do not propagate — commission tracking is secondary.
-   * @private
-   */
-  private async tryRecordReferralCommission(
-    appUserId: string,
-    invoice: Stripe.Invoice
-  ): Promise<void> {
-    if (invoice.amount_paid <= 0) return;
-
-    try {
-      await recordCommission({
-        referredUserId: appUserId,
-        stripeInvoiceId: invoice.id,
-        paymentAmountCents: invoice.amount_paid,
-        currency: invoice.currency,
-        periodStart: invoice.period_start
-          ? new Date(invoice.period_start * 1000)
-          : undefined,
-        periodEnd: invoice.period_end
-          ? new Date(invoice.period_end * 1000)
-          : undefined,
-      });
-    } catch (error) {
-      logger.warn('Failed to record referral commission', {
-        error: error instanceof Error ? error.message : 'Unknown error',
-        stripeInvoiceId: invoice.id,
-      });
-    }
-  }
-
-  /**
    * Send a recovery email if this payment recovered from a previous failure.
    * Fire-and-forget — failures are logged but do not propagate.
    * @private
@@ -175,7 +145,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     try {
-      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+      const subscription = await this.retrieveSubscription(
+        subscriptionId,
+        invoice
+      );
       const userId = await this.extractUserId(
         subscription,
         'invoice.payment_succeeded'
@@ -244,7 +217,11 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       }
 
       if (canRecordInvoiceKeyedCommission(result)) {
-        await this.tryRecordReferralCommission(result.appUserId, invoice);
+        await recordInvoicePaymentEffects(
+          result.appUserId,
+          invoice,
+          stripeEventTimestamp
+        );
       }
 
       return result;
@@ -315,7 +292,10 @@ export class PaymentHandler extends BaseSubscriptionHandler {
     }
 
     // Retrieve full subscription from Stripe API
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+    const subscription = await this.retrieveSubscription(
+      subscriptionId,
+      invoice
+    );
     const userId = await this.extractUserId(
       subscription,
       'invoice.payment_failed'
@@ -361,6 +341,15 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       },
     });
 
+    if (result.userNotFound) {
+      throw ownerNotFoundError(`Failed to downgrade user: ${result.error}`, {
+        invoiceId: invoice.id ?? null,
+        subscriptionId: subscription.id,
+        customerId: customerId ?? null,
+        userId,
+      });
+    }
+
     if (!result.success && !result.skipped) {
       await captureCriticalError(
         'Failed to downgrade user after payment failure',
@@ -403,6 +392,32 @@ export class PaymentHandler extends BaseSubscriptionHandler {
       skipped: result.skipped,
       reason: result.reason,
     };
+  }
+
+  /**
+   * Retrieve the invoice's subscription. A subscription Stripe no longer has
+   * (for example a deleted test customer's) can never be applied, so it
+   * becomes a reconciliation error instead of a retry-forever failure.
+   * @private
+   */
+  private async retrieveSubscription(
+    subscriptionId: string,
+    invoice: Stripe.Invoice
+  ): Promise<Stripe.Subscription> {
+    try {
+      return await stripe.subscriptions.retrieve(subscriptionId);
+    } catch (error) {
+      if (!isStripeResourceMissing(error)) throw error;
+      throw new StripeReconciliationRequiredError(
+        'subscription_not_found',
+        `No such subscription for invoice ${invoice.id ?? 'unknown'}`,
+        {
+          invoiceId: invoice.id ?? null,
+          subscriptionId,
+          livemode: invoice.livemode ?? null,
+        }
+      );
+    }
   }
 
   /**

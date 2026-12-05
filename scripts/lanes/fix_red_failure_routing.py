@@ -61,19 +61,23 @@ _RED = {'FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'STARTUP_FAILURE'}
 # ##[error] is the build annotation. ::error:: is the same finding when the CLI
 # integration test prints it, including AssertionError: ::error:: lines.
 _BUDGET_GROWTH_LINE = re.compile(
-    r'^(?:\d{4}-\d\d-\d\dT[\d:.]+Z )?(?:AssertionError: )?'
+    r'^(?P<assertion>(?:##\[error\])?AssertionError: )?'
     r'(?:##\[error\]|::error::)'
     r'(?:routes\.\S+|firstLoad\.baselines\.\S+|groups\.[A-Za-z]+\.baselineKb)'
-    r' grew (\d+(?:\.\d+)?) -> (\d+(?:\.\d+)?)\s*$')
+    r' grew (?P<before>\d+(?:\.\d+)?) -> (?P<after>\d+(?:\.\d+)?)$')
+_BUDGET_VITEST_FAILURE = re.compile(
+    r'FAIL\s+(?:\S+\s+)?(?:apps/web/)?scripts/'
+    r'route-js-budget-(?:group-integration|ratchet)\.test\.ts\s+> .+')
+_BUDGET_LOG_TIMESTAMP = re.compile(r'^\d{4}-\d\d-\d\dT[\d:.]+Z\s*')
 _OTHER_FAILURE = re.compile(
     r'\bFAIL\b|\b(?:Error|AssertionError|TypeError|ReferenceError|SyntaxError):|error TS\d+:')
 
 
 def _budget_log_rejects(line):
     """A non-growth failure in the same log is a real repair, not a stale ceiling."""
-    if '##[error]' in line and 'Process completed with exit code 1.' not in line:
-        return True
-    return _OTHER_FAILURE.search(line) is not None
+    if line == '##[error]Process completed with exit code 1.':
+        return False
+    return '##[error]' in line or '::error::' in line or _OTHER_FAILURE.search(line) is not None
 
 
 class RouteBudgetGrowth:
@@ -82,11 +86,19 @@ class RouteBudgetGrowth:
     def search(self, text):
         clean = _ANSI.sub('', str(text or ''))
         matches = []
-        for line in clean.splitlines():
-            line = _LOG_FAILED_PREFIX.sub('', line, count=1)
+        lines = [
+            _BUDGET_LOG_TIMESTAMP.sub('', _LOG_FAILED_PREFIX.sub('', line, count=1)).strip()
+            for line in clean.splitlines()
+        ]
+        for index, line in enumerate(lines):
+            # Vitest prints a FAIL header immediately before the CLI assertion.
+            if _BUDGET_VITEST_FAILURE.fullmatch(line) and index + 1 < len(lines):
+                assertion = _BUDGET_GROWTH_LINE.fullmatch(lines[index + 1])
+                if assertion and assertion['assertion']:
+                    continue
             match = _BUDGET_GROWTH_LINE.fullmatch(line)
             if match:
-                if float(match[2]) <= float(match[1]):
+                if float(match['after']) <= float(match['before']):
                     return None
                 matches.append(match)
             elif _budget_log_rejects(line):

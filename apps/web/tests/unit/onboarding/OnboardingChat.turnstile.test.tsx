@@ -201,7 +201,6 @@ vi.mock('@/components/features/onboarding/OnboardingToolArtifacts', () => ({
   OnboardingHandleCheckCard: () => null,
   OnboardingSocialLinkCard: () => null,
   OnboardingSpotifyArtistPickerCard: () => null,
-  useArtistSelectionMessage: () => () => 'artist selected',
 }));
 
 function TurnstileHarness({

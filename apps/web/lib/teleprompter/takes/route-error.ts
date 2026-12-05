@@ -10,16 +10,28 @@ export async function teleprompterTakeErrorResponse(
   error: unknown,
   route: string
 ): Promise<NextResponse> {
-  if (error instanceof TeleprompterTakeError) {
+  if (error instanceof TeleprompterTakeError && error.status < 500) {
     return NextResponse.json(
       { error: error.code },
       { status: error.status, headers: NO_STORE_HEADERS }
     );
   }
-  logger.error('[teleprompter-takes] request failed', { route, error });
-  await captureError('Teleprompter take request failed', error, { route });
+  // A named storage step keeps its code so the caller sees which step broke;
+  // the underlying error stays in logs and error tracking, never the body.
+  const code =
+    error instanceof TeleprompterTakeError ? error.code : 'internal-error';
+  const cause = error instanceof TeleprompterTakeError ? error.cause : error;
+  logger.error('[teleprompter-takes] request failed', {
+    route,
+    code,
+    error: cause,
+  });
+  await captureError('Teleprompter take request failed', cause, {
+    route,
+    code,
+  });
   return NextResponse.json(
-    { error: 'internal-error' },
+    { error: code },
     { status: 500, headers: NO_STORE_HEADERS }
   );
 }

@@ -66,6 +66,25 @@ export const ovieSummerShadowOidcAuth: AuthFn<Request> = withAuthChallenges(
   [{ scheme: 'Bearer' }]
 );
 
+/** Encodes a session's recorded events as NDJSON bytes, one event per line. */
+export function ndjsonStream(
+  events: AsyncIterable<unknown>
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  const iterator = events[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await iterator.next();
+      if (next.done) controller.close();
+      else
+        controller.enqueue(encoder.encode(`${JSON.stringify(next.value)}\n`));
+    },
+    async cancel(reason) {
+      await iterator.return?.(reason);
+    },
+  });
+}
+
 export default defineChannel<SummerShadowChannelState>({
   state: {
     dispatchAuthority: 'none',
@@ -125,7 +144,7 @@ export default defineChannel<SummerShadowChannelState>({
               },
               title: 'Summer Jovi — AI Agent',
             });
-            return session.id;
+            return session.sessionId;
           },
         })(request);
       }
@@ -161,17 +180,7 @@ export default defineChannel<SummerShadowChannelState>({
               persist: persistImmutableShadowRecord,
             },
             stream: async (sessionId, startIndex) =>
-              (
-                await attachSession(sessionId).getEventStream({ startIndex })
-              ).pipeThrough(
-                new TransformStream({
-                  transform(event, controller) {
-                    controller.enqueue(
-                      new TextEncoder().encode(JSON.stringify(event) + '\n')
-                    );
-                  },
-                })
-              ),
+              ndjsonStream(attachSession(sessionId).stream({ startIndex })),
             recoverSession: async conversationId =>
               (await resolveSession(`conversation:${conversationId}`))?.id ??
               null,
@@ -209,7 +218,7 @@ export default defineChannel<SummerShadowChannelState>({
             },
             title: `Summer shadow: ${event.eventId}`,
           });
-          return { sessionId: session.id };
+          return { sessionId: session.sessionId };
         },
       });
 
@@ -248,9 +257,9 @@ export default defineChannel<SummerShadowChannelState>({
           );
         }
 
-        const stream = await attachSession(params.sessionId).getEventStream({
-          startIndex,
-        });
+        const stream = ndjsonStream(
+          attachSession(params.sessionId).stream({ startIndex })
+        );
         return new Response(stream, {
           headers: {
             'cache-control': 'no-store',

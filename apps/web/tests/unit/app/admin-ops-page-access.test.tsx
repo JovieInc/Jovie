@@ -41,9 +41,6 @@ vi.mock('@/lib/hud/source-trust', () => ({
 vi.mock('@/components/features/admin/hud/HudFullscreenControl', () => ({
   HudFullscreenControl: () => null,
 }));
-vi.mock('@/components/features/admin/OperationalControlPanel', () => ({
-  OperationalControlPanel: () => null,
-}));
 vi.mock('@/components/features/admin/layout/AdminPage', () => ({
   AdminPage: ({ children }: { children: unknown }) => children,
 }));

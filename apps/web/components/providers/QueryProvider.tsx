@@ -7,12 +7,10 @@ import {
   type QueryClientConfig,
   QueryClientProvider,
 } from '@tanstack/react-query';
-import dynamic from 'next/dynamic';
 import { type ReactNode, useEffect, useState } from 'react';
 import { getFeedbackErrorMessage, toast } from '@/components/feedback';
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect';
 import { useAuthSafe } from '@/hooks/useJovieAuth';
-import { isDevChromeDisabledClient } from '@/lib/demo-recording';
 import {
   applyCacheScope,
   type CacheFenceReason,
@@ -31,34 +29,6 @@ declare global {
   interface Window {
     __JOVIE_E2E_INVALIDATE_QUERIES__?: (queryKeyPrefix: string[]) => void;
   }
-}
-
-// Lazy load devtools only in development to avoid production bundle bloat
-const ReactQueryDevtools = dynamic(
-  () =>
-    import('@tanstack/react-query-devtools').then(mod => ({
-      default: mod.ReactQueryDevtools,
-    })),
-  { ssr: false }
-);
-
-function DevToolsLoader() {
-  // Runtime chrome flags are available only in the browser. Keep the server
-  // and first hydration render identical before consulting those flags.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  // Only render devtools in development to avoid any production overhead
-  if (
-    !mounted ||
-    process.env.NODE_ENV !== 'development' ||
-    isDevChromeDisabledClient()
-  ) {
-    return null;
-  }
-  return (
-    <ReactQueryDevtools initialIsOpen={false} buttonPosition='bottom-left' />
-  );
 }
 
 /**
@@ -276,7 +246,6 @@ export function QueryProvider({ children }: QueryProviderProps) {
   // Gated E2E-only hook: exposes window.__JOVIE_E2E_INVALIDATE_QUERIES__ so
   // Playwright specs can trigger a TanStack Query invalidation and assert the
   // UI stays stable during async churn. Never active in production.
-  // Gating mirrors the DevToolsLoader pattern above.
   useEffect(() => {
     if (
       process.env.NEXT_PUBLIC_E2E_MODE !== '1' ||
@@ -298,7 +267,6 @@ export function QueryProvider({ children }: QueryProviderProps) {
   return (
     <QueryClientProvider key={generation} client={queryClient}>
       {pendingFence && pendingFence !== 'hydrate' ? null : children}
-      <DevToolsLoader />
     </QueryClientProvider>
   );
 }

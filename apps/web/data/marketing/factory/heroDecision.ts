@@ -244,11 +244,6 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
     why: 'hero renders ClaimHandleForm',
   },
   {
-    url: '/voice',
-    input: { useCase: 'aha-capture', captureId: 'voice-demo-visual' },
-    why: 'hero mounts the voice demo as the aha capture',
-  },
-  {
     url: '/instant-merch',
     input: { useCase: 'aha-capture', captureId: 'chat-merch-option-card' },
     why: 'hero mounts the merch review carousel as the aha capture',
@@ -324,6 +319,7 @@ export const HERO_ROUTE_INTENTS: readonly HeroRouteIntent[] = [
   },
   ...[
     '/about',
+    '/values',
     '/support',
     '/compare/*',
     '/alternatives/*',

@@ -31,9 +31,10 @@ export const PRODUCT_COPY = {
     cta: 'Claim',
   },
   close: {
-    // Pen dClrT/DbI9f: two-line close headline with an explicit break.
-    headlineLine1: 'See what shows up',
-    headlineLine2: 'when people search for you.',
+    // Pen dClrT/DbI9f: two-line close headline with an explicit break. The
+    // words name what the handle form does: claim (TRU-08), not search.
+    headlineLine1: 'Claim your name',
+    headlineLine2: 'on Jovie.',
   },
 } as const;
 

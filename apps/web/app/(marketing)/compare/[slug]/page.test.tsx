@@ -52,4 +52,13 @@ describe('ComparePage', () => {
       );
     }
   });
+
+  it('gives an unknown slug the one public 404 title, with no robots of its own', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: 'nope-public-frame' }),
+    });
+
+    expect(metadata).toEqual({ title: { absolute: 'Jovie' } });
+    expect(metadata.robots).toBeUndefined();
+  });
 });

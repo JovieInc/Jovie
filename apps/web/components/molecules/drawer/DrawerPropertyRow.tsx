@@ -79,7 +79,7 @@ export function DrawerPropertyRow({
     >
       <LabelElement
         className={cn(
-          'font-[500] text-quaternary-token',
+          'font-[500] text-tertiary-token',
           styles.label,
           labelClassName
         )}

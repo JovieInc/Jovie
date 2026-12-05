@@ -39,35 +39,32 @@ const value = {
 const post = channel.routes[0];
 const get = channel.routes[1];
 function fixture() {
-  const send = vi.fn(async () => ({ id: 'ses_summer' }));
-  const getEventStream = vi.fn(
-    async () =>
-      new ReadableStream({
-        start(controller) {
-          controller.enqueue({
-            type: 'message.received',
-            data: { message: renderConversation(value), turnId: 'turn_one' },
-          });
-          controller.enqueue({
-            type: 'message.completed',
-            data: {
-              message: 'Hello Tim',
-              finishReason: 'stop',
-              turnId: 'turn_one',
-            },
-          });
-          controller.enqueue({
-            type: 'turn.completed',
-            data: { turnId: 'turn_one' },
-          });
-          controller.close();
-        },
-      })
-  );
+  const send = vi.fn(async () => ({
+    sessionId: 'ses_summer',
+    deliveryId: 'dlv_summer',
+  }));
+  const stream = vi.fn(async function* () {
+    yield {
+      type: 'message.received',
+      data: { message: renderConversation(value), turnId: 'turn_one' },
+    };
+    yield {
+      type: 'message.completed',
+      data: {
+        message: 'Hello Tim',
+        finishReason: 'stop',
+        turnId: 'turn_one',
+      },
+    };
+    yield {
+      type: 'turn.completed',
+      data: { turnId: 'turn_one' },
+    };
+  });
   const context = {
     params: { eventId: value.eventId },
     from: vi.fn(() => ({ send })),
-    attachSession: vi.fn(() => ({ send, getEventStream })),
+    attachSession: vi.fn(() => ({ send, stream })),
     resolveSession: vi.fn(async (): Promise<{ id: string } | null> => null),
   };
   const request = (method: string, headers = {}) =>
@@ -81,7 +78,7 @@ function fixture() {
       },
       ...(method === 'POST' ? { body: JSON.stringify(value) } : {}),
     });
-  return { send, getEventStream, context, request };
+  return { send, stream, context, request };
 }
 
 describe('native Summer conversation route integration', () => {
@@ -166,7 +163,7 @@ describe('native Summer conversation route integration', () => {
         )
       ).status
     ).toBe(403);
-    expect(f.getEventStream).not.toHaveBeenCalled();
+    expect(f.stream).not.toHaveBeenCalled();
     expect(f.context.resolveSession).not.toHaveBeenCalled();
   });
 
@@ -180,7 +177,7 @@ describe('native Summer conversation route integration', () => {
         )
       ).status
     ).toBe(403);
-    expect(f.getEventStream).not.toHaveBeenCalled();
+    expect(f.stream).not.toHaveBeenCalled();
     expect(f.context.resolveSession).not.toHaveBeenCalled();
   });
 
@@ -201,7 +198,7 @@ describe('native Summer conversation route integration', () => {
         )
       ).status
     ).toBe(503);
-    expect(f.getEventStream).not.toHaveBeenCalled();
+    expect(f.stream).not.toHaveBeenCalled();
     expect(f.context.resolveSession).toHaveBeenCalledTimes(
       resolveCallsBeforeRead
     );
@@ -223,7 +220,7 @@ describe('native Summer conversation route integration', () => {
     ).toBe(401);
     expect(records.size).toBe(0);
     expect(f.send).not.toHaveBeenCalled();
-    expect(f.getEventStream).not.toHaveBeenCalled();
+    expect(f.stream).not.toHaveBeenCalled();
   });
   it('reconciles a reserved uncertain send through the stream without another dispatch', async () => {
     const f = fixture();

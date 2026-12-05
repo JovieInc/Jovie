@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     headingId: 'homepage-editorial-hero-heading',
-    headline: 'Control how the world sees you.',
+    headline: 'Make your work easy to find.',
     support: 'Find what the internet knows. Turn it into relationships.',
     search: { placeholder: 'Search your name', action: 'Find me' },
   },

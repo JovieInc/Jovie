@@ -1,0 +1,300 @@
+// @vitest-environment node
+/**
+ * Drives the real smart link engine (input parsing, then the in-house
+ * resolution ladder with its default provider sources) over every eval case.
+ * Started by scripts/smart-link-eval/run.mjs; writes raw observations to JSON
+ * and leaves scoring to run.mjs (JOV-16519).
+ *
+ * Only infrastructure is replaced: the Redis-backed MusicBrainz limiter, the
+ * circuit breaker, logging and error reporting. Spotify has no credentials
+ * here (Web API only), so its client reports unavailable, as in production
+ * when Spotify is down. Provider data comes from fetch: replayed offline,
+ * real (and cached) with --live.
+ */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { performance } from 'node:perf_hooks';
+import { expect, it, vi } from 'vitest';
+import { minimizeResponse, providerForHost, replayKey } from './replay.mjs';
+
+vi.mock('server-only', () => ({}));
+vi.mock('@sentry/nextjs', () => ({
+  addBreadcrumb: () => undefined,
+  captureException: () => undefined,
+  captureMessage: () => undefined,
+  withScope: () => undefined,
+}));
+vi.mock('@/lib/error-tracking', () => ({
+  captureError: () => undefined,
+  captureWarning: () => undefined,
+}));
+vi.mock('@/lib/utils/logger', () => ({
+  logger: {
+    debug: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    error: () => undefined,
+  },
+}));
+vi.mock('@/lib/spotify/client', () => ({
+  isSpotifyAvailable: () => false,
+  spotifyClient: {
+    requestJson: async () => {
+      throw new Error('Spotify unavailable: no Web API credentials');
+    },
+  },
+}));
+vi.mock('@/lib/rate-limit', () => ({
+  musicBrainzLookupLimiter: {
+    limit: async () => ({
+      success: true,
+      limit: 1,
+      remaining: 1,
+      reset: new Date(),
+    }),
+  },
+}));
+vi.mock('@/lib/dsp-enrichment/circuit-breakers', () => ({
+  musicBrainzCircuitBreaker: {
+    execute: (fn: () => Promise<unknown>) => fn(),
+    getState: () => 'CLOSED',
+    getStats: () => ({ state: 'CLOSED' }),
+  },
+}));
+
+interface EvalCase {
+  readonly id: string;
+  readonly input: string;
+}
+
+/** The slice of the engine's exports the harness calls. */
+interface Engine {
+  parseLinkQuery(
+    raw: string
+  ):
+    | { kind: 'invalid' }
+    | { kind: 'artist'; source: string }
+    | { kind: 'track'; source: 'text'; query: string }
+    | { kind: 'track'; source: 'isrc'; isrc: string }
+    | { kind: 'track'; source: 'url'; url: string };
+  resolveSmartLinkCreation(
+    input:
+      | { source: 'isrc'; isrc: string }
+      | { source: 'track_url'; url: string }
+  ): Promise<
+    | {
+        status: 'resolved';
+        title: string | null;
+        artist: string | null;
+        isrc: string | null;
+        providers: readonly { key: string; url: string }[];
+        provenance: Readonly<Record<string, string>>;
+      }
+    | { status: 'choices'; candidates: readonly unknown[] }
+    | { status: 'not_found' | 'upstream_failure' }
+  >;
+}
+
+interface RecordedResponse {
+  readonly status: number;
+  readonly body: unknown;
+  readonly origin?: string;
+}
+
+const mode = process.env.SMART_LINK_EVAL_MODE === 'live' ? 'live' : 'offline';
+const casesPath = process.env.SMART_LINK_EVAL_CASES ?? '';
+const recordingsPath = process.env.SMART_LINK_EVAL_RECORDINGS ?? '';
+const outPath = process.env.SMART_LINK_EVAL_OUT ?? '';
+const recordOut = process.env.SMART_LINK_EVAL_RECORD_OUT ?? '';
+const cacheDir = process.env.SMART_LINK_EVAL_CACHE ?? '';
+const scenarios = (process.env.SMART_LINK_EVAL_SCENARIOS ?? 'base')
+  .split(',')
+  .filter(Boolean);
+
+const HOST_SPACING_MS: Record<string, number> = {
+  // MusicBrainz asks for at most one request per second.
+  'musicbrainz.org': 1100,
+  // Deezer allows 50 requests per 5 seconds; stay well under it.
+  'api.deezer.com': 150,
+  // The iTunes Search API allows about 20 requests per minute.
+  'itunes.apple.com': 3100,
+};
+
+const realFetch = globalThis.fetch;
+const realSetTimeout = globalThis.setTimeout;
+const lastCall = new Map<string, number>();
+const captured: Record<string, RecordedResponse> = {};
+const misses = new Set<string>();
+let caseRequests = new Set<string>();
+
+function readJson<T>(file: string, fallback: T): T {
+  if (!file || !fs.existsSync(file)) return fallback;
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+}
+
+const recordings =
+  readJson<{
+    responses?: Record<string, RecordedResponse>;
+  }>(recordingsPath, {}).responses ?? {};
+
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body ?? {}), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+async function liveFetch(url: URL, init?: RequestInit): Promise<Response> {
+  const key = replayKey(url.href, init?.method ?? 'GET');
+  const cacheFile = cacheDir
+    ? path.join(
+        cacheDir,
+        `${createHash('sha256').update(key).digest('hex')}.json`
+      )
+    : '';
+  let entry: RecordedResponse | null = cacheFile
+    ? readJson<RecordedResponse | null>(cacheFile, null)
+    : null;
+  if (!entry) {
+    const spacing = HOST_SPACING_MS[url.hostname] ?? 0;
+    const wait = (lastCall.get(url.hostname) ?? 0) + spacing - Date.now();
+    if (wait > 0) await new Promise(done => realSetTimeout(done, wait));
+    lastCall.set(url.hostname, Date.now());
+    const response = await realFetch(url, init);
+    const text = await response.text();
+    let body: unknown = null;
+    try {
+      body = text ? JSON.parse(text) : null;
+    } catch {
+      body = null;
+    }
+    entry = { status: response.status, body };
+    if (cacheFile) {
+      fs.mkdirSync(cacheDir, { recursive: true });
+      fs.writeFileSync(cacheFile, JSON.stringify(entry));
+    }
+  }
+  const minimized = minimizeResponse(url.href, entry.body);
+  if (minimized !== null) {
+    captured[key] = {
+      status: entry.status,
+      body: minimized,
+      origin: `live:${new Date().toISOString().slice(0, 10)}`,
+    };
+  }
+  return jsonResponse(entry.status, entry.body);
+}
+
+function installFetch(down: string | null) {
+  globalThis.fetch = (async (
+    input: RequestInfo | URL,
+    init?: RequestInit
+  ): Promise<Response> => {
+    const url = new URL(
+      typeof input === 'string' || input instanceof URL ? input : input.url
+    );
+    const provider = providerForHost(url.hostname);
+    caseRequests.add(replayKey(url.href, init?.method ?? 'GET'));
+    if (down && provider === down) {
+      throw new TypeError(`fetch failed (simulated ${down} outage)`);
+    }
+    if (mode === 'live') return liveFetch(url, init);
+    const key = replayKey(url.href, init?.method ?? 'GET');
+    const recorded = recordings[key];
+    if (!recorded) {
+      misses.add(key);
+      return jsonResponse(404, {});
+    }
+    return jsonResponse(recorded.status, recorded.body);
+  }) as typeof fetch;
+}
+
+// Offline replay has no real waits: provider retry backoff (0.2-5 s) runs at
+// once. Request timeouts (8-10 s) keep their real timers.
+function installClock() {
+  if (mode !== 'offline') return;
+  globalThis.setTimeout = ((
+    handler: (...args: unknown[]) => void,
+    delay?: number,
+    ...args: unknown[]
+  ) =>
+    realSetTimeout(
+      handler,
+      typeof delay === 'number' && delay >= 200 && delay <= 5_000 ? 0 : delay,
+      ...args
+    )) as typeof setTimeout;
+}
+
+it('runs every smart link eval case through the engine', async () => {
+  // Specifiers held in a variable: Vitest resolves the `@/` alias at run time,
+  // while scripts/tsconfig.json (nodenext, no web paths) does not follow them.
+  const engine = (specifier: string): Promise<Engine> => import(specifier);
+  const { parseLinkQuery } = await engine('@/lib/smart-link-mvp/parse-input');
+  const { resolveSmartLinkCreation } = await engine(
+    '@/lib/music-resolver/smart-link'
+  );
+  const cases = readJson<{ cases: EvalCase[] }>(casesPath, { cases: [] }).cases;
+  expect(cases.length).toBeGreaterThan(0);
+  installClock();
+  const results: unknown[] = [];
+  for (const scenario of scenarios) {
+    installFetch(scenario === 'base' ? null : scenario);
+    for (const testCase of cases) {
+      caseRequests = new Set<string>();
+      const started = performance.now();
+      const parsed = parseLinkQuery(testCase.input);
+      let outcome: Record<string, unknown> = { status: 'unparsed' };
+      if (parsed.kind === 'track' && parsed.source !== 'text') {
+        try {
+          const resolved = await resolveSmartLinkCreation(
+            parsed.source === 'isrc'
+              ? { source: 'isrc', isrc: parsed.isrc }
+              : { source: 'track_url', url: parsed.url }
+          );
+          outcome =
+            resolved.status === 'resolved'
+              ? {
+                  status: 'resolved',
+                  title: resolved.title,
+                  artist: resolved.artist,
+                  isrc: resolved.isrc,
+                  providers: resolved.providers,
+                  provenance: resolved.provenance,
+                }
+              : resolved.status === 'choices'
+                ? {
+                    status: 'choices',
+                    candidates: resolved.candidates.length,
+                  }
+                : { status: resolved.status };
+        } catch (error) {
+          outcome = {
+            status: 'threw',
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }
+      results.push({
+        caseId: testCase.id,
+        scenario,
+        parsed:
+          parsed.kind === 'invalid'
+            ? { kind: 'invalid' }
+            : { kind: parsed.kind, source: parsed.source },
+        ...outcome,
+        ms: Math.round((performance.now() - started) * 100) / 100,
+        requests: [...caseRequests].sort(),
+      });
+    }
+  }
+  globalThis.fetch = realFetch;
+  globalThis.setTimeout = realSetTimeout;
+  fs.writeFileSync(
+    outPath,
+    JSON.stringify({ mode, results, misses: [...misses].sort() })
+  );
+  if (recordOut) {
+    fs.writeFileSync(recordOut, JSON.stringify({ responses: captured }));
+  }
+});

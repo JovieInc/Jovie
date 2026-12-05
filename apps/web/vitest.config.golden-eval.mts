@@ -35,6 +35,7 @@ export default defineConfig({
     include: [
       'tests/eval/golden/**/*.ci.test.ts',
       'tests/eval/helpfulness/**/*.ci.test.ts',
+      'tests/eval/assistant-bar/**/*.ci.test.ts',
     ],
     exclude: ['node_modules/**', '.next/**', '.stryker-tmp/**'],
     pool: 'forks',

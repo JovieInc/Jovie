@@ -7,6 +7,7 @@
  * menu button top-right, streaming platform buttons below.
  */
 
+import { PlainButton } from '@jovie/ui';
 import { Download, Share2, Sparkles, Users } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -58,6 +59,7 @@ import {
   getReleaseSharePathname,
   resolveReleaseUtmParams,
 } from './release-landing-share';
+import './ReleaseLandingPage.surface.css';
 
 export interface FeaturedArtist {
   readonly name: string;
@@ -136,7 +138,7 @@ function SmartLinkClaimBanner({
 
   return (
     <div
-      className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-white/10 backdrop-blur-sm'
+      className='rounded-2xl bg-surface-1 p-3 text-left ring-1 ring-inset ring-on-media/10 backdrop-blur-sm'
       data-testid='smartlink-claim-banner'
     >
       <div className='flex items-start justify-between gap-3'>
@@ -155,14 +157,13 @@ function SmartLinkClaimBanner({
             <Icon name='ArrowRight' className='h-3 w-3' aria-hidden='true' />
           </Link>
         </div>
-        <button
-          type='button'
+        <PlainButton
           onClick={handleDismiss}
-          className='text-muted-foreground hover:text-foreground relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+          className='release-landing-dismiss relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
           aria-label='Dismiss Claim Profile Banner'
         >
           <Icon name='X' className='h-3.5 w-3.5' aria-hidden='true' />
-        </button>
+        </PlainButton>
       </div>
     </div>
   );
@@ -189,14 +190,14 @@ function SmartLinkCreditName({
     return (
       <Link
         href={`/${hrefHandle}`}
-        className='text-white/70 transition-colors hover:text-white/90'
+        className='text-on-media/70 transition-colors hover:text-on-media/90'
       >
         {name}
       </Link>
     );
   }
 
-  return <span className='text-white/70'>{name}</span>;
+  return <span className='text-on-media/70'>{name}</span>;
 }
 
 function creditHandlesByName(artists: readonly FeaturedArtist[]) {
@@ -238,11 +239,11 @@ function SmartLinkArtistLine({
             ownerName={artist.name}
           />
         )}
-        literalClassName='text-white/70'
+        literalClassName='text-on-media/70'
       />
       {hasFeatured ? (
         <>
-          <span className='text-white/40'> feat. </span>
+          <span className='text-on-media/70'> feat. </span>
           <CreditList
             names={featuredArtists.map(entry => entry.name)}
             renderName={name => (
@@ -253,7 +254,7 @@ function SmartLinkArtistLine({
                 ownerName={artist.name}
               />
             )}
-            literalClassName='text-white/40'
+            literalClassName='text-on-media/70'
           />
         </>
       ) : null}
@@ -429,20 +430,18 @@ export function ReleaseLandingPage({
           )}
 
           {clickableProviders.length === 0 && (
-            <div className='rounded-2xl bg-surface-1 p-5 text-center ring-1 ring-inset ring-white/[0.08]'>
-              <Icon
-                name='Music'
-                className='text-muted-foreground mx-auto h-8 w-8'
-                aria-hidden='true'
-              />
-              <p className='text-muted-foreground mt-2 text-sm'>
+            <div
+              className='px-1 py-6 text-center'
+              data-testid='smartlink-empty-dial'
+            >
+              <p className='text-sm text-muted-foreground'>
                 No streaming links available yet.
               </p>
-              <div className='mt-3 flex flex-wrap items-center justify-center gap-2'>
+              <div className='mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm'>
                 {downloadUrl ? (
                   <Link
                     href={appendUTMParamsToUrl(downloadUrl, resolvedUtmParams)}
-                    className='relative inline-flex h-8 items-center justify-center rounded-full border border-white/10 bg-white/10 px-3 text-xs font-medium text-(--color-text-tooltip) transition-colors hover:bg-white/15 focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+                    className='text-primary-token underline-offset-2 hover:underline focus-ring-themed'
                   >
                     Download files
                   </Link>
@@ -450,18 +449,17 @@ export function ReleaseLandingPage({
                 {artist.handle ? (
                   <Link
                     href={`/${artist.handle}`}
-                    className='relative inline-flex h-8 items-center justify-center rounded-full border border-white/10 bg-transparent px-3 text-xs font-medium text-white/80 transition-colors hover:text-white focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+                    className='text-secondary-token underline-offset-2 hover:underline focus-ring-themed'
                   >
                     Visit artist profile
                   </Link>
                 ) : null}
-                <button
-                  type='button'
+                <PlainButton
                   onClick={() => setShareOpen(true)}
-                  className='relative inline-flex h-8 items-center justify-center rounded-full border border-white/10 bg-transparent px-3 text-xs font-medium text-white/80 transition-colors hover:text-white focus-ring-themed before:absolute before:left-1/2 before:top-1/2 before:h-11 before:min-w-11 before:w-full before:-translate-x-1/2 before:-translate-y-1/2 before:content-empty'
+                  className='release-landing-text-action text-secondary-token underline-offset-2 focus-ring-themed'
                 >
                   Share release
-                </button>
+                </PlainButton>
               </div>
             </div>
           )}
@@ -469,6 +467,7 @@ export function ReleaseLandingPage({
 
         <div className='shrink-0 pb-[max(env(safe-area-inset-bottom),8px)]'>
           <SmartLinkPoweredByFooter
+            className='max-md:pb-3 max-md:pt-2'
             reportTarget={tracking?.smartLinkSlug ? (reportAt ?? null) : null}
           />
         </div>
@@ -482,8 +481,7 @@ export function ReleaseLandingPage({
         dataTestId='release-landing-menu-drawer'
       >
         <div className='flex flex-col gap-0.5'>
-          <button
-            type='button'
+          <PlainButton
             className={SMART_LINK_MENU_ITEM_CLASS}
             onClick={() => {
               setMenuOpen(false);
@@ -492,10 +490,9 @@ export function ReleaseLandingPage({
           >
             <Share2 className={SMART_LINK_MENU_ICON_CLASS} />
             Share
-          </button>
+          </PlainButton>
           {hasCredits ? (
-            <button
-              type='button'
+            <PlainButton
               className={SMART_LINK_MENU_ITEM_CLASS}
               onClick={() => {
                 setMenuOpen(false);
@@ -504,7 +501,7 @@ export function ReleaseLandingPage({
             >
               <Users className={SMART_LINK_MENU_ICON_CLASS} />
               Credits
-            </button>
+            </PlainButton>
           ) : null}
           {downloadUrl ? (
             <Link

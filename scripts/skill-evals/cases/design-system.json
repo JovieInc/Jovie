@@ -1,0 +1,27 @@
+{
+  "schema": "jovie-skill-eval/v1",
+  "skill": "design-system",
+  "routing": {
+    "should": [
+      {
+        "prompt": "Add a new token for the card border radius in the design system",
+        "source": "golden"
+      },
+      {
+        "prompt": "Check Pen to code parity for the button component",
+        "source": "golden"
+      },
+      {
+        "prompt": "Which component should I use for this settings UI?",
+        "source": "golden"
+      }
+    ],
+    "shouldNot": [
+      {
+        "prompt": "Load these angel investors into Airtable",
+        "source": "golden"
+      }
+    ]
+  },
+  "tasks": []
+}

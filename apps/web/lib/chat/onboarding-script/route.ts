@@ -4,10 +4,8 @@ import type { OnboardingTurnState } from '@/lib/chat/tools/onboarding-tool-impls
 import {
   CONFIDENCE_THRESHOLD,
   classifyOnboardingText,
-  type DecisionModel,
   type IntentClassification,
   isFaqIntent,
-  refineWithDecisionModel,
 } from './classifier';
 import {
   decideFallbackTurn,
@@ -17,7 +15,6 @@ import {
   type ServerArtistConfirmation,
 } from './engine';
 import {
-  linesForStep,
   pickLine,
   renderLine,
   type ScriptLine,
@@ -28,35 +25,13 @@ import {
   parseWidgetEventFromMetadata,
 } from './widget-events';
 
-/**
- * Onboarding turn router (JOV-9627).
- *
- * Decides, per message, whether the reply is deterministic (the common case,
- * no model on the path) or needs the LLM. Order:
- *
- *  1. Widget events and artist picks: the rail owns them, always scripted.
- *  2. Free text: the system-1 classifier reads it. At or above the confidence
- *     threshold the reply is scripted (answer set or rail step).
- *  3. Below the threshold at an artist step: a scripted clarifying question.
- *     Only a second consecutive unclear message reaches the LLM; the
- *     clarifier and the picker are already on screen, so the visible step
- *     never waits on the model.
- *  4. Below the threshold at a later step: the LLM answers, as before. Those
- *     steps already show their widget, so nothing waits on the model.
- */
-
-export type RoutedTurn =
-  | {
-      readonly kind: 'script';
-      readonly turn: FallbackTurn;
-      readonly classification: IntentClassification | null;
-      readonly guardedStep: OnboardingGuardedStep;
-    }
-  | {
-      readonly kind: 'llm';
-      readonly classification: IntentClassification;
-      readonly guardedStep: OnboardingGuardedStep;
-    };
+/** Routes card events and free text to a scripted onboarding reply. */
+export interface RoutedTurn {
+  readonly kind: 'script';
+  readonly turn: FallbackTurn;
+  readonly classification: IntentClassification | null;
+  readonly guardedStep: OnboardingGuardedStep;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -83,27 +58,6 @@ function lastOfRole(
     if (message?.role === role) return message;
   }
   return null;
-}
-
-/** The assistant message that precedes the latest user message. */
-function previousAssistantText(messages: readonly UIMessage[]): string {
-  let seenUser = false;
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const message = messages[i];
-    if (!message) continue;
-    if (!seenUser) {
-      if (message.role === 'user') seenUser = true;
-      continue;
-    }
-    if (message.role === 'assistant') return textOf(message);
-  }
-  return '';
-}
-
-export function isClarifierText(text: string): boolean {
-  const trimmed = text.trim();
-  if (!trimmed) return false;
-  return linesForStep('clarify').some(line => trimmed.startsWith(line.text));
 }
 
 function scriptedLine(stepId: ScriptStepId, sessionId: string): ScriptLine {
@@ -193,7 +147,6 @@ export interface RouteInput {
   readonly state: OnboardingTurnState;
   /** Set when the latest message is a fresh picker selection. */
   readonly artistConfirmation: ServerArtistConfirmation | null;
-  readonly decisionModel?: DecisionModel | null;
 }
 
 export async function routeOnboardingTurn(
@@ -202,6 +155,10 @@ export async function routeOnboardingTurn(
   const { uiMessages, state, artistConfirmation } = input;
   const latest = lastOfRole(uiMessages, 'user');
   const guardedStep = resolveGuardedStep({ uiMessages, state });
+  const canSearchArtist =
+    isArtistStep(guardedStep) &&
+    (!state.profileDraft?.roles.length ||
+      state.profileDraft.activeRole === 'artist');
 
   // 1. The rail owns widget events and picker selections.
   if (artistConfirmation) {
@@ -227,15 +184,36 @@ export async function routeOnboardingTurn(
 
   // 2. Free text through the system-1 classifier.
   const text = textOf(latest);
-  const rules = classifyOnboardingText(text, guardedStep);
-  const classification = await refineWithDecisionModel(
-    rules,
+  const hasArtistPicker = uiMessages.some(message =>
+    message.parts.some(
+      part =>
+        'output' in part &&
+        isRecord(part.output) &&
+        part.output.action === 'open_artist_picker'
+    )
+  );
+  const classification = classifyOnboardingText(
     text,
     guardedStep,
-    input.decisionModel ?? null
+    !hasArtistPicker
   );
 
   if (classification.confidence >= CONFIDENCE_THRESHOLD) {
+    if (classification.intent === 'role_answer') {
+      return {
+        kind: 'script',
+        turn: await decideFallbackTurn({
+          uiMessages,
+          state,
+          // Music advances to a blank artist field; other roles continue
+          // their existing source question without a Spotify query.
+          openPickerQuery:
+            state.profileDraft?.activeRole === 'artist' ? '' : undefined,
+        }),
+        classification,
+        guardedStep,
+      };
+    }
     if (isFaqIntent(classification.intent)) {
       const line = scriptedLine(
         faqStepId(classification.intent),
@@ -243,7 +221,7 @@ export async function routeOnboardingTurn(
       );
       // At an artist step the picker comes with the answer, so the visitor
       // can act on it. Later steps keep their widget; the answer stands alone.
-      const toolEvents = isArtistStep(guardedStep) ? [pickerEvent('')] : [];
+      const toolEvents = canSearchArtist ? [pickerEvent('')] : [];
       return {
         kind: 'script',
         turn: {
@@ -257,7 +235,7 @@ export async function routeOnboardingTurn(
       };
     }
     const openPickerQuery =
-      classification.intent === 'artist_name' && isArtistStep(guardedStep)
+      classification.intent === 'artist_name' && canSearchArtist
         ? (classification.slot ?? undefined)
         : undefined;
     return {
@@ -268,19 +246,13 @@ export async function routeOnboardingTurn(
     };
   }
 
-  // 3. Below threshold at an artist step: clarify first, LLM only on repeat.
-  if (isArtistStep(guardedStep)) {
-    if (isClarifierText(previousAssistantText(uiMessages))) {
-      return { kind: 'llm', classification, guardedStep };
-    }
-    return {
-      kind: 'script',
-      turn: clarifyTurn(state.sessionId),
-      classification,
-      guardedStep,
-    };
-  }
-
-  // 4. Later step, no confident read: the model answers; widgets stay up.
-  return { kind: 'llm', classification, guardedStep };
+  // Unclear text keeps the current step actionable.
+  return {
+    kind: 'script',
+    turn: canSearchArtist
+      ? clarifyTurn(state.sessionId)
+      : await decideFallbackTurn({ uiMessages, state }),
+    classification,
+    guardedStep,
+  };
 }

@@ -69,7 +69,11 @@ describe('JOV-6920 cone case registry', () => {
     const ids = await anonymousCheckIds();
     const browserIds = Object.values(EXPECTED_BROWSER_CHECKS).flat();
     for (const [id, producer] of Object.entries(CONE_CASE_PRODUCERS)) {
-      if (browserIds.includes(producer.checkId)) continue; // browser smoke producer
+      if (
+        browserIds.includes(producer.checkId) ||
+        producer.environments?.every(environment => environment === 'preview')
+      )
+        continue; // isolated browser producer
       expect(
         ids[producer.surface],
         `${id} has no anonymous producer`

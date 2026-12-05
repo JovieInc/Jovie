@@ -1,0 +1,90 @@
+name: Test account grants
+
+# Manual-main, time-boxed grants on the three permanent production test
+# fixtures (apps/web/lib/accounts/test-account-grants.ts). Tim, 2026-11-28
+# (B13): yes to agents seeding three test accounts on production, time-boxed,
+# with no lasting admin and no ad-hoc SQL. Every grant is tagged with owner,
+# run and expiry; admin and the trial plan lapse at read time, and the
+# frequent cron's test-account cleanup ends them and removes seeded rows.
+# The tested command refuses a permanent admin, a billed account and any
+# address that is not a fixture. The receipt goes to the run summary.
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: grant, release (end now) or status (read only)
+        type: choice
+        options: [status, grant, release]
+        default: status
+      fixture:
+        description: Fixture to grant or release
+        type: choice
+        options: [admin-readback, chat-health-merch, crawl-chat]
+        default: admin-readback
+      owner:
+        description: Agent or thread that owns the grant (letters, digits, dashes)
+        type: string
+        default: ''
+      run:
+        description: Run id the grant belongs to
+        type: string
+        default: ''
+      ttl_hours:
+        description: Hours until the grant ends (1 to 168)
+        type: string
+        default: '24'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-account-grants
+  cancel-in-progress: false
+
+jobs:
+  grant:
+    name: Test account grant
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-doppler
+      - uses: ./.github/actions/setup-node-pnpm
+      - name: Run grant command
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_PRD }}
+          GRANT_COMMAND: ${{ inputs.command }}
+          GRANT_FIXTURE: ${{ inputs.fixture }}
+          GRANT_OWNER: ${{ inputs.owner }}
+          GRANT_RUN: ${{ inputs.run }}
+          GRANT_TTL_HOURS: ${{ inputs.ttl_hours }}
+        run: |
+          set -euo pipefail
+          receipt="$RUNNER_TEMP/test-account-grant-receipt.json"
+          args=("$GRANT_COMMAND" --receipt "$receipt")
+          if [ "$GRANT_COMMAND" != "status" ]; then
+            args+=(--fixture "$GRANT_FIXTURE")
+          fi
+          if [ "$GRANT_COMMAND" = "grant" ]; then
+            args+=(--owner "$GRANT_OWNER" --run "$GRANT_RUN" --ttl-hours "$GRANT_TTL_HOURS")
+          fi
+          status=0
+          (
+            cd apps/web
+            doppler run --project jovie-web --config prd \
+              --only-secrets=DATABASE_URL \
+              --no-fallback -- env -u DOPPLER_TOKEN \
+                pnpm run test-account:grant "${args[@]}"
+          ) || status=$?
+          if [ -s "$receipt" ]; then
+            {
+              echo '### Test account grant receipt'
+              echo '```json'
+              cat "$receipt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"

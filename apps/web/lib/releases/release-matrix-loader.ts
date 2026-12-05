@@ -16,7 +16,10 @@ import {
 } from '@/lib/discography/queries';
 import type { ReleaseViewModel } from '@/lib/discography/types';
 import { buildProviderLabels } from '@/lib/discography/view-models';
-import { requireOwnedReleaseProfile } from './owned-profile';
+import {
+  findOwnedReleaseProfile,
+  requireOwnedReleaseProfile,
+} from './owned-profile';
 import type { ReleaseProfileContext } from './release-types';
 import { mapReleaseToViewModel } from './release-view-models';
 
@@ -164,13 +167,27 @@ async function resolveReleaseEntity(params: {
   }
 
   const profile = await requireProfile(params.profileId);
+  return readReleaseEntity(
+    userId,
+    profile.id,
+    profile.handle,
+    params.releaseId
+  );
+}
 
+/** Use the same scoped cache for route loads and client query reads. */
+async function readReleaseEntity(
+  userId: string,
+  profileId: string,
+  profileHandle: string,
+  releaseId: string
+): Promise<ReleaseViewModel | null> {
   const release = await unstable_cache(
-    () => fetchReleaseEntityCore(profile.id, params.releaseId),
-    releaseCacheKeys(userId, profile.id).entity(params.releaseId),
+    () => fetchReleaseEntityCore(profileId, releaseId),
+    releaseCacheKeys(userId, profileId).entity(releaseId),
     {
       revalidate: CACHE_TTL.MEDIUM,
-      tags: [createReleasesTag(userId, profile.id)],
+      tags: [createReleasesTag(userId, profileId)],
     }
   )();
 
@@ -178,8 +195,8 @@ async function resolveReleaseEntity(params: {
     ? mapReleaseToViewModel(
         release,
         buildProviderLabels(),
-        profile.id,
-        profile.handle
+        profileId,
+        profileHandle
       )
     : null;
 }
@@ -193,10 +210,25 @@ export async function loadReleaseEntity(params: {
   return loadReleaseEntityCached(params);
 }
 
+/** Client queries report authorization errors without navigating the app. */
+export async function loadReleaseEntityForProfile(params: {
+  readonly profileId: string;
+  readonly releaseId: string;
+}): Promise<ReleaseViewModel | null> {
+  const owned = await requireOwnedReleaseProfile(params.profileId);
+  return readReleaseEntity(
+    owned.userId,
+    owned.profileId,
+    owned.profileHandle,
+    params.releaseId
+  );
+}
+
 export async function loadReleaseMatrixForProfile(
-  profile: ReleaseProfileContext
+  profile: Pick<ReleaseProfileContext, 'profileId'>
 ): Promise<ReleaseViewModel[]> {
-  const owned = await requireOwnedReleaseProfile(profile.profileId);
+  const owned = await findOwnedReleaseProfile(profile.profileId);
+  if (!owned) return [];
 
   const cached = await unstable_cache(
     () => fetchReleaseMatrixCore(owned.profileId),

@@ -1,8 +1,9 @@
 import { TooltipProvider } from '@jovie/ui';
-import { render as rtlRender, screen } from '@testing-library/react';
+import { render as rtlRender, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ComponentProps, type ReactElement, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { TableEmptyState } from '@/components/organisms/table';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { TaskWorkspaceHeaderBar } from './TaskWorkspaceHeaderBar';
 
@@ -53,6 +54,49 @@ function CreateHarness(props: HeaderBarProps) {
 }
 
 describe('TaskWorkspaceHeaderBar certificate', () => {
+  it('keeps task creation scoped to the toolbar beside the real empty-state action', async () => {
+    const user = userEvent.setup();
+    const props = baseProps({ taskCount: 0, subviews: [] });
+    const emptyCreate = vi.fn();
+    const emptyState = (
+      <TableEmptyState
+        heading='Your Task List Is Empty'
+        action={{ label: 'New Task', onClick: emptyCreate }}
+      />
+    );
+    const { rerender } = render(
+      <>
+        <TaskWorkspaceHeaderBar {...props} />
+        {emptyState}
+      </>
+    );
+    expect(screen.getAllByRole('button', { name: 'New Task' })).toHaveLength(2);
+    await user.click(
+      within(screen.getByTestId('tasks-workspace-subheader')).getByRole(
+        'button',
+        { name: 'New Task' }
+      )
+    );
+    expect(props.onCreateTask).toHaveBeenCalledOnce();
+    rerender(
+      <>
+        <CreateHarness {...props} mode='create' />
+        {emptyState}
+      </>
+    );
+    const toolbar = within(screen.getByTestId('tasks-workspace-subheader'));
+    await user.type(
+      toolbar.getByRole('textbox', { name: 'New Task Name' }),
+      'Run-owned paid task'
+    );
+    await user.click(toolbar.getByRole('button', { name: 'Create' }));
+    expect(props.onDraftTitleChange).toHaveBeenLastCalledWith(
+      'Run-owned paid task'
+    );
+    expect(props.onSubmitCreate).toHaveBeenCalledOnce();
+    expect(emptyCreate).not.toHaveBeenCalled();
+  });
+
   it('starts a new task from the default toolbar and stays axe-clean', async () => {
     const user = userEvent.setup();
     const props = baseProps();

@@ -86,10 +86,10 @@ jobs:
           M2_CANARY_RECEIPT_PATH: ${{ runner.temp }}/m2-revenue-path-receipt.json
           PROFILE_CERT_DIR: ${{ runner.temp }}/canonical-profile-certificate
         run: |
-          set -uo pipefail
+          set -euo pipefail
           result="$PROFILE_CERT_DIR.json"
-          pnpm --filter=@jovie/web exec tsx scripts/certify-artist-profile.ts --output "$PROFILE_CERT_DIR" > "$result"
-          status=$?
+          status=0
+          pnpm --filter=@jovie/web exec tsx scripts/certify-artist-profile.ts --output "$PROFILE_CERT_DIR" > "$result" || status=$?
           cat "$result"
           if [ "$status" -ne 0 ]; then
             node -e '
@@ -104,6 +104,7 @@ jobs:
               ];
               let receipt = { steps: [] };
               try { receipt = JSON.parse(fs.readFileSync(receiptPath, "utf8")); } catch {}
+              receipt.pass = false;
               receipt.steps = [...(receipt.steps ?? []), {
                 name: "canonical-profile-certificate",
                 ok: false,
@@ -111,7 +112,7 @@ jobs:
               }];
               fs.writeFileSync(receiptPath, JSON.stringify(receipt));
             ' "$M2_CANARY_RECEIPT_PATH" "$result"
-            exit 1
+            exit "$status"
           fi
 
       - name: Upload receipt
@@ -184,3 +185,30 @@ jobs:
             export M2_CANARY_RECEIPT_JSON
           fi
           node scripts/m2-revenue-path-canary-intake.mjs
+
+  # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
+  # workflow's repair issue and the next green resolves it.
+  report-outcome:
+    name: Report outcome
+    needs: [m2-revenue-path]
+    if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch' && contains(github.workflow_ref, '/m2-revenue-path-canary.yml@') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/actions
+            .nvmrc
+            packages/api-client
+            scripts/lib
+            scripts/remediation-signal-intake.mjs
+      - uses: ./.github/actions/report-outcome
+        with:
+          results: ${{ toJSON(needs) }}
+          linear-api-key: ${{ secrets.LINEAR_API_KEY }}
+          intake-disabled: ${{ vars.REMEDIATION_INTAKE_DISABLED }}

@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { YoutubeThumbnailsLanding } from '@/app/(marketing)/youtube-thumbnails/YoutubeThumbnailsLanding';
+import { HOME_MARKETING_HEADER_CTA } from '@/data/marketing/headerCta';
 import { MARKETING_PAGE_CONTRACTS } from '@/data/marketing/pageContracts';
 import { MARKETING_PEN_CONTRACT_IDS } from '@/data/marketing/penContracts';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 import { MarketingPageContractMarkers } from './MarketingPageContractMarkers';
 import { PublicPageShell } from './PublicPageShell';
+import { PUBLIC_SHELL_MARKETING_CHROME_CLASS } from './public-shell.constants';
 
 const pathnameRef = vi.hoisted(() => ({ current: '/' }));
 
@@ -18,6 +20,20 @@ vi.mock('next/navigation', async importOriginal => {
 });
 
 describe('PublicPageShell', () => {
+  it('forwards the shared marketing claim action through the page layout', () => {
+    pathnameRef.current = '/pricing';
+    render(
+      <PublicPageShell canonicalMarketingHeader footerVariant='expanded'>
+        Pricing
+      </PublicPageShell>
+    );
+    const nav = screen.getByRole('navigation', { name: 'Primary Navigation' });
+    expect(
+      within(nav).getByRole('link', { name: HOME_MARKETING_HEADER_CTA.label })
+    ).toHaveAttribute('href', HOME_MARKETING_HEADER_CTA.href);
+    pathnameRef.current = '/';
+  });
+
   it('keeps YouTube acquisition content inside the sole page main', () => {
     render(
       <PublicPageShell>
@@ -215,6 +231,51 @@ describe('PublicPageShell', () => {
     expect(container.firstElementChild?.className).not.toContain(
       'min-h-screen'
     );
+  });
+
+  it('mounts the one shared marketing chrome on canonical marketing layouts only', () => {
+    const { container, unmount } = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    expect(container.firstElementChild).toHaveClass(
+      PUBLIC_SHELL_MARKETING_CHROME_CLASS
+    );
+    unmount();
+
+    // A non-canonical shell (a profile or share surface) does not take it.
+    const other = render(
+      <PublicPageShell headerVariant='minimal'>body</PublicPageShell>
+    );
+    expect(other.container.firstElementChild).not.toHaveClass(
+      PUBLIC_SHELL_MARKETING_CHROME_CLASS
+    );
+  });
+
+  it('gives every canonical page the one footer: expanded, no CTA band', () => {
+    // A path that is not on the page-owns-final-CTA list (prod reviewer,
+    // 2026-11-29: /integrations, /playlists, /legal/* and /solutions/artists
+    // rendered a 20th footer link, the CTA band).
+    pathnameRef.current = '/integrations';
+    const canonical = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    const footer = canonical.getByTestId('marketing-footer');
+    expect(footer).toHaveAttribute('data-footer-variant', 'expanded');
+    expect(canonical.queryByTestId('marketing-footer-cta')).toBeNull();
+    canonical.unmount();
+
+    // On a legal path the auto variant would be minimal; the canonical frame
+    // keeps the expanded footer.
+    pathnameRef.current = '/legal/terms';
+    const legal = render(
+      <PublicPageShell canonicalMarketingHeader>body</PublicPageShell>
+    );
+    expect(legal.getByTestId('marketing-footer')).toHaveAttribute(
+      'data-footer-variant',
+      'expanded'
+    );
+    legal.unmount();
+    pathnameRef.current = '/';
   });
 
   it('renders the skip-to-content link by default and can disable it', () => {

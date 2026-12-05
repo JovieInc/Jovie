@@ -220,7 +220,7 @@ describe('LinksPageClient', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens the inspector for a selected row and copies the Jovie link', async () => {
+  it('opens a tabbed inspector with Page / Destinations / Where to share', async () => {
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
 
@@ -231,24 +231,57 @@ describe('LinksPageClient', () => {
     const inspector = screen.getByTestId('links-inspector');
     expect(inspector).toBeInTheDocument();
     expect(inspector).toHaveTextContent('Midnight City');
-    expect(inspector).toHaveTextContent('17 7d clicks');
-    expect(inspector).toHaveTextContent('Fall Tour');
-    expect(inspector).toHaveTextContent('utm: qr_code / print');
+
+    const tabs = within(inspector).getAllByRole('tab');
+    expect(tabs.map(tab => tab.textContent)).toEqual([
+      'Page',
+      'Destinations',
+      'Where To Share',
+    ]);
+
+    expect(screen.getByTestId('links-inspector-tab-page')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /open entity/i })).toHaveAttribute(
       'href',
       '/app/releases/release-9'
     );
-
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(copyToClipboardMock).toHaveBeenCalledWith(
-      'https://jov.ie/tim/midnight-city'
-    );
+    expect(inspector).toHaveTextContent('Fall Tour');
     expect(
-      await screen.findByRole('button', { name: 'Copied' })
+      screen.queryByRole('button', { name: 'Copy Tracked Link' })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
+    expect(
+      screen.getByTestId('links-inspector-tab-destinations')
+    ).toHaveTextContent('utm: qr_code / print');
+    expect(
+      screen.getByTestId('links-inspector-tab-destinations')
+    ).toHaveTextContent('https://open.spotify.com/album/xyz');
+
+    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    const shareTab = screen.getByTestId('links-inspector-tab-share');
+    const copyTracked = within(shareTab).getByTestId('links-copy-tracked-link');
+    expect(copyTracked).toHaveAttribute('data-action-id', 'copy-tracked-link');
+    expect(copyTracked).toHaveAccessibleName('Copy Tracked Link');
+    expect(shareTab).toHaveTextContent('17 7d clicks');
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(
+      await screen.findByRole('menuitem', { name: 'Copy Tracked Link' })
+    ).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(
+      within(screen.getByTestId('links-inspector-tab-share')).getByTestId(
+        'links-copy-tracked-link'
+      )
+    );
+    expect(copyToClipboardMock).toHaveBeenCalled();
+    expect(
+      await screen.findByRole('button', { name: 'Copied Tracked Link' })
     ).toBeInTheDocument();
   });
 
-  it('keeps the Copy label when the clipboard write fails', async () => {
+  it('keeps Copy Tracked Link when the clipboard write fails from the rail', async () => {
     copyToClipboardMock.mockResolvedValue(false);
     const user = userEvent.setup();
     renderLinksWorkspace(<LinksPageClient rows={[baseRow]} />);
@@ -256,10 +289,13 @@ describe('LinksPageClient', () => {
     await user.click(
       screen.getByRole('button', { name: 'jov.ie/tim/midnight-city' })
     );
-    await user.click(screen.getByRole('button', { name: 'Copy' }));
+    await user.click(screen.getByRole('tab', { name: 'Where To Share' }));
+    await user.click(screen.getByRole('button', { name: 'Copy Tracked Link' }));
 
     expect(copyToClipboardMock).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Copy Tracked Link' })
+    ).toBeInTheDocument();
   });
 
   it('omits entity link and optional fields when the row lacks them', async () => {
@@ -279,11 +315,14 @@ describe('LinksPageClient', () => {
 
     const inspector = screen.getByTestId('links-inspector');
     expect(inspector).not.toHaveTextContent('Campaign');
-    expect(inspector).not.toHaveTextContent('utm:');
-    expect(inspector).toHaveTextContent('—');
     expect(
       screen.queryByRole('link', { name: /open entity/i })
     ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Destinations' }));
+    expect(
+      screen.getByTestId('links-inspector-tab-destinations')
+    ).not.toHaveTextContent('utm:');
   });
 
   it('presents the inspector through the shell right-rail panel', async () => {

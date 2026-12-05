@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GET as getLlmsFull } from '@/app/llms-full.txt/route';
 import { auditLlmsTxtStructure } from '@/lib/seo/agent-site-readiness';
 
 vi.mock('@/constants/app', () => ({
@@ -16,7 +17,7 @@ describe('GET /llms.txt', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toContain('text/plain');
-    expect(body).toContain('## When to use Jovie');
+    expect(body).toContain('### When to use Jovie');
     expect(body).toContain(
       'Look up a claimable public profile for work, links, and identity at https://jov.ie/{username}'
     );
@@ -27,7 +28,7 @@ describe('GET /llms.txt', () => {
     expect(body).toContain('npm install --global @jovie/cli');
     expect(body).toContain('[Jovie API docs](https://jov.ie/developers)');
     expect(body).toContain(
-      '[Jovie OpenAPI 3.1 spec](https://jov.ie/openapi.json)'
+      '[Jovie OpenAPI 3.1 spec](https://jov.ie/api/v1/openapi.json)'
     );
     expect(body).toContain('active v1 lifecycle boundary');
     expect(body).toContain(
@@ -35,14 +36,14 @@ describe('GET /llms.txt', () => {
     );
     expect(body).toContain('https://jov.ie/{username}/llms.txt');
     expect(body).toContain('https://jov.ie/{username}/{slug}');
-    expect(body).toContain('https://jov.ie/llms.txt');
+    expect(body).toContain('https://jov.ie/llms-full.txt');
     expect(body).toContain('https://jov.ie/openapi.json');
     expect(body).toContain('https://jov.ie/api/v1/openapi.json');
     expect(body).toContain(
-      'General public writes or OAuth — the public profile API and anonymous MCP tools are read-only; owner-only MCP tools require authenticated profile ownership and explicit confirmation for writes'
+      'Owner-only MCP tools require authenticated profile ownership and explicit confirmation for writes.'
     );
     expect(body).toContain(
-      '[Founder-only Ovie control](https://jov.ie/api/ovie/mcp) — OAuth 2.1 MCP with scopes `ovie:read, ovie:write`; not public profile API access'
+      '[Founder-only Ovie control](https://jov.ie/api/ovie/mcp): Restricted OAuth 2.1 MCP with scopes `ovie:read, ovie:write`.'
     );
     expect(body).toContain(
       'https://jov.ie/.well-known/oauth-protected-resource/api/ovie/mcp'
@@ -52,23 +53,54 @@ describe('GET /llms.txt', () => {
     );
   });
 
-  it('satisfies the seo:certify llms.txt structure audit (JOV-7259)', async () => {
-    const body = await GET().text();
-    const failed = auditLlmsTxtStructure(body).filter(
-      check => check.status === 'failed'
-    );
-    expect(failed).toEqual([]);
-  });
+  it.each([
+    ['concise', GET],
+    ['full', getLlmsFull],
+  ] as const)(
+    'publishes %s usage context before llms.txt v2.1 link sections',
+    async (_name, get) => {
+      const body = await get().text();
+      const failed = auditLlmsTxtStructure(body).filter(
+        check => check.status === 'failed'
+      );
+      expect(failed).toEqual([]);
+      expect(body).toMatch(/^# Jovie[^\n]*\n\n> /);
+
+      const [context, ...sections] = body.split(/^## /mu);
+      expect(context).toContain('### When to use Jovie');
+      expect(sections.length).toBeGreaterThan(1);
+      for (const section of sections) {
+        const [heading, ...links] = section.trim().split('\n').filter(Boolean);
+        expect(links.length, heading).toBeGreaterThan(0);
+        for (const link of links) {
+          expect(link, heading).toMatch(
+            /^- \[.+\]\(https:\/\/[^{}\s)]+\)(?:: .+)?$/u
+          );
+        }
+      }
+
+      for (const target of [
+        'https://jov.ie/developers#api-authentication',
+        'https://jov.ie/developers#rate-limits',
+        'https://jov.ie/api/v1/openapi.json',
+        'https://jov.ie/api/v1/tim',
+        'https://jov.ie/developers/agents',
+        'https://jov.ie/cli#javascript-client',
+      ]) {
+        expect(body).toContain(`](${target}):`);
+      }
+    }
+  );
 
   it('keeps public developer access read-only and does not invent extra surfaces', async () => {
     const body = await GET().text();
 
     expect(body).toContain(
-      'the public profile API and anonymous MCP tools are read-only'
+      'The public profile API and anonymous MCP tools are read-only'
     );
     expect(body).toContain('/api/mcp/{username}');
     expect(body).toContain(
-      'owner-only merch and video tools are listed in the manifest and require authenticated ownership'
+      'The manifest lists owner-only merch and video tools that require authenticated ownership.'
     );
     expect(body).not.toContain('Instagram: @meetjovie');
     expect(body).toContain('scopes `ovie:read, ovie:write`');

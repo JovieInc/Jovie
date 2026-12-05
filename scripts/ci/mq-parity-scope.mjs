@@ -16,9 +16,17 @@ import {
 const MQ_PARITY_TOOLING =
   /^(scripts\/ci-fast-lanes\.mjs|scripts\/ci\/mq-parity-|\.github\/workflows\/(?:ci|source-validation)\.yml$)/;
 
-/** Paths the remaining ci-fast group (biome, guards, design, ios-fast, …) reads. */
+/**
+ * Paths the remaining ci-fast group (biome, guards, design, ios-fast, …) reads.
+ *
+ * Do not blanket-match `scripts/`. Aff remaining boots three Setup Node /
+ * node_modules restore shards; scripts-only remasure #27416 paid ~104s restore
+ * on rem3 for a ~6s pen-token lane when the only scripts/ hit was contract
+ * tooling. Design/pen/component scripts still select remaining; scripts-typecheck
+ * stays on deterministic stories-scripts (and Aff remaining when selected).
+ */
 const REMAINING_INPUTS =
-  /^(?:apps\/|packages\/|scripts\/|\.github\/|pnpm-lock\.yaml$|package\.json$|turbo\.json$|tsconfig|DESIGN\.md$|design\.tokens\.json$|biome\.json|\.nvmrc$|\.npmrc$)/;
+  /^(?:apps\/|packages\/|\.github\/|pnpm-lock\.yaml$|package\.json$|turbo\.json$|tsconfig|DESIGN\.md$|design\.tokens\.json$|biome\.json|\.nvmrc$|\.npmrc$|scripts\/(?:invariants\/|pen-review\/|design-|component-))/;
 
 /**
  * @param {readonly string[]} files

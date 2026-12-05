@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
 import { sealWorkOrder } from '../../../packages/agent-transport-contracts/work-order.ts';
 import { validateInvariantRegistry } from '../../invariants/registry.mjs';
@@ -18,6 +9,7 @@ import { LESSON_METHOD_SURFACE } from '../learned-method-selection.mjs';
 import { runLessonAnalysis } from '../lesson-analysis.mjs';
 import { compileLesson } from '../lesson-compilation.mjs';
 import { validateLearningReceipt } from '../rolling-ci-learning.mjs';
+import { createMethodReplayFixture } from './fixtures/lesson-replay.mjs';
 
 const NOW = Date.parse('2026-10-15T18:00:00Z');
 const AT = new Date(NOW).toISOString();
@@ -690,66 +682,15 @@ describe('admitted bounded lesson analysis', () => {
 
 // Real Git revisions and the production invariant validator back replay.
 // Method outcomes are observed, never inferred from the selected route.
-const replayRoot = mkdtempSync(join(tmpdir(), 'jovie-method-consumption-'));
+const {
+  replayRoot,
+  validPolicy,
+  invalidPolicy,
+  methodOrigin,
+  methodHead,
+  methodSource,
+} = createMethodReplayFixture();
 after(() => rmSync(replayRoot, { recursive: true, force: true }));
-const replayGit = args =>
-  execFileSync('git', ['-C', replayRoot, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
-const putReplay = (path, value) => {
-  mkdirSync(join(replayRoot, path, '..'), { recursive: true });
-  writeFileSync(
-    join(replayRoot, path),
-    typeof value === 'string' ? value : JSON.stringify(value)
-  );
-};
-const methodInvariant = {
-  id: 'JOV-INV-999',
-  title: 'fixture method',
-  statement: 'unique fixture policy identity',
-  scope: { products: ['Jovie'], surfaces: ['scripts'] },
-  authority: { owner: 'Ops', approvedBy: 'Founder' },
-  effective: { date: '2026-10-15', version: 1 },
-  precedence: 1,
-  policy: { key: 'fixture.only', value: true },
-  lifecycle: { state: 'adopted' },
-  enforcementConsumers: [{ name: 'method', path: 'methods.json' }],
-  evidence: {
-    tests: [{ name: 'valid control', path: 'method.test.mjs' }],
-    deliberateRed: [{ name: 'deliberate red', path: 'method.test.mjs' }],
-  },
-};
-const validPolicy = {
-  schema: 'jovie-invariant-registry/v1',
-  invariants: [methodInvariant],
-};
-const invalidPolicy = {
-  ...validPolicy,
-  invariants: [methodInvariant, methodInvariant],
-};
-putReplay(
-  'canon/invariants.jsonl',
-  JSON.stringify({ schema: validPolicy.schema }) +
-    '\n' +
-    JSON.stringify(methodInvariant) +
-    '\n'
-);
-putReplay('method.test.mjs', '// valid control; deliberate red');
-putReplay('methods.json', { preferred: 'method-1', policy: invalidPolicy });
-putReplay('origin.json', { valid: false });
-putReplay('control.json', { valid: true });
-replayGit(['init', '-q']);
-replayGit(['config', 'user.name', 'Method replay']);
-replayGit(['config', 'user.email', 'replay@example.invalid']);
-replayGit(['add', '.']);
-replayGit(['commit', '-qm', 'fixture origin']);
-const methodOrigin = replayGit(['rev-parse', 'HEAD']);
-putReplay('methods.json', { preferred: 'method-7', policy: validPolicy });
-replayGit(['add', '.']);
-replayGit(['commit', '-qm', 'fixture candidate']);
-const methodHead = replayGit(['rev-parse', 'HEAD']);
-const methodSource = readFileSync(join(replayRoot, 'methods.json'), 'utf8');
 
 const validatePolicy = policy =>
   validateInvariantRegistry(policy, { repoRoot: replayRoot });
@@ -1040,6 +981,18 @@ describe('compiled learning consumption at the existing dispatch boundary', () =
   });
 
   const controls = {
+    correctedEvidence: g => {
+      g.analysis.attemptGraph.evidence[0].summary =
+        'The source owner corrected the observation after compilation.';
+    },
+    supersededAnalysis: g => {
+      g.analysis.finding.rootCause.statement =
+        'The source owner revised the causal explanation.';
+      g.analysis.challenge.proposalDigest = hash(g.analysis.finding);
+    },
+    failedSavingsClaim: g => {
+      g.analysis.expectedSaving.amount = 0;
+    },
     coincidental: g => {
       g.analysis.attemptGraph.evidence.find(
         row => row.kind === 'causal-verification'
@@ -1182,6 +1135,34 @@ describe('compiled learning consumption at the existing dispatch boundary', () =
       result.resolutions[0].learning.recheck.predicateEvaluation,
       null
     );
+  });
+
+  it('rejects a source correction during the final artifact read before dispatch', async () => {
+    const g = await learnedFixture();
+    const historicalReceipt = JSON.stringify(g.compiled.receipt);
+    let reads = 0;
+    g.f.environment.learning.currentArtifact = async () => {
+      if (++reads === 2) {
+        g.analysis.attemptGraph.evidence[0].summary =
+          'The source owner retracted this observation during selection.';
+      }
+      return g.artifact;
+    };
+    const result = await run(g.f);
+    assert.equal(result.reason, 'learned-method-no-longer-current');
+    assert.equal(result.firstAttemptedMethod, null);
+    assert.equal(g.executions.length, 0);
+    assert.equal(JSON.stringify(g.compiled.receipt), historicalReceipt);
+  });
+
+  it('accepts unchanged analysis returned as a new object with reordered keys', async () => {
+    const g = await learnedFixture();
+    g.f.environment.learning.loadAnalysis = async () =>
+      structuredClone(Object.fromEntries(Object.entries(g.analysis).reverse()));
+    const result = await run(g.f);
+    assert.equal(result.disposition, 'target', result.reason);
+    assert.equal(result.firstAttemptedMethod, 'method-7');
+    assert.equal(g.executions[0].result.ok, true);
   });
 
   it('records an attempted method even when its transport throws', async () => {

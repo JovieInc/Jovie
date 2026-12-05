@@ -92,14 +92,16 @@ export const ARTIST_PROFILE_SPEC_TILES: readonly ArtistProfileFeatureTile[] = [
     accent: 'teal',
     layoutClassName:
       'xl:col-start-7 xl:row-start-3 xl:col-span-6 xl:row-span-2',
-    visual: 'mock-popover',
-    popoverLabel: 'Tracked links',
-    popoverItems: [
-      'Instagram bio',
-      'Tour poster QR',
-      'Release week ad set',
-      'Creator outreach',
-    ],
+    visual: 'cropped-screenshot',
+    screenshotSrc: getMarketingExportImage('artist-spec-tracked-links-desktop')
+      .publicUrl,
+    screenshotAlt:
+      'The UTM menu on a release share in Jovie: Instagram Story, TikTok Post, Press Outreach and Paid Campaign, each with Copy.',
+    screenshotWidth: 1840,
+    screenshotHeight: 948,
+    frameClassName: 'min-h-[11.5rem] xl:min-h-[14rem]',
+    imageClassName: 'object-contain object-center',
+    objectPosition: '50% 50%',
   },
   {
     id: 'blazing-fast',

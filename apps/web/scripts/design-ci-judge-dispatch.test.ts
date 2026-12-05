@@ -389,7 +389,7 @@ describe('flagship text judge', () => {
       transport,
       generatorModel: 'anthropic/claude-opus-5.5',
     });
-    expect(judge.id).toBe('openai/gpt-5.6-sol');
+    expect(judge.id).toBe('openai/gpt-6.1-sol');
     const score = await judge.run({
       row: row('JOV-INV-1', 'jev'),
       unit,
@@ -399,7 +399,7 @@ describe('flagship text judge', () => {
     });
     expect(score.verdict).toBe('pass');
     expect(transport).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'openai/gpt-5.6-sol' })
+      expect.objectContaining({ model: 'openai/gpt-6.1-sol' })
     );
   });
 
@@ -421,14 +421,14 @@ describe('vision judge via art-evaluator', () => {
       available,
       modality: 'vision',
     });
-    expect(cheap).toBe('anthropic/claude-sonnet-5');
+    expect(cheap).toBe('anthropic/claude-sonnet-5.5');
     expect(
       pickRoleModel('judge-flagship', {
         available,
         modality: 'vision',
         excludeFamilyOf: cheap,
       })
-    ).toBe('openai/gpt-5.6-sol');
+    ).toBe('openai/gpt-6.1-sol');
     expect(available('zai/glm-5.3')).toBe(false);
   });
 

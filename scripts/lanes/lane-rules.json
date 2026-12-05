@@ -1,0 +1,99 @@
+{
+  "schema": "jovie.lane-rules/v1",
+  "about": "Which lane a Linear issue belongs to, and its code sub-lane. One source for scripts/lanes/work_lane.py and scripts/lanes/lane-rules.mjs. Labels match lowercased; titles match as written.",
+  "speedLabels": ["lane:speed", "speed-win", "compounding"],
+  "nonCodeLanes": [
+    "design",
+    "research",
+    "data",
+    "copy",
+    "whiteboard",
+    "reasoning"
+  ],
+  "extraLabelLanes": { "reasoning-job": "reasoning" },
+  "labelPrefixLanes": [["pen-draft", "design"]],
+  "titleLanes": [
+    {
+      "pattern": "^\\s*pen draft for approval:",
+      "ignoreCase": true,
+      "lane": "design"
+    }
+  ],
+  "subLanes": ["activation", "remediation", "small", "infra", "product"],
+  "subLaneDepth": {
+    "activation": 3,
+    "remediation": 3,
+    "small": 2,
+    "infra": 2,
+    "product": 2
+  },
+  "subLaneRules": [
+    {
+      "subLane": "activation",
+      "labels": [
+        "lane:activation",
+        "golden-path",
+        "area:auth",
+        "ws:security-auth",
+        "ws:chat-agent"
+      ],
+      "labelPrefixes": ["remediation:claim-checkout"],
+      "titlePrefixes": [
+        "P0 QA: waitlist-signup-to-waitlisted",
+        "[board:goal-rev-"
+      ]
+    },
+    {
+      "subLane": "remediation",
+      "labels": [
+        "lane:remediation",
+        "remediation",
+        "ci-nightly",
+        "flaky",
+        "prod-error",
+        "symphony-remediation"
+      ],
+      "labelPrefixes": ["remediation:", "sentry:"],
+      "titlePrefixes": [
+        "[ci] ",
+        "[sentry] ",
+        "[Sentry ",
+        "[prod-errors] ",
+        "Symphony doctor: ",
+        "[board:",
+        "[model-budget] ",
+        "PAGE: ",
+        "Time bomb: "
+      ]
+    },
+    {
+      "subLane": "small",
+      "labels": ["lane:small", "size:xs", "polish", "gap-sweep"],
+      "labelPrefixes": ["batch:"],
+      "titlePrefixes": []
+    },
+    {
+      "subLane": "infra",
+      "labels": [
+        "lane:infra",
+        "fleet",
+        "symphony",
+        "ws:symphony-throughput",
+        "ws:ovie-ops",
+        "area:ops",
+        "area:infra",
+        "infra",
+        "ws:ci",
+        "agent-improvement",
+        "commissioning",
+        "machine-gap",
+        "codex",
+        "devin",
+        "hyperagent",
+        "factory"
+      ],
+      "labelPrefixes": [],
+      "titlePrefixes": []
+    }
+  ]
+}

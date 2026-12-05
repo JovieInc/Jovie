@@ -406,6 +406,30 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/onboarding/[surface]/page.tsx",
+      "kind": "page",
+      "route": "/renders/onboarding/[surface]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/[surface]/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/[surface]",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/founder-funnel",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",
@@ -822,14 +846,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/(marketing)/renders/surfaces/[surface]/page.tsx",
-      "kind": "page",
-      "route": "/renders/surfaces/[surface]",
-      "methods": [],
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/(marketing)/smart-links/page.tsx",
       "kind": "page",
       "route": "/smart-links",
@@ -849,6 +865,14 @@
       "source": "apps/web/app/(marketing)/support/page.tsx",
       "kind": "page",
       "route": "/support",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(marketing)/values/page.tsx",
+      "kind": "page",
+      "route": "/values",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
@@ -2369,6 +2393,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/cron/chat-outcome-judge/route.ts",
+      "kind": "handler",
+      "route": "/api/cron/chat-outcome-judge",
+      "methods": ["GET"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/cron/cleanup-dogfood-accounts/route.ts",
       "kind": "handler",
       "route": "/api/cron/cleanup-dogfood-accounts",
@@ -3681,6 +3713,22 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/internal/test-accounts/release/route.ts",
+      "kind": "handler",
+      "route": "/api/internal/test-accounts/release",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/internal/test-accounts/route.ts",
+      "kind": "handler",
+      "route": "/api/internal/test-accounts",
+      "methods": ["POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/investors/respond/route.ts",
       "kind": "handler",
       "route": "/api/investors/respond",
@@ -3833,10 +3881,26 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/library/versions/route.ts",
+      "kind": "handler",
+      "route": "/api/library/versions",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/link/[id]/route.ts",
       "kind": "handler",
       "route": "/api/link/[id]",
       "methods": ["DELETE", "GET", "POST", "PUT"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/api/links/route.ts",
+      "kind": "handler",
+      "route": "/api/links",
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -4884,7 +4948,7 @@
       "source": "apps/web/app/api/teleprompter/takes/upload-token/route.ts",
       "kind": "handler",
       "route": "/api/teleprompter/takes/upload-token",
-      "methods": ["POST"],
+      "methods": ["GET", "POST"],
       "surface": "deferred",
       "classification": "C"
     },
@@ -6044,48 +6108,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataCached",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataEssential",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataFresh",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardShellData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "prefetchDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/actions/link-clicks.ts",
       "kind": "action",
       "export": "getLinkClicksByPlatform",
@@ -6605,13 +6627,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/requireProfileId.ts",
-      "kind": "action",
-      "export": "requireProfileId",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/tasks/page.tsx",
       "kind": "page",
       "route": "/app/dashboard/tasks",
@@ -6736,6 +6751,13 @@
       "source": "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts",
       "kind": "action",
       "export": "loadTourDates",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts",
+      "kind": "action",
+      "export": "loadTourDatesForActiveProfile",
       "surface": "deferred",
       "classification": "C"
     },
@@ -7146,6 +7168,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/app/book-preview/page.tsx",
+      "kind": "page",
+      "route": "/app/book-preview",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/app/money/page.tsx",
       "kind": "page",
       "route": "/app/money",
@@ -7321,6 +7351,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/demo/book-landing/page.tsx",
+      "kind": "page",
+      "route": "/demo/book-landing",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/demo/dropdowns/page.tsx",
       "kind": "page",
       "route": "/demo/dropdowns",
@@ -7364,6 +7402,14 @@
       "source": "apps/web/app/desktop-auth/page.tsx",
       "kind": "page",
       "route": "/desktop-auth",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/dev/hero-shell/page.tsx",
+      "kind": "page",
+      "route": "/dev/hero-shell",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
@@ -7532,6 +7578,22 @@
       "source": "apps/web/app/investor-portal/respond/page.tsx",
       "kind": "page",
       "route": "/investor-portal/respond",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/claim/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]/claim",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"

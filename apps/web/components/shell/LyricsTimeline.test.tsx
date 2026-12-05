@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { LyricsTimeline } from './LyricsTimeline';
 
 const lines = [
@@ -148,5 +149,20 @@ describe('Ion accent polish (glm/lyrics-player)', () => {
     await user.click(screen.getByRole('button', { name: 'Lyric Timeline' }));
     expect(onSeek).not.toHaveBeenCalled();
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('LyricsTimeline muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <LyricsTimeline
+        durationSec={213}
+        currentTimeSec={78}
+        lines={lines}
+        activeIndex={2}
+        onSeek={() => {}}
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

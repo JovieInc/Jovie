@@ -35,7 +35,7 @@ if (typeof window !== 'undefined' && isElectronRuntime()) {
   // Register the service worker early -- Chrome requires a registered SW with
   // a fetch handler before it will fire beforeinstallprompt.
   // In development, skip registration (and unregister any stale SW) unless
-  // explicitly opted in via the dev toolbar toggle.
+  // explicitly opted in via the `__dev_sw_enabled` localStorage key.
   if (isSwEnabled()) {
     registerServiceWorker();
   } else {

@@ -113,7 +113,7 @@ describe('presence inspector content (JOV-8106)', () => {
     ['suggested', 'active', 'Needs Qualification', true],
     ['conflicting', 'active', 'Needs Review', true],
     ['rejected', 'active', 'Not You', false],
-    ['qualified', 'locked', 'Limit Reached', false],
+    ['qualified', 'locked', 'Connected', false],
     ['qualified', 'paused', 'Paused', false],
     ['qualified', 'unavailable', 'Unavailable', false],
   ] as const)(
@@ -147,7 +147,7 @@ describe('presence inspector content (JOV-8106)', () => {
     const row = surface({ monitoringState: 'locked' });
     const model = derivePresenceInspector(row);
 
-    expect(model.status.label).toBe('Limit Reached');
+    expect(model.status.label).toBe('Connected');
     expect(model.primaryAction).toBe('upgrade');
     expect(model.signals.length).toBeGreaterThan(0);
     expect(model.needsIdentityDecision).toBe(false);

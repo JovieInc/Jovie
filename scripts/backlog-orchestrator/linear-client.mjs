@@ -13,6 +13,7 @@ import {
   isRateLimitedBody,
   legacyCooldownRoots,
 } from '../lib/linear-cooldown.mjs';
+import { assertEnrolledLinearTeam } from '../lib/linear-team-policy.mjs';
 
 // Gem hosts may have an unreachable IPv6 route while IPv4 reaches Linear.
 // Prefer IPv4 so the bounded fetch/retry policy handles application failures,
@@ -1164,12 +1165,11 @@ export async function addComment(issueId, body) {
 
 /** Create a canonical intake issue only after caller-owned reconciliation. */
 export async function createIssue({ teamId, stateId, title, description }) {
+  assertEnrolledLinearTeam(teamId);
   return graphql(
-    `
-    mutation($input: IssueCreateInput!) {
+    `mutation($input: IssueCreateInput!) {
       issueCreate(input: $input) {
-        success
-        issue { id identifier url state { id name } }
+        success issue { id identifier url state { id name } }
       }
     }
   `,

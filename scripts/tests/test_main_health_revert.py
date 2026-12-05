@@ -198,5 +198,33 @@ class GhFailoverTest(unittest.TestCase):
             mhr._gh(["api", "x"], run=fake_run)
 
 
+class PlanningDeferralTest(unittest.TestCase):
+    def test_open_reverts_quota_exhaustion_defers_before_mutation(self):
+        fake = Fake(RED_RUNS)
+        quota_results = mock.Mock(side_effect=[
+            {"code": 75, "stdout": "", "stderr": "shed (budget-reserve:core)", "deferred": True},
+            {"code": 75, "stdout": "", "stderr": "primary after 1 attempt(s)", "deferred": True},
+        ])
+        lookup = ["api", f"repos/{mhr.REPO}/issues?labels=main-red-revert&state=open&per_page=50"]
+
+        def gh(args, priority):
+            if args == lookup:
+                return mhr._gh(args, priority, run=quota_results)
+            return fake.gh(args, priority)
+
+        io = mhr.Io(gh=gh, git=fake.git, now=lambda: NOW)
+        env = {"MAIN_RED_EJECT_MODE": "apply", "GH_FALLBACK_TOKEN": "fallback-placeholder"}
+        with mock.patch.dict(os.environ, env), mock.patch("builtins.print") as emit:
+            result = mhr.main(["apply"], io)
+
+        self.assertEqual(result["status"], "deferred")
+        self.assertIn("primary after 1 attempt(s)", result["reason"])
+        self.assertEqual(quota_results.call_count, 2)
+        self.assertEqual(quota_results.call_args.kwargs["env"]["GH_TOKEN"], "fallback-placeholder")
+        self.assertTrue(any("::warning::github-quota-deferred:" in call.args[0] for call in emit.call_args_list))
+        self.assertEqual(fake.writes(), [])
+        self.assertEqual({call[0] for call in fake.git_calls}, {"log"})
+
+
 if __name__ == "__main__":
     unittest.main()

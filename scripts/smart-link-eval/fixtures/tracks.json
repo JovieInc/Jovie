@@ -1,0 +1,4212 @@
+{
+  "$schema": "jovie.smart-link-eval.tracks/v1",
+  "issue": "JOV-16519",
+  "territory": "US",
+  "note": "Expected answers were not verifiable when this corpus was built: the network blocked musicbrainz.org, api.deezer.com and itunes.apple.com. Every expectation names its source. Placeholder ids (zzEval…, 999…, ZZEVL26…) exist only for the offline contract replay; `run.mjs --live --record` on an open network replaces them with recorded provider data.",
+  "cases": [
+    {
+      "id": "sp-01",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "GBAHS1600463",
+          "artist": "Ed Sheeran",
+          "title": "Shape of You",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=JGwWNGJdvx8",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100001",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-02",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USUG11904206",
+          "artist": "The Weeknd",
+          "title": "Blinding Lights",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=4NRXx6U8ABQ",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100002",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-03",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "https://open.spotify.com/track/2Fxmhks0bxGSBdJ92vM42m",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USUM71900764",
+          "artist": "Billie Eilish",
+          "title": "bad guy",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/2Fxmhks0bxGSBdJ92vM42m",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=DyDfgMOUjCI",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100003",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-04",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "https://open.spotify.com/track/4Dvkj6JhhA12EX05fT7y2e",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USSM12200612",
+          "artist": "Harry Styles",
+          "title": "As It Was",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/4Dvkj6JhhA12EX05fT7y2e",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=H5v3kku4y6Q",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100004",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-05",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "https://open.spotify.com/track/32OlwWuMpZ6b0aN2RZOeMS",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "GBARL1401524",
+          "artist": "Mark Ronson",
+          "artistAliases": [
+            "Mark Ronson feat. Bruno Mars",
+            "Mark Ronson & Bruno Mars"
+          ],
+          "title": "Uptown Funk (feat. Bruno Mars)",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/32OlwWuMpZ6b0aN2RZOeMS",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=OPf0YbXqDm0",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100005",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-06",
+      "bucket": "spotify",
+      "category": "indie",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000006",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600006",
+          "artist": "Clairo",
+          "title": "Pretty Girl",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000006",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100006",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-07",
+      "bucket": "spotify",
+      "category": "indie",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000007",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600007",
+          "artist": "Vulfpeck",
+          "title": "Dean Town",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000007",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100007",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-08",
+      "bucket": "spotify",
+      "category": "indie",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000008",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600008",
+          "artist": "Mac DeMarco",
+          "title": "Chamber of Reflection",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000008",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100008",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-09",
+      "bucket": "spotify",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000009",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600009",
+          "artist": "PSY",
+          "artistAliases": ["싸이"],
+          "title": "강남스타일",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000009",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=9bZkp7q19f0",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100009",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-10",
+      "bucket": "spotify",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000010",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600010",
+          "artist": "YOASOBI",
+          "title": "夜に駆ける",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000010",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=x8VYWazR5mE",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100010",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-11",
+      "bucket": "spotify",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000011",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600011",
+          "artist": "Kenshi Yonezu",
+          "artistAliases": ["米津玄師"],
+          "title": "Lemon",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000011",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=SX_ViT4Ra7k",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100011",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-12",
+      "bucket": "spotify",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://open.spotify.com/track/2YpeDb67231RjR0MgVLzsG",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600012",
+          "artist": "Lil Nas X",
+          "artistAliases": [
+            "Lil Nas X feat. Billy Ray Cyrus",
+            "Lil Nas X & Billy Ray Cyrus"
+          ],
+          "title": "Old Town Road (feat. Billy Ray Cyrus) - Remix",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/2YpeDb67231RjR0MgVLzsG",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=w2Ov5jzm3j8",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100012",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-13",
+      "bucket": "spotify",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://open.spotify.com/track/7tFiyTwD0nx5a1eklYtX2J",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "GBUM71029604",
+          "artist": "Queen",
+          "title": "Bohemian Rhapsody - Remastered 2011",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/7tFiyTwD0nx5a1eklYtX2J",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+            "alternates": [
+              "https://open.spotify.com/track/zzEvalSpotifyTrk000513"
+            ]
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=fJ9rUzIMcZQ",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100013",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100513"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-14",
+      "bucket": "spotify",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000014",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600014",
+          "artist": "Tatsuro Yamashita",
+          "artistAliases": ["山下達郎"],
+          "title": "Ride on Time",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); pasted from the JP storefront, not playable in the US"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-15",
+      "bucket": "spotify",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://open.spotify.com/track/zzEvalSpotifyTrk000015",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600015",
+          "artist": "Mariya Takeuchi",
+          "artistAliases": ["竹内まりや"],
+          "title": "Plastic Love",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); pasted from the JP storefront, not playable in the US"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-16",
+      "bucket": "spotify",
+      "category": "negative",
+      "negative": "podcast_url",
+      "input": "https://open.spotify.com/episode/zzEvalPodcastEpis00001",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": null,
+        "providers": {},
+        "note": "Must not produce a link."
+      }
+    },
+    {
+      "id": "sp-17",
+      "bucket": "spotify",
+      "category": "major",
+      "negative": null,
+      "input": "USUG12004749",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USUG12004749",
+          "artist": "Olivia Rodrigo",
+          "title": "drivers license",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/5wANPM4fQCJwkGd4rN57mH",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=ZmDBbnmKpqQ",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100017",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-18",
+      "bucket": "spotify",
+      "category": "indie",
+      "negative": null,
+      "input": "ZZEVL2600018",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600018",
+          "artist": "Phoebe Bridgers",
+          "title": "Motion Sickness",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000018",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100018",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-19",
+      "bucket": "spotify",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "ZZEVL2600019",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600019",
+          "artist": "Dua Lipa",
+          "artistAliases": ["Dua Lipa feat. DaBaby"],
+          "title": "Levitating (feat. DaBaby)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000019",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100019",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "sp-20",
+      "bucket": "spotify",
+      "category": "region_limited",
+      "negative": null,
+      "input": "ZZEVL2600020",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600020",
+          "artist": "Tatsuro Yamashita",
+          "artistAliases": ["山下達郎"],
+          "title": "Christmas Eve",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-01",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300021?i=999200021",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "GBARL9300135",
+          "artist": "Rick Astley",
+          "title": "Never Gonna Give You Up",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300021?i=999200021",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100021",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-02",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300022?i=999200022",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600022",
+          "artist": "Adele",
+          "title": "Hello",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000022",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300022?i=999200022",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=YQHsXMglC9A",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100022",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-03",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300023?i=999200023",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600023",
+          "artist": "Taylor Swift",
+          "title": "Shake It Off",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000023",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300023?i=999200023",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=nfWlot6h_JM",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100023",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-04",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300024?i=999200024",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600024",
+          "artist": "Katy Perry",
+          "title": "Roar",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000024",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300024?i=999200024",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=CevxZvSJLk8",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100024",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-05",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300025?i=999200025",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600025",
+          "artist": "OneRepublic",
+          "title": "Counting Stars",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000025",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300025?i=999200025",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=hT_nvWreIhg",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100025",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-06",
+      "bucket": "apple_music",
+      "category": "indie",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300026?i=999200026",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600026",
+          "artist": "beabadoobee",
+          "title": "Coffee",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000026",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300026?i=999200026",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100026",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-07",
+      "bucket": "apple_music",
+      "category": "indie",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300027?i=999200027",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600027",
+          "artist": "Men I Trust",
+          "title": "Show Me How",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000027",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300027?i=999200027",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100027",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-08",
+      "bucket": "apple_music",
+      "category": "indie",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300028?i=999200028",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600028",
+          "artist": "Khruangbin",
+          "title": "Maria También",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000028",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300028?i=999200028",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100028",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-09",
+      "bucket": "apple_music",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300029?i=999200029",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600029",
+          "artist": "Jay Chou",
+          "artistAliases": ["周杰倫", "周杰伦"],
+          "title": "告白氣球",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000029",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300029?i=999200029",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100029",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-10",
+      "bucket": "apple_music",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300030?i=999200030",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600030",
+          "artist": "Kino",
+          "artistAliases": ["Кино"],
+          "title": "Группа крови",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000030",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300030?i=999200030",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100030",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-11",
+      "bucket": "apple_music",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300031?i=999200031",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600031",
+          "artist": "LiSA",
+          "title": "紅蓮華",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000031",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300031?i=999200031",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100031",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-12",
+      "bucket": "apple_music",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300032?i=999200032",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600032",
+          "artist": "Eagles",
+          "title": "Hotel California - 2013 Remaster",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000032",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300032?i=999200032",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100032",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100532"]
+          }
+        }
+      }
+    },
+    {
+      "id": "am-13",
+      "bucket": "apple_music",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300033?i=999200033",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600033",
+          "artist": "Toto",
+          "title": "Africa",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000033",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300033?i=999200033",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=FTQbiNvZqaY",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100033",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100533"]
+          }
+        }
+      }
+    },
+    {
+      "id": "am-14",
+      "bucket": "apple_music",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300034?i=999200034",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600034",
+          "artist": "Hikaru Utada",
+          "artistAliases": ["宇多田ヒカル"],
+          "title": "First Love",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300034?i=999200034",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-15",
+      "bucket": "apple_music",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://music.apple.com/us/album/999300035?i=999200035",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600035",
+          "artist": "Southern All Stars",
+          "artistAliases": ["サザンオールスターズ"],
+          "title": "TSUNAMI",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300035?i=999200035",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-16",
+      "bucket": "apple_music",
+      "category": "negative",
+      "negative": "playlist_url",
+      "input": "https://music.apple.com/us/playlist/todays-hits/pl.zzEvalPlaylist0001",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": null,
+        "providers": {},
+        "note": "Must not produce a link."
+      }
+    },
+    {
+      "id": "am-17",
+      "bucket": "apple_music",
+      "category": "major",
+      "negative": null,
+      "input": "USUM71607007",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USUM71607007",
+          "artist": "Luis Fonsi",
+          "artistAliases": [
+            "Luis Fonsi & Daddy Yankee",
+            "Luis Fonsi feat. Daddy Yankee"
+          ],
+          "title": "Despacito (feat. Daddy Yankee)",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/6habFhsOp2NvshLv26DqMb",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300037?i=999200037",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=kJQP7kiw5Fk",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100037",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-18",
+      "bucket": "apple_music",
+      "category": "indie",
+      "negative": null,
+      "input": "ZZEVL2600038",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600038",
+          "artist": "Japanese Breakfast",
+          "title": "Be Sweet",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000038",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300038?i=999200038",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100038",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-19",
+      "bucket": "apple_music",
+      "category": "non_latin",
+      "negative": null,
+      "input": "ZZEVL2600039",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600039",
+          "artist": "Official HIGE DANdism",
+          "artistAliases": ["Official髭男dism"],
+          "title": "Pretender",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000039",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300039?i=999200039",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100039",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "am-20",
+      "bucket": "apple_music",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "ZZEVL2600040",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600040",
+          "artist": "The Weeknd",
+          "artistAliases": ["The Weeknd & ROSALÍA", "The Weeknd feat. ROSALÍA"],
+          "title": "Blinding Lights (with ROSALÍA) - Remix",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000040",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": "https://music.apple.com/us/album/999300040?i=999200040",
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100040",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-01",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=RgKAFK5djSk",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600041",
+          "artist": "Wiz Khalifa",
+          "artistAliases": ["Wiz Khalifa feat. Charlie Puth"],
+          "title": "See You Again (feat. Charlie Puth)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000041",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=RgKAFK5djSk",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100041",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-02",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=60ItHLz5WEA",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600042",
+          "artist": "Alan Walker",
+          "title": "Faded",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000042",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=60ItHLz5WEA",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100042",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-03",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=lp-EO5I60KA",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600043",
+          "artist": "Ed Sheeran",
+          "title": "Thinking Out Loud",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000043",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=lp-EO5I60KA",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100043",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-04",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=pRpeEdMmmQ0",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600044",
+          "artist": "Shakira",
+          "title": "Waka Waka (This Time for Africa)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000044",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=pRpeEdMmmQ0",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100044",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-05",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "https://youtu.be/kXYiU_JCYtU",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600045",
+          "artist": "Linkin Park",
+          "title": "Numb",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000045",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=kXYiU_JCYtU",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100045",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-06",
+      "bucket": "youtube",
+      "category": "indie",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=zzEvalYt046",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600046",
+          "artist": "Car Seat Headrest",
+          "title": "Drunk Drivers/Killer Whales",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000046",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt046",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100046",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-07",
+      "bucket": "youtube",
+      "category": "indie",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=zzEvalYt047",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600047",
+          "artist": "Snail Mail",
+          "title": "Pristine",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000047",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt047",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100047",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-08",
+      "bucket": "youtube",
+      "category": "indie",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=zzEvalYt048",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600048",
+          "artist": "Big Thief",
+          "title": "Not",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000048",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt048",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100048",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-09",
+      "bucket": "youtube",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=gdZLi9oWNZg",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600049",
+          "artist": "BTS",
+          "artistAliases": ["방탄소년단"],
+          "title": "Dynamite",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000049",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=gdZLi9oWNZg",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100049",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-10",
+      "bucket": "youtube",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=zzEvalYt050",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600050",
+          "artist": "Creepy Nuts",
+          "title": "Bling-Bang-Bang-Born",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000050",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt050",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100050",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-11",
+      "bucket": "youtube",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=zzEvalYt051",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600051",
+          "artist": "Amr Diab",
+          "artistAliases": ["عمرو دياب"],
+          "title": "تملي معاك",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000051",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt051",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100051",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-12",
+      "bucket": "youtube",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=djV11Xbc914",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600052",
+          "artist": "a-ha",
+          "title": "Take On Me",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000052",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=djV11Xbc914",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100052",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100552"]
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-13",
+      "bucket": "youtube",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=hTWKbfoikeg",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": {
+          "isrc": "USGF19942501",
+          "artist": "Nirvana",
+          "title": "Smells Like Teen Spirit",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000053",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=hTWKbfoikeg",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100053",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100553"]
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-14",
+      "bucket": "youtube",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://music.youtube.com/watch?v=zzEvalYt054",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600054",
+          "artist": "Aimyon",
+          "artistAliases": ["あいみょん"],
+          "title": "マリーゴールド",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt054",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-15",
+      "bucket": "youtube",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://www.youtube.com/watch?v=zzEvalYt055",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600055",
+          "artist": "Kenshi Yonezu",
+          "artistAliases": ["米津玄師"],
+          "title": "KICK BACK",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt055",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-16",
+      "bucket": "youtube",
+      "category": "negative",
+      "negative": "non_music_video",
+      "input": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+      "inputSource": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+      "expected": {
+        "identity": null,
+        "providers": {},
+        "note": "Must not produce a link."
+      }
+    },
+    {
+      "id": "yt-17",
+      "bucket": "youtube",
+      "category": "major",
+      "negative": null,
+      "input": "ZZEVL2600057",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600057",
+          "artist": "Coldplay",
+          "title": "Paradise",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000057",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=1G4isv_Fylg",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100057",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-18",
+      "bucket": "youtube",
+      "category": "indie",
+      "negative": null,
+      "input": "ZZEVL2600058",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600058",
+          "artist": "Boy Pablo",
+          "title": "Everytime",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000058",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt058",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100058",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-19",
+      "bucket": "youtube",
+      "category": "non_latin",
+      "negative": null,
+      "input": "ZZEVL2600059",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600059",
+          "artist": "BTS",
+          "artistAliases": ["방탄소년단"],
+          "title": "봄날",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000059",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt059",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100059",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "yt-20",
+      "bucket": "youtube",
+      "category": "region_limited",
+      "negative": null,
+      "input": "ZZEVL2600060",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600060",
+          "artist": "King Gnu",
+          "title": "白日",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "present",
+            "url": "https://www.youtube.com/watch?v=zzEvalYt060",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-01",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000061",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600061",
+          "artist": "Beyoncé",
+          "title": "Formation",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000061",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000061",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100061",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-02",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000062",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600062",
+          "artist": "Kendrick Lamar",
+          "title": "HUMBLE.",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000062",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000062",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100062",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-03",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000063",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600063",
+          "artist": "Rihanna",
+          "title": "Diamonds",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000063",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000063",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100063",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-04",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000064",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600064",
+          "artist": "Drake",
+          "title": "God's Plan",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000064",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000064",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100064",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-05",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "https://listen.tidal.com/track/999000065",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600065",
+          "artist": "Jay-Z",
+          "artistAliases": ["JAY-Z", "Jay-Z feat. Alicia Keys"],
+          "title": "Empire State of Mind (feat. Alicia Keys)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000065",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000065",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100065",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-06",
+      "bucket": "tidal",
+      "category": "indie",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000066",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600066",
+          "artist": "Alvvays",
+          "title": "Archie, Marry Me",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000066",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000066",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100066",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-07",
+      "bucket": "tidal",
+      "category": "indie",
+      "negative": null,
+      "input": "https://listen.tidal.com/track/999000067",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600067",
+          "artist": "Soccer Mommy",
+          "title": "Your Dog",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000067",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000067",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100067",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-08",
+      "bucket": "tidal",
+      "category": "indie",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000068",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600068",
+          "artist": "Cuco",
+          "title": "Lo Que Siento",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000068",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000068",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100068",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-09",
+      "bucket": "tidal",
+      "category": "indie",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000069",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600069",
+          "artist": "Bon Iver",
+          "title": "Skinny Love",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000069",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000069",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100069",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-10",
+      "bucket": "tidal",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000070",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600070",
+          "artist": "Rosalía",
+          "artistAliases": ["ROSALÍA"],
+          "title": "MALAMENTE (Cap.1: Augurio)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000070",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000070",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100070",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-11",
+      "bucket": "tidal",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000071",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600071",
+          "artist": "Fairuz",
+          "artistAliases": ["فيروز"],
+          "title": "كيفك إنت",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000071",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000071",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100071",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-12",
+      "bucket": "tidal",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000072",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600072",
+          "artist": "Fleetwood Mac",
+          "title": "Dreams - 2004 Remaster",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000072",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000072",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100072",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100572"]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-13",
+      "bucket": "tidal",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000073",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "GBDUW0000059",
+          "artist": "Daft Punk",
+          "title": "Harder, Better, Faster, Stronger",
+          "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000073",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000073",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/3135556",
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network)",
+            "alternates": ["https://www.deezer.com/track/999100573"]
+          }
+        }
+      }
+    },
+    {
+      "id": "td-14",
+      "bucket": "tidal",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://listen.tidal.com/track/999000074",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600074",
+          "artist": "Utada Hikaru",
+          "artistAliases": ["宇多田ヒカル"],
+          "title": "One Last Kiss",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000074",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-15",
+      "bucket": "tidal",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://tidal.com/browse/track/999000075",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600075",
+          "artist": "Kanjani Eight",
+          "artistAliases": ["関ジャニ∞"],
+          "title": "Eight Beat",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000075",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not readable in the US"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-16",
+      "bucket": "tidal",
+      "category": "negative",
+      "negative": "fake_isrc",
+      "input": "XXZZZ2699999",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": null,
+        "providers": {},
+        "note": "Must not produce a link."
+      }
+    },
+    {
+      "id": "td-17",
+      "bucket": "tidal",
+      "category": "major",
+      "negative": null,
+      "input": "ZZEVL2600077",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600077",
+          "artist": "Kendrick Lamar",
+          "title": "Not Like Us",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000077",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000077",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100077",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-18",
+      "bucket": "tidal",
+      "category": "indie",
+      "negative": null,
+      "input": "ZZEVL2600078",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600078",
+          "artist": "Tame Impala",
+          "title": "The Less I Know The Better",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000078",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000078",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100078",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-19",
+      "bucket": "tidal",
+      "category": "non_latin",
+      "negative": null,
+      "input": "ZZEVL2600079",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600079",
+          "artist": "Bad Bunny",
+          "title": "Tití Me Preguntó",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000079",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000079",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100079",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "td-20",
+      "bucket": "tidal",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "ZZEVL2600080",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600080",
+          "artist": "Gotye",
+          "artistAliases": ["Gotye feat. Kimbra"],
+          "title": "Somebody That I Used to Know (feat. Kimbra)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000080",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "present",
+            "url": "https://tidal.com/browse/track/999000080",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100080",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100580"]
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-01",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100081",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600081",
+          "artist": "Imagine Dragons",
+          "title": "Believer",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000081",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100081",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-02",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100082",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600082",
+          "artist": "Coldplay",
+          "title": "Viva La Vida",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000082",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100082",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-03",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100083",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600083",
+          "artist": "Stromae",
+          "title": "Alors on danse",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000083",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100083",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-04",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100084",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600084",
+          "artist": "Daft Punk",
+          "artistAliases": ["Daft Punk feat. Pharrell Williams"],
+          "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000084",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100084",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-05",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "https://www.deezer.com/fr/track/999100085",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600085",
+          "artist": "Aya Nakamura",
+          "title": "Djadja",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000085",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100085",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-06",
+      "bucket": "deezer",
+      "category": "indie",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100086",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600086",
+          "artist": "Christine and the Queens",
+          "title": "Tilted",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000086",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100086",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-07",
+      "bucket": "deezer",
+      "category": "indie",
+      "negative": null,
+      "input": "https://www.deezer.com/fr/track/999100087",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600087",
+          "artist": "L’Impératrice",
+          "title": "Vanille fraise",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000087",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100087",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-08",
+      "bucket": "deezer",
+      "category": "indie",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100088",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600088",
+          "artist": "Chon",
+          "title": "Sleepy Tea",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000088",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100088",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-09",
+      "bucket": "deezer",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100089",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600089",
+          "artist": "Mohammed Abdu",
+          "artistAliases": ["محمد عبده"],
+          "title": "الأماكن",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000089",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100089",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-10",
+      "bucket": "deezer",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100090",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600090",
+          "artist": "Vitas",
+          "artistAliases": ["Витас"],
+          "title": "Опера № 2",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000090",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100090",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-11",
+      "bucket": "deezer",
+      "category": "non_latin",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100091",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600091",
+          "artist": "Fujii Kaze",
+          "artistAliases": ["藤井風"],
+          "title": "死ぬのがいいわ",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000091",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100091",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-12",
+      "bucket": "deezer",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100092",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600092",
+          "artist": "Daft Punk",
+          "title": "One More Time",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000092",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100092",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100592"]
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-13",
+      "bucket": "deezer",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100093",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600093",
+          "artist": "Avicii",
+          "title": "Levels - Radio Edit",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000093",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100093",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100593"]
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-14",
+      "bucket": "deezer",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://www.deezer.com/track/999100094",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600094",
+          "artist": "Johnny Hallyday",
+          "title": "Allumer le feu",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100094",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-15",
+      "bucket": "deezer",
+      "category": "negative",
+      "negative": "removed_track",
+      "input": "https://www.deezer.com/track/999199999",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": null,
+        "providers": {},
+        "note": "Must not produce a link."
+      }
+    },
+    {
+      "id": "dz-16",
+      "bucket": "deezer",
+      "category": "region_limited",
+      "negative": null,
+      "input": "https://www.deezer.com/fr/track/999100096",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600096",
+          "artist": "Indochine",
+          "title": "J'ai demandé à la lune",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "absent",
+            "url": null,
+            "source": "recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); not released in the US storefront"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100096",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-17",
+      "bucket": "deezer",
+      "category": "major",
+      "negative": null,
+      "input": "ZZEVL2600097",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600097",
+          "artist": "Dua Lipa",
+          "title": "Don't Start Now",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000097",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100097",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-18",
+      "bucket": "deezer",
+      "category": "indie",
+      "negative": null,
+      "input": "ZZEVL2600098",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600098",
+          "artist": "Rex Orange County",
+          "title": "Loving Is Easy",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000098",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100098",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-19",
+      "bucket": "deezer",
+      "category": "non_latin",
+      "negative": null,
+      "input": "ZZEVL2600099",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600099",
+          "artist": "Gims",
+          "title": "Bella",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000099",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100099",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          }
+        }
+      }
+    },
+    {
+      "id": "dz-20",
+      "bucket": "deezer",
+      "category": "remix_edition",
+      "negative": null,
+      "input": "ZZEVL2600100",
+      "inputSource": "placeholder (synthetic id for contract replay; replace with a live run)",
+      "expected": {
+        "identity": {
+          "isrc": "ZZEVL2600100",
+          "artist": "Calvin Harris",
+          "title": "Summer - Extended Mix",
+          "source": "artist and title: recall (unverified: musicbrainz.org and api.deezer.com blocked by this network); isrc: placeholder (synthetic id for contract replay; replace with a live run)"
+        },
+        "providers": {
+          "spotify": {
+            "status": "present",
+            "url": "https://open.spotify.com/track/zzEvalSpotifyTrk000100",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)"
+          },
+          "apple_music": {
+            "status": "unverified",
+            "url": null,
+            "source": "skipped: Apple Music catalog needs a developer token; itunes.apple.com blocked by this network"
+          },
+          "youtube": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "tidal": {
+            "status": "unverified",
+            "url": null,
+            "source": "not recalled; fill with a live run"
+          },
+          "deezer": {
+            "status": "present",
+            "url": "https://www.deezer.com/track/999100100",
+            "source": "placeholder (synthetic id for contract replay; replace with a live run)",
+            "alternates": ["https://www.deezer.com/track/999100600"]
+          }
+        }
+      }
+    }
+  ]
+}

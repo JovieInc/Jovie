@@ -256,6 +256,8 @@ export function publishNightlyReport(options = {}) {
 
 const SNAPSHOT = 'apps/web/reports/test-coverage-snapshot.json';
 const HEATMAP = 'docs/TEST_COVERAGE_HEATMAP.md';
+// Keep in sync with the coverage-audit artifact retention in test-coverage-audit.yml.
+const COVERAGE_ARTIFACT_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
 function errorText(error) {
   return [error?.stderr, error?.stdout, error?.message]
@@ -286,14 +288,18 @@ class CoverageRestoreDeferredError extends Error {
 /** Restore from GitHub's successful main-run artifacts, never from a PR or a
  * failed audit. The existing upload-artifact step owns publication/retention.
  * `onQuota: 'defer'` keeps the committed bootstrap when GitHub sheds the read
- * (Quality Gap Finder). The default still fails closed so the coverage audit
- * does not measure drift against a baseline it could not fetch. */
+ * (Quality Gap Finder). `onMissing: 'bootstrap'` also keeps it when the
+ * named artifact is unavailable (Quality Gap Finder). The coverage audit uses
+ * `onMissing: 'bootstrap-expired'` to recover after artifact retention lapses,
+ * while continuing to reject missing artifacts inside the retention window. */
 export function restoreCoverageBaseline({
   cwd = process.cwd(),
   env = process.env,
   baselineFile = join(cwd, SNAPSHOT),
   heatmapFile = join(cwd, HEATMAP),
   onQuota = 'throw',
+  onMissing = 'throw',
+  now = Date.now(),
   gh = args =>
     execFileSync(
       process.execPath,
@@ -317,6 +323,9 @@ export function restoreCoverageBaseline({
   if (onQuota !== 'throw' && onQuota !== 'defer') {
     throw new Error('Invalid coverage restore quota policy');
   }
+  if (!['throw', 'bootstrap', 'bootstrap-expired'].includes(onMissing)) {
+    throw new Error('Invalid coverage restore missing artifact policy');
+  }
   const repo = env.GITHUB_REPOSITORY;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '')) {
     throw new Error('Invalid coverage repository');
@@ -336,6 +345,8 @@ export function restoreCoverageBaseline({
       repo,
       baselineFile,
       heatmapFile,
+      onMissing,
+      now,
     });
   } catch (error) {
     if (!(error instanceof CoverageRestoreDeferredError)) throw error;
@@ -352,9 +363,34 @@ export function restoreCoverageBaseline({
   }
 }
 
+function readCoverageSnapshot(file) {
+  const raw = readFileSync(file, 'utf8');
+  const snapshot = JSON.parse(raw);
+  if (
+    !snapshot?.surfaces ||
+    !Object.keys(snapshot.surfaces).length ||
+    !Number.isFinite(Date.parse(snapshot.generated_at)) ||
+    Object.values(snapshot.surfaces).some(
+      surface =>
+        !surface ||
+        !Number.isFinite(surface.coverage_pct) ||
+        surface.coverage_pct < 0 ||
+        surface.coverage_pct > 100 ||
+        !Number.isFinite(surface.branch_pct) ||
+        surface.branch_pct < 0 ||
+        surface.branch_pct > 100 ||
+        !Number.isFinite(surface.risk_score) ||
+        !['RED', 'YELLOW', 'GREEN'].includes(surface.status)
+    )
+  ) {
+    throw new Error('Invalid coverage snapshot');
+  }
+  return raw;
+}
+
 function restoreCoverageBaselineFrom(
   gh,
-  { cwd, env, repo, baselineFile, heatmapFile }
+  { cwd, env, repo, baselineFile, heatmapFile, onMissing, now }
 ) {
   const { workflow_runs: runs } = JSON.parse(
     gh([
@@ -364,7 +400,7 @@ function restoreCoverageBaselineFrom(
   );
   if (!Array.isArray(runs))
     throw new Error('Invalid coverage workflow inventory');
-  // Initial bootstrap only. Transport/auth/expiry/validation errors fail closed.
+  // The committed baseline also supports a repository with no successful runs.
   if (runs.length === 0) return { status: 'bootstrap', baseline: SNAPSHOT };
   const run = runs[0];
   if (
@@ -385,38 +421,43 @@ function restoreCoverageBaselineFrom(
   });
   const dir = mkdtempSync(join(tmpdir(), 'coverage-baseline-'));
   try {
-    gh([
-      'run',
-      'download',
-      String(run.id),
-      '--repo',
-      repo,
-      '--name',
-      `coverage-audit-${run.id}`,
-      '--dir',
-      dir,
-    ]);
-    const raw = readFileSync(join(dir, SNAPSHOT), 'utf8');
-    const snapshot = JSON.parse(raw);
-    if (
-      !snapshot?.surfaces ||
-      !Object.keys(snapshot.surfaces).length ||
-      !Number.isFinite(Date.parse(snapshot.generated_at)) ||
-      Object.values(snapshot.surfaces).some(
-        surface =>
-          !surface ||
-          !Number.isFinite(surface.coverage_pct) ||
-          surface.coverage_pct < 0 ||
-          surface.coverage_pct > 100 ||
-          !Number.isFinite(surface.branch_pct) ||
-          surface.branch_pct < 0 ||
-          surface.branch_pct > 100 ||
-          !Number.isFinite(surface.risk_score) ||
-          !['RED', 'YELLOW', 'GREEN'].includes(surface.status)
-      )
-    ) {
-      throw new Error('Invalid coverage artifact snapshot');
+    try {
+      gh([
+        'run',
+        'download',
+        String(run.id),
+        '--repo',
+        repo,
+        '--name',
+        `coverage-audit-${run.id}`,
+        '--dir',
+        dir,
+      ]);
+    } catch (error) {
+      if (
+        error?.status !== 1 ||
+        ![
+          'no artifact matches any of the names or patterns provided',
+          'no valid artifacts found to download',
+        ].includes(error.stderr?.trim())
+      ) {
+        throw error;
+      }
+      const expired =
+        now - Date.parse(run.updated_at) >= COVERAGE_ARTIFACT_RETENTION_MS;
+      const bootstrapExpired = onMissing === 'bootstrap-expired' && expired;
+      if (onMissing !== 'bootstrap' && !bootstrapExpired) throw error;
+      if (bootstrapExpired) readCoverageSnapshot(baselineFile);
+
+      const reason = bootstrapExpired ? 'aged out' : 'is unavailable';
+      const note = `Coverage baseline: artifact coverage-audit-${run.id} ${reason}; committed bootstrap retained.`;
+      console.error(`::warning::${note}`);
+      if (env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(env.GITHUB_STEP_SUMMARY, `${note}\n`);
+      }
+      return { status: 'bootstrap', baseline: SNAPSHOT };
     }
+    const raw = readCoverageSnapshot(join(dir, SNAPSHOT));
     const heatmap = readFileSync(join(dir, HEATMAP), 'utf8');
     if (!heatmap.trim()) throw new Error('Invalid coverage artifact heatmap');
     writeFileSync(baselineFile, raw);

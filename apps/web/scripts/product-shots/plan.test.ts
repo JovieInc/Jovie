@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ProductShotSpec } from '../../lib/screenshots/product-shots';
 import {
+  assertNativeCapture,
   expandVariants,
   isShotStale,
   oversizedFormats,
@@ -11,6 +12,7 @@ import {
   parseRenderArgs,
   type ShotManifestEntry,
   selectShots,
+  shotDpr,
   unionClip,
 } from './plan';
 import { hashShotSources, hashShotSpec } from './source-hash.mjs';
@@ -218,5 +220,40 @@ describe('oversizedFormats', () => {
     ).toEqual([
       `a.avif is ${PRODUCT_SHOT_MAX_BYTES + 1} bytes (> ${PRODUCT_SHOT_MAX_BYTES}); tighten the crop`,
     ]);
+  });
+});
+
+describe('native capture contract', () => {
+  const base = {
+    id: 'shot',
+    cssWidth: 100,
+    cssHeight: 50,
+    displayWidth: 100,
+    dpr: 2,
+    pixelWidth: 200,
+    pixelHeight: 100,
+  };
+
+  it('accepts an exact crop x DPR capture, narrower than display too', () => {
+    expect(() => assertNativeCapture(base)).not.toThrow();
+    expect(() =>
+      assertNativeCapture({ ...base, displayWidth: 120 })
+    ).not.toThrow();
+  });
+
+  it('rejects a crop wider than the display width and a wrong pixel size', () => {
+    expect(() => assertNativeCapture({ ...base, displayWidth: 90 })).toThrow(
+      'would resample'
+    );
+    expect(() => assertNativeCapture({ ...base, pixelWidth: 199 })).toThrow(
+      '200x100'
+    );
+  });
+
+  it('defaults to 2x, 3x for home-hero ids, and rejects lower', () => {
+    expect(shotDpr({ id: 'setup-x' })).toBe(2);
+    expect(shotDpr({ id: 'home-hero-cockpit-2x1' })).toBe(3);
+    expect(() => shotDpr({ id: 'setup-x', dpr: 1 })).toThrow('minimum');
+    expect(() => shotDpr({ id: 'home-hero-a', dpr: 2 })).toThrow('minimum');
   });
 });

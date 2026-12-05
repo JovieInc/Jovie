@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { DrawerHero } from './DrawerHero';
 
 describe('DrawerHero', () => {
@@ -175,5 +176,12 @@ describe('DrawerHero play glyph', () => {
     expect(source).toContain('<PlayIcon');
     expect(source).toContain("from '@/components/atoms/PlayIcon'");
     expect(source).not.toContain('translate-x-px');
+  });
+});
+
+describe('DrawerHero muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(<DrawerHero title='Lost in the Light' subtitle='Bahamas' />);
+    expectTertiaryNotQuaternary();
   });
 });

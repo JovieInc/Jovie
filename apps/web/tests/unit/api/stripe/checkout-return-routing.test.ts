@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRecordArtistOfferStage = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/acquisition/artist-offer-funnel.server', () => ({
@@ -76,6 +76,7 @@ vi.mock('@/lib/stripe/config', () => ({
 import { POST } from '@/app/api/stripe/checkout/route';
 
 describe('In-app checkout return routing', () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsMaxPlanEnabled.mockReturnValue(true);
@@ -94,6 +95,40 @@ describe('In-app checkout return routing', () => {
       customerId: 'cus_123',
     });
     mockStripeSubscriptionsList.mockResolvedValue({ data: [] });
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+  });
+
+  it('returns a TEST purchase to the exact runtime Preview, ignoring spoofed forward headers', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    vi.stubEnv('VERCEL_URL', 'jovie-exact123-jovie.vercel.app');
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_test_preview',
+      url: 'https://checkout.stripe.com/c/pay/cs_test_preview',
+    });
+    const request = new NextRequest(
+      'https://jovie-exact123-jovie.vercel.app/api/stripe/checkout',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-forwarded-host': 'evil.example',
+        },
+        body: JSON.stringify({
+          priceId: 'price_123',
+          source: 'in_app',
+          returnTo: '/app/tasks',
+          humanConfirmed: true,
+        }),
+      }
+    );
+    expect((await POST(request)).status).toBe(200);
+    expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successUrl: 'https://jovie-exact123-jovie.vercel.app/app/tasks',
+        cancelUrl: 'https://jovie-exact123-jovie.vercel.app/app/tasks',
+      })
+    );
   });
   it('returns in-app upgrades to their screen without claiming entitlement', async () => {
     mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
@@ -125,6 +160,36 @@ describe('In-app checkout return routing', () => {
     expect((await POST(makeRequest('//evil.test'))).status).toBe(200);
     expect(mockCreateCheckoutSession.mock.calls.at(-1)?.[0].successUrl).toMatch(
       /\/app$/
+    );
+  });
+
+  it('shows a verified receipt after checkout from an unpublished onboarding profile', async () => {
+    mockGetCachedAuth.mockResolvedValue({ userId: 'user_123' });
+    mockCreateCheckoutSession.mockResolvedValue({
+      id: 'cs_draft',
+      url: 'https://checkout.stripe.com/pay/cs_draft',
+    });
+
+    const request = new NextRequest('http://localhost/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        priceId: 'price_123',
+        source: 'onboarding',
+        humanConfirmed: true,
+        showBillingReceipt: true,
+      }),
+    });
+
+    expect((await POST(request)).status).toBe(200);
+    expect(mockCreateCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successUrl: expect.stringContaining(
+          '/billing/success?session_id={CHECKOUT_SESSION_ID}'
+        ),
+        cancelUrl: expect.stringContaining('upgrade=cancel'),
+        idempotencyKey: expect.stringContaining(':onboarding-receipt:'),
+      })
     );
   });
 });

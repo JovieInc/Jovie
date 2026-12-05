@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const captureErrorMock = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/lib/error-tracking', () => ({ captureError: captureErrorMock }));
+const fileRepairMock = vi.hoisted(() => vi.fn(async () => 'filed' as const));
+vi.mock('@/lib/ovie/summer-turn-repair', () => ({
+  fileSummerTurnRepair: fileRepairMock,
+}));
 
 import { encodeToolEvents } from '@/lib/chat/tool-events';
 import { createOvieTurnTiming } from './chat-timing';
@@ -72,6 +76,9 @@ describe('Summer UI message stream', () => {
         hop: 'summer_deployment_unverified',
       })
     );
+    expect(fileRepairMock).toHaveBeenCalledWith(
+      expect.objectContaining({ hop: 'summer_deployment_unverified' })
+    );
   });
 
   it.each(['unknown', 'unavailable', 'failure'] as const)(
@@ -136,6 +143,39 @@ describe('Summer UI message stream', () => {
     expect(message.parts.filter(part => part.type === 'text')).toEqual([]);
     expect(message.metadata).toMatchObject({
       summerFailure: { hop: 'summer_unreachable', retry: 'same-turn' },
+    });
+  });
+
+  it('persists Summer admission.code on UI failure metadata', async () => {
+    const store = new MemoryOperatingStore();
+    const events: SummerTurnEvent[] = [];
+    for await (const event of runOvieSummerTurn({
+      store,
+      receipts: [],
+      userText: 'Take exactly one issue',
+      clientTurnId: 'admission-code-turn',
+      speaker: {
+        id: 'summer',
+        runtime: 'eve',
+        async *speak() {
+          yield {
+            type: 'error',
+            state: 'unavailable',
+            hop: 'summer_admission_rejected',
+            admissionCode: 'continuation_history_required',
+          };
+        },
+      },
+    })) {
+      events.push(event);
+    }
+    const { message } = await readTurn(events);
+    expect(message.metadata).toMatchObject({
+      summerFailure: {
+        hop: 'summer_admission_rejected',
+        retry: 'same-turn',
+        admissionCode: 'continuation_history_required',
+      },
     });
   });
 

@@ -2,26 +2,10 @@ import type { StorybookConfig } from '@storybook/nextjs-vite';
 import { createRequire } from 'module';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { FULL_CATALOG_STORIES, LIVE_CERT_STORIES } from './story-catalog.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Literal paths so the live-cert build stays bounded and statically analyzable.
-const LIVE_CERT_STORIES = [
-  '../../../packages/ui/atoms/badge.stories.tsx',
-  '../../../packages/ui/atoms/button.stories.tsx',
-  '../../../packages/ui/atoms/Card.stories.tsx',
-  '../../../packages/ui/atoms/switch.stories.tsx',
-] as const;
-
-const FULL_CATALOG_STORIES = [
-  // Local story matrices not tied to one component directory (JOV-2156).
-  './stories/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-  '../components/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-  '../app/claim/ClaimArtistSearch.stories.tsx',
-  // packages/ui atoms — highest-reuse surface; must enter Storybook
-  // (Phase 2 visual-testing coverage; see docs/VISUAL_TESTING_POLICY.md).
-  '../../../packages/ui/**/*.stories.@(js|jsx|ts|tsx|mdx)',
-] as const;
 
 export function storybookAddonsForEnvironment(
   isLiveStorybookCert = process.env.JOVIE_LIVE_STORYBOOK_CERT === '1',
@@ -41,7 +25,10 @@ export function storybookAddonsForEnvironment(
     // two axe runs cannot race.
     ...(hasManualAxeSuite ? [] : ['@storybook/addon-a11y']),
     '@storybook/addon-vitest',
-    '@storybook/addon-mcp',
+    // MCP pins a separate install graph — enable only for local agent tooling.
+    ...(process.env.JOVIE_STORYBOOK_MCP === '1'
+      ? ['@storybook/addon-mcp']
+      : []),
   ];
 }
 
@@ -208,6 +195,10 @@ const config: StorybookConfig = {
           replacement: require.resolve('./composer-catalog-actions-mock.ts'),
         },
         {
+          find: '@/app/app/(shell)/dashboard/tour-dates/events-actions',
+          replacement: require.resolve('./composer-catalog-actions-mock.ts'),
+        },
+        {
           find: '@/app/app/(shell)/dashboard/releases/catalog-task-actions',
           replacement: require.resolve('./release-task-actions-mock.ts'),
         },
@@ -228,6 +219,14 @@ const config: StorybookConfig = {
           replacement: require.resolve('./library-actions-mock.ts'),
         },
         {
+          find: '@/app/app/(shell)/dashboard/tasks/task-actions',
+          replacement: require.resolve('./dashboard-workspace-actions-mock.ts'),
+        },
+        {
+          find: '@/app/app/(shell)/dashboard/contacts/actions',
+          replacement: require.resolve('./dashboard-actions-mock.ts'),
+        },
+        {
           find: '@/app/app/(shell)/dashboard/actions/dashboard-data',
           replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
@@ -238,6 +237,10 @@ const config: StorybookConfig = {
         {
           find: /^@\/app\/onboarding\/actions\/(connect-spotify|update-profile|upgrade-offer)$/,
           replacement: require.resolve('./onboarding-actions-mock.ts'),
+        },
+        {
+          find: /^@\/app\/app\/\(shell\)\/dashboard\/presence\/actions$/u,
+          replacement: require.resolve('./dashboard-actions-mock.ts'),
         },
         {
           find: '@/app/onboarding/actions/enrich-profile',

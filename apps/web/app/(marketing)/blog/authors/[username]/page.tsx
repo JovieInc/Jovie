@@ -20,6 +20,7 @@ function toAbsoluteUrl(url: string | null | undefined): string | undefined {
   return url.startsWith('http') ? url : `${BASE_URL}${url}`;
 }
 
+import { NOT_FOUND_METADATA } from '@/lib/seo/not-found-metadata';
 import { BlogAuthorCard } from '../../components/BlogAuthorCard';
 import { BlogCard } from '../../components/BlogCard';
 
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: AuthorPageProps) {
   );
 
   if (authorPosts.length === 0) {
-    return { title: 'Author' };
+    return NOT_FOUND_METADATA;
   }
 
   let profile: ProfileData | null = null;

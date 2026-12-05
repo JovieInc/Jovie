@@ -122,3 +122,57 @@ test('configure-git-hooks arms hooksPath and verify passes for both hooks', t =>
     /ok: core\.hooksPath=\.husky and pre-commit \+ pre-push are executable/
   );
 });
+
+test('guarded push refuses an unarmed worktree and runs pre-push after setup', t => {
+  const { root, env, run } = gitRepo(t);
+  writeHook(root, 'pre-commit');
+  writeHook(root, 'pre-push');
+  const hook = join(root, '.husky/pre-push');
+  writeFileSync(hook, '#!/bin/sh\necho "fixture pre-push ran" >&2\nexit 0\n');
+  writeInstaller(root);
+  run(['add', '.husky', 'scripts']);
+  run(['commit', '-qm', 'Add tracked hooks']);
+
+  const linked = join(root, 'linked worktree');
+  const remote = join(root, 'remote.git');
+  run(['worktree', 'add', '-qb', 'agent', linked]);
+  run(['init', '--bare', '-q', remote]);
+  const push = (...args) =>
+    spawnSync(
+      'bash',
+      [verify, '--push', ...args, remote, 'HEAD:refs/heads/agent'],
+      {
+        cwd: linked,
+        env,
+        encoding: 'utf8',
+      }
+    );
+
+  let result = push();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /core\.hooksPath is 'unset'/);
+
+  execFileSync('bash', [join(linked, 'scripts/hooks/configure-git-hooks.sh')], {
+    cwd: linked,
+    env,
+    stdio: 'pipe',
+  });
+  chmodSync(join(linked, '.husky/pre-push'), 0o644);
+  result = push();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /pre-push is not executable/);
+
+  chmodSync(join(linked, '.husky/pre-push'), 0o755);
+  result = push('--no-verify');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /push refused/);
+  assert.equal(run(['ls-remote', remote]), '');
+
+  result = push();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /fixture pre-push ran/);
+  assert.equal(
+    run(['ls-remote', remote, 'refs/heads/agent']),
+    `${run(['rev-parse', 'agent'])}\trefs/heads/agent`
+  );
+});

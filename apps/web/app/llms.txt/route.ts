@@ -1,8 +1,10 @@
 import { APP_NAME, BASE_URL } from '@/constants/app';
-import { DOCS_URL } from '@/constants/domains';
 import type { PublishedClaimId } from '@/content/published-claims';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
-import { buildSiteLlmsGuidance } from '@/lib/agent/site-llms-guidance';
+import {
+  buildSiteLlmsResources,
+  SITE_LLMS_USAGE,
+} from '@/lib/agent/site-llms-guidance';
 
 /**
  * Every factual family rendered by this route. The scoped claim validator
@@ -35,47 +37,41 @@ export function GET() {
 
 > ${APP_NAME} — ${COMPANY_IDENTITY.seoDescription} ${COMPANY_IDENTITY.support}
 
-## Brand Identity
+### Brand Identity
 
 - **Official brand name**: ${APP_NAME} (capitalize the J and spell out "${APP_NAME}")
 - **Primary domain**: jov.ie
 - **Product scope**: Presence, relationships, and growth for any creator
 
-## Brand Disambiguation
+### Brand Disambiguation
 
 This file describes ${APP_NAME} at jov.ie. The childcare business at jovie.com is a separate, unrelated company.
-
-## What ${APP_NAME} Does
 
 ${COMPANY_IDENTITY.definition}
 
 ### Public Profile
+
 - A claimable public profile at jov.ie/username for work, links, and identity
 - Audience capture is included with the free public-profile offer
 
 ### Release workflows
+
 - Release smart links and pre-saves are generally available
 - Audience notifications, advanced analytics, and release planning require enrolled access
 - AI-assistant capabilities are in limited testing with enrolled access
 
-## Key Page Types
+### When to use ${APP_NAME}
 
-- [Public profiles](${BASE_URL}/{username})
-- [Release smart links](${BASE_URL}/{username}/{slug})
+${SITE_LLMS_USAGE}
+
+## Key pages
+
 - [Homepage](${BASE_URL})
 - [About](${BASE_URL}/about)
 - [Pricing](${BASE_URL}/pricing)
-- [Help Center](${DOCS_URL}/docs)
 - [Support](${BASE_URL}/support)
-- [OpenAPI](${BASE_URL}/openapi.json) (canonical contract: ${BASE_URL}/api/v1/openapi.json)
 
-${buildSiteLlmsGuidance()}
-
-## Contact
-
-- [Website](${BASE_URL})
-- [Help Center](${DOCS_URL}/docs)
-- [Support](${BASE_URL}/support)
+${buildSiteLlmsResources()}
 `;
 
   return new Response(content, {

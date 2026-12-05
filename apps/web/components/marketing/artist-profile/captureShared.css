@@ -149,7 +149,7 @@
 }
 
 .artist-profile-audience-pill[data-accent="7"] {
-  --pill-accent: var(--color-accent-teal);
+  --pill-accent: var(--noir-ion-mint);
 }
 
 .artist-profile-audience-pill__icon {
@@ -230,13 +230,13 @@
 .ap-capture-action[data-phase="submitting"] .ap-capture-action__field {
   border-color: color-mix(
     in oklab,
-    var(--color-accent-teal) 68%,
+    var(--noir-ion-mint) 68%,
     var(--color-accent-blue)
   );
   box-shadow:
     inset 0 1px 0
     color-mix(in oklab, var(--color-text-primary-token) 5%, transparent),
-    0 0 0 2px color-mix(in oklab, var(--color-accent-teal) 24%, transparent),
+    0 0 0 2px color-mix(in oklab, var(--noir-ion-mint) 24%, transparent),
     0 0 28px color-mix(in oklab, var(--color-accent-blue) 16%, transparent);
 }
 

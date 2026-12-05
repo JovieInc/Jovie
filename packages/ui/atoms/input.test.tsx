@@ -315,6 +315,18 @@ describe('Input', () => {
       expect(alert.parentElement).not.toHaveAttribute('aria-live');
       expect(alert.closest('[aria-live]')).toBeNull();
     });
+
+    it('renders a hidden field bare, with no box to take flex space', () => {
+      const { container } = render(
+        <form>
+          <Input type='hidden' name='starter_prompt' value='x' />
+        </form>
+      );
+      const form = container.querySelector('form');
+      expect(form?.children).toHaveLength(1);
+      expect(form?.firstElementChild?.tagName).toBe('INPUT');
+      expect(form?.firstElementChild).toHaveAttribute('type', 'hidden');
+    });
   });
 
   describe('Trailing Content', () => {

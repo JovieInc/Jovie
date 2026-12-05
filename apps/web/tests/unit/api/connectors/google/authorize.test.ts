@@ -101,6 +101,38 @@ describe('GET /api/connectors/google/authorize', () => {
     expect(hoisted.dbSelectMock).not.toHaveBeenCalled();
   });
 
+  it('returns ?error=google_not_configured to returnTo instead of sending an empty client_id to Google', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      for (const missing of [
+        'GOOGLE_OAUTH_CLIENT_ID',
+        'GOOGLE_OAUTH_CLIENT_SECRET',
+      ] as const) {
+        hoisted.mockEnv.GOOGLE_OAUTH_CLIENT_ID =
+          'test-client-id.apps.googleusercontent.com';
+        hoisted.mockEnv.GOOGLE_OAUTH_CLIENT_SECRET = 'test-client-secret';
+        hoisted.mockEnv[missing] = undefined;
+        hoisted.getCachedAuthMock.mockResolvedValue({ userId: 'db-user-1' });
+        selectReturns([{ id: 'db-user-1' }]);
+        const { GET } = await import(
+          '@/app/api/connectors/google/authorize/route'
+        );
+        const response = await GET(
+          new Request(
+            'http://localhost/api/connectors/google/authorize?returnTo=%2Fapp%2Fsettings%2Fconnectors'
+          )
+        );
+        expect(response.status).toBe(302);
+        expect(response.headers.get('location')).toBe(
+          `http://localhost${APP_ROUTES.SETTINGS_CONNECTORS}?error=google_not_configured`
+        );
+      }
+    } finally {
+      vi.unstubAllEnvs();
+      hoisted.whereArgs.length = 0;
+    }
+  });
+
   it('redirects to sign-in when unauthenticated', async () => {
     hoisted.getCachedAuthMock.mockResolvedValue({ userId: null });
 

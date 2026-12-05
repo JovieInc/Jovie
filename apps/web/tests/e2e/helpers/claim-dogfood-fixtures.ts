@@ -342,10 +342,18 @@ export async function teardownGoldenPathRun(
  * SHARED_E2E_ARTIST_POOL whose Spotify id has no bound creator_profiles row.
  */
 export async function selectGoldenPathArtist(
-  sql: ReturnType<typeof dogfoodSql>
+  sql: ReturnType<typeof dogfoodSql>,
+  track: 'paid' | 'controls' | null = null
 ): Promise<{ id: string; name: string; url: string }> {
-  await releaseGoldenPathTestBindings(sql);
-  return selectUnclaimedCertArtist(SHARED_E2E_ARTIST_POOL, async spotifyId => {
+  if (!track) await releaseGoldenPathTestBindings(sql);
+  // Preview jobs share the database. Disjoint candidates and per-actor
+  // teardown keep one track from releasing or racing the other's claim.
+  const pool = track
+    ? SHARED_E2E_ARTIST_POOL.filter(
+        (_, index) => index % 2 === (track === 'paid' ? 0 : 1)
+      )
+    : SHARED_E2E_ARTIST_POOL;
+  return selectUnclaimedCertArtist(pool, async spotifyId => {
     const rows =
       await sql`SELECT 1 FROM creator_profiles WHERE spotify_id = ${spotifyId} LIMIT 1`;
     return rows.length > 0;

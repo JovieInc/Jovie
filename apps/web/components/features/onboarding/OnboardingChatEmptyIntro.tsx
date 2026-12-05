@@ -217,14 +217,14 @@ export function OnboardingChatEmptyIntro({
       </div>
       {isBlank && onSuggestionSelect ? (
         <div
-          className='flex flex-wrap items-center justify-center gap-2'
+          className='flex flex-wrap items-center justify-center gap-x-2 gap-y-4'
           data-testid='onboarding-starter-walkthrough'
         >
           {ONBOARDING_STARTER_SUGGESTIONS.map(suggestion => (
             <Button
               key={suggestion.label}
               type='button'
-              variant='secondary'
+              variant='frosted-outline'
               size='sm'
               data-testid='onboarding-starter-suggestion'
               data-suggestion-label={suggestion.label}
