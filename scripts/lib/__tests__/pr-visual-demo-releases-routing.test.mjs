@@ -42,10 +42,10 @@ describe('checkout success surface route', () => {
   });
 });
 
-describe('library, insights and decision card surface routes', () => {
+describe('design studio, insights and decision card surface routes', () => {
   it.each([
     [
-      'apps/web/lib/rich-text/release-mention.ts',
+      'apps/web/lib/design-studio/library-preview.tsx',
       '/demo/showcase/shell-library',
     ],
     [

@@ -20,24 +20,16 @@ export const WORK_IA_NAV_CAPTURE_FILES = [
   'apps/web/lib/app-shell/withTasksCount.tsx',
 ];
 
-// Library, rich text, insights and design studio files render in demo showcase
-// surfaces (the analytics surface carries the insights panel).
+// Design studio and insights files render in demo showcase surfaces (the
+// analytics surface carries the insights panel).
 /** @type {Array<[Set<string>, string]>} */
 export const WORK_IA_SHOWCASE_CAPTURE_ROUTES = [
   [
     new Set([
-      'apps/web/app/api/library/documents/[id]/revisions/route.ts',
-      'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
-      'apps/web/app/app/(shell)/library/DocumentEditorHeader.stories.tsx',
-      'apps/web/app/app/(shell)/library/DocumentVersionStrip.stories.tsx',
       'apps/web/components/features/demo/DemoDesignStudioShowcase.tsx',
-      'apps/web/lib/db/creator-documents/revisions.ts',
       'apps/web/lib/design-studio/library-preview.tsx',
       'apps/web/lib/design-studio/registry.tsx',
       'apps/web/lib/design-studio/studio-frame.tsx',
-      'apps/web/lib/rich-text/document.ts',
-      'apps/web/lib/rich-text/extensions.ts',
-      'apps/web/lib/rich-text/release-mention.ts',
     ]),
     '/demo/showcase/shell-library',
   ],
