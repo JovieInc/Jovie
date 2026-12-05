@@ -43,9 +43,7 @@ function paints(fill) {
  * @param {string} frame
  */
 export function fillSeeThrough(doc, frame) {
-  const node = (doc?.children ?? [])
-    .filter(n => n?.name === frame)
-    .at(-1);
+  const node = (doc?.children ?? []).filter(n => n?.name === frame).at(-1);
   if (!node) return [];
   const canvas = Object.hasOwn(doc.variables ?? {}, 'atom-surface-canvas')
     ? '$atom-surface-canvas'
