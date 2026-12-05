@@ -1,5 +1,8 @@
 {
   "files": {
+    "apps/web/app/app/(shell)/admin/ops/HudDashboardClient.tsx": 1,
+    "apps/web/app/demo/dropdowns/DropdownShowcase.tsx": 1,
+    "apps/web/app/ui/dropdowns/DropdownShowcase.tsx": 1,
     "apps/web/components/features/dashboard/molecules/UniversalLinkInputUrlMode.tsx": 1,
     "apps/web/components/features/dashboard/tasks/TasksPageClient.tsx": 1,
     "apps/web/components/jovie/components/ChatInput.tsx": 1

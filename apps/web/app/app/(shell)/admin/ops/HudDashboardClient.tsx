@@ -2,13 +2,11 @@
 
 import {
   Button,
-  CompositeField,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  HostDrawnInput,
 } from '@jovie/ui';
 import {
   Copy,
@@ -66,7 +64,6 @@ import {
   ShippingVelocityChart,
 } from './HudNoiseSections';
 import { HudStatusPill } from './HudStatusPill';
-import { formatDeploymentTime, formatUpdatedTime } from './hud-format';
 import { useHudMetricsQuery } from './useHudMetricsQuery';
 
 type HermesDispatchKind =
@@ -76,6 +73,27 @@ type HermesDispatchKind =
   | 'qa'
   | 'investigation'
   | 'support_draft';
+
+function formatUpdatedTime(value: string): string {
+  return new Date(value).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  });
+}
+
+function formatDeploymentTime(value: string): string {
+  return new Date(value).toLocaleString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+    timeZoneName: 'short',
+  });
+}
 
 function getDeploymentDetail(deployments: HudMetrics['deployments']): string {
   if (deployments.current?.branch) {
@@ -560,17 +578,13 @@ function HermesDispatchControls({
   return (
     <div className='grid gap-3'>
       <div className='grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px_180px]'>
-        <div className='min-w-0 text-app text-primary-token'>
-          <CompositeField shape='md' size='md' surface='field'>
-            <HostDrawnInput
-              type='url'
-              value={sourceUrl}
-              onChange={event => setSourceUrl(event.target.value)}
-              placeholder={DISPATCH_SOURCE_PLACEHOLDER}
-              className='min-w-0 flex-1'
-            />
-          </CompositeField>
-        </div>
+        <input
+          type='url'
+          value={sourceUrl}
+          onChange={event => setSourceUrl(event.target.value)}
+          placeholder={DISPATCH_SOURCE_PLACEHOLDER}
+          className='min-h-10 rounded-lg border border-subtle bg-surface-0 px-3 text-app text-primary-token outline-none'
+        />
         <select
           value={runtime}
           onChange={event => setRuntime(event.target.value as HermesCliRuntime)}
