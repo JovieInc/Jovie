@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
   assertCaptureResponse,
-  assertNotFoundSurface,
+  assertCaptureSurface,
   isExpectedNotFoundConsoleError,
   isNotFoundCaptureRoute,
 } from './pr-visual-capture-not-found.mjs';
@@ -312,12 +312,10 @@ try {
       const pageText = (await page.locator('body').innerText()).trim();
       observed.text = sanitizeCaptureText(pageText);
       actions.push('assert-original-route-outcome');
-      if (isNotFoundCaptureRoute(route)) {
-        await assertNotFoundSurface(page);
+      await assertCaptureSurface(page, route, pageText);
+      if (isNotFoundCaptureRoute(route))
         result.assertion.expectedOutcome =
           'An unknown path renders the not-found page with HTTP 404.';
-      } else if (!pageText || /\b404\b|content not found/i.test(pageText))
-        throw new Error('Captured route did not render a meaningful surface');
       await assertAuthenticatedShell(page, route);
       if (
         route.startsWith('/app/') &&

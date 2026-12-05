@@ -72,7 +72,7 @@ describe('versioned public music resolve HTTP contract', () => {
     expect(response.status).toBe(200);
     expect(await checked(response)).toEqual(noMatch);
     expect(response.headers.get('RateLimit')).toMatch(
-      /^"public-artist";r=99;t=\d+$/
+      /^"public-artist";a=99;w=\d+$/
     );
     expect(mocks.resolve).toHaveBeenCalledWith(
       { input: 'Tim White', kind: 'artist' },
@@ -166,7 +166,7 @@ describe('versioned public music resolve HTTP contract', () => {
     expect(await checked(response)).toEqual({
       error: { code: 'RATE_LIMITED', retryable: true },
     });
-    expect(response.headers.get('RateLimit')).toBe('"public-artist";r=0;t=17');
+    expect(response.headers.get('RateLimit')).toBe('"public-artist";a=0;w=17');
     expect(response.headers.get('Retry-After')).toBe('17');
     expect(mocks.resolve).not.toHaveBeenCalled();
   });

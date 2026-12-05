@@ -340,6 +340,12 @@ export function routeChangedFiles(files) {
       for (const route of people) routes.add(route);
       continue;
     }
+    // Both rendered API guides read examples, links, and version from this contract.
+    if (file === 'apps/web/lib/api/v1/contract.ts') {
+      routes.add('/api-versioning');
+      routes.add('/developers');
+      continue;
+    }
     const exact = EXACT_CAPTURE_ROUTES.find(([files]) => files.has(file));
     if (exact) {
       routes.add(exact[1]);

@@ -557,9 +557,9 @@ export const SOURCE_GUARDS = Object.freeze([
   Object.freeze({
     id: 'marketing-rounded-media', // ASR-009 rounded media, ASR-049 no grid lines
     command:
-      'node --test scripts/invariants/art-direction/rounded.test.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.mts tests/unit/marketing/no-grid-lines.test.ts',
+      'node --test scripts/invariants/art-direction/rounded.test.mjs scripts/invariants/art-direction/no-grid-lines.test.mjs',
     inputs:
-      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/(?:marketing|homepage|features\/(?:home|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/components\/site\/|apps\/web\/tests\/unit\/marketing\/(?:art-direction\/rounded|no-grid-lines)|scripts\/invariants\/art-direction\/rounded)/u,
+      /^(?:apps\/web\/app\/\((?:marketing|home)\)\/|apps\/web\/components\/(?:marketing|homepage|features\/(?:home|pricing|visibility-audit))\/|apps\/web\/components\/organisms\/(?:AboutPage|Blog|ComparisonPage|PricingRecipe|SupportPage|VoicePage)|apps\/web\/components\/site\/|apps\/web\/tests\/unit\/marketing\/art-direction\/rounded|scripts\/invariants\/art-direction\/(?:rounded|no-grid-lines))/u,
     prOnly: true,
   }),
   Object.freeze({
@@ -1023,7 +1023,7 @@ export const SCRIPT_CONTRACT_NODE_TESTS = Object.freeze([
   'scripts/desktop-stamp-evidence.test.mjs scripts/desktop-stamp-ownership.test.mjs',
   'scripts/summer/pr-no-stall.test.mjs scripts/summer/pr-no-stall-list.test.mjs',
   'scripts/hostops/pen-golden-path-sync.test.mjs',
-  'scripts/design/pen-inspect.test.mjs',
+  'scripts/design/pen-inspect.test.mjs scripts/design/pen-refs.test.mjs',
   'scripts/design/pen-draft-publish.test.mjs',
   'scripts/admin-page-shots-publish.test.mjs',
   'scripts/design/pen-draft-picture.test.mjs',

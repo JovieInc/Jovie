@@ -329,7 +329,7 @@ test('runner checks shell around strict state producers while retaining route an
     'final.origin !== expected.origin',
     'final.pathname !== expected.pathname',
     'Captured app route rendered sign-in shell',
-    'Captured route did not render a meaningful surface',
+    'await assertCaptureSurface(page, route, pageText);',
     'blockingCaptureRuntimeFailures(runtimeFailures',
   ])
     assert.ok(source.includes(guard), guard);

@@ -42,7 +42,9 @@ const HOMEPAGE_CAPTURED_RELEASE = 'The Deep End';
 
 export const HOMEPAGE_EDITORIAL_COPY = {
   seo: {
-    title: 'Jovie | Control how the world sees you',
+    title: 'Jovie | Public Profiles and Release Smart Links',
+    description:
+      'Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.',
   },
   hero: {
     headline: 'Control how the world sees you.',
@@ -99,7 +101,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
     chapter: 'claim',
     handleLabel: 'Your handle',
     handlePlaceholder: 'yourname',
-    headline: 'Claim your name on Jovie.',
+    headline: 'Claim your Jovie profile.',
     // The field is a handle, so the copy asks for one first; matching the
     // right person comes next, inside /start (audit F10, 2026-11-29).
     subhead:
@@ -163,5 +165,5 @@ export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
     'Your handle is reserved.',
     'You’re on the waitlist.',
   ],
-  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your name', 'on Jovie.'],
+  [HOMEPAGE_EDITORIAL_COPY.claim.headline]: ['Claim your', 'Jovie profile.'],
 };
