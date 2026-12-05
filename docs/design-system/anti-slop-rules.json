@@ -632,8 +632,8 @@
     },
     {
       "id": "ASR-024",
-      "title": "Approved people only",
-      "statement": "No person imagery on any surface unless the person is in the approved-people registry with consent and provenance (today: Tim White only).",
+      "title": "Approved casting-board people only",
+      "statement": "Person imagery shows only approved casting-board characters, real or generated: a real person needs an approved-people registry entry with consent and provenance; a generated character comes from the locked board in canon/virtual-models.json. Women only, adults only. Real people, celebrities and brands are mood only, never a recognisable likeness. The homepage stays people-free; cast characters go on editorial pages (ART_DIRECTION_BIBLE.md).",
       "rationale": "Imagery of people implies real users or endorsement.",
       "source": {
         "by": "Tim White",
@@ -1289,7 +1289,7 @@
       "source": {
         "by": "Tim White",
         "date": "2026-11-29",
-        "ref": "apps/web/tests/unit/marketing/no-grid-lines.test.ts",
+        "ref": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
         "quote": "no grid lines ever. no literal shit",
         "quotes": [
           {
@@ -1306,13 +1306,13 @@
       "enforcement": {
         "kind": "static",
         "status": "enforced",
-        "check": "apps/web/tests/unit/marketing/no-grid-lines.test.ts",
-        "evidence": ["apps/web/tests/unit/marketing/no-grid-lines.test.ts"],
+        "check": "scripts/invariants/art-direction/no-grid-lines.test.mjs",
+        "evidence": ["scripts/invariants/art-direction/no-grid-lines.test.mjs"],
         "wiredIn": [
           {
             "file": "scripts/ci-fast-lanes.mjs",
             "token": "id: 'marketing-rounded-media'",
-            "commandIncludes": "no-grid-lines.test.ts"
+            "commandIncludes": "no-grid-lines.test.mjs"
           }
         ],
         "coverageNote": "CSS under the homepage, marketing and site component roots and the (home)/(marketing) route groups. Runs on any PR that touches those roots, including CSS-only changes, and in merge groups through the full web unit suite."

@@ -194,7 +194,7 @@ backlight, faces hidden by hair or motion. Candid, fun, subtle.
 | 1 | Board approves two men (C09, C10); feedback says women only | Women only |
 | 2 | Approved women are 168 to 175cm; feedback says tall | Height floor open; prefer tallest |
 | 3 | C01 and C05 have dyed hair accents | Use natural-hair versions |
-| 4 | Approved-people-only rule versus cast women | Cast women on editorial pages only; homepage people-free |
+| 4 | Approved-people-only rule versus cast women | Resolved 2026-12-05: ASR-024 allows approved casting-board characters, real or generated; cast women on editorial pages only; homepage people-free |
 | 5 | Single Ops persona versus a cast | Both allowed; lead open |
 | 6 | Brand accents inside photos versus skin/sky/greyscale | Accent lives in the UI only |
 | 7 | Denim exception in Ops canon | Black, grey or charcoal; blue denim open |
