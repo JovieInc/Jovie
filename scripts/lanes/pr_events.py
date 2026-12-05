@@ -32,7 +32,7 @@ from pr_event_queries import linear_issue, RETIREMENT_QUERY
 import cloud_lane  # noqa: E402  (JOV-10357 draft-only origin check; leaf module, no runner import)
 import disk_guard  # noqa: E402
 import lifecycle, pr_wip, repair_order, repair_win  # noqa: E402  (pr_wip: per-producer WIP census; repair_order: fair claims)
-from label_episodes import RELAY_RED_LABELLER, label_episode_applier  # noqa: E402  (JOV-8492 provenance gate)
+from label_episodes import RELAY_RED_LABELLER, head_first_seen, label_episode, label_episode_applier  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -561,12 +561,21 @@ def clear_stale_lane_fix_red(number: int, pr: dict, sh=run) -> bool:
     # the status receipt still owns the episode until a new head.
     if eject_held(pr.get("headRefOid"), sh) is not False:
         return False
-    # JOV-8492: this rollup can only supersede a red the relay itself applied (see label_episodes.py).
-    # Reconcile gap-fill (jovie-bot) clears on the host sweep — see reconcile unlabel.
-    if label_episode_applier(number, LANE_FIX_RED, sh) != RELAY_RED_LABELLER:
+    # JOV-8492: this rollup supersedes only a red the relay itself applied (label_episodes.py), or a
+    # bot hold from an OLDER head: the breaker releases on a new head, eject and failure holds stamp
+    # the head they hold, and the eject comment promises a new green head clears it (#27179 sat
+    # green for days on a Nov 29 eject label). Same-head bot reds clear on the host sweep.
+    applier, labeled_at = label_episode(number, LANE_FIX_RED, sh)
+    if applier != RELAY_RED_LABELLER and not bot_hold_outlived(applier, labeled_at, pr.get("headRefOid"), sh):
         return False
     deleted = sh(["gh", "api", "-X", "DELETE", f"repos/{REPO}/issues/{number}/labels/{LANE_FIX_RED}"])
     return deleted.returncode == 0
+
+
+def bot_hold_outlived(applier: str | None, labeled_at: str | None, sha: str | None, sh=run) -> bool:
+    """A bot's lane-fix-red applied before this head first existed, with no failure-hold receipt on it."""
+    first = head_first_seen(sha, sh) if applier in FAILURE_HOLD_WRITERS and labeled_at else None
+    return bool(first and labeled_at < first and _hold_receipt_logins(sha, FAILURE_HOLD_CONTEXT, sh) == set())
 
 
 def wake_green_enroll(number: int, sh=run) -> bool:
