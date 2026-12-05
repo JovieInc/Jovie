@@ -1,14 +1,14 @@
 import {
   AGENT_DISCOVERY_HEADERS,
-  AGENT_SKILLS,
+  getAgentSkills,
 } from '@/lib/agent-ready/discovery';
 
 export const revalidate = false;
 export const dynamic = 'force-static';
 export const dynamicParams = false;
 
-export function generateStaticParams() {
-  return AGENT_SKILLS.map(skill => ({ name: skill.name }));
+export async function generateStaticParams() {
+  return (await getAgentSkills()).map(skill => ({ name: skill.name }));
 }
 
 export async function GET(
@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ name: string }> }
 ) {
   const { name } = await params;
-  const skill = AGENT_SKILLS.find(item => item.name === name);
+  const skill = (await getAgentSkills()).find(item => item.name === name);
   if (!skill) return new Response(null, { status: 404 });
   return new Response(skill.body, {
     headers: {
