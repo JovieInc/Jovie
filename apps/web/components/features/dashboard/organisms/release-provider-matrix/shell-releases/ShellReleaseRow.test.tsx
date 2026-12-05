@@ -175,7 +175,7 @@ describe('ShellReleaseRow title priority', () => {
     ];
     expect(
       metaColumns.map(column => column.className.match(/@\w+:/)?.[0])
-    ).toEqual(['@lg:', '@2xl:', '@4xl:', '@3xl:']);
+    ).toEqual(['@lg:', '@2xl:', '@4xl:', '@2xl:']);
     for (const column of metaColumns) {
       expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
     }
