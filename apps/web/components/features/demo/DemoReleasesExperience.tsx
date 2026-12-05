@@ -40,8 +40,6 @@ export function DemoReleasesExperience({
   variant = 'internal-dj',
   capturePlayer,
   captureReleases,
-  initialReleaseId,
-  hoverSelectsRelease = false,
 }: {
   readonly dashboardData?: DashboardData;
   readonly variant?: DemoReleasesExperienceVariant;
@@ -50,10 +48,6 @@ export function DemoReleasesExperience({
   readonly capturePlayer?: boolean;
   /** Founder-catalog release list that replaces the persona's own (hero capture). */
   readonly captureReleases?: readonly ReleaseViewModel[];
-  /** Opens this release's right rail on first render. */
-  readonly initialReleaseId?: string;
-  /** Hover/focus on a row swaps the right rail; nothing else is interactive. */
-  readonly hoverSelectsRelease?: boolean;
 } = {}) {
   const urlCapturePlayer = useSearchParams().get('capturePlayer') === '1';
   const captureActive = capturePlayer ?? urlCapturePlayer;
@@ -85,8 +79,6 @@ export function DemoReleasesExperience({
         allowArtworkDownloads
         spotifyConnected
         appleMusicConnected
-        initialReleaseId={initialReleaseId}
-        hoverSelectsRelease={hoverSelectsRelease}
         experienceAdapter={createDemoReleaseExperienceAdapter({
           releases,
           sidebarDataByReleaseId,
