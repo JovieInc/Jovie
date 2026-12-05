@@ -160,7 +160,7 @@ describe('staging profile mirror', () => {
 
   it('builds a typed upsert keyed on the primary key', () => {
     expect(buildUpsertSql('social_links', ['id', 'url'], ['id'])).toBe(
-      'insert into "social_links" ("id", "url") overriding system value select "id", "url" from json_populate_recordset(null::"social_links", $1::json) on conflict ("id") do update set "url" = excluded."url"'
+      'insert into "social_links" ("id", "url") overriding system value select "id", "url" from json_populate_recordset(cast(null as "social_links"), cast($1 as json)) on conflict ("id") do update set "url" = excluded."url"'
     );
     expect(() => buildUpsertSql('bad;table', ['id'], ['id'])).toThrow();
   });

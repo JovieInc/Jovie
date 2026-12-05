@@ -326,5 +326,5 @@ export function buildUpsertSql(
       : updates.length === 0
         ? `on conflict (${primaryKey.map(quoteIdent).join(', ')}) do nothing`
         : `on conflict (${primaryKey.map(quoteIdent).join(', ')}) do update set ${updates.join(', ')}`;
-  return `insert into ${t} (${cols}) overriding system value select ${cols} from json_populate_recordset(null::${t}, $1::json) ${conflict}`;
+  return `insert into ${t} (${cols}) overriding system value select ${cols} from json_populate_recordset(cast(null as ${t}), cast($1 as json)) ${conflict}`;
 }
