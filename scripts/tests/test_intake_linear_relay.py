@@ -99,6 +99,37 @@ class DeployFailureLike25985Test(unittest.TestCase):
         self.assertEqual(len(linear.creates), 1)
         self.assertEqual(shell.made("gh", "issue", "create"), [])
 
+    def test_closed_workflow_intake_reopens_only_for_a_fresh_occurrence(self):
+        for state, timestamp in (("completed", "completedAt"), ("canceled", "canceledAt")):
+            with self.subTest(state=state):
+                linear = FakeIntakeLinear()
+                original = {
+                    "source": "main-ci", "fingerprint": "feedbeef0001", "ws": "ci",
+                    "subject": {"sha": "abc", "workflow": "CI"},
+                    "evidence": {"url": "https://example.test/run/1"},
+                    "first_seen": "2026-11-19T00:00:00Z",
+                }
+                issue_id = intake_linear.upsert_intake(original, linear=linear)
+                closure = {"state_type": state, timestamp: "2026-11-20T00:00:00Z"}
+                linear.rows[issue_id].update(closure)
+
+                self.assertEqual(intake_linear.upsert_intake(original, linear=linear), issue_id)
+                self.assertEqual(linear.updates, [])
+
+                fresh = {**original, "first_seen": "2026-11-21T00:00:00Z",
+                         "evidence": {"url": "https://example.test/run/2"}}
+                self.assertEqual(intake_linear.upsert_intake(fresh, linear=linear), issue_id)
+                self.assertEqual(linear.updates, [{"i": issue_id, "s": "backlog"}])
+                self.assertEqual(linear.rows[issue_id]["state_type"], "backlog")
+                self.assertIn("https://example.test/run/2", linear.comments[-1])
+                self.assertEqual(len(linear.creates), 1)
+
+                # Even a replay with a refreshed timestamp keeps the resolved issue closed.
+                linear.rows[issue_id].update(closure)
+                self.assertEqual(intake_linear.upsert_intake(fresh, linear=linear), issue_id)
+                self.assertEqual(len(linear.updates), 1)
+                self.assertEqual(len(linear.comments), 2)
+
     def test_missing_credential_defers_visibly_and_never_uses_github(self):
         run = {"name": "CI", "event": "push", "conclusion": "failure", "head_branch": "main",
                "head_sha": "abc", "pull_requests": [], "html_url": "https://example.test/run/1",
