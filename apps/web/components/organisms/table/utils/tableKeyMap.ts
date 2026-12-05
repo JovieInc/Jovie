@@ -62,9 +62,10 @@ export function resolveTableNavAction(
 
 /**
  * True when the event target is inside an overlay surface that owns its own
- * keyboard navigation — Radix dropdown menu, popover, dialog, alert dialog,
- * combobox listbox, etc. Ambient list-level J/K/Arrow handlers should bail
- * out when this returns true so they don't steal keys from the overlay.
+ * keyboard navigation — Radix dropdown menu, popover, dialog, an open native
+ * `<dialog>`, alert dialog, combobox listbox, etc. Ambient list-level
+ * J/K/Arrow handlers should bail out when this returns true so they don't
+ * steal keys from the overlay.
  *
  * Form elements are intentionally NOT included here; callers can compose
  * with `isFormElement` if they need to suppress for inputs as well.
@@ -77,6 +78,7 @@ export function isInteractiveOverlayTarget(
     target.closest(
       [
         '[role="dialog"]',
+        'dialog[open]',
         '[role="alertdialog"]',
         '[role="menu"]',
         '[role="menuitem"]',

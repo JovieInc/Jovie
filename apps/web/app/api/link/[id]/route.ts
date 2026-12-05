@@ -16,6 +16,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { signedLinkAccess } from '@/lib/db/schema/links';
 import { captureError } from '@/lib/error-tracking';
+import { scheduleAfter } from '@/lib/next/schedule-after';
 import { apiLimiter, createRateLimitHeaders } from '@/lib/rate-limit';
 import {
   getWrappedLink,
@@ -151,12 +152,14 @@ export async function POST(
     }
 
     // Increment click count asynchronously
-    void incrementClickCount(shortId).catch(async error => {
-      await captureError('Failed to increment click count', error, {
-        shortId,
-        route: '/api/link/[id]',
-      });
-    });
+    scheduleAfter(() =>
+      incrementClickCount(shortId).catch(async error => {
+        await captureError('Failed to increment click count', error, {
+          shortId,
+          route: '/api/link/[id]',
+        });
+      })
+    );
 
     // Return the original URL directly (single-use)
     return NextResponse.json(

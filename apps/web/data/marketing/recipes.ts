@@ -163,7 +163,7 @@ export interface MarketingRecipe {
 
 export const MARKETING_RECIPES: readonly MarketingRecipe[] = [
   // ── homepage (proven — reference: /) ─────────────────────────────────────
-  // Tim 2026-11-03: "Jovie helps you move your music forward." (`/` only).
+  // Tim 2026-11-29: "Make your work easy to find." ICP agnostic (MKT-D16).
   // Invite-only: the story ends in the role waitlist form, never signup.
   {
     id: 'homepage',

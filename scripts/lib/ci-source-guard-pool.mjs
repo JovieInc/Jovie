@@ -11,6 +11,15 @@ import {
 } from '../ci-fast-lanes.mjs';
 import { commandLabel } from './ci-failure-excerpts.mjs';
 import {
+  parseSourceGuardBase,
+  parseSourceGuardShard,
+  partitionSourceGuardEntries,
+  shardSourceGuards,
+} from './ci-source-guard-shard.mjs';
+
+export { SOURCE_GUARD_SHARD_VERSION } from './ci-source-guard-shard.mjs';
+
+import {
   filterMergedWithBasePoolEntries,
   MERGED_WITH_BASE_POOL_CONCURRENCY,
   MERGED_WITH_BASE_POOL_LONG_POLES,
@@ -129,12 +138,16 @@ function sourceGuardBlock(id, result) {
  * report every failure in one run.
  * @param {readonly {id: string, command: string}[]} [guards]
  *   defaults to the guards selected for this diff
- * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, concurrency?: number, now?: () => number}} [opts]
+ * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, concurrency?: number, now?: () => number, shard?: string, base?: string}} [opts]
  * @returns {Promise<{code: number, output: string, skipped?: boolean}>}
  */
 export async function runSourceGuards(guards, opts = {}) {
   const event = process.env.GITHUB_EVENT_NAME || '';
-  const selected = guards ?? selectSourceGuards(event, listAllChangedFiles());
+  const selected = shardSourceGuards(
+    guards ?? selectSourceGuards(event, listAllChangedFiles()),
+    parseSourceGuardShard(opts.shard),
+    parseSourceGuardBase(opts.base)
+  );
   if (selected.length === 0) {
     return {
       code: 0,
@@ -194,7 +207,7 @@ export async function runSourceGuards(guards, opts = {}) {
  * strict). Each entry's stdout+stderr prints as one buffered contiguous
  * block, in list order, followed by a measurable summary line.
  * @param {{commands: readonly {id: string, command: string, splitChain?: boolean}[], concurrency?: number}} spec
- * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, now?: () => number}} [opts]
+ * @param {{execute?: (command: string) => {code: number, output: string} | Promise<{code: number, output: string}>, now?: () => number, shard?: string, base?: string}} [opts]
  * @returns {Promise<{code: number, output: string}>}
  */
 /**
@@ -236,9 +249,13 @@ export async function runSourceGuardPool(spec, opts = {}) {
     opts.changedFileList !== undefined
       ? opts.changedFileList
       : listAllChangedFiles();
-  const { kept: entries, skipped } = filterMergedWithBasePoolEntries(
+  const { kept, skipped } = filterMergedWithBasePoolEntries(
     expanded,
     changedFiles
+  );
+  const entries = partitionSourceGuardEntries(
+    kept,
+    parseSourceGuardShard(opts.shard)
   );
   const skipLines = skipped.map(
     entry =>
@@ -285,7 +302,17 @@ export async function runSourceGuardPool(spec, opts = {}) {
 /** CLI entry: node <module> --run-source-guard-pool <spec.json> */
 export async function runSourceGuardPoolCli(specPath) {
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
-  const { code, output } = await runSourceGuardPool(spec);
+  // Consume this worker's routing input before starting tests: nested test
+  // fixtures must never inherit a shard intended for this outer proof.
+  const shard = process.env.JOVIE_SOURCE_POOL_SHARD;
+  const base = parseSourceGuardBase(process.env.JOVIE_SOURCE_POOL_BASE);
+  delete process.env.JOVIE_SOURCE_POOL_SHARD;
+  delete process.env.JOVIE_SOURCE_POOL_BASE;
+  const changedFileList = listAllChangedFiles(process.cwd(), base);
+  const { code, output } = await runSourceGuardPool(spec, {
+    shard,
+    changedFileList,
+  });
   process.stdout.write(output);
   return code;
 }

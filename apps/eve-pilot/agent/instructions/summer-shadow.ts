@@ -1,4 +1,8 @@
-import { defineDynamic, defineInstructions } from 'eve/instructions';
+import {
+  type DynamicContext,
+  defineDynamic,
+  defineInstructions,
+} from 'eve/instructions';
 import { bindEvePilotIdentity } from '../select-identity';
 
 export function summerShadowInstructionsForMetadata(
@@ -16,10 +20,23 @@ export function summerShadowInstructionsForMetadata(
   return defineInstructions({ content: summer.instructions });
 }
 
-export default defineDynamic({
-  events: {
-    'session.started'(_event, ctx) {
-      return summerShadowInstructionsForMetadata(ctx.channel.metadata);
-    },
-  },
-});
+/**
+ * Reads the shadow metadata of the request that started the session, once, so
+ * a later request's metadata can't bind or drop the Summer pack mid-session.
+ */
+export async function resolveSummerShadowInstructions(
+  ctx: Pick<DynamicContext, 'channel' | 'memo' | 'session'>
+) {
+  const metadata = await ctx.memo(['summer-shadow', ctx.session.id], () => {
+    const current = ctx.channel.metadata;
+    const text = (value: unknown) => (typeof value === 'string' ? value : null);
+    return {
+      source: text(current?.source),
+      identity: text(current?.identity),
+      dispatchAuthority: text(current?.dispatchAuthority),
+    };
+  });
+  return summerShadowInstructionsForMetadata(metadata);
+}
+
+export default defineDynamic(resolveSummerShadowInstructions);

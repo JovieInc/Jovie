@@ -69,6 +69,7 @@ function fixture(t) {
     head_repository: { full_name: env.GITHUB_REPOSITORY },
     status: 'completed',
     conclusion: 'success',
+    updated_at: '2026-11-14T08:19:54Z',
     path: '.github/workflows/test-coverage-audit.yml',
   };
   const calls = [];
@@ -235,6 +236,96 @@ test('auth, missing/expired downloads and malformed snapshots fail without erasi
     );
   }
   assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+});
+
+test('the finder retains the committed baseline when GitHub has no matching artifact', t => {
+  const f = fixture(t);
+  const missing = Object.assign(new Error('download failed'), {
+    status: 1,
+    stderr: 'no artifact matches any of the names or patterns provided\n',
+  });
+  const gh = args => {
+    if (args[0] === 'api') return f.gh(args);
+    throw missing;
+  };
+
+  assert.throws(() => restoreCoverageBaseline({ ...f, gh }), /download failed/);
+  for (const message of [
+    'no artifact matches any of the names or patterns provided',
+    'no valid artifacts found to download',
+  ]) {
+    missing.stderr = `${message}\n`;
+    assert.deepEqual(
+      restoreCoverageBaseline({ ...f, gh, onMissing: 'bootstrap' }),
+      { status: 'bootstrap', baseline: snapshotPath }
+    );
+  }
+  assert.equal(readFileSync(join(f.cwd, snapshotPath), 'utf8'), 'seed\n');
+  assert.equal(
+    readFileSync(join(f.cwd, heatmapPath), 'utf8'),
+    'seed heatmap\n'
+  );
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /artifact coverage-audit-43569817448 is unavailable/
+  );
+  assert.throws(
+    () =>
+      restoreCoverageBaseline({
+        ...f,
+        onMissing: 'bootstrap',
+        gh: args => {
+          if (args[0] === 'api') return f.gh(args);
+          throw Object.assign(new Error('403'), { status: 1, stderr: '403' });
+        },
+      }),
+    /403/
+  );
+});
+
+test('the audit retains a valid bootstrap only after its last successful artifact ages out', t => {
+  const f = fixture(t);
+  const baseline = join(f.cwd, snapshotPath);
+  const missing = Object.assign(new Error('download failed'), {
+    status: 1,
+    stderr: 'no artifact matches any of the names or patterns provided\n',
+  });
+  const options = {
+    ...f,
+    onMissing: 'bootstrap-expired',
+    now: Date.parse('2026-12-03T07:36:54Z'),
+    gh: args => {
+      if (args[0] === 'api') return f.gh(args);
+      throw missing;
+    },
+  };
+  writeFileSync(baseline, JSON.stringify(snapshot));
+
+  for (const updatedAt of ['2026-11-20T07:36:54Z', 'invalid']) {
+    f.run.updated_at = updatedAt;
+    assert.throws(() => restoreCoverageBaseline(options), /download failed/);
+  }
+  f.run.updated_at = '2026-11-14T08:19:54Z';
+  missing.stderr = 'HTTP 403: Forbidden\n';
+  assert.throws(() => restoreCoverageBaseline(options), /download failed/);
+  missing.stderr =
+    'no artifact matches any of the names or patterns provided\n';
+
+  assert.deepEqual(restoreCoverageBaseline(options), {
+    status: 'bootstrap',
+    baseline: snapshotPath,
+  });
+  assert.deepEqual(JSON.parse(readFileSync(baseline, 'utf8')), snapshot);
+  assert.match(
+    readFileSync(f.env.GITHUB_STEP_SUMMARY, 'utf8'),
+    /artifact coverage-audit-43569817448 aged out; committed bootstrap retained/
+  );
+
+  writeFileSync(baseline, '{}');
+  assert.throws(
+    () => restoreCoverageBaseline(options),
+    /Invalid coverage snapshot/
+  );
 });
 
 test('the real gh adapter downloads and validates the named artifact with the supplied environment', t => {

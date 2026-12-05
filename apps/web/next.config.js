@@ -186,6 +186,8 @@ const nextConfig = {
       // ── Link Aggregators ──────────────────────────────────
       { protocol: 'https', hostname: 'linktr.ee' }, // Linktree
       { protocol: 'https', hostname: '*.linktr.ee' }, // Linktree
+      { protocol: 'https', hostname: 'books.google.com' }, // Google Books covers
+      { protocol: 'https', hostname: 'covers.openlibrary.org' }, // Open Library covers
 
       // ── Auth / Avatar Providers ───────────────────────────
       { protocol: 'https', hostname: 'images.clerk.dev' },
@@ -250,6 +252,10 @@ const nextConfig = {
       key: 'Permissions-Policy',
       value: 'camera=(), microphone=(), geolocation=(self)',
     });
+    const appMediaPolicy = {
+      key: 'Permissions-Policy',
+      value: 'camera=(self), microphone=(self), geolocation=(self)',
+    };
 
     // Cache control header helpers
     const cacheHeaders = {
@@ -335,10 +341,10 @@ const nextConfig = {
           },
         ],
       },
-      // App routes and dynamic pages - no cache
+      // App routes: no cache; the studio needs this origin's camera and mic.
       {
         source: '/app/:path*',
-        headers: [...securityHeaders, cacheHeaders.noStore],
+        headers: [...securityHeaders, appMediaPolicy, cacheHeaders.noStore],
       },
       // Whole path segments only: a bare `(go|r|…)(.*)` prefix would also
       // match public paths such as /robots.txt, /report and any profile

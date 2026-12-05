@@ -1,14 +1,15 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
+  type HomepageChapter,
+  type HomepageChapterId,
   HomepageInviteClose,
   HomepageProfileChapter,
   HomepageReleasesChapter,
   HomepageStoryHero,
+  homepageChapters,
 } from '@/components/homepage/HomepageEditorial';
-import { SpecsChapter } from '@/components/homepage/v3/SpecsChapter';
 import { StageMotion } from '@/components/homepage/v3/StageMotion';
 import { HOMEPAGE_EDITORIAL_COPY } from '@/data/homepageEditorialCopy';
-import { HOMEPAGE_PRODUCT_UI } from '@/data/homepageProductUi';
 import type {
   MarketingPageSection,
   MarketingPageSections,
@@ -22,8 +23,11 @@ import type {
  */
 function renderSection(
   entry: MarketingPageSection,
-  headingId: string
+  headingId: string,
+  chapters: readonly HomepageChapter[]
 ): ReactNode {
+  const number = (id: HomepageChapterId) =>
+    chapters.find(chapter => chapter.id === id)?.number;
   switch (entry.section) {
     case 'hero':
       return (
@@ -31,21 +35,33 @@ function renderSection(
           key='hero'
           headingId={headingId}
           copy={{ ...HOMEPAGE_EDITORIAL_COPY.hero, ...entry.copy }}
+          chapters={chapters}
         />
       );
     case 'feature-split':
-      return <HomepageProfileChapter key='feature-split' copy={entry.copy} />;
-    case 'product-gallery':
-      // The specs chapter is code-owned (its numbers derive from the DSP
-      // registry, so it has no copy slots) and follows the releases chapter.
       return (
-        <Fragment key='product-gallery'>
-          <HomepageReleasesChapter copy={entry.copy} />
-          <SpecsChapter />
-        </Fragment>
+        <HomepageProfileChapter
+          key='feature-split'
+          copy={entry.copy}
+          number={number('feature-split')}
+        />
+      );
+    case 'product-gallery':
+      return (
+        <HomepageReleasesChapter
+          key='product-gallery'
+          copy={entry.copy}
+          number={number('product-gallery')}
+        />
       );
     case 'cta':
-      return <HomepageInviteClose key='cta' copy={entry.copy} />;
+      return (
+        <HomepageInviteClose
+          key='cta'
+          copy={entry.copy}
+          number={number('cta')}
+        />
+      );
   }
 }
 
@@ -56,13 +72,14 @@ export function HomepageSpecSections({
   sections: MarketingPageSections;
   headingId?: string;
 }>) {
+  // Number the chapters in the order this spec renders them.
+  const chapters = homepageChapters(
+    sections.flatMap(entry => (entry.section === 'hero' ? [] : [entry.section]))
+  );
   return (
     <>
-      {sections.map(entry => renderSection(entry, headingId))}
-      <StageMotion
-        paletteQuery={HOMEPAGE_PRODUCT_UI.palette.query}
-        paletteTarget={HOMEPAGE_PRODUCT_UI.palette.queryTarget}
-      />
+      {sections.map(entry => renderSection(entry, headingId, chapters))}
+      <StageMotion paletteQuery='releases' paletteTarget='Releases' />
     </>
   );
 }

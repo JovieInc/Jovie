@@ -12,6 +12,8 @@ export async function loadReleaseEntity() {
 export const loadReleaseMatrixForProfile = loadReleaseMatrix;
 export const loadArchivedReleaseMatrixForProfile = loadReleaseMatrix;
 export const loadUpcomingTourDates = loadTourDates;
+export const loadTourDatesForActiveProfile = loadTourDates;
+export const loadReleaseEntityForProfile = loadReleaseEntity;
 export async function checkBandsintownConnection() {
   return { connected: false };
 }
@@ -26,3 +28,16 @@ export const createTourDate = unavailableMutation;
 export const updateTourDate = unavailableMutation;
 export const deleteTourDate = unavailableMutation;
 export const disconnectBandsintown = unavailableMutation;
+
+type TourDateReviewActions =
+  typeof import('@/app/app/(shell)/dashboard/tour-dates/events-actions');
+
+const unavailableReviewMutation: TourDateReviewActions['confirmEvent'] =
+  async () => ({ ok: false, reason: 'unauthorized' });
+
+export const confirmEvent: TourDateReviewActions['confirmEvent'] =
+  unavailableReviewMutation;
+export const rejectEvent: TourDateReviewActions['rejectEvent'] =
+  unavailableReviewMutation;
+export const undoRejectEvent: TourDateReviewActions['undoRejectEvent'] =
+  unavailableReviewMutation;

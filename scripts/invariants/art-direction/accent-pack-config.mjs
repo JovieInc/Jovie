@@ -51,6 +51,16 @@ export const SKIP_PATH =
  * Token source files. They define the palette, so off-pack variable and
  * literal rules (a) skip them. Gradient, order and per-item rules still run.
  */
+/**
+ * Custom-property colour scan (accent-pack-detect-b.mjs customPropertyIds)
+ * covers the product app. Marketing and homepage styles are not covered yet:
+ * their custom-property palettes (home.css, MarketingSnapRail.css) need the
+ * marketing lane's redraw before this rule can hold there, and the baseline
+ * may not grow.
+ */
+export const CUSTOM_PROPERTY_SCAN_SKIP =
+  /^apps\/web\/(?:app\/\((?:home|marketing)\)\/|components\/(?:marketing|homepage|site)\/)/;
+
 export const TOKEN_SOURCE_FILES = Object.freeze([
   'apps/web/styles/design-system.css',
 ]);

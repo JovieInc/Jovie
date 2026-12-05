@@ -1,0 +1,14 @@
+{
+  "schema": "jovie.correction-guard-baseline/v1",
+  "mode": "warn",
+  "issue": "design-feedback-rules-20261205",
+  "tighten": "auto",
+  "count": 5,
+  "violations": [
+    "apps/web/components/marketing/MarketingPlatformSpecBento.tsx :: data-accent-expression :: data-accent={tile.accent}",
+    "apps/web/components/marketing/artist-profile/captureShared.tsx :: data-accent-expression :: data-accent={accentIndex % PILL_ACCENTS.length}",
+    "apps/web/data/homepageLaunchCopy.ts :: accent-map :: blue,cyan",
+    "apps/web/data/marketingPricingPlans.ts :: accent-map :: blue,cyan,violet",
+    "apps/web/data/marketingShowcaseSpecCopy.ts :: accent-map :: blue,pink,purple"
+  ]
+}

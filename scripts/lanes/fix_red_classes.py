@@ -255,7 +255,9 @@ def classify(pr: dict, logs: dict[str, str] | None = None) -> dict:
     files = repair_files(cls, action, names, logs, per_check)
     repairs = mixed_repairs(pr, per_check) if cls == "mixed" else []
     return {"schema": SCHEMA, "cls": cls, "key": fingerprint_key(cls, names, signature), "action": action,
-            "actions": actions, "checks": names, "signature": signature, "files": files, "repairs": repairs, **({"evidenceOwner": owner} if owner else {})}
+            "actions": actions, "checks": names, "signature": signature, "files": files, "repairs": repairs,
+            **({"designRatchet": True} if "design-source-cli" in classes else {}),
+            **({"evidenceOwner": owner} if owner else {})}
 
 
 def _split_shell_and(command: str) -> list[str] | None:

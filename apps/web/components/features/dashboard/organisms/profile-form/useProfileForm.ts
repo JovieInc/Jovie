@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildProfileIdentityFields } from '@/features/profile/view-models';
 import { useProfileMutation } from '@/lib/queries';
-import { Artist, convertDrizzleCreatorProfileToArtist } from '@/types/db';
+import { type Artist, convertDrizzleCreatorProfileToArtist } from '@/types/db';
+import type { DrizzleCreatorProfile } from '@/types/drizzle-artist-profile';
 import type { ProfileFormData, UseProfileFormReturn } from './types';
 
 interface UseProfileFormOptions {
@@ -44,9 +45,7 @@ export function useProfileForm({
     onSuccess: data => {
       if (!data?.profile) return;
       const updatedArtist = convertDrizzleCreatorProfileToArtist(
-        data.profile as Parameters<
-          typeof convertDrizzleCreatorProfileToArtist
-        >[0]
+        data.profile as DrizzleCreatorProfile
       );
       onUpdate(updatedArtist);
 

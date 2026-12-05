@@ -100,11 +100,11 @@ test('local script-contract scope: only touched scripts and their importers', ()
     node: ['scripts/a.test.mjs', 'scripts/b.test.mjs'],
     vitest: [],
   };
-  // CI rule (default) still runs the full list for any scripts/*.mjs change.
+  // Aff CI (default) derives scripts/ changes (JOV-16231); toolchain still
+  // forces full. Local --derived-only stays the near-importer pre-push scope.
   const ci = selectScriptContracts(['scripts/lib/a.mjs'], opts);
-  assert.equal(ci.full, true);
-  assert.deepEqual(ci.node, opts.node);
-  // Local scope narrows to the importer of the touched script.
+  assert.equal(ci.full, false);
+  assert.deepEqual(ci.node, ['scripts/a.test.mjs']);
   const local = selectScriptContracts(['scripts/lib/a.mjs'], {
     ...opts,
     derivedOnly: true,

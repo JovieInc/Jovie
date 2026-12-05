@@ -28,6 +28,8 @@ export function checkKey(checkId) {
   return `canonical-artist-site-${String(checkId).replaceAll('_', '-')}`;
 }
 
+const NAVIGATION_KEYS = ['profile_modes', 'refresh_back_retry'].map(checkKey);
+
 export function intakeKeys() {
   const keys = [
     MISSING_CERTIFICATE_KEY,
@@ -129,8 +131,18 @@ export async function reportCanonicalArtistSiteCertification(
   } = {}
 ) {
   const open = openKeys(certificate, { producerResult });
+  // An upstream evidence failure leaves existing navigation findings unverified.
+  const navigationProofUnavailable = certificate?.failingChecks?.some(
+    check =>
+      NAVIGATION_KEYS.includes(checkKey(check.id)) &&
+      check.defectRef === EVIDENCE_INTEGRITY_KEY
+  );
   const closing = certificate
-    ? intakeKeys().filter(key => !open.includes(key))
+    ? intakeKeys().filter(
+        key =>
+          !open.includes(key) &&
+          !(navigationProofUnavailable && NAVIGATION_KEYS.includes(key))
+      )
     : [];
   if (!remediationTriggersEnabled(env)) {
     return [...open, ...closing].map(key =>

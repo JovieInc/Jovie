@@ -5,10 +5,13 @@
  */
 
 import type { AdminStripeOverviewMetrics } from '@/lib/admin/stripe-metrics';
+import { computeRatePercent } from '@/lib/analytics/metrics';
+import { directionOf } from '@/lib/design/metric-tone';
 import {
   NOT_MEASURED_LABEL,
   SUMMER_OPS_CARD_SCHEMA,
   type SummerOpsCard,
+  type SummerOpsCardDelta,
 } from '@/lib/ovie/ops-card';
 
 type FunnelStage = {
@@ -21,6 +24,26 @@ const usd = new Intl.NumberFormat('en-US', {
   currency: 'USD',
   maximumFractionDigits: 0,
 });
+
+/**
+ * MRR change against 30 days ago. A zero base has no meaningful percentage,
+ * so the change is then given in dollars.
+ */
+function mrrDelta(now: number, before: number): SummerOpsCardDelta {
+  const diff = now - before;
+  const direction = directionOf(diff);
+  const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+  const value =
+    before > 0
+      ? `${sign}${computeRatePercent(Math.abs(diff), before)}%`
+      : `${sign}${usd.format(Math.abs(diff))}`;
+  return {
+    value,
+    direction,
+    polarity: 'higher-is-better',
+    basis: 'vs 30 days ago',
+  };
+}
 
 export function buildRevenueChartCard(
   stripe: Pick<
@@ -42,6 +65,7 @@ export function buildRevenueChartCard(
       state: 'unavailable',
       observedAt: observedAt.toISOString(),
       source: 'Stripe',
+      hero: { label: 'MRR', value: NOT_MEASURED_LABEL },
       facts: [{ label: 'MRR', value: NOT_MEASURED_LABEL }],
       series: null,
     };
@@ -60,6 +84,12 @@ export function buildRevenueChartCard(
     state: 'fresh',
     observedAt: observedAt.toISOString(),
     source: 'Stripe',
+    hero: {
+      label: 'MRR',
+      value: usd.format(stripe.mrrUsd),
+      was: usd.format(stripe.mrrUsd30dAgo),
+      delta: mrrDelta(stripe.mrrUsd, stripe.mrrUsd30dAgo),
+    },
     facts: [
       { label: 'MRR', value: usd.format(stripe.mrrUsd) },
       { label: 'Paying', value: String(stripe.activeSubscribers) },

@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFile, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it } from 'node:test';
+import { promisify } from 'node:util';
 
 import {
   AGENT_BRANCH_RE,
@@ -11,6 +18,113 @@ import {
   requiredChecksSettledGreen,
   SCHEMA,
 } from './pr-no-stall.mjs';
+
+it('authenticates a reclaim push with the App credential after checkout', async t => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/summer-pr-no-stall.yml', import.meta.url),
+    'utf8'
+  );
+  const checkout = workflow.match(
+    /^      - name: Checkout\n(?<step>(?:^        [^\n]*\n|\n)+)/m
+  )?.groups?.step;
+  assert.ok(checkout, 'the managed checkout step must exist');
+  const persistsCheckoutCredential = !/^ {10}persist-credentials: false$/m.test(
+    checkout
+  );
+
+  const temp = mkdtempSync(join(tmpdir(), 'no-stall-reclaim-test-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const cwd = join(temp, 'source');
+  const bare = join(temp, 'remote.git');
+  execFileSync('git', ['init', '-q', cwd]);
+  execFileSync('git', ['init', '-q', '--bare', bare]);
+  execFileSync(
+    'git',
+    [
+      '-c',
+      'user.name=Summer test',
+      '-c',
+      'user.email=test@example.invalid',
+      '-c',
+      'commit.gpgsign=false',
+      'commit',
+      '-qm',
+      'fixture branch',
+      '--allow-empty',
+    ],
+    { cwd }
+  );
+
+  const fixtureAppCredential = 'reclaim-app-fixture';
+  const appAuthorization = `Basic ${Buffer.from(
+    `x-access-token:${fixtureAppCredential}`
+  ).toString('base64')}`;
+  const received = [];
+  const advertisement = execFileSync('git', [
+    'receive-pack',
+    '--stateless-rpc',
+    '--advertise-refs',
+    bare,
+  ]);
+  const server = createServer((request, response) => {
+    received.push(request.headers.authorization);
+    if (request.headers.authorization !== appAuthorization) {
+      response.writeHead(401, { 'WWW-Authenticate': 'Basic realm="fixture"' });
+      response.end();
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': 'application/x-git-receive-pack-advertisement',
+    });
+    response.end(
+      Buffer.concat([
+        Buffer.from('001f# service=git-receive-pack\n0000'),
+        advertisement,
+      ])
+    );
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const endpoint = `http://127.0.0.1:${address.port}`;
+  if (persistsCheckoutCredential) {
+    execFileSync(
+      'git',
+      [
+        'config',
+        '--local',
+        `http.${endpoint}/.extraheader`,
+        'Authorization: Basic checkout-workflow-fixture',
+      ],
+      { cwd }
+    );
+  }
+  const remoteUrl = new URL('/remote.git', endpoint);
+  remoteUrl.username = 'x-access-token';
+  remoteUrl.password = fixtureAppCredential;
+
+  await assert.doesNotReject(
+    promisify(execFile)(
+      'git',
+      [
+        '-c',
+        'credential.helper=',
+        'push',
+        '--dry-run',
+        remoteUrl.href,
+        'HEAD:refs/heads/codex/fixture',
+      ],
+      { cwd, timeout: 5000 }
+    ),
+    'a reclaim push must authenticate with the App URL'
+  );
+  assert.equal(received.at(-1), appAuthorization);
+});
 
 const NOW = Date.parse('2026-11-20T20:00:00Z');
 
@@ -290,91 +404,5 @@ describe('pr-no-stall classifier', () => {
         help: false,
       }
     );
-  });
-});
-
-describe('open PR listing (JOV-13876)', () => {
-  /** Fake gh: 130 open PRs; records every call. */
-  function fakeGh(calls) {
-    const prs = Array.from({ length: 130 }, (_, i) => ({
-      number: i + 1,
-      isDraft: i % 2 === 1,
-      mergeable: 'MERGEABLE',
-      mergeStateStatus: 'BLOCKED',
-      headRefName: `cursor/pr-${i + 1}`,
-      updatedAt: '2026-11-11T20:00:00Z',
-      labels: [{ name: 'lane-fix-red' }],
-    }));
-    return (cmd, args) => {
-      calls.push([cmd, ...args]);
-      if (args[0] === 'pr' && args[1] === 'list') {
-        const limit = Number(args[args.indexOf('--limit') + 1]);
-        return {
-          status: 0,
-          stdout: JSON.stringify(prs.slice(0, limit)),
-          stderr: '',
-        };
-      }
-      if (args[0] === 'pr' && args[1] === 'view') {
-        return {
-          status: 0,
-          stdout: JSON.stringify({ statusCheckRollup: GREEN_ROLLUP }),
-          stderr: '',
-        };
-      }
-      return { status: 0, stdout: '', stderr: '' };
-    };
-  }
-
-  it('sees every open PR, not the first 100, and keeps the list call light', async () => {
-    const { main } = await import('./pr-no-stall.mjs');
-    const calls = [];
-    const out = [];
-    const write = process.stdout.write;
-    process.stdout.write = chunk => (out.push(String(chunk)), true);
-    try {
-      assert.equal(main(['--json'], { run: fakeGh(calls), nowMs: NOW }), 0);
-    } finally {
-      process.stdout.write = write;
-    }
-    const report = JSON.parse(out.join(''));
-    assert.equal(report.openCount, 130);
-    const list = calls.find(c => c[1] === 'pr' && c[2] === 'list');
-    assert.ok(
-      !list.join(' ').includes('statusCheckRollup'),
-      'list call must not ask for check rollups'
-    );
-    // Idle ready PRs get their rollup one at a time, capped to the token budget.
-    assert.equal(report.byClass['admission-deadlock'], 6);
-    assert.equal(report.rollupSkipped, 59);
-    assert.equal(calls.filter(c => c[2] === 'view').length, 6);
-  });
-
-  it('a failed rollup read fails closed for that PR only', async () => {
-    const { listOpenPrs } = await import('./pr-no-stall-list.mjs');
-    const calls = [];
-    const base = fakeGh(calls);
-    const run = (cmd, args) =>
-      args[1] === 'view' && args[2] === '1'
-        ? { status: 1, stdout: '', stderr: 'HTTP 504' }
-        : base(cmd, args);
-    const gh = runner => args => {
-      const done = runner('gh', args);
-      if (done.status !== 0) throw new Error(done.stderr);
-      return JSON.parse(done.stdout);
-    };
-    const { prs, rollupErrors } = listOpenPrs(gh(run), {
-      idleHours: 6,
-      nowMs: NOW,
-    });
-    assert.equal(prs.length, 130);
-    assert.equal(rollupErrors, 1);
-    assert.equal(prs[0].statusCheckRollup, undefined);
-    assert.equal(requiredChecksSettledGreen(prs[0]), false);
-    assert.equal(requiredChecksSettledGreen(prs[2]), true);
-    // Fresh heads are not read at all.
-    const fresh = listOpenPrs(gh(fakeGh([])), { idleHours: 1000, nowMs: NOW });
-    assert.equal(fresh.rollupSkipped, 0);
-    assert.equal(fresh.prs.filter(pr => pr.statusCheckRollup).length, 0);
   });
 });

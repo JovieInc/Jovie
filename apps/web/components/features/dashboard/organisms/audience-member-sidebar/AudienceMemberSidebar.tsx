@@ -63,7 +63,7 @@ export function AudienceMemberSidebar({
       isOpen={isOpen}
       ariaLabel='Audience member details'
       title='Audience member'
-      onClose={member ? undefined : onClose}
+      onClose={onClose}
       contextMenuItems={contextMenuItems}
       testId='audience-member-sidebar'
       hideMinimalHeaderBar={Boolean(member)}

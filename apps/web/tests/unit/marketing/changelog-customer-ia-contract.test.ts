@@ -32,7 +32,8 @@ describe('customer changelog IA contract', () => {
     expect(page).not.toContain('deploy');
     expect(page).not.toContain('Request an Invite');
     expect(page).not.toContain('request-invite');
-    expect(page).toContain('<MarketingFooterCta />');
+    // One footer everywhere: the archive ends the page, no CTA band.
+    expect(page).not.toContain('MarketingFooterCta');
     expect(page).not.toContain(
       'Follow our journey building the future of music'
     );

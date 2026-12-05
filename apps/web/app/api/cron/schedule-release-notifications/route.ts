@@ -26,6 +26,8 @@ import { getBatchCreatorEntitlements } from '@/lib/entitlements/creator-plan';
 import { env } from '@/lib/env-server';
 import { captureError } from '@/lib/error-tracking';
 import { getReleaseNotificationEligibility } from '@/lib/notifications/release-eligibility';
+import { sendsReleaseEmails } from '@/lib/notifications/release-email-cap';
+import { recordReleaseQueued } from '@/lib/notifications/release-events';
 import {
   type BlockedEffectReceipt,
   denyAudienceEffect,
@@ -57,11 +59,8 @@ const NEWLY_DISCOVERED_MAX_RELEASE_AGE_MS = 72 * 60 * 60 * 1000;
  * 2. For each subscriber with releaseDay preference enabled
  * 3. Creates a fanReleaseNotifications entry scheduled for release time
  *
- * Schedule: Every 15 minutes via /api/cron/frequent
- */
-/**
- * Core logic for scheduling release notifications.
- * Exported for use by the consolidated /api/cron/frequent handler.
+ * Schedule: Every 15 minutes via /api/cron/frequent; the core logic below is
+ * exported for that consolidated handler.
  */
 type SubscriberRow = {
   id: string;
@@ -361,7 +360,7 @@ export async function scheduleReleaseNotifications(): Promise<{
 
   const eligibleCreatorIds = new Set(
     [...entitlementsMap.entries()]
-      .filter(([, value]) => value.entitlements.booleans.canSendNotifications)
+      .filter(([, value]) => sendsReleaseEmails(value))
       .map(([profileId]) => profileId)
   );
 
@@ -392,8 +391,7 @@ export async function scheduleReleaseNotifications(): Promise<{
         ? creator.settings.spotifyImportStatus
         : null;
     const eligibility = getReleaseNotificationEligibility({
-      canSendNotifications:
-        entitlements.entitlements.booleans.canSendNotifications,
+      canSendNotifications: sendsReleaseEmails(entitlements),
       hasSmartLink: smartLinkReleaseIds.has(release.id),
       isClaimed: creator.isClaimed === true,
       isTrialing: entitlements.plan === 'trial',
@@ -437,6 +435,7 @@ export async function scheduleReleaseNotifications(): Promise<{
         { canaryScope }
       );
       totalScheduled += count;
+      await recordReleaseQueued(release, count);
     } catch (err) {
       logger.error(
         `[schedule-release-notifications] Failed to schedule notifications for release ${release.id}:`,

@@ -70,3 +70,8 @@ export const Rtl: Story = {
     ),
   ],
 };
+
+/** Signed in without a verifiable saved request: do not claim a reservation. */
+export const PermissionDeniedReceipt: Story = {
+  args: { outcome: 'receipt_unavailable' },
+};

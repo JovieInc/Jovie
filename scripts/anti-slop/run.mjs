@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * One entry point for the anti-slop guardrails.
- *   node scripts/anti-slop/run.mjs validate            registry integrity, wiring, prose drift (CI)
+ *   node scripts/anti-slop/run.mjs validate            registry integrity, wiring, prose drift, page/component copy literals, founder notes captured (CI)
  *   node scripts/anti-slop/run.mjs list [--scope s]    rules, with status
  *   node scripts/anti-slop/run.mjs check --files a b   run the static rules over files before showing them
  *   node scripts/anti-slop/run.mjs legacy --write      rewrite legacy-copies.json (shrink only)
@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readScanFile, scanFiles } from './brand-name.mjs';
+import { checkCitations } from './founder-feedback.mjs';
 import {
   checkDashboardColor,
   checkDrift,
@@ -22,6 +23,7 @@ import {
   summarize,
   validateRegistry,
 } from './lib.mjs';
+import { surfaceLiteralErrors } from './surface-literals.mjs';
 
 export function runValidate(root = REPO_ROOT) {
   const reg = loadRegistry(root);
@@ -33,6 +35,8 @@ export function runValidate(root = REPO_ROOT) {
       ...drift.errors,
       ...checkTitleCaseHeadings(root),
       ...checkDashboardColor(root),
+      ...surfaceLiteralErrors(root),
+      ...checkCitations(reg, root),
     ],
     summary: summarize(reg),
     copies: drift.current.length,

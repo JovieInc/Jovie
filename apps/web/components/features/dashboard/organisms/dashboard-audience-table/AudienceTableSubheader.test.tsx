@@ -24,25 +24,6 @@ const { download, success, error } = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
 }));
-vi.mock('@/components/organisms/table', async importOriginal => {
-  const actual =
-    await importOriginal<typeof import('@/components/organisms/table')>();
-  return {
-    ...actual,
-    PageToolbar: ({
-      start,
-      end,
-    }: {
-      start: React.ReactNode;
-      end: React.ReactNode;
-    }) => (
-      <div>
-        {start}
-        {end}
-      </div>
-    ),
-  };
-});
 vi.mock('@/lib/hooks/useNotifications', () => ({
   useNotifications: () => ({ success, error }),
 }));
@@ -128,6 +109,11 @@ describe('audience identity select', () => {
     );
 
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
+    const toolbar = screen.getByTestId('audience-table-toolbar');
+    expect(toolbar).toContainElement(
+      screen.getByRole('tablist', { name: 'Audience Workspace' })
+    );
+    expect(toolbar).toContainElement(exportButton());
     expect(
       screen.queryByRole('button', { name: 'All' })
     ).not.toBeInTheDocument();
@@ -141,6 +127,7 @@ describe('audience identity select', () => {
     const trigger = screen.getByRole('button', {
       name: 'Identity: All People',
     });
+    expect(toolbar).toContainElement(trigger);
     expect(trigger).toHaveTextContent('All People');
     expect(trigger).not.toHaveTextContent('1,204');
 

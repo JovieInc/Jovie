@@ -12,21 +12,25 @@ import 'server-only';
  */
 
 import { isProfileComplete } from '@/lib/auth/profile-completeness';
+import { isProofBlockingPublication } from '@/lib/claim/claim-verification';
 import type { CreatorProfile } from '@/lib/db/schema/profiles';
 
 /**
- * Determines if a creator profile meets the minimum requirements
- * to be considered publishable.
+ * Determines if a creator profile is complete for dashboard access.
  *
- * Delegates to the canonical isProfileComplete() check. This function
- * adds the null-profile guard on top.
+ * Projects raw proof settings like the auth gate and session readers before
+ * the canonical check. Pending ownership proof keeps the public page private;
+ * this legacy-named helper does not grant publication permission.
  *
  * @param profile - The creator profile to check, or null
- * @returns true if the profile is publishable, false otherwise
+ * @returns true if the profile is ready for the dashboard, false otherwise
  */
 export function profileIsPublishable(profile: CreatorProfile | null): boolean {
   if (!profile) return false;
-  return isProfileComplete(profile);
+  return isProfileComplete({
+    ...profile,
+    proofPending: isProofBlockingPublication(profile.settings),
+  });
 }
 
 /**

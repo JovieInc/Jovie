@@ -21,8 +21,6 @@ function read(rel: string): string {
 const ADMIN_PAGE = 'components/features/admin/layout/AdminPage.tsx';
 const CONTENT_SECTION_HEADER = 'components/molecules/ContentSectionHeader.tsx';
 const SETTINGS_PANEL = 'components/molecules/settings/SettingsPanel.tsx';
-const OPERATIONAL_CONTROLS =
-  'components/features/admin/OperationalControlPanel.tsx';
 const HUD_PAGE = 'app/hud/page.tsx';
 
 describe('admin page header dedupe (JOV-3527)', () => {
@@ -63,14 +61,5 @@ describe('admin page header dedupe (JOV-3527)', () => {
     expect(source).toContain('text-app font-[540]');
     expect(source).not.toMatch(/\btext-(lg|xl|2xl|3xl)\b/);
     expect(source).not.toMatch(/uppercase/);
-  });
-
-  it('does not introduce oversized section headings on operational controls', () => {
-    const source = read(OPERATIONAL_CONTROLS);
-
-    expect(source).not.toMatch(/\btext-(lg|xl|2xl|3xl)\b/);
-    expect(source).not.toMatch(/uppercase\s+tracking-/);
-    expect(source).toContain('SettingsPanel');
-    expect(source).toContain('ContentSectionHeader');
   });
 });

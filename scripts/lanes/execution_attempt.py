@@ -507,6 +507,14 @@ def finalize_stale_statuses(path: Path, coordination: dict, now: float | None = 
     return outcomes
 
 RECONCILE_CHECKS = frozenset({"Source Validation", "PR Ready", "PR Size Guard", "Migration Guard", "Security Evidence", "Exact-head Coverage"})
+RECONCILE_SOURCE_MATRIX_LEGACY = frozenset({
+    "Source Validation (types)", "Source Validation (test-types)", "Source Validation (lint)",
+    "Source Validation (components)", "Source Validation (control)", "Source Validation (workflows)",
+})
+RECONCILE_SOURCE_MATRIX = (RECONCILE_SOURCE_MATRIX_LEGACY - {"Source Validation (control)"}) | frozenset(
+    f"Source Validation ({lane})" for lane in ("stories-scripts", "control-contracts", "cli"))
+RECONCILE_COVERAGE_MATRIX = frozenset({"Exact-head Coverage (coverage)", "Exact-head Coverage (build)"})
+RECONCILE_CHECK_NAMES = RECONCILE_CHECKS | RECONCILE_SOURCE_MATRIX_LEGACY | RECONCILE_SOURCE_MATRIX | RECONCILE_COVERAGE_MATRIX
 def _timestamp(value) -> float:
     parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if parsed.tzinfo is None: raise RuntimeError("reconciliation-timestamp-without-zone")
@@ -629,14 +637,23 @@ def _reconciliation_proof(coord: dict, ident: dict, rows: list[dict], pr: int, s
     for check in checks:
         if check.get("head_sha") != sha: raise RuntimeError("reconciliation-check-head-mismatch")
         names.add(check["name"])
-    if not RECONCILE_CHECKS <= names: raise RuntimeError("reconciliation-required-check-missing")
+    # The renamed control lane distinguishes the complete eight-lane generation
+    # from the old six-lane proof. Any new-only name requires all eight; an old
+    # singleton, complete old matrix or duplicate cannot fill a missing new lane.
+    required = RECONCILE_CHECKS
+    source_matrix = (RECONCILE_SOURCE_MATRIX if names & (RECONCILE_SOURCE_MATRIX - RECONCILE_SOURCE_MATRIX_LEGACY)
+                     else RECONCILE_SOURCE_MATRIX_LEGACY)
+    for legacy, matrix in (("Source Validation", source_matrix), ("Exact-head Coverage", RECONCILE_COVERAGE_MATRIX)):
+        if names & matrix:
+            required = (required - {legacy}) | matrix
+    if not required <= names: raise RuntimeError("reconciliation-required-check-missing")
     # GitHub's filter=latest selects current runs. A display name is not an app
     # or suite identity: never hide an independent red/pending returned run.
     for check in checks:
         name = check["name"]
         if check.get("status") != "completed" or check.get("conclusion") not in ("success", "neutral", "skipped"):
             raise RuntimeError("reconciliation-current-check-unresolved")
-        if name in RECONCILE_CHECKS and (check.get("conclusion") != "success" or check.get("app", {}).get("slug") != "github-actions"):
+        if name in RECONCILE_CHECK_NAMES and (check.get("conclusion") != "success" or check.get("app", {}).get("slug") != "github-actions"):
             raise RuntimeError("reconciliation-required-check-unverified")
     comments = _status_pages(_gh(coord, "GET", f"repos/{repo}/issues/{pr}/comments?per_page=100"))
     for comment in comments:

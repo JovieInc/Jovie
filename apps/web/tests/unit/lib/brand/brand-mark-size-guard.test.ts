@@ -28,7 +28,6 @@ const BRAND_LOGO_PRODUCTION_SOURCES = [
   'components/shell/AssigneeChip.tsx',
   'components/site/MarketingFooter.tsx',
   'components/features/dashboard/organisms/InlineChatArea.tsx',
-  'components/features/dev/DevToolbar.tsx',
   'components/features/demo/DemoShell.tsx',
   'components/features/waitlist/WaitlistIntakeChat.tsx',
   'app/app/(shell)/profiles/ProfilesWorkspace.tsx',
@@ -114,9 +113,6 @@ describe('brand mark size ladder', () => {
       )
     ).toContain('BrandLogo');
     expect(readWebSource('components/features/demo/DemoShell.tsx')).toContain(
-      'BrandLogo'
-    );
-    expect(readWebSource('components/features/dev/DevToolbar.tsx')).toContain(
       'BrandLogo'
     );
     expect(

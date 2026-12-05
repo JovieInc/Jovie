@@ -14,7 +14,7 @@ const meta = {
       navigation: { pathname: '/signup' },
     },
     jovie: {
-      uncoveredProps: ['compact', 'appearance'],
+      uncoveredProps: ['appearance'],
     },
   },
   decorators: [
@@ -44,6 +44,27 @@ export const SignIn: Story = {
     mode: 'sign-in',
     suppressOneTap: false,
   },
+};
+
+/** Compact Keep→auth Reserve gate (onboarding waitlist overlay). */
+export const CompactWaitlistReserve: Story = {
+  args: {
+    mode: 'sign-up',
+    compact: true,
+    suppressOneTap: true,
+    claimHandle: 'daftpunk',
+    accessKind: 'waitlist',
+    fallbackRedirectUrl: APP_ROUTES.START,
+  },
+  decorators: [
+    Story => (
+      <div className='min-h-screen bg-surface-0 px-4 py-8 text-primary-token'>
+        <div className='mx-auto max-w-md'>
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
 };
 
 export const ClaimTargets: Story = {

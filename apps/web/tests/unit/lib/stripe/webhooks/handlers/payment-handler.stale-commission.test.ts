@@ -2,6 +2,12 @@
  * Closed-loop: out-of-order invoice.payment_succeeded with stale_event still
  * records invoice-keyed referral commission; analytics stay gated.
  */
+const mockRecordTrialConversion = vi.hoisted(() => vi.fn(async () => {}));
+
+vi.mock('@/lib/billing/subscription-conversion.server', () => ({
+  recordTrialConversion: mockRecordTrialConversion,
+}));
+
 const mockTrackServerEvent = vi.hoisted(() =>
   vi.fn(async () => ({
     ok: true as const,
@@ -68,12 +74,6 @@ vi.mock('@/lib/referrals/service', () => ({
   recordCommission: mockRecordCommission,
 }));
 
-vi.mock('@/lib/stripe/dunning', () => ({
-  sendPaymentFailedEmail: vi.fn(),
-  sendPaymentRecoveredEmail: vi.fn(),
-  shouldSendDunningEmail: vi.fn(() => false),
-}));
-
 import type Stripe from 'stripe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentHandler } from '@/lib/stripe/webhooks/handlers/payment-handler';
@@ -99,6 +99,7 @@ function paidInvoiceContext(
       data: {
         object: {
           id: invoiceId,
+          livemode: true,
           amount_paid: 1999,
           amount_due: 1999,
           currency: 'usd',
@@ -157,10 +158,15 @@ describe('PaymentHandler stale invoice commission', () => {
         paymentAmountCents: 1999,
       })
     );
+    expect(mockRecordTrialConversion).toHaveBeenCalledWith(
+      'app_user_stale_pay',
+      expect.objectContaining({ id: 'in_stale_pay', livemode: true }),
+      new Date(WEBHOOK_UNIX_SEC * 1000)
+    );
     expect(mockTrackServerEvent).not.toHaveBeenCalled();
   });
 
-  it('does not record commission on subscription_mismatch skips', async () => {
+  it('does not record commission or trial conversion on subscription_mismatch skips', async () => {
     mockUpdateUserBillingStatus.mockResolvedValue({
       success: true,
       skipped: true,
@@ -178,6 +184,7 @@ describe('PaymentHandler stale invoice commission', () => {
     );
 
     expect(mockRecordCommission).not.toHaveBeenCalled();
+    expect(mockRecordTrialConversion).not.toHaveBeenCalled();
     expect(mockTrackServerEvent).not.toHaveBeenCalled();
   });
 });

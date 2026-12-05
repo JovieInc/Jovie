@@ -34,7 +34,7 @@ import { ENTITY_KIND_LABEL, type EntityKind } from '@/lib/chat/tokens';
 import type { EntityRef } from '@/lib/commands/entities';
 import type { EnrichedFact } from '@/lib/profile-facts/enrichment';
 import { cn } from '@/lib/utils';
-import { EntityChip, type EntityChipTone } from './EntityChip';
+import { EntityChip } from './EntityChip';
 import { ENTITY_KIND_ACCENT_VAR } from './entity-accent';
 import { useProjectedSourceFact } from './useProjectedSourceFact';
 
@@ -60,7 +60,6 @@ interface EntityChipPopoverProps {
   readonly sourceFact?: EnrichedFact;
   /** The presentational EntityChip rendered as the trigger. */
   readonly children: ReactNode;
-  readonly tone?: EntityChipTone;
 }
 
 /** Transcript chip disclosure, using the same compact EntityCard as the rail. */
@@ -70,7 +69,6 @@ export function EntityChipPopover({
   entity: candidate,
   sourceFact: candidateFact,
   children,
-  tone = 'onDark',
 }: EntityChipPopoverProps) {
   // A caller cannot attach another object's metadata or capability to this id.
   const entity =
@@ -318,11 +316,7 @@ export function EntityChipPopover({
           {entity || sourceFact || pending ? (
             children
           ) : (
-            <EntityChip
-              data={{ kind, id, label }}
-              variant='transcript'
-              tone={tone}
-            />
+            <EntityChip data={{ kind, id, label }} variant='transcript' />
           )}
         </PlainButton>
       </Trigger>

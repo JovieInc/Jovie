@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DbOrTransaction } from '@/lib/db';
 import {
   assertSpotifyProfileIdentityAvailable,
-  hasSpotifyProfileIdentityConflict,
+  getSpotifyProfileIdentityConflict,
 } from './spotify-profile-identity';
 
 // Ownership/uniqueness is a producer contract, separate from the JOV-6543
@@ -61,48 +61,53 @@ describe('Spotify profile identity admission (JOV-7504)', () => {
 describe('Read-only onboarding ownership admission', () => {
   const artistId = '0000000000000000000001';
   it.each([
-    { owner: null, existing: [], conflicts: [], blocked: false },
-    { owner: null, existing: [], conflicts: [{ id: 'public' }], blocked: true },
-    { owner: 'owner', existing: [], conflicts: [], blocked: false },
+    { owner: null, existing: [], conflicts: [], reason: null },
+    {
+      owner: null,
+      existing: [],
+      conflicts: [{ id: 'public' }],
+      reason: 'artist_already_has_profile',
+    },
+    { owner: 'owner', existing: [], conflicts: [], reason: null },
     {
       owner: 'owner',
       existing: [],
       conflicts: [{ id: 'unclaimed' }],
-      blocked: true,
+      reason: 'artist_already_has_profile',
     },
     {
       owner: 'owner',
       existing: [{ id: 'mine', spotifyId: artistId }],
       conflicts: [],
-      blocked: false,
+      reason: null,
     },
     {
       owner: 'owner',
       existing: [{ id: 'mine', spotifyId: 'other-artist' }],
       conflicts: [],
-      blocked: true,
+      reason: 'account_has_different_artist',
     },
     {
       owner: 'owner',
       existing: [{ id: 'mine', spotifyId: null }],
       conflicts: [],
-      blocked: false,
+      reason: null,
     },
     {
       owner: 'owner',
       existing: [{ id: 'mine', spotifyId: null }],
       conflicts: [{ id: 'different-owner' }],
-      blocked: true,
+      reason: 'artist_already_has_profile',
     },
     {
       owner: 'owner',
       existing: [{ id: 'mine', spotifyId: null }],
       conflicts: [{ id: 'same-owner-other-profile' }],
-      blocked: true,
+      reason: 'artist_already_has_profile',
     },
   ])(
     'mirrors mutation admission without ownership changes: %j',
-    async ({ owner, existing, conflicts, blocked }) => {
+    async ({ owner, existing, conflicts, reason }) => {
       const limit = vi.fn();
       if (owner) limit.mockResolvedValueOnce(existing);
       limit.mockResolvedValueOnce(conflicts);
@@ -113,12 +118,12 @@ describe('Read-only onboarding ownership admission', () => {
         update: vi.fn(),
       };
       await expect(
-        hasSpotifyProfileIdentityConflict(
+        getSpotifyProfileIdentityConflict(
           tx as unknown as DbOrTransaction,
           artistId,
           owner
         )
-      ).resolves.toBe(blocked);
+      ).resolves.toBe(reason);
       expect(tx.execute).not.toHaveBeenCalled();
       expect(tx.update).not.toHaveBeenCalled();
       expect(orderBy).toHaveBeenCalledTimes(owner ? 1 : 0);
@@ -132,7 +137,7 @@ describe('Read-only onboarding ownership admission', () => {
       },
     };
     await expect(
-      hasSpotifyProfileIdentityConflict(
+      getSpotifyProfileIdentityConflict(
         tx as unknown as DbOrTransaction,
         artistId,
         'owner'

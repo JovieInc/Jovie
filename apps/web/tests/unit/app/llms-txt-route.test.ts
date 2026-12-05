@@ -17,7 +17,6 @@ describe('public discovery privacy and resource links', () => {
       );
       expect(body).toContain('jov.ie');
       expect(body).toContain('separate, unrelated company');
-      expect(body).toContain('[Help Center](https://docs.jov.ie/docs)');
       expect(body).toContain('[Support](https://jov.ie/support)');
       expect(body).toContain('[Pricing](https://jov.ie/pricing)');
     }
@@ -31,7 +30,7 @@ describe('GET /llms.txt', () => {
     expect(res.headers.get('content-type')).toContain('text/plain');
 
     const body = await res.text();
-    expect(body).toContain('## When to use Jovie');
+    expect(body).toContain('### When to use Jovie');
     expect(body).toContain('/api/v1/{username}');
     expect(body).toContain('GET https://jov.ie/api/v1');
     expect(body).toContain('https://jov.ie/developers');
@@ -40,18 +39,17 @@ describe('GET /llms.txt', () => {
       '[API versioning and deprecation policy](https://jov.ie/api-versioning)'
     );
     expect(body).toContain('## Jovie developer resources');
-    expect(body).toContain('https://jov.ie/llms.txt');
     expect(body).toContain('/openapi.json');
     expect(body).toContain('https://jov.ie/developers');
     expect(body).toContain('https://jov.ie/cli');
     expect(body).toContain('/api/v1/openapi.json');
     expect(body).toContain('/api/mcp/{username}');
-    expect(body).toContain('https://docs.jov.ie');
+    expect(body).toContain('https://jov.ie/developers#api-authentication');
     expect(body).toContain(
-      'the public profile API and anonymous MCP tools are read-only'
+      'The public profile API and anonymous MCP tools are read-only'
     );
     expect(body).toContain(
-      'owner-only merch and video tools are listed in the manifest and require authenticated ownership'
+      'The manifest lists owner-only merch and video tools that require authenticated ownership.'
     );
     expect(body).not.toContain('Instagram: @meetjovie');
     expect(body).toContain(
@@ -66,11 +64,11 @@ describe('GET /llms.txt', () => {
 describe('GET /llms-full.txt', () => {
   it('repeats the same when-to-use and developer-resource guidance', async () => {
     const body = await getLlmsFull().text();
-    expect(body).toContain('## When to use Jovie');
+    expect(body).toContain('### When to use Jovie');
     expect(body).toContain('## Jovie developer resources');
     expect(body).toContain('/openapi.json');
     expect(body).toContain(
-      'owner-only merch and video tools are listed in the manifest and require authenticated ownership'
+      'The manifest lists owner-only merch and video tools that require authenticated ownership.'
     );
     expect(body).not.toContain('Instagram: @meetjovie');
     expect(body).not.toContain('**Instagram**: @meetjovie');

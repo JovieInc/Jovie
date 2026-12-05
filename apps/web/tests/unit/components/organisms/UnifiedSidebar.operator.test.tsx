@@ -149,7 +149,7 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       within(operatorNavigation).getByRole('link', { name: 'Home' })
     ).toBeVisible();
-    for (const link of ['Shipping', 'Fleet', 'Capacity']) {
+    for (const link of ['Shipping', 'Fleet', 'Costs']) {
       expect(
         within(operatorNavigation).getByRole('link', { name: link })
       ).toBeVisible();
@@ -166,6 +166,9 @@ describe('UnifiedSidebar operator navigation', () => {
     expect(
       within(operatorNavigation).getByRole('link', { name: 'Presence' })
     ).toBeVisible();
+    expect(
+      within(operatorNavigation).getByRole('link', { name: 'Capacity' })
+    ).toHaveAttribute('href', APP_ROUTES.ADMIN_CAPACITY);
     const business = within(operatorNavigation).getByRole('button', {
       name: 'Company',
     });
@@ -182,13 +185,15 @@ describe('UnifiedSidebar operator navigation', () => {
     );
   });
 
-  it('exposes Inbox while Tools is collapsed and selects only Inbox', () => {
+  it('exposes Operator Inbox while Tools is collapsed and selects only it', () => {
     globalThis.localStorage?.removeItem('ovie.nav.tools-open.v1');
     renderUnifiedSidebar({ pathname: APP_ROUTES.ADMIN_INBOX, section: 'ov' });
     const navigation = screen.getByRole('navigation', {
       name: 'OV Navigation',
     });
-    const inbox = within(navigation).getByRole('link', { name: 'Inbox' });
+    const inbox = within(navigation).getByRole('link', {
+      name: 'Operator Inbox',
+    });
     expect(inbox).toBeVisible();
     expect(inbox).toHaveAttribute('href', APP_ROUTES.ADMIN_INBOX);
     expect(inbox).toHaveAttribute('aria-current', 'page');

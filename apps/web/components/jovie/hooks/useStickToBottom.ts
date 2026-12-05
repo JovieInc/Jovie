@@ -12,6 +12,52 @@ import { observeDesktopVisualActivity } from '@/lib/desktop/electron-bridge';
 /** Scroll distance (px) from bottom before considering "scrolled away". */
 export const SCROLL_THRESHOLD = 200;
 
+/** Extra px so the primary auth CTA is not flush against the composer edge. */
+const AUTH_PRIMARY_CTA_CLEARANCE_PX = 8;
+
+/**
+ * Pin a chat transcript so the latest content stays in view.
+ *
+ * When an onboarding AuthShell card is present (`data-onboarding-auth-anchor`),
+ * scroll that card to the start of the scrollport so its heading clears
+ * `.system-b-chat-thread-top-fade` (ONB-27). Tall AuthShell cards used to sit
+ * under `scrollTop = scrollHeight`, which left Reserve/Claim h1 inside the
+ * masked band while OAuth below stayed visible.
+ *
+ * ONB-94: after the start pin, if Send / Continue (primary email CTA) still
+ * sits below the scrollport (clipped by the docked Reply composer), nudge
+ * scroll so the CTA is fully tappable. Signup usability wins when heading and
+ * CTA cannot both fit.
+ */
+export function pinTranscriptToLatest(container: HTMLElement): void {
+  const authAnchor = container.querySelector('[data-onboarding-auth-anchor]');
+  if (authAnchor instanceof HTMLElement) {
+    authAnchor.scrollIntoView({ block: 'start', behavior: 'auto' });
+    ensureAuthPrimaryCtaInScrollport(container, authAnchor);
+    return;
+  }
+  container.scrollTop = container.scrollHeight;
+}
+
+function ensureAuthPrimaryCtaInScrollport(
+  container: HTMLElement,
+  authAnchor: HTMLElement
+): void {
+  const cta =
+    authAnchor.querySelector<HTMLElement>(
+      '[data-onboarding-auth-primary-cta]'
+    ) ?? authAnchor.querySelector<HTMLElement>('button[type="submit"]');
+  if (!cta) return;
+
+  const containerRect = container.getBoundingClientRect();
+  const ctaRect = cta.getBoundingClientRect();
+  const overflow =
+    ctaRect.bottom - (containerRect.bottom - AUTH_PRIMARY_CTA_CLEARANCE_PX);
+  if (overflow <= 0) return;
+
+  container.scrollTop += overflow;
+}
+
 const SERVER_STUCK = () => true;
 
 interface StuckStore {
@@ -154,7 +200,7 @@ export function useStickToBottomController(
         }
       }
 
-      container.scrollTop = container.scrollHeight;
+      pinTranscriptToLatest(container);
       pinnedViewportBottomRef.current =
         container.scrollTop + container.clientHeight;
       if (restoringPinnedRef.current) {

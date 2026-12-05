@@ -17,8 +17,6 @@ const TEST_USER_ID_COOKIE = '__e2e_test_user_id';
 const TEST_PERSONA_COOKIE = '__e2e_test_persona';
 const BETTER_AUTH_SESSION_COOKIE_PATTERN =
   /^(?:__Secure-|__Host-)?better-auth\.session_token(?:_\d+)?$/;
-const DEV_TOOLBAR_OPEN_KEY = '__dev_toolbar_open';
-const DEV_TOOLBAR_HIDDEN_KEY = '__dev_toolbar_hidden';
 const ALLOWED_PERSONAS = new Set(['creator', 'creator-ready', 'admin']);
 const DEFAULT_PERSONA = 'creator-ready';
 
@@ -215,17 +213,6 @@ async function seedDashboardAuth(browser, { url }) {
     }
 
     await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.evaluate(
-      ({ hiddenKey, openKey }) => {
-        localStorage.setItem(hiddenKey, '1');
-        localStorage.setItem(openKey, '0');
-        document.documentElement.style.setProperty(
-          '--dev-toolbar-height',
-          '0px'
-        );
-      },
-      { hiddenKey: DEV_TOOLBAR_HIDDEN_KEY, openKey: DEV_TOOLBAR_OPEN_KEY }
-    );
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     const landed = new URL(page.url());
     if (landed.pathname !== target.pathname) {

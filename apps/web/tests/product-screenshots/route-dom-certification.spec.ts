@@ -47,6 +47,7 @@ import {
   updateTasteBaseline,
   writeSnapshot,
 } from './route-dom-certification-support';
+import { registerClassificationFixtures } from './route-dom-classification-fixtures';
 
 // Invariant consumer: JOV-INV-019.
 // Canon evidence: certifies marketing routes and public-profile open states against the rendered DOM.
@@ -296,6 +297,7 @@ test.describe('Route DOM detector deliberate-red fixtures', () => {
   });
 
   registerBlankMediaFixtures();
+  registerClassificationFixtures();
 
   test('placeholder-copy: flags common placeholders in text, alt and aria', async () => {
     for (const html of [
@@ -703,6 +705,7 @@ test('certifies every marketing route and public-profile open state', async ({
             phase = 'route DOM inspection';
             const snapshot = await inspectRouteDom(page, {
               surface: 'marketing',
+              routePath: target.url,
             });
             phase = 'image contrast';
             const imageContrast = await inspectImageContrast(page);

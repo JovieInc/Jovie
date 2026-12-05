@@ -1385,11 +1385,20 @@ export {
   type NewCreatorSendingReputation,
   type NewEmailSendAttribution,
   type QuotaMetadata,
+  type ReleaseEmailMonthlyUsage,
   type ReputationMetadata,
+  releaseEmailMonthlyUsage,
   selectCreatorEmailQuotaSchema,
   selectCreatorSendingReputationSchema,
   selectEmailSendAttributionSchema,
 } from './sender';
+// Unclaimed public Jovie links (`/l/{code}`)
+export {
+  type NewSmartLink,
+  type SmartLink,
+  type SmartLinkProviderRow,
+  smartLinks,
+} from './smart-links';
 // Suppression (Email Suppressions, Webhook Events, Delivery Logs)
 export {
   type CategorySubscription,
@@ -1428,6 +1437,9 @@ export {
   type Task,
   tasks,
 } from './tasks';
+// Agent test-account leases and time-boxed fixture grants (B13)
+export * from './test-account-grants';
+export * from './test-account-leases';
 // Tip Audience (Fan notifications from tips)
 export {
   insertTipAudienceSchema,

@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockGetCurrentUserEntitlements = vi.hoisted(() => vi.fn());
+const { mockGetCurrentUserEntitlements, mockReadCachedBillingStatus } =
+  vi.hoisted(() => ({
+    mockGetCurrentUserEntitlements: vi.fn(),
+    mockReadCachedBillingStatus: vi.fn(),
+  }));
 
 vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/entitlements/server', () => ({
   getCurrentUserEntitlements: mockGetCurrentUserEntitlements,
+}));
+
+vi.mock('@/lib/billing/status-cache', () => ({
+  readCachedBillingStatus: mockReadCachedBillingStatus,
 }));
 
 vi.mock('@/lib/entitlements/demand-signal', () => ({
@@ -15,6 +23,7 @@ vi.mock('@/lib/entitlements/demand-signal', () => ({
 describe('tasks entitlement gate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockReadCachedBillingStatus.mockResolvedValue(null);
   });
 
   it('reads task workspace access from current user entitlements', async () => {
@@ -29,6 +38,89 @@ describe('tasks entitlement gate', () => {
 
     await expect(canAccessTasksWorkspace()).resolves.toBe(true);
     await expect(canGenerateReleasePlans()).resolves.toBe(false);
+  });
+
+  it('mounts Tasks when fresh entitlements already grant workspace access', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      canAccessTasksWorkspace: true,
+      billingVerification: 'verified',
+      userId: 'user_pro',
+    });
+
+    const { resolveTasksWorkspaceMountAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(resolveTasksWorkspaceMountAccess()).resolves.toBe(true);
+    expect(mockGetCurrentUserEntitlements).toHaveBeenCalledWith({
+      session: 'fresh',
+    });
+    expect(mockReadCachedBillingStatus).not.toHaveBeenCalled();
+  });
+
+  it('mounts Tasks when entitlements lag unavailable but Redis status cache is Pro', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      canAccessTasksWorkspace: false,
+      billingVerification: 'unavailable',
+      userId: 'user_pro_lag',
+      plan: 'free',
+    });
+    mockReadCachedBillingStatus.mockResolvedValue({
+      payload: {
+        isPro: true,
+        plan: 'pro',
+        stripeCustomerId: 'cus_1',
+        stripeSubscriptionId: 'sub_1',
+        trialStartedAt: null,
+        trialEndsAt: null,
+        trialNotificationsSent: 0,
+      },
+      cachedAt: '2026-12-01T22:00:00.000Z',
+    });
+
+    const { resolveTasksWorkspaceMountAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(resolveTasksWorkspaceMountAccess()).resolves.toBe(true);
+    expect(mockGetCurrentUserEntitlements).toHaveBeenCalledWith({
+      session: 'fresh',
+    });
+    expect(mockGetCurrentUserEntitlements).toHaveBeenCalledTimes(2);
+    expect(mockReadCachedBillingStatus).toHaveBeenCalledWith('user_pro_lag');
+  });
+
+  it('keeps the upgrade lock when billing is verified free', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      canAccessTasksWorkspace: false,
+      billingVerification: 'verified',
+      userId: 'user_free',
+      plan: 'free',
+    });
+
+    const { resolveTasksWorkspaceMountAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(resolveTasksWorkspaceMountAccess()).resolves.toBe(false);
+    expect(mockReadCachedBillingStatus).not.toHaveBeenCalled();
+  });
+
+  it('keeps the upgrade lock when billing is unavailable and no Pro cache exists', async () => {
+    mockGetCurrentUserEntitlements.mockResolvedValue({
+      canAccessTasksWorkspace: false,
+      billingVerification: 'unavailable',
+      userId: 'user_unknown',
+      plan: 'free',
+    });
+    mockReadCachedBillingStatus.mockResolvedValue(null);
+
+    const { resolveTasksWorkspaceMountAccess } = await import(
+      '@/lib/entitlements/tasks-gate'
+    );
+
+    await expect(resolveTasksWorkspaceMountAccess()).resolves.toBe(false);
+    expect(mockReadCachedBillingStatus).toHaveBeenCalledWith('user_unknown');
   });
 
   it('allows paid users through task workspace guards', async () => {

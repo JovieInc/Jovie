@@ -12,7 +12,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { downloadReleaseAsset } from '../lib/github-release-asset.mjs';
+import {
+  downloadCachedReleaseAsset,
+  downloadReleaseAsset,
+} from '../lib/github-release-asset.mjs';
 
 export const SQUAWK_VERSION = '2.70.0';
 export const SQUAWK_CONFIG = 'scripts/db/squawk.toml';
@@ -80,7 +83,7 @@ export function assertSha256(bytes, expected) {
 }
 
 /**
- * @param {{ download?: typeof downloadReleaseAsset, arch?: string, platform?: string }} [options]
+ * @param {{ download?: typeof downloadReleaseAsset, arch?: string, platform?: string, releaseCacheDir?: string }} [options]
  */
 export async function installSquawk(options = {}) {
   const platform = options.platform ?? process.platform;
@@ -95,7 +98,12 @@ export async function installSquawk(options = {}) {
   // The shared helper backs off, falls back to the authenticated releases
   // API (anonymous 504s for hours, #23770) and fails closed; the sha256 pin
   // below still decides.
-  const fetched = (options.download ?? downloadReleaseAsset)(url);
+  const fetched = downloadCachedReleaseAsset(
+    url,
+    SQUAWK_SHA256[arch],
+    options.download,
+    options.releaseCacheDir
+  );
   if (fetched.ok === false) {
     throw new Error(
       `Squawk ${SQUAWK_VERSION} download failed: ${fetched.status} ${url}`
@@ -147,6 +155,7 @@ export function readMigrationDiff(repoRoot, base, head, run = spawnSync) {
  *   squawkBin?: string,
  *   run?: RunCommand,
  *   download?: typeof downloadReleaseAsset,
+ *   releaseCacheDir?: string,
  *   platform?: string,
  *   arch?: string,
  *   stdio?: 'inherit' | 'pipe',
@@ -170,6 +179,7 @@ export async function lintChangedMigrations(options) {
     process.env.SQUAWK_BIN ??
     (await installSquawk({
       download: options.download,
+      releaseCacheDir: options.releaseCacheDir,
       platform: options.platform,
       arch: options.arch,
     }));
@@ -197,6 +207,7 @@ async function main() {
   const result = await lintChangedMigrations({
     repoRoot,
     base: baseFromArgv(process.argv.slice(2)),
+    releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR,
   });
   if (!result.invoked) {
     console.log(

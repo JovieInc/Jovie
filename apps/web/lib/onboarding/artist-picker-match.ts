@@ -35,7 +35,7 @@ export interface ArtistPickerCandidateScore {
   readonly nameScore: number;
   readonly exactName: boolean;
   readonly followers: number;
-  /** Quiet row cue: followers and/or exact-name marker. */
+  /** Quiet row cue: followers and/or exact-name / similar marker. */
   readonly differentiator: string | null;
 }
 
@@ -43,6 +43,7 @@ export interface ArtistPickerMatchAssessment {
   readonly decision: ArtistPickerMatchDecision;
   readonly reason:
     | 'no_results'
+    | 'no_name_match'
     | 'strong_unique_match'
     | 'weak_name'
     | 'competing_matches'
@@ -72,14 +73,15 @@ function formatFollowerCount(count: number): string | null {
 }
 
 /**
- * Row differentiator for the disambiguation list. Followers first; exact-name
- * cue when the query matches. Never surfaces Spotify's opaque popularity score.
+ * Row differentiator for the disambiguation list. Exact-name cue when the
+ * query matches; otherwise mark the row Similar so category / fuzzy Spotify
+ * hits never look like confident identity matches (ONB-66 / JOV-16243 D3).
+ * Never surfaces Spotify's opaque popularity score.
  */
 export function formatArtistPickerDifferentiator(
   artist: SpotifyArtistResult,
   query: string
 ): string | null {
-  const nameScore = artistNameSimilarity(query, artist.name);
   const exact =
     normalizeArtistName(query).length > 0 &&
     normalizeArtistName(query) === normalizeArtistName(artist.name);
@@ -87,10 +89,18 @@ export function formatArtistPickerDifferentiator(
   if (exact) {
     return followers ? `Exact name · ${followers}` : 'Exact name';
   }
-  if (nameScore >= ARTIST_PICKER_COMPETING_NAME_THRESHOLD && followers) {
-    return followers;
-  }
-  return followers;
+  return followers ? `Similar · ${followers}` : 'Similar';
+}
+
+/** Keep only rows whose names are close enough to the typed query. */
+export function filterNameMatchedCandidates(
+  candidates: readonly ArtistPickerCandidateScore[]
+): ArtistPickerCandidateScore[] {
+  return candidates.filter(
+    candidate =>
+      candidate.exactName ||
+      candidate.nameScore >= ARTIST_PICKER_COMPETING_NAME_THRESHOLD
+  );
 }
 
 function scoreCandidate(
@@ -162,16 +172,28 @@ export function assessArtistPickerMatch(input: {
 }): ArtistPickerMatchAssessment {
   const query = input.query.trim();
   const limited = input.results.slice(0, ARTIST_PICKER_CANDIDATE_LIMIT);
-  const candidates = limited.map(artist => scoreCandidate(artist, query));
+  const scored = limited.map(artist => scoreCandidate(artist, query));
   const rejected =
     input.rejectedIds instanceof Set
       ? input.rejectedIds
       : new Set(input.rejectedIds ?? []);
 
-  if (candidates.length === 0 || query.length === 0) {
+  if (scored.length === 0 || query.length === 0) {
     return {
       decision: 'empty',
       reason: 'no_results',
+      candidates: scored,
+      proposal: null,
+    };
+  }
+
+  // Drop popularity-ranked strangers (category / gibberish queries). Spotify
+  // still returns hits; we refuse to present them as identity matches.
+  const candidates = filterNameMatchedCandidates(scored);
+  if (candidates.length === 0) {
+    return {
+      decision: 'empty',
+      reason: 'no_name_match',
       candidates,
       proposal: null,
     };

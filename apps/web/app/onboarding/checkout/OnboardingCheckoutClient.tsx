@@ -382,6 +382,7 @@ export function OnboardingCheckoutClient({
           humanConfirmed: true,
           returnTo,
           source: 'onboarding',
+          ...(!canClaimLive && { showBillingReceipt: true }),
         }),
       });
 
@@ -404,7 +405,15 @@ export function OnboardingCheckoutClient({
       );
       setIsLoading(false);
     }
-  }, [plan, profileId, currentPriceId, interval, isDefaultUpsell, returnTo]);
+  }, [
+    plan,
+    profileId,
+    currentPriceId,
+    interval,
+    isDefaultUpsell,
+    returnTo,
+    canClaimLive,
+  ]);
 
   const handleSkip = useCallback(() => {
     track('onboarding_checkout_skipped', {

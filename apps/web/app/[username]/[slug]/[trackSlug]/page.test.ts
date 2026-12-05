@@ -266,7 +266,7 @@ describe('published track metadata and access', () => {
         hoisted.getTrackBySlugInRelease.mockResolvedValue(null);
       const { generateMetadata, default: Page } = await import('./page');
       expect(await generateMetadata({ params: params() })).toEqual({
-        title: 'Not Found',
+        title: { absolute: 'Jovie' },
       });
       await expect(Page({ params: params() })).rejects.toThrow('notFound');
     }
@@ -279,7 +279,7 @@ describe('published track metadata and access', () => {
     });
     const { generateMetadata, default: Page } = await import('./page');
     expect(await generateMetadata({ params: params() })).toEqual({
-      title: 'Not Found',
+      title: { absolute: 'Jovie' },
     });
     await expect(Page({ params: params() })).rejects.toThrow('notFound');
     hoisted.getCreatorPlan.mockResolvedValue({ canAccessFutureReleases: true });

@@ -1,12 +1,18 @@
+import { TooltipProvider } from '@jovie/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
+import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';
+import { RightPanelProvider } from '@/contexts/RightPanelContext';
+import { TableMetaProvider } from '@/contexts/TableMetaContext';
 import type { AudienceActionAdapter } from '@/features/dashboard/organisms/dashboard-audience-table';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
 
 const h = vi.hoisted(() => ({
   params: new URLSearchParams(),
+  router: { push: vi.fn() },
   toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
   copy: vi.fn(),
   download: vi.fn(),
@@ -14,11 +20,20 @@ const h = vi.hoisted(() => ({
   toBlob: vi.fn(() => new Blob(['qr'])),
 }));
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => h.params }));
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => h.params,
+  usePathname: () => '/demo/audience',
+  useRouter: () => h.router,
+}));
 vi.mock('@/components/feedback', () => ({ toast: h.toast }));
 vi.mock(
   '@/features/dashboard/organisms/dashboard-audience-table/utils',
-  () => ({ copyTextToClipboard: h.copy })
+  async importOriginal => ({
+    ...(await importOriginal<
+      typeof import('@/features/dashboard/organisms/dashboard-audience-table/utils')
+    >()),
+    copyTextToClipboard: h.copy,
+  })
 );
 vi.mock('@/lib/utils/download', () => ({ downloadBlob: h.download }));
 vi.mock('@/lib/utils/qr-code', () => ({
@@ -30,7 +45,15 @@ vi.mock('@/lib/utils/qr-code', () => ({
 // stand-ins expose the props and adapter this demo wrapper owns.
 vi.mock('./DemoAuthShell', () => ({
   DemoAuthShell: ({ children }: { readonly children: ReactNode }) => (
-    <main>{children}</main>
+    <TooltipProvider>
+      <HeaderActionsProvider>
+        <RightPanelProvider>
+          <TableMetaProvider>
+            <main>{children}</main>
+          </TableMetaProvider>
+        </RightPanelProvider>
+      </HeaderActionsProvider>
+    </TooltipProvider>
   ),
 }));
 vi.mock('@/features/dashboard/organisms/AudiencePanelContext', () => ({
@@ -173,6 +196,52 @@ describe('DemoAudienceWorkspace certificate', () => {
       2,
       expect.stringMatching(/^Notifications for .* disabled in demo mode$/)
     );
+  });
+
+  it.each([
+    ['loading', 'dashboard-audience-loading'],
+    ['contacts-loading', 'contacts-table'],
+    ['contacts-skeleton', 'contacts-table-loading'],
+  ])(
+    'routes the %s fixture to its actual loading component',
+    (mode, testId) => {
+      h.params = new URLSearchParams({ capture: mode });
+      render(<DemoAudienceWorkspace />);
+
+      expect(screen.getByTestId(testId)).toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: 'Members' })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('table')).toHaveAttribute(
+        'data-table-row-mode',
+        'list'
+      );
+      expect(screen.getByRole('table')).toHaveStyle('--table-row-height: 44px');
+      if (mode === 'contacts-loading') {
+        expect(screen.getByTestId('contacts-toolbar-count')).toHaveTextContent(
+          'Loading contacts'
+        );
+        expect(screen.queryByText('No Contacts Yet')).not.toBeInTheDocument();
+      }
+    }
+  );
+
+  it('uses the explicit story state before the URL capture state', () => {
+    h.params = new URLSearchParams({ capture: 'crm' });
+    render(<DemoAudienceWorkspace capture='loading' />);
+    expect(
+      screen.getByTestId('dashboard-audience-loading')
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('demo-audience-capture-crm')
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the real guarded Contacts workspace when a demo visitor wants to add a contact', async () => {
+    const user = userEvent.setup();
+    render(<DemoAudienceWorkspace capture='contacts-loading' />);
+    await user.click(screen.getByRole('button', { name: 'Add Contact' }));
+    expect(h.router.push).toHaveBeenCalledWith(APP_ROUTES.CONTACTS);
   });
 
   it('copies and opens the source link', async () => {

@@ -8,6 +8,7 @@ import { metadata as cardMetadata } from '@/app/(marketing)/card/page';
 import { metadata as changelogMetadata } from '@/app/(marketing)/changelog/page';
 import { metadata as cliMetadata } from '@/app/(marketing)/cli/page';
 import { metadata as compareMetadata } from '@/app/(marketing)/compare/page';
+import { metadata as connectorMetadata } from '@/app/(marketing)/developers/agents/page';
 import { metadata as developersMetadata } from '@/app/(marketing)/developers/page';
 import { metadata as downloadMetadata } from '@/app/(marketing)/download/page';
 import { metadata as instantMerchMetadata } from '@/app/(marketing)/instant-merch/page';
@@ -15,7 +16,6 @@ import { metadata as integrationsMetadata } from '@/app/(marketing)/integrations
 import { metadata as pricingLayoutMetadata } from '@/app/(marketing)/pricing/layout';
 import { metadata as pricingMetadata } from '@/app/(marketing)/pricing/page';
 import { metadata as productMetadata } from '@/app/(marketing)/product/page';
-import { metadata as voiceMetadata } from '@/app/(marketing)/voice/page';
 import { APP_NAME } from '@/constants/app';
 import {
   applyRootTitleTemplate,
@@ -58,21 +58,17 @@ describe('documentTitle', () => {
 describe('marketing document titles', () => {
   it('uses one "<Page> | Jovie" format on the walked marketing routes', () => {
     const resolved = [
-      applyRootTitleTemplate(developersMetadata.title),
       applyRootTitleTemplate(pricingLayoutMetadata.title),
       applyRootTitleTemplate(changelogMetadata.title),
       applyRootTitleTemplate(productMetadata.title),
       applyRootTitleTemplate(apiVersioningMetadata.title),
-      applyRootTitleTemplate(voiceMetadata.title),
     ];
 
     expect(resolved).toEqual([
-      'Developers | Jovie',
       'Pricing | Jovie',
       'Changelog: product updates and new features | Jovie',
       'Product | Jovie',
       'API versioning and deprecation policy | Jovie',
-      'Voice cloning for creators | Jovie',
     ]);
     for (const title of resolved) {
       // No hyphen or em-dash brand suffix, and no Title Case page names.
@@ -81,7 +77,7 @@ describe('marketing document titles', () => {
     }
   });
 
-  it('keeps the listed pages to a single brand suffix', () => {
+  it('names Jovie once in tool-specific and other marketing titles', () => {
     const resolved = [
       applyRootTitleTemplate(compareMetadata.title),
       applyRootTitleTemplate(alternativesMetadata.title),
@@ -89,15 +85,19 @@ describe('marketing document titles', () => {
       applyRootTitleTemplate(integrationsMetadata.title),
       applyRootTitleTemplate(pricingMetadata.title),
       applyRootTitleTemplate(aboutMetadata.title),
+      applyRootTitleTemplate(developersMetadata.title),
+      applyRootTitleTemplate(connectorMetadata.title),
     ];
 
     expect(resolved).toEqual([
       'Compare | Jovie',
       'Alternatives | Jovie',
-      'CLI | Jovie',
+      'CLI, MCP server, and JavaScript SDK | Jovie',
       'Integrations | Jovie',
       'Pricing | Jovie',
       'About Jovie',
+      'Jovie API for public profiles',
+      'Jovie MCP connector for agents',
     ]);
     for (const title of resolved) {
       expect(title).not.toMatch(DOUBLED_SUFFIX);
@@ -114,7 +114,6 @@ describe('marketing document titles', () => {
       downloadMetadata.title,
       instantMerchMetadata.title,
       pricingLayoutMetadata.title,
-      voiceMetadata.title,
     ];
 
     for (const title of titles) {

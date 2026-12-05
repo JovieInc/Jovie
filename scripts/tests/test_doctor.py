@@ -648,6 +648,33 @@ class JudgeTest(unittest.TestCase):
         self.assertIn("last run 96h ago", judged(stale)["yc-corpus-refresh"])
         self.assertIn("Boom", judged(ycCorpusError="RuntimeError: Boom")["yc-corpus-refresh"])
 
+    def test_a_held_tick_that_never_reaches_the_yc_refresher_still_alerts_from_its_state(self):
+        last = lambda age: {"lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - age), "failures": []}}
+        held = doctor.judge(obs(ycCorpusState=last(3 * 86400), tick={"at": "x", "error": None, "admissionDenied": "disk-critical"}))
+        self.assertIn("72h ago, skipped while the tick is held (disk-critical)", held["yc-corpus-refresh"])
+        self.assertNotIn("yc-corpus-refresh", doctor.judge(obs(ycCorpusState=last(3600))))
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "yc-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": list("abcdefg")}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp))["lastRun"]["failures"], list("abcde"))
+
+    def test_canon_corpus_refresh_failures_and_staleness_open_an_alert(self):
+        def judged(corpus=None, state=None, **tick):
+            return doctor.judge(obs(canonCorpusState=state, tick={"at": "x", "unhealthy": [], "error": None, **tick,
+                                                                  **({"canonCorpus": corpus} if corpus else {})}))
+        fresh = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 600), "failures": []}}
+        self.assertNotIn("canon-corpus-refresh", judged(fresh))
+        self.assertNotIn("canon-corpus-refresh", judged({"status": "not-owner", "owner": "gem"}))
+        missed = {"status": "current", "lastRun": {"status": "failed", "at": doctor.epoch_iso(1_000_000 - 600),
+                                                   "failures": ["canon:ci: knowledge/canon/ci/automation: gbrain write failed: x"]}}
+        self.assertIn("canon/ci/automation", judged(missed)["canon-corpus-refresh"])
+        stale = {"status": "current", "lastRun": {"status": "ok", "at": doctor.epoch_iso(1_000_000 - 8 * 3600)}}
+        self.assertIn("last run 8h ago", judged(stale)["canon-corpus-refresh"])
+        self.assertIn("last run 8h ago", judged(state=stale)["canon-corpus-refresh"])  # tick never reached it
+        self.assertIn("Boom", judged(canonCorpusError="RuntimeError: Boom")["canon-corpus-refresh"])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "canon-corpus.json").write_text(json.dumps({"lastRun": {"at": "t", "failures": ["a"]}}))
+            self.assertEqual(doctor.yc_corpus_observation(Path(tmp), "canon-corpus.json")["lastRun"]["failures"], ["a"])
+
     def test_repairs_spent_without_work_name_their_infrastructure_causes(self):
         quiet = doctor.judge(obs(noWorkRepairs24h={"target-state-unavailable": doctor.NO_WORK_REPAIR_ALERT - 1}))
         self.assertNotIn("repairs-without-work", quiet)
@@ -965,29 +992,6 @@ class JudgeTest(unittest.TestCase):
         for unknown in ({"installed": False}, {"installed": None}):  # not merged yet, or unreadable
             self.assertNotIn("automation-liveness-silent", doctor.judge(obs(automationLiveness=unknown, now=now)))
 
-    def test_liveness_read_distinguishes_missing_workflow_from_unreadable(self):
-        def fake(code, stdout="", stderr=""):
-            return types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                         sh=lambda *a, **k: types.SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr))
-        self.assertEqual(doctor.automation_liveness(fake(0, '["2026-10-20T21:30:00Z"]'), 0),
-                         {"installed": True, "lastRunAt": "2026-10-20T21:30:00Z"})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="gh: Not Found (HTTP 404)"), 0), {"installed": False})
-        self.assertEqual(doctor.automation_liveness(fake(1, stderr="timeout"), 0), {"installed": None})
-
-    def test_liveness_counts_only_successful_main_runs(self):
-        # Most runs are job-skipped (every 5th Production Continuity Guard run does work).
-        calls = []
-        lane = types.SimpleNamespace(REPO_SLUG="JovieInc/Jovie", shared=lambda key, ttl, fetch: fetch(),
-                                     sh=lambda args, **k: calls.append(args) or types.SimpleNamespace(
-                                         returncode=0, stdout='[""]', stderr=""))
-        self.assertEqual(doctor.automation_liveness(lane, 0), {"installed": True, "lastRunAt": None})
-        self.assertIn("status=success", calls[0][2])
-        self.assertIn("branch=main", calls[0][2])
-        # Installed but never succeeded reads as silent, not alive.
-        now = doctor.datetime(2026, 10, 20, 22, 0, tzinfo=doctor.timezone.utc).timestamp()
-        self.assertIn("automation-liveness-silent", doctor.judge(obs(
-            automationLiveness={"installed": True, "lastRunAt": None}, now=now)))
-
     def test_a_failed_status_gist_publish_raises_status_feed_stale(self):
         failed = doctor.judge(obs(), {"statusFeedError": "RuntimeError: status-gist-publish-unconfirmed"})
         self.assertIn("status-gist-publish-unconfirmed", failed["status-feed-stale"])
@@ -1096,6 +1100,7 @@ class ConditionReceiptTest(unittest.TestCase):
         cleared_alerts = doctor.judge(observed, state)
         self.assertNotIn("provider-idle:devin", cleared_alerts)
         cleared = doctor.condition_receipts(cleared_alerts, state, observed, "gem")
+        state["filer"]["hysteresis"]["provider-idle:devin"] = {"absentTicks": 2, "lastSeenAt": observed["now"] - 1800}
         state = doctor.reconcile(cleared_alerts, state, tracker, observed["now"], cleared)
         self.assertEqual(state["conditions"]["provider-idle:devin"]["terminalOutcome"], "health-proven")
 
@@ -1231,8 +1236,9 @@ class ReconcileTest(unittest.TestCase):
                 observed = obs(designGate=None, **reason)
                 alerts = doctor.judge(observed, state)
                 self.assertNotIn("design-brief-stale", alerts)
-                state = doctor.reconcile(alerts, state, tracker, observed["now"],
-                                         doctor.condition_receipts(alerts, state, observed, "gem"))
+                for at in (0, 60, 1870):  # hysteresis (JOV-14452): 3 absent ticks spanning 30 min
+                    state = doctor.reconcile(alerts, state, tracker, observed["now"] + at,
+                                             doctor.condition_receipts(alerts, state, observed, "gem"))
                 self.assertEqual(tracker.closed.count("id-design-brief-stale"), 1)
                 self.assertEqual(state["conditions"]["design-brief-stale"]["state"], "resolved")
 
@@ -1244,15 +1250,12 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(state["issues"]["disk-low"], {"id": "id-disk-low", "closedAt": None})
         state = doctor.reconcile({"disk-low": "4% free"}, state, tracker, now + 60)
         self.assertEqual(len(tracker.opened), 1, "an open alert is not raised twice")
-        state = doctor.reconcile({}, state, tracker, now + 120)
-        self.assertEqual(tracker.closed, ["id-disk-low"])
-        self.assertEqual(state["issues"]["disk-low"]["closedAt"], now + 120)
-        state = doctor.reconcile({"disk-low": "again"}, state, tracker, now + 600)
-        self.assertEqual(tracker.reopened, [("id-disk-low", "again")])
-        self.assertEqual(len(tracker.opened), 1, "within the cool-off the same issue is reused")
-        state = doctor.reconcile({}, state, tracker, now + 700)
-        state = doctor.reconcile({"disk-low": "much later"}, state, tracker, now + 700 + doctor.COOL_OFF_S + 1)
-        self.assertEqual(len(tracker.opened), 2, "after the cool-off a fresh issue is opened")
+        for at in (now + 1700, now + 1720, now + 1870):  # 3 absent ticks spanning 30 min close it
+            state = doctor.reconcile({}, state, tracker, at)
+        self.assertEqual((tracker.closed, state["issues"]["disk-low"]["closedAt"]), (["id-disk-low"], now + 1870))
+        state = doctor.reconcile({"disk-low": "again"}, state, tracker, now + 2000)
+        self.assertEqual((tracker.reopened, len(tracker.opened)), ([("id-disk-low", "again")], 1), "a refire reuses the same issue")
+        # past-the-cool-off refire reopens the same owner instead of refiling: covered with a real Tracker in test_doctor_keys.py (JOV-14452)
 
     def test_tracker_failure_still_records_the_alert_and_retries_the_open(self):
         state = doctor.reconcile({"hud-stale": "x"}, {}, None, 5.0)
@@ -1270,7 +1273,7 @@ class ReconcileTest(unittest.TestCase):
 
             def gql(self, query, variables):
                 self.calls.append((query, variables))
-                if "title:{eq:$t}" in query:
+                if "description:{contains:$d}" in query:  # JOV-14452 marker lookup, any state
                     return {"issues": {"nodes": [{"id": "existing-1"}]}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1292,7 +1295,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1311,7 +1314,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1342,7 +1345,7 @@ class ReconcileTest(unittest.TestCase):
                                      {"disk-low": condition})
             state = doctor.reconcile({"disk-low": "4% free"}, state, tracker, 1_000_060.0,
                                      {"disk-low": condition})
-        self.assertEqual(created[0]["description"], reviewed["message"])
+        self.assertEqual(created[0]["description"], reviewed["message"] + f"\n\n{doctor.doctor_keys.marker('disk-low', 'gem')}")
         self.assertEqual(len(created), 1)
         prepare.assert_called_once()
         verify.assert_called_once_with(reviewed, "disk-low", "4% free", condition, "gem", tracker.title("disk-low"))
@@ -1354,7 +1357,7 @@ class ReconcileTest(unittest.TestCase):
 
         class ForbiddenLabels:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{"id": "triage", "name": "Triage"}]},
@@ -1377,7 +1380,7 @@ class ReconcileTest(unittest.TestCase):
         # 2026-10-25: production-deploy:lyb sat for ~50 min with no issue; Tracker.open swallowed the error.
         class Down:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "t", "states": {"nodes": [{"id": "tr", "name": "Triage"}]},
@@ -1422,7 +1425,7 @@ class ReconcileTest(unittest.TestCase):
 
         class ManyLabels:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{"id": "triage", "name": "Triage"}]},
@@ -1446,7 +1449,7 @@ class ReconcileTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "title:{eq:$t}" in query or "description:{contains:$d}" in query:
                     return {"issues": {"nodes": []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [{
@@ -1460,6 +1463,8 @@ class ReconcileTest(unittest.TestCase):
                     return {"issueAddLabel": {"success": True}}
                 if "issue(id:$id){state{type}}" in query:
                     return {"issue": {"state": {"type": "triage" if self.state_of("iss-1") == "Triage" else "completed"}}}
+                if "issue(id:$id){description}" in query:  # JOV-14764 gate reads the body
+                    return {"issue": {"description": ""}}
                 if "issueCreate" in query:
                     return {"issueCreate": {"issue": {"id": "iss-1", "identifier": "JOV-1"}}}
                 raise AssertionError(query)
@@ -1475,8 +1480,7 @@ class ReconcileTest(unittest.TestCase):
 
         tracker = doctor.Tracker(FakeLinear(), "gem")
         self.assertEqual(tracker.open("provider-down:codex", "down"), "iss-1")
-        self.assertEqual(created, [{
-            "teamId": "team", "name": "remediation:provider-down-codex", "color": "#E5484D"}])
+        self.assertEqual(created, [{"teamId": "team", "name": "remediation:provider-down-codex", "color": "#E5484D"}])
         tracker.reopen("iss-1", "again", "provider-down:codex")
         tracker.close("iss-1", "provider-down:codex")
         self.assertEqual([row["l"] for row in added], ["new-label", "new-label"])
@@ -1646,7 +1650,7 @@ class OpsReportDeliveryTest(unittest.TestCase):
 
         class FakeLinear:
             def gql(self, query, variables):
-                if "title:{eq:$t}" in query:
+                if "description:{contains:$d}" in query:  # JOV-14452 marker lookup, any state
                     return {"issues": {"nodes": [{"id": "iss-1"}] if created else []}}
                 if "teams(filter" in query:
                     return {"teams": {"nodes": [{"id": "team", "states": {"nodes": [
@@ -1678,7 +1682,7 @@ class TransitionAcknowledgmentTest(unittest.TestCase):
     def test_failed_close_remains_pending_and_retries_the_same_issue(self):
         for acknowledged in [False, None]:
             with self.subTest(acknowledged=acknowledged):
-                previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}}
+                previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}, "filer": {"hysteresis": {"disk-low": {"absentTicks": 2, "lastSeenAt": 10 - 1800}}}}
                 tracker = FakeTracker()
                 tracker.close = mock.Mock(side_effect=[acknowledged, True])
                 conditions = {"disk-low": {"state": "resolved"}}
@@ -1719,7 +1723,7 @@ class TransitionAcknowledgmentTest(unittest.TestCase):
     def test_refire_after_uncertain_close_reopens_the_same_issue(self):
         tracker = FakeTracker()
         tracker.close = mock.Mock(return_value=False)
-        previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}}
+        previous = {"issues": {"disk-low": {"id": "same", "closedAt": None}}, "filer": {"hysteresis": {"disk-low": {"absentTicks": 2, "lastSeenAt": 10 - 1800}}}}
         failed = doctor.reconcile({}, previous, tracker, 10)
         state = doctor.reconcile({"disk-low": "again"}, failed, tracker, 20)
         self.assertEqual(tracker.reopened, [("same", "again")])

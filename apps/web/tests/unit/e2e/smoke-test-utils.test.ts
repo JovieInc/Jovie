@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
-import { describe, expect, it } from 'vitest';
+import type { Locator, Page } from '@playwright/test';
+import { queryAllByRole } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
+  chatComposerInputLocator,
   filterCriticalErrors,
   isDestroyedExecutionContext,
   isExpectedError,
@@ -11,6 +13,48 @@ import {
 } from '@/tests/e2e/utils/smoke-test-utils';
 
 describe('smoke-test-utils', () => {
+  describe('chatComposerInputLocator', () => {
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    function composerPage(): Page {
+      const matchesByLocator = new Map<Locator, HTMLElement[]>();
+      function locatorFor(matches: HTMLElement[]): Locator {
+        const locator = {
+          or: (other: Locator) =>
+            locatorFor([...matches, ...(matchesByLocator.get(other) ?? [])]),
+          first: () => locatorFor(matches.slice(0, 1)),
+          count: async () => matches.length,
+          getAttribute: async (name: string) =>
+            matches[0]?.getAttribute(name) ?? null,
+        } as Locator;
+        matchesByLocator.set(locator, matches);
+        return locator;
+      }
+      return {
+        getByRole: (role, options) =>
+          locatorFor(queryAllByRole(document.body, role, options)),
+      } as Page;
+    }
+
+    it.each(['textbox', 'combobox'])(
+      'finds the named composer in its %s state',
+      async role => {
+        document.body.innerHTML = `<input aria-label="Search" /><textarea id="chat-composer" aria-label="Chat Message Input" ${role === 'combobox' ? 'role="combobox" aria-expanded="true"' : ''}></textarea>`;
+        const composer = chatComposerInputLocator(composerPage());
+        expect(await composer.count()).toBe(1);
+        expect(await composer.getAttribute('id')).toBe('chat-composer');
+      }
+    );
+
+    it('does not substitute another input when the chat composer is missing', async () => {
+      document.body.innerHTML =
+        '<input aria-label="Search" /><textarea aria-label="Profile bio"></textarea>';
+      expect(await chatComposerInputLocator(composerPage()).count()).toBe(0);
+    });
+  });
+
   describe('isExpectedError', () => {
     it('treats Clerk dev-key errors as expected noise', () => {
       expect(

@@ -12,6 +12,7 @@
  * - Daily acquisition-canary receipt freshness alarm: hourly
  * - Summer company-state reconciliation: every invocation
  * - Proof stats (public counts) refresh + freshness withdrawal: hourly
+ * - Agent test-account cleanup (expired leases only): 01, 07, 13, 19 UTC
  *
  * Each sub-job runs in an independent try-catch so one failure
  * doesn't block the others.
@@ -19,6 +20,7 @@
 
 import { asc, sql as drizzleSql, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
+import { testAccountCleanupCronJob } from '@/lib/accounts/test-account-cleanup-run.server';
 import { describeAcquisitionBlock } from '@/lib/acquisition/eligibility';
 import { getAcquisitionEligibility } from '@/lib/acquisition/eligibility.server';
 import {
@@ -36,6 +38,7 @@ import {
 } from '@/lib/canaries/release-email.server';
 import { reconcileOrphanedAcceptedActions } from '@/lib/connectors/workflows/reconcile-orphaned-approved-actions';
 import { verifyCronRequest } from '@/lib/cron/auth';
+import { getOutreachBatchSize } from '@/lib/cron/outreach-batch-size';
 import { db, withRetry } from '@/lib/db';
 import {
   discoveryKeywords,
@@ -87,17 +90,6 @@ interface SubJobResult {
   skipped?: boolean;
   error?: string;
   data?: Record<string, unknown>;
-}
-
-function getOutreachBatchSize(startTime: number): number {
-  const remainingMs = 50_000 - (Date.now() - startTime);
-  if (remainingMs <= 10_000) {
-    return 0;
-  }
-  if (remainingMs <= 20_000) {
-    return 5;
-  }
-  return 10;
 }
 
 async function runSubJob(
@@ -217,6 +209,12 @@ export async function GET(request: Request) {
   // Hourly Ovie backstops: company history and the fleet room (webhook-first).
   results.companyHistory = await companyHistoryCronJob(minute, runSubJob);
   results.fleetRoom = await fleetRoomCronJob(minute, runSubJob);
+  // Agent test accounts: removes only leased accounts whose lease expired
+  // or was released; four slots a day (Tim, 2026-11-28).
+  results.testAccountCleanup = await testAccountCleanupCronJob(
+    new Date(),
+    runSubJob
+  );
   results.linearIssueSnapshot = await runSubJob(
     'linearIssues',
     linearIssueSnapshotCronJob

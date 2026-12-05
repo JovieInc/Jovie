@@ -180,7 +180,11 @@ export function qualifyObservedPublicLink(
       links: page.links,
       hasTrackingPixels: page.hasTrackingPixels,
     },
-    { pageSeenInFull: true, excludedHandles: EXCLUDED_HANDLES }
+    {
+      pageSeenInFull: true,
+      excludedHandles: EXCLUDED_HANDLES,
+      sourcePageUrl: page.url,
+    }
   );
   const relationship = relationshipFor(page, options?.alternateHandle);
   const contest =

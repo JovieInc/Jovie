@@ -10,10 +10,10 @@ import {
   chatCompletionsUrl,
   cheapJudgeFallbackModel,
   isWorkersAiModelAllowlistError,
+  resolveWorkersAiJudge,
   WORKERS_AI_CHEAP_JUDGE,
   WORKERS_AI_CHEAP_JUDGE_FALLBACK,
   WORKERS_AI_RELAY_BASE_URL,
-  WORKERS_AI_STRONG_JUDGE,
   WORKERS_AI_SUBJECT_MODEL,
   withCheapJudgeFallback,
 } from './workers-ai';
@@ -68,14 +68,22 @@ describe('answerer ≠ judge models', () => {
     expect(WORKERS_AI_CHEAP_JUDGE_FALLBACK).toBe(
       '@cf/deepseek-ai/deepseek-v4.1-flash-1017'
     );
-    expect(WORKERS_AI_STRONG_JUDGE).toBe(
-      '@cf/deepseek-ai/deepseek-v4-pro-0813'
-    );
     expect(WORKERS_AI_SUBJECT_MODEL).not.toBe(WORKERS_AI_CHEAP_JUDGE);
-    expect(WORKERS_AI_SUBJECT_MODEL).not.toBe(WORKERS_AI_STRONG_JUDGE);
     expect(WORKERS_AI_SUBJECT_MODEL).not.toBe(WORKERS_AI_CHEAP_JUDGE_FALLBACK);
     // Summer share + answerer ≠ judge: fallback must not be glm-5.3*.
     expect(WORKERS_AI_CHEAP_JUDGE_FALLBACK).not.toMatch(/glm-5\.3/);
+  });
+});
+
+describe('Workers AI judge selection', () => {
+  it('rejects the retired strong alias and accepts explicit candidates', () => {
+    expect(() => resolveWorkersAiJudge('strong')).toThrow(
+      /calibrate a successor/i
+    );
+    expect(resolveWorkersAiJudge('cheap')).toBe(WORKERS_AI_CHEAP_JUDGE);
+    expect(resolveWorkersAiJudge(WORKERS_AI_CHEAP_JUDGE_FALLBACK)).toBe(
+      WORKERS_AI_CHEAP_JUDGE_FALLBACK
+    );
   });
 });
 
@@ -108,7 +116,10 @@ describe('cheap judge allowlist fallback', () => {
       cheapJudgeFallbackModel(WORKERS_AI_CHEAP_JUDGE, liveAllowlistMiss)
     ).toBe(WORKERS_AI_CHEAP_JUDGE_FALLBACK);
     expect(
-      cheapJudgeFallbackModel(WORKERS_AI_STRONG_JUDGE, liveAllowlistMiss)
+      cheapJudgeFallbackModel(
+        WORKERS_AI_CHEAP_JUDGE_FALLBACK,
+        liveAllowlistMiss
+      )
     ).toBeNull();
     expect(
       cheapJudgeFallbackModel(
@@ -145,14 +156,14 @@ describe('cheap judge allowlist fallback', () => {
       })
     ).rejects.toThrow(/HTTP 429/);
 
-    const strongCalls: string[] = [];
+    const candidateCalls: string[] = [];
     await expect(
-      withCheapJudgeFallback(WORKERS_AI_STRONG_JUDGE, async model => {
-        strongCalls.push(model);
+      withCheapJudgeFallback(WORKERS_AI_CHEAP_JUDGE_FALLBACK, async model => {
+        candidateCalls.push(model);
         throw liveAllowlistMiss;
       })
     ).rejects.toThrow(/model not allowed/);
-    expect(strongCalls).toEqual([WORKERS_AI_STRONG_JUDGE]);
+    expect(candidateCalls).toEqual([WORKERS_AI_CHEAP_JUDGE_FALLBACK]);
   });
 });
 
@@ -160,10 +171,11 @@ describe('resolveWorkersAiConfig', () => {
   it('prefers WORKERS_AI_TOKEN relay over Cloudflare account credentials', async () => {
     const { resolveWorkersAiConfig } = await import('./resolve-config');
     const config = resolveWorkersAiConfig({
+      NODE_ENV: 'test',
       WORKERS_AI_TOKEN: ' relay-secret ',
       CLOUDFLARE_ACCOUNT_ID: 'acct_should_be_ignored',
       CLOUDFLARE_API_TOKEN: 'cf-should-be-ignored',
-    } as NodeJS.ProcessEnv);
+    });
     expect(config).toMatchObject({
       mode: 'relay',
       baseUrl: WORKERS_AI_RELAY_BASE_URL,
@@ -174,9 +186,10 @@ describe('resolveWorkersAiConfig', () => {
   it('honors WORKERS_AI_BASE_URL override on the relay path', async () => {
     const { resolveWorkersAiConfig } = await import('./resolve-config');
     const config = resolveWorkersAiConfig({
+      NODE_ENV: 'test',
       WORKERS_AI_TOKEN: 't',
       WORKERS_AI_BASE_URL: 'https://staging-relay.example/v1/',
-    } as NodeJS.ProcessEnv);
+    });
     expect(config).toEqual({
       mode: 'relay',
       baseUrl: 'https://staging-relay.example/v1',
@@ -187,9 +200,10 @@ describe('resolveWorkersAiConfig', () => {
   it('falls back to direct Cloudflare when only account credentials exist', async () => {
     const { resolveWorkersAiConfig } = await import('./resolve-config');
     const config = resolveWorkersAiConfig({
+      NODE_ENV: 'test',
       CLOUDFLARE_ACCOUNT_ID: 'acct_abc',
       CLOUDFLARE_API_TOKEN: 'cf-token',
-    } as NodeJS.ProcessEnv);
+    });
     expect(config.mode).toBe('direct');
     if (config.mode !== 'direct') throw new Error('expected direct');
     expect(config.accountId).toBe('acct_abc');

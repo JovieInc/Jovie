@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { augmentLanesCapacity } from '../lib/usage-ledger-admission.mjs';
 import { classifyAdmissionDisposition } from './admission-disposition.mjs';
 import { preAdmissionDecision } from './admission-policy.mjs';
 import { classifyBacklogReduction } from './backlog-reduction.mjs';
@@ -22,10 +23,6 @@ export const CAPACITY_SCHEMA = 'symphony-runtime-capacity/v1';
 export const WORKPAD_PREFIX = '<!-- symphony-backlog-remediation/v1 -->';
 export const WORKPAD_SUFFIX = '<!--/symphony-backlog-remediation-->';
 export const WORKPAD_HEADING = '## Codex Workpad';
-const LEGACY_WORKPAD_HEADING = '## Symphony backlog remediation';
-// Retired with symphony-elixir (JOV-8000): the Elixir HTTP API is gone. The
-// constants stay exported for legacy readers/tests; live capacity now flows
-// from readLanesCapacity below.
 export const OFFICIAL_SYMPHONY_REFRESH_URL =
   'http://127.0.0.1:4041/api/v1/refresh';
 export const OFFICIAL_SYMPHONY_STATE_URL = 'http://127.0.0.1:4041/api/v1/state';
@@ -580,27 +577,30 @@ export function readLanesCapacity({
               : 0,
           }
         : null;
-    return {
-      source: 'lanes-doctor-report',
-      observedAt: new Date(observedAtMs).toISOString(),
-      workers: {
-        running,
-        // The lanes carry retries through the failure ledger, not a retrying
-        // seat pool; zero is the measured absence, not assumed slack.
-        retrying: 0,
-        maxConcurrent: slots,
+    return augmentLanesCapacity(
+      {
+        source: 'lanes-doctor-report',
+        observedAt: new Date(observedAtMs).toISOString(),
+        workers: {
+          running,
+          // The lanes carry retries through the failure ledger, not a retrying
+          // seat pool; zero is the measured absence, not assumed slack.
+          retrying: 0,
+          maxConcurrent: slots,
+        },
+        provider,
+        // Per-issue lane rejection reasons ({issueId: reason}, bounded) so the
+        // remediator can log route-held / over-budget for the selected issues
+        // without host access.
+        rejectedIssues:
+          observed.rejectedIssues &&
+          typeof observed.rejectedIssues === 'object' &&
+          !Array.isArray(observed.rejectedIssues)
+            ? observed.rejectedIssues
+            : {},
       },
-      provider,
-      // Per-issue lane rejection reasons ({issueId: reason}, bounded) so the
-      // remediator can log route-held / over-budget for the selected issues
-      // without host access.
-      rejectedIssues:
-        observed.rejectedIssues &&
-        typeof observed.rejectedIssues === 'object' &&
-        !Array.isArray(observed.rejectedIssues)
-          ? observed.rejectedIssues
-          : {},
-    };
+      { lanesStateDir, nowMs }
+    );
   } catch {
     return null;
   }
@@ -979,7 +979,7 @@ export function findWorkpadComment(issue) {
       return (
         body.startsWith(`${WORKPAD_PREFIX}\n`) ||
         body.startsWith(`${WORKPAD_HEADING}\n`) ||
-        body.startsWith(`${LEGACY_WORKPAD_HEADING}\n`)
+        body.startsWith('## Symphony backlog remediation\n')
       );
     }) || null
   );

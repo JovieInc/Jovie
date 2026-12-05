@@ -148,7 +148,7 @@ class ContextManifestTest(unittest.TestCase):
             changed = lane.write_agent_prompt(path, "different prompt", "issue", "devin", inputs)
             self.assertNotEqual(first["sha256"], changed["sha256"])
 
-    def test_missing_context_and_drift_are_explicit_nonblocking_findings(self):
+    def test_context_drift_or_unbound_inputs_block_the_spawn(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "issue.prompt.md"
             inputs = {"issue": "task", "gbrain": "", "branch": "codex/jov-1", "prior_attempts": ""}
@@ -158,18 +158,20 @@ class ContextManifestTest(unittest.TestCase):
                 for contract in [None, '{}', 'malformed']:
                     if contract is not None:
                         (Path(tmp) / "context-manifest.json").write_text(contract)
-                    drift = lane.write_agent_prompt(path, "still runs", "issue", "codex", inputs)
-                    self.assertEqual(path.read_text(), "still runs")
-                    self.assertFalse(drift["qualification"]["ok"])
-                    self.assertIn("context-manifest-drift", drift["qualification"]["findings"][0])
-                    self.assertIsNone(drift["path"])
-                with patch.object(lane.sys.stderr, "write", side_effect=OSError("closed log")):
-                    self.assertFalse(lane.write_agent_prompt(path, "still runs", "issue", "codex", inputs)["qualification"]["ok"])
-            for kind, data in [("issue", {"gbrain": ""}), ("unknown", inputs),
-                               ("issue", {**inputs, "issue": None})]:
-                failed = lane.write_agent_prompt(path, "still runs", kind, "codex", data)
-                self.assertFalse(failed["qualification"]["ok"])
-                self.assertIsNone(failed["sha256"])
+                    with self.assertRaisesRegex(lane.ContextPreflightError, "context-manifest-drift"):
+                        lane.write_agent_prompt(path, "held", "issue", "codex", inputs)
+            for kind, data in [("issue", {"gbrain": ""}), ("unknown", inputs)]:
+                with self.assertRaisesRegex(lane.ContextPreflightError, f"context-inputs:{kind}"):
+                    lane.write_agent_prompt(path, "held", kind, "codex", data)
+            unhashable = {**inputs, "issue": None}  # receipt trouble stays a nonblocking finding
+            with patch.object(lane.sys.stderr, "write", side_effect=OSError("closed log")):
+                failed = lane.write_agent_prompt(path, "still runs", "issue", "codex", unhashable)
+            self.assertEqual(path.read_text(), "still runs")
+            self.assertFalse(failed["qualification"]["ok"])
+            self.assertIsNone(failed["sha256"])
+
+    def test_checked_in_contract_matches_the_generator(self):
+        self.assertTrue(lane.context_manifest_matches(lane.HERE / "context-manifest.json"))
 
     def test_generator_does_not_load_credentials_or_query_services(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(lane, "HERE", Path(tmp)), \
@@ -1335,19 +1337,15 @@ class GateTest(unittest.TestCase):
         self.assertFalse(passed)
         self.assertTrue(reasons[0].startswith("llm-review-failed"))
 
-    def test_context_drift_does_not_replace_the_sensitive_review_verdict(self):
+    def test_context_drift_fails_the_sensitive_review_without_spawning_a_reviewer(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            host = lane.Host(state=root)
-            for verdict, expected in [("LLM-REVIEW: FAIL", False), ("LLM-REVIEW: PASS", True)]:
-                def review(*args, **kwargs):
-                    (root / ".codex-last-message.txt").write_text(verdict)
-                    return SimpleNamespace(returncode=0)
-                with patch.object(lane, "context_manifest_matches", return_value=False), \
-                        patch.object(lane, "sh", side_effect=review) as reviewer:
-                    passed, _ = lane.sensitive_review(host, {"number": 7, "headRefOid": "abc"}, root, None)
-                self.assertEqual(passed, expected)
-                reviewer.assert_called_once()
+            with patch.object(lane, "context_manifest_matches", return_value=False), \
+                    patch.object(lane, "sh") as reviewer:
+                passed, reasons = lane.sensitive_review(lane.Host(state=root), {"number": 7, "headRefOid": "abc"}, root, None)
+            self.assertFalse(passed)
+            self.assertIn("context-preflight:context-manifest-drift", reasons[0])
+            reviewer.assert_not_called()
 
     def test_numstat_parsing_handles_binary(self):
         changes = lane.parse_numstat("3\t1\ta.ts\n-\t-\timg.png\nnoise\n")
@@ -1375,7 +1373,7 @@ class FakeShell:
                  failing=()):
         self.prs, self.numstat, self.ahead, self.failing, self.calls = prs, numstat, ahead, failing, []
 
-    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=()):
+    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
         self.calls.append(args)
         out, code = publication_response(args), 0
         if any(token in args for token in getattr(self, "hanging", ())):
@@ -3121,15 +3119,15 @@ class RunIssueTest(unittest.TestCase):
                 self.assertEqual(receipt["execution"]["terminalState"], "succeeded")
                 self.assertEqual(receipt["verdict"], verdict)
 
-    def test_context_contract_drift_does_not_prevent_agent_execution(self):
+    def test_context_contract_drift_holds_the_issue_before_the_agent_spawns(self):
         lane.verify_and_land = lambda *a, **k: {"verdict": "landing", "pr": 9, "reasons": []}
         with patch.object(lane, "context_manifest_json", return_value="drift"), \
                 patch.object(lane, "run_agent", wraps=lane.run_agent) as agent:
             receipt = lane.run_issue(self.host, "devin", {"cmd": ["true"]}, FakeLinear([]), issue())
-        self.assertEqual(receipt["verdict"], "landing")
-        self.assertIn("context-manifest-drift", receipt["contextManifests"][0]["qualification"]["findings"][0])
-        agent.assert_called_once()
-        self.assertEqual(self.ledger()[0]["contextManifests"], receipt["contextManifests"])
+        self.assertEqual(receipt["verdict"], "failed")
+        self.assertIn("ContextPreflightError:context-manifest-drift", receipt["reasons"][0])
+        agent.assert_not_called()
+        self.assertEqual(self.ledger()[0]["verdict"], "failed")
 
     def test_context_receipt_failure_is_isolated_but_prompt_write_failure_still_blocks(self):
         original = Path.write_bytes
@@ -5394,6 +5392,9 @@ class DispatchTest(unittest.TestCase):
         # lane.subprocess.Popen does not isolate Gem's ancillary refresh path.
         corpus = patch.object(lane.yc_corpus, "tick", return_value={"status": "current"})
         self.corpus_tick = corpus.start()
+        canon = patch.object(lane.canon_corpus, "tick", return_value={"status": "current"})
+        canon.start()
+        self.addCleanup(canon.stop)
         # The macOS pool sampler reads GitHub through the client layer; dispatch tests count every gh call.
         pool = patch.object(lane.macos_pool, "sample", return_value={})
         pool.start()
@@ -5572,17 +5573,18 @@ class DispatchTest(unittest.TestCase):
                 self.assertFalse(tick["disk"]["admitted"])
 
     def test_disk_denial_is_backpressure_not_a_tick_error(self):
-        # JOV-8024: a denied tick is deliberate backpressure the disk-critical/disk-low
-        # alert already names; recording it as a tick error opens a duplicate,
-        # unactionable doctor issue.
+        # JOV-8024: a denied tick is backpressure the disk alert already names, not a tick error
+        # (a duplicate doctor issue). JOV-14457: the YC refresh writes no worktree, so it still runs.
         with tempfile.TemporaryDirectory() as tmp, \
                 patch.object(lane.disk_guard, "free_pct", return_value=4.0), \
-                patch.object(lane.doctor, "run"):
+                patch.object(lane.doctor, "run"), patch.object(lane, "HOST", "gem"), \
+                patch.object(lane.yc_corpus, "tick", return_value={"status": "scheduled"}), \
+                patch.object(lane.canon_corpus, "tick", return_value={"status": "scheduled"}):
             host = lane.Host(state=Path(tmp), repo=Path(tmp))
             self.assertEqual(lane.dispatch(host), 1)
             tick = json.loads((host.state / "tick.json").read_text())
             self.assertIsNone(tick["error"])
-            self.assertEqual(tick["admissionDenied"], "disk-critical")
+            self.assertEqual((tick["admissionDenied"], tick["ycCorpus"]), ("disk-critical", {"status": "scheduled"}))
             self.assertNotIn("tick-error", lane.doctor.judge({"tick": tick, "now": 0.0}))
 
     def test_disk_denied_tick_still_drains_the_linear_outbox(self):
@@ -11784,6 +11786,7 @@ class LifecycleOwnershipTest(unittest.TestCase):
                 patch.object(lane.pr_events, "tick"), \
                 patch.object(lane.reason_lane, "tick"), \
                 patch.object(lane.yc_corpus, "tick"), \
+                patch.object(lane.canon_corpus, "tick"), \
                 patch.object(lane, "finish_dispatch", return_value=0), \
                 patch.object(lane.subprocess, "Popen") as spawn:
             self.assertEqual(lane.dispatch(self.host), 0)
@@ -12420,7 +12423,7 @@ class UpdaterSelfHealTest(unittest.TestCase):
         host = lane.Host(state=Path("/nonexistent-state"), repo=Path("/nonexistent-repo"))
         with patch.object(lane.worktree_pool, "enabled", return_value=True), \
              patch.object(lane.worktree_pool, "pool_dir", return_value=Path("/p")), \
-             patch.object(lane.worktree_pool, "ready_slots", return_value=[]), \
+             patch.object(lane.worktree_pool, "ready_slots", side_effect=[[], [Path("/p/slot-a")]]), \
              patch.object(lane.worktree_pool, "fill", return_value=["built slot-a"]) as fill:
             self.assertTrue(lane.ensure_dependency_pool(host))
             fill.assert_called_once()
