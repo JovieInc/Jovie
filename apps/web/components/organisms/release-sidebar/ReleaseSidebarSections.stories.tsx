@@ -1,4 +1,6 @@
+import '@/styles/system-b-app.css';
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
+import { PROVIDER_CONFIG } from '@/lib/discography/config';
 import type { ProviderKey } from '@/lib/discography/types';
 import { ReleaseEntityHeader } from './ReleaseSidebarSections';
 import type { Release } from './types';
@@ -53,11 +55,14 @@ type Story = StoryObj<typeof meta>;
 
 export const EntityHeader: Story = {};
 
+/** Passive fixture for the short-viewport keyboard and native-scroll checks. */
 export const DspScrollableDetails: Story = {
   parameters: { layout: 'fullscreen' },
   args: {
+    providerConfig: PROVIDER_CONFIG,
     release: {
       ...mockRelease,
+      artworkUrl: undefined,
       providers: (
         [
           'soundcloud',
@@ -69,7 +74,7 @@ export const DspScrollableDetails: Story = {
         ] as const
       ).map(key => ({
         key,
-        label: key,
+        label: PROVIDER_CONFIG[key].label,
         path: key,
         isPrimary: false,
         url: `https://example.com/releases/${key}`,

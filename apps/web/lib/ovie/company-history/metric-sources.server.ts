@@ -1,8 +1,11 @@
 import 'server-only';
 
 import { sql as drizzleSql, type SQL } from 'drizzle-orm';
-import { externalAccountSql } from '@/lib/accounts/internal-account';
 import { readGatewaySpendReport } from '@/lib/ai/gateway-spend';
+import {
+  paidSignupEventSql,
+  signupsSql,
+} from '@/lib/analytics/business-kpi-sql';
 import { db } from '@/lib/db';
 import {
   createLiveFounderWorkReader,
@@ -75,7 +78,8 @@ function databaseSource(
   };
 }
 
-const EXTERNAL_USER = externalAccountSql(
+const SIGNUPS = signupsSql(
+  drizzleSql.raw('u.deleted_at'),
   drizzleSql.raw('u.email'),
   drizzleSql.raw('u.account_class')
 );
@@ -86,7 +90,7 @@ export const signupsSource = databaseSource(
     SELECT ${day} AS day, count(*)::int AS n
     FROM (
       SELECT u.created_at AS at FROM users u
-      WHERE u.deleted_at IS NULL AND ${EXTERNAL_USER}
+      WHERE ${SIGNUPS}
         AND u.created_at >= ${start} AND u.created_at < ${end}
     ) t
     GROUP BY 1`
@@ -99,8 +103,8 @@ export const paidSignupsSource = databaseSource(
     FROM (
       SELECT b.created_at AS at, b.user_id FROM billing_audit_log b
       JOIN users u ON u.id = b.user_id
-      WHERE b.event_type = 'subscription_created'
-        AND u.deleted_at IS NULL AND ${EXTERNAL_USER}
+      WHERE ${paidSignupEventSql(drizzleSql.raw('b.event_type'))}
+        AND ${SIGNUPS}
         AND b.created_at >= ${start} AND b.created_at < ${end}
     ) t
     GROUP BY 1`
