@@ -93,9 +93,7 @@ describe('PresencePhotoSyncRail', () => {
     );
     expect(screen.getByText('Recorded · not written')).toBeInTheDocument();
     await user.click(screen.getByTestId('presence-photo-sync-undo'));
-    expect(
-      await screen.findByTestId('presence-photo-sync-apply')
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   it('restores a recorded Apply after remount (reload persistence)', async () => {
