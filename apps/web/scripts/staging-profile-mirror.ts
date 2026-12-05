@@ -350,9 +350,7 @@ export async function applySnapshot(
   }
   tables = remapReferences(tables, foreignKeys, 'users', 'id', userMap);
 
-  // An artist staging already holds under a unique catalog id (Spotify,
-  // Apple Music, MusicBrainz, Deezer) maps onto staging's row, so credits
-  // point at it instead of colliding with it.
+  // Artists staging already holds under a unique catalog id map onto them.
   const artistMap = await matchStagingRows(
     sql,
     'artists',
