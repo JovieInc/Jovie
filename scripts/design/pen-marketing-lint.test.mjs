@@ -10,6 +10,10 @@ const SOURCE = readFileSync(
   'utf8'
 );
 
+/**
+ * @param {unknown} tree
+ * @param {string | string[]} [root]
+ */
 function lint(tree, root = 'r') {
   const lines = lintRaw(tree, root)
     .split('\n')
@@ -20,6 +24,10 @@ function lint(tree, root = 'r') {
   return kept.length ? kept.join('\n') : 'pen-marketing-lint: clean';
 }
 
+/**
+ * @param {any} tree
+ * @param {string | string[]} [root]
+ */
 function lintRaw(tree, root = 'r') {
   const printed = [];
   const trees = Array.isArray(tree) ? tree : [tree];
