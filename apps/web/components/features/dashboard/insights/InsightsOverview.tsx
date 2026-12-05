@@ -1,3 +1,4 @@
+import { computeRatePercent } from '@/lib/analytics/metrics';
 import type { DashboardAnalyticsResponse } from '@/types/analytics';
 import type { InsightResponse } from '@/types/insights';
 
@@ -126,7 +127,7 @@ export function InsightsOverview({
 
       {cities.length > 0 ? (
         <div data-testid='insights-top-cities'>
-          <h3 className='mb-2 text-xs font-caption text-secondary-token'>
+          <h3 className='mb-2 text-balance text-xs font-caption text-secondary-token'>
             Top Cities
           </h3>
           <ul className='space-y-1.5'>
@@ -145,7 +146,7 @@ export function InsightsOverview({
                     <span
                       className='block h-full rounded-full'
                       style={{
-                        width: `${Math.max(4, (row.count / maxCity) * 100)}%`,
+                        width: `${Math.max(4, computeRatePercent(row.count, maxCity))}%`,
                         backgroundColor: isLit
                           ? 'var(--color-accent-blue)'
                           : 'var(--color-text-quaternary-token)',
@@ -164,7 +165,7 @@ export function InsightsOverview({
 
       {sources.length > 0 ? (
         <div data-testid='insights-sources'>
-          <h3 className='mb-2 text-xs font-caption text-secondary-token'>
+          <h3 className='mb-2 text-balance text-xs font-caption text-secondary-token'>
             Sources
           </h3>
           <div
@@ -177,7 +178,7 @@ export function InsightsOverview({
                 key={row.referrer}
                 className='h-full border-r border-(--color-bg-base) last:border-r-0'
                 style={{
-                  width: `${(row.count / sourceTotal) * 100}%`,
+                  width: `${computeRatePercent(row.count, sourceTotal)}%`,
                   backgroundColor: 'var(--color-text-quaternary-token)',
                   opacity: 1 - index * 0.18,
                 }}
@@ -189,7 +190,7 @@ export function InsightsOverview({
               <li key={row.referrer}>
                 {row.referrer}{' '}
                 <span className='tabular-nums'>
-                  {Math.round((row.count / sourceTotal) * 100)}%
+                  {Math.round(computeRatePercent(row.count, sourceTotal))}%
                 </span>
               </li>
             ))}

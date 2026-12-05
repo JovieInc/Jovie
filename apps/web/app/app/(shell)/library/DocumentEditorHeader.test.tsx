@@ -17,7 +17,7 @@ describe('DocumentEditorHeader', () => {
       />
     );
     expect(
-      screen.getByRole('navigation', { name: 'Document Breadcrumb' })
+      screen.getByRole('list', { name: 'Document Breadcrumb' })
     ).toBeInTheDocument();
     expect(screen.getByTestId('document-version-indicator')).toHaveTextContent(
       'R3'

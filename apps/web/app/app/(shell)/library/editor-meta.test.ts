@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDocumentMeta } from './document-meta';
+import { formatDocumentMeta } from './editor-meta';
 
 describe('formatDocumentMeta', () => {
   it('derives spoken length, words and scenes only from the real text', () => {

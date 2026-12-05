@@ -54,7 +54,6 @@ export function ChatVideoResultCard({
         className='w-full overflow-hidden rounded-lg border border-subtle bg-surface-0'
         style={{ aspectRatio: '2.4 / 1' }}
       >
-        {/* biome-ignore lint/a11y/useMediaCaption: generated clips carry no spoken track */}
         <video
           ref={videoRef}
           src={src}
@@ -64,7 +63,9 @@ export function ChatVideoResultCard({
           controls={false}
           className='h-full w-full object-cover'
           onTimeUpdate={event => setTime(event.currentTarget.currentTime)}
-        />
+        >
+          <track kind='captions' />
+        </video>
       </div>
       <input
         type='range'

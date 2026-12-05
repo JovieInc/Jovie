@@ -15,7 +15,7 @@ import { richTextDocumentSchema } from '@/lib/rich-text/document';
 import { capitalizeFirst } from '@/lib/utils/string-utils';
 import type { CreatorDocumentsWorkspaceProps } from './creator-documents-workspace-props';
 import { DocumentEditorHeader } from './DocumentEditorHeader';
-import { formatDocumentMeta } from './document-meta';
+import { formatDocumentMeta } from './editor-meta';
 
 const DOCUMENT_DRAFT_KEY_PREFIX = 'jovie:creator-document-draft:v1:';
 const IDEA_DRAFT_KEY_PREFIX = 'jovie:creator-idea-draft:v1:';

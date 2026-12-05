@@ -18,20 +18,20 @@ export function DocumentEditorHeader({
 }>) {
   return (
     <>
-      <nav
+      <ol
         aria-label='Document Breadcrumb'
         className='flex items-center gap-1.5 text-2xs text-tertiary-token'
       >
-        <span>Library</span>
-        <span aria-hidden='true'>/</span>
-        <span>{capitalizeFirst(kind)}</span>
-        <span
+        <li>Library</li>
+        <li aria-hidden='true'>/</li>
+        <li>{capitalizeFirst(kind)}</li>
+        <li
           className='ml-auto tabular-nums text-secondary-token'
           data-testid='document-version-indicator'
         >
           R{document.currentRevision}
-        </span>
-      </nav>
+        </li>
+      </ol>
       <input
         aria-label='Document Title'
         value={title}
