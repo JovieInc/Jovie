@@ -126,6 +126,46 @@ for (const file of [
   storyRoutes.set(`apps/web/${file}`, inboxRoute);
 }
 
+// Reuse the exact stories that paint the audience actions and share states.
+const audienceAndLibraryStories = [
+  [
+    'dashboard/organisms/dashboard-audience-table/audience-actions',
+    'dashboard-audience-audienceactions--contact-actions',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell--messageable',
+  ],
+  [
+    'dashboard/organisms/dashboard-audience-table/cells/AudienceActionCell.states',
+    'dashboard-organisms-dashboardaudiencetable-cells-audienceactioncell-states--long-content-display-name',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel',
+    'features-library-libraryassetsharepanel--private-actions',
+  ],
+  [
+    'library-asset-share/LibraryAssetSharePanel.states',
+    'features-library-libraryassetsharepanel-states--error-link-unavailable',
+  ],
+  [
+    'library-asset-share/LibraryAssetShareSurface',
+    'public-routes-libraryassetprivateshare--web-194-private-release',
+  ],
+  [
+    'library-share/LibraryShareDropCreator',
+    'library-librarysharedropcreator--link-ready',
+  ],
+];
+
+for (const [file, id] of audienceAndLibraryStories) {
+  const route = `/iframe.html?id=${id}&viewMode=story`;
+  storyRoutes.set(`apps/web/components/features/${file}.stories.tsx`, route);
+  if (!file.endsWith('.states')) {
+    storyRoutes.set(`apps/web/components/features/${file}.tsx`, route);
+  }
+}
+
 export function storyCaptureRoute(file) {
   return storyRoutes.get(file);
 }
