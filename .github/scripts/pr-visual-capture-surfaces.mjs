@@ -23,6 +23,10 @@ import {
   LIBRARY_WORK_CAPTURE_ROUTE,
   workCaptureRouting,
 } from './pr-visual-work-capture.mjs';
+import {
+  DEMO_RELEASES_CAPTURE_FILES,
+  WORK_IA_NAV_CAPTURE_FILES,
+} from './pr-visual-work-ia-capture.mjs';
 
 const UI_FILE =
   /^(apps\/web\/(app|components|features|lib|public|styles|tests\/visual-qa)|packages\/ui|apps\/console\/.*screenshot|apps\/ios\/.*(View|Screen|Snapshot)|.*\.(css|scss|tsx|jsx))\/|^apps\/web\/data\/homepage\w*\.ts$/;
@@ -190,10 +194,7 @@ const DASHBOARD_NAV_FILE =
 // The props type that switches its chrome shows in the same shell.
 const DASHBOARD_NAV_FILES = new Set([
   DASHBOARD_NAV_FILE,
-  'apps/web/components/features/dashboard/dashboard-nav/config.ts',
-  'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
-  'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
-  'apps/web/lib/app-shell/withTasksCount.tsx',
+  ...WORK_IA_NAV_CAPTURE_FILES,
   'apps/web/components/features/dashboard/dashboard-nav/types.ts',
 ]);
 const DASHBOARD_NAV_ROW_FILE =
@@ -244,18 +245,7 @@ const EXACT_CAPTURE_ROUTES = [
   [
     // The demo Work list renders in the releases showcase surface (the same
     // shell the hero capture route uses; /dev/hero-shell is development-only).
-    new Set([
-      'apps/web/components/features/demo/DemoReleasesExperience.tsx',
-      'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
-      'apps/web/lib/db/queries/analytics.ts',
-      'apps/web/lib/discography/types.ts',
-      'apps/web/components/features/demo/DemoReleasesExperience.stories.tsx',
-      'apps/web/components/features/demo/mock-release-data.ts',
-      'apps/web/components/features/demo/hero-shell-releases.ts',
-      'apps/web/components/features/release/ActionDial.tsx',
-      'apps/web/lib/dial/dial-layout.ts',
-      'apps/web/lib/constants/breadcrumb-labels.ts',
-    ]),
+    DEMO_RELEASES_CAPTURE_FILES,
     DEMO_RELEASES_CAPTURE_ROUTE,
   ],
   [
