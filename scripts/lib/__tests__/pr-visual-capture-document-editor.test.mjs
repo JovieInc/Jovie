@@ -13,6 +13,7 @@ function pageFixture({
   title = TITLE,
   revisions = ['R1 2d ago', 'R2 5h ago', 'R3 20m ago'],
   deadEnd = false,
+  edited = false,
 } = {}) {
   const locator = path => ({
     filter: () => locator(path),
@@ -27,7 +28,11 @@ function pageFixture({
     },
     inputValue: async () => title,
     allInnerTexts: async () => revisions,
-    count: async () => (deadEnd ? 1 : 0),
+    count: async () =>
+      (deadEnd && !path.includes('Unsaved changes')) ||
+      (edited && path.includes('Unsaved changes'))
+        ? 1
+        : 0,
   });
   return locator('page');
 }
@@ -67,5 +72,8 @@ describe('document editor capture producer', () => {
     await expect(
       prepareAppFixtureCapture(pageFixture({ deadEnd: true }), ROUTE)
     ).rejects.toThrow('Document editor rendered dead-end copy');
+    await expect(
+      prepareAppFixtureCapture(pageFixture({ edited: true }), ROUTE)
+    ).rejects.toThrow('Document editor opened a saved revision as edited');
   });
 });

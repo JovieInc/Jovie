@@ -255,7 +255,11 @@ export const RichTextEditor = forwardRef<
   });
 
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    if (!editor) return;
+    // No update event: toggling editability is not an edit. Repaint the
+    // toolbar directly so its controls follow the editable state.
+    editor.setEditable(!readOnly, false);
+    refreshToolbar();
   }, [editor, readOnly]);
 
   useEffect(() => {

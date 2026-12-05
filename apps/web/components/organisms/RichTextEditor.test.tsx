@@ -147,6 +147,21 @@ describe('RichTextEditor', () => {
     expect(screen.getByRole('combobox', { name: 'Text Style' })).toBeDisabled();
   });
 
+  it('opens a document without reporting an edit', async () => {
+    // TipTap's setEditable emits an update by default, which marked every
+    // opened document "Unsaved changes" (found by the document-editor capture).
+    const onChange = vi.fn();
+    render(
+      <RichTextEditor
+        content={content}
+        onChange={onChange}
+        ariaLabel='Document Content'
+      />
+    );
+    expect(await screen.findByText('Opening beat')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('synchronizes external document changes without emitting a local edit', async () => {
     const onChange = vi.fn();
     const view = render(

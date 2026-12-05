@@ -139,30 +139,34 @@ const DOCUMENT_EDITOR_REVISIONS = ['R1', 'R2', 'R3'];
  * Actual private documents workspace with a script open in its editor: the
  * title field, meta line and a version strip seeded with three revisions.
  * Opening needs no click and no request; the revision cache is pre-seeded.
+ * A freshly opened document must not read as edited.
  */
 async function prepareDocumentEditor(page, timeout) {
   const fixture = visible(page.getByTestId('document-editor-render-fixture'));
   await fixture.waitFor({ state: 'visible', timeout });
-  const panel = visible(fixture.getByTestId('document-editor-render-panel'));
+  // Desktop paints the editor in the shell's rail slot; below lg the same
+  // drawer is a full-screen sheet portaled to <body>, outside the fixture.
   const titleField = visible(
-    panel.getByRole('textbox', { name: 'Document Title', exact: true })
+    page.getByRole('textbox', { name: 'Document Title', exact: true })
   );
   await titleField.waitFor({ state: 'visible', timeout });
   if ((await titleField.inputValue()) !== DOCUMENT_EDITOR_TITLE)
     throw new Error('Document editor opened the wrong document');
-  await visible(panel.getByTestId('document-meta-line')).waitFor({
+  await visible(page.getByTestId('document-meta-line')).waitFor({
     state: 'visible',
     timeout,
   });
-  const strip = visible(panel.getByTestId('document-version-strip'));
+  const strip = visible(page.getByTestId('document-version-strip'));
   await strip.waitFor({ state: 'visible', timeout });
   const revisions = (await strip.getByRole('listitem').allInnerTexts()).map(
     text => text.split(/\s+/)[0]
   );
   if (DOCUMENT_EDITOR_REVISIONS.some(revision => !revisions.includes(revision)))
     throw new Error('Document version strip is missing a revision');
-  if (await fixture.getByText(DEAD_END_COPY).count())
+  if (await page.getByText(DEAD_END_COPY).count())
     throw new Error('Document editor rendered dead-end copy');
+  if (await page.getByText('Unsaved changes', { exact: true }).count())
+    throw new Error('Document editor opened a saved revision as edited');
   return {
     state: 'document-editor-script-open',
     title: DOCUMENT_EDITOR_TITLE,
