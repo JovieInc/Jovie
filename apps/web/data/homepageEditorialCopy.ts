@@ -47,7 +47,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
       'Claim your public profile with Jovie, share your releases with smart links, and give people a way to stay in touch.',
   },
   hero: {
-    headline: 'Control how the world sees you.',
+    headline: 'Make your work easy to find.',
     subhead:
       'Claim your name. Jovie makes you easy to reach, for people and for agents.',
     primaryAction: 'Join the waitlist',
@@ -149,10 +149,7 @@ export const HOMEPAGE_EDITORIAL_COPY = {
 export const HOMEPAGE_HEADLINE_BREAKS: Readonly<
   Record<string, readonly string[]>
 > = {
-  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: [
-    'Control how the',
-    'world sees you.',
-  ],
+  [HOMEPAGE_EDITORIAL_COPY.hero.headline]: ['Make your work', 'easy to find.'],
   [HOMEPAGE_EDITORIAL_COPY.profile.headline]: [
     'One name.',
     'Found everywhere.',

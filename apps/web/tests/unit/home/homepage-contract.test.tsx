@@ -122,8 +122,8 @@ describe('homepage contract', { timeout: 60_000 }, () => {
 
     const h1s = screen.getAllByRole('heading', { level: 1 });
     expect(h1s).toHaveLength(1);
-    expect(h1s[0]).toHaveTextContent('Control how the world sees you.');
-    expect(copy.hero.headline).toBe('Control how the world sees you.');
+    expect(h1s[0]).toHaveTextContent('Make your work easy to find.');
+    expect(copy.hero.headline).toBe('Make your work easy to find.');
     expect(
       screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
     ).toEqual([

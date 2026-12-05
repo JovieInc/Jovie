@@ -177,7 +177,7 @@ describe('correction pyramid guards', () => {
 
   it('locks the homepage H1 to the homepage copy module', () => {
     expect(HOMEPAGE_EDITORIAL_COPY.hero.headline).toBe(LOCKED_HOMEPAGE_H1);
-    expect(LOCKED_HOMEPAGE_H1).toBe('Control how the world sees you.');
+    expect(LOCKED_HOMEPAGE_H1).toBe('Make your work easy to find.');
     expect(HOMEPAGE_EDITORIAL_COPY.seo.title).toBe(
       'Jovie | Public Profiles and Release Smart Links'
     );
