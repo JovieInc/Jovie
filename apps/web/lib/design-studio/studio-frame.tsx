@@ -8,7 +8,7 @@ export function StudioFrame({
   return (
     <div
       className={cn(
-        'min-h-90 overflow-hidden rounded-lg border border-white/10 bg-base text-white dark:text-white shadow-2xl',
+        'min-h-96 overflow-hidden rounded-lg border border-white/10 bg-base text-white dark:text-white shadow-2xl',
         className
       )}
     >
