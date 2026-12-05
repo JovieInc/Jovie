@@ -30,7 +30,7 @@ describe('MobileNav', () => {
       </>
     );
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    const panel = screen.getByRole('navigation', { name: 'Mobile Navigation' });
+    const panel = screen.getByRole('dialog', { name: 'Mobile Navigation' });
     const close = screen.getByRole('button', { name: 'Close menu' });
     const stops = [close, ...within(panel).getAllByRole('link')];
     stops.at(-1)?.focus();
@@ -96,7 +96,7 @@ describe('MobileNav', () => {
     fireEvent.click(toggle);
 
     expect(
-      screen.getByRole('navigation', { name: 'Mobile Navigation' })
+      screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({
       maxHeight: 'calc(100dvh - env(safe-area-inset-top))',
       overflowY: 'auto',
@@ -175,7 +175,7 @@ describe('MobileNav states', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveAttribute('aria-controls', 'mobile-nav-panel');
     expect(toggle).toHaveAttribute('type', 'button');
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await expectNoA11yViolations(container);
   });
 
@@ -194,7 +194,8 @@ describe('MobileNav states', () => {
     expect(toggle).toHaveFocus();
     await user.keyboard('{Enter}');
 
-    const sheet = screen.getByRole('navigation', { name: 'Mobile Navigation' });
+    const sheet = screen.getByRole('dialog', { name: 'Mobile Navigation' });
+    expect(sheet).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute(
       'aria-expanded',
       'true'
@@ -207,7 +208,7 @@ describe('MobileNav states', () => {
     await expectNoA11yViolations(document.body);
 
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus();
     expect(document.body.style.overflow).toBe('');
   });
@@ -218,20 +219,20 @@ describe('MobileNav states', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     await user.click(screen.getByRole('link', { name: 'Pricing' }));
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     const scrim = document.body.querySelector('.fixed.inset-0');
     expect(scrim).toHaveAttribute('aria-hidden', 'true');
     fireEvent.click(scrim as Element);
-    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('keeps Log in and the CTA when there are no nav links', async () => {
     render(<MobileNav navLinks={[]} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
-    const sheet = screen.getByRole('navigation', { name: 'Mobile Navigation' });
+    const sheet = screen.getByRole('dialog', { name: 'Mobile Navigation' });
     expect(
       within(sheet)
         .getAllByRole('link')

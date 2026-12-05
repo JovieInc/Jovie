@@ -469,7 +469,7 @@ describe('MarketingHeader', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(
-      screen.getByRole('navigation', { name: 'Mobile Navigation' })
+      screen.getByRole('dialog', { name: 'Mobile Navigation' })
     ).toHaveStyle({
       maxHeight: 'calc(100dvh - env(safe-area-inset-top))',
       overflowY: 'auto',
