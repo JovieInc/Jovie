@@ -6,8 +6,8 @@
  * Needs a running server with the demo routes (`dev:local:playwright`, or the
  * screenshot workflow's production build). For each shot it opens the demo
  * route at the scenario viewport and 2x DPR in dark mode with reduced motion,
- * crops to the declared element plus padding, then encodes AVIF and WebP at
- * `displayWidth * 2` into `public/product-shots/` and records the source hash
+ * crops to the declared element plus padding, then encodes AVIF and WebP at the
+ * capture's native pixels (crop x DPR, never resampled) into `public/product-shots/` and records the source hash
  * in `product-shots.manifest.json`. `--stale` renders only shots whose source
  * or spec hash no longer matches the manifest.
  */
@@ -27,18 +27,20 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium, type Page } from '@playwright/test';
 import sharp from 'sharp';
 import {
-  PRODUCT_SHOT_DPR,
   PRODUCT_SHOTS,
   type ProductShotSpec,
 } from '../../lib/screenshots/product-shots';
 import { SCREENSHOT_VIEWPORTS } from '../../lib/screenshots/registry';
+import { assertNoDevChrome, readCaptureFacts } from './capture-facts';
 import {
+  assertNativeCapture,
   expandVariants,
   oversizedFormats,
   type PageBox,
   parseRenderArgs,
   type ShotManifestEntry,
   selectShots,
+  shotDpr,
   unionClip,
 } from './plan';
 import { hashShotSources, hashShotSpec } from './source-hash.mjs';
@@ -120,6 +122,7 @@ export async function renderShot(
     content:
       'nextjs-portal,[data-nextjs-toast],[data-sonner-toaster]{display:none!important}',
   });
+  // Hiding is belt and braces: the element must not exist at all.
   // Focus rings are interaction state, not the product moment. Focus traps
   // (dialogs, drawers) re-focus after a blur, so suppress the styling of the
   // focused element instead of moving focus.
@@ -128,6 +131,9 @@ export async function renderShot(
       ':focus,:focus-visible{outline:none!important;box-shadow:none!important;--tw-ring-shadow:0 0 #0000!important;--tw-ring-offset-shadow:0 0 #0000!important}',
   });
   const clip = await cropBox(page, spec);
+  await assertNoDevChrome(page, spec.id, clip);
+  const facts = await readCaptureFacts(page, spec.id, clip);
+  const dpr = shotDpr(spec);
   const png = await page.screenshot({
     clip,
     fullPage: true,
@@ -135,11 +141,18 @@ export async function renderShot(
     caret: 'hide',
   });
 
-  const targetWidth = spec.displayWidth * PRODUCT_SHOT_DPR;
-  const resized = sharp(png).resize({
-    width: targetWidth,
-    withoutEnlargement: true,
+  // Publish the capture's own pixels. Never resample: a resize softens text.
+  const meta = await sharp(png).metadata();
+  assertNativeCapture({
+    id: spec.id,
+    cssWidth: clip.width,
+    cssHeight: clip.height,
+    displayWidth: spec.displayWidth,
+    dpr,
+    pixelWidth: meta.width ?? 0,
+    pixelHeight: meta.height ?? 0,
   });
+  const resized = sharp(png);
   mkdirSync(outDir, { recursive: true });
   // Match the existing screenshot export's same-directory temporary + rename
   // pattern. Validate the complete pair before publishing either final path.
@@ -169,6 +182,15 @@ export async function renderShot(
       renderedAt: new Date().toISOString(),
       sources: [...spec.sources],
       bytes,
+      capture: {
+        dpr,
+        cssWidth: clip.width,
+        cssHeight: clip.height,
+        minTextPx: facts.minTextPx,
+        truncated: [],
+        emptyArt: [],
+        artSlots: facts.artSlots,
+      },
     } satisfies ManifestEntry;
     for (const format of ['avif', 'webp']) {
       const file = `${spec.id}.${format}`;
@@ -233,7 +255,7 @@ async function main() {
     for (const spec of shots.flatMap(expandVariants)) {
       const context = await browser.newContext({
         viewport: SCREENSHOT_VIEWPORTS[spec.viewport],
-        deviceScaleFactor: PRODUCT_SHOT_DPR,
+        deviceScaleFactor: shotDpr(spec),
         colorScheme: spec.theme === 'dark' ? 'dark' : 'light',
         reducedMotion: 'reduce',
       });

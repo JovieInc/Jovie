@@ -225,6 +225,12 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
   [
+    // Reads the product-shot manifest and sizes <ProductShot>; the shots render
+    // on the artist-profiles marketing page (see each spec's placements).
+    new Set(['apps/web/lib/screenshots/product-shots.ts']),
+    '/artist-profiles',
+  ],
+  [
     new Set(['apps/web/app/(auth)/auth/native-complete/page.tsx']),
     NATIVE_SIGNIN_COMPLETION_CAPTURE_ROUTE,
   ],
