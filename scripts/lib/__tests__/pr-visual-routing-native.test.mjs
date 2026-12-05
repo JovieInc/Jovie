@@ -4,6 +4,27 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 
 // Split from pr-visual-routing-boundaries.test.mjs to stay under the size-500 guard.
 
+test('iOS telemetry and its unit suites leave real native views subject to capture', () => {
+  const files = [
+    'apps/ios/Jovie/Core/Observability/Observability.swift',
+    'apps/ios/JovieTests/AppStateTests.swift',
+    'apps/ios/JovieTests/MobileChatContentParserTests.swift',
+    'apps/ios/JovieTests/ObservabilityTests.swift',
+    'apps/ios/JovieTests/PostIdentityChatMeasurementTests.swift',
+  ];
+  assert.deepEqual(routeChangedFiles(files), {
+    shouldReview: false,
+    routes: [],
+    reason: 'no-ui-change',
+    review_status: 'skipped',
+  });
+
+  const view = 'apps/ios/Jovie/Features/Dashboard/DashboardView.swift';
+  assert.deepEqual(routeChangedFiles([...files, view]).missingCoverage, [
+    { file: view, reason: 'unsupported-surface' },
+  ]);
+});
+
 // Exact reviewed HTTP, SQL and lease modules; neighboring renderers stay gated.
 const NATIVE_TASK_BACKEND_FILES = [
   'apps/web/lib/actions/fleet/dispatcher.ts',

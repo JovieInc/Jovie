@@ -8,6 +8,12 @@ import { TEST_ACCOUNT_GRANT_FILES } from './pr-visual-non-rendering-grants.mjs';
 // These HTTP/SQL/tool operations still require their functional source checks;
 // a homepage or an empty chat screenshot cannot certify their behavior.
 export const NON_RENDERING_FILES = new Set([
+  // JOV-16584: telemetry dispatch and iOS unit suites have no rendered output.
+  'apps/ios/Jovie/Core/Observability/Observability.swift',
+  'apps/ios/JovieTests/AppStateTests.swift',
+  'apps/ios/JovieTests/MobileChatContentParserTests.swift',
+  'apps/ios/JovieTests/ObservabilityTests.swift',
+  'apps/ios/JovieTests/PostIdentityChatMeasurementTests.swift',
   // Metric definitions, calculations, queries and wire contracts return data.
   // The operator components consuming it have separate routed capture evidence.
   'apps/web/lib/activation/admitted-activation.ts',
