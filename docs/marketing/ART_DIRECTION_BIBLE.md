@@ -42,7 +42,9 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 22. **Focus zones:** sharp focus lands only on eyes, chest, collarbone (a little always works), abs, the low-rise waistline, the small of the back, legs, or a genuinely flattering shoulder; never knees, elbows or an unflattering shoulder. Everything stays implied, never explicit.
 23. **Faces:** no side profiles and no three-quarter views; a face counts as hidden only when one eighth or less of it is visible.
 24. **Fit:** clothes either fit perfectly or are deliberately baggy; never ill-fitting, sagging, bunched or in-between.
-25. **Rejects checklist (also fail):** gold jewelry, visible tattoos, collars or office-formal styling, dyed hair, posed or held stances, pantyhose, red hats, dead grass, cobblestones, men, and any distraction left in frame. Required prompt negatives: no men, no pantyhose, no tights, no stockings, no cobblestones, no burnt or dead grass, no red hats, no high-waisted or mid-rise pants, no side-profile or three-quarter faces, no gold, no tattoos, no logos or text, no warm tungsten lamps, no recognisable faces, no AI artifacts.
+25. **Group balance:** spread heat from restrained to bold across a group; never all at the same high level.
+26. **Thongs:** fully on and worn properly, never pulled down; only the outer garment slips low. Implied, never explicit.
+27. **Rejects checklist (also fail):** gold jewelry, visible tattoos, collars or office-formal styling, dyed hair, posed or held stances, pantyhose, red hats, dead grass, cobblestones, men, and any distraction left in frame. Required prompt negatives: no men, no pantyhose, no tights, no stockings, no cobblestones, no burnt or dead grass, no red hats, no high-waisted or mid-rise pants, no side-profile or three-quarter faces, no gold, no tattoos, no logos or text, no warm tungsten lamps, no recognisable faces, no AI artifacts.
 
 ## 2. Color
 
