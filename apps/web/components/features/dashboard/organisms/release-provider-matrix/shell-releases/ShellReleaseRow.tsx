@@ -475,7 +475,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
 
       <WeeklyStreamsCell weeklyStreams={release.weeklyStreams} />
 
-      <div className='hidden w-24 shrink-0 justify-start @3xl:inline-flex'>
+      <div className='hidden w-24 shrink-0 justify-start @2xl:inline-flex'>
         <DspAvatarStack dsps={dspItems} maxVisible={3} />
       </div>
 
