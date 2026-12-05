@@ -360,14 +360,9 @@ export function routeChangedFiles(files) {
   const routes = new Set();
   const missingCoverage = [];
   for (const file of changed) {
-    const fleet = fleetCaptureRoute(file);
-    if (fleet) {
-      routes.add(fleet);
-      continue;
-    }
-    const story = storyCaptureRoute(file);
-    if (story) {
-      routes.add(story);
+    const directRoute = fleetCaptureRoute(file) ?? storyCaptureRoute(file);
+    if (directRoute) {
+      routes.add(directRoute);
       continue;
     }
     const onboarding = onboardingCaptureRoutes(file);
