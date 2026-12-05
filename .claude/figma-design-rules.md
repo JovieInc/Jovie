@@ -1,9 +1,9 @@
 # Figma MCP — optional bridge only (not design SoT)
 
-> **Not operational design authority.** `DESIGN.md` governs: **Figma is the
-> canonical design canvas** (approved composition reference); **code owns
-> tokens + behavior**; **Pen** is exploration and parity evidence (ZiaWI
-> projects color). Paper and this Figma MCP guide are scratch/bridge only.
+> **Not operational design authority.** `DESIGN.md` governs: **Pen is the
+> master design canvas** (Tim locks screens; approved bindings in
+> `docs/design-system/pen-bindings.json`); **code owns tokens + behavior**;
+> **Figma** is supporting only (token variables, Code Connect, bridge). Paper and this Figma MCP guide are scratch/bridge only.
 > Use this file for Code Connect / import-export when Tim’s plan allows it.
 > It must never override `DESIGN.md`, `scripts/design-authority-guard.mjs`,
 > current source registries, `.claude/rules/pen.md`, or the Pen/source identity
