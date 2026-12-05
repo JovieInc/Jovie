@@ -38,20 +38,20 @@ importers:
         specifier: 2.9.0
         version: 2.9.0
       ai:
-        specifier: 7.0.173
-        version: 7.0.173(zod@4.6.7)
+        specifier: 7.0.184
+        version: 7.0.184(zod@4.6.7)
       braintrust:
         specifier: 3.44.0
         version: 3.44.0(@types/react@18.3.31)(zod@4.6.7)
       eve:
         specifier: 1.6.0
-        version: 1.6.0(@opentelemetry/api@1.10.0)(ai@7.0.173(zod@4.6.7))(braintrust@3.44.0(@types/react@18.3.31)(zod@4.6.7))(just-bash@3.6.0)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.1)(tsx@4.21.0)(yaml@2.9.0))
+        version: 1.6.0(@opentelemetry/api@1.10.0)(ai@7.0.184(zod@4.6.7))(braintrust@3.44.0(@types/react@18.3.31)(zod@4.6.7))(just-bash@3.6.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.1)(tsx@4.21.0)(yaml@2.9.0))
       just-bash:
-        specifier: 3.6.0
-        version: 3.6.0
+        specifier: 3.6.1
+        version: 3.6.1
       microsandbox:
-        specifier: 0.7.15
-        version: 0.7.15
+        specifier: 0.8.3
+        version: 0.8.3
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -77,20 +77,20 @@ importers:
 
 packages:
 
-  '@ai-sdk/gateway@4.0.146':
-    resolution: {integrity: sha512-rJ5NQSyjnpo6HSBEYc9Ff6k1EROUuB7KeAfHYVbVDsk68ynY0Eb8JeWflZKXlT6NhYgqyCiBDxE5blXWACXMKQ==}
+  '@ai-sdk/gateway@4.0.157':
+    resolution: {integrity: sha512-2JL4w9I8pSoIONA9LJDdga+L57ousY2PxJrf+Qx2w4AEjYGynYjUTXNDLFvtmgYx9nfKx+8hQug8Z0YBeP+3yg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.81':
-    resolution: {integrity: sha512-pfvvdQ3d1WxdBuug/mnGEP6E48cPokwD8dMBnsFeeAUp0/rb/H2aj0f3mwOiY62gu/Cu5GO44e+SE5nDHyBWMA==}
+  '@ai-sdk/provider-utils@5.0.85':
+    resolution: {integrity: sha512-kpqFmdbhtslrRKbEvX/FuazM/4ZWGweHRczGsz+NTk3lXfqfjLBRrEdyOn+kZV5Lr6RTkfZqH0C5ny/CTFwq+Q==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
 
-  '@ai-sdk/provider@4.0.38':
-    resolution: {integrity: sha512-GElz70UUCuDFFyD6m6aQJFgRY0HEABQzB5otzgkrisYaF5mnss7o0upAmbBTSD6KWiM9h7lZm1ls2c7xzHR8CA==}
+  '@ai-sdk/provider@4.0.39':
+    resolution: {integrity: sha512-jRvAhvW23+TeMGVCME2WGejP/TjzyDg7TplUep3t8HcEYnC2/8zqhCy9RRrjjVs1ljcygABZ8pQ21MbCRdF01w==}
     engines: {node: '>=22'}
 
   '@babel/helper-string-parser@7.29.7':
@@ -528,8 +528,12 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@microsandbox/types@0.7.15':
-    resolution: {integrity: sha512-PMwbMb3s4eiuYrbFmiUCPdLFt+SOq6566ViDvv6t9oTky4yOUg7U/oLSn2SybPlLjmHNwPTrm8nwFj9YoS1aig==}
+  '@microsandbox/core@0.8.3':
+    resolution: {integrity: sha512-Q5Cm0tGE1xR2DQIFLTC86wVCVRvghV4R3kXMS2hay1xQWuSEhPHzcJV1fbZsN0nDtHZc/yaqDZVrFpqp7X+u+A==}
+    engines: {node: '>= 22'}
+
+  '@microsandbox/types@0.8.3':
+    resolution: {integrity: sha512-7CPRpDFvUvaCelDWWFFoxjrNBrBrlXWvaM80jutAzGf84lPmoBgXA8xou83ACcuVlWoRav7G3bUREHyjOTbXQg==}
 
   '@mixmark-io/domino@2.2.0':
     resolution: {integrity: sha512-Y28PR25bHXUg88kCV7nivXrP2Nj2RueZ3/l/jdx6J9f8J4nsEGcgX0Qe6lt7Pa+J79+kPiJU3LguR6O/6zrLOw==}
@@ -1191,36 +1195,6 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@superradcompany/microsandbox-darwin-arm64@0.7.15':
-    resolution: {integrity: sha512-dmg7UvPhk1Nr4CIrSvNRVhSrNMkTPEaAZ70v4JND/KTDZ4YHxsIXrrnh6OJ8DeV2Bq30UWWBuGCnWwxB4h/u9g==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@superradcompany/microsandbox-linux-arm64-gnu@0.7.15':
-    resolution: {integrity: sha512-Njrd5O9Bbasr90jx5TGVmNxMIsbi+/Ucl48l6btcHV4NwP6dDIlZIYaSinRrlsM6XaN5gls4y29Z8HI1Gq/1jQ==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [linux]
-
-  '@superradcompany/microsandbox-linux-x64-gnu@0.7.15':
-    resolution: {integrity: sha512-4fLrUbZWVQTp29yTGH+8iTEJmFdG+lYyZ2iHyDT3COHUi0SDtM8JRcLVdK7Vf5EpjRh6PU5ooa2z9MHlO3bUag==}
-    engines: {node: '>= 22'}
-    cpu: [x64]
-    os: [linux]
-
-  '@superradcompany/microsandbox-win32-arm64-msvc@0.7.15':
-    resolution: {integrity: sha512-/yo8hr28oO5ABCSwFz5X3zu5mrkPr1m+Bn7M4DAGHI6N+ggl3T2XDCX//RXgy1sYWBNaxOqVGAo8Ub+9M6tWXg==}
-    engines: {node: '>= 22'}
-    cpu: [arm64]
-    os: [win32]
-
-  '@superradcompany/microsandbox-win32-x64-msvc@0.7.15':
-    resolution: {integrity: sha512-jo1SCDkt2VLO2GJmWue/XfIihXfu7RFMa3Fe+1owqy3I3dn13YHG7tIbqfLzHFII16X51R02l6WQChfcHI1e1A==}
-    engines: {node: '>= 22'}
-    cpu: [x64]
-    os: [win32]
-
   '@tokenizer/inflate@0.4.1':
     resolution: {integrity: sha512-2mAv+8pkG6GIZiF1kNg1jAjh27IDxEPKwdGul3snfztFerfPGI1LjDezZp3i7BElXompqEtPmoPx6c2wgtWsOA==}
     engines: {node: '>=18'}
@@ -1525,8 +1499,8 @@ packages:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
 
-  ai@7.0.173:
-    resolution: {integrity: sha512-dLea37zT1h7cjkUsBprU4Rq35HJqhtHHaq1jTAXjHQoyfpeswpgCrhjZJWdWc10gjEAxmz114py7iLGQ3xIMxw==}
+  ai@7.0.184:
+    resolution: {integrity: sha512-IiRPrPtvbc6xhkDCsj3xsTXrCvQWYZdHs+KXKQmvAMcQ/x62qFVD2lQE9EkZkUPxhWTzf1n70B2SUPS9qHR6lA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: 4.6.7
@@ -1941,8 +1915,8 @@ packages:
     resolution: {integrity: sha512-v0eOBUbiaFojBu2s2NPBfYUoRR9GjcDNvCXVaqEf5vVfpIAh9f8RCo4vXTP8c63QRKCFwoLpMpTdPwwhEKVgzA==}
     engines: {node: '>=14.18'}
 
-  eventsource-parser@3.1.0:
-    resolution: {integrity: sha512-kJezFj9YFAMLeORyi7aCLxLbD5/qWMQnoMVlVPyHIll7lgRJCc3JVln9Vgl9nwQi0YkMnhdGTMNn7CkRRAptMg==}
+  eventsource-parser@3.1.1:
+    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
     engines: {node: '>=18.0.0'}
 
   execa@3.2.0:
@@ -2240,8 +2214,8 @@ packages:
   jsonlines@0.1.1:
     resolution: {integrity: sha512-ekDrAGso79Cvf+dtm+mL8OBI2bmAOt3gssYs833De/C9NmIpWDWyUO4zPgB5x2/OhY366dkhgfPMYfwZF7yOZA==}
 
-  just-bash@3.6.0:
-    resolution: {integrity: sha512-2COjEgcHdqKXeQSiNfPAHmpwQx4S8wATaIwog83g2t645U5tom6FED4CBBdr3M+0ioX4xZ26eODw3/nD6RQ6xw==}
+  just-bash@3.6.1:
+    resolution: {integrity: sha512-+osGKzPqnX4sdOBsaHFJvg1cr3izbkj3c3cyxnK6TLEHUOQrGdtylsrg8p5QjiWqBpyzylAyAY0CPd4KCQ9EUw==}
     engines: {node: '>=20.19'}
     hasBin: true
 
@@ -2368,8 +2342,8 @@ packages:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
 
-  microsandbox@0.7.15:
-    resolution: {integrity: sha512-HbDR0Ps0I5ZmdC+tztarXzpLrrfhiQL9UjFxJt7Sutsld+BRcuBhSK/+F2RnTGKyeDVgQY+vwGUWu7bhqwgY9Q==}
+  microsandbox@0.8.3:
+    resolution: {integrity: sha512-v2i8LKeRRMtQ6A95P1ulEoGKK2THUM/n0TF6MBUka+tuWBXVnpftxI6Gl8OfQVYto4EnAkM4A9YI+R/umBdxkA==}
     engines: {node: '>= 22'}
     hasBin: true
 
@@ -3248,22 +3222,22 @@ packages:
 
 snapshots:
 
-  '@ai-sdk/gateway@4.0.146(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.157(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.38
-      '@ai-sdk/provider-utils': 5.0.81(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.39
+      '@ai-sdk/provider-utils': 5.0.85(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.81(zod@4.6.7)':
+  '@ai-sdk/provider-utils@5.0.85(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.38
+      '@ai-sdk/provider': 4.0.39
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
-      eventsource-parser: 3.1.0
+      eventsource-parser: 3.1.1
       zod: 4.6.7
 
-  '@ai-sdk/provider@4.0.38':
+  '@ai-sdk/provider@4.0.39':
     dependencies:
       json-schema: 0.4.0
 
@@ -3532,7 +3506,11 @@ snapshots:
       - encoding
       - supports-color
 
-  '@microsandbox/types@0.7.15': {}
+  '@microsandbox/core@0.8.3':
+    dependencies:
+      '@microsandbox/types': 0.8.3
+
+  '@microsandbox/types@0.8.3': {}
 
   '@mixmark-io/domino@2.2.0': {}
 
@@ -3924,21 +3902,6 @@ snapshots:
   '@sinclair/typebox@0.25.24': {}
 
   '@standard-schema/spec@1.1.0': {}
-
-  '@superradcompany/microsandbox-darwin-arm64@0.7.15':
-    optional: true
-
-  '@superradcompany/microsandbox-linux-arm64-gnu@0.7.15':
-    optional: true
-
-  '@superradcompany/microsandbox-linux-x64-gnu@0.7.15':
-    optional: true
-
-  '@superradcompany/microsandbox-win32-arm64-msvc@0.7.15':
-    optional: true
-
-  '@superradcompany/microsandbox-win32-x64-msvc@0.7.15':
-    optional: true
 
   '@tokenizer/inflate@0.4.1':
     dependencies:
@@ -4456,11 +4419,11 @@ snapshots:
 
   agent-base@7.1.4: {}
 
-  ai@7.0.173(zod@4.6.7):
+  ai@7.0.184(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.146(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.38
-      '@ai-sdk/provider-utils': 5.0.81(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.157(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.39
+      '@ai-sdk/provider-utils': 5.0.85(zod@4.6.7)
       zod: 4.6.7
 
   ajv@8.20.0:
@@ -4842,16 +4805,16 @@ snapshots:
 
   etag@1.8.1: {}
 
-  eve@1.6.0(@opentelemetry/api@1.10.0)(ai@7.0.173(zod@4.6.7))(braintrust@3.44.0(@types/react@18.3.31)(zod@4.6.7))(just-bash@3.6.0)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.1)(tsx@4.21.0)(yaml@2.9.0)):
+  eve@1.6.0(@opentelemetry/api@1.10.0)(ai@7.0.184(zod@4.6.7))(braintrust@3.44.0(@types/react@18.3.31)(zod@4.6.7))(just-bash@3.6.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.1)(tsx@4.21.0)(yaml@2.9.0)):
     dependencies:
-      ai: 7.0.173(zod@4.6.7)
+      ai: 7.0.184(zod@4.6.7)
       nitro: 3.0.261103-rc
       rolldown: 1.3.2
       undici: 8.12.4
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
       braintrust: 3.44.0(@types/react@18.3.31)(zod@4.6.7)
-      just-bash: 3.6.0
+      just-bash: 3.6.1
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.1)(tsx@4.21.0)(yaml@2.9.0)
 
   events-intercept@2.0.0: {}
@@ -4864,7 +4827,7 @@ snapshots:
 
   eventsource-parser@1.1.2: {}
 
-  eventsource-parser@3.1.0: {}
+  eventsource-parser@3.1.1: {}
 
   execa@3.2.0:
     dependencies:
@@ -5194,7 +5157,7 @@ snapshots:
 
   jsonlines@0.1.1: {}
 
-  just-bash@3.6.0:
+  just-bash@3.6.1:
     dependencies:
       diff: 8.0.4
       fast-xml-parser: 5.12.0
@@ -5310,15 +5273,9 @@ snapshots:
       braces: 3.0.3
       picomatch: 2.3.2
 
-  microsandbox@0.7.15:
+  microsandbox@0.8.3:
     dependencies:
-      '@microsandbox/types': 0.7.15
-    optionalDependencies:
-      '@superradcompany/microsandbox-darwin-arm64': 0.7.15
-      '@superradcompany/microsandbox-linux-arm64-gnu': 0.7.15
-      '@superradcompany/microsandbox-linux-x64-gnu': 0.7.15
-      '@superradcompany/microsandbox-win32-arm64-msvc': 0.7.15
-      '@superradcompany/microsandbox-win32-x64-msvc': 0.7.15
+      '@microsandbox/core': 0.8.3
 
   mime-db@1.52.0: {}
 
