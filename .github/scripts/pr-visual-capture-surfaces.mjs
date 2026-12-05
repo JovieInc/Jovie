@@ -6,6 +6,10 @@ import {
   REFERRAL_LINK_CAPTURE_FILES,
   SETTINGS_CONNECTORS_CAPTURE_FILES,
 } from './pr-visual-app-fixture-files.mjs';
+import {
+  BILLING_SUCCESS_CAPTURE_FILES,
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+} from './pr-visual-capture-billing-success.mjs';
 import { routeNotFoundSurface } from './pr-visual-capture-not-found.mjs';
 import { onboardingCaptureRoutes } from './pr-visual-capture-onboarding.mjs';
 import { routeRootChromeSurface } from './pr-visual-capture-root-chrome.mjs';
@@ -234,11 +238,7 @@ const GLOBAL_STYLE_SOURCE_FILES = new Set([
 // Exact shipped files, each certified on the one signed-in page it renders.
 /** @type {Array<[Set<string>, string]>} */
 const EXACT_CAPTURE_ROUTES = [
-  [
-    // The checkout success CTA label renders on the public success page.
-    new Set(['apps/web/app/billing/success/checkout-success-state.ts']),
-    '/billing/success',
-  ],
+  [BILLING_SUCCESS_CAPTURE_FILES, BILLING_SUCCESS_CAPTURE_ROUTE],
   [
     // Reads the product-shot manifest and sizes <ProductShot>; the shots render
     // on the artist-profiles marketing page (see each spec's placements).
