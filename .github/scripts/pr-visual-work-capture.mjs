@@ -15,9 +15,9 @@ const WORK_ROUTE_SOURCE =
   /^apps\/web\/app\/app\/\(shell\)\/library\/[\w-]+(?:\.[\w-]+)*\.(?:tsx?|css)$/;
 // Not painted inside the Work fixture: the server loader and other App Router
 // files, server actions and *.server modules, the documents workspace opened
-// by ?document=, the client wrapper that owns YouTube import requests, and
-// the rules sheet that settings renders. They stay unsupported until a
-// producer renders them.
+// by ?document= (the document-editor fixture paints it; see
+// pr-visual-work-ia-capture.mjs), the client wrapper that owns YouTube import
+// requests, and the rules sheet that settings renders.
 const NOT_PAINTED_BY_WORK =
   /\/(?:(?:page|layout|loading|error|not-found|template|default|route|actions)\.tsx?|[^/]+\.server\.tsx?|[^/]+\.stories\.tsx?|CreatorDocumentsWorkspace\.tsx|creator-document[\w-]*\.ts|ArtistRulesSheet\.tsx|LibraryPageClient\.tsx)$/;
 

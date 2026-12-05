@@ -155,6 +155,7 @@ describe('app render fixture routing', () => {
     'captures every fixture when the shared route or registry changes: %s',
     file => {
       expect(routeChangedFiles([file]).routes).toEqual([
+        '/renders/surfaces/document-editor',
         '/renders/surfaces/home-survey',
         '/renders/surfaces/library-catalog',
         '/renders/surfaces/library-work',
@@ -229,6 +230,17 @@ describe('app render fixture routing', () => {
     expect(routing.routes).toEqual(['/renders/surfaces/library-work']);
   });
 
+  it('captures the documents workspace on the document editor fixture, not Work', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      ])
+    ).toMatchObject({
+      routes: ['/renders/surfaces/document-editor'],
+      review_status: 'advisory',
+    });
+  });
+
   it('keeps the catalog columns on the catalog fixture', () => {
     expect(
       routeChangedFiles([
@@ -242,7 +254,6 @@ describe('app render fixture routing', () => {
     'apps/web/app/app/(shell)/library/actions.ts',
     'apps/web/app/app/(shell)/library/library-read.server.ts',
     'apps/web/app/app/(shell)/library/LibraryPageClient.tsx',
-    'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
     'apps/web/app/app/(shell)/library/promotion/[releaseId]/PrivatePromotionForm.tsx',
   ])('leaves %s, which Work does not paint, unsupported', file => {
     expect(routeChangedFiles([file])).toMatchObject({

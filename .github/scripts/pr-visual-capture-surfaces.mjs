@@ -427,6 +427,7 @@ export function routeChangedFiles(files) {
       continue;
     }
     if (APP_FIXTURE_SHARED_FILES.has(file)) {
+      routes.add(workIa.DOCUMENT_EDITOR_CAPTURE_ROUTE);
       routes.add(HOME_SURVEY_CAPTURE_ROUTE);
       routes.add(LIBRARY_CATALOG_CAPTURE_ROUTE);
       routes.add(LIBRARY_WORK_CAPTURE_ROUTE);

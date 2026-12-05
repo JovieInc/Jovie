@@ -4,10 +4,23 @@ import { useQuery } from '@tanstack/react-query';
 import { STANDARD_CACHE } from '@/lib/queries';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
 
-interface RevisionSummary {
+export interface RevisionSummary {
   readonly revision: number;
   readonly title: string;
   readonly createdAt: string;
+}
+
+/** Cache key for one document's revision history at a given head revision. */
+export function documentRevisionsQueryKey(
+  documentId: string,
+  currentRevision: number
+) {
+  return [
+    'library',
+    'document-revisions',
+    documentId,
+    currentRevision,
+  ] as const;
 }
 
 /**
@@ -20,7 +33,7 @@ export function DocumentVersionStrip({
   currentRevision,
 }: Readonly<{ documentId: string; currentRevision: number }>) {
   const { data: revisions = [] } = useQuery({
-    queryKey: ['library', 'document-revisions', documentId, currentRevision],
+    queryKey: documentRevisionsQueryKey(documentId, currentRevision),
     ...STANDARD_CACHE,
     enabled: currentRevision >= 2,
     queryFn: async ({ signal }): Promise<readonly RevisionSummary[]> => {

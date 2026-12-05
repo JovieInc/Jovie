@@ -45,6 +45,26 @@ describe('checkout success surface route', () => {
 describe('design studio, insights and decision card surface routes', () => {
   it.each([
     [
+      'apps/web/app/app/(shell)/library/CreatorDocumentsWorkspace.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/app/(shell)/library/DocumentEditorHeader.stories.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/app/(shell)/library/DocumentVersionStrip.stories.tsx',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/app/api/library/documents/[id]/revisions/route.ts',
+      '/renders/surfaces/document-editor',
+    ],
+    [
+      'apps/web/lib/rich-text/release-mention.ts',
+      '/renders/surfaces/document-editor',
+    ],
+    [
       'apps/web/lib/design-studio/library-preview.tsx',
       '/demo/showcase/shell-library',
     ],
