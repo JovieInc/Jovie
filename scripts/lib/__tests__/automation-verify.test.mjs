@@ -25,6 +25,7 @@ import {
   buildVerificationEnv,
   CONTROL_TEST_CONCURRENCY,
   classifyBlogContentForAffectedTests,
+  controlCoverageReportsDirectory,
   formatAffectedTestPlanDiagnostic,
   runCommandStatus,
   runControlTestCommands,
@@ -32,6 +33,7 @@ import {
 import { classifyBlogContentChanges } from '../blog-content-ci.mjs';
 import { spawn, spawnSync } from '../child-process.mjs';
 import { resolveBaseRef } from '../git-base-ref.mjs';
+import { expectNativeControlExcludesPeeled } from './control-heavy-peel.test-support.mjs';
 import { expectControlStageOrder } from './control-stage-order.expect.mjs';
 
 const SERVICE_CENSUS_QUALIFICATION_INPUTS = [
@@ -64,6 +66,7 @@ describe('main-red ejector qualification closure', () => {
     ...behavior,
     'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
     'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+    'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
     'scripts/lib/__tests__/ci-script-test-inventory.test.mjs',
     'scripts/lib/__tests__/automation-verify.test.mjs',
   ];
@@ -1050,7 +1053,7 @@ describe('structural control stage execution', () => {
       return 0;
     });
     expect(status).toBe(0);
-    expect(CONTROL_TEST_CONCURRENCY).toBe(4);
+    expect(CONTROL_TEST_CONCURRENCY).toBe(6);
     expect(peak).toBe(CONTROL_TEST_CONCURRENCY);
     peak = 0;
     expect(
@@ -1074,7 +1077,7 @@ describe('structural control stage execution', () => {
         args.includes('vitest') &&
         args.some(argument => argument.startsWith('--coverage'))
     );
-    expect(vitestCoverageStages).toHaveLength(5);
+    expect(vitestCoverageStages).toHaveLength(7);
     const directories = vitestCoverageStages.map(([, args]) => {
       const flags = args.filter(argument =>
         argument.startsWith('--coverage.reportsDirectory=')
@@ -1267,9 +1270,15 @@ describe('Summer commissioning affected-test lane', () => {
         'scripts/summer-commissioning/company-registry.test.mjs',
       ],
     ]);
-    expect(buildControlTestCommands()[5]).toEqual(
-      buildCompanyRegistryTestCommand()
-    );
+    expect(
+      buildControlTestCommands().find(([, args]) =>
+        Array.isArray(args)
+          ? args.includes(
+              'scripts/summer-commissioning/company-registry.test.mjs'
+            )
+          : false
+      )
+    ).toEqual(buildCompanyRegistryTestCommand());
     expect(runner).toContain('process.exit(await runControlTestCommands());');
   });
 
@@ -1306,9 +1315,15 @@ describe('Summer commissioning affected-test lane', () => {
       expect(commands[2][1]).not.toContain(
         'scripts/summer-commissioning/project-creation-policy.test.mjs'
       );
-      expect(buildControlTestCommands()[6]).toEqual(
-        buildProjectCreationTestCommand()
-      );
+      expect(
+        buildControlTestCommands().find(([, args]) =>
+          Array.isArray(args)
+            ? args.includes(
+                'scripts/summer-commissioning/project-creation-policy.test.mjs'
+              )
+            : false
+        )
+      ).toEqual(buildProjectCreationTestCommand());
       expect(runner).toContain('process.exit(await runControlTestCommands());');
     }
   );
@@ -1322,6 +1337,7 @@ const CI_UI_DRIFT_GUARDRAIL_INPUTS = [
   'scripts/hooks/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/pre-push-gate.test.mjs',
   'scripts/lib/__tests__/setup-worktree-health.test.mjs',
   'scripts/run-affected-tests.mjs',
@@ -1342,6 +1358,9 @@ const FLEET_PROMOTION_GATE_LANE = [
 const DEPENDABOT_AUTO_MERGE_NODE_TESTS = [
   'scripts/lib/__tests__/dependabot-workflow-run-adapter.test.mjs',
   'scripts/lib/__tests__/source-admission-policy.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-disk-merge.test.mjs',
+  'scripts/lib/__tests__/source-admission-policy-ui.test.mjs',
 ];
 const DEPENDABOT_AUTO_MERGE_NODE_TEST_ARGS = [
   '--experimental-test-coverage',
@@ -1391,6 +1410,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
   'scripts/lib/pre-land-changelog.mjs',
   'scripts/lib/resolve-merge-group-path-diff.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -1406,6 +1426,7 @@ const MERGE_QUEUE_CONTROLLER_INPUTS = [
 const MERGE_QUEUE_CONTROLLER_SCRIPT_TESTS = [
   'scripts/lib/__tests__/automation-verify.test.mjs',
   'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+  'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
   'scripts/lib/__tests__/merge-group-workflow-contract.test.mjs',
   'scripts/lib/__tests__/merge-queue-backend.test.mjs',
   'scripts/lib/__tests__/merge-queue-guard.test.mjs',
@@ -1873,6 +1894,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/pre-push-gate.test.mjs',
         'scripts/lib/__tests__/setup-worktree-health.test.mjs',
       ],
@@ -1958,6 +1980,7 @@ describe('automation-verify affected scope', () => {
       scriptVitestTests: [
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ownerless-recovery-policy.test.mjs',
       ],
@@ -2478,22 +2501,26 @@ describe('automation-verify affected scope', () => {
         .flatMap(([, args]) => args)
         .filter(argument => argument === ownerlessTest)
     ).toHaveLength(1);
-    expect(nativeControl[1]).not.toContain(ownerlessTest);
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/ci-fast-lanes.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/ci-fast-workflow-contract.test.mjs'
-    );
-    expect(nativeControl[1]).not.toContain(
-      'lib/__tests__/merge-group-workflow-contract.test.mjs'
-    );
+    expectNativeControlExcludesPeeled(nativeControl[1]);
     expect(nativeControl[1]).toEqual(
       expect.arrayContaining([
         '--coverage.thresholds.lines=85',
         '--coverage.thresholds.branches=75',
         '--coverage.thresholds.functions=82',
-        '--coverage.include=run-affected-tests.mjs',
+      ])
+    );
+    const automationVerifyControl = coverageCommands.find(
+      ([, args]) =>
+        args.includes('lib/__tests__/automation-verify.test.mjs') &&
+        args.includes('--coverage.include=run-affected-tests.mjs')
+    );
+    expect(automationVerifyControl).toBeDefined();
+    expect(automationVerifyControl[1]).toEqual(
+      expect.arrayContaining([
+        '--coverage.thresholds.lines=85',
+        '--coverage.thresholds.branches=75',
+        '--coverage.thresholds.functions=82',
+        controlCoverageReportsDirectory('automation-verify'),
       ])
     );
     expect(ownerlessControl[1]).toEqual(
@@ -4348,6 +4375,7 @@ describe('deployment repair qualification regressions', () => {
         'scripts/lib/__tests__/automation-verify.test.mjs',
         'scripts/lib/__tests__/ci-fast-lanes.test.mjs',
         'scripts/lib/__tests__/ci-fast-workflow-contract.test.mjs',
+        'scripts/lib/__tests__/ci-fast-workflow-contract-argv.test.mjs',
       ])
     );
   });

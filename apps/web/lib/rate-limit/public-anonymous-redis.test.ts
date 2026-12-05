@@ -30,8 +30,6 @@ import type { RateLimitConfig } from './types';
  * Everything else with trafficClass anonymous must set requireRedis.
  */
 const ANONYMOUS_REQUIRE_REDIS_EXCEPTIONS = new Set<RateLimiterName>([
-  // JOV-6114: Turnstile-gated first touch may memory-degrade on Redis outage.
-  'anonymousOnboardingChatFirstTouch',
   // localOnly probes — deliberately preferRedis:false, no Upstash.
   'health',
   'spotifyPublicSearch',

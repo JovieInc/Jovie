@@ -123,20 +123,6 @@ describe('POST /api/dev/clear-session', () => {
     );
   });
 
-  it('does NOT delete __dev_toolbar cookie', async () => {
-    vi.stubEnv('NODE_ENV', 'development');
-    vi.stubEnv('VERCEL_ENV', 'development');
-
-    mockAllCookies = [
-      { name: '__dev_toolbar', value: '1' },
-      { name: 'better-auth.session_token', value: '2' },
-    ];
-
-    await POST();
-    expect(deletedCookies).not.toContain('__dev_toolbar');
-    expect(deletedCookies).toContain('better-auth.session_token');
-  });
-
   it('ignores cookies that are neither Better Auth nor app cookies', async () => {
     vi.stubEnv('NODE_ENV', 'development');
     vi.stubEnv('VERCEL_ENV', 'development');

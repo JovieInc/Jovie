@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-surfaces.mjs';
+
+describe('demo Work list surface route', () => {
+  it.each([
+    'apps/web/components/features/demo/DemoReleasesExperience.tsx',
+    'apps/web/components/features/demo/mock-release-data.ts',
+    'apps/web/components/features/release/ActionDial.tsx',
+    'apps/web/lib/dial/dial-layout.ts',
+    'apps/web/components/features/demo/DemoShowcaseSurface.tsx',
+    'apps/web/lib/db/queries/analytics.ts',
+    'apps/web/lib/discography/types.ts',
+  ])('captures the releases showcase for %s', file => {
+    const result = routeChangedFiles([file]);
+    expect(result.routes).toContain('/demo/showcase/releases');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
+
+describe('dashboard nav surface route', () => {
+  it.each([
+    'apps/web/components/features/dashboard/dashboard-nav/config.ts',
+    'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
+    'apps/web/lib/app-shell/ConnectedTasksNavCount.tsx',
+    'apps/web/lib/app-shell/withTasksCount.tsx',
+    'apps/web/components/features/dashboard/dashboard-nav/NavSectionLabel.stories.tsx',
+    'apps/web/components/features/dashboard/dashboard-nav/TasksNavCount.states.stories.tsx',
+  ])('captures the loaded shell for %s', file => {
+    const result = routeChangedFiles([file]);
+    expect(result.routes).toContain('/app/chat');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});
+
+describe('checkout success surface route', () => {
+  it('captures the billing success page for its state module', () => {
+    const result = routeChangedFiles([
+      'apps/web/app/billing/success/checkout-success-state.ts',
+    ]);
+    expect(result.routes).toContain('/billing/success');
+    expect(result).not.toHaveProperty('missingCoverage');
+  });
+});

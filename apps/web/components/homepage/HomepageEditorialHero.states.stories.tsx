@@ -15,7 +15,7 @@ export const LongContentHeadline: Story = {
   args: {
     headingId: 'homepage-editorial-hero-long-heading',
     headline:
-      'Control how the world sees you, from your first release to every page, link and fan who finds you after it.',
+      'Make your work easy to find, from your first release to every page, link and fan who finds you after it.',
     support:
       'Find what the internet already knows about your music, correct it in one place, and turn every visit into a relationship you keep.',
     search: {

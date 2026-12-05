@@ -9,7 +9,7 @@ import { ACCOUNT_CAPTURE_ROUTE } from '../../../.github/scripts/pr-visual-captur
 
 // Minimal locator adapter over the actual shell DOM shapes. Visibility follows
 // ancestors; aria-hidden affects role lookup, not a painted DOM locator.
-function shellFixture(mobile = false) {
+function shellFixture(mobile = false, beforeWait = () => {}) {
   const elements = new Map();
   const waits = [];
   const add = (id, parent, tag, attrs = {}, shown = true, text = '') => {
@@ -102,6 +102,7 @@ function shellFixture(mobile = false) {
     count: async () => resolve().length,
     waitFor: async ({ state, timeout }) => {
       assert.equal(state, 'visible');
+      beforeWait();
       const found = resolve().filter(isVisible);
       waits.push({ ids: found.map(element => element.id), timeout });
       assert.ok(found.length > 0, 'Missing visible shell marker');
@@ -291,6 +292,22 @@ test('a loaded chat greeting stays required at either viewport and final asserti
   }
 });
 
+test('final chat validation waits for the greeting to remount after a mobile refresh', async () => {
+  const greetingMarker = 'chat-empty-state-greeting-text';
+  const fixture = shellFixture(true, () => {
+    fixture.elements.get('greeting').attrs['data-testid'] = greetingMarker;
+  });
+  await waitForAuthenticatedShell(fixture.page, '/app/chat');
+  fixture.elements.get('greeting').attrs['data-testid'] =
+    'chat-empty-state-greeting-region';
+
+  await assertAuthenticatedShell(fixture.page, '/app/chat');
+  assert.deepEqual(fixture.waits.at(-1), {
+    ids: ['greeting'],
+    timeout: 15_000,
+  });
+});
+
 test('final validation cannot reuse readiness after navigation disappears', async () => {
   const fixture = shellFixture(true);
   await waitForAuthenticatedShell(fixture.page, '/app/tasks');
@@ -329,7 +346,7 @@ test('runner checks shell around strict state producers while retaining route an
     'final.origin !== expected.origin',
     'final.pathname !== expected.pathname',
     'Captured app route rendered sign-in shell',
-    'Captured route did not render a meaningful surface',
+    'await assertCaptureSurface(page, route, pageText);',
     'blockingCaptureRuntimeFailures(runtimeFailures',
   ])
     assert.ok(source.includes(guard), guard);

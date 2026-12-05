@@ -238,6 +238,13 @@ jobs:
             ${{ runner.os }}-next-build-web-v1-${{ hashFiles('pnpm-lock.yaml', 'apps/web/package.json', 'apps/web/next.config.js') }}-
             ${{ runner.os }}-next-build-web-v1-
 
+      - name: Restore product screenshots and public assets (Git LFS)
+        if: steps.route.outputs.has_routes == 'true'
+        uses: ./.github/actions/lfs-pull
+        with:
+          include: 'apps/web/screenshot-catalog/current/*.png,apps/web/public/**'
+          cache: 'restore'
+
       - name: Build web app for deterministic capture
         id: build
         if: steps.route.outputs.has_routes == 'true'

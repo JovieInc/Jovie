@@ -36,6 +36,19 @@ Founder-locked 2026-10-02.
 - Verify behavior through existing local, weekly and shadow checks. Metadata and
   structural validation are review evidence, not runtime or app-wide certification.
 
+## Marketing north star
+
+**North star (founder, 2026-12-05, judged before every other marketing rule):**
+Jovie is the operator's interface. The marketing site sells the ops console of a
+stylish sci-fi protagonist: sleek dark mode, matte black-card finish, futurist
+precision, built for tech-wear DJs and producers. Restraint clause: calm,
+reserved surface; soft glow felt more than seen; power implied, never shouted.
+Operationally, accent glows peak near 25% alpha, edge lights are 1px, no
+saturated fills, no motion louder than the 420ms cinematic tier, and flashy
+effects (glitch, scramble, plasma) stay rejected. Ledger rows `north-star` and
+`color-focal-point` carry the verbatim wording and the colour rules. Use it as
+the first criterion of design review, `llm-review` and the Pen review packet.
+
 ## Surface Classification
 
 > **Direction (2026-06-18, founder-locked): one design system, two languages.**

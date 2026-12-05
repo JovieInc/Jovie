@@ -43,9 +43,7 @@ afterEach(() => {
   }
 
   delete document.documentElement.dataset.demoRecording;
-  delete document.documentElement.dataset.devChromeDisabled;
   delete window.__JOVIE_DEMO_RECORDING__;
-  delete window.__JOVIE_DEV_CHROME_DISABLED__;
 });
 
 describe('demo recording helpers', () => {
@@ -69,20 +67,13 @@ describe('demo recording helpers', () => {
     expect(isDemoRecordingClient()).toBe(true);
   });
 
-  it('suppresses root layout chrome in recording mode', async () => {
+  it('suppresses the cookie banner in recording mode', async () => {
     const { getRootLayoutChromeState } = await loadModule();
 
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'development',
-        isDemoRecording: true,
-        isE2EClientRuntime: false,
-      })
-    ).toEqual({
+    expect(getRootLayoutChromeState({ isDemoRecording: true })).toEqual({
       isDemoRecording: true,
       isDevChromeDisabled: false,
       shouldRenderCookieBanner: false,
-      shouldRenderDevChrome: false,
     });
   });
 
@@ -91,105 +82,29 @@ describe('demo recording helpers', () => {
 
     const { getRootLayoutChromeState } = await loadModule();
 
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'development',
-        isDemoRecording: false,
-        isE2EClientRuntime: false,
-      })
-    ).toEqual({
+    expect(getRootLayoutChromeState({ isDemoRecording: false })).toEqual({
       isDemoRecording: false,
       isDevChromeDisabled: true,
       shouldRenderCookieBanner: false,
-      shouldRenderDevChrome: false,
     });
   });
 
-  it('keeps normal development chrome when recording mode is off', async () => {
+  it('renders the cookie banner when recording mode is off', async () => {
     const { getRootLayoutChromeState } = await loadModule();
 
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'development',
-        isDemoRecording: false,
-        isE2EClientRuntime: false,
-      })
-    ).toEqual({
+    expect(getRootLayoutChromeState({ isDemoRecording: false })).toEqual({
       isDemoRecording: false,
       isDevChromeDisabled: false,
       shouldRenderCookieBanner: true,
-      shouldRenderDevChrome: true,
     });
   });
 
-  it('never mounts developer chrome in preview or production builds', async () => {
-    const { getRootLayoutChromeState } = await loadModule();
+  it('exposes no developer overlay switch (dev toolbar removed)', async () => {
+    const mod = await loadModule();
+    const state = mod.getRootLayoutChromeState({ isDemoRecording: false });
 
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'preview',
-        isDemoRecording: false,
-        isE2EClientRuntime: false,
-      }).shouldRenderDevChrome
-    ).toBe(false);
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'production',
-        isDemoRecording: false,
-        isE2EClientRuntime: false,
-      }).shouldRenderDevChrome
-    ).toBe(false);
-  });
-
-  it('suppresses dev chrome when NEXT_PUBLIC_E2E_MODE is set', async () => {
-    process.env.NEXT_PUBLIC_E2E_MODE = '1';
-    const { getRootLayoutChromeState } = await loadModule();
-
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'development',
-        isDemoRecording: false,
-      })
-    ).toEqual({
-      isDemoRecording: false,
-      isDevChromeDisabled: false,
-      shouldRenderCookieBanner: true,
-      shouldRenderDevChrome: false,
-    });
-  });
-
-  it('keeps dev chrome when only the test auth bypass is enabled', async () => {
-    delete process.env.NEXT_PUBLIC_E2E_MODE;
-    process.env.E2E_USE_TEST_AUTH_BYPASS = '1';
-    const { getRootLayoutChromeState } = await loadModule();
-
-    expect(
-      getRootLayoutChromeState({
-        devEnv: 'development',
-        isDemoRecording: false,
-      })
-    ).toEqual({
-      isDemoRecording: false,
-      isDevChromeDisabled: false,
-      shouldRenderCookieBanner: true,
-      shouldRenderDevChrome: true,
-    });
-  });
-
-  it('reads client chrome suppression from the html dataset', async () => {
-    document.documentElement.dataset.devChromeDisabled = '1';
-
-    const { isDevChromeDisabledClient } = await loadModule();
-
-    expect(isDevChromeDisabledClient()).toBe(true);
-  });
-
-  it('reads client chrome suppression from the stable window marker', async () => {
-    window.__JOVIE_DEV_CHROME_DISABLED__ = true;
-
-    const { isDevChromeDisabledClient } = await loadModule();
-
-    expect(isDevChromeDisabledClient()).toBe(true);
+    expect(state).not.toHaveProperty('shouldRenderDevChrome');
+    expect(mod).not.toHaveProperty('isDevChromeDisabledClient');
   });
 
   it('reads client recording mode from the html dataset', async () => {

@@ -28,9 +28,6 @@ const APP_COOKIES = new Set([
   ...DEV_TEST_AUTH_COOKIE_NAMES,
 ]);
 
-/** Cookies to preserve (gates toolbar visibility in production) */
-const PRESERVE_PREFIXES = ['__dev_toolbar'];
-
 export async function POST() {
   if (!isExplicitDevelopmentEnvironment()) {
     return developmentOnlyForbiddenJson(undefined, {
@@ -44,9 +41,6 @@ export async function POST() {
 
   for (const cookie of allCookies) {
     const { name } = cookie;
-
-    // Skip preserved cookies
-    if (PRESERVE_PREFIXES.some(p => name.startsWith(p))) continue;
 
     const isAuthCookie = isBetterAuthCookieName(name);
     const isAppCookie = APP_COOKIES.has(name);

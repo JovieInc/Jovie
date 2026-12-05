@@ -202,7 +202,7 @@ export const AppShellFrame = memo(function AppShellFrame({
                       className={cn(
                         // Shell-level pane never owns vertical scroll — routes and table
                         // surfaces scroll inside this clip so the right rail stays fixed.
-                        'flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden overflow-x-auto overscroll-contain pb-[var(--dev-toolbar-height,0px)]',
+                        'flex flex-1 min-h-0 min-w-0 flex-col overflow-hidden overflow-x-auto overscroll-contain',
                         SHELL_RAIL_MAIN_PLANE,
                         contentClassName
                       )}

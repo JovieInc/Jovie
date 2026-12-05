@@ -246,9 +246,10 @@ test('certificate data modules do not exempt Ovie UI or unknown neighbors', () =
   const files = [
     'golden-path-funnel',
     'golden-path-status',
-    'prod-golden-path-carry',
     'prod-golden-path-ledger',
     'prod-golden-path-projection',
+    'prod-golden-path-carry',
+    'quality-scoreboard-producer',
   ].map(name => `apps/web/lib/ovie/certifications/${name}.ts`);
   files.push('apps/web/lib/ovie/home/company-tiles.ts');
   assert.deepEqual(routeChangedFiles(files), {

@@ -94,15 +94,6 @@ jobs:
           MAIN_SHA: ${{ steps.skip.outputs.main_sha }}
         run: node scripts/golden-path-nightly-intake.mjs
 
-      - name: Resolve Linear issue when main is already green
-        if: ${{ steps.skip.outputs.skip == 'true' }}
-        env:
-          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          REMEDIATION_TRIGGERS_DISABLED: ${{ vars.REMEDIATION_TRIGGERS_DISABLED }}
-          GOLDEN_PATH_RESULT: success
-          MAIN_SHA: ${{ steps.skip.outputs.main_sha }}
-        run: node scripts/golden-path-nightly-intake.mjs
-
   # Nothing fails without a repair or a success (JOV-14467): a red main run opens or updates this
   # workflow's repair issue and the next green resolves it.
   report-outcome:

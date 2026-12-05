@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { reconcileCreditedArtistProfiles } from '@/lib/discography/collaborator-profile-reconciliation';
+import { ensureUnclaimedArtistProfileForEntity } from '@/lib/discography/exact-artist-profile-ensure';
 
 const hoisted = vi.hoisted(() => {
   const dbSelectResults: unknown[][] = [];
@@ -140,11 +142,6 @@ vi.mock('@/lib/utils/logger', () => ({
 vi.mock('@/lib/profile/public-release-eligibility', () => ({
   publicReleaseEligibilitySqlPredicate: vi.fn(() => 'public-release-only'),
 }));
-
-const {
-  ensureUnclaimedArtistProfileForEntity,
-  reconcileCreditedArtistProfiles,
-} = await import('@/lib/discography/collaborator-profile-reconciliation');
 
 const candidate = {
   artistId: 'f5441adb-6789-449a-9553-ab7460c9c61c',

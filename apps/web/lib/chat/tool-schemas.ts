@@ -123,7 +123,7 @@ export const TOOL_SCHEMAS = {
 
   createMerch: {
     description:
-      'Generate exactly three premium merch options from a verified merch source. Call findMerchSources first when the artist has not selected a catalog title or explicitly supplied a phrase. If no itemType is stated, generate a premium tee and tell the artist it can be changed after selection. Never ask a product question in the same turn as this tool call, and never generate a person, face, model, or artist likeness by default.',
+      'Generate premium merch draft options from a verified source. Call this directly when the artist asks to make merch. Omit source when the artist has not specified one and the tool will choose a verified catalog title when available. If no itemType is stated, generate a premium tee and tell the artist it can be changed after selection. Never ask a product question in the same turn as this tool call, and never generate a person, face, model, or artist likeness by default.',
     inputSchema: chatToolSchema({
       prompt: z.string().max(500).optional(),
       itemType: z.string().max(80).optional(),
@@ -148,7 +148,7 @@ export const TOOL_SCHEMAS = {
 
   findMerchSources: {
     description:
-      'List and rank confirmed catalog title candidates before creating merch. Use first for “make me merch,” “use a lyric/title of mine,” or “idk, help me pick.” Return the best candidate instead of asking the artist to provide unavailable lyrics.',
+      'List and rank confirmed catalog title candidates when the artist wants to explore or verify a specific source. For a direct request to make merch without a specified source, call createMerch instead.',
     inputSchema: chatToolSchema({}),
   },
 

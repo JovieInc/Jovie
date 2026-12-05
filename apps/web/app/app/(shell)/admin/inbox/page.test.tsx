@@ -8,14 +8,17 @@ vi.mock('@/components/features/admin/hud/OvieInbox', () => ({
   OvieInbox: ({
     caseId,
     showHeading,
+    showQueue,
   }: {
     readonly caseId?: string;
     readonly showHeading?: boolean;
+    readonly showQueue?: boolean;
   }) => (
     <section
       data-testid='existing-unified-inbox'
       data-case-id={caseId}
       data-show-heading={showHeading}
+      data-show-queue={showQueue}
     />
   ),
 }));
@@ -66,13 +69,17 @@ describe('guarded Ovie Operator Inbox destination', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the existing inbox after the current admin and privacy guard', async () => {
+  it('renders the full queue after the current admin and privacy guard', async () => {
     const { default: InboxPage } = await import('./page');
     render(await InboxPage({ searchParams: Promise.resolve({}) }));
     expect(requireCurrentAdminPageAccess).toHaveBeenCalledOnce();
     expect(screen.getByTestId('existing-unified-inbox')).toHaveAttribute(
       'data-show-heading',
       'false'
+    );
+    expect(screen.getByTestId('existing-unified-inbox')).toHaveAttribute(
+      'data-show-queue',
+      'true'
     );
     expect(screen.getByTestId('existing-unified-inbox')).not.toHaveAttribute(
       'data-case-id'

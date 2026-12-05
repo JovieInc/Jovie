@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Presence photo sync rail — implementation evidence</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0d0e12;
+        --surface: #14151a;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --accent: #3ea6ff;
+        --warning: #f5a524;
+        --success: #3dd68c;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 14px/1.4 ui-sans-serif, system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 72px 1fr 360px;
+        min-height: 100vh;
+      }
+      .nav,
+      .main,
+      .rail {
+        border-right: 1px solid var(--border);
+      }
+      .rail {
+        border-right: 0;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+      }
+      .nav {
+        padding: 16px 12px;
+        color: var(--muted);
+      }
+      .nav .active {
+        color: var(--text);
+      }
+      .main {
+        padding: 24px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 28px;
+        font-weight: 600;
+      }
+      .sub {
+        color: var(--muted);
+        margin-bottom: 16px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .warn {
+        color: var(--warning);
+      }
+      .ok {
+        color: var(--success);
+      }
+      .rail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      .rail-body {
+        padding: 16px;
+        display: grid;
+        gap: 16px;
+        flex: 1;
+      }
+      .photos {
+        display: flex;
+        justify-content: center;
+        gap: 28px;
+      }
+      .slot {
+        text-align: center;
+      }
+      .avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 999px;
+        margin: 0 auto 8px;
+        background: #2a2b31;
+      }
+      .avatar.proposed {
+        background: var(--accent);
+      }
+      .slot label {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .summary {
+        color: var(--muted);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .row span:first-child {
+        color: var(--muted);
+      }
+      .rail-footer {
+        padding: 16px;
+        border-top: 1px solid var(--border);
+      }
+      button {
+        width: 100%;
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 14px;
+        background: var(--accent);
+        color: #041018;
+        font-weight: 600;
+      }
+      button.secondary {
+        background: transparent;
+        color: var(--text);
+        border: 1px solid var(--border);
+      }
+      button:disabled {
+        opacity: 0.45;
+      }
+      .badge {
+        display: inline-block;
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      @media (max-width: 800px) {
+        .shell {
+          grid-template-columns: 1fr;
+        }
+        .nav,
+        .main {
+          display: none;
+        }
+        .rail {
+          border-left: 0;
+          min-height: 100vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell" data-evidence-source="presence-photo-sync-rail-implementation">
+      <aside class="nav">
+        <div>Jovie</div>
+        <p class="active">Presence</p>
+      </aside>
+      <main class="main">
+        <h1>Presence</h1>
+        <div class="sub" id="page-sub">Row Fix photo · ready to Apply</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Profile</th>
+              <th>Platform</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>YouTube · @unmarkedpavement</td>
+              <td>YouTube</td>
+              <td class="warn" id="table-status">Mismatch</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="badge">
+          Evidence harness mirrors shipped rail copy/states from
+          PresencePhotoSyncRail (write unsupported · no destination mutation).
+        </div>
+      </main>
+      <aside class="rail" data-testid="presence-photo-sync-rail" data-write-capability="unsupported">
+        <div class="rail-header">
+          <div>
+            <strong>Fix photo</strong>
+            <div class="sub" style="margin: 0">YouTube · @unmarkedpavement</div>
+          </div>
+          <span aria-hidden="true">×</span>
+        </div>
+        <div class="rail-body">
+          <div class="photos">
+            <div class="slot" data-testid="presence-photo-sync-current">
+              <div class="avatar" id="current-avatar"></div>
+              <label>Current</label>
+            </div>
+            <div class="slot" data-testid="presence-photo-sync-proposed">
+              <div class="avatar proposed" id="proposed-avatar"></div>
+              <label id="proposed-label">Proposed</label>
+            </div>
+          </div>
+          <p class="summary" data-testid="presence-photo-sync-summary" id="summary">
+            At a glance: proposed photo, destination, exception. One Apply.
+          </p>
+          <div>
+            <div class="row">
+              <span>Destination</span><span>YouTube · @unmarkedpavement</span>
+            </div>
+            <div class="row">
+              <span id="status-label">Exception</span>
+              <span class="warn" id="status-value">Mismatch</span>
+            </div>
+            <div class="row">
+              <span>Network write</span><span>Write unsupported</span>
+            </div>
+          </div>
+        </div>
+        <div class="rail-footer">
+          <button type="button" data-testid="presence-photo-sync-apply" id="primary">
+            Apply
+          </button>
+        </div>
+      </aside>
+    </div>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const state = params.get('state') || 'mismatch';
+      const pageSub = document.getElementById('page-sub');
+      const tableStatus = document.getElementById('table-status');
+      const summary = document.getElementById('summary');
+      const statusLabel = document.getElementById('status-label');
+      const statusValue = document.getElementById('status-value');
+      const primary = document.getElementById('primary');
+      const proposedLabel = document.getElementById('proposed-label');
+      const proposedAvatar = document.getElementById('proposed-avatar');
+      const rail = document.querySelector('[data-testid="presence-photo-sync-rail"]');
+      rail.dataset.exception = state;
+      if (state === 'stale') {
+        pageSub.textContent = 'Stale resolved in place.';
+        tableStatus.textContent = 'Stale · 9d';
+        summary.textContent = 'Observation stale. Refresh in place, then Apply.';
+        statusValue.textContent = 'Stale · 9d ago';
+        primary.textContent = 'Refresh';
+        primary.className = 'secondary';
+        primary.dataset.testid = 'presence-photo-sync-refresh';
+      } else if (state === 'missing') {
+        pageSub.textContent = 'Missing resolved in place.';
+        tableStatus.textContent = 'Missing';
+        summary.textContent = 'No canonical photo. Add it here, then Apply.';
+        statusValue.textContent = 'Missing source';
+        proposedAvatar.classList.remove('proposed');
+        proposedLabel.textContent = 'Proposed';
+        primary.textContent = 'Add photo';
+        primary.className = 'secondary';
+        primary.disabled = true;
+        const apply = document.createElement('div');
+        apply.style.marginTop = '8px';
+        apply.innerHTML =
+          '<button type="button" class="secondary" disabled data-testid="presence-photo-sync-apply">Apply</button>';
+        primary.insertAdjacentElement('afterend', apply.firstChild);
+      } else if (state === 'recorded') {
+        pageSub.textContent = 'Result stays in the same rail.';
+        tableStatus.textContent = 'Recorded';
+        tableStatus.className = 'ok';
+        summary.textContent =
+          'Saved here. Destination write is unsupported, so nothing was changed on the network.';
+        statusLabel.textContent = 'Status';
+        statusValue.textContent = 'Recorded · not written';
+        statusValue.className = 'ok';
+        proposedLabel.textContent = 'Recorded';
+        primary.textContent = 'Undo';
+        primary.className = 'secondary';
+        primary.dataset.testid = 'presence-photo-sync-undo';
+        rail.dataset.phase = 'recorded';
+      } else {
+        rail.dataset.phase = 'preview';
+      }
+    </script>
+  </body>
+</html>

@@ -159,29 +159,6 @@ export const RATE_LIMITERS = {
   // ---------------------------------------------------------------------------
 
   /**
-   * Anonymous onboarding chat, first touch only: 20 session starts per hour per IP.
-   *
-   * Charged exclusively on requests that arrive without a valid onboarding
-   * session cookie — i.e. the visitor's very first message. Those requests
-   * already cleared Turnstile, so they draw on a dedicated pool instead of
-   * the shared IP/ASN pools below. Those pools are sized for sustained
-   * traffic and are routinely exhausted by carrier-grade NAT and corporate
-   * egress, which dead-ended real first-time visitors on message #1
-   * (JOV-6114).
-   *
-   * The dedicated pool is capped at the SAME hourly rate as the sustained
-   * per-IP limiter (20/hour): it exists so a shared-egress IP cannot pre-burn
-   * the shared pools before message #1, NOT to grant extra hourly throughput.
-   * A larger budget (previously 120/hour) let an attacker discard the session
-   * cookie on every request and buy 6x the sustained LLM spend (cookie-reset
-   * bypass, PR #18095 review).
-   *
-   * Deliberately NOT requireRedis: this is an allowance for Turnstile-verified
-   * fresh sessions only, so it degrades to per-instance memory during a Redis
-   * outage rather than hard-failing a new visitor's first message. Subsequent
-   * turns stay fail-closed via the IP/ASN/session limiters below.
-   */
-  /**
    * Canary passage tokens for the /start bot check (JOV-9625): 12 granted
    * passages per hour across all canary runs. A production certification
    * run uses one. Fail closed without Redis: when exceeded or unavailable the
@@ -198,11 +175,16 @@ export const RATE_LIMITERS = {
     trafficClass: 'internal',
   } satisfies RateLimitConfig,
 
+  /**
+   * Dedicated fresh-session pool, so sustained traffic on shared egress
+   * cannot exhaust the first-turn budget. Matches the sustained per-IP cap.
+   */
   anonymousOnboardingChatFirstTouch: {
     name: 'Anonymous Onboarding Chat (First Touch)',
     limit: 20,
     window: '1 h',
     prefix: 'anon_onb_chat_first_touch',
+    requireRedis: true,
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',
@@ -482,6 +464,37 @@ export const RATE_LIMITERS = {
     limit: 10,
     window: '1 h',
     prefix: 'public:agent-profile-create',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Anonymous Jovie link creation (POST /api/links): 20 per hour per IP.
+   * Each create can call several catalog providers. Advisory on a Redis
+   * outage: the route falls back to a per-instance limit instead of failing.
+   */
+  smartLinkCreate: {
+    name: 'Jovie Link Create',
+    limit: 20,
+    window: '1 h',
+    prefix: 'public:smart-link-create',
+    analytics: false,
+    algorithm: 'fixed-window',
+    trafficClass: 'anonymous',
+    requireRedis: true,
+  } satisfies RateLimitConfig,
+
+  /**
+   * Global daily ceiling for Jovie link creation, keyed by a constant. Bounds
+   * provider spend when per-IP keys are spread across many egress IPs.
+   */
+  smartLinkCreateGlobal: {
+    name: 'Jovie Link Create Global',
+    limit: 5_000,
+    window: '1 d',
+    prefix: 'public:smart-link-create-global',
     analytics: false,
     algorithm: 'fixed-window',
     trafficClass: 'anonymous',

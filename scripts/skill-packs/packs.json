@@ -21,11 +21,11 @@
           "review/specialists/targeted.md"
         ]
       },
-      "ref": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
-      "upstreamVersion": "1.104.2.0",
+      "ref": "6749a1b899db97c1bae22faac51b59d48898969a",
+      "upstreamVersion": "1.106.5.0",
       "versionFile": "VERSION",
       "note": "Jovie fork of upstream v0.14.5.0 (JOV-14996). Only the scope is tracked: the review checklist and specialists, as prose. Everything else upstream is machinery Jovie does not run (browse daemon, telemetry, setup, gstack-* bins), generated from our own templates, or both. Left out on purpose: state-machines.md and targeted.md drive gstack bins we do not ship, and upstream's design-checklist.md and greptile-triage.md now come from its design catalog and review-bot bins. Tracks release tags, not HEAD.",
-      "previousRef": "7ea6ead9fa88ba439002a6dc1d7409649b45e9f5",
+      "previousRef": "778934c098f5d5c5e33931ed9c9ecee1807f9fe7",
       "resolvedAt": "2026-11-29"
     },
     {
@@ -66,10 +66,10 @@
       "source": "vercel/eve",
       "upstreamPath": "skills/eve",
       "localPaths": [".claude/skills/eve"],
-      "ref": "e07d99030136003f2cf3d6daa3f86ae8db5a60dd",
+      "ref": "399d86a1ee377e42371c384ed853dd2d146eef0c",
       "lockName": "eve",
       "note": "Hand-merged 2026-11-29: took upstream ctx.memo rule and Install heading, kept the Jovie version-scope overlay, dropped a hard-coded release number that had gone stale.",
-      "previousRef": "5cefca61b0dd969cd1988f902006d585ed28d448",
+      "previousRef": "e07d99030136003f2cf3d6daa3f86ae8db5a60dd",
       "resolvedAt": "2026-11-29"
     },
     {

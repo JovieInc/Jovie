@@ -355,12 +355,12 @@ test('route navigation keeps the shell attached and inspects rendered materials 
         document.documentElement.classList.toggle('dark', value === 'dark'),
       theme
     );
-    // [sidebar entry, page heading, pathname]. Identity chrome says Identity
+    // [sidebar entry, page heading, pathname]. Profile chrome says Profile
     // (Drift T0.2 bans previousLabels). `/app` has no rail row: the header
     // bell (named Home) is its entry, and header + tab title say Home.
     for (const [entry, heading, pathname] of [
       ['New Chat', 'New Chat', '/app/chat'],
-      ['Identity', 'Identity', '/app/presence'],
+      ['Profile', 'Profile', '/app/presence'],
       ['Work', 'Work', '/app/library'],
       ['bell', 'Home', '/app'],
     ] as const) {

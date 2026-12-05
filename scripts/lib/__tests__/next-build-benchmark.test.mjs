@@ -54,9 +54,21 @@ const context = mode => ({
     'next-build-cache-lookup': { outputs: { 'cache-hit': 'false' } },
     'next-build-cache-size': { outputs: { eligible: 'true' } },
     'runner-prereqs': { outputs: { dependencies_warm: 'false' } },
+    'node-modules-cache-lookup': {
+      outcome: 'success',
+      outputs: { 'cache-hit': 'false', 'cache-matched-key': '' },
+    },
     'node-modules-cache': {
       outcome: 'success',
       outputs: { 'cache-hit': 'false', 'cache-matched-key': '' },
+    },
+    'node-modules-cache-class': {
+      outcome: 'success',
+      outputs: {
+        class: 'miss',
+        save_eligible: 'true',
+        reason: 'lookup_and_restore_empty',
+      },
     },
     'pnpm-tool-cache-prepare': { outputs: { ready: 'true' } },
     'install-dependencies': { outputs: {} },

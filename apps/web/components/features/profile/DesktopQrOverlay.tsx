@@ -1,6 +1,6 @@
 'use client';
 
-import { IconButton, PlainButton } from '@jovie/ui';
+import { IconButton } from '@jovie/ui';
 import { Smartphone, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getQrCodeDataUrl, QRCode } from '@/components/molecules/QRCode';
@@ -160,14 +160,16 @@ export function DesktopQrOverlay({ handle }: Readonly<DesktopQrOverlayProps>) {
             <p className='pl-1 text-xs font-medium text-secondary-token'>
               Open On Phone
             </p>
-            <PlainButton
+            <IconButton
+              variant='ghost'
+              size='xl'
               type='button'
               onClick={close}
               aria-label='Close'
-              className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-tertiary-token transition-colors duration-subtle hover:bg-surface-1 hover:text-secondary-token focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus'
+              className='shrink-0'
             >
               <X className='h-4 w-4' aria-hidden='true' />
-            </PlainButton>
+            </IconButton>
           </div>
           {url && pageLoaded ? (
             <QRCode

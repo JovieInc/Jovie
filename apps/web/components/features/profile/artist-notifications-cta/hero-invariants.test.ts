@@ -35,8 +35,13 @@ describe('Pearl-Notify hero morph bar invariants', () => {
     );
   });
 
-  it('hero composer surface uses white/10 backdrop — not a raw hex', () => {
-    expect(subscriptionHeroComposerSurfaceClassName).toMatch(/bg-white\/10\b/);
+  it('hero composer surface paints via companion CSS on-media token — not a raw hex', () => {
+    expect(subscriptionHeroComposerSurfaceClassName).toMatch(
+      /\bsubscription-hero-composer-surface\b/
+    );
+    expect(subscriptionHeroComposerSurfaceClassName).not.toMatch(
+      /#[0-9a-fA-F]{3,8}\b|bg-white\b/
+    );
   });
 
   /**

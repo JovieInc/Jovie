@@ -335,6 +335,40 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
     expect(runReads).toBe(0);
   });
 
+  it('defers a spent wait-0 budget only while Golden Path is in flight', async () => {
+    let runReads = 0;
+    const deferred = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 0,
+      deferInFlight: true,
+      listArtifacts: async () => ({ artifacts: [] }),
+      listRuns: async () => {
+        runReads += 1;
+        return running;
+      },
+      ...clock(),
+      log: () => {},
+    });
+    expect(deferred).toEqual({ runIds: [], reason: 'deferred-in-flight' });
+    expect(runReads).toBe(1);
+
+    runReads = 0;
+    const idle = await awaitEvidenceRunIds({
+      candidate: CANDIDATE,
+      waitMs: 0,
+      deferInFlight: true,
+      listArtifacts: async () => ({ artifacts: [] }),
+      listRuns: async () => {
+        runReads += 1;
+        return { workflow_runs: [] };
+      },
+      ...clock(),
+      log: () => {},
+    });
+    expect(idle).toEqual({ runIds: [], reason: 'wait-budget-spent' });
+    expect(runReads).toBe(1);
+  });
+
   it('is wired into the production journey gate with the range and a 15 minute cap', () => {
     const release = readFileSync(
       join(root, '.github/workflows/production-release.yml'),
@@ -342,6 +376,9 @@ describe('bounded wait for Golden Path evidence (JOV-16161)', () => {
     );
     expect(release).toContain(
       '--out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 900'
+    );
+    expect(release).toContain(
+      '--out-dir "$gate_dir/evidence" --range "$gate_dir/range.json" --wait-seconds 0 --defer-in-flight true'
     );
   });
 });

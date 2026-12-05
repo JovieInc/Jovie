@@ -31,7 +31,7 @@ describe('marketing header brand config', () => {
   it('matches the word "Jovie" only as a whole word', () => {
     expect(headlineNamesBrand('Your Jovie profile.')).toBe(true);
     expect(headlineNamesBrand('Jovie vs Linktree')).toBe(true);
-    expect(headlineNamesBrand('Control how the world sees you.')).toBe(false);
+    expect(headlineNamesBrand('Make your work easy to find.')).toBe(false);
     expect(headlineNamesBrand('Jovies everywhere')).toBe(false);
   });
 

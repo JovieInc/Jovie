@@ -23,6 +23,15 @@ const baseContext = {
 };
 
 describe('buildSystemPrompt', () => {
+  it('routes a direct merch ask to generation with tool defaults', () => {
+    const prompt = buildSystemPrompt(baseContext, []);
+    const merch = prompt.split('## Merch Creation\n')[1]?.split('\n## ')[0];
+
+    expect(merch).toMatch(
+      /call createMerch immediately.*omit source.*omit itemType/
+    );
+  });
+
   it('includes release count and release lines in discography context', () => {
     const prompt = buildSystemPrompt(baseContext, [
       {

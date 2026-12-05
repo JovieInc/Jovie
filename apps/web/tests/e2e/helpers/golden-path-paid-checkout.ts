@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { APP_ROUTES } from '@/constants/routes';
 import {
   certStep,
@@ -9,7 +9,7 @@ import {
 import type { GoldenPathBillingContext } from './golden-path-billing';
 import { prepareCertifiedCheckout } from './golden-path-checkout-fixture';
 import { prepareGoldenPathEmailOtp } from './golden-path-preview';
-import { readHostedCheckoutFormProgress } from './hosted-checkout';
+import { readHostedCheckoutFormProgress } from './hosted-checkout-form';
 import { assertOriginalCheckoutGrant } from './original-checkout-grant';
 import {
   assertOriginalCheckoutProof,
@@ -41,6 +41,11 @@ const PAID_CHECKS = {
   ],
 } as const;
 recordCertCapabilities(PAID_CHECKS);
+
+export function paidTasksWorkspace(page: Page) {
+  // Next can retain a hidden copy of the route while the live shell mounts.
+  return page.getByTestId('tasks-workspace').filter({ visible: true });
+}
 
 /**
  * Same claimed actor/profile, genuine hosted Sandbox payment, provider-delivered
@@ -255,9 +260,10 @@ export async function completeCertifiedPaidJourney(
       });
       await expectOwnedContext();
     });
+    const workspace = paidTasksWorkspace(freshPage);
     await step('onboarding', 'cone-activation-immediate-value', async () => {
       await freshPage.goto(`${origin}${APP_ROUTES.TASKS}`);
-      await expect(freshPage.getByTestId('tasks-workspace')).toBeVisible({
+      await expect(workspace).toBeVisible({
         timeout: 30_000,
       });
       await expect(
@@ -287,13 +293,13 @@ export async function completeCertifiedPaidJourney(
         )
         .toBe(1);
       await expect(
-        freshPage.getByText(taskTitle, { exact: true }).first()
+        workspace.getByText(taskTitle, { exact: true }).first()
       ).toBeVisible();
     });
     await step('onboarding', 'cone-activation-no-dead-end', async () => {
       await freshPage.reload();
       await expect(
-        freshPage.getByText(taskTitle, { exact: true }).first()
+        workspace.getByText(taskTitle, { exact: true }).first()
       ).toBeVisible();
       await expect(
         freshPage.getByTestId('tasks-upgrade-interstitial')
@@ -356,10 +362,11 @@ export async function completeCertifiedPaidJourney(
     } catch (error) {
       cleanupErrors.push(error);
     }
-    if (primaryError || cleanupErrors.length)
+    if (cleanupErrors.length)
       throw new AggregateError(
         [primaryError, ...cleanupErrors].filter(Boolean),
         'Hosted Checkout proof or independent cleanup failed'
       );
+    if (primaryError) throw primaryError;
   }
 }

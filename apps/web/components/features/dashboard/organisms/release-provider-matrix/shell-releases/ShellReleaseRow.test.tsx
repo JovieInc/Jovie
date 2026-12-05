@@ -147,13 +147,68 @@ describe('ShellReleaseRow optical fixes (JOV-12568)', () => {
     expect(source).toMatch(/<Clock\s+className='h-3\.5 w-3\.5'/);
     expect(source).toContain("<Lock className='h-3.5 w-3.5'");
     expect(source).toContain("<ExternalLink className='h-3.5 w-3.5'");
+    expect(source).not.toContain('DspAvatarStack');
     expect(source).toContain('<PlayIcon');
     expect(source).toContain(
       "<span className='min-w-0 truncate'>{release.title}</span>"
     );
-    expect(source).toContain("'min-w-0 shrink-9999'");
     expect(source).not.toContain('h-7 w-7 rounded-md');
     expect(source).not.toContain("className='h-3 w-3'");
     expect(source).not.toContain('translate-x-px');
+  });
+});
+
+describe('ShellReleaseRow title priority', () => {
+  it('hides meta columns by list container width so the title keeps its room', () => {
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={{ ...release, releaseDate: '2024-05-10' }}
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+    const row = screen.getByRole('listitem', { name: release.title });
+    const metaColumns = [
+      ...row.querySelectorAll<HTMLElement>('div.hidden.shrink-0'),
+    ];
+    expect(
+      metaColumns.map(column => column.className.match(/@\w+:/)?.[0])
+    ).toEqual(['@lg:', '@2xl:', '@3xl:']);
+    for (const column of metaColumns) {
+      expect(column.className).not.toMatch(/(^|\s)(md|lg|xl):/);
+    }
+  });
+});
+
+describe('ShellReleaseRow Pen geometry (44h rows, fixed art slot)', () => {
+  it('renders 44px rows, with art in one fixed square slot', async () => {
+    const { SHELL_RELEASE_ART_SLOT_PX, SHELL_RELEASE_ROW_HEIGHT_PX } =
+      await import('./shell-release-row-tokens');
+    render(
+      <ul>
+        <ShellReleaseRow
+          release={release}
+          isSelected={false}
+          onSelect={vi.fn()}
+        />
+      </ul>
+    );
+    const row = screen.getByRole('listitem', { name: release.title });
+    // Tailwind spacing is 4px per step: h-11 is 44px, h-8 is 32px.
+    expect(SHELL_RELEASE_ROW_HEIGHT_PX).toBe(11 * 4);
+    expect(SHELL_RELEASE_ART_SLOT_PX).toBe(8 * 4);
+    expect(row.className).toMatch(/(^|\s)h-11(\s|$)/);
+    expect(row.className).not.toMatch(/(^|\s)h-8(\s|$)/);
+
+    const slot = row.querySelector<HTMLElement>(
+      '[data-shell-release-art-slot]'
+    );
+    expect(slot?.className).toMatch(/(^|\s)h-8 w-8 shrink-0(\s|$)/);
+    // Art (or its fallback tile) fills the slot exactly, never smaller or larger.
+    const art = slot?.querySelector<HTMLElement>('[data-artwork-state]');
+    expect(art?.style.width).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
+    expect(art?.style.height).toBe(`${SHELL_RELEASE_ART_SLOT_PX}px`);
   });
 });

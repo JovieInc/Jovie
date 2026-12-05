@@ -66,6 +66,7 @@ export function SidebarChatAction({
             ref={link}
             href={APP_ROUTES.CHAT}
             prefetch={false}
+            aria-label='Chat'
             aria-current={current ? 'page' : undefined}
             aria-busy={pending || undefined}
             aria-expanded={recentChats ? shown : undefined}
@@ -100,9 +101,11 @@ export function SidebarChatAction({
             />
             <span className='sidebar-pen-label'>Chat</span>
           </Link>
-          <span id={`${id}-hint`} className='sr-only'>
-            Press Right Arrow for recent chats.
-          </span>
+          {recentChats ? (
+            <span id={`${id}-hint`} className='sr-only'>
+              Press Right Arrow for recent chats.
+            </span>
+          ) : null}
         </div>
       </PopoverAnchor>
       {recentChats ? (

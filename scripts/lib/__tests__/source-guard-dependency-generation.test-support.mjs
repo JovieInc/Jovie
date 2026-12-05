@@ -451,10 +451,16 @@ export function unitStepEnabledOnReuse({
   if (reuse === 'true') return false;
   if (name === guardName || name === 'Prepare merged source guard generation')
     return row.role === 'guard-unit';
+  if (name === 'Fetch head and base history only')
+    // CI-104/CI-108: tip-lean roles skip pre-setup unshallow (restore-first).
+    return row.role !== 'guard-unit' && row.parity_group !== 'typecheck';
+  if (name === 'Fetch Aff tip and base history after restore')
+    return row.role === 'guard-unit' || row.parity_group === 'typecheck';
   if (name === 'Setup Node.js and pnpm')
+    // Early tip-lean setup is ungated on mq-parity; late remaining/contracts stay gated.
     return (
       row.role === 'guard-unit' ||
-      (row.parity_group === 'typecheck' && typecheck === 'true') ||
+      row.parity_group === 'typecheck' ||
       (row.parity_group === 'remaining' && remaining === 'true') ||
       (row.shard === 'contracts' && ci === 'true')
     );
@@ -462,8 +468,9 @@ export function unitStepEnabledOnReuse({
     // Remaining web parity still warms early.
     return row.parity_group === 'remaining' && web === 'true';
   if (name === 'Setup Playwright warm path after units')
-    // Aff/guard-unit Chromium warm after jsdom units (script-contracts).
-    return row.role === 'guard-unit';
+    // Aff/guard-unit Chromium warm after jsdom units when web=true
+    // (scripts-only Aff skips; JOV-16231 #27393).
+    return row.role === 'guard-unit' && web === 'true';
   return true;
 }
 

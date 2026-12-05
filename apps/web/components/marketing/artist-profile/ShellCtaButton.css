@@ -92,7 +92,8 @@
 
 :where(.system-b-root-not-found-copy) {
   position: relative;
-  margin-top: calc(var(--space-16) * -1);
+  /* No negative margin: the headline must never overlap the 404 numerals. */
+  margin-top: 0;
 }
 
 :where(.system-b-root-not-found-title) {

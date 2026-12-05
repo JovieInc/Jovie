@@ -49,6 +49,13 @@ describe('MarketingFooter', () => {
     ).toHaveAttribute('href', '/legal/privacy#privacy-choices');
   });
 
+  it('does not decorate the footer logo hover with opacity', () => {
+    render(<MarketingFooter />);
+    const logo = screen.getByRole('link', { name: 'Jovie Home' });
+
+    expect(logo.className).not.toMatch(/hover:opacity-/);
+  });
+
   beforeEach(() => {
     mockUsePathname.mockReturnValue('/about');
     themeState.theme = 'dark';

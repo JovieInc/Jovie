@@ -8,9 +8,10 @@
  */
 
 import { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import type React from 'react';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
+import { renderPublicNotFoundResponse } from '@/app/[username]/_lib/public-not-found-response';
 import { PreferredDspRedirect } from '@/app/[username]/[slug]/PreferredDspRedirect';
 import { PreserveSearchRedirect } from '@/app/[username]/[slug]/PreserveSearchRedirect';
 import {
@@ -75,7 +76,7 @@ import { generateMusicStructuredData } from './_lib/structured-data';
  * True only for the reserved screen-certification fixture handle, and only
  * when the shared render-fixture gate admits it (never on a real production
  * deployment — see `screen-cert-fixture.ts`). Callers still must fetch by the
- * exact registered fixture slug; this alone never bypasses `notFound()`.
+ * exact registered fixture slug; all other slugs still return a 404.
  */
 function isScreenCertSmartLinkFixtureRequest(
   normalizedUsername: string
@@ -100,25 +101,19 @@ interface PageProps {
 type Creator = NonNullable<Awaited<ReturnType<typeof getCreatorByUsername>>>;
 type Content = NonNullable<Awaited<ReturnType<typeof getContentBySlug>>>;
 
-/**
- * Resolves content by slug, handling old-slug redirects.
- * Calls notFound() if content cannot be found.
- */
-async function resolveContentOrRedirect(
-  creator: Creator,
-  slug: string
-): Promise<Content | null> {
-  const content = await getContentBySlug(creator.id, slug);
-  if (content) return content;
-
-  const redirectInfo = await findRedirectByOldSlug(creator.id, slug);
-  if (redirectInfo) {
-    permanentRedirect(
-      `/${creator.usernameNormalized}/${redirectInfo.currentSlug}`
-    );
+const getSmartLinkContent = cache(async (creatorId: string, slug: string) => {
+  const content = await getContentBySlug(creatorId, slug);
+  if (content?.type !== 'track' || !content.releaseSlug) {
+    return { content, releaseAliasSlug: null };
   }
-  return null;
-}
+  // A proven release alias owns the short URL before a nested track fallback.
+  const redirect = await findRedirectByOldSlug(creatorId, slug);
+  const releaseAliasSlug =
+    redirect?.type === 'release' && redirect.currentSlug !== slug
+      ? redirect.currentSlug
+      : null;
+  return { content, releaseAliasSlug };
+});
 
 function creatorToArtist(creator: Creator): Artist {
   return {
@@ -142,14 +137,14 @@ export default async function ContentSmartLinkPage({
   const { username, slug } = await params;
 
   if (!username || !slug) {
-    notFound();
+    return renderPublicNotFoundResponse();
   }
 
   const normalizedUsername = username.toLowerCase();
   const opaqueDecision =
     await resolveOpaqueInternalProfileUsername(normalizedUsername);
   if (opaqueDecision.action === 'not_found') {
-    notFound();
+    return renderPublicNotFoundResponse();
   }
   if (opaqueDecision.action === 'redirect') {
     permanentRedirect(opaqueInternalProfileRedirectPath(opaqueDecision, slug));
@@ -158,24 +153,30 @@ export default async function ContentSmartLinkPage({
   const isFixtureRequest =
     isScreenCertSmartLinkFixtureRequest(normalizedUsername);
   if (isFixtureRequest && slug !== SCREEN_CERT_SMARTLINK_RELEASE_SLUG) {
-    notFound();
+    return renderPublicNotFoundResponse();
   }
 
   const creator = isFixtureRequest
     ? SCREEN_CERT_SMARTLINK_FIXTURE_CREATOR
     : await getCreatorByUsername(normalizedUsername);
   if (!creator) {
-    notFound();
+    return renderPublicNotFoundResponse();
   }
 
-  const content = isFixtureRequest
-    ? SCREEN_CERT_SMARTLINK_RELEASE_CONTENT
-    : await resolveContentOrRedirect(creator, slug);
+  const { content, releaseAliasSlug } = isFixtureRequest
+    ? { content: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT, releaseAliasSlug: null }
+    : await getSmartLinkContent(creator.id, slug);
   if (!content) {
+    const redirect = await findRedirectByOldSlug(creator.id, slug);
+    if (redirect) {
+      permanentRedirect(
+        `/${creator.usernameNormalized}/${redirect.currentSlug}`
+      );
+    }
     // Real-but-unpublished entity → alerts opt-in instead of 404 (JOV-3682).
     const unpublished = await getUnpublishedReleasePresence(creator.id, slug);
     if (!unpublished) {
-      notFound();
+      return renderPublicNotFoundResponse();
     }
     return (
       <Suspense fallback={<UnpublishedEntityAlertsFallback />}>
@@ -187,13 +188,13 @@ export default async function ContentSmartLinkPage({
     );
   }
 
-  // Tracks use a client redirect here to preserve query params like dsp/UTM
-  // while keeping this route prerendered. Metadata points crawlers at the
-  // nested canonical path.
+  // Keep this route prerendered and preserve query params across the hop.
   if (content.type === 'track' && content.releaseSlug) {
+    const landingSlug =
+      releaseAliasSlug ?? `${content.releaseSlug}/${content.slug}`;
     return (
       <PreserveSearchRedirect
-        href={`/${creator.usernameNormalized}/${content.releaseSlug}/${content.slug}`}
+        href={`/${creator.usernameNormalized}/${landingSlug}`}
       />
     );
   }
@@ -634,7 +635,7 @@ export async function generateMetadata({
   const opaqueDecision =
     await resolveOpaqueInternalProfileUsername(normalizedUsername);
   if (opaqueDecision.action === 'not_found') {
-    // The page renders notFound() for this state, and Next automatically
+    // The page returns a 404 for this state, and Next automatically
     // injects <meta name="robots" content="noindex"> into every status > 400
     // render; an explicit robots meta here emitted a SECOND robots tag (the
     // JOV-12153 duplicate-robots class). Title-only, like the other miss
@@ -658,9 +659,16 @@ export async function generateMetadata({
     return NOT_FOUND_METADATA;
   }
 
-  const content = isFixtureRequest
-    ? SCREEN_CERT_SMARTLINK_RELEASE_CONTENT
-    : await getContentBySlug(creator.id, slug);
+  const { content, releaseAliasSlug } = isFixtureRequest
+    ? { content: SCREEN_CERT_SMARTLINK_RELEASE_CONTENT, releaseAliasSlug: null }
+    : await getSmartLinkContent(creator.id, slug);
+  if (releaseAliasSlug) {
+    return {
+      alternates: {
+        canonical: `${BASE_URL}/${creator.usernameNormalized}/${releaseAliasSlug}`,
+      },
+    };
+  }
   if (!content) {
     const unpublished = await getUnpublishedReleasePresence(creator.id, slug);
     if (unpublished) {

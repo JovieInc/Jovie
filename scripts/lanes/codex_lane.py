@@ -1309,6 +1309,16 @@ def run_account(name: str, handle, cmd: list[str], prompt: str, cwd, now: float,
             if kind == "ok":
                 entry.pop("lastError", None)  # stale failure with no active bank
         update_state(record)
+        if kind in ("limit", "rate", "auth"):
+            try:
+                from scripts.lanes import usage_ledger as _usage_ledger
+            except ModuleNotFoundError:
+                import usage_ledger as _usage_ledger
+            try:
+                _usage_ledger.record_codex_terminal_limit(
+                    STATE.parent, name, output, kind, completed_at, until)
+            except Exception:
+                pass
         if kind == "limit" and not current_login_mode() and maybe_redeem(name, handle, time.time()):
             return 0, "reset-credit", None
         return code, kind, until

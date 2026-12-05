@@ -18,7 +18,7 @@ import {
 } from '@/components/homepage/intent-store';
 import { ONBOARDING_ENTRY_TITLE } from '@/lib/onboarding/empty-state';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
-import { OnboardingChat } from './OnboardingChat';
+import { OnboardingChat } from './OnboardingChat'; // ONB-76/78/80 CTA: OnboardingChat.auth-cta.test.tsx
 
 const chat = vi.hoisted(() => ({
   messages: [] as UIMessage[],
@@ -29,8 +29,7 @@ const chat = vi.hoisted(() => ({
   onError: undefined as undefined | ((error: Error) => void),
 }));
 
-// The chat transport is the only stand-in: the composer, message rows and
-// recovery rows below are the real components.
+// Transport stand-in only; ONB-74/78/80 auth+enrichment CTA: OnboardingChat.auth-cta.test.tsx.
 vi.mock('next/dynamic', async () => {
   const { default: dynamic } = await import('next/dist/shared/lib/app-dynamic');
   return { default: dynamic };
@@ -123,8 +122,10 @@ describe('OnboardingChat states', () => {
     chat.onError = undefined;
   });
 
-  it('opens on the blank entry with the composer ready', async () => {
-    const { container } = render(<OnboardingChat {...verified} />);
+  it('opens the scripted entry with the composer ready before any challenge', async () => {
+    const { container } = render(
+      <OnboardingChat requiresTurnstile={false} turnstileToken={null} />
+    );
 
     expect(
       await screen.findByRole('heading', { name: ONBOARDING_ENTRY_TITLE })

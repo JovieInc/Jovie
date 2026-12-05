@@ -12,11 +12,6 @@ import {
   selectMissedCohort,
 } from '../auto-ready-green-drafts.mjs';
 import {
-  filterList,
-  triggerNames,
-  workflowTriggers,
-} from '../workflow-triggers.mjs';
-import {
   createGreenSourceController,
   greenPushReceiptCases,
 } from './fixtures/green-source-controller.mjs';
@@ -325,47 +320,6 @@ describe('green-source controller contract', () => {
       'never enables auto-merge or enrolls the merge queue'
     );
   });
-
-  it('keeps writer-proof recovery manual-only and wakes green-source from CI events', () => {
-    const on = workflowTriggers(workflow);
-    expect(triggerNames(on)).toEqual(['workflow_dispatch', 'workflow_run']);
-    // Source Validation completed last on 84 of 85 measured PR heads, so it is
-    // the only wake (scripts/lib/__tests__/wake-fanout-contract.test.mjs).
-    expect(filterList(on.workflow_run.workflows)).toEqual([
-      'Source Validation',
-    ]);
-    expect(filterList(on.workflow_run.types)).toEqual(['completed']);
-    expect(workflow).not.toContain('github.event.check_suite');
-    expect(workflow).not.toMatch(/^concurrency:/m);
-    expect(workflow).toContain(
-      'group: auto-ready-green-source-${{ github.event.inputs.pr_number'
-    );
-    const greenSource = workflow.slice(workflow.indexOf('\n  green-source:'));
-    expect(greenSource).toContain('cancel-in-progress: true');
-    expect(
-      greenSource.indexOf('Debounce repeated source completions')
-    ).toBeLessThan(greenSource.indexOf('actions/create-github-app-token@'));
-    expect(workflow).toContain('RUN_OFFSET: ${{ github.run_number }}');
-    expect(workflow).toContain('scripts/auto-ready-green-drafts.sh');
-    expect(workflow).toContain("github.event_name == 'workflow_dispatch'");
-    expect(workflow).toContain(
-      "github.event.workflow_run.event == 'pull_request'"
-    );
-    expect(workflow).not.toContain('ready_for_review/CI cascade');
-    expect(workflow).not.toContain('secrets.GITHUB_TOKEN');
-  });
-
-  it('mints a short-lived Jovie App token for green-source mutations', () => {
-    expect(workflow).toContain(
-      'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'
-    );
-    expect(workflow).toContain(
-      'GH_TOKEN: ${{ steps.app-token.outputs.token }}'
-    );
-    expect(workflow).toContain('id: green-source');
-    expect(workflow).toContain('TARGET_PR');
-    expect(workflow).toContain('TARGET_HEAD');
-  });
 });
 
 describe('missed-event cohort selection', () => {
@@ -381,9 +335,12 @@ describe('missed-event cohort selection', () => {
       listed({ number: 36, mergeable: 'CONFLICTING' }),
       listed({ number: 37, baseRefName: 'feat/parent' }),
       listed({ number: 38 }),
+      listed({ number: 39, mergeable: 'UNKNOWN', mergeStateStatus: 'UNKNOWN' }),
     ];
-    expect(selectMissedCohort(prs, { limit: 10 })).toEqual([30, 31, 38]);
-    expect(selectMissedCohort(prs, { limit: 10, skip: 31 })).toEqual([30, 38]);
+    expect(selectMissedCohort(prs, { limit: 10 })).toEqual([30, 31, 38, 39]);
+    expect(selectMissedCohort(prs, { limit: 10, skip: 31 })).toEqual([
+      30, 38, 39,
+    ]);
     expect(selectMissedCohort(prs, { limit: 0 })).toEqual([]);
   });
 
@@ -400,7 +357,9 @@ describe.concurrent('green-source shell controller (fake gh)', () => {
     repoRoot,
     head,
     writerBody,
-    checks: greenChecks(),
+    checks: greenChecks([
+      { name: 'Optional check', bucket: 'skipping', state: 'SKIPPED' },
+    ]),
   });
   afterAll(() => runController.cleanup());
 
@@ -584,6 +543,36 @@ describe.concurrent('green-source shell controller (fake gh)', () => {
       );
     }
   );
+
+  it('readies an untargeted Codex draft after the inventory reports UNKNOWN', async () => {
+    const result = await runController(
+      [
+        listed({ number: 27548, body: '<!-- jovie-auto-ready: park -->' }),
+        listed({
+          number: 27549,
+          headRefName: 'codex/jov-14367-patched-dependencies',
+          body: 'Ships when green.',
+          mergeable: 'UNKNOWN',
+          mergeStateStatus: 'UNKNOWN',
+        }),
+      ],
+      {
+        MISSED_COHORT: 'all',
+        DRY_RUN: '0',
+        STATE_AFTER_FIRST_READ: JSON.stringify({
+          mergeable: 'MERGEABLE',
+          mergeStateStatus: 'CLEAN',
+        }),
+      }
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('marked #27549 ready');
+    expect(result.stdout).toContain('#27548 skip: green-source writer-parked');
+    expect(result.calls.filter(call => call.startsWith('pr ready'))).toEqual([
+      'pr ready 27549',
+    ]);
+  });
 
   it('evaluates the missed cohort instead of crashing in jq (regression)', async () => {
     const result = await runController([

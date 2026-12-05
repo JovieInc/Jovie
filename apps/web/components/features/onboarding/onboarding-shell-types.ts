@@ -23,6 +23,8 @@ export interface OnboardingShellProps {
   readonly intentId?: string;
   /** Validated URL-provided context for an automatic first message. */
   readonly starterHandoff?: StartEntryHandoff | null;
+  /** Render the legacy challenge only when the server requires it. */
+  readonly requiresTurnstile?: boolean;
   /**
    * Server-resolved synthetic principal passage (JOV-7697): mount the
    * Cloudflare test sitekey. Never derived from client input.

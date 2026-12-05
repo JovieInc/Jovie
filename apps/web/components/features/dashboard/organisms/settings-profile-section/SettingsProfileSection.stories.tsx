@@ -78,6 +78,26 @@ export const IdentityDrawer: Story = {
   ],
 };
 
+export const IdentityDrawerLongBio: Story = {
+  ...IdentityDrawer,
+  args: {
+    ...IdentityDrawer.args,
+    artist: {
+      ...artist,
+      tagline:
+        'Independent artist making dream-pop.\nBased in Los Angeles, with new music and tour dates on the way.',
+    },
+  },
+};
+
+export const IdentityDrawerEmptyDetails: Story = {
+  ...IdentityDrawer,
+  args: {
+    ...IdentityDrawer.args,
+    artist: { ...artist, tagline: undefined, location: null, hometown: null },
+  },
+};
+
 export const LowQualityAvatar: Story = {
   args: {
     avatarQuality: { status: 'low', width: 96, height: 96 },

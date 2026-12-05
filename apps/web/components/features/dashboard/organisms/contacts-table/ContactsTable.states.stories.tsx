@@ -1,3 +1,4 @@
+import '@/styles/system-b-app.css';
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite';
 import { expect, fn } from 'storybook/test';
 import { HeaderActionsProvider } from '@/contexts/HeaderActionsContext';

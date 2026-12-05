@@ -176,7 +176,7 @@ describe('AppShellFrame', () => {
     expect(plane).toHaveClass('bg-(--app-shell-content-surface)');
   });
 
-  it('reserves dev-toolbar height inside the shell scroll pane', () => {
+  it('reserves no developer-overlay space inside the shell scroll pane', () => {
     render(
       <AppShellFrame
         sidebar={<aside>Sidebar</aside>}
@@ -185,8 +185,8 @@ describe('AppShellFrame', () => {
       />
     );
 
-    expect(screen.getByTestId('app-shell-scroll')).toHaveClass(
-      'pb-[var(--dev-toolbar-height,0px)]'
+    expect(screen.getByTestId('app-shell-scroll').className).not.toContain(
+      'dev-toolbar'
     );
   });
 

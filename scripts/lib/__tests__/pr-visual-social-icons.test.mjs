@@ -39,6 +39,19 @@ describe('PR visual capture routing for Presence (JOV-7140)', () => {
     ).toEqual(['/renders/surfaces/presence-connections']);
   });
 
+  it('routes Fix Photo sync rail stories to the Presence fixture', () => {
+    expect(
+      routeChangedFiles([
+        'apps/web/components/features/presence/PresencePhotoSyncRail.stories.tsx',
+      ])
+    ).toEqual({
+      shouldReview: true,
+      routes: ['/renders/surfaces/presence-connections'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  });
+
   it('keeps public profile files on the public profile capture', () => {
     expect(
       routeChangedFiles(['apps/web/components/profile/ProfileHeader.tsx'])

@@ -27,15 +27,15 @@ describe('resolveResponsiveWarmNavMeasurement', () => {
   it('keeps the desktop root rail job-based and ordered', () => {
     expect(canonicalSidebarNavigation.map(item => item.id)).toEqual([
       'home',
-      'presence',
       'library',
       'audience',
+      'presence',
     ]);
     expect(canonicalSidebarNavigation.map(item => item.href)).toEqual([
       APP_ROUTES.DASHBOARD,
-      APP_ROUTES.PRESENCE,
       APP_ROUTES.LIBRARY,
       APP_ROUTES.CONTACTS_AUDIENCE,
+      APP_ROUTES.PRESENCE,
     ]);
   });
 

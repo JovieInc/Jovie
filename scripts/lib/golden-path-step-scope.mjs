@@ -478,7 +478,14 @@ export function withTree(root, sha, fn) {
         dir,
       ],
       {
-        env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+        // Scope reads Git blobs, including media pointers. git archive also
+        // runs LFS smudge filters, which would otherwise download unrelated
+        // images and make a complete source tree depend on LFS credentials.
+        env: {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: '0',
+          GIT_LFS_SKIP_SMUDGE: '1',
+        },
         timeout: 120_000,
       }
     );

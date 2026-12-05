@@ -62,3 +62,27 @@ export const EditingCommitsOnEnter: Story = {
     await expect(args.onSave).toHaveBeenCalledWith('Tim W.');
   },
 };
+
+export const Multiline: Story = {
+  args: {
+    label: 'Bio',
+    value: 'Independent artist and producer.\nNew music and live shows.',
+    multiline: true,
+    maxLength: 512,
+    density: 'inline',
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: /^Edit Bio:/ }));
+    const input = canvas.getByRole('textbox', { name: 'Edit Bio' });
+    await userEvent.clear(input);
+    await userEvent.type(input, 'First line{Enter}Second line');
+    await expect(input).toHaveValue('First line\nSecond line');
+    await expect(args.onSave).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    await expect(args.onSave).toHaveBeenCalledWith('First line\nSecond line');
+    await expect(
+      canvas.getByRole('button', { name: /^Edit Bio:/ })
+    ).toHaveFocus();
+  },
+};

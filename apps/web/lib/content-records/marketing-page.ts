@@ -21,7 +21,7 @@ import type { ContentKindDefinition } from './kind';
  * - Prices, plan names, and included features. Those come from offer truth
  *   and the entitlement registry (same price everywhere); copy slots reject
  *   currency and price-period text.
- * - Locked lines. The homepage headline ("Control how the world sees you.",
+ * - Locked lines. The homepage headline ("Make your work easy to find.",
  *   Tim 2026-11-29) has no slot.
  */
 

@@ -98,8 +98,7 @@ function resolveFooterVariant(
   return variant === 'auto' ? autoVariant : variant;
 }
 
-const markLinkClassName =
-  'mf-logo-link -m-1.5 inline-flex rounded-full p-1.5 transition-opacity duration-subtle hover:opacity-75';
+const markLinkClassName = 'mf-logo-link -m-1.5 inline-flex rounded-full p-1.5';
 const footerLinkClassName =
   'mf-link inline-flex w-fit whitespace-nowrap rounded-md text-mid leading-[1.45] tracking-[-0.005em] transition-colors duration-subtle';
 const footerLegalLinkClassName =

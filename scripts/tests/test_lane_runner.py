@@ -1373,7 +1373,7 @@ class FakeShell:
                  failing=()):
         self.prs, self.numstat, self.ahead, self.failing, self.calls = prs, numstat, ahead, failing, []
 
-    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=()):
+    def __call__(self, args, cwd=None, timeout=600, env=None, log=None, stream=False, pass_fds=(), *, verify_push_hooks=False):
         self.calls.append(args)
         out, code = publication_response(args), 0
         if any(token in args for token in getattr(self, "hanging", ())):

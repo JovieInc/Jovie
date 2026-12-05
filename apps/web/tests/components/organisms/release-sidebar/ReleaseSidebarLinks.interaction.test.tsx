@@ -167,8 +167,17 @@ vi.mock('@/components/molecules/drawer', () => ({
     <span role='img' aria-label={label} />
   ),
   DrawerInlineNote: ({ message }: { message: string }) => <p>{message}</p>,
-  DrawerSection: ({ children }: { children?: React.ReactNode }) => (
-    <section>{children}</section>
+  DrawerSection: ({
+    children,
+    actions,
+  }: {
+    children?: React.ReactNode;
+    actions?: React.ReactNode;
+  }) => (
+    <section>
+      {actions}
+      {children}
+    </section>
   ),
   DrawerLinkSection: ({
     title,
@@ -255,33 +264,6 @@ vi.mock('@/components/molecules/drawer', () => ({
       {children}
     </section>
   ),
-  DrawerTabs: ({
-    value,
-    onValueChange,
-    options,
-    actions,
-  }: {
-    value: string;
-    onValueChange: (value: string) => void;
-    options: Array<{ value: string; label: string }>;
-    actions?: React.ReactNode;
-  }) => (
-    <div>
-      {options.map(option => (
-        <button
-          key={option.value}
-          data-testid={`drawer-tab-${option.value}`}
-          type='button'
-          aria-selected={value === option.value}
-          role='tab'
-          onClick={() => onValueChange(option.value)}
-        >
-          {option.label}
-        </button>
-      ))}
-      {actions}
-    </div>
-  ),
   DrawerSplitButton: ({
     primaryAction,
     menuItems,
@@ -318,23 +300,6 @@ vi.mock('@/components/molecules/drawer', () => ({
         ))}
       </div>
     ),
-  DrawerTabbedCard: ({
-    children,
-    tabs,
-    controls,
-    testId,
-  }: {
-    children?: React.ReactNode;
-    tabs?: React.ReactNode;
-    controls?: React.ReactNode;
-    testId?: string;
-  }) => (
-    <div data-testid={testId}>
-      {tabs}
-      {controls}
-      {children}
-    </div>
-  ),
 }));
 
 vi.mock('@/features/dashboard/atoms/DspProviderIcon', () => ({
@@ -462,7 +427,6 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
     expect(screen.getByTestId('drawer-split-button')).toBeInTheDocument();
     await user.click(screen.getByTestId('release-sidebar-add-dsp-link'));
     await user.click(screen.getByRole('button', { name: 'Apple Music' }));
@@ -497,7 +461,6 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
     await user.click(screen.getByTestId('release-sidebar-add-dsp-link'));
     await user.click(screen.getByRole('button', { name: 'Spotify' }));
     await user.type(
@@ -530,7 +493,6 @@ describe('ReleaseSidebar DSP card interactions', () => {
       />
     );
 
-    await user.click(screen.getByTestId('drawer-tab-dsps'));
     expect(
       screen.getByTestId('release-sidebar-add-dsp-link')
     ).toBeInTheDocument();

@@ -422,6 +422,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/(dynamic)/renders/surfaces/founder-funnel/page.tsx",
+      "kind": "page",
+      "route": "/renders/surfaces/founder-funnel",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/(dynamic)/start/page.tsx",
       "kind": "page",
       "route": "/start",
@@ -857,6 +865,14 @@
       "source": "apps/web/app/(marketing)/support/page.tsx",
       "kind": "page",
       "route": "/support",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/(marketing)/values/page.tsx",
+      "kind": "page",
+      "route": "/values",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
@@ -3881,6 +3897,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/api/links/route.ts",
+      "kind": "handler",
+      "route": "/api/links",
+      "methods": ["GET", "POST"],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/api/max-access-request/route.ts",
       "kind": "handler",
       "route": "/api/max-access-request",
@@ -6092,48 +6116,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataCached",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataEssential",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardDataFresh",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "getDashboardShellData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
-      "source": "apps/web/app/app/(shell)/dashboard/actions/dashboard-data.ts",
-      "kind": "action",
-      "export": "prefetchDashboardData",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/actions/link-clicks.ts",
       "kind": "action",
       "export": "getLinkClicksByPlatform",
@@ -6653,13 +6635,6 @@
       "classification": "C"
     },
     {
-      "source": "apps/web/app/app/(shell)/dashboard/requireProfileId.ts",
-      "kind": "action",
-      "export": "requireProfileId",
-      "surface": "deferred",
-      "classification": "C"
-    },
-    {
       "source": "apps/web/app/app/(shell)/dashboard/tasks/page.tsx",
       "kind": "page",
       "route": "/app/dashboard/tasks",
@@ -6784,6 +6759,13 @@
       "source": "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts",
       "kind": "action",
       "export": "loadTourDates",
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/app/(shell)/dashboard/tour-dates/actions.ts",
+      "kind": "action",
+      "export": "loadTourDatesForActiveProfile",
       "surface": "deferred",
       "classification": "C"
     },
@@ -7433,6 +7415,14 @@
       "classification": "C"
     },
     {
+      "source": "apps/web/app/dev/hero-shell/page.tsx",
+      "kind": "page",
+      "route": "/dev/hero-shell",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
       "source": "apps/web/app/dev/root-not-found-probe/page.tsx",
       "kind": "page",
       "route": "/dev/root-not-found-probe",
@@ -7596,6 +7586,22 @@
       "source": "apps/web/app/investor-portal/respond/page.tsx",
       "kind": "page",
       "route": "/investor-portal/respond",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/claim/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]/claim",
+      "methods": [],
+      "surface": "deferred",
+      "classification": "C"
+    },
+    {
+      "source": "apps/web/app/l/[code]/page.tsx",
+      "kind": "page",
+      "route": "/l/[code]",
       "methods": [],
       "surface": "deferred",
       "classification": "C"
