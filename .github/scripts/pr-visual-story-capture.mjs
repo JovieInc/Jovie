@@ -187,6 +187,12 @@ export async function assertCapturedStory(page, storyId, timeout) {
   );
   const state = await handle.jsonValue();
   if (state.error) throw new Error(`Story ${storyId}: ${state.error}`);
-  await page.locator('#storybook-root > :visible').first().waitFor({ timeout });
-  await page.evaluate(() => document.fonts.ready);
+  // Modal stories paint into a portal outside the Storybook root.
+  await page
+    .locator('#storybook-root > :visible, [role="dialog"]:visible')
+    .first()
+    .waitFor({ timeout });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 }
