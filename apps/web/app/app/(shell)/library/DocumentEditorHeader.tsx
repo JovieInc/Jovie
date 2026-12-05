@@ -36,7 +36,7 @@ export function DocumentEditorHeader({
         aria-label='Document Title'
         value={title}
         onChange={event => onTitleChange(event.target.value)}
-        className='w-full bg-transparent text-2xl font-semibold tracking-tight text-primary-token outline-none focus-visible:outline-2 focus-visible:outline-offset-2'
+        className='w-full bg-transparent text-2xl font-semibold tracking-tight text-primary-token focus-visible:outline-2 focus-visible:outline-offset-2'
       />
       <p
         className='text-xs tabular-nums text-tertiary-token'

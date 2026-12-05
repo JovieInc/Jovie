@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { STANDARD_CACHE } from '@/lib/queries';
 import { formatTimeAgo } from '@/lib/utils/date-formatting';
 
 interface RevisionSummary {
@@ -18,34 +19,22 @@ export function DocumentVersionStrip({
   documentId,
   currentRevision,
 }: Readonly<{ documentId: string; currentRevision: number }>) {
-  const [revisions, setRevisions] = useState<readonly RevisionSummary[]>([]);
-
-  useEffect(() => {
-    if (currentRevision < 2) {
-      setRevisions([]);
-      return;
-    }
-    const controller = new AbortController();
-    fetch(
-      `/api/library/documents/${encodeURIComponent(documentId)}/revisions`,
-      {
-        cache: 'no-store',
-        signal: controller.signal,
-      }
-    )
-      .then(response =>
-        response.ok
-          ? (response.json() as Promise<{ revisions?: RevisionSummary[] }>)
-          : null
-      )
-      .then(body => {
-        if (!controller.signal.aborted) setRevisions(body?.revisions ?? []);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setRevisions([]);
-      });
-    return () => controller.abort();
-  }, [documentId, currentRevision]);
+  const { data: revisions = [] } = useQuery({
+    queryKey: ['library', 'document-revisions', documentId, currentRevision],
+    ...STANDARD_CACHE,
+    enabled: currentRevision >= 2,
+    queryFn: async ({ signal }): Promise<readonly RevisionSummary[]> => {
+      const response = await fetch(
+        `/api/library/documents/${encodeURIComponent(documentId)}/revisions`,
+        { cache: 'no-store', signal }
+      );
+      if (!response.ok) return [];
+      const body = (await response.json()) as {
+        revisions?: RevisionSummary[];
+      };
+      return body.revisions ?? [];
+    },
+  });
 
   if (revisions.length < 2) return null;
 
