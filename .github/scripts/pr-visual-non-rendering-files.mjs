@@ -64,8 +64,9 @@ export const NON_RENDERING_FILES = new Set([
   // Welcome chat returns the owned thread as JSON. Its route and onboarding
   // journey check the return, while the chat components remain capture inputs.
   'apps/web/app/api/onboarding/welcome-chat/route.ts',
-  // Cohort promotion evidence is validated by cron and readiness tooling.
+  // Cron validates promotion evidence and writes aggregation results.
   'apps/web/lib/onboarding/promotion-gate.ts',
+  'apps/web/lib/onboarding/script-aggregation.ts',
   // OAuth start handlers: 302 to the provider or back with ?error=; no markup.
   // scripts/connector-outcome-probe.ts proves them against production.
   'apps/web/app/api/connectors/google/authorize/route.ts',
