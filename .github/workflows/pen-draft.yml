@@ -21,6 +21,7 @@ on:
     paths:
       - 'docs/design-system/pen-briefs/**'
       - 'scripts/design/pen-draft.mjs'
+      - 'scripts/design/pen-draft-quota.mjs'
       - 'scripts/design/pen-trim.mjs'
       - '.github/workflows/pen-draft.yml'
   # A brief change drafts on its own PR too, so the frames are in review
@@ -30,6 +31,7 @@ on:
     paths:
       - 'docs/design-system/pen-briefs/**'
       - 'scripts/design/pen-draft.mjs'
+      - 'scripts/design/pen-draft-quota.mjs'
       - 'scripts/design/pen-trim.mjs'
       - '.github/workflows/pen-draft.yml'
   workflow_dispatch:
@@ -83,6 +85,7 @@ jobs:
             docs/design-system/pen-briefs
             scripts/design/pen-draft.mjs
             scripts/design/pen-draft-annotation.mjs
+            scripts/design/pen-draft-quota.mjs
             scripts/design/pen-trim.mjs
             .github/workflows/pen-draft.yml
           sparse-checkout-cone-mode: false
@@ -95,7 +98,7 @@ jobs:
           node-version-file: '.nvmrc'
 
       - name: Unit tests
-        run: node --test scripts/design/pen-draft.test.mjs
+        run: node --test scripts/design/pen-draft.test.mjs scripts/design/pen-draft-quota.test.mjs
 
       - name: Pick frames
         id: pick
@@ -114,7 +117,7 @@ jobs:
             # parent) against the previous head, file by file.
             { git ls-tree -r --name-only HEAD^2 -- docs/design-system/pen-briefs
               find .pen-before/docs/design-system/pen-briefs -maxdepth 1 -type f -printf 'docs/design-system/pen-briefs/%f\n' 2>/dev/null || true
-              printf '%s\n' scripts/design/pen-draft.mjs scripts/design/pen-trim.mjs .github/workflows/pen-draft.yml
+              printf '%s\n' scripts/design/pen-draft.mjs scripts/design/pen-draft-quota.mjs scripts/design/pen-trim.mjs .github/workflows/pen-draft.yml
             } | sort -u | while IFS= read -r f; do
               git show "HEAD^2:$f" 2>/dev/null | cmp -s - ".pen-before/$f" || echo "$f"
             done > "$changed"
@@ -176,6 +179,12 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
+      - name: Check for a quota refusal in this run attempt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pen-quota-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pen-quota
+
       - name: Draft frame from its brief
         env:
           PEN_CLI_KEY: ${{ secrets.PEN_CLI_KEY }}
@@ -188,7 +197,18 @@ jobs:
           # variable to move drafts to another model without a code change.
           PEN_DRAFT_MODEL: ${{ vars.PEN_DRAFT_MODEL }}
           FRAME: ${{ matrix.frame }}
+          PEN_DRAFT_QUOTA_FILE: ${{ runner.temp }}/pen-quota/pen-quota.json
+          PEN_DRAFT_QUOTA_OUTPUT: ${{ runner.temp }}/pen-quota.json
         run: node scripts/design/pen-draft.mjs --out "$RUNNER_TEMP/pen-draft" --only "$FRAME"
+
+      - name: Record the quota refusal for remaining frames
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pen-quota-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pen-quota.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload draft
         if: always()
