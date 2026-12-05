@@ -56,7 +56,14 @@ describe('independent same-build Preview certification', () => {
     expect(job.if).toContain(
       "needs.verify-staging-alias-for-checkout.result == 'success'"
     );
+    expect(job.if).toContain(
+      "needs.verify-staging-alias-for-checkout.outputs.verified == 'true'"
+    );
     const verifier = workflow.jobs['verify-staging-alias-for-checkout'];
+    expect(verifier.outputs?.verified).toBe(
+      '${{ steps.staging-alias.outputs.verified }}'
+    );
+    expect(verifier.steps.at(-1)?.id).toBe('staging-alias');
     expect(verifier.needs).toEqual([
       'resolve-target',
       'preview-certification-target',
@@ -69,6 +76,7 @@ describe('independent same-build Preview certification', () => {
       'node scripts/lib/verify-staging-alias-for-cert.mjs',
     ]);
     expect(verifier.steps.at(-1)?.env).toEqual({
+      GH_TOKEN: '${{ github.token }}',
       EXPECTED_COMMIT_SHA: '${{ needs.resolve-target.outputs.commit_sha }}',
       EXPECTED_DEPLOYMENT_ID:
         '${{ needs.preview-certification-target.outputs.deployment_id }}',

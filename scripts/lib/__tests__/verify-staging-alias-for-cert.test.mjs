@@ -110,9 +110,51 @@ describe('verifyStagingAliasForCert', () => {
         delays.push(delay);
       },
     });
-    assert.equal(result.deploymentId, DEPLOYMENT);
+    assert.equal(result?.deploymentId, DEPLOYMENT);
     assert.deepEqual(delays, [4_000]);
     assert.equal(reads.length, 0);
+  });
+
+  it('skips Checkout when the staged Preview is a proven descendant', async () => {
+    const result = await verifyStagingAliasForCert({
+      ...target,
+      fetchImpl: fetchBuildInfo(otherPreview),
+      isDescendant: (baseSha, servedSha) => {
+        assert.equal(baseSha, SHA);
+        assert.equal(servedSha, otherPreview.commitSha);
+        return true;
+      },
+    });
+    assert.equal(result, null);
+  });
+
+  it('rejects malformed staging identity before looking up ancestry', async () => {
+    await assert.rejects(
+      () =>
+        verifyStagingAliasForCert({
+          ...target,
+          fetchImpl: fetchBuildInfo({
+            ...otherPreview,
+            commitSha: [otherPreview.commitSha],
+          }),
+          isDescendant: () => assert.fail('unexpected ancestry lookup'),
+        }),
+      /Checkout certification requires staging\.jov\.ie to serve exact Preview/
+    );
+  });
+
+  it('fails closed when the ancestry lookup is unavailable', async () => {
+    await assert.rejects(
+      () =>
+        verifyStagingAliasForCert({
+          ...target,
+          fetchImpl: fetchBuildInfo(otherPreview),
+          isDescendant: () => {
+            throw new Error('compare unavailable');
+          },
+        }),
+      /compare unavailable/
+    );
   });
 
   it('rejects an incomplete expected identity before requesting build-info', async () => {
