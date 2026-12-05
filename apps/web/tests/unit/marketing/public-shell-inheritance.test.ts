@@ -13,10 +13,17 @@ const publicLayoutSources = [
   'app/(dynamic)/playlists/layout.tsx',
   'app/(dynamic)/legal/legal-shell.tsx',
   'app/not-found.tsx',
-  'app/[username]/not-found.tsx',
 ] as const;
 
 describe('public marketing shell inheritance', () => {
+  it('inherits the canonical public shell for missing profiles', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'app/[username]/not-found.tsx'),
+      'utf8'
+    );
+    expect(source).toContain("export { default } from '../not-found'");
+  });
+
   it.each(publicLayoutSources)('mounts PublicPageShell for %s', sourcePath => {
     const source = readFileSync(resolve(process.cwd(), sourcePath), 'utf8');
 
