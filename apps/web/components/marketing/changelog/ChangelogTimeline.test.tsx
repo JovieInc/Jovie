@@ -104,6 +104,22 @@ describe('ChangelogTimeline', () => {
     expect(screen.getAllByText('Removed')).toHaveLength(2);
   });
 
+  it('exposes the release date as a machine-readable time element', () => {
+    render(<ChangelogTimeline releases={RELEASES} />);
+
+    const date = screen.getByText('Aug 9, 2026');
+    expect(date.tagName).toBe('TIME');
+    expect(date).toHaveAttribute('datetime', '2026-08-09');
+  });
+
+  it('gives the version link the canonical focus ring', () => {
+    render(<ChangelogTimeline releases={RELEASES} />);
+
+    expect(screen.getByText('v26.8.0').closest('a')).toHaveClass(
+      'focus-ring-themed'
+    );
+  });
+
   it('renders the production empty state without release chrome', () => {
     render(<ChangelogTimeline releases={[]} />);
 

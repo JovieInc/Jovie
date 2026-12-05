@@ -889,6 +889,50 @@
           "resolution": "role=alertdialog as Radix AlertDialog passes it; overlay press and Escape stay as Cancel (the safe action) and pending blocks both"
         }
       ]
+    },
+    "apps/web/components/molecules/MobileNav.tsx": {
+      "libraryVersion": 1,
+      "sourceHash": "7bd287d49e8a21a572442bfaa76afd7b5f0025183b23c68a6ffa026a8e59dfe2",
+      "reference": "WAI-ARIA APG Dialog (Modal); Radix Dialog; shadcn/ui Sheet",
+      "checked": "modal dialog semantics (role, aria-modal, name), focus moves into the panel on open, Tab cycles inside the panel, Escape and scrim dismissal return focus to the toggle, body scroll lock while open, route change closes, no decorative motion on hover",
+      "gaps": [
+        {
+          "item": "dialog semantics: role=dialog, aria-modal, accessible name (APG Dialog, Radix Dialog)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "WAI-ARIA APG Dialog (Modal)"
+        },
+        {
+          "item": "Tab focus cycle confined to the open panel and toggle (APG Dialog)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "WAI-ARIA APG Dialog (Modal)"
+        },
+        {
+          "item": "scrim dismissal returns focus to the trigger, as Escape does (Radix Dialog onCloseAutoFocus)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "Radix Dialog"
+        },
+        {
+          "item": "body scroll lock while the sheet is open (shadcn Sheet)",
+          "decision": "adopt",
+          "status": "done",
+          "reference": "shadcn/ui Sheet"
+        },
+        {
+          "item": "animated slide-out on close (shadcn Sheet)",
+          "decision": "skip",
+          "reason": "motion.md: exits must be faster than enters and no decorative motion; the sheet closes at the token duration with no spatial flourish",
+          "reference": "shadcn/ui Sheet"
+        },
+        {
+          "item": "arrow-key roving focus across menu items (APG Menu)",
+          "decision": "skip",
+          "reason": "the panel is a set of navigation links in a dialog, not a menu widget; APG recommends plain Tab order for navigation disclosure",
+          "reference": "WAI-ARIA APG Menu"
+        }
+      ]
     }
   }
 }

@@ -50,6 +50,44 @@ describe('ClientFaqAccordion', () => {
     expect(track).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the item named by a #faq-<n> deep link', () => {
+    window.location.hash = '#faq-2';
+    try {
+      render(<ClientFaqAccordion items={items} />);
+      const [, second] = screen.getAllByRole('button');
+
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText('Yes.')).toBeVisible();
+      expect(screen.getAllByRole('button')[0]).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+    } finally {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  });
+
+  it('ignores hashes that do not name an existing item', () => {
+    window.location.hash = '#faq-9';
+    try {
+      render(<ClientFaqAccordion items={items} />);
+
+      for (const trigger of screen.getAllByRole('button')) {
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      }
+    } finally {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  });
+
+  it('does not decorate hover with opacity (No Decorative Hover Motion)', () => {
+    render(<ClientFaqAccordion items={items} />);
+    const trigger = screen.getByRole('button', { name: 'Is it free?' });
+
+    expect(trigger.className).not.toMatch(/hover:opacity-/);
+    expect(trigger.className).not.toMatch(/(?:^|\s)transition-opacity(?:\s|$)/);
+  });
+
   it('moves focus between triggers with arrow, Home and End keys', async () => {
     const user = userEvent.setup();
     render(<ClientFaqAccordion items={items} />);

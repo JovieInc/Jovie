@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/MarketingFooter.tsx",
-  "sha256": "62e7bccc520f018bd138e5055469800fcf3179743c46a3f730f4b413287d4431",
-  "at": "2026-11-29T01:27:37.530Z",
-  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
+  "sha256": "03034c260523e3a029da4640ea1470303eb8519848db1a53ac4c3f313c9cea4f",
+  "at": "2026-12-05T07:24:35.912Z",
+  "ref": "MarketingFooter.tsx: removed decorative hover:opacity-75 from the logo link; no other visual change. Rendered /pricing on the Next dev server (localhost:3101) with Playwright at 1440x900 and 375x812, reduced motion, footer captured. Screenshots: /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/footer-desktop-1440.png and /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/footer-mobile-375.png (page: /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/page-desktop-1440.png, /private/tmp/claude-501/-Users-timwhite/6a39ff6a-c68b-537b-b47e-4369069722de/scratchpad/pricing-shots/page-mobile-375.png). Footer layout intact, no horizontal overflow (0px at both widths). Dev toolbar and cookie banner overlap the capture; they are dev/consent chrome, not footer."
 }
