@@ -3,6 +3,11 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import {
+  assertBillingSuccessCapture,
+  BILLING_SUCCESS_CAPTURE_ROUTE,
+  installBillingSuccessCapture,
+} from './pr-visual-capture-billing-success.mjs';
 import { runFooterInteractionProof } from './pr-visual-capture-footer.mjs';
 import { prepareLaunchCapture } from './pr-visual-capture-launch.mjs';
 import {
@@ -225,8 +230,11 @@ try {
           });
       });
       const expected = new URL(route, storyId ? storybook.origin : baseUrl);
+      const isBillingSuccess = route === BILLING_SUCCESS_CAPTURE_ROUTE;
+      if (isBillingSuccess) await installBillingSuccessCapture(page, expected);
       const url = expected.toString();
       const requiresFixtureAuth =
+        isBillingSuccess ||
         route.startsWith('/app/') ||
         route === ONBOARDING_CHECKOUT_CAPTURE_ROUTE;
       if (requiresFixtureAuth) {
@@ -264,6 +272,13 @@ try {
       assertCaptureResponse(route, response);
       observed.finalUrl = page.url();
       observed.title = await page.title();
+      if (isBillingSuccess) {
+        await assertBillingSuccessCapture(page, CAPTURE_TIMEOUT_MS);
+        observed.requiredState = 'billing-confirmed-chat-return';
+        actions.push('assert-confirmed-billing-chat-return');
+        result.assertion.expectedOutcome =
+          'A confirmed billing receipt renders the return link to the saved conversation.';
+      }
       if (storyId) {
         await assertCapturedStory(page, storyId, CAPTURE_TIMEOUT_MS);
         if (page.url() !== url)
