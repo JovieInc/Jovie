@@ -301,6 +301,11 @@ const EXACT_CAPTURE_ROUTES = [
       // Flag-off claim paints 404; when on it shares release-landing chrome.
       // Gated 404 proof stays in jovie-link-404-visual.spec.ts.
       'apps/web/app/l/[code]/claim/page.tsx',
+      // JOV-16580: the claim list the claim page renders. Its Storybook
+      // story is the per-state visual proof; this route proves the shared
+      // free-link chrome around it.
+      'apps/web/components/features/smart-links/SmartLinkClaimView.tsx',
+      'apps/web/components/features/smart-links/SmartLinkClaimView.stories.tsx',
       'apps/web/components/features/release/SmartLinkPagePrimitives.tsx',
     ]),
     '/jovie-screen-fixture/screen-cert-release',
