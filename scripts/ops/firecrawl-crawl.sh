@@ -40,7 +40,7 @@ now=$(date -u +%s)
 diff_urls() {
   cutoff=$((now - MAX_AGE_DAYS * 86400))
   jq -nR --arg cutoff "$cutoff" --slurpfile reg "$reg" '
-    ([inputs] | unique) as $urls
+    ([inputs | select(length > 0)] | unique) as $urls
     | ($reg[0].pages // {}) as $p
     | { due: [$urls[] | select(
           ($p[.] == null) or (($p[.].lastCrawledAt | sub("\\..*Z$";"Z") | fromdateiso8601) <= ($cutoff | tonumber)))],

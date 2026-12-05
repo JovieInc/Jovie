@@ -1,8 +1,7 @@
 diff --git a/lib/install.js b/lib/install.js
-index 51839cc88eb07eaf57b484f52032f65abe0a50f9..d00d9f91ea52497db0631038118e1690d38b11a6 100644
 --- a/lib/install.js
 +++ b/lib/install.js
-@@ -64,14 +64,10 @@ function place_binary_authenticated(opts, targetDir, callback) {
+@@ -64,14 +64,10 @@
          log.info('install', `unpacking ${entry.path}`);
        };
  
@@ -21,7 +20,7 @@ index 51839cc88eb07eaf57b484f52032f65abe0a50f9..d00d9f91ea52497db0631038118e1690
      });
    } catch (e) {
      if (e.code === 'MODULE_NOT_FOUND' && e.message.includes('aws-sdk')) {
-@@ -136,24 +132,13 @@ function place_binary(uri, targetDir, opts, callback) {
+@@ -136,24 +132,13 @@
        }
        const dataStream = res.body;
  
@@ -53,7 +52,7 @@ index 51839cc88eb07eaf57b484f52032f65abe0a50f9..d00d9f91ea52497db0631038118e1690
      })
      .then((text) => {
        if (text && text.authenticated) {
-@@ -168,11 +153,12 @@ function place_binary(uri, targetDir, opts, callback) {
+@@ -168,11 +153,12 @@
      });
  }
  
@@ -68,7 +67,7 @@ index 51839cc88eb07eaf57b484f52032f65abe0a50f9..d00d9f91ea52497db0631038118e1690
    });
  }
  
-@@ -197,9 +183,8 @@ function extract_from_local(from, targetDir, callback) {
+@@ -197,9 +183,8 @@
      callback();
    }
  
@@ -81,10 +80,9 @@ index 51839cc88eb07eaf57b484f52032f65abe0a50f9..d00d9f91ea52497db0631038118e1690
  
  function do_build(gyp, argv, callback) {
 diff --git a/lib/package.js b/lib/package.js
-index 5a8a759affc327d8aa3db9bdbe2a19b004e14939..eac0819dc172e2a52fe53fbecd1fc7dd141226df 100644
 --- a/lib/package.js
 +++ b/lib/package.js
-@@ -54,19 +54,19 @@ function _package(gyp, argv, callback) {
+@@ -54,19 +54,19 @@
        files = files.map((file) => {
          return path.join(base, path.relative(from, file));
        });
@@ -113,10 +111,9 @@ index 5a8a759affc327d8aa3db9bdbe2a19b004e14939..eac0819dc172e2a52fe53fbecd1fc7dd
    });
  }
 diff --git a/lib/testpackage.js b/lib/testpackage.js
-index e6be5bbb3fcda38606c82308cce74a6d58fc5740..b16a195c63d22a5dac31cdd6ecda6be790f7c48d 100644
 --- a/lib/testpackage.js
 +++ b/lib/testpackage.js
-@@ -32,7 +32,7 @@ function testpackage(gyp, argv, callback) {
+@@ -32,7 +32,7 @@
          file: tarball,
          cwd: to,
          strip: 1,
