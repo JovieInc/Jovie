@@ -557,8 +557,7 @@ const MERGE_GROUP_ADMISSION_WEB_TESTS = [
 ];
 // Run 32547855063 spent 3180.55s on V8 before this static contract failed.
 // Keep ownership drift in the cheap structural selector.
-// Control-plane node:test suites, each with its own per-module coverage gate:
-// [test file, coverage include (null = no coverage gate), thresholds].
+// Control-plane tuples: [test file, coverage include (null disables coverage), thresholds].
 const CI_CONTROL_NODE_COVERAGE_TESTS = [
   ...['', '-arrival'].map(suffix => [
     [
@@ -592,6 +591,7 @@ const CI_CONTROL_NODE_COVERAGE_TESTS = [
     ],
   ],
   ['.github/scripts/production-continuity-workflow.test.mjs', null, []],
+  ['.github/scripts/production-drift.test.mjs', null, []],
   [
     [
       '.github/scripts/materialize-vercel-static.test.mjs',
