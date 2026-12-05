@@ -107,6 +107,18 @@ action, the more suggestive the styling can be, and the reverse.
 - Nudity is only ever implied: framing, crop, hair, arms, occluders or
   shadow cover it. Nothing explicit, adults only.
 
+### Group balance (Tim, Dec 5)
+
+In a group shot the women are never all at the same heat. If one is very
+suggestive, another is not at all, and the rest sit in between.
+
+- Spread them across the range: one bold, one restrained, one between.
+- Tools: rise (ultra-low versus low), how much skin the balance rule shows,
+  and the contrast between action and styling.
+- Tim's fix for Melrose M2 v2, where all three read bold: raise the middle
+  girl's waistband, cover the left one more, leave the right one in just the
+  shirt.
+
 ### Focal point on the body (Tim, Dec 5)
 
 A close-up or crop lands only on a flattering part.
