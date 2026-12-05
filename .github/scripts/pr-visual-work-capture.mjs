@@ -40,6 +40,10 @@ const WORK_COMPONENT_FILES = new Set([
   'apps/web/components/features/library/library-file-versions.ts',
   'apps/web/components/features/library/resolve-library-status-glyph.ts',
   'apps/web/lib/queries/useWorkVersionsQuery.ts',
+  // Row action menu builders, read by the Work route's library-entity-actions
+  // and library-share-action, which already route here.
+  'apps/web/lib/utm/placement-tree.ts',
+  'apps/web/lib/utm/share-menu-items.ts',
   'apps/web/lib/screen-cert/LibraryWorkRenderFixture.tsx',
   'apps/web/lib/screen-cert/library-work-versions-fixture.ts',
 ]);
