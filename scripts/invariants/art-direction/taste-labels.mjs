@@ -93,9 +93,17 @@ function readJsonl(file, ledgerDir) {
     });
 }
 
-/** The public seed rows only (what CI validates and the judges calibrate on). */
+/**
+ * The public seed rows only (what CI validates and the judges calibrate on).
+ * The seed file is frozen, so its split is derived from each id's bucket
+ * rather than stored, and the file itself never changes.
+ */
 export function readTasteLabels(root = REPO_ROOT) {
-  return readJsonl(join(root, TASTE_LABELS));
+  const rows = readJsonl(join(root, TASTE_LABELS));
+  rows.forEach((row, i) => {
+    row.split ??= assignSplit(row, rows.slice(0, i));
+  });
+  return rows;
 }
 
 /** Rows from Tim's private ledger, or none when it isn't configured here. */

@@ -30,7 +30,8 @@ call:
   `taste-labels.mjs attach --id <id> --image <file>`.
 - `split`: `library` rows feed retrieval; `heldout` rows are the frozen test
   set. New rows are assigned by a hash of their id until 50 are held out.
-  Never move a row between splits by hand.
+  Never move a row between splits by hand. The public seed file is frozen,
+  so its rows carry no `split`: it is derived from the same hash on read.
 
 Record a new call with `taste-labels.mjs add` (see its header); it refuses to
 run without the private ledger. Rule changes still go through the
