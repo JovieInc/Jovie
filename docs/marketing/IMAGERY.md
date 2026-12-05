@@ -84,3 +84,6 @@ Descriptions are of the live pages as of 2026-10; refresh the captures with `pnp
 ## 6. How it is enforced
 
 Spec to pipeline to guard, so nothing here rests on remembering it: shots and stages are rendered by the pipeline (`ProductShot`, `ImageryStage`), the geometry and 11px rules fail in `scripts/invariants/art-direction/product-shots.mjs`, plates fail in `images.mjs`, every asset needs a passing cold-screenshot and dogfood-judge verdict, and `imagery-provenance` fails a marketing page whose hero or feature images did not come from the pipeline (shrink-only ratchet).
+
+People, wardrobe, sets, light, lens, retouching and video motion for editorial
+photos and video are locked in [ART_DIRECTION_BIBLE.md](ART_DIRECTION_BIBLE.md).

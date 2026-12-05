@@ -42,3 +42,6 @@ Rubric (each item is pass or fail; a fail is fixed, or listed in `knownGaps` wit
 
 ## Output contract
 Use the `/design-canonical` output contract in the PR (design read, dials, before/after evidence, checklist, verification). Non-UI doc or skill change: state `UI evidence: not applicable`.
+
+## Photo and video
+Editorial photos and video follow `docs/marketing/ART_DIRECTION_BIBLE.md` (only skin, sky and greyscale in frame; candid over posed; Fincher subtractive retouching; locked cast, wardrobe and sets).
