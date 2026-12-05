@@ -103,6 +103,17 @@ action, the more suggestive the styling can be, and the reverse.
 - Nudity is only ever implied: framing, crop, hair, arms, occluders or
   shadow cover it. Nothing explicit, adults only.
 
+### Focal point on the body (Tim, Dec 5)
+
+A close-up or crop lands only on a flattering part.
+
+- Yes: eyes, collarbone, chest, abs, the low-rise line, a hint of butt crack
+  above it, the butt, legs.
+- A little collarbone always works.
+- A shoulder only when it is a genuinely sexy shoulder; otherwise reframe.
+- Never knees or elbows as the focus.
+- Test: name the part the focus lands on. If it isn't on the yes list, reshoot.
+
 ### Styling refs: "under-dressed, but hot" (Tim's 2017 music video treatment)
 
 Source: Tim's own "Songs About You" treatment, page "Girl Looks". Internal
