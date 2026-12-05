@@ -140,13 +140,15 @@ function useArtworkPlayback(release: ReleaseViewModel) {
 const ArtworkCell = memo(function ArtworkCell({
   release,
   isSyncing,
+  isStatic,
 }: {
   readonly release: ReleaseViewModel;
   readonly isSyncing: boolean;
+  readonly isStatic: boolean;
 }) {
   const { previewUrl, isTrackPlaying, handleTogglePlayback } =
     useArtworkPlayback(release);
-  const hasPreview = Boolean(previewUrl);
+  const hasPreview = Boolean(previewUrl) && !isStatic;
 
   return (
     <div className='relative shrink-0'>
@@ -200,12 +202,26 @@ const SmartLinkCell = memo(function SmartLinkCell({
   release,
   smartLinkLockReason,
   smartLinkPath,
+  isStatic,
 }: {
   readonly release: ReleaseViewModel;
   readonly smartLinkLockReason: ShellRowLockReason;
   readonly smartLinkPath: string;
+  readonly isStatic: boolean;
 }) {
   const isLocked = smartLinkLockReason !== null;
+
+  if (isStatic) {
+    // Capture rows show the smart-link glyph but never navigate.
+    return (
+      <span
+        aria-hidden='true'
+        className='shrink-0 h-7 w-7 rounded-full grid place-items-center text-quaternary-token'
+      >
+        <ExternalLink className='h-3.5 w-3.5' strokeWidth={2.25} />
+      </span>
+    );
+  }
   const isScheduled = smartLinkLockReason === 'scheduled';
 
   if (isLocked) {
@@ -270,7 +286,7 @@ const WeeklyStreamsCell = memo(function WeeklyStreamsCell({
 
   return (
     <div
-      className='hidden w-20 shrink-0 justify-end xl:inline-flex'
+      className='hidden w-20 shrink-0 justify-end @4xl:inline-flex'
       title={
         hasData
           ? `${weeklyStreams.toLocaleString()} smart-link clicks this week`
@@ -313,6 +329,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   actionMenuItems,
   smartLinkLockReason = null,
   syncStatus = null,
+  staticCapture = false,
   ...hostProps
 }: {
   readonly release: ReleaseViewModel;
@@ -326,6 +343,12 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
    * label. Degrades to nothing when `null` (the common idle case).
    */
   readonly syncStatus?: ShellReleaseSyncStatus;
+  /**
+   * Hero capture: the row only reports pointer hover (mouse/pen) and keyboard
+   * focus through `onSelect`. Clicks, Enter/Space, links, previews and the
+   * title popover are inert.
+   */
+  readonly staticCapture?: boolean;
 } & Omit<
   ComponentPropsWithoutRef<'li'>,
   | 'children'
@@ -383,6 +406,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
   };
 
   function handleKeyDown(e: KeyboardEvent<HTMLLIElement>) {
+    if (staticCapture) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onSelect();
@@ -400,10 +424,16 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       {...hostProps}
       aria-label={release.title}
       tabIndex={0}
-      onClick={onSelect}
+      onClick={staticCapture ? undefined : onSelect}
       onKeyDown={handleKeyDown}
-      onPointerEnter={handleIntent}
-      onFocus={handleIntent}
+      onPointerEnter={
+        staticCapture
+          ? e => {
+              if (e.pointerType !== 'touch') onSelect();
+            }
+          : handleIntent
+      }
+      onFocus={staticCapture ? onSelect : handleIntent}
       data-shell-release-row
       data-release-id={release.id}
       data-release-active={isActiveTrack ? 'true' : undefined}
@@ -413,19 +443,34 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
       interactive
       className='group/row flex h-8 items-center gap-2 overflow-hidden px-3'
     >
-      <ArtworkCell release={release} isSyncing={syncLabel !== null} />
+      <ArtworkCell
+        release={release}
+        isSyncing={syncLabel !== null}
+        isStatic={staticCapture}
+      />
 
       <div className='min-w-0 flex-1'>
         <div className='flex min-w-0 items-center gap-1.5'>
-          <EntityHoverLink
-            entity={releaseEntity}
-            className={cn(
-              shellReleaseRowTypography.titleClassName,
-              'inline-flex min-w-0 hover:no-underline'
-            )}
-          >
-            <span className='min-w-0 truncate'>{release.title}</span>
-          </EntityHoverLink>
+          {staticCapture ? (
+            <span
+              className={cn(
+                shellReleaseRowTypography.titleClassName,
+                'inline-flex min-w-0 items-center'
+              )}
+            >
+              <span className='min-w-0 truncate'>{release.title}</span>
+            </span>
+          ) : (
+            <EntityHoverLink
+              entity={releaseEntity}
+              className={cn(
+                shellReleaseRowTypography.titleClassName,
+                'inline-flex min-w-0 hover:no-underline'
+              )}
+            >
+              <span className='min-w-0 truncate'>{release.title}</span>
+            </EntityHoverLink>
+          )}
           <TypeBadge label={typeLabel} />
           {artistLabel ? (
             <>
@@ -456,21 +501,21 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         </div>
       </div>
 
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
+      <div className='hidden w-24 shrink-0 justify-start @lg:inline-flex'>
         <StatusBadge status={status} />
       </div>
 
       {dropMeta ? (
-        <div className='hidden w-28 shrink-0 justify-start lg:inline-flex'>
+        <div className='hidden w-28 shrink-0 justify-start @2xl:inline-flex'>
           <DropDateChip tone={dropMeta.tone} label={dropMeta.label} />
         </div>
       ) : (
-        <span className='hidden w-28 shrink-0 lg:block' aria-hidden='true' />
+        <span className='hidden w-28 shrink-0 @2xl:block' aria-hidden='true' />
       )}
 
       <WeeklyStreamsCell weeklyStreams={release.weeklyStreams} />
 
-      <div className='hidden w-24 shrink-0 justify-start md:inline-flex'>
+      <div className='hidden w-24 shrink-0 justify-start @3xl:inline-flex'>
         <DspAvatarStack dsps={dspItems} maxVisible={3} />
       </div>
 
@@ -478,6 +523,7 @@ export const ShellReleaseRow = memo(function ShellReleaseRow({
         release={release}
         smartLinkLockReason={smartLinkLockReason}
         smartLinkPath={smartLinkPath}
+        isStatic={staticCapture}
       />
 
       {actionMenuItems && actionMenuItems.length > 0 ? (
