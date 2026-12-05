@@ -15,6 +15,7 @@ import { useRightPanel } from '@/contexts/RightPanelContext';
 import { DashboardHeader } from '@/features/dashboard/organisms/DashboardHeader';
 import { DashboardMobileTabs } from '@/features/dashboard/organisms/DashboardMobileTabs';
 import { MobileProfileDrawer } from '@/features/dashboard/organisms/MobileProfileDrawer';
+import { HeaderSearchFieldLazy } from '@/lib/app-shell/HeaderSearchFieldLazy';
 import { PersistentAudioBarLazy } from '@/lib/app-shell/PersistentAudioBarLazy';
 import { useIsElectronRuntime } from '@/lib/desktop/electron-runtime';
 import type { AppShellSection } from '@/types/app-shell';
@@ -132,6 +133,11 @@ function AuthShellInner({
           breadcrumbSuffix={headerBadge}
           action={headerAction}
           commandPaletteHeader={commandPaletteHeader}
+          searchSurface={
+            section === 'ov' || section === 'admin' ? null : (
+              <HeaderSearchFieldLazy />
+            )
+          }
           mobileProfileSlot={
             // The rail toggle opens the same profile panel; render the
             // mobile fallback only when no rail toggle exists.

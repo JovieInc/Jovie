@@ -154,8 +154,24 @@ export const primaryNavigation = [
   audienceNavItem,
 ] as const satisfies readonly NavItem[];
 
-/** Desktop and mobile consume the same ordered job-level destination set. */
-export const canonicalSidebarNavigation = primaryNavigation;
+/**
+ * Places-only sidebar: follow-up destinations sit under their own label,
+ * below the four places. (Home is the inbox; there is no separate Inbox route.)
+ */
+export const followUpNavigation = [
+  tasksNavItem,
+] as const satisfies readonly NavItem[];
+
+/**
+ * Desktop sidebar order (places only): Home, Work, Audience, Profile. Mobile
+ * keeps `primaryNavigation` order.
+ */
+export const canonicalSidebarNavigation = [
+  homeNavItem,
+  libraryNavItem,
+  audienceNavItem,
+  presenceNavItem,
+] as const satisfies readonly NavItem[];
 
 export const settingsNavItem: NavItem = {
   name: 'Settings',
