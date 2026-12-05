@@ -35,13 +35,11 @@ const COMPONENT_DRIFT_TARGETS = [
   'apps/web/components/features/admin/agent-os/ArtifactDrawer.tsx',
   'apps/web/components/features/demo/DemoSettingsPanel.tsx',
   'apps/web/components/features/demo/DemoTimWhiteProfileSurface.tsx',
-  'apps/web/components/features/dev/DevToolbar.tsx',
 ] as const;
 
 /** Files that had `@jovie/canonical-ui-label-casing` violations in #11274. */
 const LABEL_CASING_TARGETS = [
   'components/features/demo/DemoTimWhiteProfileSurface.tsx',
-  'components/features/dev/DevToolbar.tsx',
 ] as const;
 
 // JOV-4892: launch each Biome check once, in parallel, from a shared beforeAll

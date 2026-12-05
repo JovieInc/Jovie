@@ -32,16 +32,10 @@ const WHAT_SHIPPED = join(
   '../../../components/features/admin/WhatShipped.tsx'
 );
 
-const OPERATIONAL_CONTROL_PANEL = join(
-  TEST_DIR,
-  '../../../components/features/admin/OperationalControlPanel.tsx'
-);
-
 const OPS_COMPONENT_FILES = [
   OPS_PAGE,
   HUD_DASHBOARD_CLIENT,
   HUD_STATUS_PILL,
-  OPERATIONAL_CONTROL_PANEL,
   WHAT_SHIPPED,
   join(OPS_ROUTE_DIR, 'HudClockClient.tsx'),
 ] as const;
@@ -76,11 +70,11 @@ describe('admin ops shell normalization', () => {
     expect(ops).toContain('await requireCurrentAdminPageAccess();');
   });
 
-  it('mounts the consolidated operational control panel below the HUD dashboard', () => {
+  it('does not mount developer controls on the HUD (dev toolbar removed)', () => {
     const source = readSource(HUD_PAGE);
 
-    expect(source).toContain('OperationalControlPanel');
-    expect(source).toContain('<OperationalControlPanel');
+    expect(source).not.toContain('OperationalControlPanel');
+    expect(source).not.toContain('developer-controls');
   });
 
   it('does not keep nightly testing agent chrome on the ops redirect', () => {

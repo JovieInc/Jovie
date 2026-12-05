@@ -360,7 +360,6 @@
     "tests/unit/design-system/reversible-control-certification.test.tsx": 1009,
     "tests/unit/design-system/tooltip-copy.test.ts": 1630,
     "tests/unit/design-system/ui-ownership-registry.test.ts": 4263,
-    "tests/unit/dev/DevToolbar.test.tsx": 4006,
     "tests/unit/domain/release-paths.test.ts": 2366,
     "tests/unit/e2e/auth-helper.test.ts": 2657,
     "tests/unit/e2e/noauth-playwright-config.test.ts": 14154,

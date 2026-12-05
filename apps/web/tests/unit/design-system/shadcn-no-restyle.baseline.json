@@ -127,8 +127,6 @@
     "components/features/dashboard/youtube/ChannelIntelligencePanel.tsx": 9,
     "components/features/demo/DemoSettingsPanel.tsx": 2,
     "components/features/demo/DemoVideoPage.tsx": 4,
-    "components/features/dev/DevToolbar.tsx": 160,
-    "components/features/dev/DevToolbarRows.tsx": 31,
     "components/features/home/claim-handle/ClaimHandleForm.tsx": 14,
     "components/features/home/HeroSpotifySearch.tsx": 1,
     "components/features/library-asset-share/LibraryAssetShareUrlCell.tsx": 5,

@@ -10,7 +10,7 @@
     "packages/ui"
   ],
   "localStackingMax": 30,
-  "totalFindings": 72,
+  "totalFindings": 70,
   "files": {
     "apps/web/app/exp/component-checker/ComponentCheckerClient.tsx": {
       "z-50": 1
@@ -84,9 +84,6 @@
     "apps/web/components/features/demo/FounderDemoRecordingSurface.tsx": {
       "z-40": 1,
       "z-50": 1
-    },
-    "apps/web/components/features/dev/DevToolbar.tsx": {
-      "z-[9999]": 2
     },
     "apps/web/components/features/home/AuthRedirectHandler.tsx": {
       "z-50": 1
