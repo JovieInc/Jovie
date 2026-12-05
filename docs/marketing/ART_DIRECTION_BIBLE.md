@@ -23,7 +23,7 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 3. **Candid over posed:** every frame reads as caught mid-moment, never staged for the lens.
 4. **Cast:** women only, adults only, tall model proportions, from the approved board.
 5. **Skin:** natural, healthy red, real texture. Never desaturated, plastic or reshaped.
-6. **Outfits:** casual glam in greyscale. Never office-formal, cheesy, pantyhose or sheer tights.
+6. **Outfits:** casual glam in greyscale. Never office-formal, cheesy, pantyhose, sheer tights, or any rise above low.
 7. **Sets:** production-designed to the palette. Black ground. No cobblestones, no burnt grass.
 8. **Camera:** 85mm-class prime near wide open, one focal point, one motivated key light.
 9. **Tone:** bubbly and fun, sexy, or cool. Never dark or off-putting. Sexy stays subtle.
@@ -55,20 +55,27 @@ principle), GBrain design notes, and Tim's direct design feedback of Dec 4 to 5,
 - Candid over posed: she is caught walking, turning, laughing, leaving. No held
   stances, hand-on-hip, deliberate eye contact with camera, or lined-up group
   shots. If it looks posed, reject and reshoot.
-- Faces may be hidden by hair or motion.
+- Faces may be hidden by hair or motion. A face counts as hidden only when
+  1/8 of it or less shows; anything more reads as a shown face.
+- No side profiles (Tim, Dec 5: "ban on side prfile").
 - No tattoos. Jewelry is silver or gunmetal, never gold. At most one side-nostril
   stud, no septum.
 
 ## 4. Outfits
 
 - Day: crop tops, tees, tanks, low-rise jeans in black, grey or charcoal.
+- Fit: every piece fits perfectly or is intentionally baggy, never in
+  between (Tim, Dec 5: "close must fit always perfectly or intentionally baggy").
+- Rise: every pant and jean is low-rise or ultra-low-rise
+  (Tim, Dec 5: "low rise and ultra low rise, all day").
 - Night: leather jacket, minimal black dress, boots.
 - Gym: matched athletic sets.
 - Details: choker, open collarbone, matte silver hardware, expensive basics.
 - Groups harmonize, never clash; the focal point comes from silhouette, not color.
 - Balance cute or pretty with sleek; suggestive and subtle.
 - Banned: any non-greyscale item, pantyhose or sheer tights, office-formal,
-  cheesy styling, visible logos, gold, red hats. A collar or turtleneck is
+  cheesy styling, visible logos, gold, red hats, high-waisted or mid-rise
+  pants (Tim, Dec 5: "no high waisted pants ever"). A collar or turtleneck is
   banned unless the skin balance rule below pays for it.
 
 ### Skin balance (Tim, Dec 5)
@@ -99,6 +106,43 @@ action, the more suggestive the styling can be, and the reverse.
 - Reject the middle: a mildly sexy look doing a mildly sexy thing.
 - Nudity is only ever implied: framing, crop, hair, arms, occluders or
   shadow cover it. Nothing explicit, adults only.
+
+### Thongs (Tim, Dec 5)
+
+A thong is always fully on and worn properly, never pulled down. To show
+one, pull the outer clothes down to reveal it (Tim: "thongs dont look good
+other than when theyre fully on").
+
+### Weather and activity (Tim, Dec 5)
+
+Outfits match the weather and the activity unless the mismatch is a clear,
+deliberate joke. A bikini on skis in the snow with an ice pop, shot as an
+editorial, reads as ironic intent. A girl earnestly learning to snowboard in a
+mini skirt and tank top reads as a mistake (Tim: "thats ironic intent. its not
+a mistake"). Test: if the mismatch needs explaining, fix the outfit.
+
+### Group balance (Tim, Dec 5)
+
+In a group shot the women are never all at the same heat. If one is very
+suggestive, another is not at all, and the rest sit in between.
+
+- Spread them across the range: one bold, one restrained, one between.
+- Tools: rise (ultra-low versus low), how much skin the balance rule shows,
+  and the contrast between action and styling.
+- Tim's fix for Melrose M2 v2, where all three read bold: "the middle girl
+  should have her waist higher and the left should maybe have a thong on.
+  then the right with this shirt can be bare. thats balance."
+
+### Focal point on the body (Tim, Dec 5)
+
+A close-up or crop lands only on a flattering part.
+
+- Yes: eyes, collarbone, chest, abs, the low-rise line, a hint of butt crack
+  above it, the butt, legs.
+- A little collarbone always works.
+- A shoulder only when it is a genuinely sexy shoulder; otherwise reframe.
+- Never knees or elbows as the focus.
+- Test: name the part the focus lands on. If it isn't on the yes list, reshoot.
 
 ### Styling refs: "under-dressed, but hot" (Tim's 2017 music video treatment)
 
