@@ -5,22 +5,52 @@
  * dark-glass product frame, compact glass module, soft editorial
  * background, coherent flowing-accent background — plus the typed
  * source / safe-area / motion / output axes with runtime validation.
- * Values are copied from current Pen→code sources. Do not invent new
- * taste here.
+ * The v3 request resolves current primitives; legacy chrome extraction
+ * metadata remains compatible with existing header exports. No new taste.
  *
  * Visual standard: newer-hero / premium bar.
  * Bloom lock: gbrain:design/jovie-newer-hero-bloom-b-founder-locked-2026-09-17
  */
 
+import { z } from 'zod';
+import {
+  EDITORIAL_BACKGROUND_FLOW,
+  EDITORIAL_BACKGROUND_SOFT,
+} from './editorialBackgrounds';
+import { JOVIE_IMAGE_COLOR_POLICY } from './imageColorPolicy';
+import {
+  COMPACT_GLASS_MEDIA_RECIPE,
+  DARK_GLASS_MEDIA_RECIPE,
+  FLOWING_ACCENT_MEDIA_RECIPE,
+  MARKETING_MEDIA_RECIPE_FOUNDER_LOCK,
+  MARKETING_MEDIA_RECIPES,
+  SOFT_EDITORIAL_BACKGROUND_MEDIA_RECIPE,
+} from './mediaRecipeMaterials';
+import {
+  MARKETING_MEDIA_INPUTS,
+  MARKETING_MEDIA_PRESENTATION_REVISION,
+  MARKETING_MEDIA_REFERENCE_REVIEW,
+  MARKETING_MEDIA_TOKEN_REVISION,
+} from './mediaReferences';
+
+export {
+  COMPACT_GLASS_MEDIA_RECIPE,
+  DARK_GLASS_MEDIA_RECIPE,
+  FLOWING_ACCENT_MEDIA_RECIPE,
+  MARKETING_MEDIA_RECIPE_FOUNDER_LOCK,
+  MARKETING_MEDIA_RECIPES,
+  SOFT_EDITORIAL_BACKGROUND_MEDIA_RECIPE,
+};
+
 export const JOVIE_MARKETING_MEDIA_RECIPE_SCHEMA =
-  'jovie-marketing-media-recipe/v2';
-export const JOVIE_MARKETING_MEDIA_RECIPE_VERSION = 'approved-chrome-v2';
+  'jovie-marketing-media-recipe/v3';
+export const JOVIE_MARKETING_MEDIA_RECIPE_VERSION = 'registered-media-v3';
 
 export const MARKETING_MEDIA_RECIPE_IDS = [
-  'dark-glass',
   'compact-glass',
-  'soft-editorial-background',
+  'dark-glass',
   'flowing-accent',
+  'soft-editorial-background',
 ] as const;
 
 export type MarketingMediaRecipeId =
@@ -29,6 +59,8 @@ export type MarketingMediaRecipeId =
 export type MarketingMediaRecipeKind = 'surface' | 'background';
 
 export type MarketingMediaRecipeFindingCode =
+  | 'invalid-media-request'
+  | 'stale-media-source'
   | 'unknown-media-recipe'
   | 'invented-media-taste'
   | 'unapproved-export-recipe'
@@ -75,32 +107,19 @@ export interface MarketingMediaRecipeDecision {
  * these three source kinds; there is no free-form source, no
  * generator-supplied approval booleans, and no free-form colors.
  */
-export type MarketingMediaSource =
-  | MarketingMediaRealCaptureSource
-  | MarketingMediaRegisteredLivePresentationSource
-  | MarketingMediaGeneratedArtworkSource;
-
-export interface MarketingMediaRealCaptureSource {
-  readonly kind: 'real-capture';
-  /** Must be a registered screenshot scenario id with a public export. */
-  readonly scenarioId: string;
-  /** Revision (manifest gitSha/capturedAt) of the capture actually used. */
-  readonly sourceRevision: string;
-}
-
-export interface MarketingMediaRegisteredLivePresentationSource {
-  readonly kind: 'registered-live-presentation';
-  /** Must be a registered screenshot scenario id (the live surface shown). */
-  readonly scenarioId: string;
-  readonly sourceRevision: string;
-}
-
-export interface MarketingMediaGeneratedArtworkSource {
-  readonly kind: 'generated-artwork';
-  /** Approved generated artwork master id. */
-  readonly assetId: string;
-  readonly sourceRevision: string;
-}
+export type MarketingMediaSource = MarketingMediaRecipeInput['source'];
+export type MarketingMediaRealCaptureSource = Extract<
+  MarketingMediaSource,
+  { kind: 'real-capture' }
+>;
+export type MarketingMediaRegisteredLivePresentationSource = Extract<
+  MarketingMediaSource,
+  { kind: 'registered-live-presentation' }
+>;
+export type MarketingMediaGeneratedArtworkSource = Extract<
+  MarketingMediaSource,
+  { kind: 'generated-artwork' }
+>;
 
 export type MarketingMediaSafeAreaPolicyId =
   | 'full-bleed-editorial'
@@ -131,224 +150,135 @@ export interface MarketingMediaAccentReference {
   readonly hex: string;
 }
 
-export interface MarketingMediaRecipeInput {
-  readonly recipeId: string;
-  readonly source: MarketingMediaSource;
-  /** Canonical accent reference the recipe's chromatic core derives from. */
-  readonly accent: MarketingMediaAccentReference;
-  readonly safeArea: MarketingMediaSafeAreaPolicyId;
-  readonly motion: MarketingMediaMotionPolicy;
-  readonly output: MarketingMediaOutputProfile;
-}
-
-export const MARKETING_MEDIA_RECIPE_FOUNDER_LOCK = {
-  visualStandard: 'newer-hero / premium bar',
-  bloomDecisionRef:
-    'gbrain:design/jovie-newer-hero-bloom-b-founder-locked-2026-09-17',
-  bloomLockedAt: '2026-09-17',
-  bloomTreatment: 'soft optical bloom B',
-  darkGlassPen: {
-    headerContractId: 'GTcgO',
-    masterId: 'eoUUU',
-    presentation: 'marketing-glass',
-    issueId: 'JOV-6179',
-    lockedAt: '2026-09-11',
-  },
-} as const;
-
-/**
- * Dark-glass premium bar — MarketingHeader Pen lock GTcgO → eoUUU.
- * HeaderNav.css fallback geometry is not the export recipe.
- */
-export const DARK_GLASS_MEDIA_RECIPE = {
-  id: 'dark-glass',
-  kind: 'surface',
-  source: {
-    css: 'apps/web/components/site/MarketingHeader.css',
-    penContractId:
-      MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.darkGlassPen.headerContractId,
-    masterId: MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.darkGlassPen.masterId,
-    presentation: MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.darkGlassPen.presentation,
-  },
-  opticalGridPx: {
-    outer: 64,
-    pill: 44,
-    cta: 28,
-    chromeMark: 20,
-  },
-  geometry: {
-    topToken: '--space-2-5',
-    topRem: 0.625,
-    heightRem: 2.75,
-    heightPx: 44,
-    gutterToken: '--space-6',
-    gutterRem: 1.5,
-    ctaMinHeightRem: 1.75,
-    ctaHitMinRem: 2.75,
-    radius: '999px',
-  },
-  material: {
-    shell: 'color-mix(in oklab, var(--noir-ion-shell) 82%, transparent)',
-    shellScrolled:
-      'color-mix(in oklab, var(--noir-ion-shell) 90%, transparent)',
-    shellMixPercent: 82,
-    scrolledShellMixPercent: 90,
-    shellToken: '--noir-ion-shell',
-    darkShellHex: '#07080A',
-    darkCanvasHex: '#030406',
-    borderToken: '--noir-ion-border-subtle',
-    borderStrongToken: '--noir-ion-border-default',
-    textToken: '--noir-ion-text-primary',
-    mutedToken: '--noir-ion-text-muted',
-    blurPx: 20,
-    saturatePercent: 165,
-    backdropFilter: 'blur(20px) saturate(165%)',
-  },
-  never: [
-    'HeaderNav.css fallback glass (2.72rem / rgba(12,13,15,0.74) / no blur at rest)',
-    'A new glass mix, blur, saturate, or pill height',
-    'Light-mode glass as the marketing export default',
-  ],
-} as const;
+/** Validated request axes; input identifiers resolve only in the source-owned registry. */
+const SourceRevision = z.string().trim().min(1, 'Source revision is required');
+const SourceHash = z
+  .string()
+  .regex(/^[a-f0-9]{64}$/, 'Use the registered SHA-256');
+export const MarketingMediaRecipeInputSchema = z
+  .object({
+    recipeId: z.enum(MARKETING_MEDIA_RECIPE_IDS),
+    source: z.discriminatedUnion('kind', [
+      z
+        .object({
+          kind: z.literal('real-capture'),
+          scenarioId: z.string(),
+          sourceRevision: SourceRevision,
+          assetHash: SourceHash,
+        })
+        .strict(),
+      z
+        .object({
+          kind: z.literal('registered-live-presentation'),
+          presentationId: z.string(),
+          sourceRevision: SourceRevision,
+          assetHash: SourceHash,
+        })
+        .strict(),
+      z
+        .object({
+          kind: z.literal('generated-artwork'),
+          assetId: z.string(),
+          sourceRevision: SourceRevision,
+          assetHash: SourceHash,
+        })
+        .strict(),
+    ]),
+    treatment: z.enum(['compact-glass', 'dark-glass', 'flow', 'soft']),
+    accent: z.enum(['ion', 'ultra', 'pulse']),
+    behavior: z
+      .object({
+        motion: z.literal('static'),
+        fallback: z.enum(['opaque-shell', 'plain-canvas']),
+      })
+      .strict(),
+    layout: z
+      .object({
+        sectionId: z.enum(['feature-split', 'spec-wall']),
+        safeArea: z.enum(['device-frame-inset', 'full-bleed-editorial']),
+        focal: z.literal('source-owned'),
+      })
+      .strict(),
+    delivery: z
+      .object({
+        profile: z.enum(['marketing-web', 'email', 'social-card']),
+        tokenRevision: z.literal(MARKETING_MEDIA_TOKEN_REVISION),
+      })
+      .strict(),
+  })
+  .strict();
+export type MarketingMediaRecipeInput = z.infer<
+  typeof MarketingMediaRecipeInputSchema
+>;
 
 /**
- * Compact glass module — the audience-pill glass at module scale
- * (artist-profile captureShared.css). The #23 reference material
- * preserved at smaller scale; clipped side panels and unrelated
- * controls are NOT inherited.
+ * Runtime presentation axis. CSS/material values stay in the existing primitive,
+ * never in generator input. Legacy chrome extractions below remain compatibility
+ * metadata for the header export; they do not define product-frame geometry.
  */
-export const COMPACT_GLASS_MEDIA_RECIPE = {
-  id: 'compact-glass',
-  kind: 'surface',
-  source: {
-    css: 'apps/web/components/marketing/artist-profile/captureShared.css',
-    selector: '.artist-profile-audience-pill',
-    issueId: 'JOV-6246',
+export const MARKETING_MEDIA_PRESENTATIONS = {
+  'compact-glass': {
+    treatment: 'compact-glass',
+    component: 'CompactGlassCaptureDemo',
+    owner: 'components/marketing/artist-profile/captureShared.css',
+    references: ['23', '14'],
+    accent: 'ion',
+    safeArea: 'device-frame-inset',
+    fallback: 'opaque-shell',
+    radius: '--radius-3xl',
+    border: '--noir-ion-border-subtle',
+    material: '--system-b-cinematic-black',
+    reflection: '--color-text-primary-token',
+    composition: {
+      fit: 'contain',
+      insets: { desktop: '--space-6', mobile: '--space-4' },
+    },
   },
-  geometry: {
-    minHeightRem: 3,
-    maxWidth: 'min(21rem, calc(100vw - 4rem))',
-    radius: '9999px',
+  'dark-glass': {
+    treatment: 'dark-glass',
+    component: 'ProductScreenshotFrame',
+    owner: 'components/marketing/ProductScreenshotFrame.css',
+    references: ['22', '14'],
+    accent: 'ion',
+    safeArea: 'device-frame-inset',
+    fallback: 'opaque-shell',
+    radius: '--radius-xl',
+    border: '--noir-ion-border-subtle',
+    material: '--noir-ion-shell',
+    reflection: '--noir-ion-text-primary',
+    composition: {
+      fit: 'contain',
+      insets: { desktop: '--space-6', mobile: '--space-4' },
+    },
   },
-  material: {
-    shell:
-      'color-mix(in oklab, var(--system-b-cinematic-black) 82%, transparent)',
-    washTop:
-      'color-mix(in oklab, var(--color-text-primary-token) 4%, transparent)',
-    washBottom:
-      'color-mix(in oklab, var(--color-text-primary-token) 1.5%, transparent)',
-    text: 'color-mix(in oklab, var(--color-text-primary-token) 92%, transparent)',
-    insetHighlight:
-      'color-mix(in oklab, var(--color-text-primary-token) 5%, transparent)',
-    insetShadow:
-      'color-mix(in oklab, var(--system-b-cinematic-black) 18%, transparent)',
-    dropShadow: '0 10px 24px',
-    blurPx: 14,
-    backdropFilter: 'blur(14px)',
-    fontSizePx: 12.5,
-    shellToken: '--system-b-cinematic-black',
-    shellHex: '#06070A',
+  'flowing-accent': {
+    treatment: 'flow',
+    component: 'MarketingEditorialBackground',
+    owner: EDITORIAL_BACKGROUND_FLOW.source.css,
+    references: ['18', '24'],
+    accent: 'ion',
+    safeArea: 'full-bleed-editorial',
+    fallback: 'plain-canvas',
+    radius: null,
+    border: null,
+    material: '--color-bg-base',
+    reflection: null,
+    composition: EDITORIAL_BACKGROUND_FLOW.composition,
   },
-  never: [
-    'A second compact glass mix or a different blur',
-    'Inheriting clipped side panels or unrelated controls from the compact reference',
-    'Uniform haze or plastic volume at module scale',
-  ],
-} as const;
-
-/**
- * Soft editorial background — the homepage editorial-hero light well
- * (home.css). Broad low-contrast curves, off-center illumination, dark
- * negative space; the field stays subordinate to real product content.
- */
-export const SOFT_EDITORIAL_BACKGROUND_MEDIA_RECIPE = {
-  id: 'soft-editorial-background',
-  kind: 'background',
-  source: {
-    css: 'apps/web/app/(home)/home.css',
-    selector: '.homepage-editorial-hero__light-well',
-    component: 'apps/web/components/homepage/HomepageEditorialHero.tsx',
-    issueId: 'JOV-6246',
+  'soft-editorial-background': {
+    treatment: 'soft',
+    component: 'MarketingEditorialBackground',
+    owner: EDITORIAL_BACKGROUND_SOFT.source.css,
+    references: ['18', '21', '5'],
+    accent: 'ultra',
+    safeArea: 'full-bleed-editorial',
+    fallback: 'plain-canvas',
+    radius: null,
+    border: null,
+    material: '--color-bg-base',
+    reflection: null,
+    composition: EDITORIAL_BACKGROUND_SOFT.composition,
   },
-  field: {
-    width: 'min(80rem, 120vw)',
-    height: 'min(42rem, 62vw)',
-    radius: '50%',
-    light: 'color-mix(in oklab, var(--system-b-text-primary) 5%, transparent)',
-    lightSoft:
-      'color-mix(in oklab, var(--system-b-text-primary) 2%, transparent)',
-    background:
-      'radial-gradient(ellipse at center, color-mix(in oklab, var(--system-b-text-primary) 5%, transparent) 0%, color-mix(in oklab, var(--system-b-text-primary) 2%, transparent) 42%, transparent 74%)',
-    centerPosition: 'top 48% / left 50% translate(-50%, -50%)',
-    opacity: 0.5,
-    blurToken: '--space-8',
-    blurPx: 32,
-  },
-  underlight: {
-    inset: '42% 14% auto',
-    heightPercent: 48,
-    background:
-      'linear-gradient(180deg, color-mix(in oklab, var(--system-b-text-primary) 1.5%, transparent), transparent 88%)',
-    blurToken: '--space-12',
-    blurPx: 48,
-  },
-  never: [
-    'Crossing or contradicting sweeps',
-    'Aggressive diagonal bands or tactical geometry',
-    'Noisy gradients or unmotivated competing glows',
-    'Centering the light geometrically — off-center illumination stays',
-  ],
-} as const;
-
-/**
- * Flowing-accent — homepage electric seam plus newer-hero bloom B.
- * Seam cyan stays Geist `#22C1FC`. Bloom fill stays Ion soft.
- */
-export const FLOWING_ACCENT_MEDIA_RECIPE = {
-  id: 'flowing-accent',
-  kind: 'accent',
-  source: {
-    seamComponent: 'apps/web/components/marketing/MarketingElectricSeam.tsx',
-    bloomCss: 'apps/web/app/(home)/home.css',
-    bloomSelector: '.homepage-poster-hero__media::before',
-    decisionRef: MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.bloomDecisionRef,
-  },
-  seam: {
-    viewBox: '0 0 1200 24',
-    path: 'M0 12 C120 12 164 12 246 12 S382 11 480 12 S620 13 718 12 S856 11 960 12 S1090 12 1200 12',
-    base: 'color-mix(in oklab, var(--system-b-text-primary) 72%, transparent)',
-    glow: 'color-mix(in oklab, var(--system-b-accent-cyan) 72%, transparent)',
-    spark: 'color-mix(in oklab, var(--system-b-accent-cyan) 84%, transparent)',
-    core: 'color-mix(in oklab, var(--system-b-text-primary) 92%, var(--system-b-accent-cyan))',
-    accentToken: '--system-b-accent-cyan',
-    accentHex: '#22C1FC',
-    glowBlurStdDeviation: 1.8,
-    sparkBlurStdDeviation: 3.2,
-    reducedMotion: 'static-glow-only',
-  },
-  bloom: {
-    treatment: 'soft-optical-bloom-b',
-    inset: '-18% 8% auto',
-    height: '52%',
-    radiusToken: '--radius-pill',
-    backgroundToken: '--color-accent-blue-subtle',
-    backgroundRgba: 'rgba(17, 175, 255, 0.12)',
-    blurPx: 80,
-    opacity: 0.42,
-  },
-  never: [
-    'A second bloom layer or a different blur/opacity',
-    'Rotating decorative accent hues',
-    'Replacing bloom B with homepage-v2 glow-blob (accent 18% / 68%)',
-    'Traveling spark under prefers-reduced-motion',
-  ],
-} as const;
-
-export const MARKETING_MEDIA_RECIPES = {
-  'dark-glass': DARK_GLASS_MEDIA_RECIPE,
-  'compact-glass': COMPACT_GLASS_MEDIA_RECIPE,
-  'soft-editorial-background': SOFT_EDITORIAL_BACKGROUND_MEDIA_RECIPE,
-  'flowing-accent': FLOWING_ACCENT_MEDIA_RECIPE,
 } as const;
 
 /**
@@ -362,8 +292,16 @@ export const MARKETING_MEDIA_RECIPE_SOURCE_MATRIX: Readonly<
 > = {
   'dark-glass': ['real-capture', 'registered-live-presentation'],
   'compact-glass': ['real-capture', 'registered-live-presentation'],
-  'soft-editorial-background': ['real-capture', 'generated-artwork'],
-  'flowing-accent': ['real-capture', 'generated-artwork'],
+  'soft-editorial-background': [
+    'real-capture',
+    'registered-live-presentation',
+    'generated-artwork',
+  ],
+  'flowing-accent': [
+    'real-capture',
+    'registered-live-presentation',
+    'generated-artwork',
+  ],
 };
 
 /** Canonical accent each recipe's chromatic core derives from. */
@@ -590,112 +528,174 @@ export function auditMarketingMediaRecipeDecision(
  * resolves through the locked recipes above.
  */
 export function validateMarketingMediaRecipeInput(
-  input: MarketingMediaRecipeInput,
-  knownScenarioIds: ReadonlySet<string>
+  input: unknown
 ): readonly MarketingMediaRecipeFinding[] {
-  const findings: MarketingMediaRecipeFinding[] = [];
-
-  if (!isApprovedMarketingMediaRecipeId(input.recipeId)) {
-    findings.push(
+  const parsed = MarketingMediaRecipeInputSchema.safeParse(input);
+  if (!parsed.success)
+    return parsed.error.issues.map(issue =>
       finding(
-        'unknown-media-recipe',
-        input.recipeId,
-        'Recipe must be one of the four registered recipes.'
+        'invalid-media-request',
+        issue.path.join('.'),
+        `${issue.message}. Select a registered source/recipe and supply every typed axis.`
       )
     );
-    return findings;
-  }
-  const recipeId = input.recipeId;
-
-  const allowedSourceKinds = MARKETING_MEDIA_RECIPE_SOURCE_MATRIX[recipeId];
-  if (!allowedSourceKinds.includes(input.source.kind)) {
+  const value = parsed.data;
+  const recipe = MARKETING_MEDIA_PRESENTATIONS[value.recipeId];
+  const findings: MarketingMediaRecipeFinding[] = [];
+  if (
+    !MARKETING_MEDIA_RECIPE_SOURCE_MATRIX[value.recipeId].includes(
+      value.source.kind
+    )
+  ) {
     findings.push(
       finding(
         'unsupported-recipe-source-combination',
-        recipeId,
-        `${recipeId} supports ${allowedSourceKinds.join(' / ')} sources; ${input.source.kind} is not a supported combination.`
+        value.recipeId,
+        'Product frames require a real capture or registered product presentation; generated UI is prohibited.'
       )
     );
   }
-
-  if (
-    input.source.kind === 'real-capture' ||
-    input.source.kind === 'registered-live-presentation'
-  ) {
-    if (!knownScenarioIds.has(input.source.scenarioId)) {
-      findings.push(
-        finding(
-          'unapproved-media-source-input',
-          input.source.scenarioId,
-          `Scenario ${input.source.scenarioId} is not a registered screenshot scenario.`
-        )
-      );
-    }
-  }
-
-  if (!input.source.sourceRevision.trim()) {
+  const id =
+    value.source.kind === 'real-capture'
+      ? value.source.scenarioId
+      : value.source.kind === 'generated-artwork'
+        ? value.source.assetId
+        : value.source.presentationId;
+  const source = MARKETING_MEDIA_INPUTS.find(
+    entry => entry.id === id && entry.kind === value.source.kind
+  );
+  if (!source || !source.recipes.includes(value.recipeId)) {
     findings.push(
       finding(
-        'missing-media-source-revision',
-        recipeId,
-        'Source revision (manifest gitSha/capturedAt or asset revision) is required so an old receipt cannot approve a changed artifact.'
+        'unapproved-media-source-input',
+        id,
+        'Register this owned or permissioned source for this recipe in mediaReferences.ts before use.'
+      )
+    );
+  } else if (
+    source.revision !== value.source.sourceRevision ||
+    source.hash !== value.source.assetHash
+  ) {
+    findings.push(
+      finding(
+        'stale-media-source',
+        id,
+        'Source revision/hash differs from the registered input. Recapture and review the exact changed artifact.'
       )
     );
   }
-
-  if (!isCanonicalMarketingMediaAccent(recipeId, input.accent)) {
+  if (value.accent !== recipe.accent)
     findings.push(
       finding(
         'noncanonical-media-accent',
-        recipeId,
-        `Accent must derive from the canonical ${MARKETING_MEDIA_RECIPE_ACCENTS[recipeId].token} (${MARKETING_MEDIA_RECIPE_ACCENTS[recipeId].hex}).`
+        value.recipeId,
+        `Use the registered ${recipe.accent} scene anchor; keep protected artwork and UI status colors truthful.`
       )
     );
-  }
-
-  if (input.safeArea !== MARKETING_MEDIA_RECIPE_SAFE_AREAS[recipeId]) {
+  if (value.treatment !== recipe.treatment)
+    findings.push(
+      finding(
+        'invented-media-taste',
+        value.recipeId,
+        `Use treatment ${recipe.treatment} with this recipe.`
+      )
+    );
+  if (value.layout.safeArea !== recipe.safeArea)
     findings.push(
       finding(
         'missing-safe-area-policy',
-        recipeId,
-        `Safe-area policy for ${recipeId} is ${MARKETING_MEDIA_RECIPE_SAFE_AREAS[recipeId]}; ${input.safeArea} does not match.`
+        value.recipeId,
+        `Use ${recipe.safeArea}; resolve focal and mobile/desktop safe areas from the source owner.`
       )
     );
-  }
-
-  if (
-    input.motion.fallback !== MARKETING_MEDIA_RECIPE_MOTION_FALLBACKS[recipeId]
-  ) {
+  if (value.behavior.fallback !== recipe.fallback)
     findings.push(
       finding(
         'missing-motion-fallback-policy',
-        recipeId,
-        `Motion fallback for ${recipeId} is ${MARKETING_MEDIA_RECIPE_MOTION_FALLBACKS[recipeId]}; ${input.motion.fallback} does not match.`
+        value.recipeId,
+        `Use the static ${recipe.fallback} fallback, preserving geometry.`
       )
     );
-  }
-
   if (
-    !MARKETING_MEDIA_RECIPE_OUTPUT_PROFILES[recipeId].includes(input.output.id)
-  ) {
+    !MARKETING_MEDIA_RECIPE_OUTPUT_PROFILES[value.recipeId].includes(
+      value.delivery.profile
+    )
+  )
     findings.push(
       finding(
         'unsupported-output-profile',
-        recipeId,
-        `Output profile ${input.output.id} is not supported for ${recipeId}.`
+        value.recipeId,
+        'Select an output profile supported by this recipe.'
       )
     );
-  }
-
   return findings;
 }
 
-function isCanonicalMarketingMediaAccent(
-  recipeId: MarketingMediaRecipeId,
-  accent: MarketingMediaAccentReference
-): boolean {
-  const canonical = MARKETING_MEDIA_RECIPE_ACCENTS[recipeId];
-  return accent.token === canonical.token && accent.hex === canonical.hex;
+/** Source-owned starting point for existing approved fixtures; no commercial copy. */
+export function createMarketingMediaRecipeInput(
+  recipeId: MarketingMediaRecipeId
+): MarketingMediaRecipeInput {
+  const source = MARKETING_MEDIA_INPUTS.find(entry =>
+    entry.recipes.includes(recipeId)
+  );
+  if (!source) throw new Error(`No registered input for ${recipeId}`);
+  const presentation = MARKETING_MEDIA_PRESENTATIONS[recipeId];
+  const base = { sourceRevision: source.revision, assetHash: source.hash };
+  return {
+    recipeId,
+    source:
+      source.kind === 'real-capture'
+        ? { kind: source.kind, scenarioId: source.id, ...base }
+        : source.kind === 'generated-artwork'
+          ? { kind: source.kind, assetId: source.id, ...base }
+          : { kind: source.kind, presentationId: source.id, ...base },
+    treatment: presentation.treatment,
+    accent: presentation.accent,
+    behavior: { motion: 'static', fallback: presentation.fallback },
+    layout: {
+      sectionId: 'feature-split',
+      safeArea: presentation.safeArea,
+      focal: 'source-owned',
+    },
+    delivery: {
+      profile: 'marketing-web',
+      tokenRevision: MARKETING_MEDIA_TOKEN_REVISION,
+    },
+  };
+}
+
+/** Common seam for components, prompt presets, exports and review. No module execution. */
+export function resolveMarketingMediaRequest(input: unknown) {
+  const findings = validateMarketingMediaRecipeInput(input);
+  if (findings.length) return { ok: false as const, findings };
+  const request = MarketingMediaRecipeInputSchema.parse(input);
+  const presentation = MARKETING_MEDIA_PRESENTATIONS[request.recipeId];
+  const scene = JOVIE_IMAGE_COLOR_POLICY.scenePalette.find(
+    entry => entry.role === request.accent
+  );
+  return {
+    ok: true as const,
+    request,
+    presentation,
+    scene,
+    provenance: {
+      schema: JOVIE_MARKETING_MEDIA_RECIPE_SCHEMA,
+      recipeVersion: JOVIE_MARKETING_MEDIA_RECIPE_VERSION,
+      tokenRevision: MARKETING_MEDIA_TOKEN_REVISION,
+      referenceReview: MARKETING_MEDIA_REFERENCE_REVIEW.id,
+      presentationRevision: MARKETING_MEDIA_PRESENTATION_REVISION,
+      sourceRevision: request.source.sourceRevision,
+      assetHash: request.source.assetHash,
+    },
+    // Canonical serialized request, not a caller-supplied approval flag.
+    identity: JSON.stringify([
+      JOVIE_MARKETING_MEDIA_RECIPE_VERSION,
+      request,
+      presentation,
+      MARKETING_MEDIA_REFERENCE_REVIEW.id,
+      MARKETING_MEDIA_PRESENTATION_REVISION,
+    ]),
+  };
 }
 
 export function resolveMarketingMediaRecipeForExport(input: {
@@ -729,21 +729,17 @@ export function resolveMarketingMediaRecipeForExport(input: {
 }
 
 export function formatMarketingMediaRecipesForPrompt(): string {
-  const dark = DARK_GLASS_MEDIA_RECIPE;
-  const compact = COMPACT_GLASS_MEDIA_RECIPE;
-  const editorial = SOFT_EDITORIAL_BACKGROUND_MEDIA_RECIPE;
-  const flow = FLOWING_ACCENT_MEDIA_RECIPE;
-
   return [
     `Jovie Marketing Media Recipes ${JOVIE_MARKETING_MEDIA_RECIPE_VERSION} (${JOVIE_MARKETING_MEDIA_RECIPE_SCHEMA})`,
-    `Visual standard: ${MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.visualStandard}.`,
-    `Bloom lock: ${MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.bloomTreatment} (${MARKETING_MEDIA_RECIPE_FOUNDER_LOCK.bloomDecisionRef}).`,
     `Approved recipes: ${MARKETING_MEDIA_RECIPE_IDS.join(', ')}.`,
-    `dark-glass (large dark-glass product frame): Pen ${dark.source.penContractId} → ${dark.source.masterId} ${dark.source.presentation} bar. Optical grid ${dark.opticalGridPx.outer}/${dark.opticalGridPx.pill}/${dark.opticalGridPx.cta}/${dark.opticalGridPx.chromeMark}. Height ${dark.geometry.heightRem}rem (${dark.geometry.heightPx}px). Material ${dark.material.backdropFilter} over ${dark.material.shell}. Dark shell ${dark.material.darkShellHex} on ${dark.material.darkCanvasHex}.`,
-    `compact-glass (compact glass module): ${compact.material.backdropFilter} over ${compact.material.shell}. Radius ${compact.geometry.radius}, min-height ${compact.geometry.minHeightRem}rem. Quiet inset hairlines, no uniform haze.`,
-    `soft-editorial-background (soft editorial background): light well ${editorial.field.width} × ${editorial.field.height} radial ellipse at ${editorial.field.centerPosition}, opacity ${editorial.field.opacity}, blur ${editorial.field.blurPx}px (${editorial.field.blurToken}). Off-center illumination, dark negative space, no crossing sweeps.`,
-    `flowing-accent (coherent flowing-accent background): electric seam ${flow.seam.viewBox} with ${flow.seam.accentToken} ${flow.seam.accentHex}. Bloom B ${flow.bloom.blurPx}px blur at opacity ${flow.bloom.opacity} using ${flow.bloom.backgroundToken} ${flow.bloom.backgroundRgba}. Reduced motion: ${flow.seam.reducedMotion}.`,
-    `Source kinds: ${Object.keys(MARKETING_MEDIA_RECIPE_SOURCE_MATRIX).length} recipes with locked source combinations; real product text and controls stay legible in every surface recipe.`,
-    `Never: invent a fifth recipe, a new glass mix, or a different bloom.`,
+    ...MARKETING_MEDIA_RECIPE_IDS.map(
+      id => `${id}: ${JSON.stringify(MARKETING_MEDIA_PRESENTATIONS[id])}`
+    ),
+    `Reference review: ${JSON.stringify(MARKETING_MEDIA_REFERENCE_REVIEW)}.`,
+    `Validate every source, treatment, behavior, layout and delivery axis with resolveMarketingMediaRequest. Tokens: ${MARKETING_MEDIA_TOKEN_REVISION}.`,
+    'One canonical accent anchors the chromatic core, not the geometric center. Keep off-center illumination and dark negative space. Use Scene Palette v1 falloff; do not recolor protected artwork, faces, marks, evidence or UI status colors.',
+    'Glass has nonuniform transmission, asymmetric light, crisp quiet borders and legible real product content. No bevels, plastic volume, uniform haze, redundant labels or clipped foreground.',
+    'Flow direction: one dominant curved sweep with cooperating echoes. Full-bleed backgrounds preserve source-owned safe areas at each breakpoint. Dense spec grids are valid in spec-wall, never a default hero.',
+    'Never: invent a fifth recipe, free-form colors, imports, scripts or approval booleans. Reference preference is scoped inspiration, not master certification or redistribution rights.',
   ].join('\n');
 }
