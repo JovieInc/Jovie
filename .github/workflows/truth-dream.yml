@@ -1,0 +1,121 @@
+name: Truth Dream Pass
+
+# Tim, 2026-12-05: everything true about the company in one place
+# (canon/truth.jsonl), "constantly being dreamed over... especially when models
+# come out". This re-reads the truth and Tim's dated words with the newest
+# model and files what he said but we never shipped: correctness work as Codex
+# issues, taste/spend/outbound as one ranked list for Tim. Event driven, no new
+# clock: it runs on pushes to main that touch canon, product docs or the model
+# registry. It dreams right away when a frontier model launches (a family's
+# `latest` moved in ops/registry/capacity.json) or the truth file changed, and
+# otherwise at most once per weekly bucket (an Actions-cache marker, no API).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ops/registry/capacity.json'
+      - 'canon/**'
+      - 'docs/product/**'
+      - 'scripts/truth/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview the findings without filing Linear issues
+        type: boolean
+        default: true
+
+concurrency:
+  group: truth-dream
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Dream due
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+      bucket: ${{ steps.bucket.outputs.bucket }}
+      reason: ${{ steps.launch.outputs.reason }}
+      model: ${{ steps.launch.outputs.model }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - id: launch
+        name: Detect a frontier model launch
+        run: |
+          git show HEAD^:ops/registry/capacity.json > "$RUNNER_TEMP/capacity-before.json" 2>/dev/null || cp ops/registry/capacity.json "$RUNNER_TEMP/capacity-before.json"
+          node scripts/truth/dream.mjs --gate "$RUNNER_TEMP/capacity-before.json"
+      - id: changed
+        name: Truth file changed
+        run: |
+          if git diff --quiet HEAD^ HEAD -- canon/truth.jsonl 2>/dev/null; then echo "truth=false" >> "$GITHUB_OUTPUT"; else echo "truth=true" >> "$GITHUB_OUTPUT"; fi
+      - id: bucket
+        run: echo "bucket=$(( $(date -u +%s) / 604800 ))" >> "$GITHUB_OUTPUT"
+      - id: seen
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dream-marker
+          key: truth-dream-ran-${{ steps.bucket.outputs.bucket }}
+          lookup-only: true
+          fail-on-cache-miss: false
+      - id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          LAUNCH: ${{ steps.launch.outputs.launch }}
+          TRUTH: ${{ steps.changed.outputs.truth }}
+          SEEN: ${{ steps.seen.outputs.cache-hit }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [ "$LAUNCH" = true ] || [ "$TRUTH" = true ] || [ "$SEEN" != true ]; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  dream:
+    name: Dream over the company truth
+    needs: gate
+    if: needs.gate.outputs.due == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prime Node toolcache (no GitHub API manifest call)
+        if: ${{ hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+      - name: Install Claude Code
+        run: npm install --global --no-fund --no-audit @anthropic-ai/claude-code@2.1.329
+      - name: Dream
+        env:
+          # Claude Code on the paid subscription, never a metered API key
+          # (Tim, 2026-11-10).
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          DREAM_MODEL: ${{ needs.gate.outputs.model }}
+          DREAM_REASON: ${{ github.event_name == 'workflow_dispatch' && 'manual' || needs.gate.outputs.reason }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ "$DRY" = true ]; then node scripts/truth/dream.mjs --dry-run; else node scripts/truth/dream.mjs; fi
+      - name: Mark this week dreamed
+        run: mkdir -p .dream-marker && date -u +%FT%TZ > .dream-marker/ran
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .dream-marker
+          key: truth-dream-ran-${{ needs.gate.outputs.bucket }}

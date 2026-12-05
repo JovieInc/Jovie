@@ -1,0 +1,190 @@
+# Jovie company truth
+
+<!-- Generated from canon/truth.jsonl by `node scripts/truth/check.mjs --write`. Edit the JSONL, not this file. -->
+
+Everything true about Jovie in one place: what we are, what we will and won't do, how we will and won't look, how we will and won't operate, where we go in seven years and where we go now. Every line rests on Tim's words with a date. Founder lines change only with newer founder words. Signal may add a floor (a never-line that fixes a failure at an extreme) and nothing else, so it can never average us toward the median. Detail lives in the doc each line points to; this file holds the line, other docs derive from it. Rendered to canon/TRUTH.md by node scripts/truth/check.mjs --write.
+
+## How other docs derive from this
+
+- This is the entry point. Every agent reads it before any other canon.
+- A doc that holds detail (DESIGN, POSITIONING, PRODUCT, FLEET, ENGINEERING, VOICE) links the line it expands and never restates it.
+- Ops `01-canon/` and ci `canon/COMPANY.md` point here for what Jovie is, does and won't do, and keep only their own deltas.
+- A change to a founder line needs Tim's newer words, dated. Signal can only add a floor to a never-section. CI enforces both.
+- The dream pass (`scripts/truth/dream.mjs`) re-reads this file whenever a frontier model launches and on a weekly bucket, and files what was said but never shipped.
+
+## What Jovie is
+
+- **Jovie solves the creator's bandwidth problem: the creator keeps doing the real thing while Jovie builds a content universe around them and keeps every channel full.**
+  - "as soon as I walk away" — 2026-12-05, founder call (project memory)
+  - (paraphrase) Jovie solves the creator's bandwidth problem; creators keep doing the real thing (music, modelling, acting, founding) while Jovie builds a content universe around them and keeps every channel full — 2026-12-05, founder call (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Jovie is an always-on marketing department for creators: done-for-you content, not tools to fiddle with.**
+  - (paraphrase) turn an artist's existing catalog into always-on growth loops, an AI go-to-market department for creators, with done-for-you content rather than tools to fiddle with — 2026-11-28, founder chat (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **The consumer promise is outcome-first: Jovie has your back. AI is the mechanism, never the headline.**
+  - "Jovie has your back." — 2026-08-17, canon/POSITIONING.md (founder-locked)
+  - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
+- **We exist to help creators get successful before they burn out.**
+  - "We exist to help artists get successful before they burn out." — 2026-03-01, Ops 01-canon/05-core-values.md
+  - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **AI replaces the busywork around the artist, never the artist. Their taste stays the bottleneck.**
+  - "Replace the suit, not the artist." — 2026-03-01, Ops 01-canon/05-core-values.md
+  - detail: [canon/POSITIONING.md](../canon/POSITIONING.md)
+- **Premium, not consumer: built for detail-obsessed designers and tech-savvy DJs.**
+  - "premium not consumer" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+
+## What we will do
+
+- **When effort is similar, take the bet with asymmetric upside, and default to Tim's creative vision whenever no signal contradicts it.**
+  - (paraphrase) favour asymmetric-upside bets when effort is similar; default to his creative vision for Jovie when no signal contradicts — 2026-12-05, founder call (project memory)
+- **Do the most complete thing, but ship it in the fastest slices first.**
+  - "do the most complete thing but ship it in the fastest slices first" — 2026-11-22, founder chat (project memory)
+- **Draft first: Jovie builds the thing and shows it ready to accept, in one rich-card system, rather than asking the creator to start from blank.**
+  - (paraphrase) playlist = draft-first: build it, show carousel card, one rich-card system for chat suggestions — 2026-12-05, founder call (project memory)
+  - detail: [docs/product/creative-workspace.md](../docs/product/creative-workspace.md)
+- **Agent-first distribution (marketplaces, CLI, free smart links) is a first-class channel.**
+  - (paraphrase) Wants agent-first distribution (marketplaces, CLI) to be first class — 2026-11-28, founder chat (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Tim's and Jovie's own accounts are the case studies: agents run them through Jovie and the results are the proof.**
+  - (paraphrase) Jovie's and Tim's own accounts are the case studies — 2026-12-05, founder call (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Tim is customer number one: keep showing him the product and asking whether he would buy.**
+  - "you should just be asking me like all the time... would you buy" — 2026-12-05, founder chat (project memory)
+
+## What we won't do
+
+- **Nothing goes out to customers or strangers without Tim's yes.**
+  - "dont go out til i say yes" — 2026-11-22, founder chat (project memory)
+  - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **No outside provider can take down signup: we degrade, we don't die.**
+  - "providers should nto take down signups" — 2026-11-28, founder chat (project memory)
+  - "we should degrade not die" — 2026-11-28, founder chat (project memory)
+- **No feature flags on launch or core work before launch: changes ship live or stay a draft.**
+  - "No feature flags on launch or core work until real people have completed golden tasks." — 2026-11-19, canon/OPERATING_SYSTEM.md EVENT
+  - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **No Spotify scraping: catalog comes from Apple Music and MusicBrainz first, Spotify only as an API fallback.**
+  - (paraphrase) Spotify: no scraping (ToS). Catalog: Apple Music + MusicBrainz primary, Spotify fallback. — 2026-12-04, founder chat (project memory)
+- **No politics, no performative posts: we talk about making creators successful and nothing else.**
+  - "No politics. No BS. No performative posts. Ship product." — 2026-03-01, Ops 01-canon/05-core-values.md
+
+## How we look
+
+- **Very Apple: greys, black and white; colour only as thin lines, edges, dots or glows, one colour per section, on one focal point.**
+  - "very apple" — 2026-11-21, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Two visual languages: precision product (Linear, Raycast, Rekordbox dark) and cinematic lifestyle (over the shoulder, no faces, your moment).**
+  - (paraphrase) two languages: precision product (Linear/Raycast/Rekordbox dark) and cinematic lifestyle (over-the-shoulder, no faces, "your moment") — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Every viewport is a composed frame: one accent, one focal point, balanced, composed like a DP would.**
+  - "every viewport... a frame" — 2026-12-05, founder call (project memory)
+  - "the whole chain has to match lensing" — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Editorial cards are 2.40:1, fully rounded, full bleed, no borders.**
+  - "just frame" — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Concise copy wins: H1 and H2 at most two lines, H3 three, eyebrows one.**
+  - "concise copy wins" — 2026-11-28, founder chat (project memory)
+  - detail: [docs/writing/SURFACE_COVERAGE.md](../docs/writing/SURFACE_COVERAGE.md)
+- **Always "Jovie", never JOVIE or jovie; say launch, never rollout or drop.**
+  - "use the word launch not rollout or drop" — 2026-12-05, founder chat (project memory)
+  - detail: [canon/VOICE.md](../canon/VOICE.md)
+- **When a frame fails the taste lint, fix it at the source and rebuild: reshoot, don't grade.**
+  - "reshoot, don't grade" — 2026-12-05, founder call (project memory)
+  - "don't block creative, but obviously you can't ship" — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+
+## How we never look
+
+- **No grid lines and nothing literal; decorative lines fade into black at both ends.**
+  - "no grid lines ever. no literal shit" — 2026-11-28, founder chat (project memory)
+  - "smooth suble always" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Never the hand-drawn, playful look (drawn lines, doodly shapes, earth tones, Bandcamp palette).**
+  - "I absolutely despise that whole design aesthetic" — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Buttons never fake 3D; shadow only for separation.**
+  - (paraphrase) buttons never fake 3D, shadow for separation only — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **No extra carding: a card needs intent (temporary, movable, or one of a set); empty states sit flat.**
+  - (paraphrase) no extra carding — 2026-11-20, founder chat (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+- **Competitor sites are copy benchmarks only, never design references.**
+  - (paraphrase) Competitor sites (Bandcamp, Linkfire) are copy benchmarks only, never design refs. — 2026-12-05, founder call (project memory)
+  - detail: [canon/DESIGN.md](../canon/DESIGN.md)
+
+## How we operate
+
+- **Summer runs the company. Tim's calls are taste, spending beyond what's bought, and outbound; the rest is the agents'.**
+  - "taste, spending, outbound... the rest is you" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **Correctness calls are made by asking what a frontier lab would do, and shipped without asking.**
+  - "what would a frontier lab do? is there any reaspon for us not to do it that way? if no go with that" — 2026-11-28, founder chat (project memory)
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **Nothing fails silently: every failure ends in a repair or a success.**
+  - "nothing should be able to fail without a repair or a sucess" — 2026-11-22, founder chat (project memory)
+- **Every workstream runs as a closed loop with evals and RSI: failures become eval cases, a change is promoted only if it beats the baseline.**
+  - "as always, evals, rsi, figure out how to optimize it all in clsoed loops" — 2026-11-28, founder chat (project memory)
+- **Speed bias on everything: fire off independent work at once, Codex for implementation, Claude for what it's great at.**
+  - "put a speed bias on everything" — 2026-12-05, founder chat (project memory)
+  - "drive it mostly through other agents... very well scoped codex tasks" — 2026-12-04, founder chat (project memory)
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **A new gate lands as a ratchet on new violations plus one paydown job for the old ones.**
+  - "rather than having the entire workforce slam to a halt" — 2026-12-05, founder chat (project memory)
+  - detail: [canon/ENGINEERING.md](../canon/ENGINEERING.md)
+- **Every fact and metric has one source of truth, shipped everywhere it's needed; drift is a live metric that repairs itself.**
+  - "one source of truth... shipping them everywhere" — 2026-12-05, founder chat (project memory)
+  - "can't be allowed to drift" — 2026-12-05, founder chat (project memory)
+  - detail: [canon/SOURCES_OF_TRUTH.md](../canon/SOURCES_OF_TRUTH.md)
+- **A green Golden Path, where a real person can pay end to end, gates every production deploy.**
+  - (paraphrase) Golden Path gates deploys — 2026-11-28, founder chat (project memory)
+  - detail: [docs/PR_FLOW.md](../docs/PR_FLOW.md)
+- **Every bounded test has a length and an end event that triggers the next action.**
+  - "don't allow me to shoot us in the foot" — 2026-11-28, founder chat (project memory)
+- **This truth is refined by signal only at the extremes, never averaged toward the median, and re-read whenever a new frontier model launches.**
+  - "never in a way that's going to average us out" — 2026-12-05, founder call (project memory)
+  - "handle the the weaknesses on the extremes" — 2026-12-05, founder call (project memory)
+  - detail: [canon/TRUTH.md](../canon/TRUTH.md)
+
+## How we never operate
+
+- **Nothing waits on a human; Tim's asks are one swipeable inbox with a default and a deadline.**
+  - "There shouldn't be any reason that anything gets held by a human." — 2026-10-28, canon/OPERATING_SYSTEM.md EVENT
+  - detail: [canon/OPERATING_SYSTEM.md](../canon/OPERATING_SYSTEM.md)
+- **Never ask Tim to do what an agent can do.**
+  - "sotp asking me to do things you can do" — 2026-11-22, founder chat (project memory)
+- **Agents never edit production data, never handle secrets, and keep GBrain read only.**
+  - (paraphrase) Agents must not edit prod data — 2026-11-22, founder chat (project memory)
+- **Don't build complicated systems we own when there's no moat; use a maintained library or Linear.**
+  - "do not build complicated systems that we own ourselves when theres no maot." — 2026-11-11, canon/FLEET.md EVENT
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **No status dumps to Tim: what's needed first, then second, then and only then why.**
+  - "then and only then" — 2026-11-28, founder chat (project memory)
+
+## Where we go in seven years
+
+- **A billion-dollar company run by five people and a fleet of agents.**
+  - "The goal is to scale to a billion-dollar business with 5 employees." — 2026-03-01, Ops 01-canon/05-core-values.md
+- **One brain per creator, built from their mail, Drive, photos and music, that knows their history and generates the content universe around them.**
+  - (paraphrase) one brain Jovie owns, built from the artist's email, Drive, photos and music — 2026-11-28, founder chat (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
+- **Creators run networks of channels, not single videos; Jovie engineers the formats, tests them at scale and runs the winners.**
+  - "the Mr. Beast of tomorrow... not going to wake up every day and make a YouTube video. They're going to wake up every day and make a YouTube channel." — 2026-12-05, founder call (project memory)
+- **If it works, the data across creators and fans becomes the moat: custom weighting, then our own models.**
+  - (paraphrase) data across users and fans -> what moat, custom weighting, own models — 2026-12-05, founder call (project memory)
+- **Open: the seven-year target in Tim's own words (number, shape and who it's for) has not been stated yet.** **(open: Tim's call)**
+  - "where we want to go in seven years, and where we want to go right now, both defined clearly and cleanly" — 2026-12-05, founder call (project memory)
+
+## Where we go now
+
+- **Drive the homepage to a first paid signup that passes a would-they-buy test on a real customer, then MRR.**
+  - "driving homepage to first paid signup as would buy on a real customer test" — 2026-11-07, founder chat (project memory)
+  - detail: [canon/FLEET.md](../canon/FLEET.md)
+- **Launch means the Golden Path verified, the first growth loops certified and the whole design system certified.**
+  - "golden path vertified and first growth loops certified plus all ds certified" — 2026-11-12, founder chat (project memory)
+- **Get default alive: the company has run eleven months with no cash, so revenue is king.**
+  - "11 months with 0 cash" — 2026-11-12, founder chat (project memory)
+  - "revenue is king" — 2026-11-22, founder chat (project memory)
+- **Two tracks to product-market fit: free distribution (smart links as the loss leader) and an offer engine that tests offers and ranks them like a leaderboard.**
+  - "like stocks... F1" — 2026-12-05, founder call (project memory)
+  - detail: [canon/PRODUCT.md](../canon/PRODUCT.md)
