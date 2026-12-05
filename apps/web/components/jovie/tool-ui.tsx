@@ -3,6 +3,7 @@
 import { StatusGlyph } from '@jovie/ui/atoms/status-glyph';
 import type { OperationStatus } from '@jovie/ui/lib/utils';
 import { Lock } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import {
@@ -35,7 +36,6 @@ import {
   ChatMerchSelectionCard,
   isChatMerchSelectionResult,
 } from './components/ChatMerchCard';
-import { ChatOpsDataCard } from './components/ChatOpsDataCard';
 import { ChatPitchCard } from './components/ChatPitchCard';
 import { ChatPresenceArtifactCard } from './components/ChatPresenceArtifactCard';
 import { ChatVideoRecordingProposalCard } from './components/ChatVideoRecordingProposalCard';
@@ -51,6 +51,10 @@ import type {
   SocialLinkToolResult,
 } from './types';
 import { isChatAlbumArtToolResult } from './types';
+
+const ChatOpsDataCard = dynamic(() =>
+  import('./components/ChatOpsDataCard').then(module => module.ChatOpsDataCard)
+);
 
 type ToolRendererVariant = 'chat' | 'inline';
 

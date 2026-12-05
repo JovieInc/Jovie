@@ -1,9 +1,16 @@
 'use client';
 
 import '@/styles/system-b-app.css';
+import dynamic from 'next/dynamic';
 import { FounderFunnelBand } from '@/components/features/admin/hud/FounderFunnelBand';
 import { APP_ROUTES } from '@/constants/routes';
 import type { FounderFunnelData } from '@/lib/admin/types';
+
+const FounderFunnelEvidenceRenderFixture = dynamic(() =>
+  import('./FounderFunnelEvidenceRenderFixture').then(
+    module => module.FounderFunnelEvidenceRenderFixture
+  )
+);
 
 const funnel: FounderFunnelData = {
   timeRange: '30d',
@@ -42,7 +49,22 @@ const fixtureGrowth = {
   onRetry: () => {},
 };
 
-export function FounderFunnelRenderFixture() {
+export function FounderFunnelRenderFixture({
+  captureState,
+  observedAt,
+}: Readonly<{
+  captureState?: 'observed' | 'unknown';
+  observedAt?: string;
+}>) {
+  if (captureState) {
+    return (
+      <FounderFunnelEvidenceRenderFixture
+        captureState={captureState}
+        observedAt={observedAt}
+      />
+    );
+  }
+
   return (
     <main
       data-testid='founder-funnel-render-fixture'

@@ -86,7 +86,7 @@ describe('ChatOpsDataCard kind label casing', () => {
 });
 
 describe('funnel replies in chat', () => {
-  it('renders a streamed tool card with its evidence-backed bottleneck', () => {
+  it('renders a streamed tool card with its evidence-backed bottleneck', async () => {
     render(
       <ToolPartsRenderer
         variant='chat'
@@ -128,7 +128,7 @@ describe('funnel replies in chat', () => {
       />
     );
 
-    expect(screen.getByText('Failed · Bottleneck')).toBeVisible();
+    expect(await screen.findByText('Failed · Bottleneck')).toBeVisible();
     expect(screen.getByText('Verified')).toBeVisible();
   });
 });

@@ -9,13 +9,33 @@ import { FounderFunnelRenderFixture } from '@/lib/screen-cert/FounderFunnelRende
 
 export const metadata = RENDER_FIXTURE_METADATA;
 
-export default async function FounderFunnelRenderPage() {
+export default async function FounderFunnelRenderPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ capture?: string | string[] }>;
+}) {
   await connection();
   if (!isRenderFixtureEnabled()) notFound();
 
+  const { capture } = await searchParams;
+  if (
+    capture !== undefined &&
+    capture !== 'observed' &&
+    capture !== 'unknown'
+  ) {
+    notFound();
+  }
+
   return (
     <ClientProviders forceSignedOutDefaults>
-      <FounderFunnelRenderFixture />
+      {capture ? (
+        <FounderFunnelRenderFixture
+          captureState={capture}
+          observedAt={new Date().toISOString()}
+        />
+      ) : (
+        <FounderFunnelRenderFixture />
+      )}
     </ClientProviders>
   );
 }
