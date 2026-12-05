@@ -32,31 +32,19 @@ instructions, use this order:
    skills. These are implementation aids or historical evidence, never
    authority over the sources above.
 
-**Pen is the master design canvas** (founder-locked 2026-11-28; supersedes the
-2026-11-21 Figma decision). Tim locks screens in Pen and production must match
-the locked frame. A locked frame is a route binding in
-`docs/design-system/pen-bindings.json` with an `approved` receipt and committed
-stills plus SHA-256 under `docs/pen-stills/`. The Pen Diff merge gate and the
-production `pen.matches-production` check compare against those stills only.
-Before UI work, load them with `pnpm design:pen-refs` (see
-`.claude/rules/pen.md`); a result that does not match a locked frame fails. A
-route without an approved binding has no locked design: propose it in Pen
-(`PROPOSAL / …` frames), never invent it in code. Only Tim locks or unlocks a
-frame. Workspace: `docs/design-system/pen-workspace/`.
+**Pen is the master design canvas** (founder-locked 2026-11-28; supersedes
+Figma). Production matches Tim's locked frames: approved bindings in
+`docs/design-system/pen-bindings.json`. Load them with `pnpm design:pen-refs`
+before UI work; a mismatch fails. No locked frame:
+propose in Pen, never invent in code. See `.claude/rules/pen.md`. Figma is
+supporting only (token variables, Code Connect). Code owns tokens and
+behavior. Color: ZiaWI `ziawi-color-sot-v1`
+(`apps/web/design/ziawi-color-sot.json`): ion `#11AFFF`,
+ultra/pulse/mint/orange/red, 5 elevations; no React-only color root.
 
-Figma is supporting only: code tokens export to Figma variables
-(`docs/design/FIGMA_VARIABLES.md`) for sharing and Code Connect, and Figma may
-hold explorations or bridge imports. A Figma frame is never the reference for a
-gate, review or implementation. Code owns tokens and behavior. Color: ZiaWI
-`ziawi-color-sot-v1` (`apps/web/design/ziawi-color-sot.json`). Tokens must
-match it (ion `#11AFFF`, ultra/pulse/mint/orange/red, exactly 5 elevations). No
-parallel React-only color root. Paper is scratch/reference.
-
-Unmapped Pen nodes are not source-backed until their identity maps to the
-current source registry and the required save/readback evidence exists. Source
-identities do not become Pen masters by visual resemblance. Keep one canonical
-master or family per source concept; express supported states as variants and
-consume them as instances.
+Unmapped Pen nodes aren't source-backed until mapped to the registry with
+save/readback evidence. One master or family per source concept; states are
+variants, used as instances.
 
 Founder-facing review surfaces contain only canonical masters and intentional
 variants. Receipts, mappings, duplicate explorations, status copy, and process
