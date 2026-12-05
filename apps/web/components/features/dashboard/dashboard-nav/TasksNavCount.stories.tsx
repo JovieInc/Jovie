@@ -1,23 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite';
-import { withTasksCount } from './TasksNavCount';
-
-// TasksNavCount reads the live task stats; the story documents the
-// badge-attaching helper with the Tasks row it decorates.
-function Preview() {
-  const item = withTasksCount({
-    id: 'tasks',
-    name: 'Tasks',
-    href: '/app/tasks',
-  } as never);
-  return <div className='text-xs'>{item.name}</div>;
-}
+import { TasksNavCount } from './TasksNavCount';
 
 const meta = {
   title: 'Dashboard/Nav/TasksNavCount',
-  component: Preview,
-} satisfies Meta<typeof Preview>;
+  component: TasksNavCount,
+  args: { count: 4 },
+} satisfies Meta<typeof TasksNavCount>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TasksRow: Story = {};
+export const OpenTasks: Story = {};
+
+export const None: Story = { args: { count: 0 } };
