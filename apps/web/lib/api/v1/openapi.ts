@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
 import { BASE_URL } from '@/constants/app';
-import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 import {
   PUBLIC_AGENT_PATHS,
   PUBLIC_AGENT_SCHEMAS,
 } from '../public-agent-openapi';
 import {
   PUBLIC_ARTIST_API_COMMON_HEADERS,
+  PUBLIC_ARTIST_API_EXAMPLE_HANDLE,
   PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL,
   PUBLIC_ARTIST_API_INDEX_URL,
   PUBLIC_ARTIST_API_OPENAPI_URL,
@@ -248,7 +248,7 @@ export const ARTIST_OPENAPI_DOCUMENT: ArtistOpenApiDocument = {
             required: true,
             schema: { type: 'string' },
             description: 'Current public Jovie profile handle.',
-            example: TIM_WHITE_PROFILE.publicProfileHandle,
+            example: PUBLIC_ARTIST_API_EXAMPLE_HANDLE,
           },
         ],
         responses: {

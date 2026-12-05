@@ -1,6 +1,5 @@
 import { BASE_URL } from '@/constants/app';
 import { APP_ROUTES } from '@/constants/routes';
-import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
 /** The public artist API's active semantic version. */
 export const PUBLIC_ARTIST_API_VERSION = '1.0.0';
@@ -50,7 +49,8 @@ export const PUBLIC_ARTIST_API_RATE_LIMIT_POLICY_VALUE = `${JSON.stringify(
 
 export const PUBLIC_ARTIST_API_INDEX_URL = `${BASE_URL}/api/v1`;
 export const PUBLIC_ARTIST_API_PROFILE_TEMPLATE_URL = `${BASE_URL}/api/v1/{username}`;
-export const PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL = `${PUBLIC_ARTIST_API_INDEX_URL}/${TIM_WHITE_PROFILE.publicProfileHandle}`;
+export const PUBLIC_ARTIST_API_EXAMPLE_HANDLE = 'tim';
+export const PUBLIC_ARTIST_API_EXAMPLE_PROFILE_URL = `${PUBLIC_ARTIST_API_INDEX_URL}/${PUBLIC_ARTIST_API_EXAMPLE_HANDLE}`;
 export const PUBLIC_ARTIST_API_OPENAPI_URL = `${BASE_URL}/api/v1/openapi.json`;
 export const PUBLIC_ARTIST_API_DEVELOPERS_URL = `${BASE_URL}/developers`;
 export const PUBLIC_ARTIST_API_SITEMAP_URL = `${BASE_URL}/sitemap.xml`;
