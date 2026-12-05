@@ -1,16 +1,25 @@
+# controller-hop-exception: jovie-controller-hop/v1
+# accountable-writer: Tim
+# necessary-trust-boundary: Production is read with SELECTs only and the isolated staging Neon branch is written behind the staging DB host guard; each step holds one Doppler DATABASE_URL, so no single process sees both databases.
+# revisit-trigger: Revisit when staging gets a reviewed seed or Neon reset path that carries the allowlisted profiles, or when the allowlist in staging-profile-mirror.ts changes.
+#
 name: Staging profile mirror
 
 # Tim, 2026-12-05: staging should carry "just me and some test users".
 # Staging runs on its own schema-only Neon branch (JOV-9959), so real
-# profiles like /tim 404 there. Every night this copies only the allowlisted
+# profiles like /tim 404 there. Once a day this copies only the allowlisted
 # profiles (apps/web/lib/synthetic/staging-profile-mirror.ts) from production
-# into staging. Export reads production with SELECTs only; import writes the
+# into staging. No new clock (event-driven only, Tim 2026-10-21): it follows
+# Staging Controller, and an Actions-cache marker keeps it to one successful
+# copy per UTC day, with a failed copy retried at most once per 3 hours. Export reads production with SELECTs only; import writes the
 # isolated staging branch behind the staging DB host guard. Each step holds
 # one DATABASE_URL, the snapshot stays in $RUNNER_TEMP and is deleted, and
 # the run summary carries row counts only.
 on:
-  schedule:
-    - cron: '17 10 * * *'
+  workflow_run:
+    workflows: [Staging Controller]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,9 +30,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    name: Staging profile copy due
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      due: ${{ steps.due.outputs.due }}
+      day: ${{ steps.bucket.outputs.day }}
+      attempt: ${{ steps.bucket.outputs.attempt }}
+    steps:
+      - id: bucket
+        run: |
+          echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          echo "attempt=$(( $(date -u +%s) / 10800 ))" >> "$GITHUB_OUTPUT"
+      - id: copied
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .staging-profile-mirror-marker
+          key: staging-profile-mirror-ok-${{ steps.bucket.outputs.day }}
+          lookup-only: true
+          fail-on-cache-miss: false
+      - id: tried
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .staging-profile-mirror-marker
+          key: staging-profile-mirror-try-${{ steps.bucket.outputs.attempt }}
+          lookup-only: true
+          fail-on-cache-miss: false
+      - id: due
+        env:
+          EVENT: ${{ github.event_name }}
+          COPIED: ${{ steps.copied.outputs.cache-hit }}
+          TRIED: ${{ steps.tried.outputs.cache-hit }}
+        run: |
+          if [ "$EVENT" != workflow_dispatch ] && { [ "$COPIED" = true ] || [ "$TRIED" = true ]; }; then echo "due=false" >> "$GITHUB_OUTPUT"; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
+
   mirror:
     name: Mirror allowlisted profiles into staging
-    if: github.ref == 'refs/heads/main'
+    needs: gate
+    if: github.ref == 'refs/heads/main' && needs.gate.outputs.due == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:
@@ -32,7 +79,6 @@ jobs:
     env:
       # Hostname-only comparison value scoped to the Staging environment.
       PROD_DATABASE_HOST: ${{ vars.PROD_DATABASE_HOST }}
-      SNAPSHOT: ${{ runner.temp }}/staging-profile-mirror.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,7 +92,7 @@ jobs:
           doppler run --project jovie-web --config prd
           --only-secrets=DATABASE_URL --no-fallback --
           env -u DOPPLER_TOKEN NODE_OPTIONS=--conditions=react-server
-          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts export --out "$SNAPSHOT"
+          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts export --out "$RUNNER_TEMP/staging-profile-mirror.json"
           | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Import into isolated staging
         env:
@@ -55,8 +101,23 @@ jobs:
           doppler run --project jovie-web --config stg
           --only-secrets=DATABASE_URL --no-fallback --
           env -u DOPPLER_TOKEN JOVIE_ENV=staging NODE_OPTIONS=--conditions=react-server
-          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts import --in "$SNAPSHOT"
+          pnpm --filter=@jovie/web exec tsx scripts/staging-profile-mirror.ts import --in "$RUNNER_TEMP/staging-profile-mirror.json"
           | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Delete snapshot
         if: always()
-        run: rm -f "$SNAPSHOT"
+        run: rm -f "$RUNNER_TEMP/staging-profile-mirror.json"
+      - name: Write run marker
+        if: always()
+        run: echo "${{ job.status }}" > .staging-profile-mirror-marker
+      - name: Mark this attempt
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .staging-profile-mirror-marker
+          key: staging-profile-mirror-try-${{ needs.gate.outputs.attempt }}
+      - name: Mark today's copy done
+        if: success()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .staging-profile-mirror-marker
+          key: staging-profile-mirror-ok-${{ needs.gate.outputs.day }}

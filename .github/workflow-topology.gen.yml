@@ -1705,6 +1705,7 @@ nodes:
       - Controller Quota Replay
       - Production Controller
       - Production Release
+      - Staging profile mirror
     triggeringStateTransition:
       - workflow_run
     terminalReceipt: job:staging-result
@@ -1717,10 +1718,10 @@ nodes:
     authoritativeFor: []
     allowedConsumers: []
     triggeringStateTransition:
-      - schedule
       - workflow_dispatch
+      - workflow_run
     terminalReceipt: job:mirror
-    jobCount: 1
+    jobCount: 2
   - name: Stale Branch Sweep
     path: .github/workflows/stale-branch-sweep.yml
     active: true
@@ -2160,6 +2161,9 @@ edges:
   - from: Staging Controller
     to: Production Release
     type: workflow_call
+  - from: Staging Controller
+    to: Staging profile mirror
+    type: workflow_run
   - from: CI
     to: Test Flakiness Report
     type: workflow_run
