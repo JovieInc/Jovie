@@ -60,7 +60,7 @@ const markClasses = (item: StackableBadgeItem, muted: boolean) =>
   cn(
     badgeVariants({ size: 'sm', tone: item.tone ?? 'neutral' }),
     'relative h-5 shrink-0 justify-start gap-0 whitespace-nowrap border-2 border-surface-0 px-0.5 text-start',
-    'transition-all duration-fast ease-interactive motion-reduce:transition-none',
+    'transition-muted-mark duration-fast ease-interactive motion-reduce:transition-none',
     'group-hover/badge-stack:bg-surface-2 group-focus-within/badge-stack:bg-surface-2',
     muted && MUTED_UNTIL_HOVER_CLASS,
     item.selected && 'ring-1 ring-accent/40',
@@ -117,7 +117,7 @@ function StackEntry({
       <BadgeMark item={item} />
       <span
         className={cn(
-          'min-w-0 truncate transition-all duration-fast ease-interactive motion-reduce:transition-none',
+          'min-w-0 truncate transition-inline-reveal duration-fast ease-interactive motion-reduce:transition-none',
           expanded ? 'max-w-24 ps-1 pe-0.5 opacity-100' : 'max-w-0 opacity-0'
         )}
       >

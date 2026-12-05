@@ -16,7 +16,7 @@ export const MUTED_AT_REST_OPACITY = 0.7;
 
 export const MUTED_UNTIL_HOVER_CLASS = [
   'saturate-30 opacity-70',
-  'transition-all duration-fast ease-interactive motion-reduce:transition-none',
+  'transition-muted-mark duration-fast ease-interactive motion-reduce:transition-none',
   'group-hover/muted:saturate-100 group-hover/muted:opacity-100',
   'group-focus-within/muted:saturate-100 group-focus-within/muted:opacity-100',
 ].join(' ');
