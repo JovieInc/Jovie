@@ -1,0 +1,122 @@
+// Model half of the dream pass: the prompt, the strict output schema, and
+// the one call on the sanctioned Workers AI relay (routing.json dev.evals,
+// JOV-10091: never a subscription CLI).
+import { execFileSync } from 'node:child_process';
+import { callRelay } from '../output-quality/judge-core.mjs';
+
+const PROMPT_MAX_CHARS = 240_000;
+const KINDS = [
+  'unshipped',
+  'ignored-constraint',
+  'contradiction',
+  'missing-truth',
+];
+
+// --- model ----------------------------------------------------------------
+
+export function buildPrompt(truth, corpus, repoMap = []) {
+  const prompt = [
+    "You are the dream pass for Jovie. Below is the company truth (canon/truth.jsonl), every dated quote of Tim's that the repo kept, and a map of the product's pages.",
+    'Find, ranked by upside:',
+    '1. unshipped: something Tim said he wanted that the product or repo does not do yet.',
+    '2. ignored-constraint: a rule Tim stated that code, copy or design currently breaks.',
+    '3. contradiction: two canon docs (or a doc and a truth line) that disagree; the newer founder words win.',
+    '4. missing-truth: something Tim said that belongs in the truth file and is not there.',
+    'Never propose softening, generalising or "standardising" a founder line. Fix weaknesses at the extremes only.',
+    'Every finding must quote Tim exactly as he appears below.',
+    'Return at most 15 findings.',
+    '',
+    '## Truth',
+    ...truth.entries.map(e => `- [${e.section}] ${e.statement}`),
+    '',
+    "## Tim's words",
+    ...corpus.map(c => `- "${c.text}" (${c.date ?? 'undated'}, ${c.where})`),
+    '',
+    '## Product pages',
+    ...repoMap.map(p => `- ${p}`),
+  ].join('\n');
+  return prompt.slice(0, PROMPT_MAX_CHARS);
+}
+
+const FINDING_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['findings'],
+  properties: {
+    findings: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'kind',
+          'title',
+          'quote',
+          'change',
+          'implies',
+          'route',
+          'upside',
+          'confidence',
+          'why',
+        ],
+        properties: {
+          kind: { type: 'string', enum: KINDS },
+          title: { type: 'string' },
+          quote: { type: 'string' },
+          change: { type: 'string' },
+          implies: { type: 'array', items: { type: 'string' } },
+          route: { type: 'string', enum: ['correctness', 'taste'] },
+          upside: { type: 'integer' },
+          confidence: { type: 'number' },
+          why: { type: 'string' },
+        },
+      },
+    },
+  },
+};
+
+export function parseModelOutput(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (Array.isArray(parsed)) return parsed;
+    if (Array.isArray(parsed?.findings)) return parsed.findings;
+  } catch {
+    // fall through to the bracket scan for fenced or chatty output
+  }
+  const start = text.indexOf('[');
+  const end = text.lastIndexOf(']');
+  if (start < 0 || end < start) return [];
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return [];
+  }
+}
+
+/** Page routes the product ships, so the model can judge what exists. */
+export function repoMap() {
+  try {
+    return execFileSync('git', ['ls-files', 'apps/web/app/**/page.tsx'], {
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean)
+      .map(
+        p =>
+          p.replace(/^apps\/web\/app/u, '').replace(/\/page\.tsx$/u, '') || '/'
+      );
+  } catch {
+    return [];
+  }
+}
+
+export async function dream(prompt, { model, call = callRelay } = {}) {
+  const { text } = await call({
+    model,
+    content: prompt,
+    schema: FINDING_SCHEMA,
+    schemaName: 'dream_findings',
+    timeoutMs: 600_000,
+  });
+  return text;
+}
