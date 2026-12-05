@@ -31,9 +31,9 @@
     "setup-claim-handle": {
       "width": 696,
       "height": 372,
-      "sourceHash": "74216792f949371ab0a3514daa9ff78dc1dea573552f5788cabf2deb9b10cf31",
+      "sourceHash": "3a7e2cc939e4beb9766d9c1f6a043df8fe501207ee9f0db04d67cc82c216f3e3",
       "specHash": "8e8165321af2f58428e0d98ae5f458702ea14d0331883630a01c31630c875ffd",
-      "renderedAt": "2026-11-02T12:28:39.725Z",
+      "renderedAt": "2026-12-05T22:13:42.273Z",
       "sources": [
         "apps/web/lib/tim-white.ts",
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingHandleStep.tsx",
@@ -45,19 +45,22 @@
         "avif": 6617,
         "webp": 10728
       },
-      "sourceEquivalence": {
-        "capturedSourceHash": "44284c581a65d922376078f1a049e09dbe8d8a6b835793bdf4b030c887a32df8",
-        "sourceCommit": "fbae862d8fd2e8eb10480927bf68b451bb41c589",
-        "change": "Only aria-label='Continue' was added; Storybook pixels match with and without it at 390/1440px in light/dark themes, with visible-mutation negative controls.",
-        "evidence": "https://github.com/JovieInc/Jovie/pull/24404#handle-source-equivalence"
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 348,
+        "cssHeight": 186,
+        "minTextPx": 14,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "setup-connect-music": {
       "width": 972,
       "height": 530,
-      "sourceHash": "d27ff1afe3d85b07771656f611165c14e24d068446e91313ae647c0a8c600c0e",
+      "sourceHash": "ab49bfe114df3460c3228b0278e3b15d1510a2c5f650382869e41de3cad3e57e",
       "specHash": "cc187de12e7d6b300efb2e132d4520b657a8c2f8ae04e359d7589c5978325b90",
-      "renderedAt": "2026-11-02T12:28:41.638Z",
+      "renderedAt": "2026-12-05T22:13:42.931Z",
       "sources": [
         "apps/web/components/features/dashboard/organisms/onboarding/OnboardingDspStep.tsx",
         "apps/web/components/features/dashboard/organisms/onboarding-v2/shared/types.ts",
@@ -67,6 +70,15 @@
       "bytes": {
         "avif": 7449,
         "webp": 13098
+      },
+      "capture": {
+        "dpr": 2,
+        "cssWidth": 486,
+        "cssHeight": 265,
+        "minTextPx": 12,
+        "truncated": [],
+        "emptyArt": [],
+        "artSlots": []
       }
     },
     "setup-share-profile": {
