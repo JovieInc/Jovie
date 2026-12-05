@@ -709,12 +709,14 @@ test('draft uses the remote base when local main is stale without borrowing upst
   }
 });
 
+const noPushModes = ['unknown', 'mismatch', 'detached', 'stale-pin'];
+
 function publicationFixture(mode = 'normal') {
   const root = mkdtempSync(path.join(tmpdir(), 'pr-open-publication-'));
   const repo = path.join(root, 'repo');
   const remote = path.join(root, 'remote.git');
   const bin = path.join(root, 'bin');
-  const hooks = path.join(root, 'hooks');
+  const hooks = path.join(repo, '.husky');
   const calls = path.join(root, 'gh.jsonl');
   const pushes = path.join(root, 'pushes');
   const guards = path.join(root, 'guards');
@@ -736,13 +738,13 @@ function publicationFixture(mode = 'normal') {
     git(['init', '-b', 'main']);
     git(['config', 'user.email', 'publication@example.invalid']);
     git(['config', 'user.name', 'Publication fixture']);
-    git(['config', 'core.hooksPath', hooks]);
+    if (mode !== 'unarmed') git(['config', 'core.hooksPath', '.husky']);
     git(['init', '--bare', '-b', 'main', remote]);
     mkdirSync(path.join(repo, 'scripts/lib'), { recursive: true });
     writeFileSync(path.join(repo, '.gitignore'), 'packages/\n');
     writeFileSync(
       path.join(repo, 'scripts/lib/product-lane-classifier.mjs'),
-      "import fs from 'node:fs'; fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
+      "import fs from 'node:fs'; if (fs.readFileSync(process.argv[3], 'utf8').includes('scratch.txt')) process.exit(1); fs.appendFileSync(process.env.FIXTURE_GUARDS, 'classifier\\n');\n"
     );
     writeFileSync(
       path.join(repo, 'scripts/check-changed-test-coverage.mjs'),
@@ -769,6 +771,8 @@ function publicationFixture(mode = 'normal') {
     const head = git(['rev-parse', 'HEAD']);
     if (mode === 'mismatch')
       git(['push', 'origin', `${base}:refs/heads/feature/publication`]);
+    if (mode === 'pinned')
+      writeFileSync(path.join(repo, 'scratch.txt'), 'untracked');
     if (mode === 'detached') git(['checkout', '--detach', 'HEAD']);
     mkdirSync(path.join(repo, 'packages'));
     cpSync(
@@ -786,6 +790,9 @@ require('node:fs').appendFileSync(process.env.FIXTURE_PUSHES, 'push\\n');
 `
     );
     chmodSync(path.join(hooks, 'pre-push'), 0o755);
+    writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\nexit 0\n', {
+      mode: 0o755,
+    });
     writeFileSync(
       path.join(bin, 'gh'),
       `#!/usr/bin/env node
@@ -848,7 +855,9 @@ syncBuiltinESMExports();
         body,
         '--title',
         'chore(docs): fixture publication',
-        ...(mode === 'normal' ? [] : ['--no-push']),
+        ...(noPushModes.includes(mode) ? ['--no-push'] : []),
+        ...(mode === 'pinned' ? ['--expected-head', head] : []),
+        ...(mode === 'stale-pin' ? ['--expected-head', base] : []),
       ],
       { cwd: repo, env, encoding: 'utf8', timeout: 15_000 }
     );
@@ -878,8 +887,8 @@ syncBuiltinESMExports();
   }
 }
 
-test('actual new draft publication verifies the pushed head with a main-only fetch refspec', () => {
-  const f = publicationFixture();
+function assertPublishedHead(mode) {
+  const f = publicationFixture(mode);
   try {
     assert.equal(
       f.git(['config', '--get-all', 'remote.origin.fetch']),
@@ -900,21 +909,21 @@ test('actual new draft publication verifies the pushed head with a main-only fet
     assert.match(f.guards, /classifier/);
     assert.match(f.guards, /coverage/);
     assert.equal(f.result.status, 0, f.result.stdout + f.result.stderr);
-    assert.equal(
-      f.calls.length,
-      1,
-      'create once after the single successful push'
-    );
-    assert.equal(
-      f.calls[0][f.calls[0].indexOf('--head') + 1],
-      'feature/publication'
+    assert.deepEqual(
+      f.calls.map(args => args[args.indexOf('--head') + 1]),
+      ['feature/publication'],
+      'create once with the intended branch after the single successful push'
     );
   } finally {
     f.cleanup();
   }
-});
+}
 
-for (const mode of ['unknown', 'mismatch', 'detached']) {
+for (const mode of ['normal', 'pinned'])
+  test(`actual draft publication verifies the ${mode} head with a main-only fetch refspec`, () =>
+    assertPublishedHead(mode));
+
+for (const mode of [...noPushModes, 'unarmed']) {
   test(`actual new draft publication refuses ${mode} intended head without creating or pushing`, () => {
     const f = publicationFixture(mode);
     try {
@@ -925,7 +934,10 @@ for (const mode of ['unknown', 'mismatch', 'detached']) {
         0,
         'refusal happens before the GitHub create call'
       );
-      assert.match(f.result.stdout, /publication-head/);
+      assert.match(
+        f.result.stdout + f.result.stderr,
+        mode === 'unarmed' ? /core\.hooksPath is 'unset'/ : /publication-head/
+      );
     } finally {
       f.cleanup();
     }

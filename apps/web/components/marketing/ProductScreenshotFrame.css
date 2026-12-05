@@ -202,9 +202,8 @@
   height: var(--psf-h);
   border-radius: 0.5rem;
   box-shadow:
-    0 0 0 1px color-mix(in oklab, var(--system-b-accent-cyan) 65%, transparent),
-    0 0 28px -8px
-    color-mix(in oklab, var(--system-b-accent-cyan) 55%, transparent);
+    0 0 0 1px color-mix(in oklab, var(--noir-ion-ion) 65%, transparent),
+    0 0 28px -8px color-mix(in oklab, var(--noir-ion-ion) 55%, transparent);
 }
 
 /* Feature identification chip, anchored inside the region's top-left corner

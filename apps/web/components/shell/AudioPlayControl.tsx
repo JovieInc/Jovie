@@ -18,6 +18,7 @@ export function AudioPlayButton({
   label,
   size = 'compact',
   className,
+  handoffAnchor = false,
 }: {
   readonly isPlaying: boolean;
   readonly isLoading?: boolean;
@@ -25,6 +26,8 @@ export function AudioPlayButton({
   readonly label?: string;
   readonly size?: 'bar' | 'compact' | 'persistent';
   readonly className?: string;
+  /** Marks the full player's play button as the O handoff's landing spot. */
+  readonly handoffAnchor?: boolean;
 }) {
   let accessibleLabel = 'Play';
   if (label != null) accessibleLabel = label;
@@ -46,6 +49,7 @@ export function AudioPlayButton({
         className
       )}
       aria-label={accessibleLabel}
+      data-o-handoff-anchor={handoffAnchor ? 'full' : undefined}
     >
       {isPlaying ? (
         <Pause className='h-3.5 w-3.5' strokeWidth={2.5} fill='currentColor' />

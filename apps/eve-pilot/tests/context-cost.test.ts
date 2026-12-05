@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import agent from '../agent/agent';
-import channelIdentityInstructions, {
+import {
   channelIdentityInstructionsForAttributes,
+  resolveChannelIdentityInstructions,
 } from '../agent/instructions/channel-identity';
 import {
-  EVE_PILOT_COMPACTION_THRESHOLD_PERCENT,
+  EVE_PILOT_COMPACTION_THRESHOLD,
   EVE_PILOT_CONTEXT_TARGET_TOKENS,
   EVE_PILOT_MODEL_CONTEXT_WINDOW_TOKENS,
 } from '../agent/lib/context-budget';
@@ -12,12 +13,11 @@ import {
 describe('Eve pilot context cost', () => {
   it('compacts near 60K input tokens instead of 90% of the 1M window', () => {
     expect(
-      EVE_PILOT_COMPACTION_THRESHOLD_PERCENT *
-        EVE_PILOT_MODEL_CONTEXT_WINDOW_TOKENS
+      EVE_PILOT_COMPACTION_THRESHOLD * EVE_PILOT_MODEL_CONTEXT_WINDOW_TOKENS
     ).toBeCloseTo(EVE_PILOT_CONTEXT_TARGET_TOKENS);
-    expect(EVE_PILOT_COMPACTION_THRESHOLD_PERCENT).toBeLessThan(0.1);
+    expect(EVE_PILOT_COMPACTION_THRESHOLD).toBeLessThan(0.1);
     expect(agent).toMatchObject({
-      compaction: { thresholdPercent: EVE_PILOT_COMPACTION_THRESHOLD_PERCENT },
+      compaction: { threshold: EVE_PILOT_COMPACTION_THRESHOLD },
     });
   });
 
@@ -48,11 +48,16 @@ describe('Eve pilot context cost', () => {
     expect(channelIdentityInstructionsForAttributes(attributes)).toBeNull();
   });
 
-  it('resolves from Eve session auth once per session', () => {
-    const resolver = channelIdentityInstructions.events['session.started'];
-    const result = resolver?.(undefined, {
-      channel: { metadata: {} },
-      messages: [],
+  it('resolves from Eve session auth once per session', async () => {
+    const keys: unknown[] = [];
+    const result = await resolveChannelIdentityInstructions({
+      memo: async (key, fn) => {
+        keys.push(key);
+        return fn({
+          idempotencyKey: 'k',
+          abortSignal: new AbortController().signal,
+        });
+      },
       session: {
         auth: {
           current: { attributes: { identity: 'summer', source: 'telegram' } },
@@ -64,8 +69,6 @@ describe('Eve pilot context cost', () => {
     expect(result).toMatchObject({
       content: expect.stringContaining('You are Summer'),
     });
-    expect(channelIdentityInstructions.events).not.toHaveProperty(
-      'turn.started'
-    );
+    expect(keys).toEqual([['channel-identity', 'ses_telegram']]);
   });
 });

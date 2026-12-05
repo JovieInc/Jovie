@@ -9,6 +9,8 @@ import {
   type HeaderNavCta,
 } from '@/components/organisms/HeaderNav';
 import { usePublicPathname } from '@/lib/navigation/use-public-pathname';
+// After HeaderNav (and LogoLink) styles, before the header overrides.
+import './MarketingChrome.css';
 import './MarketingHeader.css';
 import { APP_ROUTES } from '@/constants/routes';
 import {
@@ -87,6 +89,7 @@ export interface MarketingHeaderProps
      * says "Jovie").
      */
     readonly brand?: MarketingHeaderBrand;
+    readonly canonicalMarketing?: boolean;
     readonly logoSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
     readonly logoVariant?: LogoVariant;
     readonly navLinks?: readonly MarketingHeaderNavLink[];
@@ -154,6 +157,7 @@ function plainLinks(
 
 export function MarketingHeader({
   brand,
+  canonicalMarketing = false,
   logoSize = 'xs',
   logoVariant = 'word',
   navLinks,
@@ -176,8 +180,9 @@ export function MarketingHeader({
   const isMinimal = variant === 'minimal';
   const isHomepage = variant === 'homepage';
   const isArtistProfiles =
-    pathname === APP_ROUTES.ARTIST_PROFILES ||
-    pathname === APP_ROUTES.ARTIST_PROFILE_LEGACY;
+    !canonicalMarketing &&
+    (pathname === APP_ROUTES.ARTIST_PROFILES ||
+      pathname === APP_ROUTES.ARTIST_PROFILE_LEGACY);
   const usesHomepageChrome = isHomepage;
   const presentation = isMinimal
     ? 'default'
@@ -218,9 +223,12 @@ export function MarketingHeader({
     chromeNav
   );
   const resolvedPrimaryCta =
-    primaryCta ?? resolveMarketingHeaderPrimaryCta(pathname);
-  // leftWordmark (the homepage) renders the mark with its reveal wordmark; the
-  // homepage stylesheet keeps that wordmark shown beside the 28px mark.
+    primaryCta ??
+    (canonicalMarketing
+      ? HOME_MARKETING_HEADER_CTA
+      : resolveMarketingHeaderPrimaryCta(pathname));
+  // leftWordmark (the homepage) renders the mark with its reveal wordmark;
+  // MarketingChrome shows the wordmark at rest and hides it once scrolled.
   const resolvedLogoVariant = leftWordmark
     ? 'icon'
     : presentation === 'marketing-glass' || isArtistProfiles || iconOnly
@@ -238,6 +246,7 @@ export function MarketingHeader({
       logoMarkSize='marketing'
       logoReveal={resolvedLogoVariant === 'icon'}
       authMode='public-static'
+      marketingPathname={canonicalMarketing ? pathname : undefined}
       hideNav={isMinimal}
       hideDesktopNav={hideCenterNav}
       minimalAuth={isMinimal}

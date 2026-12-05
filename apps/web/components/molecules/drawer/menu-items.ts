@@ -116,9 +116,19 @@ export function appendCloseActionMenuItem(
     return normalizeTableActionMenuItems(items);
   }
 
+  const destructiveIndex = items.findIndex(
+    item => item.variant === 'destructive'
+  );
+  const closeIndex =
+    destructiveIndex > 0 && isSeparatorItem(items[destructiveIndex - 1])
+      ? destructiveIndex - 1
+      : destructiveIndex === -1
+        ? items.length
+        : destructiveIndex;
+
   return normalizeTableActionMenuItems([
-    ...items,
-    ...(items.length > 0
+    ...items.slice(0, closeIndex),
+    ...(closeIndex > 0
       ? [
           {
             id: 'separator-close',
@@ -133,5 +143,6 @@ export function appendCloseActionMenuItem(
       icon: X,
       onClick: onClose,
     },
+    ...items.slice(closeIndex),
   ]);
 }

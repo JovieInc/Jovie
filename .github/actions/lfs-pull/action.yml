@@ -42,7 +42,14 @@ runs:
         # Keep the smudge filter off, so later git commands in the job never
         # download LFS files on their own; only the pull below fetches them.
         git lfs install --local --skip-smudge --skip-repo >/dev/null
-        listing="$(git lfs ls-files --long --include "$LFS_INCLUDE" | sed -E 's/^([0-9a-f]{64}) [*-] /\1 /' | LC_ALL=C sort)"
+        lfs_ref=HEAD
+        # Source Validation can stage a merge while keeping HEAD on the PR.
+        # Bind the cache and hydration to the tree that the tests will read.
+        if git rev-parse --verify --quiet MERGE_HEAD >/dev/null; then
+          lfs_ref="$(git write-tree)"
+        fi
+        echo "ref=$lfs_ref" >> "$GITHUB_OUTPUT"
+        listing="$(git lfs ls-files --long --include "$LFS_INCLUDE" "$lfs_ref" | sed -E 's/^([0-9a-f]{64}) [*-] /\1 /' | LC_ALL=C sort)"
         count="$(printf '%s' "$listing" | grep -c . || true)"
         echo "count=$count" >> "$GITHUB_OUTPUT"
         echo "key=${RUNNER_OS}-lfs-$(printf '%s\n' "$LFS_INCLUDE" "$listing" | sha256sum | cut -c1-40)" >> "$GITHUB_OUTPUT"
@@ -65,20 +72,52 @@ runs:
       env:
         LFS_INCLUDE: ${{ inputs.include }}
         LFS_TOKEN: ${{ github.token }}
+        LFS_REF: ${{ steps.pointers.outputs.ref }}
       run: |
         set -euo pipefail
         # A checkout that persisted its credentials already sends them; a
         # second Authorization header would make GitHub refuse the request.
-        if git config --get-all http.https://github.com/.extraheader >/dev/null 2>&1; then
-          GIT_TERMINAL_PROMPT=0 git lfs pull --include "$LFS_INCLUDE"
-        else
+        git_auth=(git)
+        if ! git config --get-all http.https://github.com/.extraheader >/dev/null 2>&1; then
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$LFS_TOKEN" | base64 | tr -d '\n')"
-          GIT_TERMINAL_PROMPT=0 git -c "http.https://github.com/.extraheader=$AUTH_HEADER" \
-            lfs pull --include "$LFS_INCLUDE"
-          unset AUTH_HEADER
+          git_auth+=(-c "http.https://github.com/.extraheader=$AUTH_HEADER")
         fi
-        unset LFS_TOKEN
-        missing="$(git lfs ls-files --long --include "$LFS_INCLUDE" | grep -E '^[0-9a-f]{64} - ' || true)"
+        export GIT_TERMINAL_PROMPT=0
+        if [[ "$LFS_REF" == HEAD ]]; then
+          "${git_auth[@]}" lfs pull --include "$LFS_INCLUDE"
+          listing="$(git lfs ls-files --long --include "$LFS_INCLUDE")"
+          missing="$(grep -E '^[0-9a-f]{64} - ' <<< "$listing" || true)"
+        else
+          # LFS pull also checks out HEAD's paths. Fetch the staged tree and
+          # hydrate its remaining pointers from the index without moving HEAD.
+          "${git_auth[@]}" lfs fetch --include "$LFS_INCLUDE" origin "$LFS_REF"
+          listing="$(git lfs ls-files --long --include "$LFS_INCLUDE" "$LFS_REF")"
+          missing=''
+          temporary=''
+          trap 'if [[ -n "$temporary" ]]; then rm -f -- "$temporary"; fi' EXIT
+          while IFS= read -r entry; do
+            [[ "$entry" =~ ^([0-9a-f]{64})\ [-*]\ (.+)$ ]] || continue
+            oid="${BASH_REMATCH[1]}"
+            path="${BASH_REMATCH[2]}"
+            if [[ -f "$path" && ! -L "$path" ]]; then
+              [[ "$(sha256sum < "$path")" != "$oid  -" ]] || continue
+              if git cat-file blob ":$path" | cmp -s - "$path"; then
+                temporary="$(mktemp -- "$path.lfs.XXXXXX")"
+                env -u GIT_LFS_SKIP_SMUDGE "${git_auth[@]}" lfs smudge -- "$path" < "$path" > "$temporary"
+                if [[ "$(sha256sum < "$temporary")" == "$oid  -" ]]; then
+                  chmod --reference="$path" "$temporary"
+                  mv -- "$temporary" "$path"
+                  temporary=''
+                  continue
+                fi
+                rm -f -- "$temporary"
+                temporary=''
+              fi
+            fi
+            missing+="${entry}"$'\n'
+          done <<< "$listing"
+        fi
+        unset LFS_TOKEN AUTH_HEADER git_auth
         if [[ -n "$missing" ]]; then
           echo "::error::Git LFS left pointers under $LFS_INCLUDE in place:"
           echo "$missing"

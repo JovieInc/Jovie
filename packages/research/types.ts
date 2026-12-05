@@ -1,4 +1,7 @@
+import type { ResearchRequirements } from './requirements.mjs';
 import sourcesJson from './sources.json' with { type: 'json' };
+
+export type { ResearchRequirements } from './requirements.mjs';
 
 export type Freshness = 'live' | 'day' | 'week' | 'month' | 'evergreen';
 export type Mode = 'quick' | 'standard' | 'deep';
@@ -55,6 +58,10 @@ export interface ResearchRequest {
   readonly localOnly?: boolean;
   /** Highest tier allowed (0 local, 1 credits/free, 2 paid). */
   readonly maxTier?: number;
+  /** Required evidence coverage; strengthens the deterministic task policy. */
+  readonly requirements?: Partial<ResearchRequirements>;
+  /** Trusted caller's repository/revision/policy/access scope digest. */
+  readonly scope?: string;
   /** Skip the cache read (still writes). */
   readonly refresh?: boolean;
   /** Persist the result as a gbrain research page (default true). */
@@ -69,6 +76,10 @@ export interface Hit {
   readonly url: string;
   readonly snippet: string;
   readonly publishedAt?: string;
+  /** Evidence kind established by the adapter, never inferred from page prose. */
+  readonly sourceKind?: string;
+  /** When the adapter actually retrieved this evidence. */
+  readonly retrievedAt?: string;
   /** Fetched page text (fetch sources only), bounded. */
   readonly content?: string;
   /** Judge relevance 0..3 (junk, tangential, relevant, answers). */
@@ -84,6 +95,25 @@ export interface SourceRun {
   readonly usd: number;
   readonly skipped?: string;
   readonly error?: string;
+  readonly status?:
+    | 'ok'
+    | 'no-results'
+    | 'partial'
+    | 'rate-limited'
+    | 'auth-failed'
+    | 'payment-required'
+    | 'error'
+    | 'skipped';
+  /** Native per-source outcomes, when a provider aggregates several sources. */
+  readonly sourceStatus?: Readonly<Record<string, string>>;
+  readonly retrievedAt?: string;
+  readonly costBasis?: 'reported' | 'estimated' | 'unknown';
+  readonly usage?: {
+    readonly calls: number;
+    readonly promptTokens: number;
+    readonly completionTokens: number;
+    readonly totalTokens: number;
+  } | null;
 }
 
 export interface ResearchResult {
@@ -95,6 +125,13 @@ export interface ResearchResult {
   readonly freshness: Freshness;
   readonly mode: Mode;
   readonly social?: boolean;
+  /** Absent on legacy entries; those cannot satisfy a new scoped cache read. */
+  readonly requirements?: ResearchRequirements;
+  readonly scope?: string;
+  readonly localOnly?: boolean;
+  /** Environment/access namespace supplied by the trusted runtime, not the task. */
+  readonly namespace?: string;
+  readonly maxTier?: number;
   readonly createdAt: string;
   readonly expiresAt: string;
   readonly cache: 'miss' | 'local' | 'similar' | 'gbrain' | 'inflight';
@@ -109,6 +146,7 @@ export interface ResearchResult {
     readonly ms: number;
   };
   readonly usd: number;
+  readonly costComplete?: boolean;
   readonly ms: number;
   readonly answer?: string;
   readonly gbrainSlug?: string;

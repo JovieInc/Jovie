@@ -30,6 +30,7 @@ jobs:
       group: auto-merge-base-guard-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read

@@ -7,6 +7,7 @@ import {
 } from 'ai';
 import type { PersistedToolEvent } from '@/lib/chat/tool-events';
 import { getToolUiConfig } from '@/lib/chat/tool-ui-registry';
+import type { OnboardingProfileDraft } from '@/lib/onboarding/profile-draft';
 import type { FallbackTurn } from './engine';
 
 /**
@@ -26,6 +27,7 @@ export type FallbackReason =
 export interface ScriptedFallbackResponseInput {
   readonly turn: FallbackTurn;
   readonly reason: FallbackReason;
+  readonly profileDraft?: OnboardingProfileDraft;
   readonly headers: Record<string, string>;
 }
 
@@ -75,7 +77,7 @@ export interface BuiltScriptedFallback {
 export function buildScriptedFallbackResponse(
   input: ScriptedFallbackResponseInput
 ): BuiltScriptedFallback {
-  const { turn, reason, headers } = input;
+  const { turn, reason, headers, profileDraft } = input;
   const toolCalls = withToolCallIds(turn);
   const textId = randomUUID();
 
@@ -100,7 +102,11 @@ export function buildScriptedFallbackResponse(
         } as UIMessageChunk);
       }
       writer.write({ type: 'finish-step' });
-      writer.write({ type: 'finish', finishReason: 'stop' } as UIMessageChunk);
+      writer.write({
+        type: 'finish',
+        finishReason: 'stop',
+        ...(profileDraft ? { messageMetadata: { profileDraft } } : {}),
+      });
     },
   });
 

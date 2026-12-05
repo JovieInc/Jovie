@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_ROUTES } from '@/constants/routes';
 import { CanonicalUserState } from '@/lib/auth/canonical-user-state';
 
 const mocks = vi.hoisted(() => ({
@@ -111,16 +112,25 @@ describe('onboarding restoration and explicit context actions', () => {
     expect(mocks.read).not.toHaveBeenCalled();
   });
   it.each([
-    CanonicalUserState.BANNED,
-    CanonicalUserState.USER_CREATION_FAILED,
-    CanonicalUserState.ACTIVE,
-  ])('rejects %s before any transcript read or reset', async state => {
-    mocks.gate.mockResolvedValue({ state });
-    expect((await GET()).status).toBe(403);
-    expect((await POST(request())).status).toBe(403);
-    expect(mocks.find).not.toHaveBeenCalled();
-    expect(mocks.clear).not.toHaveBeenCalled();
-  });
+    [CanonicalUserState.BANNED, APP_ROUTES.UNAVAILABLE],
+    [CanonicalUserState.USER_CREATION_FAILED, APP_ROUTES.USER_CREATION_ERROR],
+    [CanonicalUserState.ACTIVE, APP_ROUTES.DASHBOARD],
+  ])(
+    'returns the canonical destination for %s without reading or resetting its transcript',
+    async (state, redirectTo) => {
+      mocks.gate.mockResolvedValue({ state, clerkUserId: 'ba-a' });
+      const response = await GET();
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({
+        errorCode: 'ONBOARDING_ACCESS_CHANGED',
+        identityId: 'ba-a',
+        redirectTo,
+      });
+      expect((await POST(request())).status).toBe(403);
+      expect(mocks.find).not.toHaveBeenCalled();
+      expect(mocks.clear).not.toHaveBeenCalled();
+    }
+  );
   it.each(['session', 'cookie', 'find', 'read'] as const)(
     'reports a %s failure instead of fabricating an empty transcript',
     async failing => {

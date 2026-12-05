@@ -233,6 +233,8 @@ jobs:
             scripts/version-fanout-guard.mjs
             scripts/lib/admission-hold-labels.json
             scripts/lib/merge-queue-guard-hold.mjs
+            scripts/lib/manual-queue-jumps.mjs
+            .github/actions/prime-node-toolcache
           sparse-checkout-cone-mode: false
 
       - name: Generate Jovie Bot token
@@ -429,7 +431,7 @@ jobs:
               !candidate.draft && candidate.head.repo?.full_name === `${owner}/${repo}` &&
               !candidate.labels.some(l => BLOCKING.has(l.name.toLowerCase()));
             // Read one current PR. The roster never authorizes enqueue.
-            const readPr = async number => (await github.graphql(`
+            const queryPr = async number => (await github.graphql(`
                 query($owner: String!, $repo: String!, $number: Int!) {
                   repository(owner: $owner, name: $repo) {
                     pullRequest(number: $number) {
@@ -456,6 +458,18 @@ jobs:
                     }
                   }
                 }`, { owner, repo, number })).repository.pullRequest;
+            const readPr = async number => {
+              try {
+                return await queryPr(number);
+              } catch (error) {
+                // A transient gateway error can interrupt the sweep. Retry
+                // only this read, since a queue mutation could have committed.
+                if (![502, 503, 504].includes(error.status) || overBudget()) throw error;
+                core.warning(`#${number} GraphQL read returned HTTP ${error.status}; retrying once`);
+                await sleep(retryMs);
+                return queryPr(number);
+              }
+            };
             if (sweep) {
               prs = prs.filter(ownCandidate).sort((a, b) =>
                 Number(!a.labels.some(l => l.name.toLowerCase() === MARKETING_LABEL)) -
@@ -896,6 +910,47 @@ jobs:
                 .write()
                 .catch(error => core.warning(`enroll receipt summary not written: ${error.message}`));
             }
+
+      - name: Prime Node toolcache for queue observation
+        if: ${{ !cancelled() && hashFiles('.github/actions/prime-node-toolcache/action.yml') != '' }}
+        uses: ./.github/actions/prime-node-toolcache
+
+      - name: Set up pinned Node for queue observation
+        if: ${{ !cancelled() }}
+        id: manual-jump-node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Observe manual merge-queue jumps
+        id: manual-jumps
+        if: ${{ !cancelled() && steps.manual-jump-node.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GREEN_ENROLL_APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        timeout-minutes: 1
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { observeManualQueueJumps } from './scripts/lib/manual-queue-jumps.mjs';
+          const receiptPath = join(process.env.RUNNER_TEMP, 'manual-queue-jumps.json');
+          const observed = await observeManualQueueJumps(receiptPath).catch(error => {
+            console.log(`::warning title=Manual queue observation unavailable::${String(error.message).split('\n')[0]}`);
+            return false;
+          });
+          if (observed) appendFileSync(process.env.GITHUB_OUTPUT, `receipt=${receiptPath}\n`);
+          NODE
+
+      - name: Preserve manual queue jump receipt
+        if: ${{ !cancelled() && steps.manual-jumps.outputs.receipt != '' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manual-queue-jumps
+          path: ${{ steps.manual-jumps.outputs.receipt }}
+          retention-days: 7
+          overwrite: true
 
   # Conversion to draft does not remove GitHub's native queue entry. Reuse the
   # existing exact-head/entry guard under the same admission owner, even during

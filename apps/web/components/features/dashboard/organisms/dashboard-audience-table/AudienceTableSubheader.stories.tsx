@@ -66,3 +66,6 @@ export const Selected: Story = { args: { selectedIds: new Set([profileId]) } };
 export const ServerDenied: Story = { args: { denied: true } };
 export const MissingProfile: Story = { args: { profileId: undefined } };
 export const Empty: Story = { args: { subscriberCount: 0, total: 0 } };
+export const Narrow: Story = {
+  parameters: { viewport: { defaultViewport: 'mobile1' } },
+};

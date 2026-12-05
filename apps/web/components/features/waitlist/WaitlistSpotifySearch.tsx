@@ -7,7 +7,6 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -65,11 +64,11 @@ export function WaitlistSpotifySearch({
     limit: 5,
   });
 
-  // Calculate total items: results + "manually add" option
   const totalItems = results.length + 1;
   const manualAddIndex = results.length;
+  // Preserve the select's listbox role when manual entry is the only choice.
+  const listboxSize = Math.max(2, Math.min(totalItems, 6));
 
-  // Focus input on mount (non-hydrating)
   useEffect(() => {
     if (isHydrating) return;
     inputRef.current?.focus();
@@ -100,6 +99,12 @@ export function WaitlistSpotifySearch({
     },
     [search, show]
   );
+
+  const highlightFromPointer = (index: number) => {
+    if (inputRef.current?.matches(':focus')) {
+      setActiveIndex(index);
+    }
+  };
 
   const handleArtistSelect = useCallback(
     (artist: SpotifyArtistResult) => {
@@ -194,17 +199,14 @@ export function WaitlistSpotifySearch({
     [onUrlChange, onArtistNameChange]
   );
 
-  // Determine if dropdown should show
-  const shouldShowDropdown = useMemo(() => {
-    if (!showResults) return false;
-    if (state === 'loading') return true;
-    if (state === 'empty' || state === 'error') return true;
-    if (results.length > 0) return true;
-    // Show dropdown even for idle state once user starts typing (for manual add option)
-    return searchQuery.length >= 1;
-  }, [showResults, state, results.length, searchQuery.length]);
+  const shouldShowDropdown =
+    showResults &&
+    (state === 'loading' ||
+      state === 'empty' ||
+      state === 'error' ||
+      results.length > 0 ||
+      searchQuery.length > 0);
 
-  // URL mode - show the selected artist name or URL input
   if (mode === 'url') {
     return (
       <div className='space-y-2'>
@@ -279,7 +281,6 @@ export function WaitlistSpotifySearch({
     );
   }
 
-  // Search mode
   return (
     <div className='relative w-full space-y-2'>
       <label htmlFor='spotify-artist-search' className='sr-only'>
@@ -303,7 +304,10 @@ export function WaitlistSpotifySearch({
           onChange={handleSearchInputChange}
           onKeyDown={handleKeyDown}
           onFocus={() => searchQuery.length >= 1 && show()}
-          onBlur={scheduleHide}
+          onBlur={() => {
+            setActiveIndex(-1);
+            scheduleHide();
+          }}
           placeholder='Search artist name (optional)'
           disabled={isSubmitting}
           autoCapitalize='none'
@@ -312,9 +316,13 @@ export function WaitlistSpotifySearch({
           className={AUTH_SURFACE.fieldInput}
           role='combobox'
           aria-expanded={shouldShowDropdown}
-          aria-controls='spotify-search-results'
+          aria-controls={
+            shouldShowDropdown ? 'spotify-search-results' : undefined
+          }
           aria-activedescendant={
-            activeIndex >= 0 ? `spotify-result-${activeIndex}` : undefined
+            shouldShowDropdown && activeIndex >= 0 && activeIndex < totalItems
+              ? `spotify-result-${activeIndex}`
+              : undefined
           }
         />
         {state === 'loading' && (
@@ -322,13 +330,13 @@ export function WaitlistSpotifySearch({
         )}
       </div>
 
-      {/* Dropdown results */}
       {shouldShowDropdown && (
         <ContentSurfaceCard className='absolute top-full z-50 mt-2 w-full overflow-hidden p-1'>
           <HostDrawnSelect
             visuallyHidden
             id='spotify-search-results'
-            size={Math.min(totalItems, 6)}
+            tabIndex={-1}
+            size={listboxSize}
             aria-label='Spotify Artist Results'
             value={
               activeIndex === manualAddIndex
@@ -367,7 +375,6 @@ export function WaitlistSpotifySearch({
               Manually add URL
             </option>
           </HostDrawnSelect>
-          {/* Loading skeleton */}
           {state === 'loading' && results.length === 0 && (
             <div className='p-3 space-y-2'>
               {LOADING_SKELETON_KEYS.map(key => (
@@ -385,24 +392,19 @@ export function WaitlistSpotifySearch({
             </div>
           )}
 
-          {/* Empty state */}
           {state === 'empty' && (
             <div className='p-4 text-center'>
               <p className='text-sm text-secondary-token'>No artists found</p>
             </div>
           )}
 
-          {/* Error state */}
           {state === 'error' && (
             <div className='p-4 text-center'>
               <p className='text-sm text-error'>Search failed. Try again.</p>
             </div>
           )}
 
-          {/* Artist results. The buttons are real, keyboard-operable results;
-              the visually hidden HostDrawnSelect above mirrors the value for
-              form semantics. Hiding this list from AT would strand focusable
-              controls (axe aria-hidden-focus). */}
+          {/* Keep the visible, focusable result buttons exposed to assistive technology. */}
           {results.length > 0 && (
             <div ref={resultsListRef} className='max-h-64 overflow-y-auto px-1'>
               {results.map((artist, index) => (
@@ -423,7 +425,7 @@ export function WaitlistSpotifySearch({
                       handleArtistSelect(artist)
                     )
                   }
-                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseEnter={() => highlightFromPointer(index)}
                 >
                   <div className='w-10 h-10 rounded-full bg-surface-2 overflow-hidden shrink-0 relative'>
                     {artist.imageUrl ? (
@@ -464,7 +466,6 @@ export function WaitlistSpotifySearch({
             </div>
           )}
 
-          {/* Always-visible "Manually add URL" option */}
           <Button
             type='button'
             variant='ghost'
@@ -479,7 +480,7 @@ export function WaitlistSpotifySearch({
             onKeyDown={event =>
               handleActivationKeyDown(event, () => handleManualAddClick())
             }
-            onMouseEnter={() => setActiveIndex(manualAddIndex)}
+            onMouseEnter={() => highlightFromPointer(manualAddIndex)}
           >
             <div className='w-10 h-10 rounded-full bg-surface-2 flex items-center justify-center'>
               <Link2

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockRunDataRetentionCleanup = vi.hoisted(() => vi.fn());
 const mockRunReconciliation = vi.hoisted(() => vi.fn());
+const mockReconcileTrialAnalytics = vi.hoisted(() => vi.fn());
 const mockCleanupExpiredKeys = vi.hoisted(() => vi.fn());
 const mockCleanupOrphanedPhotos = vi.hoisted(() => vi.fn());
 const mockCleanupSmsIntents = vi.hoisted(() => vi.fn());
@@ -23,19 +24,6 @@ const mockRecordDailyGatewaySpend = vi.hoisted(() => vi.fn());
 const mockRunMusicResolverParityCorpus = vi.hoisted(() => vi.fn());
 const mockReadShadowParitySummary = vi.hoisted(() => vi.fn());
 const mockCaptureError = vi.hoisted(() => vi.fn());
-const mockRunLegacyClaimSweep = vi.hoisted(() =>
-  vi.fn(async () => ({
-    skipped: true,
-    scanned: 0,
-    nudged: 0,
-    proofRequired: 0,
-  }))
-);
-
-vi.mock('@/lib/claim/legacy-verification.server', () => ({
-  runLegacyClaimVerificationSweep: mockRunLegacyClaimSweep,
-}));
-
 vi.mock('@/lib/agent-acquisition/draft-purge.server', () => ({
   purgeExpiredAgentDrafts: vi.fn(async () => ({
     deleted: 0,
@@ -58,6 +46,10 @@ vi.mock('@/lib/ovie/lyb-mrr.server', () => ({
 
 vi.mock('@/lib/analytics/data-retention', () => ({
   runDataRetentionCleanup: mockRunDataRetentionCleanup,
+}));
+
+vi.mock('@/lib/billing/trial-analytics.server', () => ({
+  reconcileTrialAnalytics: mockReconcileTrialAnalytics,
 }));
 
 vi.mock('@/lib/error-tracking', () => ({
@@ -147,6 +139,7 @@ describe('GET /api/cron/daily-maintenance', () => {
     vi.clearAllMocks();
     vi.resetModules();
     vi.stubEnv('CRON_SECRET', 'test-secret');
+    vi.stubEnv('FEATURE_CLAIM_LEGACY_PROOF_SWEEP', 'false');
     vi.stubEnv('REVENUECAT_LYB_SECRET_API_KEY', 'secret-for-test');
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-03-29T00:00:00.000Z'));
@@ -273,6 +266,7 @@ describe('GET /api/cron/daily-maintenance', () => {
     expect(data.results.cleanupPhotos.success).toBe(true);
     expect(data.results.cleanupKeys.success).toBe(true);
     expect(data.results.billingReconciliation.success).toBe(true);
+    expect(mockReconcileTrialAnalytics).toHaveBeenCalledTimes(1);
     expect(data.results.lybDailyMrr).toMatchObject({
       success: true,
       data: { product: 'logyourbody', state: 'fresh', mrrCents: 4250 },
@@ -354,7 +348,6 @@ describe('GET /api/cron/daily-maintenance', () => {
       success: true,
       data: { skipped: true, scanned: 0, nudged: 0, proofRequired: 0 },
     });
-    expect(mockRunLegacyClaimSweep).toHaveBeenCalledTimes(1);
     expect(data.results.dataRetention.success).toBe(true);
   });
 
@@ -406,6 +399,7 @@ describe('GET /api/cron/daily-maintenance', () => {
   });
 
   it('reports reconciliation failure without blocking later maintenance jobs', async () => {
+    mockRunReconciliation.mockResolvedValueOnce({ success: false, errors: [] });
     mockReconcileReleaseWorkflowRunOutcomes.mockResolvedValue({
       scanned: 2,
       attempted: 2,
@@ -417,6 +411,7 @@ describe('GET /api/cron/daily-maintenance', () => {
     const { response, data } = await runDailyMaintenance();
 
     expect(response.status).toBe(207);
+    expect(data.results.trialAnalytics).toMatchObject({ skipped: true });
     expect(data.results.releaseOutcomeReconciliation).toMatchObject({
       success: false,
       error: '1 release outcome reconciliation failed',

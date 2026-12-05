@@ -51,7 +51,7 @@ export function LyricsHeader({
       )}
       <ChevronRight
         aria-hidden='true'
-        className='h-3 w-3 text-quaternary-token/60 shrink-0'
+        className='h-3 w-3 text-tertiary-token/60 shrink-0'
         strokeWidth={2.25}
       />
       <span className='text-primary-token truncate'>{track.title}</span>

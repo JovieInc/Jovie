@@ -23,6 +23,7 @@
  *   revenue or other performance claims the artist did not approve.
  */
 
+import { TIM_WHITE_HOMEPAGE_OPT_IN_WORDS } from '@/data/featuredArtistConsent';
 import { TIM_WHITE_PROFILE } from '@/lib/tim-white';
 
 export interface FeaturedArtistRelease {
@@ -161,8 +162,7 @@ export const FEATURED_ARTIST_TIM_WHITE: FeaturedArtistOptIn = {
   },
   optIn: {
     at: '2026-11-12T19:58:13Z',
-    inArtistsWords:
-      'approve new hero. use me for now. but the system should be ready to handle other data too. so we can start rotating demo artists based on what converts later.',
+    inArtistsWords: TIM_WHITE_HOMEPAGE_OPT_IN_WORDS,
     source: 'Tim, in the Jovie project chat with Claude',
   },
   certification: {
@@ -220,13 +220,13 @@ export function featuredArtistCertificationFailures(
   const failures: string[] = [];
   const { artist, optIn, certification } = record;
 
-  if (artist.demo !== false) failures.push('artist is marked as demo');
+  if (artist.demo !== false) failures.push('profile is marked as demo');
   if (!optIn.inArtistsWords.trim()) {
-    failures.push('opt-in is missing in the artist’s own words');
+    failures.push('opt-in is missing in the person’s own words');
   }
   if (!optIn.source.trim()) failures.push('opt-in has no source');
   if (!isDate(optIn.at)) failures.push('opt-in has no valid date');
-  if (artist.releases.length === 0) failures.push('artist has no releases');
+  if (artist.releases.length === 0) failures.push('profile has no releases');
   if (!artist.releases.some(release => release.src === artist.inspected.src)) {
     failures.push('inspected release is not in the catalog');
   }
@@ -238,7 +238,7 @@ export function featuredArtistCertificationFailures(
   if (!isDate(certification.certifiedAt)) {
     failures.push('certification has no valid date');
   } else if (isDate(optIn.at) && certification.certifiedAt < optIn.at) {
-    failures.push('content was certified before the artist opted in');
+    failures.push('content was certified before the opt-in');
   }
   if (certification.noUnapprovedClaims !== true) {
     failures.push('unapproved claims are not ruled out');
@@ -249,7 +249,7 @@ export function featuredArtistCertificationFailures(
   );
   if (others.length > 0) {
     failures.push(
-      `images show someone other than the artist (${others.join(', ')}); \`/\` admits only the featured artist`
+      `images show someone other than the featured person (${others.join(', ')}); \`/\` admits only the featured person`
     );
   }
 

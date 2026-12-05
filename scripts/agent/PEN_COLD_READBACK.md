@@ -51,7 +51,7 @@ does not prove that the file exists, is writable, is saved, or is durable.
 
 ```bash
 node scripts/agent/pen-cold-readback.mjs \
-  --profile jovie-founder-design-studio
+  --profile jovie-canonical
 ```
 
 Exit codes:

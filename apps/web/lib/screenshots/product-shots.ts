@@ -59,6 +59,11 @@ export interface ProductShotSpec {
   readonly frame: ProductShotFrame;
   /** Largest CSS width the shot renders at on a marketing page. */
   readonly displayWidth: number;
+  /**
+   * Capture device scale factor. Default 2 (the minimum); `home-hero-*`
+   * shots default to 3. The image is published at exactly crop x dpr.
+   */
+  readonly dpr?: number;
   /** Repo-relative files whose change makes this shot stale. */
   readonly sources: readonly string[];
   /** Marketing routes that show this shot. */
@@ -200,6 +205,8 @@ interface ProductShotManifestEntry {
   readonly renderedAt: string;
   readonly sources: readonly string[];
   readonly bytes: { readonly avif: number; readonly webp: number };
+  /** Capture facts; `dpr` converts intrinsic pixels back to CSS px. */
+  readonly capture?: { readonly dpr: number };
 }
 
 interface ProductShotManifest {
@@ -215,7 +222,7 @@ export interface ProductShotImage {
   readonly frame: ProductShotFrame;
   readonly avif: string;
   readonly webp: string;
-  /** CSS px at `displayWidth`; intrinsic pixels are `PRODUCT_SHOT_DPR`x. */
+  /** CSS px at `displayWidth`; intrinsic pixels are the entry's capture DPR (default 2) x. */
   readonly width: number;
   readonly height: number;
   readonly mobile: {
@@ -258,11 +265,12 @@ export function getProductShot(id: ProductShotId): ProductShotImage {
 function resolveRendered(fileId: string, entry: ProductShotManifestEntry) {
   const version = entry.sourceHash.slice(0, 12);
   const base = `${PRODUCT_SHOT_PUBLIC_DIR}/${fileId}`;
+  const dpr = entry.capture?.dpr ?? PRODUCT_SHOT_DPR;
   return {
     avif: `${base}.avif?v=${version}`,
     webp: `${base}.webp?v=${version}`,
-    width: Math.round(entry.width / PRODUCT_SHOT_DPR),
-    height: Math.round(entry.height / PRODUCT_SHOT_DPR),
+    width: Math.round(entry.width / dpr),
+    height: Math.round(entry.height / dpr),
   };
 }
 

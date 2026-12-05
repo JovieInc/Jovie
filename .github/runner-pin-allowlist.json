@@ -42,7 +42,6 @@
     "ci.yml#ci-blog-content",
     "ci.yml#ci-exact-head-coverage-shard",
     "ci.yml#ci-exact-head-coverage",
-    "ci.yml#ci-golden-path-report",
     "ci.yml#ci-e2e-migrate",
     "ci.yml#ci-test-performance",
     "ci.yml#ci-pr-vercel-preview",

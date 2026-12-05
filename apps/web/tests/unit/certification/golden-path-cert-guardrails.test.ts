@@ -52,9 +52,14 @@ import {
   recordProdGoldenPathRun,
 } from '@/lib/ovie/certifications/prod-golden-path-ledger';
 import {
+  caseChecks,
+  evidence,
+} from '../../../../../scripts/lib/__tests__/fixtures/prod-cert-fakes.mjs';
+import {
   EXPECTED_BROWSER_CHECKS,
   runProductionCertification,
 } from '../../../../../scripts/lib/prod-cert.mjs';
+import { checkEnvironments } from '../../../../../scripts/lib/prod-cert-evidence.mjs';
 import {
   COMMERCE_REQUIREMENT_IDS,
   fakeProdCertFetch,
@@ -84,6 +89,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
           startedAt: RECENT,
           endedAt: RECENT,
           summary: 'ok',
+          evidence: evidence(SHA, checkEnvironments(surface, id)[0]),
         })),
       ]
     );
@@ -94,6 +100,7 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
       fetchImpl: fakeProdCertFetch(),
       now: () => RECENT,
       authStatus: 'passed',
+      previewJobStatus: 'success',
       producerSourceSha: SHA,
       coneCases: true,
       steps: browserSteps,
@@ -142,11 +149,20 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
       'profile-reveal': 'passed',
       'claim-decision': 'passed',
       upgrade: 'passed',
-      'hosted-test-checkout': 'missing',
-      'paid-value': 'missing',
+      'hosted-test-checkout': 'passed',
+      'paid-value': 'blocked',
       'first-use': 'passed',
     });
-    expect(projected.stepsPassed).toBe(7);
+    expect(projected.stepsPassed).toBe(8);
+    // This legacy browser list omits reset proof, so paid value stays blocked.
+    expect(
+      receiptBySurface
+        .get('checkout')
+        ?.checks.find(check => check.id === 'paid-journey-reset-readback')
+    ).toMatchObject({
+      status: 'blocked',
+      summary: 'required case producer did not emit evidence for this release',
+    });
   });
 
   it('fails closed on future and unparseable timestamps at the ledger boundary (JOV-14402)', async () => {
@@ -161,21 +177,17 @@ describe('closed-loop Golden Path certification & eligibility guardrails', () =>
         surface,
         status: 'passed',
         sha: SHA,
-        deploymentId: null,
+        deploymentId: 'dpl_1',
         startedAt: endedAt,
         endedAt,
         runUrl: null,
         screenIds: ['web.homepage'],
         identity: 'anonymous',
-        checks: [
-          {
-            id: 'landing-renders',
-            status: 'passed',
-            startedAt: endedAt,
-            endedAt,
-            summary: 'ok',
-          },
-        ],
+        checks: caseChecks(surface).map(check => ({
+          ...check,
+          startedAt: endedAt,
+          endedAt,
+        })),
         blocker: null,
         issueUrl: null,
         observations: [],

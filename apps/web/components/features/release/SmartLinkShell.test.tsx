@@ -20,6 +20,35 @@ vi.mock('next/image', () => ({
 }));
 
 describe('SmartLinkShell', () => {
+  it('frames a book cover at 2:3 and keeps release art square', () => {
+    const { rerender } = render(
+      <SmartLinkShell
+        artworkUrl='/images/demo/book-cover-1.png'
+        artworkAlt='Signal Over Noise cover'
+        artworkShape='book'
+        showMenuButton={false}
+      >
+        Stores
+      </SmartLinkShell>
+    );
+
+    const book = screen.getByTestId('smart-link-artwork');
+    expect(book).toHaveAttribute('data-artwork-shape', 'book');
+    expect(book).toHaveClass('aspect-2/3');
+    expect(screen.getByAltText('Signal Over Noise cover')).toHaveClass(
+      'object-cover'
+    );
+
+    rerender(
+      <SmartLinkShell artworkUrl={null} showMenuButton={false}>
+        Listen
+      </SmartLinkShell>
+    );
+    const square = screen.getByTestId('smart-link-artwork');
+    expect(square).not.toHaveAttribute('data-artwork-shape');
+    expect(square).toHaveClass('aspect-square');
+  });
+
   it('scopes full-card scrolling to smart links while shared public panels retain their height cap', () => {
     render(
       <>

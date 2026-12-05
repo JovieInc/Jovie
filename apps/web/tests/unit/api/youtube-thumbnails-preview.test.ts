@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as scheduler from '@/lib/next/schedule-after';
 
 vi.mock('server-only', () => ({}));
 
@@ -123,6 +124,7 @@ function request(channel = '@test', device: string | null = 'device-abc-123') {
 describe('POST /api/youtube-thumbnails/preview', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(scheduler, 'scheduleAfter').mockReturnValue(true);
     resolveYouTubeChannelMock.mockResolvedValue(CHANNEL);
     listRecentPublicVideosMock.mockResolvedValue(VIDEOS);
     assertRequestAdmittedMock.mockResolvedValue(undefined);
@@ -143,6 +145,10 @@ describe('POST /api/youtube-thumbnails/preview', () => {
     });
   });
 
+  afterEach(() => {
+    vi.mocked(scheduler.scheduleAfter).mockRestore();
+  });
+
   it('stays preview_only with no model call when the generate flag is off', async () => {
     isCodeFlagEnabledMock.mockReturnValue(false);
     const response = await POST(request());
@@ -156,6 +162,10 @@ describe('POST /api/youtube-thumbnails/preview', () => {
     ).toBe(true);
     expect(generateThumbnailRedoMock).not.toHaveBeenCalled();
     expect(consumeGenerationAllowanceMock).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalled();
+    const tasks = vi.mocked(scheduler.scheduleAfter).mock.calls;
+    expect(tasks).toHaveLength(1);
+    for (const [task] of tasks) await task();
     expect(trackEvent).toHaveBeenCalledWith(
       'youtube_thumbnails_previewed',
       expect.objectContaining({

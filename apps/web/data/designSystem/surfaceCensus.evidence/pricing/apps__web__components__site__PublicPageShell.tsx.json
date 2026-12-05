@@ -1,6 +1,6 @@
 {
   "file": "apps/web/components/site/PublicPageShell.tsx",
-  "sha256": "9ac44e2e5bfaf2d1922f6446248a7f8a84d139e4b37d37f2ba70faf92230dbc5",
-  "at": "2026-11-09T03:00:11.997Z",
-  "ref": "Carried over unchanged from the single pricing row digest 8e1f02b52a25 certified at 2026-11-09T03:00:11.997Z; that certification is described in the row's evidence.ref in surfaceCensus.json."
+  "sha256": "7177cda0ffe8dfacf36acc92947205755ce08aa8a9d578240982d6bb3b9ce58a",
+  "at": "2026-11-29T01:27:37.530Z",
+  "ref": "One public frame: canonical shell footer defaults (no CTA band, expanded), brand on the shared column, artist-profile cyan/teal on Ion/Mint accent pack tokens, dead marketing 404 CSS removed. Verified by vitest (PublicPageShell, public-shell-inheritance, 404 suites) and computed-style reasoning at 1440; no local browser render (Playwright chromium unavailable)."
 }

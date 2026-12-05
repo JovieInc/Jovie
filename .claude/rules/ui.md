@@ -271,6 +271,13 @@ The main content area (`<main>`) uses `bg-(--app-shell-content-surface)`, the sh
 `DESIGN.md` is canonical for tokens. Long form with tables and rationale:
 [DETAILS.md, accent rotation rule](../../docs/design-system/DETAILS.md).
 
+**How this applies (founder, Dec 5 2026).** These are ship-time rules: an
+editorial lint on code and PR screenshots, not a creative constraint. "Don't
+block creative, but obviously you can't ship." Don't copy them into Pen briefs,
+art-direction prompts or generation loops. When one fails, fix it at its source
+(the token, the component or the Pen master) and rebuild the screen; never
+grade the finished output with filters, blends or overrides (ASR-058, FS-010).
+
 **Framing (founder, Nov 22 2026).** Be very Apple in our color approach. The
 picture is the iPod nano lineup, set at night:
 
@@ -348,8 +355,9 @@ Marketing page sections and those images follow
 color per image, never mixed. Each section gets exactly one accent, chosen
 per section and image: Ion `#3FAFF3`, Ultra `#A789F0`, or Pulse `#EB6AC6`,
 never blended. A gradient's key color is that accent hue; other tones are
-only neutral black falloff. Fades and light reveals are strongly asymmetric:
-a lit wedge, and the rest to black. Image-generation prompt templates name
+only neutral black falloff. Fades and light reveals in images are strongly asymmetric:
+a lit wedge, and the rest to black. Separator lines and edge lights differ: they
+fade out at both ends (ASR-051). Image-generation prompt templates name
 the single hue and forbid secondary hues. Orange as a scene or cue color, and
 a literal triad, stay forbidden. The orange, red, and green rotation above
 does not apply to these marketing images or section accents. The prose
@@ -373,21 +381,26 @@ Hard product and marketing rules from `DESIGN.md`. Not aesthetic taste.
 
 ### Locked Marketing Geometry and Review
 
-- Marketing pill controls are visibly 28px high inside a 44px minimum target.
-- The marketing O-mark is visibly 32px and shares the control alignment.
+- Marketing pill controls are visibly 28px high inside a 44px minimum target,
+  except the header CTA pill: 18px on the wordmark x-height band (Tim,
+  2026-12-05 05:37Z: "the cta button needs to match it as one continuous bar for
+  the most optical weight minus the j"). The 44px target stays.
+- The header wordmark is 24px, the O opening into "Jovie" (Tim, 2026-12-04), and shares the control alignment. The standalone O mark stays 32px. Tokens: `--mk-wordmark-height`, `--mk-header-height` (64px).
 - Decorative icons and emoji have no border, ring, circle, or badge container.
 - Reuse one canonical component family; encode supported states as variants and
   consume instances. Do not create route-local masters.
 - Founder review contains only canonical masters and intentional variants. Put
   receipts, duplicates, mappings, and process copy in operator artifacts.
-- Figma is the canonical design canvas (remote MCP). Code tokens are the
-  source: `pnpm design:tokens-export` writes Figma variables to
-  `docs/design/figma/` (semantic palette only, see
-  `docs/design/FIGMA_VARIABLES.md`); never edit Figma variables by hand.
-  Figma frames come back into code 1:1, and CI compares the export with the
-  committed Figma variables snapshot. Unmapped Figma nodes stay proposal until
-  source identity, save/readback, and persistence contracts pass. Visual
-  similarity is not source backing. Paper is scratch/reference only.
+- Pen is the master design canvas (DESIGN.md, 2026-11-28). Locked frames are
+  the approved bindings in `docs/design-system/pen-bindings.json`; load their
+  stills with `pnpm design:pen-refs` before UI work and match them. A route
+  with no approved binding has no locked design: propose in Pen, don't invent
+  it in code. Figma is supporting only: `pnpm design:tokens-export` writes
+  Figma variables to `docs/design/figma/` from code tokens (see
+  `docs/design/FIGMA_VARIABLES.md`); never edit them by hand, and never use a
+  Figma frame as a gate or implementation reference. Unmapped Pen nodes stay
+  proposal until source identity, save/readback, and persistence contracts
+  pass. Visual similarity is not source backing. Paper is scratch/reference.
 - Marketing pages share one spine and one type ramp: sections use
   `ArtistProfileSectionShell`, heroes use `.ap-section-container`, and type
   uses `.marketing-type-display` / `-section` / `-lede`.
@@ -415,6 +428,20 @@ to `variant='primary'`, so an omitted variant counts as primary. Filters,
 display controls, navigation, cancel, and overflow actions must use secondary,
 tertiary, ghost, or `PageToolbarActionButton` treatment.
 
+### Tables and lists (Linear parity)
+
+Measured against Linear's list (40-44px rows, 13px medium titles, tertiary meta, dot-or-icon status, hairline label pills, no row numbers, no empty columns).
+
+- Row height: user-facing rows are at least 40px (`rowMode='compact'`, single line) and 44px (`list`) or taller for two-line content. `dense` (32px) is for admin/debug tools only. `table-density-contract.test.tsx` ratchets `dense`/`rowHeight={32}` call sites down to 0.
+- Type: primary cell text is `system-b-table-primary-text` (13px) `font-medium text-primary-token`; secondary and meta text is `text-app` (12px) `text-tertiary-token`. Row-mode custom properties own row height; cells set horizontal padding only.
+- Status is quiet: a dot or icon plus text (`StatusCell`), never a filled pill. Pills are for labels and tags only: hairline, no fill, at most 20px tall (`TableBadge`). Keep semantic color on the dot/icon/text.
+- No row-number column on user-facing tables. `rowNumber` is for admin/debug tables only.
+- No empty columns: set `meta.hideWhenEmpty` (optionally `meta.hasValue`) and UnifiedTable hides the column while no loaded row has a value.
+- Data marks (meters, bars) keep at least 3:1 against the row in both themes; inactive marks stay visibly distinct from the background.
+- Every row has an identifying primary label (name, then email or handle, then a descriptor from existing fields). A bare "Visitor" is not a label.
+- No banner cards above tables. An empty, waiting or loading status draws nothing; a populated one is a flat one-line row (no border, fill or radius).
+- Table cells compose the kit in `organisms/table/cells` (`StatusCell`, `MeterCell`, `IdentityCell`, `RelativeTimeCell`). A surface-specific cell may map data to a kit cell but must not set its own typography, color or spacing.
+
 ### One Workspace Left Seam
 
 Authenticated workspace primitives use the canonical `px-3` seam for the
@@ -438,13 +465,14 @@ absent.
 - Homepage, pricing, about, brand, and other general marketing routes stay generic. Jovie is an identity product for any creator.
 - Do not write segment copy there: music, artist, musician, DJ, producer, label, founder, investor, fan, author, or a creator-type niche. “Creator” is the generic word.
 - Dedicated audience routes may use that language. The allowlist is `scripts/invariants/icp-language/config.json`.
-- The headline “Be found. Be understood.” is locked.
+- The company line “Be found. Be understood.” is locked. The homepage H1 is “Make your work easy to find.” (Tim, 2026-11-29).
+- The homepage is never an audience route (Tim, 2026-11-29: “repeatedly i have insisted the homepage be icp agnoistic”). Never exempt a homepage file, and never propose music- or segment-specific homepage copy, headline options included.
 - `scripts/invariants/icp-language/check.mjs` is a blocking PR Ready check. Existing hits are a shrink-only baseline. See MKT-D16 in `docs/marketing/DESIGN_INVARIANTS.md`.
 
 ### Quiet Surfaces: Hard Bans (founder, 2026-10-28)
 
 - **No bordered or filled containers around icons or emoji.** Show the bare icon at the right size and colour token, aligned to the text grid. `IconBadge`, `IconTile` and `IconGlyphFrame` are retired. `apps/web/scripts/lint-design-noise.mjs` (`icon-tile`) ratchets existing debt; new sites fail.
-- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`, or art-direct an oversized faded numeral.
+- **Cards carry at most title + body + one optional bare visual.** Labels that restate structure ("Step 1", "Feature") are never visible text. Order comes from an `<ol>`; keep the count `sr-only`. No visible step numbers, oversized numerals included (critic rubric `step-n`).
 - **One email-capture control: `InlineSubscribe`** (`@jovie/ui/atoms/inline-subscribe`, built on `CompositeField`). One short title, one attached field and button, at most one microcopy line. No visible label (aria-label), no subtitle, no helper that restates the title or CTA.
 - **A primary button is never grey-disabled by field validity.** Validate on submit. Disable only for a genuinely unavailable service.
 - **Composite fields (prefix/suffix, search pill, composer) use `CompositeField`**, which owns the radius-following focus ring. Never a raw `outline`/`ring-0` on the inner input (`lint-composite-field.mjs`).
@@ -475,6 +503,7 @@ Exact exceptions in `scripts/invariants/copy-leak/config.json` require reasons.
 - All user-facing text must follow `DESIGN.md` casing rules.
 - **Title Case** for labels, headings, buttons, badges, column headers, nav items.
 - **Sentence case** for body text, descriptions, tooltips, toasts.
+- **Marketing surfaces** use sentence case for headlines, section headings and CTA labels (`docs/design-system/DETAILS.md` casing table, `docs/marketing/AGENT_GUIDE.md`). The Title Case lines above are for app UI.
 - Never lowercase the first word of a visible label or heading.
 - Use `capitalizeFirst()` from `apps/web/lib/utils/string-utils.ts` for dynamic data from the database.
 
@@ -552,7 +581,7 @@ This is the subtraction principle applied specifically to container boundaries. 
 
 - Hover states must not move layout or shift components without a product reason.
 - Do **NOT** use `translate`, `scale`, lift-on-hover, or floating-card motion on buttons, cards, screenshots, auth surfaces, or marketing panels as a default polish move.
-- Press/click compression is opt-in and uses the shared `--scale-press` token (`0.98`) only when an action has no immediate visible response. Dropdowns, accordions, tabs, toggles, and rail controls already communicate their state change and must not scale. Shared controls must disable the transform under reduced motion.
+- Every clickable presses through the shared `press` utility (scale `--scale-press` and a slight darken on pointer down, spring release, darken only under reduced motion; disabled, static and busy never press). No ripple, no hardcoded press scale; see `motion.md` Press feedback.
 - Menus, panels, drawers, and sidebars may use intentional `translate`/`scale` motion for open/close because the movement communicates spatial state.
 - Prefer background-color, border-color, text-color, opacity, or shadow changes for hover feedback.
 - If motion is necessary because the UI is directly manipulating something spatial, it must be intentional and clearly tied to that interaction.
@@ -657,3 +686,9 @@ When building or iterating on the Artist Profiles landing page:
 - Honor the marketing registry's above-the-fold hero contract: do not use a
   full-height hero shell that pushes the first proof element below the fold.
   Keep the opening proof in the composition without decorative inset cards.
+- An affordance never outruns its contents. A disclosure caret, flyout trigger,
+  or count badge renders only when something is behind it: zero items render
+  nothing (or a plain label), one item renders a plain link, a count of 0 hides
+  its badge. Derive the caret from non-empty children by type, not a flag
+  (`apps/web/components/organisms/headerNavEntries.ts`). Enforced by the
+  shrink-only `scripts/invariants/art-direction/empty-affordance.mjs`.

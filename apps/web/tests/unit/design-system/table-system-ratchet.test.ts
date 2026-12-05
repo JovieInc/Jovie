@@ -105,7 +105,7 @@ describe('one table system ratchet', () => {
   it('adds no pixel rowHeight; tables pick a named rowMode', () => {
     expect(
       overBaseline(current.rawRowHeight, baseline.rawRowHeight),
-      "Use rowMode='dense' (32px) for people and records, or another TABLE_ROW_MODES entry."
+      'Use a named rowMode: dense is the 32px default; primary people tables explicitly select list (44px).'
     ).toEqual([]);
   });
 

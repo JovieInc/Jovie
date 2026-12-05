@@ -8,7 +8,11 @@
  * judgment stays with the visual judge and the founder.
  *
  * Diff mode (default) checks only lines added since `--diff-base`, so
- * existing debt does not block unrelated work. `--files` checks whole files.
+ * existing debt does not block unrelated work. Added means added in the
+ * working tree, staged or not, relative to the merge base: a line a hook
+ * rejected before it could be committed is still checked (audit seed s04a).
+ * Untracked files are named, not checked, until they are `git add`ed.
+ * `--files` checks whole files.
  * A line may opt out with `frontend-skill-allow FS-00N: <reason>`.
  *
  * ICP-specific language on general pages is not a diff-line rule: audience
@@ -32,6 +36,31 @@ const ALLOW = /frontend-skill-allow (FS-\d{3}):\s*\S/g;
 const NEARBY = 4;
 /** A trailing `// ...` comment (not a URL's `://`). */
 const TRAILING_COMMENT = /(^|[^:])\/\/.*$/;
+
+/** A raw hex inside an arbitrary Tailwind colour class: `text-[#3b82f6]`. */
+const ARBITRARY_HEX_CLASS =
+  /\b(?:bg|text|border(?:-[xytrblse])?|fill|stroke|ring(?:-offset)?|outline|from|via|to|shadow|decoration|caret|accent|placeholder|divide)-\[(?:color:)?#[0-9a-fA-F]{3,8}\]/;
+/**
+ * A raw hex in a JSX inline style colour property, anywhere in the value:
+ * `style={{ backgroundColor: '#ff5a1f' }}`, `boxShadow: '0 0 0 1px #fff'`.
+ * `themeColor` (Next.js viewport metadata) is not a style property.
+ */
+const INLINE_STYLE_HEX =
+  /\b(?:color|background|backgroundColor|backgroundImage|border(?:Top|Right|Bottom|Left|Block|Inline)?(?:Color)?|outline(?:Color)?|textDecorationColor|caretColor|accentColor|stopColor|floodColor|fill|stroke|boxShadow|textShadow)\s*:\s*(['"`])[^'"`]*#[0-9a-fA-F]{3,8}\b[^'"`]*\1/;
+
+/**
+ * A colour grade applied to finished UI: a filter or blend that recolours
+ * what a token or component already drew. "Reshoot, don't grade" (Tim,
+ * 2026-12-05): an editorial colour note is fixed at the source (the DS
+ * token, the component or the Pen frame) and the screen rebuilt, never
+ * corrected downstream. `saturate` is left out: the glass material uses it
+ * as a surface property, not a correction.
+ */
+const COLOUR_GRADE =
+  /(?:^|[\s'"`:!])(?:backdrop-)?(?:hue-rotate|sepia|grayscale|invert)(?:-[\w[\].%-]+)?(?=[\s'"`]|$)|\b(?:hue-rotate|sepia|grayscale|invert)\(\s*[\d.]|\bmix-blend-(?:color|hue|saturation|luminosity)\b|\bmix-blend-mode\s*:\s*['"]?(?:color|hue|saturation|luminosity)\b|\bmixBlendMode\s*:\s*['"](?:color|hue|saturation|luminosity)['"]/;
+/** A colour forced over a token or component with `!important` or Tailwind's `!` modifier. */
+const COLOUR_FORCE =
+  /\b(?:color|background(?:-color)?|border(?:-[a-z]+)?-color|fill|stroke|outline-color|box-shadow)\s*:[^;]*!important|(?:^|[\s'"`:])!(?:text|bg|border|fill|stroke|ring|outline|shadow|from|via|to)-[\w[\]#().%/-]+|(?:^|[\s'"`:])(?:text|bg|border|fill|stroke|ring|outline|shadow|from|via|to)-[\w[\]#().%/-]+!(?=[\s'"`]|$)/;
 
 /**
  * @typedef {{ id: string, severity: 'error' | 'warning', rule: string, test: (line: string, nearby: string, file?: string) => boolean }} Rule
@@ -96,13 +125,21 @@ export const RULES = [
     severity: 'error',
     rule: 'Never hardcode a color when a semantic token exists',
     test: line =>
-      /\b(?:bg|text|border|fill|stroke|ring|outline|from|via|to|shadow)-\[#[0-9a-fA-F]{3,8}\]/.test(
-        line
-      ) ||
+      ARBITRARY_HEX_CLASS.test(line) ||
       (!/^\s*--[\w-]+\s*:/.test(line) &&
-        /\b(?:color|background(?:-color)?)\s*[:=]\s*['"]?#[0-9a-fA-F]{3,8}\b/.test(
+        (/\b(?:color|background(?:-color)?)\s*[:=]\s*['"]?#[0-9a-fA-F]{3,8}\b/.test(
           line
-        )),
+        ) ||
+          INLINE_STYLE_HEX.test(line))),
+  },
+  {
+    id: 'FS-010',
+    severity: 'error',
+    rule: "Reshoot, don't grade: no colour filters, blends or !important colour overrides on finished UI. Fix the colour at its source (DS token, component or Pen frame) and rebuild the screen.",
+    // A custom property is the token source itself, where a fix belongs.
+    test: line =>
+      !/^\s*--[\w-]+\s*:/.test(line) &&
+      (COLOUR_GRADE.test(line) || COLOUR_FORCE.test(line)),
   },
   {
     id: 'FS-008',
@@ -222,6 +259,53 @@ export function checkLines(lines, source = () => null) {
   return findings;
 }
 
+const DIFF_PATHS = ['apps/web', 'packages/ui'];
+
+/**
+ * @param {string[]} args
+ * @returns {string}
+ */
+function runGit(args) {
+  return execFileSync('git', args, {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+}
+
+/**
+ * Lines added since the merge base of `diffBase` and HEAD, in the working
+ * tree: committed, staged and unstaged alike. Diffing `base...HEAD` read
+ * commits only, so a line a pre-commit hook rejected never reached it.
+ * Untracked UI files are returned by name; build output can be untracked, so
+ * they are reported, not checked, until they are added.
+ * @param {string} diffBase
+ * @param {(args: string[]) => string} [git]
+ * @returns {{ lines: Map<string, Array<[number, string]>>, untracked: string[] }}
+ */
+export function diffAddedLines(diffBase, git = runGit) {
+  const base = git(['merge-base', diffBase, 'HEAD']).trim();
+  const diff = git([
+    'diff',
+    '--unified=0',
+    '--no-color',
+    '--no-ext-diff',
+    base,
+    '--',
+    ...DIFF_PATHS,
+  ]);
+  const untracked = git([
+    'ls-files',
+    '--others',
+    '--exclude-standard',
+    '-z',
+    '--',
+    ...DIFF_PATHS,
+  ])
+    .split('\0')
+    .filter(file => file && isUiFile(file));
+  return { lines: addedLines(diff), untracked };
+}
+
 /**
  * @param {string} file
  * @returns {string[] | null}
@@ -258,6 +342,8 @@ export function main(argv) {
   const args = parseArgs(argv);
   /** @type {Map<string, Array<[number, string]>>} */
   let lines;
+  /** @type {string[]} */
+  let untracked = [];
   if (args.files.length > 0) {
     lines = new Map(
       args.files.map(file => [
@@ -270,21 +356,9 @@ export function main(argv) {
       ])
     );
   } else {
-    const diff = execFileSync(
-      'git',
-      [
-        'diff',
-        '--unified=0',
-        '--no-color',
-        '--no-ext-diff',
-        `${args.diffBase}...HEAD`,
-        '--',
-        'apps/web',
-        'packages/ui',
-      ],
-      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
-    );
-    lines = addedLines(diff);
+    const diff = diffAddedLines(args.diffBase);
+    lines = diff.lines;
+    untracked = diff.untracked;
   }
   const findings = checkLines(lines, readSource);
   const errors = findings.filter(finding => finding.severity === 'error');
@@ -296,6 +370,11 @@ export function main(argv) {
     for (const finding of findings) {
       process.stdout.write(
         `${finding.severity === 'error' ? 'ERROR' : 'WARN '} ${finding.id} ${finding.file}:${finding.line} ${finding.rule}\n    ${finding.text}\n`
+      );
+    }
+    if (untracked.length > 0) {
+      process.stdout.write(
+        `[frontend-skill] not checked until git add: ${untracked.join(', ')}\n`
       );
     }
     process.stdout.write(

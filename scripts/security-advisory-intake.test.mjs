@@ -81,6 +81,14 @@ console.log(args.includes('--include') ? 'HTTP/2.0 200 OK\\n\\n' + json : json);
   return { dir, called, env, run };
 }
 
+test('the lockfile excludes glob versions affected by GHSA-3g3m-2fjr-6pw4', () => {
+  const lockfile = readFileSync(path.join(ROOT, 'pnpm-lock.yaml'), 'utf8');
+  assert.deepEqual(
+    lockfile.match(/^  glob@(?:(?:9|1[0-3])\.\d+\.\d+|14\.0\.[01]):$/gm),
+    null
+  );
+});
+
 test('CLI defers exhausted shared quota before invoking GitHub', async t => {
   const { dir, called, env, run } = cliFixture(t);
   const store = new FileLedgerStore(dir);

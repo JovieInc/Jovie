@@ -9,6 +9,10 @@ import {
   GOLDEN_PATH_OPENAPI_SCHEMAS,
 } from './golden-path-openapi';
 import { MUSIC_RPC_OPENAPI_SCHEMAS } from './music-rpc-openapi';
+import {
+  SMART_LINK_OPENAPI_PATHS,
+  SMART_LINK_OPENAPI_SCHEMAS,
+} from './smart-link-openapi';
 import type {
   JsonSchema,
   OpenApiOperation,
@@ -101,12 +105,15 @@ function musicResolveResponse(
       },
       'RateLimit-Policy': {
         description:
-          'Shared public-artist IP quota: 100 requests per 60 seconds.',
+          'IETF HTTPAPI RateLimit draft-12 policy for the shared public-artist quota: 100 requests per client IP per 60 seconds.',
         schema: { type: 'string' },
+        example: '"public-artist";q=100;w=60',
       },
       RateLimit: {
-        description: 'Remaining requests and seconds to reset when available.',
+        description:
+          'IETF HTTPAPI RateLimit draft-12 status: available requests (a) within the effective window (w) in seconds, when quota state is known.',
         schema: { type: 'string' },
+        example: '"public-artist";a=99;w=57',
       },
       'X-Request-Id': {
         description:
@@ -146,6 +153,7 @@ export const PUBLIC_AGENT_PATHS: Readonly<
   Record<string, Partial<Record<'get' | 'post', OpenApiOperation>>>
 > = {
   ...GOLDEN_PATH_OPENAPI_PATHS,
+  ...SMART_LINK_OPENAPI_PATHS,
   '/api/agents/creator-lookup': {
     get: {
       operationId: 'lookupCreator',
@@ -510,4 +518,5 @@ export const PUBLIC_AGENT_SCHEMAS: Readonly<Record<string, JsonSchema>> = {
   }) as JsonSchema,
   MusicResolveOutput: z.toJSONSchema(musicResolveOutputSchema) as JsonSchema,
   ...GOLDEN_PATH_OPENAPI_SCHEMAS,
+  ...SMART_LINK_OPENAPI_SCHEMAS,
 };

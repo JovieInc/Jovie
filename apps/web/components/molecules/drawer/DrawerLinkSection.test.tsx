@@ -34,7 +34,7 @@ describe('DrawerLinkSection', () => {
   });
 });
 
-describe('DrawerLinkSection add PlainButton', () => {
+describe('DrawerLinkSection add control', () => {
   it('renders a type=button add control that fires onAdd on userEvent.click', async () => {
     const user = userEvent.setup();
     const onAdd = vi.fn();
@@ -44,6 +44,7 @@ describe('DrawerLinkSection add PlainButton', () => {
       </DrawerLinkSection>
     );
     const add = screen.getByRole('button', { name: 'Add link' });
+    expect(add).toHaveClass('h-6', 'w-6');
     expect(add).toHaveAttribute('type', 'button');
     await user.click(add);
     expect(onAdd).toHaveBeenCalledOnce();

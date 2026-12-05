@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OFFICIAL_IPHONE_BEZEL } from '@/components/marketing/device/deviceBezels';
+import { parseLfsPointer } from '../../../../../scripts/lib/lfs-blobs.mjs';
 
 /**
  * Device policy (founder decision 2026-09-29):
@@ -47,9 +49,38 @@ const productFiles = SCAN_ROOTS.flatMap(root =>
   walk(resolve(WEB_ROOT, root), [])
 );
 
-function pngSize(path: string) {
-  const header = readFileSync(resolve(WEB_ROOT, path));
-  return { width: header.readUInt32BE(16), height: header.readUInt32BE(20) };
+/**
+ * The bezel PNG is stored in Git LFS (.gitattributes), so a checkout that did
+ * not pull LFS (the CI unit lanes) holds the pointer, not the image. The
+ * pointer's oid is the SHA-256 of the exact PNG bytes, so pinning it binds the
+ * asset either way; the pixel header is read whenever the PNG is present.
+ * When Apple ships a new bezel, update this pin with the asset and geometry in
+ * deviceBezels.ts, with LFS pulled so the header check runs.
+ */
+const PINNED_BEZEL = {
+  src: '/device-bezels/iphone-18-pro-black-portrait.png',
+  sha256: 'cb7b20a551c4fd63e794e1dd08ab0096816a12e72d38503f36a242550f07264c',
+  bytes: 447_742,
+  width: 1350,
+  height: 2760,
+} as const;
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+
+function readBezelAsset(data: Buffer) {
+  const pointer = parseLfsPointer(data);
+  if (pointer) {
+    return { sha256: pointer.oid, bytes: pointer.objectBytes, size: null };
+  }
+  if (!data.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new Error(
+      'bezel asset is neither a PNG nor a Git LFS pointer; run `git lfs pull`'
+    );
+  }
+  return {
+    sha256: createHash('sha256').update(data).digest('hex'),
+    bytes: data.length,
+    size: { width: data.readUInt32BE(16), height: data.readUInt32BE(20) },
+  };
 }
 
 describe('device frame policy', () => {
@@ -80,14 +111,50 @@ describe('device frame policy', () => {
   });
 
   it('ships the unmodified official bezel with the declared geometry', () => {
-    const size = pngSize(`public${OFFICIAL_IPHONE_BEZEL.src}`);
-    expect(size).toEqual({
+    expect({
+      src: OFFICIAL_IPHONE_BEZEL.src,
       width: OFFICIAL_IPHONE_BEZEL.width,
       height: OFFICIAL_IPHONE_BEZEL.height,
+    }).toEqual({
+      src: PINNED_BEZEL.src,
+      width: PINNED_BEZEL.width,
+      height: PINNED_BEZEL.height,
     });
+    const asset = readBezelAsset(
+      readFileSync(resolve(WEB_ROOT, `public${OFFICIAL_IPHONE_BEZEL.src}`))
+    );
+    expect({ sha256: asset.sha256, bytes: asset.bytes }).toEqual({
+      sha256: PINNED_BEZEL.sha256,
+      bytes: PINNED_BEZEL.bytes,
+    });
+    if (asset.size) {
+      expect(asset.size).toEqual({
+        width: PINNED_BEZEL.width,
+        height: PINNED_BEZEL.height,
+      });
+    }
     // iPhone Pro logical screen at @3x.
     expect(OFFICIAL_IPHONE_BEZEL.screen.width / 3).toBe(402);
     expect(OFFICIAL_IPHONE_BEZEL.screen.height / 3).toBe(874);
+  });
+
+  it('reads the bezel from an LFS pointer or the PNG, and rejects anything else', () => {
+    const pointer = Buffer.from(
+      `version https://git-lfs.github.com/spec/v1\noid sha256:${PINNED_BEZEL.sha256}\nsize ${PINNED_BEZEL.bytes}\n`
+    );
+    expect(readBezelAsset(pointer)).toEqual({
+      sha256: PINNED_BEZEL.sha256,
+      bytes: PINNED_BEZEL.bytes,
+      size: null,
+    });
+    const png = Buffer.alloc(24);
+    PNG_SIGNATURE.copy(png);
+    png.writeUInt32BE(1350, 16);
+    png.writeUInt32BE(2760, 20);
+    expect(readBezelAsset(png).size).toEqual({ width: 1350, height: 2760 });
+    expect(() => readBezelAsset(Buffer.from('not a png'))).toThrow(
+      /git lfs pull/
+    );
   });
 
   it('keeps the CSS screen opening in sync with the bezel geometry', () => {

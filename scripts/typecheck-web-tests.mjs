@@ -7,7 +7,14 @@ import {
   ensureMinHeapMb,
   WEB_TEST_TYPECHECK_HEAP_MB,
 } from './lib/web-test-selectors.mjs';
-import { evaluateTypecheckBaseline } from './typecheck-scripts.mjs';
+import {
+  WEB_TEST_BUILDINFO,
+  withWebTestTypecheckDiagnostics,
+} from './lib/web-test-typecheck-diagnostics.mjs';
+import {
+  evaluateTypecheckBaseline,
+  runTscProject,
+} from './typecheck-scripts.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 export const DEFAULT_BASELINE_PATH = resolve(
@@ -32,15 +39,27 @@ function tsconfigPath() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const tsconfig = tsconfigPath();
+  // Observation only: preserve the compiler result and shrink-only verdict.
+  const runTsc =
+    process.env.WEB_TEST_TYPECHECK_DIAGNOSTICS === '1'
+      ? withWebTestTypecheckDiagnostics(
+          runTscProject,
+          tsconfig === DEFAULT_TSCONFIG_PATH
+            ? resolve(ROOT, WEB_TEST_BUILDINFO)
+            : null
+        )
+      : runTscProject;
   evaluateTypecheckBaseline({
     prefix: 'web-test-typecheck',
     baselineFile: baselinePath(),
-    tsconfig: tsconfigPath(),
+    tsconfig,
     extraArgs: ['--noEmit', '--incremental'],
     extraBaselineFields: { selector: AUTHORITATIVE_WEB_UNIT_COMMAND },
     pretty: false,
     updateCommand: 'pnpm --filter @jovie/web run typecheck:tests:update',
     tool: 'scripts/typecheck-web-tests.mjs',
     env: ensureMinHeapMb(process.env, WEB_TEST_TYPECHECK_HEAP_MB),
+    runTsc,
   });
 }

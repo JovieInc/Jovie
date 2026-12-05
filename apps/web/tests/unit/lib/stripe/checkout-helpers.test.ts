@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockSubscriptionsList, mockCreatePortalSession } = vi.hoisted(() => ({
-  mockSubscriptionsList: vi.fn(),
-  mockCreatePortalSession: vi.fn(),
-}));
+const { mockSubscriptionsList, mockCreatePortalSession, publicEnvMock } =
+  vi.hoisted(() => ({
+    mockSubscriptionsList: vi.fn(),
+    mockCreatePortalSession: vi.fn(),
+    publicEnvMock: {
+      NEXT_PUBLIC_APP_URL: 'https://app.jov.ie' as string | undefined,
+    },
+  }));
 
 vi.mock('@/lib/env-public', () => ({
-  publicEnv: { NEXT_PUBLIC_APP_URL: 'http://localhost:3000' },
+  publicEnv: publicEnvMock,
 }));
 
 vi.mock('@/lib/stripe/client', () => ({
@@ -48,6 +52,7 @@ describe('checkout-helpers', () => {
   describe('checkExistingPlanSubscription (double-subscription guard)', () => {
     beforeEach(() => {
       vi.clearAllMocks();
+      publicEnvMock.NEXT_PUBLIC_APP_URL = 'https://app.jov.ie';
       mockCreatePortalSession.mockResolvedValue({
         id: 'bps_123',
         url: 'https://billing.stripe.com/portal',
@@ -63,6 +68,11 @@ describe('checkout-helpers', () => {
 
       expect(result).toEqual({ alreadySubscribed: false });
       expect(mockCreatePortalSession).not.toHaveBeenCalled();
+      expect(mockSubscriptionsList).toHaveBeenCalledWith({
+        customer: 'cus_1',
+        status: 'all',
+        limit: 25,
+      });
     });
 
     it('routes a same-plan active subscriber to the portal (manage current plan)', async () => {
@@ -72,11 +82,18 @@ describe('checkout-helpers', () => {
 
       const result = await checkExistingPlanSubscription('cus_1', 'pro');
 
-      expect(result).toMatchObject({
+      expect(result).toEqual({
         alreadySubscribed: true,
         planChangeRequired: false,
+        portalSession: {
+          id: 'bps_123',
+          url: 'https://billing.stripe.com/portal',
+        },
       });
-      expect(mockCreatePortalSession).toHaveBeenCalledTimes(1);
+      expect(mockCreatePortalSession).toHaveBeenCalledWith({
+        customerId: 'cus_1',
+        returnUrl: 'https://app.jov.ie/app/dashboard',
+      });
     });
 
     it('does NOT create a second subscription when an active DIFFERENT-plan sub exists (Pro → Max)', async () => {
@@ -103,6 +120,79 @@ describe('checkout-helpers', () => {
         const result = await checkExistingPlanSubscription('cus_1', 'max');
         expect(result).toMatchObject({ alreadySubscribed: true });
       }
+    });
+
+    it('same-plan wins when any active subscription matches (not every)', async () => {
+      mockSubscriptionsList.mockResolvedValue({
+        data: [
+          sub('active', 'price_pro_monthly'),
+          sub('active', 'price_max_monthly'),
+        ],
+      });
+
+      const result = await checkExistingPlanSubscription('cus_1', 'pro');
+
+      expect(result).toMatchObject({
+        alreadySubscribed: true,
+        planChangeRequired: false,
+      });
+    });
+
+    it('same-plan wins when any item matches among mixed subscription items', async () => {
+      mockSubscriptionsList.mockResolvedValue({
+        data: [
+          {
+            status: 'active',
+            items: {
+              data: [
+                { price: { id: 'price_other' } },
+                { price: { id: 'price_pro_monthly' } },
+              ],
+            },
+          },
+        ],
+      });
+
+      const result = await checkExistingPlanSubscription('cus_1', 'pro');
+
+      expect(result).toMatchObject({
+        alreadySubscribed: true,
+        planChangeRequired: false,
+      });
+    });
+
+    it('skips items without a price object when matching plan prices', async () => {
+      mockSubscriptionsList.mockResolvedValue({
+        data: [
+          {
+            status: 'active',
+            items: {
+              data: [{ price: null }, { price: { id: 'price_pro_monthly' } }],
+            },
+          },
+        ],
+      });
+
+      const result = await checkExistingPlanSubscription('cus_1', 'pro');
+
+      expect(result).toMatchObject({
+        alreadySubscribed: true,
+        planChangeRequired: false,
+      });
+    });
+
+    it('falls back to localhost when NEXT_PUBLIC_APP_URL is unset', async () => {
+      publicEnvMock.NEXT_PUBLIC_APP_URL = undefined;
+      mockSubscriptionsList.mockResolvedValue({
+        data: [sub('active', 'price_pro_monthly')],
+      });
+
+      await checkExistingPlanSubscription('cus_1', 'pro');
+
+      expect(mockCreatePortalSession).toHaveBeenCalledWith({
+        customerId: 'cus_1',
+        returnUrl: 'http://localhost:3000/app/dashboard',
+      });
     });
   });
 

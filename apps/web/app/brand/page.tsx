@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { APP_NAME, BASE_URL } from '@/constants/app';
 import { PUBLIC_ENTRY_HREF } from '@/constants/routes';
 import { COMPANY_IDENTITY } from '@/data/companyIdentity';
+import { MARKETING_CTA_INTENTS } from '@/data/marketingCtaIntents';
 import { Mark, PALETTE, Wordmark } from '@/lib/brand';
 import { PUBLIC_IMAGERY_RULES } from '@/lib/brand/public-system';
 import { safeJsonLdStringify } from '@/lib/utils/json-ld';
@@ -60,9 +61,9 @@ const BRAND_SCHEMA = {
   dateModified: new Date().toISOString(),
 };
 
-const sectionShell = 'system-b-brand-section';
+const sectionShell = 'public-container system-b-brand-section';
 const firstSectionShell =
-  'system-b-brand-section system-b-brand-section--first';
+  'public-container system-b-brand-section system-b-brand-section--first';
 const sectionHeading = 'system-b-brand-section-title';
 const prose = 'system-b-brand-copy';
 const proseStrong = 'system-b-brand-copy system-b-brand-copy--strong';
@@ -71,34 +72,34 @@ const smallText = 'system-b-brand-small';
 const DOWNLOADS = [
   // Marks (light/dark)
   {
-    label: 'SVG Mark — Ink (Dark)',
+    label: 'SVG Mark, Ink (Dark)',
     file: 'Jovie-Logo-Mark-Black.svg',
     href: '/brand/Jovie-Logo-Mark-Black.svg',
   },
   {
-    label: 'SVG Mark — Cream (Light)',
+    label: 'SVG Mark, Cream (Light)',
     file: 'Jovie-Logo-Mark-Cream.svg',
     href: '/brand/Jovie-Logo-Mark-Cream.svg',
   },
   // Wordmarks (light/dark)
   {
-    label: 'SVG Wordmark — Ink (Dark)',
+    label: 'SVG Wordmark, Ink (Dark)',
     file: 'Jovie-Wordmark-Black.svg',
     href: '/brand/Jovie-Wordmark-Black.svg',
   },
   {
-    label: 'SVG Wordmark — Cream (Light)',
+    label: 'SVG Wordmark, Cream (Light)',
     file: 'Jovie-Wordmark-Cream.svg',
     href: '/brand/Jovie-Wordmark-Cream.svg',
   },
   // Lockups (light/dark)
   {
-    label: 'SVG Lockup — Ink (Dark)',
+    label: 'SVG Lockup, Ink (Dark)',
     file: 'Jovie-Lockup-Black.svg',
     href: '/brand/Jovie-Lockup-Black.svg',
   },
   {
-    label: 'SVG Lockup — Cream (Light)',
+    label: 'SVG Lockup, Cream (Light)',
     file: 'Jovie-Lockup-Cream.svg',
     href: '/brand/Jovie-Lockup-Cream.svg',
   },
@@ -156,7 +157,7 @@ export default function BrandPage() {
 function HeroSection() {
   return (
     <section id='hero' className='system-b-brand-hero'>
-      <div className='system-b-brand-hero-grid'>
+      <div className='public-container system-b-brand-hero-grid'>
         <div className='system-b-brand-hero-copy'>
           {/* ui-casing-allow: marketing display headline */}
           <h1 className='system-b-brand-title'>One loop. Every release.</h1>
@@ -166,8 +167,8 @@ function HeroSection() {
               growth.
             </p>
             <p className={prose}>
-              A single surface where releases, fans, links, tasks, payments,
-              shows, and signals return to one place.
+              A single surface where releases, listeners, links, tasks,
+              payments, shows, and signals return to one place.
             </p>
             <p className={proseStrong}>
               Attention becomes action. Action becomes data. Data becomes the
@@ -214,9 +215,9 @@ function ThesisSection() {
         </p>
         <p className={proseStrong}>Jovie closes it.</p>
         <p className={prose}>
-          Every release creates a fan path. Every fan path creates signal. Every
-          signal improves the next action. Every action raises the artist one
-          step.
+          Every release creates a listener path. Every listener path creates
+          signal. Every signal improves the next action. Every action raises the
+          career one step.
         </p>
         <p className={prose}>
           The profile becomes a career staircase that exists in its own
@@ -236,16 +237,15 @@ function ThesisSection() {
             growth.
           </p>
           <p className={prose}>
-            The wedge is the artist profile: a high-conversion surface for
-            links, releases, fan capture, payments, and calls to action. The
-            expansion is the release system: presaves, notifications, launch
-            tasks, analytics, campaigns, and AI agents. The compounding layer is
-            the closed loop: every release teaches the system how to route the
-            next one.
+            The wedge is the public profile: a high-conversion surface for
+            links, releases, audience capture, payments, and calls to action.
+            The expansion is the release system: presaves, notifications, launch
+            tasks, analytics, and an AI assistant. The compounding layer is the
+            closed loop: every release teaches the system how to route the next
+            one.
           </p>
           <p className={prose}>
-            This is not another creator tool. It is infrastructure for the
-            artist-as-company.
+            Jovie is infrastructure for a career run as a company.
           </p>
           <p className={proseStrong}>
             One artist. One system. A career that compounds.
@@ -273,7 +273,7 @@ function MarkSection() {
           Central in the meaning.
         </p>
         <p className={prose}>
-          Around the artist, everything returns: releases, fans, shows,
+          Around the dot, everything returns: releases, listeners, shows,
           payments, tasks, insights, and the next decision.
         </p>
         <p className={proseStrong}>Nothing is decorative. Nothing is extra.</p>
@@ -492,9 +492,9 @@ function TypeSection() {
           ))}
         </div>
         <p className={prose}>
-          Jovie brings artist profiles, smart links, presaves, fan capture,
-          payments, release planning, and AI-powered music marketing automation
-          into one closed-loop workspace.
+          Jovie brings public profiles, smart links, presaves, audience capture,
+          payments, release planning, and an AI assistant into one closed-loop
+          workspace.
         </p>
       </div>
     </section>
@@ -569,21 +569,21 @@ function DownloadsSection() {
 
 function FinalCta() {
   return (
-    <section className='system-b-brand-final'>
+    <section className='public-container system-b-brand-final'>
       <div className='system-b-brand-final-inner'>
         {/* ui-casing-allow: marketing display headline */}
         <h2 className='system-b-brand-final-title'>
           Build the loop your career runs on.
         </h2>
         <p className='system-b-brand-final-copy'>
-          Jovie turns releases into fan paths, fan paths into signal, and signal
-          into the next step up.
+          Jovie turns releases into listener paths, listener paths into signal,
+          and signal into the next step up.
         </p>
         <Link
           href={PUBLIC_ENTRY_HREF}
           className='system-b-brand-secondary-link system-b-brand-final-link'
         >
-          Start Free Trial
+          {MARKETING_CTA_INTENTS.claimProfile.label}
         </Link>
       </div>
     </section>

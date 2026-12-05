@@ -48,6 +48,52 @@ function primaryNav() {
 }
 
 describe('HeaderNav states', () => {
+  it('marks the current marketing destination in the primary nav', () => {
+    render(
+      <HeaderNav
+        presentation='marketing-glass'
+        marketingPathname='/pricing'
+        navLinks={[
+          { href: '/pricing', label: 'Pricing' },
+          { href: '/product', label: 'Product' },
+        ]}
+      />
+    );
+    expect(
+      within(primaryNav()).getByRole('link', { name: 'Pricing' })
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(primaryNav()).getByRole('link', { name: 'Product' })
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('exposes one marketing navigation landmark as the mobile menu opens and closes', async () => {
+    const user = userEvent.setup();
+    render(
+      <HeaderNav
+        presentation='marketing-glass'
+        marketingPathname='/pricing'
+        navLinks={[{ href: '/pricing', label: 'Pricing' }]}
+      />
+    );
+
+    expect(primaryNav()).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+
+    const menu = screen.getByRole('dialog', { name: 'Mobile Navigation' });
+    const menuLinks = within(menu).getByRole('navigation', {
+      name: 'Mobile Navigation Links',
+    });
+    expect(screen.getAllByRole('navigation')).toEqual([menuLinks]);
+    expect(within(menu).getByRole('link', { name: 'Pricing' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByRole('navigation')).toEqual([primaryNav()]);
+    expect(toggle).toHaveFocus();
+  });
+
   it('renders the public header with the logo, nav links and both auth actions', async () => {
     const { container } = render(
       <HeaderNav
@@ -167,6 +213,36 @@ describe('HeaderNav states', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(flyout).not.toHaveClass('marketing-glass-header__flyout--open');
     expect(trigger).toHaveFocus();
+  });
+
+  it('never draws a caret for a flyout with nothing nested behind it', () => {
+    const menus: readonly HeaderFlyoutMenu[] = [
+      { id: 'empty', label: 'Empty', heading: 'Empty', links: [] },
+      {
+        id: 'single',
+        label: 'Single',
+        heading: 'Single',
+        links: [{ href: '/solo', label: 'Solo' }],
+      },
+      ...FLYOUTS,
+    ];
+    const { container } = render(
+      <HeaderNav
+        authMode='public-static'
+        presentation='marketing-glass'
+        flyoutMenus={menus}
+      />
+    );
+
+    expect(screen.queryByText('Empty')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Single' })).toBeNull();
+    const single = screen.getByRole('link', { name: 'Single' });
+    expect(single).toHaveAttribute('href', '/solo');
+    expect(single.querySelector('svg')).toBeNull();
+    // Only the multi-link menu is a disclosure with a caret.
+    const triggers = container.querySelectorAll('[aria-expanded]');
+    expect(triggers).toHaveLength(1);
+    expect(triggers[0]?.querySelector('svg')).not.toBeNull();
   });
 
   it('hydrates the flyout before opening it with the native popover API', async () => {

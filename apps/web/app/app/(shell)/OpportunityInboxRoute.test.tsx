@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_ROUTES } from '@/constants/routes';
 
@@ -45,6 +45,7 @@ vi.mock(
       connectedDSPs,
       inbox,
       initialLinks,
+      notices,
     }: {
       readonly connectedDSPs: readonly { readonly id: string }[];
       readonly inbox: {
@@ -56,6 +57,7 @@ vi.mock(
         readonly tourDates?: { readonly pending: readonly unknown[] };
       };
       readonly initialLinks: readonly { readonly id: string }[];
+      readonly notices?: ReactNode;
     }) => {
       const [cards, setCards] = useState(inbox.cards);
       useEffect(() => setCards(inbox.cards), [inbox.cards]);
@@ -69,6 +71,7 @@ vi.mock(
           data-initial-link-count={initialLinks.length}
           data-pending-tour-date-count={inbox.tourDates?.pending.length ?? 0}
         >
+          {notices}
           {cards.map(card => (
             <span key={card.id}>{card.id}</span>
           ))}
@@ -164,6 +167,9 @@ describe('OpportunityInboxRoute', () => {
     view.rerender(await OpportunityInboxRoute());
     expect(screen.getByTestId('pmf-survey-card')).toBeInTheDocument();
     expect(screen.getByTestId('opportunity-inbox-client')).toBeInTheDocument();
+    expect(screen.getByTestId('opportunity-inbox-client')).toContainElement(
+      screen.getByTestId('pmf-survey-card')
+    );
     expect(mocks.shouldShowPmfSurvey).toHaveBeenCalledWith({
       now: expect.any(Date),
     });
@@ -175,6 +181,9 @@ describe('OpportunityInboxRoute', () => {
     mocks.checkIsAdmin.mockResolvedValue(true);
     view.rerender(await OpportunityInboxRoute());
     expect(screen.getByTestId('pipeline-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('opportunity-inbox-client')).toContainElement(
+      screen.getByTestId('pipeline-banner')
+    );
   });
 
   it('does not restore a previous account card when its pending mutation fails after an identity switch', async () => {

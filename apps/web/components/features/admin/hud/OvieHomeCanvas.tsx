@@ -7,15 +7,13 @@ import {
   StoryFirstCanvas,
 } from '@/components/organisms/home-loop';
 import { APP_ROUTES } from '@/constants/routes';
-import {
-  type CompanyBlocker,
-  homeConstraint,
-} from '@/lib/ovie/home/company-blocker';
+import type { CompanyBlocker } from '@/lib/ovie/home/company-blocker';
 import {
   buildCompanyTiles,
   type OvieFunnelInput,
   type OvieGoldenPathRow,
 } from '@/lib/ovie/home/company-tiles';
+import { homeConstraint } from '@/lib/ovie/home/home-constraint';
 import { reportOvieHomePanelError } from '@/lib/ovie/home/panel-alerts';
 import {
   buildOvieHomeShipping,
@@ -29,6 +27,7 @@ import {
 import { FREQUENT_CACHE } from '@/lib/queries/cache-strategies';
 import type { HudMetrics } from '@/types/hud';
 import { useHudShippingStateQuery } from './useHudShippingStateQuery';
+import { homeGlanceUpdate } from './useOUpdateOptIns';
 import { useOvieHomeReadyTiming } from './useOvieHomeReadyTiming';
 
 const LAST_VISIT_KEY = 'ovie.home.last-visit.v1';
@@ -93,6 +92,7 @@ const COMPANY_PLACEHOLDER = buildCompanyTiles({
 interface OvieHomeBlockerResponse {
   readonly blocker: CompanyBlocker | null;
   readonly generatedAt: string;
+  readonly publicSignupClosed?: boolean;
 }
 
 /**
@@ -122,17 +122,21 @@ export function OvieHomeCanvas() {
   const company = useQuery({
     queryKey: ['ovie', 'home', 'company'],
     queryFn: async ({ signal }) => {
-      const [metrics, funnel, certifications] = await Promise.allSettled([
-        fetchJson<HudMetrics>('/api/hud/metrics', signal),
-        fetchJson<OvieFunnelInput>(
-          '/api/admin/hud/founder-funnel?range=7d',
-          signal
-        ),
-        fetchJson<{ rows: readonly OvieGoldenPathRow[] }>(
-          '/api/ovie/certifications',
-          signal
-        ),
-      ]);
+      const [metrics, funnel, certifications, blocker] =
+        await Promise.allSettled([
+          fetchJson<HudMetrics>('/api/hud/metrics', signal),
+          fetchJson<OvieFunnelInput>(
+            '/api/admin/hud/founder-funnel?range=7d',
+            signal
+          ),
+          fetchJson<{ rows: readonly OvieGoldenPathRow[] }>(
+            '/api/ovie/certifications',
+            signal
+          ),
+          // Server evaluates PUBLIC_SIGNUP_CLOSED; keep code-flags out of
+          // this client module graph.
+          fetchJson<OvieHomeBlockerResponse>('/api/ovie/home/blocker', signal),
+        ]);
       const failed = [metrics, funnel, certifications].filter(
         result => result.status === 'rejected'
       ).length;
@@ -146,6 +150,9 @@ export function OvieHomeCanvas() {
           certifications.status === 'fulfilled'
             ? certifications.value.rows
             : null,
+        publicSignupClosed:
+          blocker.status === 'fulfilled' &&
+          blocker.value.publicSignupClosed === true,
       });
     },
     ...FREQUENT_CACHE,
@@ -153,6 +160,7 @@ export function OvieHomeCanvas() {
     refetchIntervalInBackground: false,
     staleTime: 30_000,
     retry: false,
+    meta: { oUpdate: homeGlanceUpdate },
   });
 
   const snapshot = shipping.isPending ? null : shipping;

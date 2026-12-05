@@ -17,7 +17,9 @@ describe('WaitlistSuccessView', () => {
     expect(screen.queryByTestId('waitlist-start-pro-checkout')).toBeNull();
     expect(screen.queryByTestId('waitlist-start-pro-note')).toBeNull();
     expect(screen.queryByText(/skip the waitlist/i)).toBeNull();
-    expect(screen.getByRole('link', { name: 'Resume At Start' })).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Review Your Request' })
+    ).toBeVisible();
     await expectNoA11yViolations(container);
   });
 
@@ -29,11 +31,14 @@ describe('WaitlistSuccessView', () => {
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: "We Couldn't Save This" })
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Your request could not be saved',
+      })
     ).toBeVisible();
     expect(screen.queryByText("You're on the list")).toBeNull();
     await expectNoA11yViolations(container);
-    await user.click(screen.getByRole('button', { name: 'Try Again' }));
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
@@ -45,7 +50,7 @@ describe('WaitlistSuccessView', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: "We Couldn't Verify Your Request",
+        name: 'Your request could not be verified',
       })
     ).toBeVisible();
     expect(screen.queryByText("You're on the list")).toBeNull();
@@ -64,12 +69,12 @@ describe('WaitlistSuccessView', () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        'Your request is saved. Come back to /start when your spot opens.'
+        'Your request is saved. You can review your answers anytime.'
       )
     ).toBeVisible();
-    expect(screen.getByTestId('waitlist-next-steps').children).toHaveLength(3);
+    expect(screen.getByTestId('waitlist-next-steps').children).toHaveLength(1);
     expect(
-      screen.getByRole('link', { name: 'Resume At Start' })
+      screen.getByRole('link', { name: 'Review Your Request' })
     ).toHaveAttribute('href', '/start');
   });
 
@@ -84,9 +89,7 @@ describe('WaitlistSuccessView', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByText(
-        "jov.ie/tim is yours, and we'll email you the moment your spot opens."
-      )
+      screen.getByText('Your profile is saved as a draft. It isn’t live yet.')
     ).toBeVisible();
     expect(screen.queryByText(/Request saved\./)).toBeNull();
     await expectNoA11yViolations(container);
@@ -97,7 +100,7 @@ describe('WaitlistSuccessView', () => {
 
     expect(
       screen.getByText(
-        'Your request is saved. Come back to /start when your spot opens.'
+        'Your request is saved. You can review your answers anytime.'
       )
     ).toBeVisible();
     expect(screen.queryByText(/jov\.ie\//)).toBeNull();
@@ -118,7 +121,7 @@ describe('WaitlistSuccessView', () => {
 
     render(<WaitlistSuccessView />);
 
-    const resume = screen.getByRole('link', { name: 'Resume At Start' });
+    const resume = screen.getByRole('link', { name: 'Review Your Request' });
     expect(resume).toHaveAttribute('data-size', 'lg');
     expect(resume).toHaveClass('h-auto', 'min-h-7');
     expect(resume).toHaveClass(
@@ -189,7 +192,6 @@ describe('WaitlistSuccessView', () => {
       "<Button asChild variant={variant} size='lg'>"
     );
     expect(outcomeSource).toContain("variant='primary'");
-    expect(outcomeSource).toContain("variant='secondary'");
     expect(outcomeSource).toContain("size='lg'");
   });
 });

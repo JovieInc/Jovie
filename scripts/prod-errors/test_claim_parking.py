@@ -1,8 +1,11 @@
+import importlib.util
 import json
+import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import prod_errors as pe
 
@@ -109,23 +112,31 @@ class ClaimParkingTest(unittest.TestCase):
         self.assertEqual(self.ledger["101"]["status"], "deployed")
         self.assertAlmostEqual(self.ledger["101"]["deployedAt"], at + 60, delta=1)  # iso() truncates to seconds
 
-    def test_advance_passes_live_module_not_reimport(self):
-        # JOV-14113 / Seer: Gem run.sh execs prod_errors.py as __main__. advance() must pass
-        # the live module into escalate_or_park so LinearIssueMissing/CLAIM_S match the caller.
-        pe.handle_issue(self.issue(), self.ledger, self.s, self.l, [], self.t, self.dir)
-        seen, orig = [], pe.escalate_or_park
+    def test_expired_claim_refiles_missing_issue_under_script_module_identity(self):
+        # Load a second module identity as direct script execution does, without
+        # running the network-backed CLI.
+        spec = importlib.util.spec_from_file_location("prod_errors_as_script", pe.__file__)
+        assert spec is not None and spec.loader is not None
+        script = importlib.util.module_from_spec(spec)
 
-        def spy(sid, e, linear, at, state, pe=None):
-            seen.append(pe)
-            return orig(sid, e, linear, at, state, pe=pe)
+        class MissingLinear(FakeLinear):
+            def state_type(self, ident):
+                raise script.LinearIssueMissing("Entity not found: Issue")
 
-        pe.escalate_or_park = spy
-        try:
-            self.expire(1)
-        finally:
-            pe.escalate_or_park = orig
-        self.assertEqual(len(seen), 1)
-        self.assertIs(seen[0], pe)  # live module object, not a re-import
+            def comment(self, ident, body):
+                raise script.LinearIssueMissing("Entity not found: Issue")
+
+        linear = MissingLinear()
+        self.ledger["101"] = {"status": "claimed", "linear": "JOV-999", "claimExpiresAt": self.t - 1}
+        with patch.dict(sys.modules, {spec.name: script}):
+            spec.loader.exec_module(script)
+            self.assertIsNot(script.LinearIssueMissing, pe.LinearIssueMissing)
+            stale = script.advance(self.ledger, linear, self.s, [], self.t, self.dir)
+
+        self.assertEqual(stale, 1)
+        self.assertEqual(self.ledger["101"]["relinkedFrom"], "JOV-999")
+        self.assertEqual(self.ledger["101"]["linear"], linear.created[0]["id"])
+        self.assertEqual(self.ledger["101"]["claimExpiresAt"], self.t + script.CLAIM_S)
 
     def test_stand_down_notice_is_one_shot_even_if_status_reclaimed(self):
         # Canceled Linear + lost/reclaimed ledger status must not re-post stand-down notices

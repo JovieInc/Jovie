@@ -286,6 +286,100 @@ test('normalizeRun rejects untrusted records', () => {
     () => normalizeRun(run({ failedSubjects: ['bad\nsubject'] })),
     /subject/i
   );
+  assert.throws(
+    () => normalizeRun(run({ failedSubjects: ['job:bad$(cmd)'] })),
+    /subject/i
+  );
+  assert.throws(
+    () => normalizeRun(run({ failedSubjects: [`job:${'a'.repeat(200)}`] })),
+    /subject/i
+  );
+});
+
+test('normalizeRun accepts real workflow job/step names containing +, &, commas, and em dashes', () => {
+  const subjects = [
+    'job:Rendered UI (phone + desktop) / Capture changed UI (desktop + mobile)',
+    'step:Rendered UI (phone + desktop) / Capture changed UI (desktop + mobile)::Enforce visual evidence (fail-closed)',
+    'job:Run Knip (unused files, deps & exports)',
+    'job:Build app (public routes only — no secrets needed)',
+  ];
+  const normalized = normalizeRun(run({ failedSubjects: subjects }));
+  assert.deepEqual(normalized.subjects, [...subjects].sort());
+});
+
+test('buildRunFile sanitizes +, >, metacharacters, and >199-char job/step names for normalizeRun', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { buildRunFile } = await import('../../flake-ledger-workflow-hook.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'flake-ledger-sanitize-'));
+  const eventPath = join(dir, 'event.json');
+  writeFileSync(
+    eventPath,
+    JSON.stringify({
+      workflow_run: {
+        id: 46580209424,
+        run_attempt: 1,
+        path: '.github/workflows/source-validation.yml',
+        event: 'pull_request',
+        conclusion: 'failure',
+        head_sha: HEAD_A,
+        updated_at: '2026-12-01T05:12:00Z',
+        pull_requests: [{ head: { sha: HEAD_A }, base: { sha: BASE_1 } }],
+      },
+    })
+  );
+  const { record } = await buildRunFile(
+    {
+      eventPath,
+      repository: 'JovieInc/Jovie',
+      token: 'read-token',
+      outDir: join(dir, 'out'),
+      now: '2026-12-01T05:12:00Z',
+    },
+    {
+      request: async () => ({
+        ok: true,
+        status: 200,
+        data: {
+          jobs: [
+            {
+              name: 'Rendered UI (phone + desktop) / Capture changed UI (desktop + mobile)',
+              conclusion: 'failure',
+              steps: [
+                {
+                  name: 'Enforce visual evidence (fail-closed)',
+                  conclusion: 'failure',
+                },
+              ],
+            },
+            {
+              name: 'Wait for shared Neon seed (mobile overflow width > 320)',
+              conclusion: 'failure',
+              steps: [],
+            },
+            {
+              name: `Long matrix job ${'x'.repeat(210)}`,
+              conclusion: 'failure',
+              steps: [
+                {
+                  name: 'Step with `backticks` and\nnewline',
+                  conclusion: 'failure',
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    }
+  );
+  assert.ok(
+    record.failedSubjects.includes(
+      'job:Rendered UI (phone + desktop) / Capture changed UI (desktop + mobile)'
+    )
+  );
+  assert.ok(record.failedSubjects.every(s => s.length <= 199));
+  assert.doesNotThrow(() => normalizeRun(record));
 });
 
 test('the rerun classifier allows infrastructure classes only', () => {

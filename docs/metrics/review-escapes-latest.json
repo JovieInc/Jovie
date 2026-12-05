@@ -1,25 +1,99 @@
 {
   "schema": "jovie-review-escapes/v1",
   "windowDays": 30,
-  "mergedPrs": 970,
-  "escapedPrs": 30,
-  "escapeRate": 0.0309,
+  "mergedPrs": 846,
+  "escapedPrs": 19,
+  "escapeRate": 0.0225,
   "byLayer": {
     "preflight": 0,
-    "unit_test": 10,
-    "ci_guard": 15,
+    "unit_test": 7,
+    "ci_guard": 9,
     "risk_tier_review": 4,
-    "production_cert": 2
+    "production_cert": 1
   },
-  "guardRate": 0.9677,
-  "unguarded": [
-    {
-      "originPr": 23990,
-      "fixPr": 24141,
-      "layer": "risk_tier_review"
-    }
-  ],
+  "guardRate": 1,
+  "unguarded": [],
   "escapes": [
+    {
+      "originPr": 27154,
+      "fixPr": 27159,
+      "kind": "fix",
+      "hours": 1.4,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 27154,
+      "fixPr": 27172,
+      "kind": "fix",
+      "hours": 1.4,
+      "layer": "risk_tier_review",
+      "guardAdded": true
+    },
+    {
+      "originPr": 27154,
+      "fixPr": 27168,
+      "kind": "fix",
+      "hours": 0.6,
+      "layer": "risk_tier_review",
+      "guardAdded": true
+    },
+    {
+      "originPr": 27106,
+      "fixPr": 27145,
+      "kind": "fix",
+      "hours": 2.6,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26888,
+      "fixPr": 26885,
+      "kind": "fix",
+      "hours": 7.1,
+      "layer": "unit_test",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26754,
+      "fixPr": 26912,
+      "kind": "fix",
+      "hours": 15,
+      "layer": "unit_test",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26626,
+      "fixPr": 26896,
+      "kind": "fix",
+      "hours": 3.6,
+      "layer": "risk_tier_review",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26196,
+      "fixPr": 26499,
+      "kind": "fix",
+      "hours": 29.1,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26464,
+      "fixPr": 26582,
+      "kind": "fix",
+      "hours": 4.1,
+      "layer": "production_cert",
+      "guardAdded": true
+    },
+    {
+      "originPr": 26516,
+      "fixPr": 26522,
+      "kind": "fix",
+      "hours": 1,
+      "layer": "ci_guard",
+      "guardAdded": true
+    },
     {
       "originPr": 26159,
       "fixPr": 26276,
@@ -107,167 +181,7 @@
       "hours": 1.5,
       "layer": "ci_guard",
       "guardAdded": true
-    },
-    {
-      "originPr": 23930,
-      "fixPr": 24323,
-      "kind": "fix",
-      "hours": 2.6,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 24006,
-      "fixPr": 24212,
-      "kind": "fix",
-      "hours": 5.3,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 24200,
-      "fixPr": 24204,
-      "kind": "fix",
-      "hours": 4.1,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 24006,
-      "fixPr": 24201,
-      "kind": "fix",
-      "hours": 1.6,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23990,
-      "fixPr": 24141,
-      "kind": "fix",
-      "hours": 5.6,
-      "layer": "risk_tier_review",
-      "guardAdded": false
-    },
-    {
-      "originPr": 23956,
-      "fixPr": 23986,
-      "kind": "fix",
-      "hours": 12,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23936,
-      "fixPr": 24038,
-      "kind": "fix",
-      "hours": 1.6,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23703,
-      "fixPr": 24014,
-      "kind": "fix",
-      "hours": 2.9,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23743,
-      "fixPr": 23887,
-      "kind": "fix",
-      "hours": 24,
-      "layer": "risk_tier_review",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23883,
-      "fixPr": 23900,
-      "kind": "fix",
-      "hours": 2,
-      "layer": "production_cert",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23586,
-      "fixPr": 23648,
-      "kind": "fix",
-      "hours": 1.2,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23336,
-      "fixPr": 23380,
-      "kind": "fix",
-      "hours": 1.5,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23277,
-      "fixPr": 23293,
-      "kind": "fix",
-      "hours": 3.3,
-      "layer": "production_cert",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23257,
-      "fixPr": 23272,
-      "kind": "fix",
-      "hours": 4.6,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23036,
-      "fixPr": 23060,
-      "kind": "fix",
-      "hours": 2.6,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 23052,
-      "fixPr": 23060,
-      "kind": "fix",
-      "hours": 2.7,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 22711,
-      "fixPr": 22808,
-      "kind": "fix",
-      "hours": 3,
-      "layer": "unit_test",
-      "guardAdded": true
-    },
-    {
-      "originPr": 22656,
-      "fixPr": 22521,
-      "kind": "fix",
-      "hours": 2.9,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 22766,
-      "fixPr": 22741,
-      "kind": "fix",
-      "hours": 2.5,
-      "layer": "ci_guard",
-      "guardAdded": true
-    },
-    {
-      "originPr": 22739,
-      "fixPr": 22735,
-      "kind": "fix",
-      "hours": 0.6,
-      "layer": "ci_guard",
-      "guardAdded": true
     }
   ],
-  "generatedAt": "2026-11-21T15:22:42.468Z"
+  "generatedAt": "2026-12-05T16:24:21.534Z"
 }

@@ -61,9 +61,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /**
  * @param {string[]} args
  * @param {import('../packages/api-client/contract.ts').PriorityName} priority
+ * @param {number} [maxWaitMs]
  */
-async function gh(args, priority = 'repair') {
-  let r = await runGh(args, { priority });
+async function gh(args, priority = 'repair', maxWaitMs) {
+  let r = await runGh(args, { priority, maxWaitMs });
   // The Jovie Bot installation shares one hourly budget with every other workflow
   // (2026-10-31: exhausted for 5 h, queue head stuck). Fail over to the job's own
   // GITHUB_TOKEN bucket instead of dying; the ledger keys buckets by credential.
@@ -73,6 +74,7 @@ async function gh(args, priority = 'repair') {
     );
     r = await runGh(args, {
       priority,
+      maxWaitMs,
       env: { ...process.env, GH_TOKEN: process.env.GH_FALLBACK_TOKEN },
     });
   }
@@ -82,15 +84,23 @@ async function gh(args, priority = 'repair') {
     );
   return r.stdout;
 }
-const api = async (path, priority) =>
-  JSON.parse(await gh(['api', path], priority));
+/**
+ * @param {string} path
+ * @param {import('../packages/api-client/contract.ts').PriorityName} [priority]
+ * @param {number} [maxWaitMs]
+ */
+const api = async (path, priority, maxWaitMs) =>
+  JSON.parse(await gh(['api', path], priority, maxWaitMs));
 
 // ---- evidence --------------------------------------------------------------
 
 async function signatureOfRun(run) {
   const { jobs } = await api(
     `repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`,
-    'poll'
+    'poll',
+    // Poll calls default to zero retry wait. Allow the ledger to retry a
+    // transient stream reset on this evidence read while retaining poll priority.
+    60_000
   );
   const failed = jobs.filter(
     j => j.conclusion === 'failure' && /^ci-fast \(/.test(j.name)

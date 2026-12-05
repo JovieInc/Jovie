@@ -6,7 +6,7 @@
  * bottleneck story, stage buckets with a single highlight.
  */
 
-import { APP_ROUTES } from '@/constants/routes';
+import { APP_ROUTES, OVIE_METRIC_ANCHORS } from '@/constants/routes';
 import {
   HOME_LOOP_NOT_MEASURED,
   type HomeLoopConstraint,
@@ -226,9 +226,10 @@ export function buildStoryFirstGlance(input: {
         : [];
 
   const users = input.company.find(tile => tile.key === 'users');
+  // Value may carry a provenance suffix ("0 · signup closed").
   const usersNow =
     users?.measured && users.value !== HOME_LOOP_NOT_MEASURED
-      ? Number(users.value)
+      ? Number(users.value.match(/^-?\d+(?:\.\d+)?/)?.[0] ?? Number.NaN)
       : null;
   // Funnel 7d is a single measured window today — no invented prior series.
   const usersPoints =
@@ -258,7 +259,7 @@ export function buildStoryFirstGlance(input: {
       hasPriorSeries: priorMerges !== null,
       delta: shippingDelta,
     }),
-    href: merges?.href ?? APP_ROUTES.ADMIN_SHIPPING,
+    href: `${APP_ROUTES.ADMIN_SHIPPING}#${OVIE_METRIC_ANCHORS.shippingVelocity}`,
   };
 
   const revenueTone = mrr?.tone ?? 'neutral';
@@ -277,7 +278,8 @@ export function buildStoryFirstGlance(input: {
       hasPriorSeries: mrrWas !== null,
       delta: revenueDelta,
     }),
-    href: mrr?.href ?? APP_ROUTES.ADMIN_OPERATIONS,
+    href:
+      mrr?.href ?? `${APP_ROUTES.ADMIN_OPS}#${OVIE_METRIC_ANCHORS.companyNow}`,
   };
 
   const usersTone = users?.tone ?? 'neutral';
@@ -337,7 +339,11 @@ export function buildStoryFirstBottleneck(input: {
 
   if (input.revenue) {
     const moving = input.rows
-      ? movingForBlocker(input.rows, input.revenue.step)
+      ? movingForBlocker(input.rows, input.revenue.step, {
+          // Measurement/cert gaps should surface instrumentation owners, not
+          // the first checkout-regex title in the shipping board.
+          preferInstrumentation: input.revenue.kind === 'certification',
+        })
       : input.highlight;
     const since =
       input.revenue.since != null
@@ -351,9 +357,8 @@ export function buildStoryFirstBottleneck(input: {
       tone: input.revenue.tone === 'bad' ? 'bad' : 'unknown',
       eyebrow:
         input.revenue.tone === 'bad'
-          ? input.revenue.kind === 'certification' &&
-            input.revenue.step === 'public_profile'
-            ? 'Certification · Profile'
+          ? input.revenue.kind === 'certification'
+            ? `Certification · ${stepLabel(input.revenue.step)}`
             : `Bottleneck · ${stepLabel(input.revenue.step)}`
           : `Not measured · ${stepLabel(input.revenue.step)}`,
       title: shortTitle(input.revenue),

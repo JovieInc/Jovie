@@ -13,6 +13,7 @@ import {
   parseSurfaceList,
   surfacesToCertify,
 } from '../prod-cert-carry.mjs';
+import { caseChecks } from './fixtures/prod-cert-fakes.mjs';
 
 const served = 'a'.repeat(40);
 const older = 'b'.repeat(40);
@@ -33,7 +34,12 @@ function planFor(touched, current = []) {
         SURFACE_IDS.map(id => [
           id,
           {
-            lastPassed: { ...from, sha: current.includes(id) ? served : older },
+            lastPassed: {
+              ...from,
+              deploymentId: 'dpl_1',
+              sha: current.includes(id) ? served : older,
+              checks: caseChecks(id, current.includes(id) ? served : older),
+            },
           },
         ])
       ),
@@ -97,6 +103,7 @@ describe('prod-cert carry (JOV-14402)', () => {
     });
     expect(landing.checks).toEqual([
       expect.objectContaining({ id: 'carried-forward', status: 'passed' }),
+      ...caseChecks('landing', older),
     ]);
     expect(landing.checks[0].summary).toContain(older.slice(0, 8));
   });
@@ -119,7 +126,13 @@ describe('prod-cert carry (JOV-14402)', () => {
     const plan = planFor(['chat'], ['landing']);
     expect(plan.current).toEqual(['landing']);
     const certified = [
-      { surface: 'chat', status: 'passed', sha: served, checks: [] },
+      {
+        surface: 'chat',
+        status: 'passed',
+        sha: served,
+        deploymentId: 'dpl_1',
+        checks: caseChecks('chat', served),
+      },
     ];
     const carried = carriedReceipts(plan, {
       served: { sha: served },

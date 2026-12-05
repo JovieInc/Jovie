@@ -42,6 +42,8 @@ export const ServerEnvSchema = z.object({
   VERCEL_ENV: z.enum(['development', 'preview', 'production']).optional(),
   NEXT_PUBLIC_APP_VERSION: z.string().optional(),
   NEXT_PUBLIC_BUILD_SHA: z.string().optional(),
+  // Read the deployment's profile hostname at runtime for auth-origin validation.
+  NEXT_PUBLIC_PROFILE_HOSTNAME: z.string().optional(),
   NEXT_PUBLIC_SENTRY_RELEASE: z.string().optional(),
   VERCEL_GIT_COMMIT_SHA: z.string().optional(),
   // Present on every GitHub Actions step; lets standalone CI servers answer
@@ -196,6 +198,8 @@ export const ServerEnvSchema = z.object({
   FLEET_AUDIT_READ_TOKEN: z.string().optional(),
   FLEET_AUDIT_URL: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  // Staging-only canary signer (JOV-16080); ignored on production.
+  STRIPE_CANARY_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_CONNECT_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_WEBHOOK_SECRET_TIPS: z.string().optional(),
   STRIPE_WEBHOOK_SECRET_MERCH: z.string().optional(),
@@ -291,8 +295,8 @@ export const ServerEnvSchema = z.object({
    */
   E2E_REQUIRE_TURNSTILE_GATE: z.string().optional(),
   /**
-   * JOV-9627 kill switch: 'off' sends every onboarding chat turn back through
-   * the LLM. Unset (the default) leaves the system-1 reply engine on.
+   * Onboarding rollback switch: 'off' restores the legacy Turnstile and model
+   * flow. Unset (the default) uses the deterministic guided flow.
    */
   ONBOARDING_SYSTEM1_ENGINE: z.string().optional(),
 
@@ -524,6 +528,7 @@ export const ENV_KEYS = [
   'VERCEL_ENV',
   'NEXT_PUBLIC_APP_VERSION',
   'NEXT_PUBLIC_BUILD_SHA',
+  'NEXT_PUBLIC_PROFILE_HOSTNAME',
   'NEXT_PUBLIC_SENTRY_RELEASE',
   'VERCEL_GIT_COMMIT_SHA',
   'GITHUB_SHA',
@@ -592,6 +597,7 @@ export const ENV_KEYS = [
   'REVENUECAT_LYB_SECRET_API_KEY',
   'FLEET_AUDIT_READ_TOKEN',
   'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_CANARY_WEBHOOK_SECRET',
   'STRIPE_CONNECT_WEBHOOK_SECRET',
   'STRIPE_WEBHOOK_SECRET_TIPS',
   'STRIPE_WEBHOOK_SECRET_MERCH',

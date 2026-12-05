@@ -36,6 +36,19 @@ Founder-locked 2026-10-02.
 - Verify behavior through existing local, weekly and shadow checks. Metadata and
   structural validation are review evidence, not runtime or app-wide certification.
 
+## Marketing north star
+
+**North star (founder, 2026-12-05, judged before every other marketing rule):**
+Jovie is the operator's interface. The marketing site sells the ops console of a
+stylish sci-fi protagonist: sleek dark mode, matte black-card finish, futurist
+precision, built for tech-wear DJs and producers. Restraint clause: calm,
+reserved surface; soft glow felt more than seen; power implied, never shouted.
+Operationally, accent glows peak near 25% alpha, edge lights are 1px, no
+saturated fills, no motion louder than the 420ms cinematic tier, and flashy
+effects (glitch, scramble, plasma) stay rejected. Ledger rows `north-star` and
+`color-focal-point` carry the verbatim wording and the colour rules. Use it as
+the first criterion of design review, `llm-review` and the Pen review packet.
+
 ## Surface Classification
 
 > **Direction (2026-06-18, founder-locked): one design system, two languages.**
@@ -841,7 +854,7 @@ or mutually exclusive surfaces, not additions to the four-item root IA.
 | Primary | Identity | `/app/presence` | Owns bio, profile, social, contact, and search representation |
 | Primary | Work | `/app/library` | Owns releases, videos, merch, products, events, writing, campaigns, and shareable links |
 | Primary | Audience | `/app/contacts?tab=audience` | Opens the audience context inside the Contacts workspace (sole Audience door; C3) |
-| Utility | Inbox | `/app` | Compact shell action for pending opportunities and runtime attention |
+| Utility | Home (bell) | `/app` | Compact shell action for pending opportunities and runtime attention; same Home root as the rail row |
 | Utility | New Chat | `/app/chat` | Compact shell action that starts a conversation |
 | Contextual | Links | `/app/chat?panel=profile` and existing destination routes | Represents or distributes Identity and Work without becoming a third top-level concept |
 | Contextual | Insights | Existing insights routes / chat cards | Same Audience job as contextual views — not an alternate root (C3) |
@@ -858,7 +871,7 @@ are completing; they do not need to understand Jovie's internal entity graph.
 
 | Type | Canonical scaffold | First action contract | Route rule |
 |------|--------------------|-----------------------|------------|
-| Inbox / work queue | Shell root + opportunity stack | The first actionable card exposes its decision; do not add a competing page-level CTA | `/app` is the signed-in home |
+| Home / work queue | Shell root + opportunity stack | The first actionable card exposes its decision; do not add a competing page-level CTA | `/app` is the signed-in Home |
 | Conversation | Chat workspace + composer | Focus the composer or the next required prompt; the composer owns the primary action | `/app/chat` and `/app/chat/[id]` |
 | Collection / workspace | `PageShell` + `PageToolbar` + framed content | Put at most one primary pill CTA at the toolbar end; filters, display, and navigation stay secondary/ghost | Use the canonical workspace route, never a new alias stub |
 | Entity detail | `EntitySidebarShell` inside the current workspace | Put the next entity action in the rail header or first rail section | Entity detail is rail-only; selecting a row must not create a second page scaffold or page-level entity route |
@@ -936,7 +949,7 @@ Each focused surface declares its default-state control budget and covers loadin
 
 | Token | Light | Dark |
 |-------|-------|------|
-| Width | 224px | 224px |
+| Width | 244px | 244px |
 | Background RGB | `247 248 248` | `7 8 10` |
 | Foreground RGB | `18 18 20` | `227 228 229` |
 | Border RGB | `0 0 0 / 0.06` | `255 255 255 / 0.06` |
@@ -953,8 +966,9 @@ sidebar icons, 44px app header everywhere (single token, no separate
 "compact" variant). Selected nav row uses the neutral Accent active tint
 above with primary-token text — no ion/blue background, no border.
 Today/Earlier day headers are sentence case, no letterspacing, 11px medium,
-quiet color. Account footer is a single compact 32px row: 20px avatar, name
-only, no workspace subtitle line.
+quiet color. The 2026-11-27 lock (`VgcZb/uMNmm`) gives App and Settings one
+44px Header, Chat or Back to App, and Search rows, and one 60px account and
+playback footer whose 44px row puts the account mark and 28px artwork at x32.
 
 ### App Shell Frame
 
@@ -1003,6 +1017,8 @@ only, no workspace subtitle line.
 |-------|-------|------|
 | Hover | `oklch(96.2% 0.003 260)` | `rgba(255,255,255,0.022)` |
 | Selected | `oklch(94.8% 0.006 260)` | `rgba(255,255,255,0.048)` |
+
+**Geometry (Drift DRI-21 / taste #7, 2026-11-21):** one table row height and one header treatment. Rows use `VirtualizedTableRow` / `presets.tableRow` at **`rowMode='dense'` (32px row / 24px cell content)**. Headers use `UnifiedTableHeader` / `TableHeaderRow` at **`presets.tableHeaderRow` (`h-8` / 32px)** with `presets.tableHeaderCell`. Do not add parallel densities, pixel `rowHeight={N}` callsites, or one-off header row height classes. Owner: `apps/web/components/organisms/table` (not `@jovie/ui`).
 
 ### Chat Agent Activity (Tool-Call Rows)
 

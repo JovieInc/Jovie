@@ -16,6 +16,7 @@ if [ -f "$dest/mesh-worker.mjs" ]; then
 fi
 install -m 0755 "$here/mesh-worker.mjs" "$dest/mesh-worker.mjs"
 install -m 0644 "$here/devin-executor.mjs" "$dest/devin-executor.mjs"
+install -m 0644 "$here/aeon-write-lane.mjs" "$dest/aeon-write-lane.mjs"
 python3 - "$here" "$kind" <<'PY'
 import os
 import plistlib
@@ -29,8 +30,13 @@ kind = sys.argv[2]
 name = f'ie.jov.mesh-worker.{kind}.plist.example'
 if kind == 'aeon' and host: name = 'ie.jov.mesh-worker.aeon-ssh.plist.example'
 text = (Path(sys.argv[1]) / name).read_text().replace('__HOME__', str(Path.home())).replace('__SSH_HOST__', host)
-plistlib.loads(text.encode())
-(Path.home() / f'Library/LaunchAgents/ie.jov.mesh-worker.{kind}.plist').write_text(text)
+plist = plistlib.loads(text.encode())
+repo = os.environ.get('AEON_WRITE_REPO')
+if repo:
+    if kind != 'aeon' or host or not Path(repo).is_absolute():
+        raise SystemExit('AEON_WRITE_REPO requires a local Aeon executor and an absolute repository path')
+    plist['EnvironmentVariables']['AEON_WRITE_REPO'] = repo
+(Path.home() / f'Library/LaunchAgents/ie.jov.mesh-worker.{kind}.plist').write_bytes(plistlib.dumps(plist))
 PY
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/ie.jov.mesh-worker.$kind.plist"
 launchctl list "ie.jov.mesh-worker.$kind"

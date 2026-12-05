@@ -55,6 +55,7 @@ Token read/write must go through `apps/web/lib/connectors/token-vault.ts` — ne
 | `pre-save.ts` | `preSaveTokens` | Links fans to upcoming releases |
 | `tour.ts` | `tourDates` | `tourDates.creatorProfileId` → `creatorProfiles` |
 | `library-content-graph.ts` | `artistRules`, `artistRuleEvents`, `artistRuleExceptions`, `creatorBrands`, `creatorOffers`, `libraryRelationships`, `optimizationExperiments` | Private creator graph; `optimizationExperiments` stores later experiment decisions. RLS-forced in 0096/0097 |
+| `library-version-stacks.ts` | `versionStacks`, `assetVersions`, `assetVersionEvents` | One stack per owned release/recording (`creatorProfileId` → `creatorProfiles` cascade). Versions are append-only and checksummed, numbered per stack, stems hang off a top-level parent. One release-scoped master per stack; master changes write `assetVersionEvents` by trigger. Legacy release/recording URL columns read as an implicit v1. RLS-forced in 0188 |
 | `library-presence.ts` | `libraryPresenceFindings`, `libraryRightsholderEvidence` | Post-release repair/collision queue and observed/attested rights evidence. Songview/MLC stay `observed`. Seeded Tim findings are queue inputs only |
 | `promo-downloads.ts` | `promoDownloads`, `promoDownloadEvents` | Active files require `rightsControlAttested` plus actor/timestamp; existing files fail closed until re-attested |
 
@@ -79,7 +80,7 @@ not evidence of parity or permission to drop historical rows.
 |-------------|--------|---------------|
 | `email-engagement.ts` | `emailEngagement`, `campaignSequences`, `campaignEnrollments` | `campaignEnrollments.creatorProfileId` → `creatorProfiles` |
 | `suppression.ts` | `emailSuppressions`, `webhookEvents`, `notificationDeliveryLog`, `unsubscribeTokens`, `categorySubscriptions` | `emailSuppressions` keyed by email address |
-| `sender.ts` | `creatorEmailQuotas`, `creatorSendingReputation`, `emailSendAttribution` | `creatorEmailQuotas.creatorProfileId` → `creatorProfiles` |
+| `sender.ts` | `creatorEmailQuotas`, `creatorSendingReputation`, `emailSendAttribution`, `releaseEmailMonthlyUsage` | `creatorEmailQuotas.creatorProfileId` → `creatorProfiles`; `releaseEmailMonthlyUsage.creatorProfileId` → `creatorProfiles` (PK with `periodMonth`) |
 | `inbox.ts` | `emailThreads`, `inboundEmails`, `outboundReplies` | `emailThreads.creatorProfileId` → `creatorProfiles` |
 
 ### Links & Social

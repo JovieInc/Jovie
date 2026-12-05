@@ -103,8 +103,6 @@ async function configureRecordingContext(
 ) {
   await context.addInitScript(() => {
     localStorage.setItem('jv_cc', '1');
-    localStorage.removeItem('__dev_toolbar_open');
-    localStorage.removeItem('__dev_toolbar_hidden');
     document.documentElement.removeAttribute('data-demo-transition');
 
     let applyingDemoChrome = false;
@@ -113,24 +111,14 @@ async function configureRecordingContext(
       applyingDemoChrome = true;
       const recordingWindow = window as Window & {
         __JOVIE_DEMO_RECORDING__?: boolean;
-        __JOVIE_DEV_CHROME_DISABLED__?: boolean;
       };
       recordingWindow.__JOVIE_DEMO_RECORDING__ = true;
-      recordingWindow.__JOVIE_DEV_CHROME_DISABLED__ = true;
       document.documentElement.dataset.demoRecording = '1';
-      document.documentElement.dataset.devChromeDisabled = '1';
-      document.documentElement.style.setProperty('--dev-toolbar-height', '0px');
       applyingDemoChrome = false;
     };
 
     const ensureDemoRecordingChrome = () => {
-      if (
-        document.documentElement.dataset.demoRecording === '1' &&
-        document.documentElement.dataset.devChromeDisabled === '1' &&
-        document.documentElement.style.getPropertyValue(
-          '--dev-toolbar-height'
-        ) === '0px'
-      ) {
+      if (document.documentElement.dataset.demoRecording === '1') {
         return;
       }
 
@@ -145,11 +133,7 @@ async function configureRecordingContext(
       document.documentElement,
       {
         attributes: true,
-        attributeFilter: [
-          'data-demo-recording',
-          'data-dev-chrome-disabled',
-          'style',
-        ],
+        attributeFilter: ['data-demo-recording'],
       }
     );
   });

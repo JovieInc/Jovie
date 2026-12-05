@@ -264,6 +264,14 @@ describe('smartlink screen-cert fixture branch (JOV-7127)', () => {
 });
 
 describe('superseded base slug route resolution', () => {
+  const trackFallback = {
+    type: 'track',
+    slug: 'take-me-over',
+    title: 'Take Me Over',
+    releaseSlug: 'all-this-noise-ep',
+    providerLinks: [],
+  };
+
   beforeEach(() => {
     vi.clearAllMocks();
     hoisted.resolveOpaqueInternalProfileUsername.mockResolvedValue({
@@ -301,6 +309,50 @@ describe('superseded base slug route resolution', () => {
       'creator-1',
       'take-me-over'
     );
+  });
+
+  it('honors a legacy release redirect before the nested track fallback', async () => {
+    hoisted.getContentBySlug.mockResolvedValue(trackFallback);
+    hoisted.findRedirectByOldSlug.mockResolvedValue({
+      type: 'release',
+      currentSlug: 'take-me-over-with-tim-white',
+    });
+
+    await expect(loadPage('take-me-over')).resolves.toMatchObject({
+      props: { href: '/tim/take-me-over-with-tim-white' },
+    });
+  });
+
+  it('advertises the release canonical for the redirect page', async () => {
+    hoisted.getContentBySlug.mockResolvedValue(trackFallback);
+    hoisted.findRedirectByOldSlug.mockResolvedValue({
+      type: 'release',
+      currentSlug: 'take-me-over-with-tim-white',
+    });
+    const { generateMetadata } = await import('./page');
+
+    await expect(
+      generateMetadata({
+        params: Promise.resolve({ username: 'tim', slug: 'take-me-over' }),
+      })
+    ).resolves.toEqual({
+      alternates: {
+        canonical: 'https://jov.ie/tim/take-me-over-with-tim-white',
+      },
+    });
+  });
+
+  it.each([
+    null,
+    { type: 'track', currentSlug: 'some-other-track' },
+    { type: 'release', currentSlug: 'take-me-over' },
+  ])('keeps the nested track path for an unusable alias: %j', async alias => {
+    hoisted.getContentBySlug.mockResolvedValue(trackFallback);
+    hoisted.findRedirectByOldSlug.mockResolvedValue(alias);
+
+    await expect(loadPage('take-me-over')).resolves.toMatchObject({
+      props: { href: '/tim/all-this-noise-ep/take-me-over' },
+    });
   });
 
   it('falls through to the placeholder lookup / 404 when the resolver declines (seaside-heights, multi-candidate)', async () => {

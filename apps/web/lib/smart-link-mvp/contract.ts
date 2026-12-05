@@ -19,7 +19,7 @@ export const MAKE_LINK_ANNOTATIONS = {
 } as const;
 
 /**
- * Replaces the directory instructions only while SMART_LINK_MVP is on.
+ * Directory instructions for the MCP server once make_link is exposed.
  * Stays inside the 512 characters ChatGPT and Codex actually use.
  */
 export const MAKE_LINK_DIRECTORY_INSTRUCTIONS =

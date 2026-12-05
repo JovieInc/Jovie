@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { expectNoA11yViolations } from '@/tests/utils/a11y';
+import { expectTertiaryNotQuaternary } from '@/tests/utils/muted-text-token';
 import { PerformanceCard } from './PerformanceCard';
 
 describe('PerformanceCard', () => {
@@ -168,5 +169,20 @@ describe('JOV-5466 token retire', () => {
       />
     );
     await expectNoA11yViolations(container);
+  });
+});
+
+describe('PerformanceCard muted text token', () => {
+  it('renders muted text with text-tertiary-token and no quaternary text class', () => {
+    render(
+      <PerformanceCard
+        title='Smart Link'
+        metricLabel='clicks'
+        pointsByRange={{ '7d': [10, 12, 14, 16, 18, 20, 22] }}
+        trend='up'
+        delta={12}
+      />
+    );
+    expectTertiaryNotQuaternary();
   });
 });

@@ -216,4 +216,81 @@ describe('useSettingsProfile autosave binding', () => {
     expect(result.current.profileSaveStatus.saving).toBe(false);
     expect(result.current.profileSaveStatus.success).not.toBe(true);
   });
+
+  it('keeps saving active through an automatic retry until the write settles', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-30T12:00:00.000Z'));
+    const randomValues = vi
+      .spyOn(globalThis.crypto, 'getRandomValues')
+      .mockImplementation(array => {
+        if (array instanceof Uint32Array) array.fill(0x80000000);
+        return array;
+      });
+    let rejectFirst: ((error: Error) => void) | undefined;
+    const firstRequest = new Promise((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    let resolveRetry: ((value: unknown) => void) | undefined;
+    const retryRequest = new Promise(resolve => {
+      resolveRetry = resolve;
+    });
+    mockSaveProfile
+      .mockImplementationOnce(() => firstRequest)
+      .mockImplementationOnce(() => retryRequest);
+    const artist = makeArtist();
+    const { result, unmount } = renderHook(() =>
+      useSettingsProfile({ artist, onRefresh: mockOnRefresh })
+    );
+
+    try {
+      await act(async () => {
+        result.current.saveProfile({
+          ...result.current.formData,
+          displayName: 'Alice Updated',
+        });
+        result.current.flushSave();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledOnce();
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+
+      await act(async () => {
+        rejectFirst?.(new TypeError('Network request failed'));
+        await Promise.resolve();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledOnce();
+      // Per-attempt failure must not enable a parallel manual retry.
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+      expect(result.current.profileSaveStatus.success).not.toBe(true);
+      expect(mockOnRefresh).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersToNextTimerAsync();
+      });
+      expect(mockSaveProfile).toHaveBeenCalledTimes(2);
+      expect(result.current.profileSaveStatus.saving).toBe(true);
+
+      await act(async () => {
+        resolveRetry?.({
+          profile: {
+            username: 'alice',
+            displayName: 'Alice Updated',
+            location: 'NYC',
+            settings: { hometown: 'Boston' },
+          },
+        });
+        await retryRequest;
+      });
+      expect(result.current.profileSaveStatus).toMatchObject({
+        saving: false,
+        success: true,
+        error: null,
+      });
+      expect(mockOnRefresh).toHaveBeenCalledOnce();
+      expect(mockSaveProfile).toHaveBeenCalledTimes(2);
+    } finally {
+      unmount();
+      randomValues.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

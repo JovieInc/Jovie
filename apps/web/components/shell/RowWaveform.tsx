@@ -15,23 +15,24 @@ const ROW_WF_CY = ROW_WF_H / 2;
 const ROW_WF_AMP = ROW_WF_H / 2 - 1;
 const PEAK_COUNT = 120;
 
-/** Cue marker line tones — the *only* signal of section, never loud. */
+/** Cue marker line tones: the *only* signal of section, never loud. Neutral
+ * by the colour rules; louder sections read through weight, not hue. */
 const CUE_TONE_LINE: Record<CueKind, string> = {
-  intro: 'bg-sky-400/45',
+  intro: 'bg-tertiary-token/40',
   verse: 'bg-tertiary-token/40',
-  chorus: 'bg-emerald-400/55',
-  drop: 'bg-amber-400/65',
-  bridge: 'bg-violet-400/55',
-  outro: 'bg-quaternary-token/55',
+  chorus: 'bg-secondary-token/55',
+  drop: 'bg-primary-token/65',
+  bridge: 'bg-secondary-token/55',
+  outro: 'bg-tertiary-token/40',
 };
 /** Matching cue dot tones for the small marker on the top edge. */
 const CUE_TONE_DOT: Record<CueKind, string> = {
-  intro: 'bg-sky-400',
+  intro: 'bg-tertiary-token',
   verse: 'bg-tertiary-token',
-  chorus: 'bg-emerald-400',
-  drop: 'bg-amber-400',
-  bridge: 'bg-violet-400',
-  outro: 'bg-quaternary-token',
+  chorus: 'bg-secondary-token',
+  drop: 'bg-primary-token',
+  bridge: 'bg-secondary-token',
+  outro: 'bg-tertiary-token',
 };
 
 /** Deterministic 1D hash so the synthesised waveform is render-stable. */

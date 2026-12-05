@@ -51,7 +51,7 @@ jobs:
         if: ${{ steps.web-tsbuildinfo.outputs.cache-hit != 'true' }}
         run: |
           pnpm --filter @jovie/web run typecheck
-          pnpm --filter @jovie/web run typecheck:tests
+          WEB_TEST_TYPECHECK_DIAGNOSTICS=1 pnpm --filter @jovie/web run typecheck:tests
           pnpm --filter @jovie/web run typecheck:stories
       - name: Save web tsc incremental state
         if: ${{ success() && steps.web-tsbuildinfo.outputs.cache-hit != 'true' }}
@@ -97,3 +97,37 @@ jobs:
         with:
           path: /tmp/jovie-pinned-downloads
           key: ${{ steps.pinned-downloads.outputs.cache-primary-key }}
+      - name: Restore pinned validation tool releases
+        id: validation-releases
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: validation-releases-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/db/lint-changed-migrations.mjs', 'scripts/invariants/oasdiff-breaking-change.mjs') }}
+          restore-keys: |
+            validation-releases-${{ runner.os }}-${{ runner.arch }}-
+      - name: Fill pinned validation tool releases
+        id: validation-fill
+        if: ${{ !cancelled() && steps.validation-releases.outputs.cache-hit != 'true' }}
+        env:
+          PINNED_RELEASE_CACHE_DIR: /tmp/jovie-validation-releases
+          RELEASE_DOWNLOAD_TOKEN: ${{ github.token }}
+        run: |
+          if node --input-type=module -e '
+            import { installSquawk } from "./scripts/db/lint-changed-migrations.mjs";
+            import { ensureOasdiffBinary } from "./scripts/invariants/oasdiff-breaking-change.mjs";
+            const options = { releaseCacheDir: process.env.PINNED_RELEASE_CACHE_DIR };
+            await installSquawk(options);
+            const oasdiff = ensureOasdiffBinary(options);
+            if (oasdiff.code !== 0) throw new Error(oasdiff.error);
+          '; then
+            echo "filled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=Pinned validation releases::fill failed; the next main push retries"
+          fi
+      - name: Save pinned validation tool releases
+        if: ${{ !cancelled() && steps.validation-fill.outputs.filled == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/jovie-validation-releases
+          key: ${{ steps.validation-releases.outputs.cache-primary-key }}

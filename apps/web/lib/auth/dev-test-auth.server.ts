@@ -4,6 +4,7 @@ import { makeSignature } from 'better-auth/crypto';
 import { eq, or } from 'drizzle-orm';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
+import { effectiveIsAdmin } from '@/lib/admin/effective-admin';
 import { seedAdminMfaStepUpBestEffort } from '@/lib/admin/mfa-seed';
 import { auth } from '@/lib/auth/better-auth';
 import {
@@ -200,53 +201,35 @@ function splitFullName(fullName: string) {
 function resolvePersonaSeedConfig(
   persona: DevTestAuthPersona
 ): PersonaSeedConfig {
-  if (persona === 'admin') {
-    const email = normalizeEmail(
-      process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
-    );
-    const fullName = DEFAULT_ADMIN_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email,
-      username: DEFAULT_ADMIN_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: true,
-      profilePath: `/${DEFAULT_ADMIN_USERNAME}`,
-    };
-  }
-
-  if (persona === 'creator-ready') {
-    const fullName = DEFAULT_READY_CREATOR_FULL_NAME;
-    const { firstName, lastName } = splitFullName(fullName);
-
-    return {
-      persona,
-      email: DEFAULT_READY_CREATOR_EMAIL,
-      username: DEFAULT_READY_CREATOR_USERNAME,
-      fullName,
-      firstName,
-      lastName,
-      isAdmin: false,
-      profilePath: `/${DEFAULT_READY_CREATOR_USERNAME}`,
-    };
-  }
-
-  const fullName = DEFAULT_CREATOR_FULL_NAME;
+  const isAdmin = persona === 'admin';
+  const isReady = persona === 'creator-ready';
+  const email = isAdmin
+    ? normalizeEmail(
+        process.env.E2E_CLERK_ADMIN_USERNAME ?? DEFAULT_ADMIN_EMAIL
+      )
+    : isReady
+      ? DEFAULT_READY_CREATOR_EMAIL
+      : DEFAULT_CREATOR_EMAIL;
+  const username = isAdmin
+    ? DEFAULT_ADMIN_USERNAME
+    : isReady
+      ? DEFAULT_READY_CREATOR_USERNAME
+      : DEFAULT_CREATOR_USERNAME;
+  const fullName = isAdmin
+    ? DEFAULT_ADMIN_FULL_NAME
+    : isReady
+      ? DEFAULT_READY_CREATOR_FULL_NAME
+      : DEFAULT_CREATOR_FULL_NAME;
   const { firstName, lastName } = splitFullName(fullName);
-
   return {
     persona,
-    email: DEFAULT_CREATOR_EMAIL,
-    username: DEFAULT_CREATOR_USERNAME,
+    email,
+    username,
     fullName,
     firstName,
     lastName,
-    isAdmin: false,
-    profilePath: `/${DEFAULT_CREATOR_USERNAME}`,
+    isAdmin,
+    profilePath: `/${username}`,
   };
 }
 
@@ -327,10 +310,28 @@ export function getSyntheticDevTestAuthActor(
   };
 }
 
-function getFallbackActorFromPersona(
+const APP_USER_UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Builds the synthetic dev test actor used when no persisted `users` row
+ * matches the bypass id. Its `dbUserId` becomes the app user id
+ * (`users.id` UUID) that `getCachedAuth()` hands to RLS/session helpers, so
+ * a non-UUID bypass id (e.g. a `ba:`-prefixed legacy id) must fail closed
+ * here instead of crashing `validateClerkUserId` downstream with a 500.
+ */
+export function getFallbackActorFromPersona(
   clerkUserId: string,
   persona: DevTestAuthPersona
-): DevTestAuthSession {
+): DevTestAuthSession | null {
+  if (!APP_USER_UUID_PATTERN.test(clerkUserId)) {
+    logger.warn(
+      'Rejecting synthetic dev test auth actor: bypass user id is not an app user UUID',
+      { authUserId: clerkUserId, persona }
+    );
+    return null;
+  }
+
   return {
     ...getSyntheticDevTestAuthActor(persona),
     dbUserId: clerkUserId,
@@ -364,7 +365,7 @@ async function findDevTestAuthSession(
         betterAuthUserId: users.betterAuthUserId,
         email: users.email,
         fullName: users.name,
-        isAdmin: users.isAdmin,
+        isAdmin: effectiveIsAdmin,
         username: creatorProfiles.username,
         displayName: creatorProfiles.displayName,
       })

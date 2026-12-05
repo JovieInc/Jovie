@@ -95,7 +95,7 @@ describe('buildStoryFirstGlance', () => {
       shippingPulse: buildPulse(emptyDeliverySummary()),
     });
     expect(glance[1]).toMatchObject({
-      value: '$0',
+      value: '$0 after exclusions',
       delta: null,
       tone: 'bad',
       trend: 'flat',
@@ -166,14 +166,14 @@ describe('buildStoryFirstBottleneck', () => {
     kind: 'certification',
     step: 'checkout_payment_entitlement',
     tone: 'bad',
-    text: 'Checkout fails certification, so nobody can pay yet',
+    text: 'The latest available certification report for checkout shows a failed check. See Certifications for details.',
     detailsHref: APP_ROUTES.ADMIN_CERTIFICATIONS,
     since: '2026-11-18T00:00:00.000Z',
     nextAction: 'Certify payment path',
     observedAt: '2026-11-21T00:00:00.000Z',
   };
 
-  it('names the revenue blocker as the hero story', () => {
+  it('names checkout certification as the hero story and links its evidence', () => {
     const story = buildStoryFirstBottleneck({
       revenue: checkout,
       revenueRead: true,
@@ -186,26 +186,46 @@ describe('buildStoryFirstBottleneck', () => {
     });
     expect(story).toMatchObject({
       tone: 'bad',
-      eyebrow: 'Bottleneck · Checkout',
-      title: 'Checkout is blocking revenue',
+      eyebrow: 'Certification · Checkout',
+      title: 'Checkout certification needs attention',
+      body: checkout.text,
+      detailsHref: APP_ROUTES.ADMIN_CERTIFICATIONS,
       needs: 'Certify payment path',
       since: 'Nov 18',
       moving: { label: 'Checkout cert' },
     });
   });
 
-  it('links only shipping work on the blocker as Moving', () => {
-    const row = (identifier: string, title: string, complete = false) => ({
-      id: identifier,
-      identifier,
-      title,
-      url: null,
-      stage: 'building' as const,
-      stageIndex: 1,
-      complete,
-      attention: null,
-      updatedAt: null,
+  it.each([
+    ['homepage_entry', 'Homepage', 'Homepage entry'],
+    ['onboarding_auth_claim', 'Claim', 'Sign-up and claim'],
+    ['activation_dashboard', 'Activation', 'First use after paying'],
+  ] as const)('names %s as a certification issue', (step, eyebrow, name) => {
+    const story = buildStoryFirstBottleneck({
+      revenue: { ...checkout, id: `certification:${step}`, step },
+      revenueRead: true,
+      constraint: null,
+      highlight: null,
     });
+    expect(story).toMatchObject({
+      eyebrow: `Certification · ${eyebrow}`,
+      title: `${name} certification needs attention`,
+    });
+  });
+
+  const row = (identifier: string, title: string, complete = false) => ({
+    id: identifier,
+    identifier,
+    title,
+    url: null,
+    stage: 'building' as const,
+    stageIndex: 1,
+    complete,
+    attention: null,
+    updatedAt: null,
+  });
+
+  it('links only shipping work on the blocker as Moving', () => {
     const lanes = row(
       'JOV-10172',
       'feat(lanes): gem-default worktree hosts, fallback cap'
@@ -243,6 +263,49 @@ describe('buildStoryFirstBottleneck', () => {
     });
   });
 
+  it('prefers instrumentation/cert owners over a checkout-regex title', () => {
+    const recovery = row('JOV-9', 'Clarify checkout recovery actions');
+    const cert = row(
+      'JOV-11623',
+      'Golden path bottleneck: fix this first (prod-cert-bottleneck)'
+    );
+    const story = buildStoryFirstBottleneck({
+      revenue: { ...checkout, tone: 'warn', nextAction: null },
+      revenueRead: true,
+      constraint: null,
+      highlight: null,
+      rows: [recovery, cert],
+    });
+    expect(story.moving).toEqual({
+      label: 'Golden path bottleneck: fix this first (prod-cert-bottleneck)',
+      href: null,
+    });
+  });
+
+  it.each([
+    ['homepage_entry', 'Polish homepage navigation'],
+    ['visits', 'Improve landing page navigation'],
+    ['eligible_entries', 'Improve eligible-entry navigation'],
+  ] as const)('links entry work in shipping order for %s', (step, title) => {
+    const sentry = row('JOV-3', 'Fix Sentry error grouping');
+    const completed = row('JOV-4', 'Update homepage copy', true);
+    const entry = row('JOV-5', title);
+    const later = row('JOV-6', 'Tidy landing page copy');
+    const moving = (rows: ReturnType<typeof row>[]) =>
+      buildStoryFirstBottleneck({
+        revenue: { ...checkout, step },
+        revenueRead: true,
+        constraint: null,
+        highlight: null,
+        rows,
+      }).moving;
+
+    expect([
+      moving([sentry]),
+      moving([sentry, completed, entry, later]),
+    ]).toEqual([null, { label: title, href: null }]);
+  });
+
   it('keeps funnel title distinct from the measured body', () => {
     const funnel: CompanyBlocker = {
       schema: 'jovie.company-blocker/v1',
@@ -265,6 +328,7 @@ describe('buildStoryFirstBottleneck', () => {
     expect(story.title).toBe('Claim Attempted is blocking revenue');
     expect(story.body).toBe(funnel.text);
     expect(story.title).not.toBe(story.body);
+    expect(story.detailsHref).toBe(APP_ROUTES.ADMIN_GROWTH);
   });
 
   it('reads clear when revenue and shipping are quiet', () => {

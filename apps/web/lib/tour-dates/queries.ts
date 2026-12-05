@@ -52,6 +52,22 @@ export async function getUpcomingTourDatesForProfile(
 }
 
 /**
+ * All tour dates for a profile already authorized by the calling server action.
+ * Keep dashboard reads uncached so a creator sees their last write.
+ */
+export async function getTourDatesForProfile(
+  profileId: string
+): Promise<TourDateViewModel[]> {
+  const dates = await db
+    .select()
+    .from(tourDates)
+    .where(eq(tourDates.profileId, profileId))
+    .orderBy(tourDates.startDate);
+
+  return dates.map(mapTourDateToViewModel);
+}
+
+/**
  * All confirmed tour events for the per-artist ICS subscribe feed (past +
  * future). External calendar clients keep their own retention; we ship a
  * complete dataset and let them prune.

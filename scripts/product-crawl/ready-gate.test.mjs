@@ -15,8 +15,11 @@ import {
 } from './ready-gate.mjs';
 
 const now = Date.parse('2026-11-08T03:00:00Z');
+// Every load records where it landed (crawl.mjs); these rendered in place.
 const clean = (route, identity) => ({
   route,
+  url: route,
+  finalUrl: route,
   identity,
   viewport: 'desktop',
   status: 200,

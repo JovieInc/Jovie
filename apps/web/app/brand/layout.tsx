@@ -5,6 +5,9 @@ import { getSiteChrome } from '@/lib/content-records/site-chrome.server';
 
 export const revalidate = false;
 
+// /brand uses the one public frame: the canonical marketing header (same
+// links and CTA as every marketing page), the shared page column and the
+// canonical footer.
 export default async function BrandLayout({
   children,
 }: Readonly<{
@@ -15,12 +18,8 @@ export default async function BrandLayout({
     <PublicPageShell
       chrome={chrome}
       className='system-b-marketing dark system-b-brand-layout'
-      footerVariant='expanded'
-      logoSize='sm'
-      logoVariant='icon'
+      canonicalMarketingHeader
       mainClassName='system-b-brand-main'
-      mainOffset={false}
-      headerVariant='homepage'
     >
       {children}
     </PublicPageShell>

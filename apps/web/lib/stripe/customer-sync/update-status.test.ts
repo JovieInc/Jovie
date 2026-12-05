@@ -97,6 +97,25 @@ describe('billing synchronization failure reporting', () => {
     });
   });
 
+  it('marks a completed lookup with no matching user as terminal (JOV-14727)', async () => {
+    mocks.fetch.mockResolvedValue({ success: false, error: 'User not found' });
+    expect(await updateUserBillingStatus(options)).toMatchObject({
+      success: false,
+      error: 'User not found',
+      userNotFound: true,
+    });
+  });
+
+  it('keeps a failed lookup retryable, never terminal', async () => {
+    mocks.fetch.mockResolvedValue({
+      success: false,
+      error: 'Failed to retrieve billing data',
+    });
+    const result = await updateUserBillingStatus(options);
+    expect(result.success).toBe(false);
+    expect(result.userNotFound).toBe(false);
+  });
+
   it('does not report successful or stale deliveries as failures', async () => {
     expect((await updateUserBillingStatus(options)).success).toBe(true);
     mocks.fetch.mockResolvedValue({

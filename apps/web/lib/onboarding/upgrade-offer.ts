@@ -60,3 +60,28 @@ export async function recordOnboardingUpgradeOfferEvent(
     plan,
   });
 }
+
+/**
+ * Durable checkout_shown for company-state (billing-funnel/v1). Day-scoped
+ * per profile so refreshes do not inflate the rolling-7d count.
+ */
+export async function recordOnboardingCheckoutShown(input: {
+  readonly profileId: string;
+  readonly plan: string;
+  readonly source: 'upsell_intercept' | 'paid_intent';
+  readonly dayKey?: string;
+}): Promise<ServerAnalyticsDelivery> {
+  const dayKey = input.dayKey ?? new Date().toISOString().slice(0, 10);
+  return trackServerEvent(
+    'onboarding_checkout_shown',
+    {
+      profileId: input.profileId,
+      plan: input.plan,
+      source: input.source,
+    },
+    undefined,
+    {
+      eventIdentity: `onboarding_checkout_shown:${input.profileId}:${dayKey}`,
+    }
+  );
+}
