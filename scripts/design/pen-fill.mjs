@@ -39,11 +39,13 @@ function paints(fill) {
  * The frame itself, and each screen directly in it, gets the canvas fill when
  * it paints nothing; a fill Pen can't export becomes the canvas fill. Returns
  * a line per change, for the job log.
- * @param {{children?: unknown[], variables?: Record<string, unknown>}} doc
+ * @param {{children?: any[], variables?: Record<string, unknown>}} doc
  * @param {string} frame
  */
 export function fillSeeThrough(doc, frame) {
-  const node = (doc?.children ?? []).findLast(n => n?.name === frame);
+  const node = (doc?.children ?? [])
+    .filter(n => n?.name === frame)
+    .at(-1);
   if (!node) return [];
   const canvas = Object.hasOwn(doc.variables ?? {}, 'atom-surface-canvas')
     ? '$atom-surface-canvas'
