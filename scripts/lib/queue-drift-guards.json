@@ -85,7 +85,8 @@
       "scripts/invariants/native-spacing-scale.baseline.json",
       "scripts/invariants/shell-ia.baseline.json",
       "scripts/invariants/type-safety-ratchet.baseline.json",
-      "scripts/shared-ui-visual-arbitrary.baseline.json"
+      "scripts/shared-ui-visual-arbitrary.baseline.json",
+      "scripts/smart-link-eval/fixtures/baseline.json"
     ]
   },
   "exactMatch": [
