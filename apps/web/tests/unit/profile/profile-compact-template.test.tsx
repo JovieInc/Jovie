@@ -14,6 +14,7 @@ import { PublicClaimBanner } from '@/app/[username]/_components/PublicClaimBanne
 import { AboutSection } from '@/components/features/profile/AboutSection';
 import { ProfileDrawerShell } from '@/components/features/profile/ProfileDrawerShell';
 import type { PublicRelease } from '@/components/features/profile/releases/types';
+import type { getCanonicalProfileDSPs } from '@/lib/profile-dsps';
 import {
   DISCORD_PROFILE_LINK,
   SPOTIFY_PROFILE_DSP as mockSpotifyDsp,
@@ -73,7 +74,7 @@ const {
     );
   }
   return {
-    mockCanonicalProfileDSPs: vi.fn(() => []),
+    mockCanonicalProfileDSPs: vi.fn<typeof getCanonicalProfileDSPs>(() => []),
     mockUseProfileShell: vi.fn(),
     mockUseIsAuthenticated: vi.fn(() => false),
     mockProfileInlineNotificationsCTA: vi.fn(),
@@ -228,8 +229,7 @@ vi.mock('@/lib/dsp', () => ({
 }));
 
 vi.mock('@/lib/profile-dsps', () => ({
-  getCanonicalProfileDSPs: (...args: unknown[]) =>
-    mockCanonicalProfileDSPs(...args),
+  getCanonicalProfileDSPs: mockCanonicalProfileDSPs,
 }));
 
 vi.mock('@/features/profile/ProfilePrimaryTabPanel', () => ({
