@@ -1,6 +1,6 @@
 'use client';
 
-import { Switch } from '@jovie/ui';
+import { CompositeField, HostDrawnInput, Switch } from '@jovie/ui';
 import {
   CalendarDays,
   Check,
@@ -348,8 +348,17 @@ function InlineCaptureField({
 }>) {
   return (
     <div className='space-y-3'>
-      <div className='rounded-(--profile-action-radius) border border-white/10 bg-white/[0.035] p-1'>
-        <div className='flex min-h-14 items-center gap-1'>
+      {/* One canonical field: the icon (or country picker) and the input sit
+          inside CompositeField, whose frame draws the radius-following focus
+          ring around all of it. Never a ring on the bare input (Tim,
+          2026-12-05). Type and colour live on the host, per HostDrawnInput. */}
+      <div className='text-base font-medium tracking-[-0.005em] text-primary-token'>
+        <CompositeField
+          shape='pill'
+          size='md'
+          surface='field'
+          className='w-full'
+        >
           {channel === 'sms' ? (
             <CountrySelector
               country={country}
@@ -358,11 +367,12 @@ function InlineCaptureField({
               onSelect={onCountrySelect}
             />
           ) : (
-            <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/60'>
-              <Mail className='size-4.5' />
-            </span>
+            <Mail
+              className='size-4.5 shrink-0 text-tertiary-token'
+              aria-hidden='true'
+            />
           )}
-          <input
+          <HostDrawnInput
             data-testid='mobile-email-input'
             type={channel === 'sms' ? 'tel' : 'email'}
             inputMode={channel === 'sms' ? 'tel' : 'email'}
@@ -378,9 +388,9 @@ function InlineCaptureField({
             }}
             disabled={isSubmitting}
             aria-label={channel === 'sms' ? 'Phone Number' : 'Email Address'}
-            className='h-11 min-w-0 flex-1 bg-transparent px-1 text-base font-medium tracking-[-0.005em] dark:text-white placeholder:text-(--profile-aeo-muted) focus:outline-none disabled:cursor-not-allowed disabled:opacity-60'
+            className='min-w-0 flex-1'
           />
-        </div>
+        </CompositeField>
       </div>
       <button
         type='button'
