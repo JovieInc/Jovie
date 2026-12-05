@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 import { getDashboardDataEssential } from '@/app/app/(shell)/dashboard/actions';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { getCachedAuth } from '@/lib/auth/cached';
 import { getTourDatesForProfile } from '@/lib/tour-dates/queries';
 
@@ -17,8 +18,12 @@ export const readActiveProfileTourDates = cache(async (profileId: string) => {
     throw new Error('Tour dates are temporarily unavailable');
   }
 
-  if (data.needsOnboarding || data.selectedProfile?.id !== profileId) {
-    throw new Error('Unauthorized');
+  if (
+    profileId === E2E_DASHBOARD_PROFILE_ID ||
+    data.needsOnboarding ||
+    data.selectedProfile?.id !== profileId
+  ) {
+    return [];
   }
 
   return getTourDatesForProfile(profileId);

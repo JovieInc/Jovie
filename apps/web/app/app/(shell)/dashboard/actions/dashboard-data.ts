@@ -14,6 +14,7 @@ import { unstable_cache as unstableCache } from 'next/cache';
 import { cache } from 'react';
 import { APP_ROUTES } from '@/constants/routes';
 import { isAdmin as checkAdminRole } from '@/lib/admin/roles';
+import { E2E_DASHBOARD_PROFILE_ID } from '@/lib/app-shell/e2e-dashboard-profile';
 import { resolveUserState } from '@/lib/auth/gate';
 import { withDbSessionTx } from '@/lib/auth/session';
 import { CACHE_TAGS, CACHE_TTL } from '@/lib/cache/tags';
@@ -591,7 +592,7 @@ function createE2EDashboardCoreData(clerkUserId: string): CoreData {
   const now = new Date();
   const userId = '00000000-0000-4000-8000-000000000101';
   const profile = {
-    id: '00000000-0000-4000-8000-000000000102',
+    id: E2E_DASHBOARD_PROFILE_ID,
     userId,
     creatorType: 'artist',
     username: 'e2e-chat-smoke',
