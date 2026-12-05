@@ -102,7 +102,7 @@ export default async function ClaimJovieLinkPage({
         </ul>
       ) : null}
 
-      <nav className='flex flex-wrap gap-x-6 gap-y-2 text-sm text-secondary-token'>
+      <div className='flex flex-wrap gap-x-6 gap-y-2 text-sm text-secondary-token'>
         <Link href={`/l/${code}`} className='hover:text-primary-token'>
           Back to the link
         </Link>
@@ -115,7 +115,7 @@ export default async function ClaimJovieLinkPage({
         >
           Make your own
         </Link>
-      </nav>
+      </div>
     </main>
   );
 }
