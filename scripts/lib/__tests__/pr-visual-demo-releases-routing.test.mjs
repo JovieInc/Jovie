@@ -20,6 +20,7 @@ describe('demo Work list surface route', () => {
 describe('dashboard nav surface route', () => {
   it.each([
     'apps/web/components/features/dashboard/dashboard-nav/config.ts',
+    'apps/web/lib/app-shell/HeaderSearchFieldLazy.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/NavSectionLabel.stories.tsx',
     'apps/web/components/features/dashboard/dashboard-nav/TasksNavCount.states.stories.tsx',
   ])('captures the loaded shell for %s', file => {
