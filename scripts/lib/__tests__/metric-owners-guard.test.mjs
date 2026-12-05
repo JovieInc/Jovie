@@ -157,7 +157,7 @@ describe('metric-owners-guard', () => {
     const io = {
       files: [file],
       read: () => twoHelpers,
-      baselinePath: `${FIXTURES}/baseline.json`,
+      baselinePath: `${FIXTURES}/allowed-counts.json`,
     };
     const refused = run(['--write-baseline'], io);
     expect(refused.code).toBe(1);
