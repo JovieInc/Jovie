@@ -87,6 +87,19 @@ with skin somewhere else.
 - Still inside the hard rules: adults only, nothing explicit, sexy stays
   subtle, greyscale wardrobe.
 
+### Action and styling contrast (Tim, Dec 5)
+
+Never average. Use one extreme to balance the other: the less sexual the
+action, the more suggestive the styling can be, and the reverse.
+
+- Everyday action (sipping coffee on a roof, reading, walking to the car):
+  styling can go furthest, up to implied nude or implied topless.
+- Already-charged setting (hot tub, pool, bed): keep the styling and pose
+  restrained.
+- Reject the middle: a mildly sexy look doing a mildly sexy thing.
+- Nudity is only ever implied: framing, crop, hair, arms, occluders or
+  shadow cover it. Nothing explicit, adults only.
+
 ## 5. Locations and production design
 
 - Every set is production-designed to the palette: greyscale paint, props and
