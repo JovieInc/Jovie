@@ -19,7 +19,7 @@ const empty: DashboardAnalyticsResponse = {
 function insight(title: string, description = ''): InsightResponse {
   return {
     id: title,
-    insightType: 'geographic_distribution',
+    insightType: 'city_growth',
     category: 'geographic',
     priority: 'high',
     title,
@@ -31,7 +31,7 @@ function insight(title: string, description = ''): InsightResponse {
     periodEnd: '2026-11-30',
     createdAt: '2026-12-01',
     expiresAt: '2026-12-31',
-  } as InsightResponse;
+  };
 }
 
 describe('InsightsOverview', () => {

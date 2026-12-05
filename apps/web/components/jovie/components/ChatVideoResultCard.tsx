@@ -94,7 +94,7 @@ export function ChatVideoResultCard({
             <Button
               key={action.id}
               type='button'
-              variant='outline'
+              variant='secondary'
               size='sm'
               onClick={action.onSelect}
             >
