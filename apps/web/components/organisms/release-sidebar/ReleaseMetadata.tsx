@@ -1,7 +1,5 @@
 'use client';
 
-// @coverage-via apps/web/components/organisms/release-sidebar/ReleasePropertiesPanel.test.tsx
-
 import {
   Badge,
   DropdownMenu,

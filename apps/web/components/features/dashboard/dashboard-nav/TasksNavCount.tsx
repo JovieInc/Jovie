@@ -8,10 +8,7 @@ import type { NavItem } from './types';
  * Open-task count for the Follow-up Tasks row, from the existing task stats
  * query. Renders nothing while loading, on error or at zero.
  */
-export function TasksNavCount() {
-  const { selectedProfile } = useDashboardData();
-  const { data } = useTaskStatsQuery(selectedProfile?.id);
-  const count = data?.activeTodoCount ?? 0;
+export function TasksNavCount({ count }: Readonly<{ count: number }>) {
   if (count <= 0) return null;
   return (
     <span
@@ -24,7 +21,15 @@ export function TasksNavCount() {
   );
 }
 
+function ConnectedTasksNavCount() {
+  const { selectedProfile } = useDashboardData();
+  const { data } = useTaskStatsQuery(selectedProfile?.id);
+  return <TasksNavCount count={data?.activeTodoCount ?? 0} />;
+}
+
 /** Adds the live open-task count as the badge on the Tasks row. */
 export function withTasksCount(item: NavItem): NavItem {
-  return item.id === 'tasks' ? { ...item, badge: <TasksNavCount /> } : item;
+  return item.id === 'tasks'
+    ? { ...item, badge: <ConnectedTasksNavCount /> }
+    : item;
 }

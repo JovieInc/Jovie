@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { DisplayMenuDropdown } from '@/components/organisms/table';
 import {
   useRegisterHeaderActions,
@@ -60,32 +66,37 @@ export function useReleasesToolbar({
   const { setHeaderBadge } = useSetHeaderActions();
   useEffect(() => {
     setHeaderBadge(
-      <span className='flex items-baseline gap-2'>
-        Releases
-        <span className='text-xs font-normal text-tertiary-token'>
-          {releaseCount} {releaseCount === 1 ? 'release' : 'releases'}
-        </span>
-      </span>
+      createElement(
+        'span',
+        { className: 'flex items-baseline gap-2' },
+        'Releases',
+        createElement(
+          'span',
+          { className: 'text-xs font-normal text-tertiary-token' },
+          `${releaseCount} ${releaseCount === 1 ? 'release' : 'releases'}`
+        )
+      )
     );
     return () => setHeaderBadge(null);
   }, [releaseCount, setHeaderBadge]);
 
   const headerActions = useMemo(
-    () => (
-      <DashboardHeaderActionGroup>
-        <DisplayMenuDropdown
-          columnVisibility={columnVisibility}
-          onColumnVisibilityChange={handleColumnVisibilityChange}
-          availableColumns={[...AVAILABLE_COLUMNS]}
-        />
-        <NewReleaseHeaderAction
-          canCreateManualReleases={canCreateManualReleases}
-          isSyncing={isSyncing}
-          onSyncSpotify={onSyncSpotify}
-          onCreateManual={onCreateManual}
-        />
-      </DashboardHeaderActionGroup>
-    ),
+    () =>
+      createElement(
+        DashboardHeaderActionGroup,
+        null,
+        createElement(DisplayMenuDropdown, {
+          columnVisibility,
+          onColumnVisibilityChange: handleColumnVisibilityChange,
+          availableColumns: [...AVAILABLE_COLUMNS],
+        }),
+        createElement(NewReleaseHeaderAction, {
+          canCreateManualReleases,
+          isSyncing,
+          onSyncSpotify,
+          onCreateManual,
+        })
+      ),
     [
       canCreateManualReleases,
       columnVisibility,
