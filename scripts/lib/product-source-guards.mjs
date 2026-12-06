@@ -5,6 +5,13 @@
  */
 export const PRODUCT_SOURCE_GUARDS = Object.freeze([
   Object.freeze({
+    id: 'shared-shell-client-imports',
+    command:
+      'node apps/web/scripts/shared-shell-client-imports.mjs && pnpm --filter @jovie/web exec vitest run --config=vitest.config.fast.mts scripts/shared-shell-client-imports.test.mjs',
+    inputs: /^(?:apps\/web\/|scripts\/lib\/product-source-guards\.mjs$)/u,
+    prOnly: false,
+  }),
+  Object.freeze({
     // Product spec contract: every spec meets the bar for its status before
     // engineering takes it (docs/product/specs/README.md).
     id: 'product-spec-contract',
