@@ -56,3 +56,32 @@ for (const width of [320, 390]) {
     });
   });
 }
+
+test('compact Profile keeps every visible status line inside its cell', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/renders/surfaces/presence-connections');
+  const fixture = page.getByTestId('presence-connections-render-fixture');
+  const statuses = fixture
+    .getByText(/^(Connected|Stale)$/)
+    .filter({ visible: true });
+  await expect(statuses).toHaveCount(12);
+  await page.evaluate(() => document.fonts.ready);
+  await expect
+    .poll(() =>
+      statuses.evaluateAll(
+        labels =>
+          labels.filter(label => {
+            const cell = label.closest('[data-table-cell-content="stable"]');
+            if (!cell) return true;
+            const text = document.createRange();
+            text.selectNodeContents(label);
+            const bounds = text.getBoundingClientRect();
+            const clip = cell.getBoundingClientRect();
+            return bounds.height === 0 || bounds.bottom > clip.bottom + 1;
+          }).length
+      )
+    )
+    .toBe(0);
+});
