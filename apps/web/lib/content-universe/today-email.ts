@@ -29,6 +29,17 @@ interface TodayEmailIdea {
   documentId: string;
 }
 
+interface TodayEmailPhoto {
+  /** Short description used as alt text and in the plain-text email. */
+  description: string;
+  /** Expiring signed URLs for private images. */
+  originalThumbnailUrl: URL;
+  retouchedThumbnailUrl?: URL;
+  /** Recipient-bound links to the review confirmation page. */
+  keepUrl: URL;
+  passUrl: URL;
+}
+
 interface TodayEmailInput {
   recipient: { id: string; email: string };
   laDate: string;
@@ -36,6 +47,8 @@ interface TodayEmailInput {
   issuedAt: number;
   /** Absolute URL of the scanner-safe review confirmation page. */
   confirmationUrl: URL;
+  /** Photos already allocated to this drop, in display order. */
+  photos?: readonly TodayEmailPhoto[];
   ideas: readonly [
     TodayEmailIdea,
     TodayEmailIdea,
@@ -45,12 +58,54 @@ interface TodayEmailInput {
   ];
 }
 
+function renderPhotoCards(photos: readonly TodayEmailPhoto[]) {
+  const cards = [];
+  for (const photo of photos) {
+    if (cards.length === 6) break;
+    const {
+      description,
+      originalThumbnailUrl,
+      retouchedThumbnailUrl,
+      keepUrl,
+      passUrl,
+    } = photo;
+    const retouchAvailable = retouchedThumbnailUrl?.protocol === 'https:';
+    const thumbnailUrl = retouchAvailable
+      ? retouchedThumbnailUrl
+      : originalThumbnailUrl;
+    if (
+      thumbnailUrl.protocol !== 'https:' ||
+      keepUrl.protocol !== 'https:' ||
+      passUrl.protocol !== 'https:'
+    ) {
+      continue;
+    }
+
+    const note = retouchAvailable ? '' : 'Showing the original.';
+    cards.push({
+      text: [
+        description,
+        ...(note ? [note] : []),
+        `Keep: ${keepUrl.href}`,
+        `Pass: ${passUrl.href}`,
+      ].join('\n'),
+      html: `<td style="width:50%;padding:8px;vertical-align:top">
+        <img src="${escapeHtml(thumbnailUrl.href)}" alt="${escapeHtml(description)}" style="display:block;max-width:100%;height:auto;border-radius:12px">
+        ${note ? `<p style="font-size:14px">${note}</p>` : ''}
+        <a href="${escapeHtml(keepUrl.href)}">Keep</a> &nbsp; <a href="${escapeHtml(passUrl.href)}">Pass</a>
+      </td>`,
+    });
+  }
+  return cards;
+}
+
 export function buildTodayEmail({
   recipient,
   laDate,
   issuedAt,
   confirmationUrl,
   ideas,
+  photos = [],
 }: TodayEmailInput): StreamEmailRequest {
   if (confirmationUrl.protocol !== 'https:') {
     throw new Error('Today email review links require HTTPS');
@@ -89,6 +144,20 @@ export function buildTodayEmail({
     };
   });
 
+  const photoCards = renderPhotoCards(photos);
+  const photoRows = [];
+  for (let index = 0; index < photoCards.length; index += 2) {
+    const cells = photoCards.slice(index, index + 2).map(card => card.html);
+    photoRows.push(
+      `<tr>${cells.join('')}${cells.length === 1 ? '<td></td>' : ''}</tr>`
+    );
+  }
+  const photoHtml = photoRows.length
+    ? `
+      <h1 style="font-size:22px">Photos</h1>
+      <table role="presentation" style="width:100%;table-layout:fixed">${photoRows.join('')}</table>`
+    : '';
+
   return {
     stream: 'transactional',
     consent: { basis: 'artist-request' },
@@ -96,10 +165,17 @@ export function buildTodayEmail({
     idempotencyKey: `content-universe-today:${recipient.id}:${laDate}`,
     to: recipient.email,
     subject: 'Today: 5 ideas',
-    text: ['Scripts', ...cards.map(card => card.text), 'Jovie'].join('\n\n'),
+    text: [
+      'Scripts',
+      ...cards.map(card => card.text),
+      ...(photoCards.length
+        ? ['Photos', ...photoCards.map(card => card.text)]
+        : []),
+      'Jovie',
+    ].join('\n\n'),
     html: `<div style="max-width:640px;margin:auto;padding:16px;font-family:system-ui,sans-serif">
       <h1 style="font-size:22px">Scripts</h1>
-      ${cards.map(card => card.html).join('')}
+      ${cards.map(card => card.html).join('')}${photoHtml}
       <p>Jovie</p>
     </div>`,
   };
