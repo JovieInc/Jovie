@@ -179,6 +179,9 @@ describe('ReleaseAudioAssetPanel', () => {
       '/api/library/audio/confirm',
       expect.objectContaining({ method: 'POST' })
     );
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/library/audio/snippet?releaseId=release-1&previewUrl=https%3A%2F%2Fcdn.example.com%2Fuploaded.mp3'
+    );
   });
 
   it('uploads a file handed over by a parent attach control exactly once', async () => {
