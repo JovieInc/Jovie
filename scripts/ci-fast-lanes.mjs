@@ -39,6 +39,10 @@ import {
 import { shouldOverlapTypecheckLanes } from './lib/ci-typecheck-overlap.mjs';
 
 export {
+  escapeAnnotationMessage,
+  escapeAnnotationProperty,
+} from './lib/ci-fast-annotations.mjs';
+export {
   LANES_COVERAGE_FLOORS,
   LANES_COVERAGE_GROUP_SHARDS,
   LANES_PYTEST_FILES,
@@ -48,16 +52,6 @@ export {
   lanesReceiptRanSuite,
   selectStructuralShard,
 } from './lib/ci-structural-shards.mjs';
-
-import {
-  escapeAnnotationMessage,
-  escapeAnnotationProperty,
-} from './lib/ci-fast-annotations.mjs';
-
-export {
-  escapeAnnotationMessage,
-  escapeAnnotationProperty,
-} from './lib/ci-fast-annotations.mjs';
 
 export { orderSourceGuardsByFailureRate } from './lib/source-guard-order.mjs';
 
@@ -97,9 +91,10 @@ export {
 import { selectDesignConformanceChecks } from './design-conformance-paths.mjs';
 import { isInvariantScannedPath } from './invariants/scanned-paths.mjs';
 import {
+  annotateLaneFailure,
   commandLabel,
   excerpt,
-  failureAnnotationMessage,
+  isLaneInfrastructureFailure,
   laneFailureExcerpt,
   structuralFailureExcerpt,
 } from './lib/ci-failure-excerpts.mjs';
@@ -1579,7 +1574,7 @@ const selectedProductLanes = () =>
   );
 
 /** @typedef {{ catalogId: string | null, rows: object[], wallMs?: number, state?: string }} StructuralCommandReceipt */
-/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, structuralCommands?: StructuralCommandReceipt }} LaneResult */
+/** @typedef {{ id: string, name: string, nextLocalCommand: string, status: 'success'|'failure'|'skipped', logExcerpt: string, durationMs: number, failureKind?: 'infrastructure', structuralCommands?: StructuralCommandReceipt }} LaneResult */
 
 const LANES = [
   {
@@ -3257,17 +3252,6 @@ export async function runStructural(opts = {}) {
   const combined = results.map(result => result.output).join('');
   return { code: 0, output: combined, timings, wallMs, commandReceipt };
 }
-function annotateFailure(lane, logExcerpt) {
-  // GitHub Actions annotation — visible on the PR Checks UI.
-  const msg = `${lane.name} failed. Fix: ${lane.nextLocalCommand}`;
-  console.error(
-    `::error title=${escapeAnnotationProperty(lane.name)}::${escapeAnnotationMessage(msg)}`
-  );
-  // Keep annotation body short; full log is in the step output.
-  const short = failureAnnotationMessage(lane, logExcerpt);
-  if (short) console.error(`::error::${short}`);
-}
-
 /** @param {number} ms */
 export function formatLaneDuration(ms) {
   return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
@@ -3284,8 +3268,12 @@ function writeSummary(results, groupId, timingTables = []) {
     '| --- | --- | --- | --- |',
   ];
   for (const r of results) {
+    const status = r.failureKind ? 'infrastructure failure' : r.status;
+    const action = r.failureKind
+      ? 'Re-run the job'
+      : `\`${r.nextLocalCommand}\``;
     lines.push(
-      `| ${r.name} | **${r.status}** | ${formatLaneDuration(r.durationMs)} | \`${r.nextLocalCommand}\` |`
+      `| ${r.name} | **${status}** | ${formatLaneDuration(r.durationMs)} | ${action} |`
     );
   }
   lines.push('');
@@ -3429,8 +3417,11 @@ async function main() {
           ? laneFailureExcerpt(lane.id, outcome.output)
           : excerpt(outcome.output);
 
+      const infrastructureFailure =
+        status === 'failure' &&
+        isLaneInfrastructureFailure(lane.id, outcome.output);
       if (status === 'failure') {
-        annotateFailure(lane, logExcerpt);
+        annotateLaneFailure(lane, logExcerpt, infrastructureFailure);
         if (failFast) failedFast = true;
       }
 
@@ -3438,7 +3429,7 @@ async function main() {
       // lanes' timings surface without downloading the results artifact.
       const durationMs = Math.max(0, Date.now() - laneStartedAt);
       console.log(
-        `[ci-fast] ${lane.id}: ${status} (${formatLaneDuration(durationMs)})`
+        `[ci-fast] ${lane.id}: ${infrastructureFailure ? 'infrastructure failure' : status} (${formatLaneDuration(durationMs)})`
       );
       if (lane.id === 'structural' && status === 'success') {
         // Keep exact suite/coverage receipts available in GitHub's job log.
@@ -3462,6 +3453,7 @@ async function main() {
         status,
         logExcerpt,
         durationMs,
+        ...(infrastructureFailure ? { failureKind: 'infrastructure' } : {}),
         ...(lane.id === 'structural'
           ? {
               structuralCommands: outcome.commandReceipt ?? {
@@ -3487,7 +3479,9 @@ async function main() {
     console.error(
       `[ci-fast] ${failed.length} lane(s) failed: ${failed.map(f => f.id).join(', ')}`
     );
-    process.exit(1);
+    process.exit(
+      failed.every(lane => lane.failureKind === 'infrastructure') ? 75 : 1
+    );
   }
   console.log('[ci-fast] all lanes passed');
   process.exitCode = 0;
