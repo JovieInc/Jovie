@@ -99,6 +99,14 @@ const stories = [
     'home/HeroSpotifySearch.states.stories.tsx',
     'marketing-sections-herospotifysearch-states--long-content-name',
   ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
+  [
+    'onboarding/OnboardingMessageRecoveryRow.stories.tsx',
+    'features-onboarding-message-recovery-row--retry-after-wait',
+  ],
 ];
 const storyRoutes = new Map(
   stories.map(([file, id]) => [
