@@ -767,7 +767,10 @@ function LibraryStageTabs({
   onStage: (stage: (typeof STAGE_TABS)[number]) => void;
 }>) {
   return (
-    <div data-testid='library-stage-tabs' className='min-w-0 overflow-x-auto'>
+    <div
+      data-testid='library-stage-tabs'
+      className='min-w-0 max-sm:overflow-x-auto'
+    >
       <AppSegmentControl
         aria-label='Work Stages'
         layout='hug'
@@ -775,6 +778,7 @@ function LibraryStageTabs({
         value={stage}
         onValueChange={onStage}
         options={STAGE_TAB_OPTIONS}
+        triggerClassName={LIBRARY_DESKTOP_CONTROL_DENSITY_CLASS}
       />
     </div>
   );
