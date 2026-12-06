@@ -64,7 +64,7 @@ Without an overlay headline the page falls back to the split; a bare area label 
 produces a reviewable plan and changelog. The successful main Production Verified job, controller run/attempt, fresh public build SHA and deployment ID must match. Every source merge must be an ancestor of that deployment.
 The publisher checks public identity again after collection. Superseded generations defer; missing copy, failed paths and conflicting claims cannot publish.
 
-`--write` requires a clean `release/daily-changelog-YYYY-MM-DD-<run>-<attempt>` checkout.
+`--write` requires a clean `release/daily-changelog-*` checkout.
 The release PR changes only CHANGELOG.md and follows exact-head source CI, the native queue and Production Controller.
 No CalVer, package version, tag, desktop release or alias is mutated. Implementation-branch restrictions remain.
 The draft follows the same path as every other PR: Auto-Ready green-source undrafts it once every required check passes at the observed head, and Merge Queue Green Enroll admits it. The production publisher is not a second merge owner.
@@ -83,7 +83,7 @@ After a long gap, `publish-daily-changelog.mjs --catch-up` (workflow: repo varia
 
 ## Stuck-publication guard and staleness alarm
 
-One open `release/daily-changelog-*` PR owns publication. If it has been open 6 hours and is not in the merge queue, the publish job closes it and regenerates from the last merged receipt, so a stuck draft can no longer freeze the changelog (the 2026-10-25..29 gap). `changelog-staleness` (Production Controller, after each Production Verified) files a `production-monitor-customer-changelog-stale` Summer signal when release-worthy changes have been live in production for over 24 hours with no entry, and resolves it when one lands. Customer surfaces list entries newest first regardless of where a post sits in CHANGELOG.md.
+The publisher uses `release/daily-changelog-rolling` and reuses any existing publisher-owned release PR. Once an unqueued head has had six hours for CI, the publisher regenerates from the latest merged receipt on main and updates that PR with a lease on its previous head. It attaches fresh origin and writer proof for the new head. Queued heads stay intact, and a new PR opens only when no release PR is open and the plan has entries to publish. `changelog-staleness` (Production Controller, after each Production Verified) files a `production-monitor-customer-changelog-stale` Summer signal when release-worthy changes have been live in production for over 24 hours with no entry, and resolves it when one lands. Customer surfaces list entries newest first regardless of where a post sits in CHANGELOG.md.
 
 ## Verification and cost
 
