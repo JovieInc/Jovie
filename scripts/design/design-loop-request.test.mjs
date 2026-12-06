@@ -21,7 +21,7 @@ const frame = (sectionId, over = {}) => ({
   ssim: 0.6,
   severity: 0.4,
   penNodeId: 'pen-1',
-  triptych: `/tmp/run/${sectionId.replace('/', '-')}.png`,
+  triptych: `captures/${sectionId.replace('/', '-')}.png`,
   ...over,
 });
 const item = (surface, frames, state = 'drifting') => ({
