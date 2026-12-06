@@ -1,3 +1,4 @@
+import type { ProfileNotificationsContextValue } from '@/components/organisms/profile-shell/types';
 import type { Artist } from '@/types/db';
 import type { NotificationContentType } from '@/types/notifications';
 
@@ -36,3 +37,22 @@ export const PROFILE_STORY_CONTENT_PREFS: Record<
 export function profileStoryNoop() {
   return undefined;
 }
+
+export const PROFILE_STORY_NOTIFICATIONS = {
+  state: 'idle',
+  setState: profileStoryNoop,
+  hydrationStatus: 'done',
+  hasStoredContacts: false,
+  notificationsEnabled: true,
+  channel: 'email',
+  setChannel: profileStoryNoop,
+  subscribedChannels: {},
+  setSubscribedChannels: profileStoryNoop,
+  subscriptionDetails: {},
+  setSubscriptionDetails: profileStoryNoop,
+  contentPreferences: undefined,
+  artistEmail: undefined,
+  openSubscription: profileStoryNoop,
+  registerInputFocus: profileStoryNoop,
+  smsEnabled: false,
+} satisfies ProfileNotificationsContextValue;
