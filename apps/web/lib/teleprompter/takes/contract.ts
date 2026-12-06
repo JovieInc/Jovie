@@ -12,6 +12,22 @@ import { RECORDABLE_VIDEO_KINDS } from '../types';
 export const TELEPROMPTER_TAKE_SCHEMA_VERSION = 1 as const;
 export const TELEPROMPTER_TAKE_MAX_BYTES = 750 * 1024 * 1024;
 export const TELEPROMPTER_TAKE_MAX_DURATION_MS = 20 * 60 * 1000;
+/**
+ * Ship now: reserve at most 5 GiB, 50 objects, and three pending uploads per
+ * account; expire abandoned intents after two hours and cap listing at five
+ * provider pages.
+ * Re-evaluate when: legitimate users approach any bound or storage telemetry
+ * establishes a materially lower safe envelope.
+ * Then: tune these canonical values together without removing durable
+ * admission or bounded cleanup.
+ */
+export const TELEPROMPTER_TAKE_STORAGE_QUOTA_BYTES = 5 * 1024 * 1024 * 1024;
+export const TELEPROMPTER_TAKE_MAX_PENDING_UPLOADS = 3;
+export const TELEPROMPTER_TAKE_MAX_STORED_OBJECTS = 50;
+export const TELEPROMPTER_TAKE_UPLOAD_INTENT_TTL_MS = 2 * 60 * 60 * 1000;
+export const TELEPROMPTER_TAKE_TOKEN_EXPIRY_GRACE_MS = 5 * 60 * 1000;
+export const TELEPROMPTER_TAKE_CLEANUP_BATCH_SIZE = 500;
+export const TELEPROMPTER_TAKE_LIST_MAX_PAGES = 5;
 export const TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES = [
   'video/webm',
   'video/mp4',
@@ -62,8 +78,9 @@ export function teleprompterTakeMetadataPath(
 }
 
 /**
- * The upload token only signs `<prefix>/<uuid>.<webm|mp4>`, so a client can
- * never write metadata, overwrite another owner's take, or pick a path.
+ * The durable intent and upload token only authorize
+ * `<prefix>/<uuid>.<webm|mp4>`, so a client cannot write metadata, overwrite
+ * another owner's take, or choose the persisted take id.
  */
 export function isOwnedTakeVideoPath(
   ownerId: string,
@@ -88,6 +105,7 @@ export type TeleprompterTakeSource = z.infer<
 
 export const SaveTeleprompterTakeSchema = z
   .object({
+    uploadIntentId: z.string().uuid(),
     takeId: z.string().regex(TAKE_ID),
     contentType: z.enum(TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES),
     byteSize: z.number().int().positive().max(TELEPROMPTER_TAKE_MAX_BYTES),
@@ -118,6 +136,7 @@ export const TeleprompterTakeRecordSchema = z.object({
   schemaVersion: z.literal(TELEPROMPTER_TAKE_SCHEMA_VERSION),
   takeId: z.string().regex(TAKE_ID),
   videoPathname: z.string().min(1),
+  uploadIntentId: z.string().uuid().optional(),
   contentType: z.enum(TELEPROMPTER_TAKE_ALLOWED_CONTENT_TYPES),
   byteSize: z.number().int().positive(),
   durationMs: z.number().int().positive(),

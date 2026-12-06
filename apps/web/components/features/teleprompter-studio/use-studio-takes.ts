@@ -64,6 +64,16 @@ export function useStudioTakes({
     []
   );
 
+  const markSaved = useCallback((localId: string, persistedId: string) => {
+    setTakes(current =>
+      current.map(item =>
+        item.id === localId
+          ? { ...item, id: persistedId, status: 'saved' }
+          : item
+      )
+    );
+  }, []);
+
   const saveTake = useCallback(
     async (take: StudioTake, blob: Blob) => {
       if (!userId) {
@@ -71,10 +81,9 @@ export function useStudioTakes({
         return;
       }
       try {
-        await uploadTeleprompterTake({
+        const saved = await uploadTeleprompterTake({
           blob,
           metadata: {
-            takeId: take.id,
             durationMs: take.durationMs,
             takeNumber: take.number,
             title: context.title,
@@ -85,7 +94,7 @@ export function useStudioTakes({
             profileId: context.profileId,
           },
         });
-        setStatus(take.id, 'saved');
+        markSaved(take.id, saved.takeId);
         trackTeleprompterFunnel('teleprompter_take_saved', {
           ...funnel,
           takeSource: take.source,
@@ -95,7 +104,7 @@ export function useStudioTakes({
         if (take.number === 1) {
           completeTeleprompterRecording({
             ...context,
-            libraryAssetId: take.id,
+            libraryAssetId: saved.takeId,
           });
         }
       } catch (error) {
@@ -106,7 +115,7 @@ export function useStudioTakes({
         });
       }
     },
-    [context, funnel, setStatus, userId]
+    [context, funnel, markSaved, setStatus, userId]
   );
 
   const addTake = useCallback(

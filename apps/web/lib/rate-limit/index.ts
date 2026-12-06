@@ -125,6 +125,8 @@ export {
   spotifyRefreshLimiter,
   spotifySearchApiLimiter,
   spotifySearchLimiter,
+  teleprompterUploadIpLimiter,
+  teleprompterUploadUserLimiter,
   tipCheckoutLimiter,
   trackingClicksLimiter,
   trackingIpClicksLimiter,

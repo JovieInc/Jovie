@@ -5,24 +5,22 @@ import { getBlobWithRetry } from '@/lib/blob/get-with-retry';
 import { getBlobCommandOptions } from '@/lib/blob-config';
 import {
   type SaveTeleprompterTakeInput,
+  TELEPROMPTER_TAKE_LIST_MAX_PAGES,
   TELEPROMPTER_TAKE_SCHEMA_VERSION,
   type TeleprompterTakeRecord,
   TeleprompterTakeRecordSchema,
   teleprompterTakeBlobPrefix,
   teleprompterTakeMetadataPath,
-  teleprompterTakeVideoPath,
 } from './contract';
+import { TeleprompterTakeError } from './errors';
+import {
+  consumeTeleprompterUploadIntent,
+  loadTeleprompterUploadIntentForSave,
+  markTeleprompterUploadStored,
+  releaseTeleprompterUploadIntent,
+} from './upload-intents';
 
-export class TeleprompterTakeError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    options?: { cause?: unknown }
-  ) {
-    super(code, options);
-    this.name = 'TeleprompterTakeError';
-  }
-}
+export { TeleprompterTakeError } from './errors';
 
 /**
  * Runs one storage step and names it when it fails, so a 500 says which
@@ -103,11 +101,13 @@ export async function saveTeleprompterTake(
   input: SaveTeleprompterTakeInput,
   now: Date = new Date()
 ): Promise<TeleprompterTakeRecord> {
-  const videoPathname = teleprompterTakeVideoPath(
+  const uploadIntent = await loadTeleprompterUploadIntentForSave({
     ownerId,
-    input.takeId,
-    input.contentType
-  );
+    uploadIntentId: input.uploadIntentId,
+    takeId: input.takeId,
+    contentType: input.contentType,
+  });
+  const videoPathname = uploadIntent.pathname;
   const uploaded = await head(videoPathname, getBlobCommandOptions()).catch(
     () => null
   );
@@ -117,6 +117,13 @@ export async function saveTeleprompterTake(
   if (uploaded.size !== input.byteSize) {
     throw new TeleprompterTakeError('take-video-size-mismatch', 422);
   }
+  await markTeleprompterUploadStored({
+    ownerId,
+    uploadIntentId: input.uploadIntentId,
+    takeId: input.takeId,
+    byteSize: input.byteSize,
+    now,
+  });
   const existing = await storageStep('take-record-read-failed', () =>
     readRecordIfExists(teleprompterTakeMetadataPath(ownerId, input.takeId))
   );
@@ -125,6 +132,7 @@ export async function saveTeleprompterTake(
     schemaVersion: TELEPROMPTER_TAKE_SCHEMA_VERSION,
     takeId: input.takeId,
     videoPathname,
+    uploadIntentId: input.uploadIntentId,
     contentType: input.contentType,
     byteSize: input.byteSize,
     durationMs: input.durationMs,
@@ -142,6 +150,11 @@ export async function saveTeleprompterTake(
   await storageStep('take-record-write-failed', () =>
     writeRecord(ownerId, record)
   );
+  await consumeTeleprompterUploadIntent({
+    ownerId,
+    uploadIntentId: input.uploadIntentId,
+    now,
+  });
   return record;
 }
 
@@ -182,6 +195,12 @@ export async function deleteTeleprompterTake(
   takeId: string
 ): Promise<void> {
   const record = await loadOwnedTeleprompterTake(ownerId, takeId);
+  if (record.uploadIntentId) {
+    await releaseTeleprompterUploadIntent({
+      ownerId,
+      uploadIntentId: record.uploadIntentId,
+    });
+  }
   await del(
     [record.videoPathname, teleprompterTakeMetadataPath(ownerId, takeId)],
     getBlobCommandOptions()
@@ -200,6 +219,7 @@ export async function listTeleprompterTakes(
   // never changes, to keep the newest takes inside the limit.
   const videoUploadedAt = new Map<string, number>();
   let cursor: string | undefined;
+  let pageCount = 0;
   do {
     const page = await list({
       prefix,
@@ -207,6 +227,7 @@ export async function listTeleprompterTakes(
       ...(cursor ? { cursor } : {}),
       ...getBlobCommandOptions(),
     });
+    pageCount += 1;
     for (const blob of page.blobs) {
       const takeKey = blob.pathname.replace(/\.[^./]+$/, '');
       if (blob.pathname.endsWith('.json')) {
@@ -219,7 +240,10 @@ export async function listTeleprompterTakes(
         videoUploadedAt.set(takeKey, blob.uploadedAt.getTime());
       }
     }
-    cursor = page.hasMore ? page.cursor : undefined;
+    cursor =
+      page.hasMore && pageCount < TELEPROMPTER_TAKE_LIST_MAX_PAGES
+        ? page.cursor
+        : undefined;
   } while (cursor);
 
   const createdAt = (entry: (typeof metadata)[number]) =>

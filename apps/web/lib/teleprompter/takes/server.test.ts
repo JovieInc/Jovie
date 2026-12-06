@@ -8,6 +8,10 @@ const {
   mockHead,
   mockList,
   mockPut,
+  mockLoadUploadIntent,
+  mockMarkUploadStored,
+  mockConsumeUploadIntent,
+  mockReleaseUploadIntent,
 } = vi.hoisted(() => {
   class BlobNotFoundError extends Error {}
   const store = new Map<
@@ -57,6 +61,10 @@ const {
     mockDel: vi.fn(async (pathnames: string[]) => {
       for (const pathname of pathnames) store.delete(pathname);
     }),
+    mockLoadUploadIntent: vi.fn(),
+    mockMarkUploadStored: vi.fn(),
+    mockConsumeUploadIntent: vi.fn(),
+    mockReleaseUploadIntent: vi.fn(),
   };
 });
 
@@ -69,6 +77,12 @@ vi.mock('@vercel/blob', () => ({
   put: mockPut,
 }));
 vi.mock('@/lib/blob-config', () => ({ getBlobCommandOptions: () => ({}) }));
+vi.mock('./upload-intents', () => ({
+  loadTeleprompterUploadIntentForSave: mockLoadUploadIntent,
+  markTeleprompterUploadStored: mockMarkUploadStored,
+  consumeTeleprompterUploadIntent: mockConsumeUploadIntent,
+  releaseTeleprompterUploadIntent: mockReleaseUploadIntent,
+}));
 
 import {
   deleteTeleprompterTake,
@@ -81,10 +95,12 @@ import {
 
 const OWNER = 'user_owner';
 const TAKE_ID = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+const UPLOAD_INTENT_ID = 'f17afbe2-c519-4d92-8816-691b35f5e782';
 const VIDEO = `jovie/teleprompter/takes/${OWNER}/${TAKE_ID}.webm`;
 const VIDEO_UPLOADED_AT = new Date('2026-11-07T22:59:00Z');
 
 const input = {
+  uploadIntentId: UPLOAD_INTENT_ID,
   takeId: TAKE_ID,
   contentType: 'video/webm' as const,
   byteSize: 5,
@@ -101,6 +117,23 @@ describe('teleprompter take storage', () => {
     store.clear();
     vi.clearAllMocks();
     store.set(VIDEO, { body: 'video', uploadedAt: VIDEO_UPLOADED_AT, size: 5 });
+    mockLoadUploadIntent.mockImplementation(
+      async ({
+        takeId,
+        contentType,
+      }: {
+        takeId: string;
+        contentType: string;
+      }) => {
+        const extension = contentType === 'video/mp4' ? 'mp4' : 'webm';
+        return {
+          pathname: `jovie/teleprompter/takes/${OWNER}/${takeId}.${extension}`,
+        };
+      }
+    );
+    mockMarkUploadStored.mockResolvedValue(undefined);
+    mockConsumeUploadIntent.mockResolvedValue(undefined);
+    mockReleaseUploadIntent.mockResolvedValue(undefined);
   });
 
   it('writes a private sidecar once the video is uploaded', async () => {
@@ -112,8 +145,19 @@ describe('teleprompter take storage', () => {
     expect(record).toMatchObject({
       takeId: TAKE_ID,
       videoPathname: VIDEO,
+      uploadIntentId: UPLOAD_INTENT_ID,
       kept: false,
     });
+    expect(mockMarkUploadStored).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ownerId: OWNER,
+        uploadIntentId: UPLOAD_INTENT_ID,
+        byteSize: 5,
+      })
+    );
+    expect(mockConsumeUploadIntent).toHaveBeenCalledWith(
+      expect.objectContaining({ uploadIntentId: UPLOAD_INTENT_ID })
+    );
     expect(mockPut).toHaveBeenCalledWith(
       `jovie/teleprompter/takes/${OWNER}/${TAKE_ID}.json`,
       expect.any(String),
@@ -220,7 +264,30 @@ describe('teleprompter take storage', () => {
       [VIDEO, `jovie/teleprompter/takes/${OWNER}/${TAKE_ID}.json`],
       {}
     );
+    expect(mockReleaseUploadIntent).toHaveBeenCalledWith({
+      ownerId: OWNER,
+      uploadIntentId: UPLOAD_INTENT_ID,
+    });
+    const releaseOrder =
+      mockReleaseUploadIntent.mock.invocationCallOrder[0] ??
+      Number.POSITIVE_INFINITY;
+    const deleteOrder =
+      mockDel.mock.invocationCallOrder[0] ?? Number.NEGATIVE_INFINITY;
+    expect(releaseOrder).toBeLessThan(deleteOrder);
     expect(store.size).toBe(0);
+  });
+
+  it('bounds provider listing even when every page reports more data', async () => {
+    for (let page = 1; page <= 5; page += 1) {
+      mockList.mockImplementationOnce(async () => ({
+        blobs: [],
+        hasMore: true,
+        cursor: `cursor-${page}`,
+      }));
+    }
+
+    await expect(listTeleprompterTakes(OWNER)).resolves.toEqual([]);
+    expect(mockList).toHaveBeenCalledTimes(5);
   });
 
   it('saves a first take when the store refuses a download of a missing sidecar', async () => {

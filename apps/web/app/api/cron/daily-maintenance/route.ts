@@ -18,6 +18,7 @@
  * - AI crawler analytics sync: every day (Cloudflare GraphQL, GH-12748)
  * - Release outcome reconciliation: every day (bounded 30-day snapshots)
  * - Founder-review upload lease cleanup: every day (private Blob orphans)
+ * - Teleprompter upload intent cleanup: every day (private Blob orphans)
  * - AI Gateway spend: every day (admin Costs row + >$5/day alert)
  * - Legacy claim sweep: every day when CLAIM_LEGACY_PROOF_SWEEP is on
  *
@@ -50,6 +51,7 @@ import { getLybDailyMrr } from '@/lib/ovie/lyb-mrr.server';
 import { runProfileSearchMonitoring } from '@/lib/profile-search/runner';
 import { runDesignPartnerAutopilotSubJob } from '@/lib/release-to-revenue/autostart';
 import { reconcileReleaseWorkflowRunOutcomes } from '@/lib/release-to-revenue/outcome-reconciliation';
+import { cleanupExpiredTeleprompterUploadIntents } from '@/lib/teleprompter/takes/upload-intents';
 import { logger } from '@/lib/utils/logger';
 import {
   assertWaitlistAdmissionHealthy,
@@ -235,6 +237,20 @@ export async function GET(request: Request) {
       if (summary.failed > 0) {
         throw new Error(
           `${summary.failed} founder-review upload lease${summary.failed === 1 ? '' : 's'} quarantined for manual cleanup`
+        );
+      }
+      return summary;
+    }
+  );
+
+  // 11b. Expired teleprompter uploads that never reached a saved sidecar.
+  results.teleprompterUploadIntents = await runSubJob(
+    'teleprompterUploadIntents',
+    async () => {
+      const summary = await cleanupExpiredTeleprompterUploadIntents();
+      if (summary.failed > 0) {
+        throw new Error(
+          `${summary.failed} teleprompter upload intent cleanup${summary.failed === 1 ? '' : 's'} failed`
         );
       }
       return summary;
