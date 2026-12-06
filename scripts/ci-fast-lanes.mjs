@@ -1019,6 +1019,8 @@ export const STRUCTURAL_PYTHON_REGRESSION_COMMANDS = Object.freeze([
 // (`// ci-lane: script-contract-node`, optionally `group=<key>` for files
 // that run and select together), so adding one edits no shared list. The
 // catalogs are derived from the checkout CI judges (scripts/lib/ci-lane-pragmas.mjs).
+// JOV-INV-047's shell+IA registry test (scripts/invariants/shell-ia.test.mjs)
+// runs from the node catalog.
 const LANE_ROOT = ciLaneRepoRoot();
 const CI_LANE_CATALOG = discoverCiLaneTests(LANE_ROOT);
 export const SCRIPT_CONTRACT_NODE_TESTS =
