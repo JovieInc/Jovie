@@ -237,6 +237,32 @@ class PassAndCondition(unittest.TestCase):
         self.assertEqual(probes.alerts(obs, NOW + 520), {})
         self.assertEqual(obs["probes"]["svc"]["recoveredAt"], NOW + 520)
 
+    def test_masked_bridge_reports_the_hold_without_attempting_restart(self):
+        unit = "jovie-hyperagent-bridge.service"
+        probe_id = "gem:hyperagent-bridge"
+        runner = show(**{
+            unit: {
+                "LoadState": "masked", "ActiveState": "inactive",
+                "SubState": "dead", "NRestarts": "0",
+            }
+        })
+        bridge_spec = {
+            "run": lambda ctx: probes.probe_bridge(**ctx),
+            "registry": probe_id,
+            "heal": ("restart", unit),
+        }
+        with mock.patch.dict(probes.PROBES, {probe_id: bridge_spec}, clear=True):
+            for now in (NOW, NOW + 130):
+                report = probes.run_pass(
+                    self.state, now, run=runner, ctx={"token": None}, force=True,
+                )
+            entry = report["probes"][probe_id]
+            self.assertIs(entry["ok"], False)
+            alert = probes.alerts({"probes": report["probes"]}, now)[f"probe-red:{probe_id}"]
+            self.assertIn("masked", alert)
+            self.assertNotIn("not installed", alert)
+            self.assertFalse(any(call[2] == "restart" for call in runner.calls))
+
     def test_heal_is_bounded(self):
         self.health["ok"] = False
         for step in range(40):  # 40 runs x 130 s ~ 87 min

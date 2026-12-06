@@ -209,6 +209,12 @@ def probe_bridge(prior: dict, now: float, run=subprocess.run, http=http_json, to
     props = systemd_show(unit, run)
     if props is None:
         return {"ok": None, "detail": f"{unit}: systemd unreadable"}
+    if props.get("LoadState") == "masked":
+        return {
+            "ok": False,
+            "detail": f"{unit} masked in systemd; restart withheld",
+            "healAllowed": False,
+        }
     reasons = []
     if props.get("LoadState") != "loaded":
         reasons.append(f"{unit} not installed")
@@ -424,7 +430,7 @@ def run_pass(state: Path, now: float, ctx: dict | None = None, run=subprocess.ru
         elif found.get("ok") is False:
             entry["redSince"] = old.get("redSince") or now
             entry["redStreak"] = int(old.get("redStreak") or 0) + 1
-            if entry["redStreak"] >= RED_STREAK:
+            if entry["redStreak"] >= RED_STREAK and found.get("healAllowed", True):
                 attempt = heal(probes[pid].get("heal"), entry, now, run)
                 if attempt:
                     entry["lastHeal"] = attempt
