@@ -112,8 +112,7 @@ const AUTHENTICATED_SHELL_CAPTURE_FILE =
 const UNIT_TEST_FILE =
   /^(?:(?:apps\/web\/(?:app|components|features|lib)\/|packages\/ui\/).*\.(?:test|spec)\.[cm]?[jt]sx?|apps\/(?:ios|macos)\/[A-Za-z]+Tests\/[^.]+\.swift)$/;
 
-// Exact shipped components and their state dependencies; unknown neighbors
-// remain unsupported. These producers certify presentation, not execution.
+// Exact owners of each captured presentation.
 const DASHBOARDS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/dashboards/page.tsx',
   'apps/web/components/features/views/DashboardsTable.stories.tsx',
@@ -142,8 +141,6 @@ const TASKS_CAPTURE_FILES = new Set([
   'apps/web/lib/queries/useTaskMutations.ts',
   'apps/web/lib/queries/useTasksQuery.ts',
 ]);
-// JOV-16085: signed-in Links workspace — Capture changed UI must route these
-// to /app/links instead of unsupported-surface.
 const LINKS_CAPTURE_FILES = new Set([
   'apps/web/app/app/(shell)/links/_lib/screen-cert-fixture.ts',
   'apps/web/app/app/(shell)/links/LinksPageClient.tsx',
