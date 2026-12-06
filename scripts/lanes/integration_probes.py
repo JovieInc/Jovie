@@ -179,8 +179,6 @@ def mcp_stdio_handshake(argv: list[str], timeout: float = 30, popen=subprocess.P
     return result
 
 
-# ------------------------------------------------------------------ probes (pure over readers)
-
 def timer_armed(props: dict | None, unit: str) -> tuple[bool | None, str]:
     """A timer is armed when loaded, active (waiting/running) and it has a next elapse."""
     if props is None:
@@ -210,11 +208,7 @@ def probe_bridge(prior: dict, now: float, run=subprocess.run, http=http_json, to
     if props is None:
         return {"ok": None, "detail": f"{unit}: systemd unreadable"}
     if props.get("LoadState") == "masked":
-        return {
-            "ok": False,
-            "detail": f"{unit} masked in systemd; restart withheld",
-            "healAllowed": False,
-        }
+        return {"ok": False, "detail": f"{unit} masked in systemd; restart withheld", "healAllowed": False}
     reasons = []
     if props.get("LoadState") != "loaded":
         reasons.append(f"{unit} not installed")
@@ -403,7 +397,7 @@ def run_pass(state: Path, now: float, ctx: dict | None = None, run=subprocess.ru
         found["elapsedMs"] = int((time.monotonic() - started) * 1000)
         return pid, found
 
-    # Never `with`: its exit would wait on a hung probe. Unfinished probes read red and are abandoned.
+    # Do not wait for hung probes when shutting down the pool.
     pool = ThreadPoolExecutor(max_workers=max(1, len(probes)))
     futures = [pool.submit(one, item) for item in probes.items()]
     finished, _ = wait(futures, timeout=PASS_BUDGET_S)
