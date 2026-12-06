@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { decodeToolEvents, encodeToolEvents } from '../chat/tool-events';
+import { PERSISTED_TOOL_OUTPUT_MAX_BYTES } from '../chat/tool-output-cap';
 import {
   classifyActionIntent,
   endsWithAsk,
@@ -111,7 +113,43 @@ describe('judgeTurnOutcome: transcripts from staging, Nov 22', () => {
     expect(isTurnOutcomeFailure(outcome)).toBe(false);
   });
 
-  it('passes "make merch" when the stored output was truncated for size', () => {
+  it.each([
+    ['createMerch', [], 'empty-outcome'],
+    ['previewMerchOptions', [], 'empty-outcome'],
+    ['createMerch', undefined, 'empty-outcome'],
+    ['createMerch', [{ id: 'a' }, { id: 'b' }, { id: 'c' }], 'acted'],
+  ] as const)(
+    'judges a capped %s result with designs %j as %s',
+    (toolName, designs, verdict) => {
+      const stored = encodeToolEvents([
+        {
+          type: 'dynamic-tool',
+          toolName,
+          toolCallId: 'merch-1',
+          state: 'output-available',
+          input: {},
+          output: {
+            success: true,
+            generationId: 'batch-1',
+            prompt: 'x'.repeat(PERSISTED_TOOL_OUTPUT_MAX_BYTES),
+            designs,
+          },
+        },
+      ]);
+      const { events } = decodeToolEvents(JSON.parse(JSON.stringify(stored)));
+      expect(events[0]?.output?.truncated).toBe(true);
+
+      expect(
+        judgeTurnOutcome({
+          userText: 'make merch',
+          assistantText: 'The merch is ready.',
+          toolEvents: events,
+        }).verdict
+      ).toBe(verdict);
+    }
+  );
+
+  it('passes "make merch" for legacy capped results without a design count', () => {
     const outcome = judgeTurnOutcome({
       userText: 'make merch',
       assistantText: 'Three tees are ready below.',
