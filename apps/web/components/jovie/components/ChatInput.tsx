@@ -2,7 +2,8 @@
 
 // @coverage-via apps/web/tests/unit/chat/ChatInput.test.tsx
 
-import { Button } from '@jovie/ui';
+import { Button, Textarea } from '@jovie/ui';
+import { clsx } from 'clsx';
 import { FileAudio2, Paperclip } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
@@ -153,9 +154,6 @@ function geometryFor(
     return { width, maxWidth, borderRadius: SYSTEM_B_RADIUS_PX.pill };
   }
   if (stacked) {
-    return { width, maxWidth, borderRadius: SYSTEM_B_RADIUS_PX['3xl'] };
-  }
-  if (variant === 'hero') {
     return { width, maxWidth, borderRadius: SYSTEM_B_RADIUS_PX['3xl'] };
   }
   return { width, maxWidth, borderRadius: SYSTEM_B_RADIUS_PX['3xl'] };
@@ -319,6 +317,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
   ) {
     const reducedMotion = useReducedMotion();
     const characterCount = value.length;
+    const characterLimitStatusId = useId();
     const isNearLimit = characterCount > MAX_MESSAGE_LENGTH * 0.9;
     const isOverLimit = characterCount > MAX_MESSAGE_LENGTH;
     const hasAttachButton = Boolean(onFileAttach || onAudioAttach);
@@ -967,11 +966,12 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
       isAtMaxHeight,
       measuredHeight,
       reducedMotion,
-      isNearLimit,
+      characterLimitDescriptionId: isNearLimit
+        ? characterLimitStatusId
+        : undefined,
+      isOverLimit,
       hasAttachButton,
       isFileProcessing,
-      isLoading,
-      isSubmitting,
       plusMenuOpen: isPickerOpen,
       setPlusMenuOpen,
       handlePreserveFocus,
@@ -1186,7 +1186,7 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
 
         {isNearLimit ? (
           <output
-            id='char-limit-status'
+            id={characterLimitStatusId}
             aria-live='polite'
             className={cn(
               'mt-1 block text-center text-xs',
@@ -1217,11 +1217,10 @@ interface InputRowProps {
   readonly isAtMaxHeight: boolean;
   readonly measuredHeight: number;
   readonly reducedMotion: boolean | null;
-  readonly isNearLimit: boolean;
+  readonly characterLimitDescriptionId?: string;
+  readonly isOverLimit: boolean;
   readonly hasAttachButton: boolean;
   readonly isFileProcessing: boolean;
-  readonly isLoading: boolean;
-  readonly isSubmitting: boolean;
   readonly plusMenuOpen: boolean;
   readonly setPlusMenuOpen: (open: boolean) => void;
   readonly handlePreserveFocus: (
@@ -1247,7 +1246,7 @@ interface InputRowProps {
   readonly onRemoveChipAt?: (index: number) => void;
   /** Add hairline divider above the input (when picker sits above it). */
   readonly hasBorderTop?: boolean;
-  /** True while slash picker is open — drives textarea combobox ARIA. */
+  /** True while slash picker is open — links the textarea to the listbox. */
   readonly isPickerOpen: boolean;
   /** True while the root slash picker is floating above the composer. */
   readonly isRootPickerOpen: boolean;
@@ -1272,11 +1271,10 @@ function InputRow({
   isAtMaxHeight,
   measuredHeight,
   reducedMotion,
-  isNearLimit,
+  characterLimitDescriptionId,
+  isOverLimit,
   hasAttachButton,
   isFileProcessing,
-  isLoading,
-  isSubmitting,
   plusMenuOpen,
   setPlusMenuOpen,
   handlePreserveFocus,
@@ -1361,26 +1359,20 @@ function InputRow({
             <ChipTray chips={chips} onRemoveAt={onRemoveChipAt} />
           ) : null}
 
-          {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: combobox ARIA attributes are only rendered while `role='combobox'` is set (picker open). */}
-          <textarea
+          <Textarea
+            resizable={false}
             ref={internalTextareaRef}
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder={placeholder || undefined}
             rows={1}
-            className={cn(
-              'system-b-chat-composer-input min-w-[min(13rem,100%)] flex-1 resize-none bg-transparent px-1 py-1 placeholder:text-quaternary-token',
+            className={clsx(
+              'system-b-chat-composer-input min-w-[min(13rem,100%)] block w-auto flex-1 rounded-none border-0 bg-transparent px-1 py-1 placeholder:text-quaternary-token transition-none',
               isHero
                 ? 'min-h-7 text-mid font-book leading-6 text-primary-token sm:text-base'
                 : 'min-h-6 text-mid leading-6 text-primary-token',
-              // Remove the browser's default focus outline. The surrounding
-              // surface provides the focus affordance (border glow via
-              // isFocused→isExpanded). Using focus-visible:outline-none keeps
-              // the suppress intentional for both mouse and keyboard paths since
-              // the surface-level glow IS the keyboard focus indicator for this
-              // compound widget.
-              'focus:outline-none! focus-visible:outline-none! focus-visible:ring-0! focus-visible:ring-0!',
-              'focus:shadow-none! focus-visible:shadow-none! shadow-none [outline:none]',
+              // The composer surface draws the focus ring around all controls.
+              'focus:outline-none focus-visible:outline-none focus-visible:ring-0',
               isAtMaxHeight ? 'overflow-y-auto' : 'overflow-hidden'
             )}
             // Height snaps to the measured value on the same frame as the
@@ -1403,13 +1395,10 @@ function InputRow({
             }}
             maxLength={MAX_MESSAGE_LENGTH + 100}
             aria-label={CHAT_COMPOSER_INPUT_ARIA_LABEL}
-            aria-describedby={isNearLimit ? 'char-limit-status' : undefined}
-            // WAI-ARIA combobox pattern: the textarea is the input that
-            // controls the listbox rendered by SlashCommandMenu. Focus stays
-            // on the textarea; selection is communicated via
-            // aria-activedescendant pointing to the row id.
-            role={isPickerOpen ? 'combobox' : undefined}
-            aria-expanded={isPickerOpen ? 'true' : undefined}
+            aria-describedby={characterLimitDescriptionId}
+            aria-invalid={isOverLimit || undefined}
+            // Keep native multiline textbox semantics while navigating the
+            // linked listbox with focus in the draft.
             aria-controls={isPickerOpen ? pickerListId : undefined}
             aria-activedescendant={
               isPickerOpen && pickerActiveRowId ? pickerActiveRowId : undefined

@@ -276,7 +276,7 @@ describe('ChatInput', () => {
       fireEvent.change(input, {
         target: { value: '/release ', selectionStart: 9 },
       });
-      const replacement = screen.getByRole('combobox', {
+      const replacement = screen.getByRole('textbox', {
         name: /chat message input/i,
       });
       expect(replacement).not.toBe(input);
@@ -551,7 +551,7 @@ describe('ChatInput', () => {
     expect(textarea.className).toContain('text-primary-token');
     expect(textarea.className).toContain('leading-6');
     expect(textarea.className).toContain('text-primary-token');
-    expect(textarea.className).toContain('focus-visible:shadow-none!');
+    expect(textarea.className).toContain('focus-visible:ring-0');
     expect(textarea).toHaveStyle({
       boxShadow: 'none',
       outline: 'none',
