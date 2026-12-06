@@ -1,9 +1,15 @@
 # Jovie plugin for Claude
 
-This plugin gives Claude the Jovie tools and the Jovie skill. Claude can then
-create a public Jovie profile for a music artist from a Spotify artist URL,
-look up public creator and artist data, and resolve music links across
-providers. No account or API key is needed.
+Make a free smart link from an ISRC, UPC, or music URL in Claude. You can
+also create a Jovie profile from a Spotify artist URL, look up public creator
+and artist data, and resolve music links across providers. No account or API
+key is needed.
+
+## Example prompts
+
+- Make a free smart link from ISRC USSM19922508.
+- Create a Jovie profile from this Spotify artist URL.
+- Look up public creator data for this YouTube channel URL.
 
 Install it in Claude Code (2.1.275 or later) from this repository's
 marketplace:
@@ -26,8 +32,8 @@ claude --plugin-dir packages/jovie-cli/claude-plugin
 ```
 
 The plugin starts two MCP servers. `jovie` runs the public `@jovie/cli` server
-(`npx -y @jovie/cli mcp`), which needs Node.js 24.22.3 or later, for profiles
-and creator lookups. `jovie-music` connects to the hosted music server at
+(`npx -y @jovie/cli mcp`), which needs Node.js 24.22.3 or later, for smart links,
+profiles, and creator lookups. `jovie-music` connects to the hosted music server at
 `https://jov.ie/api/music/mcp` for music search and link resolution.
 
 The skill in `skills/jovie/SKILL.md` is the one `@jovie/cli` prints with

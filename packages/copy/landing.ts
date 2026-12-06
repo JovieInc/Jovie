@@ -90,7 +90,7 @@ export interface LandingPipelineResult {
   readonly issues: readonly LandingIssue[];
 }
 
-const HERO_HEADLINE_WORDS = 8;
+export const HERO_HEADLINE_WORDS = 8;
 const HEADLINE_WORDS = 12;
 const CTA_WORDS = 4;
 const STAT_MAX_AGE_DAYS = 365;

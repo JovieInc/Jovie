@@ -26,4 +26,6 @@ export const AI_BACKEND_FILES = [
   'apps/web/lib/interviews/summarize.ts',
   'apps/web/lib/playlists/generate-concept.ts',
   'apps/web/lib/release-tasks/classify-task-cluster.ts',
+  // JOV-16549: the provider test covers Gateway eligibility.
+  'apps/web/lib/services/retouching/provider-gemini.ts',
 ];
