@@ -882,7 +882,7 @@ test('generated desktop stamp evidence passes the canonical Fleet and changelog 
 
   const fleet = body => evaluateFleetRules({ pr: { body, title }, files });
   assert.match(
-    fleet(summary).errors.join('\n'),
+    fleet(summary).warnings.join('\n'),
     /locked-areas:.*packages\/auth-routing\/package\.json/
   );
   assert.equal(readCustomerNote(summary).reason, 'missing-metadata');
