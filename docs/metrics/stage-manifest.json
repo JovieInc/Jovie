@@ -141,6 +141,25 @@
         }
       ]
     },
+    "merge-group-proof-shadow": {
+      "entityId": "GitHub Actions run ID and attempt",
+      "stages": [
+        {
+          "id": "lookup",
+          "meaning": "advisory lookup of prior successful merge-group typecheck evidence",
+          "producer": "merge-group-proof-shadow.yml",
+          "status": "pushed",
+          "source": "merge-group-proof-shadow"
+        },
+        {
+          "id": "recorded",
+          "meaning": "terminal: the collector records a shadow observation",
+          "producer": "merge-group-proof-shadow.yml",
+          "status": "pushed",
+          "source": "merge-group-proof-shadow"
+        }
+      ]
+    },
     "chat-comparison": {
       "entityId": "source SHA (build) or source SHA:attempt (smoke)",
       "stages": [
@@ -1056,6 +1075,10 @@
       "kind": "events",
       "url": null,
       "owner": "LogYourBody release loop"
+    },
+    "merge-group-proof-shadow": {
+      "kind": "events",
+      "artifact": "merge-group-proof-shadow/stage-events.ndjson"
     },
     "automation-liveness-receipts": {
       "kind": "events",

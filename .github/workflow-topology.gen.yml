@@ -986,6 +986,17 @@ nodes:
       - workflow_dispatch
     terminalReceipt: job:sweep
     jobCount: 1
+  - name: Merge Group Proof Shadow
+    path: .github/workflows/merge-group-proof-shadow.yml
+    active: true
+    category: source-validation
+    authoritativeProducer: Source Validation
+    authoritativeFor: []
+    allowedConsumers: []
+    triggeringStateTransition:
+      - merge_group
+    terminalReceipt: job:merge-group-proof-shadow
+    jobCount: 1
   - name: Merge Queue Green Enroll
     path: .github/workflows/merge-queue-green-enroll.yml
     active: true
