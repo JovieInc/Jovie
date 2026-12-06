@@ -19,7 +19,6 @@ const mockSyncAiCrawlerAnalyticsCron = vi.hoisted(() => vi.fn());
 const mockReconcileReleaseWorkflowRunOutcomes = vi.hoisted(() => vi.fn());
 const mockAutostartDesignPartnerAutopilot = vi.hoisted(() => vi.fn());
 const mockCleanupFounderReviewUploadLeases = vi.hoisted(() => vi.fn());
-const mockCleanupTeleprompterUploadIntents = vi.hoisted(() => vi.fn());
 const mockGetLybDailyMrr = vi.hoisted(() => vi.fn());
 const mockRecordDailyGatewaySpend = vi.hoisted(() => vi.fn());
 const mockRunMusicResolverParityCorpus = vi.hoisted(() => vi.fn());
@@ -39,10 +38,6 @@ vi.mock('@/lib/ai/gateway-spend', () => ({
 
 vi.mock('@/lib/founder-review/server', () => ({
   cleanupFounderReviewUploadLeases: mockCleanupFounderReviewUploadLeases,
-}));
-
-vi.mock('@/lib/teleprompter/takes/upload-intents', () => ({
-  cleanupExpiredTeleprompterUploadIntents: mockCleanupTeleprompterUploadIntents,
 }));
 
 vi.mock('@/lib/ovie/lyb-mrr.server', () => ({
@@ -144,6 +139,9 @@ describe('GET /api/cron/daily-maintenance', () => {
     vi.clearAllMocks();
     vi.resetModules();
     vi.stubEnv('CRON_SECRET', 'test-secret');
+    vi.stubEnv('VERCEL_ENV', 'development');
+    vi.stubEnv('REDIS_URL', undefined);
+    vi.stubEnv('JOVIE_ALLOW_PRODUCTION_UPSTASH', undefined);
     vi.stubEnv('FEATURE_CLAIM_LEGACY_PROOF_SWEEP', 'false');
     vi.stubEnv('REVENUECAT_LYB_SECRET_API_KEY', 'secret-for-test');
     vi.useFakeTimers();
@@ -227,11 +225,6 @@ describe('GET /api/cron/daily-maintenance', () => {
       scanned: 1,
       deletedOrphans: 1,
       reconciled: 0,
-      failed: 0,
-    });
-    mockCleanupTeleprompterUploadIntents.mockResolvedValue({
-      scanned: 1,
-      deleted: 1,
       failed: 0,
     });
     mockRecordDailyGatewaySpend.mockResolvedValue({
@@ -333,8 +326,10 @@ describe('GET /api/cron/daily-maintenance', () => {
     expect(mockAutostartDesignPartnerAutopilot).toHaveBeenCalledTimes(1);
     expect(data.results.founderReviewUploadLeases.success).toBe(true);
     expect(mockCleanupFounderReviewUploadLeases).toHaveBeenCalledTimes(1);
-    expect(data.results.teleprompterUploadIntents.success).toBe(true);
-    expect(mockCleanupTeleprompterUploadIntents).toHaveBeenCalledTimes(1);
+    expect(data.results.teleprompterUploadIntents).toEqual({
+      success: true,
+      data: { scanned: 0, deleted: 0, failed: 0 },
+    });
     expect(data.results.aiGatewaySpend).toEqual({
       success: true,
       data: {
