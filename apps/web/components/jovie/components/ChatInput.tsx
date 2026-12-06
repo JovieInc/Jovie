@@ -1371,14 +1371,8 @@ function InputRow({
               isHero
                 ? 'min-h-7 text-mid font-book leading-6 text-primary-token sm:text-base'
                 : 'min-h-6 text-mid leading-6 text-primary-token',
-              // Remove the browser's default focus outline. The surrounding
-              // surface provides the focus affordance (border glow via
-              // isFocused→isExpanded). Using focus-visible:outline-none keeps
-              // the suppress intentional for both mouse and keyboard paths since
-              // the surface-level glow IS the keyboard focus indicator for this
-              // compound widget.
-              'focus:outline-none! focus-visible:outline-none! focus-visible:ring-0!',
-              'focus:shadow-none! focus-visible:shadow-none! shadow-none [outline:none]',
+              // The composer surface draws the focus ring around all controls.
+              'focus:outline-none focus-visible:outline-none focus-visible:ring-0',
               isAtMaxHeight ? 'overflow-y-auto' : 'overflow-hidden'
             )}
             // Height snaps to the measured value on the same frame as the
