@@ -18,6 +18,7 @@ import {
   scoreCalibration,
   storyEntry,
   storyEvidence,
+  writingPublicationDecision,
 } from '../changelog-writing-judge.mjs';
 import {
   renderEntryCopy,
@@ -259,6 +260,43 @@ describe('publisher inputs', () => {
     );
     expect(writer).toContain(
       'gatewayJudgeTransport(process.env.VERCEL_OIDC_TOKEN)'
+    );
+  });
+});
+
+describe('publisher decision', () => {
+  const result = (id, status, lint = []) => ({ entry: { id }, status, lint });
+  it('holds on a rule failure or a judge revise', () => {
+    const { held, degraded } = writingPublicationDecision([
+      result('ok', 'pass'),
+      result('judged-bad', 'revise'),
+      result('rule-bad-no-judge', 'blocked', ['lead has 3 sentences']),
+    ]);
+    expect(held.map(r => r.entry.id)).toEqual([
+      'judged-bad',
+      'rule-bad-no-judge',
+    ]);
+    expect(degraded).toEqual([]);
+  });
+  it('degrades, never passes silently, when the judge is unreachable', () => {
+    const { held, degraded } = writingPublicationDecision([
+      result('ok', 'pass'),
+      result('no-judge', 'blocked'),
+    ]);
+    expect(held).toEqual([]);
+    expect(degraded.map(r => r.entry.id)).toEqual(['no-judge']);
+  });
+  it('reports a degraded judge for its own repair', () => {
+    const writer = repoFile('scripts/publish-daily-changelog.mjs');
+    expect(writer).toContain(
+      "`writing_judge=${degraded.length ? 'degraded' : 'ok'}"
+    );
+    const controller = repoFile('.github/workflows/production-controller.yml');
+    expect(controller).toContain(
+      'REMEDIATION_FINGERPRINT: production-monitor-customer-changelog-writing-judge'
+    );
+    expect(controller).toContain(
+      'writing_judge: ${{ steps.publish.outputs.writing_judge }}'
     );
   });
 });

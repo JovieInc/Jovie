@@ -1743,6 +1743,8 @@ jobs:
     if: ${{ !cancelled() && needs.authorize-production.result == 'success' && needs.production-verified.result == 'success' && needs.production-verified.outputs.verified == 'true' && needs.authorize-production.outputs.run_web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      writing_judge: ${{ steps.publish.outputs.writing_judge }}
     permissions:
       contents: read
       actions: read
@@ -1772,14 +1774,15 @@ jobs:
           app-id: ${{ vars.JOVIE_BOT_APP_ID }}
           private-key: ${{ secrets.JOVIE_BOT_PRIVATE_KEY }}
       # The writing eval's judge (publish-daily-changelog.mjs) reaches AI
-      # Gateway on this pulled OIDC token; an empty token fails publication
-      # closed and the remediation job reports it.
+      # Gateway on this pulled OIDC token. An empty token or a gateway error
+      # degrades to the writing rules alone and files its own remediation.
       - name: Vercel OIDC token for the changelog writing judge
         id: judge-oidc
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: node scripts/vercel-oidc-token.mjs
       - name: Prepare the one customer-notes release PR
+        id: publish
         env:
           GH_TOKEN: ${{ steps.changelog-token.outputs.token }}
           VERCEL_OIDC_TOKEN: ${{ steps.judge-oidc.outputs.token }}
@@ -1893,6 +1896,20 @@ jobs:
           REMEDIATION_FINGERPRINT: production-monitor-customer-changelog
           REMEDIATION_SOURCE: production-controller.yml:customer-changelog
           REMEDIATION_CONCLUSION: ${{ needs.publish-customer-changelog.result }}
+          REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/remediation-signal-intake.mjs
+      # The writing judge degrades rather than stopping publication; when it
+      # could not be reached this files a repair, and the next run that
+      # reaches it resolves the repair.
+      - name: File or resolve customer changelog writing judge remediation
+        if: ${{ needs.publish-customer-changelog.outputs.writing_judge != '' }}
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+          REMEDIATION_INTAKE_DISABLED: ${{ vars.REMEDIATION_INTAKE_DISABLED }}
+          REMEDIATION_MODE: monitor
+          REMEDIATION_FINGERPRINT: production-monitor-customer-changelog-writing-judge
+          REMEDIATION_SOURCE: production-controller.yml:customer-changelog-writing-judge
+          REMEDIATION_CONCLUSION: ${{ needs.publish-customer-changelog.outputs.writing_judge == 'ok' && 'success' || 'failure' }}
           REMEDIATION_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/remediation-signal-intake.mjs
 

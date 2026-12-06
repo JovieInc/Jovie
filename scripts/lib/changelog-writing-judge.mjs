@@ -275,6 +275,25 @@ export async function evaluateChangelogEntry(entry, transport) {
   };
 }
 
+/**
+ * What the publisher does with judged stories. A rule failure or a judge
+ * "revise" holds publication. A judge that cannot be reached (no credential,
+ * gateway error such as an exhausted credit) degrades instead of dying: the
+ * stories that pass the deterministic rules publish, and `degraded` lets the
+ * caller file a repair so the outage never passes silently.
+ */
+export function writingPublicationDecision(judged) {
+  const held = judged.filter(
+    result =>
+      result.status === 'revise' ||
+      (result.status === 'blocked' && result.lint.length > 0)
+  );
+  const degraded = judged.filter(
+    result => result.status === 'blocked' && result.lint.length === 0
+  );
+  return { held, degraded };
+}
+
 /** Evaluate several entries one at a time (cheap model, no burst). */
 export async function evaluateChangelogEntries(entries, transport) {
   const results = [];
