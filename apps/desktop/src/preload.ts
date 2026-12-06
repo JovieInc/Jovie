@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { installPreloadFullScreenState } from './preload-fullscreen';
+import { installElectronRuntimeMarker } from './preload-runtime-marker';
 import { createSessionWorkReporter } from './session-work-state';
 
 installPreloadFullScreenState(ipcRenderer);
@@ -48,36 +49,6 @@ const DESKTOP_UPDATE_CHECK_CHANNEL = 'desktop-update-check';
 const DESKTOP_UPDATE_DOWNLOAD_CHANNEL = 'desktop-update-download';
 const DESKTOP_UPDATE_INSTALL_CHANNEL = 'desktop-update-install';
 
-interface MinimalDocument {
-  readonly documentElement?: {
-    readonly dataset: Record<string, string | undefined>;
-  };
-  addEventListener?: (
-    type: 'DOMContentLoaded',
-    listener: () => void,
-    options?: { once: boolean }
-  ) => void;
-}
-
-function markElectronRuntime(): boolean {
-  const maybeDocument = (globalThis as { document?: MinimalDocument }).document;
-  const root = maybeDocument?.documentElement;
-  if (!root) return false;
-
-  root.dataset.desktopRuntime = 'electron';
-  root.dataset.electronPlatform = process.platform;
-  return true;
-}
-
-function installElectronRuntimeMarker(): void {
-  if (markElectronRuntime()) return;
-
-  const maybeDocument = (globalThis as { document?: MinimalDocument }).document;
-  maybeDocument?.addEventListener?.('DOMContentLoaded', markElectronRuntime, {
-    once: true,
-  });
-}
-
 type UpdateChannel =
   | typeof UPDATE_AVAILABLE_CHANNEL
   | typeof UPDATE_DOWNLOADED_CHANNEL;
@@ -90,7 +61,21 @@ function onUpdateChannel(channel: UpdateChannel, cb: () => void): () => void {
   return () => ipcRenderer.removeListener(channel, listener);
 }
 
-installElectronRuntimeMarker();
+function markHostedDocumentAsElectron(): void {
+  // The main-process TS project deliberately excludes the DOM library.
+  // Read the globals explicitly: interface objects are non-enumerable.
+  const pageGlobals = globalThis as unknown as Omit<
+    Parameters<typeof installElectronRuntimeMarker>[0],
+    'platform'
+  >;
+  installElectronRuntimeMarker({
+    document: pageGlobals.document,
+    MutationObserver: pageGlobals.MutationObserver,
+    platform: process.platform,
+  });
+}
+
+markHostedDocumentAsElectron();
 
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
