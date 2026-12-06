@@ -38,8 +38,8 @@ export default function UILayout({
 
   return (
     <TooltipProvider delayDuration={0}>
-      <div className='flex h-dvh bg-page text-primary-token'>
-        <aside className='sticky top-0 flex h-dvh w-52 shrink-0 flex-col overflow-y-auto border-r border-subtle py-6'>
+      <div className='flex h-screen bg-page text-primary-token'>
+        <aside className='sticky top-0 flex h-screen w-52 shrink-0 flex-col overflow-y-auto border-r border-subtle py-6'>
           <div className='px-4 pb-4'>
             <span className='text-2xs font-semibold uppercase tracking-wider text-tertiary-token'>
               UI Demo

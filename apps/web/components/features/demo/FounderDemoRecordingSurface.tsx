@@ -338,7 +338,7 @@ export function FounderDemoRecordingSurface() {
   return (
     <DemoClientProviders>
       <main
-        className='relative h-dvh w-full max-w-full overflow-hidden bg-(--app-shell-content-surface)'
+        className='relative h-screen w-full max-w-full overflow-hidden bg-(--app-shell-content-surface)'
         data-testid='founder-demo-recording-surface'
       >
         <div

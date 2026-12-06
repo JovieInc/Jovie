@@ -1,19 +1,7 @@
 {
   "_comment": "UI-feel ratchet baseline — per-check counts of @jovie/ui-feel violations (JOV-8197). To change: fix violations then run `pnpm --filter web lint:ui-feel -- --update` (or `node scripts/lint-ui-feel.mjs --update`) and commit this file. CI fails if any count grows past its baseline; a shrink passes with a notice until this file is updated.",
-  "arbitraryZIndex": 1,
-  "componentFontSmoothing": 0,
-  "fixedViewportHeight": 0,
   "headingNeedsBalance": 201,
-  "lightSmallText": 0,
   "missingTabularNums": 56,
-  "nonAccentGradient": 226,
   "nonConcentricRadius": 0,
-  "nonDragSelection": 15,
-  "paragraphNeedsPretty": 282,
-  "persistentWillChange": 6,
-  "rawStylesheetEasing": 10,
-  "smallMobileInput": 17,
-  "straightPunctuation": 108,
-  "transitionAll": 0,
   "undersizedHitArea": 37
 }

@@ -9,29 +9,10 @@
  * gate that fails when any check's count grows past its recorded baseline,
  * so pre-existing violations are captured exactly once and new ones block.
  *
- * Original checks (see docs/design-system/interface-rules.md for new rules):
- *   headingNeedsBalance — <h1>-<h6> without text-wrap balance
- *   missingTabularNums  — leaf numeral displays without `tabular-nums`
- *   nonConcentricRadius — child radius larger than its parent's
- *   undersizedHitArea   — interactive targets under the 40x40px floor
+ * Both baseline files ratchet independently by check. Lower counts pass
+ * with a notice. Use --update to record the paydown.
  *
- * Ordering: while the JOV-8196 rule is not yet on main (eslint.config.js
- * does not register '@jovie/ui-feel'), the guard reports a skip and exits 0.
- * A config that registers the rule while the rule file is missing is a
- * broken state and fails closed.
- *
- * Rules:
- *   - Each count must NEVER exceed the baseline in
- *     ui-feel-ratchet.baseline.json.
- *   - A count BELOW its baseline passes with a notice (`::notice` in CI),
- *     so improvements never fail a PR or merge group (JOV-8878). Run
- *     `--update` and commit the file to lock the gain in.
- *
- * PR time: the CI workflow (and this ratchet) only runs in the merge group,
- * so Source Validation's lint:eslint:changed calls `--changed <baseRef>`,
- * which fails on any ui-feel violation on a line the PR adds. Untouched
- * legacy lines stay owned by the baseline, so editing a file never forces
- * cleaning its debt.
+ * PR checks inspect added lines, leaving existing debt at its baseline.
  *
  * Usage:
  *   node scripts/lint-ui-feel.mjs            # check only
@@ -54,6 +35,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, '..');
 
 const BASELINE_PATH = join(projectRoot, 'ui-feel-ratchet.baseline.json');
+const INTERFACE_BASELINE_PATH = join(
+  projectRoot,
+  'ui-feel-interface-rules.baseline.json'
+);
 const RULE_PATH = join(projectRoot, 'eslint-rules', 'ui-feel.js');
 const ESLINT_CONFIG_PATH = join(projectRoot, 'eslint.config.js');
 
@@ -67,11 +52,15 @@ export const SCAN_GLOBS = [
   'styles/**/*.css',
 ];
 
-export const BASELINE_KEYS = [
+const ORIGINAL_CHECKS = [
   'headingNeedsBalance',
   'missingTabularNums',
   'nonConcentricRadius',
   'undersizedHitArea',
+];
+
+export const BASELINE_KEYS = [
+  ...ORIGINAL_CHECKS,
   'transitionAll',
   'rawStylesheetEasing',
   'fixedViewportHeight',
@@ -326,11 +315,16 @@ export async function checkChanged({
 
 // ── baseline ───────────────────────────────────────────────────────────────
 
-export function readBaseline(path = BASELINE_PATH) {
+function readBaselineFile(path) {
   if (!existsSync(path)) return {};
-  const parsed = JSON.parse(readFileSync(path, 'utf8'));
-  const { _comment, ...counts } = parsed;
+  const { _comment, ...counts } = JSON.parse(readFileSync(path, 'utf8'));
   return counts;
+}
+
+export function readBaseline(path = BASELINE_PATH) {
+  const original = readBaselineFile(path);
+  if (path !== BASELINE_PATH) return original;
+  return { ...readBaselineFile(INTERFACE_BASELINE_PATH), ...original };
 }
 
 export function regressions(current, baseline) {
@@ -345,14 +339,7 @@ export function regressions(current, baseline) {
     .filter(entry => entry.current > entry.baseline);
 }
 
-/**
- * Baseline entries whose debt shrank below the committed floor. Stale
- * headroom: reported as a notice, never a failure; the gate
- * passes with a notice; `--update` re-locks the floor to the measured debt.
- * @param {Record<string, number>} current
- * @param {Record<string, number>} baseline
- * @returns {Array<{check: string, baseline: number, current: number}>}
- */
+/** Lower counts pass and can be committed with --update. */
 export function staleBaseline(current, baseline) {
   const keys = new Set([...Object.keys(baseline), ...Object.keys(current)]);
   return [...keys]
@@ -366,6 +353,26 @@ export function staleBaseline(current, baseline) {
 }
 
 export function writeBaseline(counts, path = BASELINE_PATH) {
+  if (path !== BASELINE_PATH) {
+    writeBaselineFile(counts, path);
+    return;
+  }
+  const entries = Object.entries(counts);
+  writeBaselineFile(
+    Object.fromEntries(
+      entries.filter(([key]) => ORIGINAL_CHECKS.includes(key))
+    ),
+    path
+  );
+  writeBaselineFile(
+    Object.fromEntries(
+      entries.filter(([key]) => !ORIGINAL_CHECKS.includes(key))
+    ),
+    INTERFACE_BASELINE_PATH
+  );
+}
+
+function writeBaselineFile(counts, path) {
   const sorted = Object.fromEntries(
     Object.keys(counts)
       .sort()
@@ -451,7 +458,7 @@ export async function main(
         entry => `${entry.check}: ${entry.current} < baseline ${entry.baseline}`
       )
       .join('; ');
-    const notice = `[lint:ui-feel] debt shrank below the committed baseline (${detail}). Great - run \`pnpm --filter web lint:ui-feel -- --update\` and commit ui-feel-ratchet.baseline.json to lock the gain in (JOV-8197).`;
+    const notice = `[lint:ui-feel] debt shrank below the committed baseline (${detail}). Great - run \`pnpm --filter web lint:ui-feel -- --update\` and commit the updated UI-feel baselines to lock the gain in.`;
     if (process.env.GITHUB_ACTIONS === 'true') {
       log(`::notice title=ui-feel ratchet improved::${notice}`);
     } else {
