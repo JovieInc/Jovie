@@ -6,6 +6,20 @@ import { routeChangedFiles } from '../../../.github/scripts/pr-visual-capture-su
 // styles, the signed-in shell chrome and signed-in workspace pages. Unsupported
 // and non-rendering inputs are also covered in pr-visual-routing-boundaries.test.mjs.
 
+test('captures public pricing when either feature copy source changes', () => {
+  for (const file of [
+    'apps/web/lib/billing/public-pricing-features.ts',
+    'apps/web/lib/entitlements/registry.ts',
+  ]) {
+    assert.deepEqual(routeChangedFiles([file]), {
+      shouldReview: true,
+      routes: ['/pricing'],
+      reason: 'ui-change',
+      review_status: 'advisory',
+    });
+  }
+});
+
 test('distributor coverage metadata preserves homepage capture without requiring its own route', () => {
   const fixture = 'apps/web/lib/dsp-coverage/distributor-stores.json';
   const homepage = 'apps/web/data/homepageEditorialCopy.ts';
